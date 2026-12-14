@@ -12,11 +12,13 @@ md = src.read_text(encoding='utf-8')
 pages = md.strip().split('\n---\n')
 version, date = re.search(r'^\| ([0-9.]+) \| ([0-9-]+) \|', md, re.M).groups()
 names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較 付録Ｄ　追加機能 付録Ｄ　食事の個性 付録Ｄ　猫じゃらしと合図 付録Ｄ　指と催促 付録Ｄ　抱っこといたずら 付録Ｄ　ケリケリと心の声 付録Ｄ　試験１ 付録Ｄ　試験２'.split(' ')
+names += ['付録Ｅ　追加機能', '付録Ｅ　猫砂と掃除', '付録Ｅ　引っ越し', '付録Ｅ　新居', '付録Ｅ　車移動の候補', '付録Ｅ　試験', '付録Ｆ　見下ろし', '付録Ｆ　接写']
 assert len(names) == len(pages)
 widths = {
     '区分':[10,38,52], '版':[10,16,23,51], '章':[18,72,10],
     '機能ID':[9,13,15,25,7,31], '試験':[9,41,50], '番号':[9,44,21,26],
     '標準':[17,17,66], '原案':[19,40,41], '項目':[22,78], '観点':[22,78],
+    'きっかけ【想定】':[23,39,38], '段階の例【想定】':[23,39,38], '比較案':[24,36,40],
     '称号の例':[35,65], 'コマンド':[23,36,41], '下僕の対応【想定】':[24,38,38],
 }
 
@@ -75,7 +77,7 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.25 if num in (1,5,6,25) else .40)
+    py=base*(.16 if num==1 else .25 if num in (5,6,25) else .40)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
@@ -93,18 +95,39 @@ def table(t,y,base):
         rect(left,y-.4,width,.4,rule)
     return y
 
+def place_image(img, box):
+    # Keep the original PNGs in the repository. Use JPEG streams for the
+    # full-resolution screens in the PDF to keep mobile downloads small.
+    if img.parent.name == 'mockups' or img.stem == 'styles':
+        data = pdf.Pixmap(str(img)).tobytes('jpeg', jpg_quality=94)
+        page.insert_image(box, stream=data)
+    else:
+        page.insert_image(box, filename=str(img))
+
 def layout(body,base):
     y=56
     for t in re.split(r'\n\n+',body.strip()):
         if t.startswith('|'):
             y=table(t,y,base)
+        elif t.startswith('![') and len(t.splitlines()) == 2:
+            # Two uncropped portrait mockups, with a gutter between screens.
+            cell = (width-15)/2
+            for i, line in enumerate(t.splitlines()):
+                img=(src.parent/line.rsplit('(',1)[1][:-1]).resolve()
+                ratio=images[img.stem]
+                h=min(444,cell*ratio)
+                w=h/ratio
+                x=left+i*(cell+15)+(cell-w)/2
+                if draw:
+                    place_image(img, (x,y,x+w,y+h))
+            y+=444
         elif t.startswith('!['):
             img=(src.parent/t.rsplit('(',1)[1][:-1]).resolve()
             w={'pounce':344,'rank':337,'styles':266}[img.stem]
             h=w*images[img.stem]
             if draw:
                 x=(595-w)/2
-                page.insert_image((x,y,x+w,y+h),filename=str(img))
+                place_image(img, (x,y,x+w,y+h))
             y+=h
         elif t.startswith('#'):
             key,title=t.split(' ',1)
@@ -141,6 +164,9 @@ images={}
 for name in ('rank','pounce','styles'):
     info=pdf.Pixmap(str(src.parent.parent/'references/stills'/f'{name}.png'))
     images[name]=info.height/info.width
+for path in (src.parent.parent / 'references/mockups').glob('*.png'):
+    info=pdf.Pixmap(str(path))
+    images[path.stem]=info.height/info.width
 links=[]
 for num,body in enumerate(pages,1):
     page=doc.new_page(width=595,height=842)
