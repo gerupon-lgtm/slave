@@ -1,0 +1,170 @@
+"""要件定義書専用のPDF生成。Python 3.10+、PyMuPDF、fonttools、Noto Sans CJK JP。"""
+from pathlib import Path
+from functools import lru_cache
+from io import BytesIO
+from fontTools.ttLib import TTFont
+from fontTools.subset import Subsetter, Options
+import pymupdf as pdf
+import re, os
+
+src = Path(__file__).resolve().parents[1] / 'docs/要件定義書_下僕の日常.md'
+md = src.read_text(encoding='utf-8')
+pages = md.strip().split('\n---\n')
+version, date = re.search(r'^\| ([0-9.]+) \| ([0-9-]+) \|', md, re.M).groups()
+names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較'.split(' ')
+assert len(names) == len(pages)
+widths = {
+    '区分':[10,38,52], '版':[10,16,23,51], '章':[18,72,10],
+    '機能ID':[9,13,15,25,7,31], '試験':[9,41,50], '番号':[9,44,21,26],
+    '標準':[17,17,66], '原案':[19,40,41], '項目':[22,78], '観点':[22,78],
+}
+
+fontdir = Path(os.environ.get('NOTO_DIR', '/usr/share/fonts/opentype/noto'))
+fonts, buffers = [], []
+for weight in ('Regular','Bold'):
+    face=TTFont(fontdir / f'NotoSansCJK-{weight}.ttc',fontNumber=0)
+    assert 'JP' in face['name'].getDebugName(1)
+    subset=Subsetter(options=Options(retain_gids=True,layout_features=[]))
+    subset.populate(text=md+''.join(names)+'要件定義書　第版／.0123456789 /')
+    subset.subset(face)
+    out=BytesIO()
+    face.save(out)
+    buffers.append(out.getvalue())
+    fonts.append(pdf.Font(fontbuffer=buffers[-1]))
+
+ink,teal,rule,light,cream,orange,white = [
+    tuple(int(code[i:i+2],16)/255 for i in (0,2,4))
+    for code in ['203836','056b60','acc8bd','eaf3ee','fffdf7','dd8248','ffffff']
+]
+left, right = 37, 558
+width=right-left
+doc=pdf.open()
+doc.set_metadata({'title':f'下僕の日常　要件定義書　第{version}版','author':'シクミラボ'})
+
+@lru_cache(None)
+def measure(s,bold):
+    return fonts[bold].text_length(s,fontsize=1)
+
+def wrap(t,size,space,bold):
+    chunks=re.findall(r'[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*|.',t)
+    lines=[]
+    line=''
+    for token in chunks:
+        if measure(token,bold)*size>space:
+            raise ValueError(token)
+        if line and measure(line+token,bold)*size>space:
+            carry=''
+            while line and (line[-1] in '「【『（〈《' or (not carry and token[0] in '）】」』。、！？」％：・〜．，')):
+                carry=line[-1]+carry
+                line=line[:-1]
+            lines.append(line.rstrip())
+            line=carry
+        line+=token if line else token.lstrip()
+    return lines+[line.rstrip()]
+
+def rect(x,y,w,h,color):
+    if draw:
+        page.draw_rect((x,y,x+w,y+h),color=None,fill=color)
+def label(x,y,t,size,bold=False,color=ink):
+    if draw:
+        page.insert_text((x,y+size),t,fontsize=size,fontname='JB' if bold else 'JR',color=color)
+def table(t,y,base):
+    rows=[[c.strip() for c in line.strip('|').split('|')] for line in t.splitlines()]
+    assert set(''.join(rows.pop(1)))=={'-'}
+    w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
+    size=base*(.91 if len(w)==6 else .94)
+    px=3 if len(w)==6 else 4
+    py=base*(.25 if num in (1,5,6) else .40)
+    for j,row in enumerate(rows):
+        assert len(row)==len(w)
+        cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
+        h=max(map(len,cells))*size*1.4+2*py
+        if j==0 or j%2:
+            rect(left,y,width,h,ink if j==0 else light)
+        x=left
+        for k,lines in enumerate(cells):
+            for i,line in enumerate(lines):
+                label(x+px,y+py+size*1.4*i,line,size,k==0 or j==0,white if j==0 else teal if k==0 else ink)
+            if draw and num==1 and j and k==0 and rows[0][0]=='章':
+                links.append(((left,y,right,y+h),int(row[-1])-1))
+            x+=w[k]
+        y+=h
+        rect(left,y-.4,width,.4,rule)
+    return y
+
+def layout(body,base):
+    y=56
+    for t in re.split(r'\n\n+',body.strip()):
+        if t.startswith('|'):
+            y=table(t,y,base)
+        elif t.startswith('!['):
+            img=(src.parent/t.rsplit('(',1)[1][:-1]).resolve()
+            w={'pounce':344,'rank':337,'styles':266}[img.stem]
+            h=w*images[img.stem]
+            if draw:
+                x=(595-w)/2
+                page.insert_image((x,y,x+w,y+h),filename=str(img))
+            y+=h
+        elif t.startswith('#'):
+            key,title=t.split(' ',1)
+            size=base*{'#':2.0,'##':1.49,'###':1.22}[key]
+            if y>56:
+                y+=base*.25
+            if key=='###':
+                rect(left,y+1,3,size*1.12,orange)
+            assert measure(title,True)*size < width-9,title
+            label(left+(8 if key=='###' else 0),y,title,size,True)
+            y+=size*1.36
+            if key!='###':
+                rect(left,y,width,1,teal)
+                y+=2
+        else:
+            quote=t.startswith('> ')
+            match=re.fullmatch(r'\[(.*?)\]\((https://[^)]+)\)',t)
+            plain=match[1] if match else t.removeprefix('> ').replace('**','')
+            pad=10 if quote else 0
+            lines=wrap(plain,base,width-2*pad,False)
+            h=len(lines)*base*1.62+1.3*pad
+            if quote:
+                rect(left,y,width,h,(.88,.94,.91))
+                rect(left,y,3,h,teal)
+            if match and draw:
+                page.insert_link({'kind':pdf.LINK_URI,'from':pdf.Rect(left,y,right,y+h),'uri':match[2]})
+            for i,line in enumerate(lines):
+                label(left+pad,y+pad*.65+i*base*1.62,line,base,False,teal if quote or match else ink)
+            y+=h
+        y+=base*.7
+    return y
+
+images={}
+for name in ('rank','pounce','styles'):
+    info=pdf.Pixmap(str(src.parent.parent/'references/stills'/f'{name}.png'))
+    images[name]=info.height/info.width
+links=[]
+for num,body in enumerate(pages,1):
+    page=doc.new_page(width=595,height=842)
+    for idx,buf in enumerate(buffers):
+        page.insert_font(fontname=('JR','JB')[idx],fontbuffer=buf)
+    draw=False
+    for step in range(119,81,-1):
+        base=step/10
+        if layout(body,base)<=787:
+            break
+    else:
+        raise ValueError(f'Page {num} does not fit')
+    draw=True
+    rect(0,0,595,842,cream)
+    label(left,23,f'下僕の日常　 ／ 　要件定義書　第{version}版',10,True,teal)
+    caption=date.replace('-','.')+'　　　'+names[num-1]
+    label(right-measure(caption,True)*9,24,caption,9,True,teal)
+    rect(left,43,width,.8,rule)
+    end=layout(body,base)
+    rect(left,796,width,.8,rule)
+    label(left,805,'発案者　黒台ゆかり　　 構成・開発　シクミラボ',9,True)
+    label(right-37,804,f'{num:02} / {len(pages):02}',10,True,teal)
+    print(num,base,round(end))
+
+for box,index in links:
+    doc[0].insert_link({'kind':pdf.LINK_GOTO,'from':pdf.Rect(box),'page':index,'to':pdf.Point(0,0)})
+doc.set_toc([[1,name,i+1] for i,name in enumerate(names)])
+doc.save(src.with_suffix('.pdf'),garbage=4,deflate=True)
