@@ -11,12 +11,13 @@ src = Path(__file__).resolve().parents[1] / 'docs/要件定義書_下僕の日�
 md = src.read_text(encoding='utf-8')
 pages = md.strip().split('\n---\n')
 version, date = re.search(r'^\| ([0-9.]+) \| ([0-9-]+) \|', md, re.M).groups()
-names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較'.split(' ')
+names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較 付録Ｄ　追加機能 付録Ｄ　食事の個性 付録Ｄ　猫じゃらしと合図 付録Ｄ　指と催促 付録Ｄ　抱っこといたずら 付録Ｄ　ケリケリと心の声 付録Ｄ　試験１ 付録Ｄ　試験２'.split(' ')
 assert len(names) == len(pages)
 widths = {
     '区分':[10,38,52], '版':[10,16,23,51], '章':[18,72,10],
     '機能ID':[9,13,15,25,7,31], '試験':[9,41,50], '番号':[9,44,21,26],
     '標準':[17,17,66], '原案':[19,40,41], '項目':[22,78], '観点':[22,78],
+    '称号の例':[35,65], 'コマンド':[23,36,41], '下僕の対応【想定】':[24,38,38],
 }
 
 fontdir = Path(os.environ.get('NOTO_DIR', '/usr/share/fonts/opentype/noto'))
@@ -74,7 +75,7 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.25 if num in (1,5,6) else .40)
+    py=base*(.25 if num in (1,5,6,25) else .40)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
