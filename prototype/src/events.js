@@ -3,6 +3,9 @@ function coord(e){
  return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
 }
 function interact(pt,down){
+ if(s.intro&&down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})>=34&&!(pt.x<75&&pt.y>114&&pt.y<174)&&!(pt.y>297&&pt.x>199)){
+  move(s,pt.x,pt.y);save();return;
+ }
  if(s.scene==='toy'){
   if(s.toy.phase!=='end')touchFeather(s,pt.x,pt.y);
  }else if(s.scene==='pet'){
@@ -13,7 +16,7 @@ function interact(pt,down){
  }else if(s.scene==='food'){
   if(down&&dist(pt,{x:87,y:296})<58)activate('serve');
  }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food');
- else if(down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})<27)activate('pet');
+ else if(down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})<34)activate('pet');
  else if(down&&pt.y>297&&pt.x>199)activate('desk');
  else move(s,pt.x,pt.y);
 }
@@ -62,7 +65,7 @@ function loop(now){
    if(s.pet<=0){s.pet=-1;note(s,'手を止めると、こちらを見上げた。')}
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
-  const state=s.meal+s.scene+s.toy.phase;
+  const state=s.meal+s.scene+s.toy.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='toy'&&s.toy.phase==='end'&&s.toy.result!=='pass')sound(330);

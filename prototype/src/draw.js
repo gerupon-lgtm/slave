@@ -74,23 +74,47 @@ function roomBase(){
  for(let i=0;i<12;i++)r(251+i*8,103+i%3*3,7,20-i%3*3,[red,cream,aqua,gold][i%4]);
  r(244,95,115,5,'#ec9a4b')
 }
+function floorHint(t){
+ const x=165,y=242;
+ const pulse=t%1.5/1.5;
+ g.save();
+ g.strokeStyle=gold;g.lineWidth=2;g.globalAlpha=1-pulse;
+ g.beginPath();g.arc(x,y,9+23*pulse,0,Math.PI*2);g.stroke();g.restore();
+ block(x-5,y-5,10,10,gold);
+ // Pixel finger on the rug, never on the object the cat is looking at.
+ g.save();g.translate(x+1,y+2+Math.round(Math.abs(Math.sin(t*3))*5));
+ block(-3,-2,9,21,cream);block(-3,9,23,16,cream);block(-9,12,10,9,cream);
+ r(-5,14,20,5,cream);r(-1,7,5,8,cream);
+ r(6,9,2,5,ink);r(12,10,2,5,ink);
+ block(0,22,18,8,aqua);g.restore();
+}
 function drawRoom(s){
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
  roomBase();
  dish(54,148,.91,m==='empty'?0:s.remaining/13);
+ if(s.intro)floorHint(t);
  if(s.target){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(p.y<c.y)human(s);
- let turn=m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0||
+ const hello=s.greeting, opening=m==='empty'&&s.day===1&&!s.holding;
+ const glance=opening&&(s.intro||hello<.42||hello>=1.05&&hello<1.76||
+  (hello==null||hello>3)&&dist(c,bowl)<3&&age%6.5>4.5);
+ const sniff=opening&&!glance&&dist(c,bowl)<3&&age%6.5<2;
+ let turn=glance||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0||
    (m==='empty'&&(prior==='stayed'||prior==='called'&&!s.visiting||prior==='selfReturn'&&age>.85&&age<2.7));
- let running=m==='follow'||m==='return'||m==='solo'||m==='empty'&&prior==='called'&&!s.visiting;
+ let running=opening&&((hello>.42&&hello<1.05)||(hello>=1.76&&dist(c,bowl)>2))||m==='follow'||m==='return'||m==='solo'||m==='empty'&&prior==='called'&&!s.visiting;
  let eat=m==='eat',pulse=Math.sin(t*10);
- let frame=eat?(pulse>0?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
+ let frame=sniff?(pulse>.4?19:17):eat?(pulse>0?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
  shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?pulse*1.5:running?pulse*2:0),frame,.54,turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';
  if(m==='empty'&&prior==='stayed'&&age<4)label='じーっ';
  if(m==='done'&&s.remaining===0&&(t%12)<2)label='ぺろっ';
+ if(s.intro){
+  bubble('あなた',p.x,p.y-88);
+  if(age%5<2.6)bubble('にゃっ',c.x,c.y-69);
+ }else if(glance&&hello>=1.05&&hello<1.76)label='ちらっ';
+ else if(glance&&age%6.5>5.2)label='にゃ？';
  if(label)bubble(label,c.x,c.y-74);
 }
 function feather(a){

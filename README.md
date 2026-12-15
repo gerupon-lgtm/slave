@@ -2,15 +2,15 @@
 
 発案者　黒台ゆかり　／　構成・開発　シクミラボ
 
-昨日は、ご飯の途中で机まで呼び戻された。今日は、ご飯を出す前から迎えに来た。
+初めての朝、猫がこちらを見て鳴いた。どうしたんだろう？
 
 猫がどこで何をしているかを見て、下僕が「何をご所望か」を推理する育成ゲーム。家では見下ろし画面で移動し、お世話のときは大きく映った猫に直接触れる。何度も応えているうちに、こちらも猫も、相手の癖を覚えていく。
 
 ## 続きから作業する
 
-2026年12月15日　要件定義 第0.9版、基本設計 0.2、２日間の試作 v0.1.0。
+2026年12月15日　要件定義 第0.9版、基本設計 0.2、２日間の試作 v0.2.0。
 
-[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.1.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.3.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.3.0)
+[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.2.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.3.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.3.0)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)

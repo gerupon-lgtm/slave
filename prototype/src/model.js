@@ -20,10 +20,20 @@ function toy(){
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
-  p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
+  intro:false,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,pet:0,finger:0,catTime:0,holding:0,
   toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
+}
+// Only a new playthrough gets the walk-up. Skip and replay never change the saved home.
+function firstMorning(name){
+ const v=fresh(name);
+ v.intro=true;v.cat={x:88,y:221};
+ return v;
+}
+function enterRoom(s){
+ if(!s.intro)return;
+ s.intro=false;s.greeting=0;
 }
 function note(s,msg){
  const d=s.day+'日目　'+msg;
@@ -36,6 +46,7 @@ function tomorrow(s){
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
+ enterRoom(s);
  s.target={x:clamp(x,26,335),y:clamp(y,132,298)};s.action=action;
 }
 function serve(s){
@@ -72,8 +83,16 @@ function eating(s,dt){
  if(d<73)s.near=true;
  if(d>95)s.near=false;
  if(s.meal==='empty'){
+  if(s.intro)return;
+  if(s.greeting!=null)s.greeting=Math.min(20,s.greeting+dt);
   if(s.holding>0){
    s.holding=Math.max(0,s.holding-dt);walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},111,dt);return;
+  }
+  if(s.day===1&&s.greeting!=null&&s.greeting<2.5){
+   // A few steps, a glance back, then a walk to the dish.
+   if(s.greeting>.42&&s.greeting<1.05)walk(c,{x:77,y:192},65,dt);
+   if(s.greeting>=1.76)walk(c,bowl,70,dt);
+   return;
   }
   if(s.prior==='called'&&!s.visiting){
    if(s.age>.65&&walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},88,dt)){
@@ -156,7 +175,9 @@ function valid(s){
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
  const a=s?.toy;
- return !!(s?.schema===1&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
+ return !!(s?.schema===1&&(s.intro===undefined||s.intro===false||
+  s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
+  (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   choice(s.day,1,2)&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
   choice(s.scene,'room','food','toy','pet')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
