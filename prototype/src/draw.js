@@ -210,7 +210,7 @@ function drawRoom(s){
   if(age%5<2.6)bubble('にゃっ',c.x,c.y-69);
  }else if(glance&&hello>=1.05&&hello<1.76)label='ちらっ';
  else if(glance&&age%6.5>5.2)label='にゃ？';
- if(label)bubble(label,c.x,c.y-74);
+ if(label&&!s.flow)bubble(label,c.x,c.y-74);
 }
 function shaft(a){
  const h=gripFor(a),p=heldTip(a);
@@ -461,7 +461,7 @@ function draw(s){
   else{
    shadow(194,292,103,13);
    cat(204,291,Math.floor(s.catTime*3)%8,1.85);
-   if(s.scene==='food')dish(87,296,1.85,0);
+   if(s.scene==='food')drawMeal(s);
    else if(s.finger>0){
     let shift=Math.round(Math.max(0,.35-s.finger,s.finger-1.25)*145);
     block(-10-shift,218,93,56,'#e69868');
@@ -472,5 +472,85 @@ function draw(s){
     heart(117,116,1);
    }
   }
+ }
+ if(s.flow)drawFlow(s);
+}
+function smooth(t,a,b){
+ const p=clamp((t-a)/(b-a),0,1);
+ return p*p*(3-2*p);
+}
+function drawMeal(s){
+ const t=s.flow?.kind==='pour'?s.flow.t:0;
+ dish(87,296,1.85,clamp((t-.84)/1.08,0,1));
+ if(!t||t>2.6)return;
+ // A scoop comes in from the left. Rotate around its lip, so each
+ // pellet leaves the same point as the scoop tips and the bowl fills.
+ const reach=smooth(t,.03,.61)-smooth(t,1.93,2.56);
+ const tip=smooth(t,.39,.86)-smooth(t,1.7,2.13);
+ const x=-17+96*reach,y=191+12*tip;
+ g.save();g.translate(x,y);g.rotate(tip*.95);
+ block(-119,-5,77,12,'#69c7bd');
+ block(-104,-15,31,28,'#ffbb83');block(-227,-17,135,33,shirt.blue);r(-102,-15,4,27,shirt.stripe);
+ block(-92,-15,25,12,'#ffcb91');r(-84,-5,3,14,'#d98256');
+ for(let i=0;i<Math.ceil(10*(1-clamp((t-.63)/1.02,0,1)));i++)
+  block(-48+i%5*8,-7-6*Math.floor(i/5),10,10,i%2?'#c37137':'#ffa850','#743728');
+ block(-50,0,48,20,'#368d95');block(-45,9,38,14,'#368d95');
+ r(-47,3,42,10,'#67cbbd');r(-42,13,32,5,'#45979d');block(-54,-3,56,9,cream);
+ g.restore();
+ for(let i=0;i<22;i++){
+  const a=(t-.62-i*.048)/.246;
+  if(a<0||a>1)continue;
+  const px=79+(8+((i*17)%37-18))*a,py=203+76*a*a;
+  block(Math.round(px)-4,Math.round(py)-4,9,9,['#e28c43','#ffbe60','#bf6d3c'][i%3],'#713427');
+ }
+}
+function washColor(color,alpha){
+ if(alpha<=0)return;
+ g.save();g.globalAlpha=alpha;r(0,0,360,360,color);g.restore();
+}
+function drawFlow(s){
+ const {kind:k,t}=s.flow;
+ const night='#16162f';
+ if(k==='dusk'){
+  // A last patch of amber light, then the moon appears through the window.
+  washColor('#ff843f',.28*smooth(t,0,.86)*(1-smooth(t,1,2)));
+  washColor('#20194a',.72*smooth(t,.48,2.54));
+  g.save();g.globalAlpha=smooth(t,.79,1.98);
+  g.beginPath();
+  // Follow the inside edges of the curtains, keeping the sash in front.
+  for(let j=0;j<63;j++){
+   const edge=j<39?Math.round(132-j*.65):Math.round(105+(j-39)*.31);
+   g.rect(edge,j,362-2*edge,1);
+  }
+  g.clip();
+  for(let j=0;j<5;j++)r(103,j*12,157,12,['#141735','#21214b','#282b57','#343666','#434070'][j]);
+  for(const [x,y] of [[143,8],[170,24],[219,39],[156,35],[212,7]])r(x,y,2,2,cream);
+  const my=26-11*smooth(t,.85,2.47);
+  oval(202,my,10,10,gold,gold);oval(206,my-3,9,9,'#242650','#242650');
+  r(103,60,157,3,'#434070');
+  for(let i=0;i<26;i++)r(104+i*6,48+(i*17)%8,6,16,'#292850');
+  for(let i=0;i<18;i++)r(104+i*9,53+(i*4)%7,9,12,'#1b203e');
+  r(177,0,8,64,'#504264');r(178,0,2,64,'#685477');
+  r(104,30,154,5,'#504264');r(104,31,154,1,'#685477');
+  g.restore();
+  washColor(night,smooth(t,1.81,4.04));
+ }else if(k==='dawn'){
+  const reveal=smooth(t,1.44,4.12);
+  washColor('#ffbe74',.36*(1-smooth(t,2.42,4.11)));
+  washColor(night,1-reveal);
+  g.save();g.globalAlpha=smooth(t,.1,.91)*(1-smooth(t,1.75,2.88));
+  const y=154-Math.round(smooth(t,.12,1.56)*13);
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   r(178+Math.cos(a)*22,y+Math.sin(a)*22,4,4,gold);
+  }
+  oval(180,y,14,14,'#ffb360',gold);
+  r(143,156,74,6,night);r(148,156,64,3,gold);r(164,164,32,2,'#f68555');
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 21px sans-serif';g.fillStyle=cream;
+  g.fillText((s.day===1?'１':'２')+'日目の朝',180,198);
+  g.restore();
+ }else{
+  const cut=flowCut[k],end=flowLength[k],start=k==='focus' ? .64:k==='pour'?2.36:0;
+  washColor(night,t<cut?smooth(t,start,cut):1-smooth(t,cut,end));
  }
 }

@@ -7,6 +7,7 @@ const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+la
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
 function stopBuzz(){
+ stopScore();
  stopPurr(true);
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'))navigator.vibrate?.(0);
 }
@@ -19,6 +20,7 @@ function display(k,html){
 }
 function close(){
  menu='';popup.close();last=0;lastPanel='';until=0;
+ if(s.flow)draw(s);
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
 function sound(pitch=450){
@@ -70,6 +72,9 @@ function replace(){
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
 let fromTitle=false;
 let draftName='',fromGuide='';
+function sceneSoundButton(){
+ return btn('sceneAudio',settings.sound?'♪ 音あり　（消す）':'♪ 音を出す','link');
+}
 function title(){
  fromTitle=true;
  const frame=document.createElement('canvas');frame.width=152;frame.height=136;
@@ -80,7 +85,7 @@ function title(){
  btn('replay','記録を残して、最初から試す','mint'):
  blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
  '<label class="inline">この子の名前<input id="catname" maxlength="8" value="'+esc(draftName||'もなか')+'"></label>'+btn('begin','一緒に暮らす','sun'))+
- btn('purpose','テストの目的と、見てほしいところ','link')+
+ sceneSoundButton()+btn('purpose','テストの目的と、見てほしいところ','link')+
  '<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div><small>検証版 v@VER@　／　端末内に保存</small></div>')
  // On mobile, opening the title should not bring up a keyboard.
  popup.querySelector?.('button')?.focus({preventScroll:true});
@@ -152,19 +157,30 @@ function startTrial(state){
 }
 function nextDay(){
  if(s.scene!=='room'||!['empty','done'].includes(s.meal))return flash('食事の途中。ひと段落してから。');
- display('day',heading('ひと晩、過ごす？')+'<p>'+(s.meal==='empty'?'この試作では、食事中の接し方が翌朝のしぐさに残ります。今回は食事を見送って、':'')+'２日目の朝に進みます。</p>'+btn('next','おやすみなさい','sun')+btn('back','もう少し起きている'))
+ display('day',heading('ひと晩、過ごす？')+'<p>'+(s.meal==='empty'?'この試作では、食事中の接し方が翌朝のしぐさに残ります。今回は食事を見送って、':'')+'２日目の朝に進みます。</p>'+btn('next','おやすみなさい','sun')+btn('back','もう少し起きている')+sceneSoundButton())
 }
 function leaveScene(){
  stopBuzz();s.touch=newTouch();
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id){
+ if(s.flow&&!popup.open)return;
+ if(!popup.open&&id==='food'&&s.action==='food')return;
+ if(id==='sceneAudio'){
+  settings.sound=!settings.sound;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  if(settings.sound)sound(523);
+  const button=popup.querySelector?.('[data-act=sceneAudio]');
+  if(button)button.textContent=settings.sound?'♪ 音あり　（消す）':'♪ 音を出す';
+  return;
+ }
+ if(['begin','continue','next','replay','food','serve','leave','retry','replace','back'].includes(id)||outcomes.includes(id))unlockScore();
  if(menu==='title'&&!started&&!blocked&&$('catname'))draftName=$('catname').value.trim();
  if(!popup.open&&s.intro&&['hey','call','finger','toy','turn','skip'].includes(id))enterRoom(s);
  if(petCases.includes(id)){
   const state=fresh(s.name);state.p={...side};beginPet(state,id);return startTrial(state);
  }
- if(outcomes.includes(id))return startTrial(fresh(s.name,id));
+ if(outcomes.includes(id)){const state=fresh(s.name,id);beginFlow(state,'dawn');return startTrial(state)}
  if(['sound','vibe'].includes(id)){
   settings[id]=!settings[id];try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   if(id==='sound')sound();else if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
@@ -179,12 +195,12 @@ function activate(id){
   break;
  case 'begin':{
   let n=$('catname').value.trim();if(!n){$('catname').focus();return}
-  s=firstMorning(n);fromTitle=false;started=true;close();break}
+  s=firstMorning(n);beginFlow(s,'dawn');fromTitle=false;started=true;close();break}
  case 'continue':fromTitle=false;if(!trial)resume(s,Date.now());close();break;
  case 'back':if(menu==='purpose')return activate('guideBack');if(!started&&!trial||!trial&&fromTitle)return title();close();break;
  case 'book':return book();
  case 'skip':break;
- case 'replay':return startTrial(firstMorning(s.name));
+ case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
  case 'purpose':return purpose();
  case 'guideBack':return fromGuide==='title'?title():fromGuide==='reflect'?reflection():help();
  case 'help':return help();
@@ -202,13 +218,13 @@ function activate(id){
  case 'retry':return startTrial(JSON.parse(trial));
  case 'exit':stopBuzz();s=normal;trial=normal=null;lastEvent='';if(!started||fromTitle)return title();return close();
  case 'day':return nextDay();
- case 'next':tomorrow(s);close();break;
+ case 'next':if(menu!=='day'||s.flow)return;beginFlow(s,'dusk');close();break;
  case 'food':move(s,side.x,side.y,s.meal==='empty'?'food':'');break;
  case 'desk':move(s,desk.x,desk.y);break;
  case 'turn':s.look=!s.look;flash(s.look?'目を向けた。':'そっと 目をそらした。',.8);break;
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
- case 'serve':if(serve(s))sound(520);break;
- case 'leave':leaveScene();break;
+ case 'serve':if(s.scene==='food'&&s.meal==='empty')beginFlow(s,'pour');break;
+ case 'leave':if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
  case 'pet':move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
@@ -236,6 +252,13 @@ function roomActions(){
  return '<div class="row choices">'+care('food',empty?'ごはん':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
   row(btn('desk','机へ'),btn('turn',s.look?'目をそらす':'猫を見る'),
    s.day===1?btn('day','翌日へ',done?'sun':''):btn('reflect','振り返る',done?'sun':''))+signals;
+}
+function flowCaption({kind,t}){
+ if(kind==='dusk')return t<1.55?'おやすみなさい。':t<3.6?'ホッ、ホー……':'';
+ if(kind==='dawn')return t<.38?'':t<2.7?'チュン、チュン……':'おはよう、'+s.name+'。';
+ if(kind==='focus')return t<1.38?'ごはんにしようか。':'……。';
+ if(kind==='pour')return t<.72?'……。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';
+ return '……。';
 }
 function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
@@ -271,7 +294,14 @@ function hud(){
   stroke:'ゴロゴロゴロ……',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「？？？」'
  })[s.touch.phase]||'頭や背中を指でそっと なでてみよう。';
- const message=performance.now()<until?banner:msg;
+ const message=s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
+ const mode=s.flow?.kind||'';
+ const night=mode==='dusk'||mode==='dawn';
+ const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
+ $('panel').inert=!!mode;$('top').inert=!!mode;
+ $('panel').style.opacity=mode?String(.46*light):'1';
+ $('top').style.opacity=String(light);
+ $('stage').style.cursor=mode?'default':'pointer';
  if($('say').textContent!==message)$('say').textContent=message;
  let panelKey=[s.scene,s.day,empty,end,s.look,petLocked(s.touch),settings.sound,!!trial,!!s.intro].join();
  if(lastPanel===panelKey)return;lastPanel=panelKey;

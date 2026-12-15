@@ -4,7 +4,7 @@ const html=fs.readFileSync(process.argv[2]||__dirname+'/dist/index.html','utf8')
 assert(!html.includes('@VER@'));
 const src=html.split('<script>')[1].split('</script>')[0];
 const nodes={},mem=new Map(),ctx=new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:42}):()=>{}});
-function make(){return {open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
+function make(){return {style:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
 const hooks={};const window={addEventListener(k,v){hooks[k]=v}};
 const document={...window,createElement:make,getElementById:k=>nodes[k]??=make()};
 class Image{decode(){return Promise.resolve()}}
@@ -22,7 +22,7 @@ class AudioContext{
  createGain(){return {gain:param,connect(){}}}
  createOscillator(){return {connect(x){return x},frequency:param,start(){},stop(){}}}
  createBufferSource(){
-  const v={playbackRate:{},connect(){},start(){},stop(){this.stopped=true}};
+  const v={playbackRate:{},connect(){},start(when,offset){this.offset=offset},stop(){this.stopped=true}};
   voices.push(v);return v
  }
 }
@@ -35,22 +35,35 @@ setImmediate(()=>vm.runInContext('('+function check(){
  $('catname').value='もなか';activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
  activate('guideBack');assert.equal(menu,'title');activate('begin');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;loop(now)}}
- run(20);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
+ run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
+ activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
  assert(!document.getElementById('panel').innerHTML.includes('ごはん'));
  activate('help');activate('purpose');activate('guideBack');assert.equal(menu,'help');activate('back');
  stage.onpointerdown({clientX:165,clientY:242,pointerId:1,preventDefault(){}});
  stage.onpointerup({pointerId:1});run(26);assert(!s.intro);assert.equal(s.p.x,165);
  assert(s.cat.y>158&&s.cat.y<221);assert.equal(s.meal,'empty');run(45);assert.equal(s.cat.y,158);
  assert.match($('panel').innerHTML,/ごはん/);assert.equal(s.log.length,0);
- activate('food');run(35);assert.equal(s.scene,'food');activate('serve');run(20);
+ activate('food');run(23);assert.equal(s.flow.kind,'focus');assert.equal(s.scene,'room');
+ activate('serve');run(45);assert.equal(s.scene,'food');assert(!s.flow);
+ activate('leave');run(31);assert.equal(s.scene,'room');assert.equal(s.meal,'empty');
+ activate('food');run(15);assert.equal(s.scene,'room');assert.equal(s.flow.kind,'focus');
+ run(35);assert.equal(s.scene,'food');assert(!s.flow);
+ activate('serve');run(20);assert.equal(s.scene,'food');assert.equal(s.meal,'empty');
+ const poured=s.flow.t;activate('serve');activate('leave');pause();run(30);
+ assert.equal(s.flow.t,poured);assert.equal(JSON.parse(localStorage.getItem(key)).flow.t,poured);
+ activate('continue');run(50);assert.equal(s.scene,'room');assert.equal(s.remaining,13);
+ run(24);assert.equal(s.meal,'eat');assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
  assert.equal(s.wait,val);activate('continue');activate('food');run(320);
- assert.equal(s.outcome,'called');assert.equal(s.meal,'done');activate('day');activate('next');run(62);
+ assert.equal(s.outcome,'called');assert.equal(s.meal,'done');activate('day');activate('back');assert.equal(s.day,1);assert(!s.flow);
+ activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
+ run(85);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
+ run(101);assert(!s.flow);
  assert(s.visiting);activate('reflect');assert.equal(menu,'reflect');
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
  assert.match(popup.innerHTML,/迎えに来た/);activate('back');
  activate('replay');assert(s.intro);let oldHome=localStorage.getItem(key);
- activate('skip');run(60);assert(!s.intro);assert.equal(localStorage.getItem(key),oldHome);
+ run(88);activate('skip');run(60);assert(!s.intro);assert.equal(localStorage.getItem(key),oldHome);
  activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
  activate('lab');activate('sleepy');let data=localStorage.getItem(key);assert.equal(JSON.parse(data).prior,'called');
  const point=(x,y,id=1)=>({clientX:x,clientY:y,pointerId:id,preventDefault(){}});
@@ -133,7 +146,14 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.day,2);assert(!problem);
  let legacy=JSON.parse(data);delete legacy.greeting;delete legacy.intro;assert(valid(legacy));
  preview(JSON.stringify(legacy));replace();assert.equal(s.day,2);assert.equal(s.prior,'called');
- activate('replay');activate('skip');activate('day');activate('next');run(10);
+ activate('replay');run(88);activate('skip');activate('day');activate('sceneAudio');assert(settings.sound);
+ activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
+ const owl=currentScore.src;pause();assert(owl.stopped);activate('continue');run(3);
+ assert(currentScore.src.offset>.8);run(75);
+ assert.equal(s.flow.kind,'dawn');assert(currentScore.src!==owl);run(93);assert(!currentScore);assert(!s.flow);
+ activate('food');run(41);assert.equal(currentScore.flow.kind,'focus');run(50);
+ activate('serve');run(15);assert.equal(currentScore.flow.kind,'pour');run(105);assert(!currentScore);
+ console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
  assert.equal(s.prior,'');activate('reflect');assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
  assert.equal(s.prior,'called');console.log('HTML: UI, resume, two days, scratch, import OK');
 }.toString()+')()',env));

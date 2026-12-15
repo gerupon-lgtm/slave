@@ -44,11 +44,11 @@ function interact(pt,down){
  else move(s,pt.x,pt.y);
 }
 stage.onpointerdown=e=>{
- if(press||popup.open)return;e.preventDefault();stage.setPointerCapture(e.pointerId);
+ if(press||popup.open||s.flow)return;e.preventDefault();stage.setPointerCapture(e.pointerId);
  press={id:e.pointerId,scene:s.scene,...coord(e)};interact(press,true)
 };
 stage.onpointermove=e=>{
- if(press?.id!==e.pointerId||press.scene!==s.scene)return;
+ if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);if(press.dragged||dist(pt,press)>4)interact(pt,false)
 };
 stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=e=>{if(press?.id===e.pointerId)press=null};
@@ -59,7 +59,7 @@ document.addEventListener('click',e=>{
  activate(b.dataset.act);hud();
 });
 document.addEventListener('keydown',e=>{
- if(popup.open)return;
+ if(popup.open||s.flow)return;
  if(e.key==='Escape'&&s.scene!=='room')activate('leave');
  if(e.key.startsWith('Arrow')){e.preventDefault();keys.add(e.key)}
 });
@@ -77,19 +77,21 @@ function pause(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
 function loop(now){
- let dt=last?Math.min((now-last)/1000,.5):0;last=now;
+ let dt=last?Math.min((now-last)/1000,s.flow?1.5:.5):0;last=now;
  if(!popup.open&&!document.hidden){
-  if(s.scene==='room'&&keys.size){
+  if(!s.flow&&s.scene==='room'&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   if(voice&&(s.scene!=='pet'||s.touch.phase!=='stroke'||s.touch.timer>.84))stopPurr();
-  const state=s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
+  if(s.flow){keys.clear();press=null;until=0}
+  syncScore(s.flow);
+  const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
-   if(s.scene==='room'&&s.life.phase==='notice')sound(1120);
-   if(s.scene==='room'&&s.life.phase==='offer')sound(540);
+   if(!s.flow&&s.scene==='room'&&s.life.phase==='notice')sound(1120);
+   if(!s.flow&&s.scene==='room'&&s.life.phase==='offer')sound(540);
    if(s.scene==='toy'){
     const phase=s.toy.phase;
     if(phase==='hold'&&s.toy.catches)sound(330);

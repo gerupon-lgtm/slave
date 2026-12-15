@@ -484,6 +484,36 @@ function eating(s,dt){
   s.meal='done';s.life.round=0;restCat(s,1.8);note(s,'器が空になった。');
  }
 }
+// Scene changes use foreground time. The morning gesture and eating timers
+// only start once the player can actually see the room and act again.
+const flowLength={dusk:4.15,dawn:4.25,focus:2.35,pour:4.15,back:1.35};
+const flowCut={focus:1.38,pour:3.08,back:.62};
+function beginFlow(s,kind){
+ if(s.flow)return false;
+ s.flow={kind,t:0};return true;
+}
+function tickFlow(s,dt){
+ const f=s.flow,k=f.kind,before=f.t;
+ f.t+=dt;
+ if(k!=='dawn')s.catTime+=dt;
+ if(before<flowCut[k]&&f.t>=flowCut[k]){
+  if(k==='focus')s.scene='food';
+  if(k==='pour')serve(s);
+  if(k==='back')s.scene='room';
+ }
+ if(f.t<flowLength[k])return;
+ delete s.flow;
+ if(k==='dusk'&&tomorrow(s))beginFlow(s,'dawn');
+}
+function validFlow(s){
+ const f=s.flow;
+ if(f===undefined)return true;
+ if(!f||!Object.hasOwn(flowLength,f.kind)||!Number.isFinite(f.t)||f.t<0||f.t>=flowLength[f.kind])return false;
+ if(f.kind==='dusk')return s.scene==='room'&&s.day===1&&['empty','done'].includes(s.meal);
+ if(f.kind==='dawn')return s.scene==='room'&&s.meal==='empty';
+ const after=f.t>=flowCut[f.kind],room=f.kind==='focus'?!after:after;
+ return s.scene===(room?'room':'food')&&s.meal===(after&&f.kind==='pour'?'return':'empty');
+}
 function settle(s){
  let delta=s.deferred,cut=Math.min(s.lead,delta/2);
  s.clock+=delta-cut;s.lead-=cut;s.deferred=0;
@@ -496,6 +526,7 @@ function resume(s,now){
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function tick(s,dt){
+ if(s.flow)return tickFlow(s,dt);
  s.clock+=6*dt;s.lead+=5*dt;s.catTime+=dt;
  if(s.scene==='pet')return tickPet(s,dt);
  if(s.scene==='toy')return playToy(s,dt);
@@ -505,13 +536,13 @@ function tick(s,dt){
  if(s.action==='pet'&&s.target){
   s.target.x=s.cat.x+(s.cat.x<180?43:-43);s.target.y=Math.min(s.cat.y+6,298);
  }
- if(s.target&&walk(s.p,s.target,144,dt)){
+ if(s.target&&walk(s.p,s.target,s.action==='food'?90:144,dt)){
   s.target=null;
-  if(s.action==='food'&&s.meal==='empty')s.scene='food';
+  if(s.action==='food'&&s.meal==='empty')beginFlow(s,'focus');
   else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
   s.action='';
  }
- if(s.scene==='room')eating(s,dt);
+ if(s.scene==='room'&&!s.flow)eating(s,dt);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function validPlay(a,num,point){
@@ -532,7 +563,7 @@ function valid(s){
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','ask','calm','nip','bite','grab','handKick','free')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
- return !!(s?.schema===1&&(s.intro===undefined||s.intro===false||
+ return !!(s?.schema===1&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   choice(s.day,1,2)&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&

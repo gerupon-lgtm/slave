@@ -3,7 +3,7 @@ const code=fs.readFileSync(__dirname+'/src/model.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
  function run(s,n){for(let i=0;i<Math.round(n*50);i++)tick(s,.02);assert(valid(s));return s}
  function feed(s){
-  move(s,side.x,side.y,'food');run(s,1.5);assert.equal(s.scene,'food');
+  move(s,side.x,side.y,'food');run(s,4.8);assert.equal(s.scene,'food');assert(!s.flow);
   assert(serve(s));assert(!serve(s));run(s,.6);
  }
  for(let k of outcomes){
@@ -158,7 +158,7 @@ vm.runInNewContext(code+'\n('+function tests(){
  assert(hitsWand(restored,stick.tip));
  assert(hitsWand(restored,{x:stick.tip.x+stick.dx,y:stick.tip.y+stick.dy}));
  assert(!hitsWand(restored,{x:restored.cat.x,y:restored.cat.y-16}));
- move(restored,side.x,side.y,'food');run(restored,2);assert.equal(restored.scene,'food');
+ move(restored,side.x,side.y,'food');run(restored,5);assert.equal(restored.scene,'food');
  assert.equal(restored.life.phase,'rest');assert(serve(restored));run(restored,17);
  assert.equal(restored.outcome,'stayed');
  const fed=fresh();feed(fed);run(fed,14);
@@ -173,6 +173,34 @@ vm.runInNewContext(code+'\n('+function tests(){
  const oldHome=fresh();delete oldHome.life;assert(valid(oldHome));resume(oldHome,123);
  assert.equal(oldHome.life.phase,'rest');oldHome.life.phase='broken';assert(!valid(oldHome));
  console.log('No-input morning, solo play, offers, interruptions, resume and old homes OK');
+ // Round-trip the entire state at both sides of every fade, including a
+ // long absence. One bowl of food, one new day, no invisible morning cues.
+ function reopen(v){
+  const copy=JSON.parse(JSON.stringify(v));copy.saved=100;
+  assert(valid(copy));resume(copy,3600100);assert.deepEqual(copy.flow,v.flow);return copy;
+ }
+ for(const prior of outcomes){
+  let night=fresh();night.meal='done';night.remaining=0;night.outcome=prior;
+  assert(beginFlow(night,'dusk'));assert(!beginFlow(night,'dusk'));
+  run(night,2.1);night=reopen(night);assert.equal(night.day,1);
+  run(night,2.2);assert.equal(night.day,2);assert.equal(night.flow.kind,'dawn');
+  run(night,3.6);night=reopen(night);assert.equal(night.age,0);
+  assert(!night.visiting);assert(!night.log.some(line=>line.startsWith('2日目')));
+  run(night,.55);assert(!night.flow);run(night,1.2);
+  assert.equal(morningPose(night),{early:'',called:'approach',stayed:'gaze',selfReturn:'glance'}[prior]);
+ }
+ let meal=fresh();meal.p={...side};move(meal,side.x,side.y,'food');
+ run(meal,.82);meal=reopen(meal);assert.equal(meal.scene,'room');
+ run(meal,.84);meal=reopen(meal);assert.equal(meal.scene,'food');
+ run(meal,.84);assert(!meal.flow);beginFlow(meal,'pour');
+ run(meal,2.94);meal=reopen(meal);assert.equal(meal.meal,'empty');
+ run(meal,.54);meal=reopen(meal);assert.equal(meal.meal,'return');
+ run(meal,.62);assert.equal(meal.remaining,13);run(meal,2);
+ assert.equal(meal.log.filter(x=>x.includes('ご飯を出した')).length,1);assert.equal(meal.meal,'eat');
+ for(const bad of [{kind:'pour',t:1},{kind:'bad',t:0},{kind:'dawn',t:-1},{kind:'dusk',t:66}]){
+  assert(!valid({...fresh(),flow:bad}));
+ }
+ console.log('Fade cuts, resumed meals, one day change and all four visible morning gestures OK');
  const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));
