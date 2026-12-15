@@ -92,7 +92,7 @@ function purpose(){
  btn('guideBack','戻る','mint'))
 }
 function help(){
- const here=s.scene==='toy'?'羽を押したまま動かせます。止めたり、引いたりしてみよう。':
+ const here=s.scene==='toy'?'画面下の黄色い持ち手をドラッグ。棒の先の羽が動きます。手を止めたり、横に引いたりしてみよう。':
   s.scene==='pet'?'猫の体を指でなぞれます。手を止めるとどうなるかな？':
   s.scene==='food'?'器をタップするか「器に出す」を押せます。部屋に戻ってからも歩けます。':
   '床をタップすると、青い服のあなたが歩きます。猫や器、机にも直接触れます。';
@@ -232,7 +232,7 @@ function hud(){
   else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食べている間も歩いたり、向きを変えたりできます。';
   else if(end)msg=s.day===1?'ひと息ついたら「翌日へ」。遊んでからでも大丈夫。':'どんな２日間だった？　「振り返る」でひと休み。';
  }
- if(s.scene==='toy')msg={wait:'羽を指で動かしてみよう。',watch:'耳が、ぴくっ。',wiggle:'おしり、ふりふり……',jump:'ぴょんっ！',end:{catch:'つかまえた！',miss:'すかっ。',pass:'今日は眠いらしい。'}[a.result]}[a.phase];
+ if(s.scene==='toy')msg={wait:'下の黄色い持ち手をドラッグしてみよう。',watch:'耳が、ぴくっ。',wiggle:'おしり、ふりふり……',jump:'ぴょんっ！',end:{catch:'つかまえた！',miss:'すかっ。',pass:'今日は眠いらしい。'}[a.result]}[a.phase];
  if(s.scene==='food')msg='器をタップして、ご飯を出せます。';
  if(s.scene==='pet')msg=s.pet>0?'ゴロゴロゴロ……':'指でそっと なでてみよう。';
  const message=performance.now()<until?banner:msg;
@@ -243,5 +243,5 @@ function hud(){
  s.scene==='food'?row(btn('leave','戻る'),btn('serve','器に出す','sun')):
  s.scene==='toy'?row(btn('leave','片づける'),a.phase==='end'?btn('resetToy','もう一度','sun'):''):
  row(btn('leave','部屋に戻る'),btn('finger','指をさしだす','mint'));
- stage.setAttribute('aria-label',s.intro?'青い服があなたです。床をタップして移動':{room:'家の中。左上に器、右下に机。床を押して移動',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'羽をドラッグして誘う'}[s.scene]);
+ stage.setAttribute('aria-label',s.intro?'青い服があなたです。床をタップして移動':{room:'家の中。左上に器、右下に机。床を押して移動',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす'}[s.scene]);
 }

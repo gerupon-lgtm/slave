@@ -38,11 +38,42 @@ vm.runInNewContext(code+'\n('+function tests(){
    assert.equal(s.meal==='eat',ok,JSON.stringify({range,gaze,look,close}));assert(!s.called)
   }
  }
+ // A full sweep, including pointer capture outside the strip, leaves every tip on-screen.
+ for(let x=-100;x<=460;x+=5)for(let y=250;y<=400;y+=3){
+  const tip=tipFor(x,y),h=gripFor(tip);
+  assert(Math.abs(dist(h,tip)-wand.length)<1e-8);
+  assert(tip.x>=34&&tip.x<=326&&tip.y>=155&&tip.y<=232);
+  assert(Math.abs(h.x-clamp(x,75,285))<1e-8&&Math.abs(h.y-clamp(y,266,333))<1e-8);
+  if(y>=252)assert(dist({x,y},tip)>85);
+ }
+ const legacy={x:76,y:286,start:0,phase:'wait',timer:0,target:76,result:''};
+ let loaded=fresh();loaded.scene='toy';loaded.toy=legacy;assert(valid(loaded));
+ resume(loaded,111);assert.equal(loaded.toy.wand,1);const tip={...loaded.toy};
+ resume(loaded,222);assert.deepEqual(tip,loaded.toy);
+ for(const k of outcomes){
+  const day=fresh('もなか',k);
+  run(day,1.25);
+  assert.equal(morningPose(day),{early:'',called:'approach',stayed:'gaze',selfReturn:'glance'}[k]);
+  run(day,1.8);
+  assert.equal(morningPose(day),{early:'',called:'greet',stayed:'gaze',selfReturn:''}[k]);
+  run(day,4);
+  assert.equal(morningPose(day),k==='stayed'?'gaze':'');
+  feed(day);move(day,desk.x,desk.y);
+  for(let t=0;t<520&&day.meal!=='follow';t++)run(day,.02);
+  assert.equal(day.meal,'follow');const expected=k==='early'?7:3;
+  assert(day.wait>=expected&&day.wait<expected+.03);
+ }
+ console.log('Grip geometry, legacy save, morning cues and 3/7 second timings OK');
  for(const k of ['catch','miss','pass']){
-  let s=fresh();s.scene='toy';s.sleepy=k==='pass';touchFeather(s,106,292);run(s,2);
-  if(k==='miss')touchFeather(s,300,186);run(s,1);assert.equal(s.toy.result,k);
-  s.toy=toy();touchFeather(s,100,220);run(s,2);if(k==='miss')touchFeather(s,300,299);run(s,1);
+  let s=fresh();s.scene='toy';s.sleepy=k==='pass';moveGrip(s,145,303);run(s,2);
+  if(k==='miss')moveGrip(s,250,310);run(s,1);assert.equal(s.toy.result,k);
+  s.toy=toy();moveGrip(s,151,292);run(s,2);if(k==='miss')moveGrip(s,268,290);run(s,1);
   assert(s.played);assert.equal(s.log.length,1)
+ }
+ // A 36 px grip sweep sends the tip farther than 46 px and must miss.
+ for(const dx of [32,36]){
+  const w=fresh();w.scene='toy';moveGrip(w,180,300);run(w,2);moveGrip(w,180+dx,300);
+  run(w,1);assert.equal(w.toy.result,dx===32?'catch':'miss')
  }
  const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);

@@ -99,16 +99,31 @@ function drawRoom(s){
  const glance=opening&&(s.intro||hello<.42||hello>=1.05&&hello<1.76||
   (hello==null||hello>3)&&dist(c,bowl)<3&&age%6.5>4.5);
  const sniff=opening&&!glance&&dist(c,bowl)<3&&age%6.5<2;
- let turn=glance||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0||
-   (m==='empty'&&(prior==='stayed'||prior==='called'&&!s.visiting||prior==='selfReturn'&&age>.85&&age<2.7));
- let running=opening&&((hello>.42&&hello<1.05)||(hello>=1.76&&dist(c,bowl)>2))||m==='follow'||m==='return'||m==='solo'||m==='empty'&&prior==='called'&&!s.visiting;
+ const pose=morningPose(s);
+ const waitLong=m==='watch'&&prior==='early';
+ let turn=glance||!!pose||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0;
+ let running=opening&&((hello>.42&&hello<1.05)||(hello>=1.76&&dist(c,bowl)>2))||m==='follow'||m==='return'||m==='solo'||pose==='approach'&&age>.65;
  let eat=m==='eat',pulse=Math.sin(t*10);
  let frame=sniff?(pulse>.4?19:17):eat?(pulse>0?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
- shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?pulse*1.5:running?pulse*2:0),frame,.54,turn&&p.x>c.x);
+ let lift=0;
+ if(pose==='gaze'||pose==='greet'||waitLong){
+  // Blink and flick the tail while holding eye contact.
+  frame=Math.floor(t*3)%8;
+  lift=1.3*Math.sin(t*3);
+ }else if(pose==='glance'){
+  frame=age<1.05||age>2.49?16:1;
+  lift=-3*Math.sin(Math.PI*(age-.85)/1.85);
+ }else if(!pose&&s.prior==='selfReturn'&&m==='empty'&&s.holding<=0&&age>=2.7){
+  frame=age<3.2?18:age<4.5?20:Math.floor(t*3)%8;
+ }
+ if(waitLong&&s.wait<.48)frame=20-Math.floor(s.wait*9);
+ shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?pulse*1.5:running?pulse*2:lift),frame,.54,turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';
- if(m==='empty'&&prior==='stayed'&&age<4)label='じーっ';
+ if(pose==='gaze'&&age%6.5<4)label='じーっ';
+ if(pose==='glance')label='ちらっ';
+ if(pose==='approach'&&age>.65)label='トトトッ';
  if(m==='done'&&s.remaining===0&&(t%12)<2)label='ぺろっ';
  if(s.intro){
   bubble('あなた',p.x,p.y-88);
@@ -117,28 +132,60 @@ function drawRoom(s){
  else if(glance&&age%6.5>5.2)label='にゃ？';
  if(label)bubble(label,c.x,c.y-74);
 }
-function feather(a){
- g.beginPath();g.strokeStyle=ink;g.lineWidth=2;g.moveTo(355,45);g.lineTo(a.x,a.y);g.stroke();
- g.save();g.translate(a.x,a.y);
- for(let i=-1;i<=1;i++){
-  g.save();g.rotate(.65+i*.56);block(-6,0,12,27,i===1?gold:'#ff4a52');r(-2,3,3,19,cream);g.restore()
+function wandBase(a,t){
+ const h=gripFor(a);
+ // Physical grip strip, separate from the cat and the landing point.
+ r(0,wand.strip,360,108,'#133744ba');
+ r(0,wand.strip,360,2,'#badac0');
+ for(let x=15;x<355;x+=12)r(x,wand.strip+5,5,2,'#a8d9c47a');
+ if(a.phase==='wait'){
+  const pulse=Math.round(Math.sin(t*4)*4);
+  for(const sign of [-1,1]){
+   const x=h.x+sign*(41+pulse);
+   r(x-10,h.y-1,20,3,cream);
+   for(let i=0;i<6;i++)r(x+sign*(10-i),h.y-i,3,2*i+1,cream);
+  }
  }
- block(-6,-5,12,12,gold);g.restore()
+ // Rotate the entire rigid pole around its grip. The tuft is on the far end.
+ g.save();g.translate(h.x,h.y);g.rotate(Math.atan2(a.x-h.x,h.y-a.y));
+ r(-3,-wand.length,7,wand.length,ink);r(-1,-wand.length,3,wand.length,'#ffbf63');
+ r(-1,-wand.length,1,wand.length,'#fff2ae');
+ block(-10,-24,21,48,gold);r(4,-22,5,44,'#cf6e42');
+ for(let y=-17;y<20;y+=7)r(-8,y,17,2,'#d87942');
+ r(-6,-21,3,41,cream);block(-8,-31,17,10,aqua);
+ g.restore();
+ if(a.phase==='wait'){
+  g.strokeStyle=cream;g.lineWidth=2;g.beginPath();
+  g.arc(h.x,h.y,25+2*Math.cos(t*5),0,Math.PI*2);g.stroke();
+ }
+}
+function plume(a){
+ const h=gripFor(a);
+ g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(a.x-h.x,h.y-a.y));
+ for(const i of [-1,1,0]){
+  g.save();g.rotate(i*.74);block(-6,i?-25:-32,12,i?25:32,i===1?gold:i?'#ee4d5d':'#ff7361');
+  r(-2,i?-20:-27,3,i?17:24,cream);g.restore()
+ }
+ block(-7,-6,14,14,gold);r(-3,-3,4,4,cream);g.restore();
 }
 function drawToy(s){
  const a=s.toy,t=s.catTime,m=a.phase;
  let right=(m==='jump'||m==='end'&&a.result!=='pass'?a.target:a.x)>180;
- let x=180,y=198,j=0,f=s.sleepy?31:Math.floor(t*3)%8;
+ wandBase(a,t);
+ let x=180,y=149,j=0,f=s.sleepy?31:Math.floor(t*3)%8;
  if(m==='watch')f=s.sleepy?(a.timer<.3?5:31):16;
  if(m==='wiggle')f=18+Math.floor(t*10)%4;
  if(m==='jump'||m==='end'&&a.result!=='pass'){
   j=m==='end'?1:clamp(a.timer/.52,0,1);
-  x+=(clamp(a.target+(right?-48:48),78,282)-180)*j;
-  y+=(clamp(a.land+17,174,343)-y)*j;
+  // Commit to one arc. Only follow through with the paw after a catch.
+  const adjust=a.result==='catch'?1-(1-clamp(a.timer/.11,0,1))**2:0;
+  const tx=a.target+(a.x-a.target)*adjust,ty=a.land+(a.y-a.land)*adjust;
+  x+=(clamp(tx+(right?-51:51),72,288)-x)*j;
+  y+=(ty+17-y)*j;
   f=j===1?(a.result==='catch'?25:17):j<.25?10:22+Math.floor(j*3);
  }
  shadow(x,y,65,10);
- if(a.result==='catch')feather({...a,x:x+(right?51:-51),y:y-17});
+ if(a.result==='catch')plume(a);
  if(m==='wiggle'){
   // Front paws stay planted. Alternate rear steps shift the haunch and tail.
   g.save();g.translate(x,y);g.scale(right?-1:1,1);
@@ -150,7 +197,7 @@ function drawToy(s){
   }
   g.restore()
  }else cat(x,y-59*Math.sin(j*Math.PI),f,1,right);
- if(a.result!=='catch')feather(a);
+ if(a.result!=='catch')plume(a);
  if(m==='end')bubble({pass:'……すぴー',miss:'あれっ？',catch:'がしっ！'}[a.result],x,y-120);
 }
 function draw(s){

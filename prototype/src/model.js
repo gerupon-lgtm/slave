@@ -15,8 +15,31 @@ function walk(p,to,speed,dt){
  p.x+=(to.x-p.x)*k;p.y+=(to.y-p.y)*k;
  return k===1;
 }
+// The lower strip controls the grip. Only the tip belongs to the cat's play field.
+const wand={length:110,gain:1.38,left:75,right:285,top:266,bottom:333,strip:252};
+function tipFor(x,y){
+ const gx=clamp(x,wand.left,wand.right),gy=clamp(y,wand.top,wand.bottom);
+ const dx=(gx-180)*(wand.gain-1);
+ return {x:gx+dx,y:gy-Math.sqrt(wand.length**2-dx**2)};
+}
+function gripFor(a){
+ const x=180+(a.x-180)/wand.gain;
+ return {x,y:a.y+Math.sqrt(wand.length**2-(a.x-x)**2)};
+}
 function toy(){
- return {x:76,y:286,start:0,phase:'wait',timer:0,target:76,result:''};
+ const tip=tipFor(107,315);
+ return {...tip,wand:1,start:0,phase:'wait',timer:0,target:tip.x,result:''};
+}
+// Keep the phase, timer, aim and outcome when resuming a v0.2 toy scene.
+function upgradeToy(a){
+ if(a.wand===1)return;
+ const rebase=(x,y)=>tipFor(180+(x-180)/wand.gain,wand.top+(y-175)/163*(wand.bottom-wand.top));
+ const next=rebase(a.x,a.y);
+ if(a.land!=null){
+  const target=rebase(a.target,a.land);
+  a.target=target.x;a.land=target.y;
+ }
+ Object.assign(a,next,{wand:1});
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
@@ -54,11 +77,15 @@ function serve(s){
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
  note(s,'器にご飯を出した。');return true;
 }
-function touchFeather(s,x,y){
- let a=s.toy;
- const px=clamp(x,22,338),py=clamp(y,175,338);
- if(a.phase==='wait')a.start+=Math.hypot(px-a.x,py-a.y);
- a.x=px;a.y=py;
+function moveGrip(s,x,y,placing=false){
+ const a=s.toy;
+ if(a.phase==='end')return;
+ const tip=tipFor(x,y);
+ if(a.phase==='wait'){
+  if(placing)a.start=0;
+  else a.start+=dist(tip,a);
+ }
+ a.x=tip.x;a.y=tip.y;
  if(a.phase==='wait'&&a.start>15){a.phase='watch';a.timer=0}
 }
 function playToy(s,dt){
@@ -76,6 +103,16 @@ function playToy(s,dt){
   a.phase='jump';a.timer=0;a.target=a.x;a.land=a.y;
  }else if(a.phase==='jump'&&a.timer>=.52)
   finish(Math.hypot(a.target-a.x,a.land-a.y)<46?'catch':'miss');
+}
+// Only record a visible gesture. Calling the cat or opening a close-up
+// before the glance must not create an entry for an unseen reaction.
+function morningPose(s){
+ if(s.day!==2||s.meal!=='empty'||s.holding>0)return '';
+ if(s.prior==='called')return !s.visiting?'approach':s.cue>0?'greet':'';
+ if(dist(s.cat,bowl)>2)return '';
+ if(s.prior==='stayed')return 'gaze';
+ if(s.prior==='selfReturn'&&s.age>.85&&s.age<2.7)return 'glance';
+ return '';
 }
 function eating(s,dt){
  const c=s.cat,p=s.p;
@@ -99,8 +136,8 @@ function eating(s,dt){
     s.visiting=true;s.cue=2.5;note(s,'ご飯の前に、こちらへ迎えに来た。');
    }
   }else if(s.cue<=0)walk(c,bowl,85,dt);
-  if(s.prior==='selfReturn'&&s.age>1)note(s,'器の前から、一度だけ振り返った。');
-  if(s.prior==='stayed'&&s.age>1)note(s,'器のそばで、こちらをじっと見ていた。');
+  if(morningPose(s)==='glance'&&s.age>1)note(s,'器の前から、一度だけ振り返った。');
+  if(morningPose(s)==='gaze'&&s.age>1)note(s,'器のそばで、こちらをじっと見ていた。');
   return;
  }
  if(s.meal==='done'){
@@ -148,6 +185,7 @@ function settle(s){
  s.clock+=delta-cut;s.lead-=cut;s.deferred=0;
 }
 function resume(s,now){
+ upgradeToy(s.toy);
  if(!s.saved)s.saved=now;
  s.deferred+=Math.max(0,(now-s.saved)/1000);
  s.saved=Math.max(now,s.saved);
@@ -182,7 +220,7 @@ function valid(s){
   choice(s.scene,'room','food','toy','pet')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
-  point(a)&&choice(a.phase,'wait','watch','wiggle','jump','end')&&choice(a.result,'','miss','catch','pass')&&
+  point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end')&&choice(a.result,'','miss','catch','pass')&&
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&

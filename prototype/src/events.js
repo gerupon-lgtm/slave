@@ -7,7 +7,20 @@ function interact(pt,down){
   move(s,pt.x,pt.y);save();return;
  }
  if(s.scene==='toy'){
-  if(s.toy.phase!=='end')touchFeather(s,pt.x,pt.y);
+  if(s.toy.phase==='end')return;
+  if(down){
+   if(pt.y<wand.strip){
+    press=null;flash('画面下の黄色い持ち手を動かしてね。');return;
+   }
+   // A re-grab close to the grip must not kick the feather away.
+   const h=gripFor(s.toy),onGrip=dist(h,pt)<29;
+   press.dx=onGrip?h.x-pt.x:0;press.dy=onGrip?h.y-pt.y:0;
+   press.dragged=false;
+   if(!onGrip&&s.toy.phase==='wait')moveGrip(s,pt.x,pt.y,true);
+   until=0;
+  }else{
+   press.dragged=true;moveGrip(s,pt.x+press.dx,pt.y+press.dy);
+  }
  }else if(s.scene==='pet'){
   if(pt.x>81&&pt.x<322&&pt.y>106&&pt.y<297){
    s.pet=1.3;if(performance.now()-lastPet>350)sound(181);
@@ -26,7 +39,7 @@ stage.onpointerdown=e=>{
 };
 stage.onpointermove=e=>{
  if(press?.id!==e.pointerId||press.scene!==s.scene)return;
- let pt=coord(e);if(dist(pt,press)>4)interact(pt,false)
+ let pt=coord(e);if(press.dragged||dist(pt,press)>4)interact(pt,false)
 };
 stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=e=>{if(press?.id===e.pointerId)press=null};
 stage.oncontextmenu=e=>e.preventDefault();
@@ -82,7 +95,7 @@ Promise.all([sheet.decode(),home.decode()]).then(()=>{
   if(raw){
    blocked=true;problem='保存の読み取り失敗';
    const v=JSON.parse(raw);
-   if(valid(v)){s=v;started=true;blocked=false;problem=''}
+   if(valid(v)){upgradeToy(v.toy);s=v;started=true;blocked=false;problem=''}
   }
   const cfg=JSON.parse(localStorage.getItem(config));
   if(cfg)settings=cfg;
