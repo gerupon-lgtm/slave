@@ -29,15 +29,10 @@ function scoreSamples(kind){
  }
  if(kind==='dusk'){
   phrase([[.06,74,1.14,.105],[.41,71,1.22,.099],[.76,69,1.03,.075],[1.08,64,1.53,.08],[1.11,67,1.55,.089]]);
-  // CC0 field recording, processed offline (see README). Leave 0.35 s of
-  // silence after the final bell. Upsample 8 kHz mono to the cue rate.
+  // The audition clip is already at cueRate. Keep the same timing and gain.
   const raw=Uint8Array.from(atob('@OWL@'),c=>c.charCodeAt(0)),start=Math.round(cueRate*owlStart);
-  const pcm=new DataView(raw.buffer),value=i=>pcm.getInt16(i,true)/32768;
-  for(let i=0;i<raw.length;i+=2){
-   const a=value(i),b=i+2<raw.length?value(i+2):0;
-   const j=start+3*i/2;
-   samples[j]=a;samples[j+1]=(2*a+b)/3;samples[j+2]=(a+2*b)/3;
-  }
+  const pcm=new DataView(raw.buffer);
+  for(let i=0;i<raw.length;i+=2)samples[start+i/2]=pcm.getInt16(i,true)/32767;
  }else if(kind==='dawn'){
   tweet(.28,.135,2430,480,.037);tweet(.46,.19,3190,-1260,.041);
   tweet(.92,.11,2280,590,.031);tweet(1.075,.17,2960,-870,.033);

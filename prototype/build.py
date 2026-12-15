@@ -4,7 +4,7 @@ import sys
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.8.1'
+version = '0.8.2'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 

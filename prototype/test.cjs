@@ -241,7 +241,7 @@ vm.runInNewContext(code+'\n('+function tests(){
   assert(beginFlow(night,'dusk'));assert(!beginFlow(night,'dusk'));
   run(night,2.1);night=reopen(night);assert.equal(night.day,1);
   run(night,1);assert.equal(night.flow.kind,'dusk');night=reopen(night);
-  run(night,2.84);assert.equal(night.day,1);run(night,.16);assert.equal(night.day,2);assert.equal(night.flow.kind,'dawn');
+  run(night,2);assert.equal(night.day,1);run(night,.16);assert.equal(night.day,2);assert.equal(night.flow.kind,'dawn');
   run(night,3.6);night=reopen(night);assert.equal(night.age,0);
   assert(!night.visiting);assert(!night.log.some(line=>line.startsWith('2日目')));
   run(night,.55);assert(!night.flow);run(night,1.2);
@@ -255,10 +255,12 @@ vm.runInNewContext(code+'\n('+function tests(){
  run(meal,.54);meal=reopen(meal);assert.equal(meal.meal,'return');
  run(meal,.62);assert.equal(meal.remaining,13);run(meal,2);
  assert.equal(meal.log.filter(x=>x.includes('ご飯を出した')).length,1);assert.equal(meal.meal,'eat');
- const lateDusk=fresh();lateDusk.flow={kind:'dusk',t:6.08};
- assert(valid(lateDusk));
- const nextMorning=run(reopen(lateDusk),.02);
- assert.equal(nextMorning.day,2);assert.equal(nextMorning.flow.kind,'dawn');
+ for(const t of [5.94,6.08]){
+  const lateDusk=fresh();lateDusk.flow={kind:'dusk',t};
+  assert(valid(lateDusk));
+  const nextMorning=run(reopen(lateDusk),.02);
+  assert.equal(nextMorning.day,2);assert.equal(nextMorning.flow.kind,'dawn');
+ }
  for(const bad of [{kind:'pour',t:1},{kind:'bad',t:0},{kind:'dawn',t:-1},{kind:'dusk',t:66}]){
   assert(!valid({...fresh(),flow:bad}));
  }
