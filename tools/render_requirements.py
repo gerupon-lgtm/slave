@@ -14,6 +14,7 @@ version, date = re.search(r'^\| ([0-9.]+) \| ([0-9-]+) \|', md, re.M).groups()
 names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較 付録Ｄ　追加機能 付録Ｄ　食事の個性 付録Ｄ　猫じゃらしと合図 付録Ｄ　指と催促 付録Ｄ　抱っこといたずら 付録Ｄ　ケリケリと心の声 付録Ｄ　試験１ 付録Ｄ　試験２'.split(' ')
 names += ['付録Ｅ　追加機能', '付録Ｅ　猫砂と掃除', '付録Ｅ　引っ越し', '付録Ｅ　新居', '付録Ｅ　車移動の候補', '付録Ｅ　試験', '付録Ｆ　見下ろし', '付録Ｆ　接写']
 names += ['付録Ｇ　追加機能', '付録Ｇ　日常の時計', '付録Ｇ　再開の選択', '付録Ｇ　お風呂の例', '付録Ｇ　再会と膝乗り', '付録Ｇ　広い家と擬音', '付録Ｇ　操作５画面', '付録Ｇ　中断の試験', '付録Ｇ　操作の試験']
+names += ['付録Ｈ　基本設計へ','付録Ｈ　動きと遊び','付録Ｈ　初めて見た日','付録Ｈ　道場と延長戦','付録Ｈ　捜索と図鑑','付録Ｈ　追加の試験']
 assert len(names) == len(pages)
 widths = {
     '区分':[10,38,52], '版':[10,16,23,51], '章':[18,72,10],
@@ -79,7 +80,7 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.16 if num==1 else .25 if num in (5,6,25,41,48,49) else .40)
+    py=base*(.10 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55) else .40)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
@@ -161,7 +162,7 @@ def layout(body,base):
             for i,line in enumerate(lines):
                 label(left+pad,y+pad*.65+i*base*1.62,line,base,False,teal if quote or match else ink)
             y+=h
-        y+=base*.7
+        y+=base*(.45 if num==1 else .7)
     return y
 
 images={}
@@ -199,3 +200,4 @@ for box,index in links:
     doc[0].insert_link({'kind':pdf.LINK_GOTO,'from':pdf.Rect(box),'page':index,'to':pdf.Point(0,0)})
 doc.set_toc([[1,name,i+1] for i,name in enumerate(names)])
 doc.save(src.with_suffix('.pdf'),garbage=4,deflate=True)
+
