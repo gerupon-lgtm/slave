@@ -118,6 +118,8 @@ function tickPet(s,dt){
 }
 function upgradeContact(s){
  s.life??=roomLife();
+ // Existing visits must finish before another bird can come.
+ s.life.birdIn??=s.life.previous==='notice'?laterBird():firstBird();
  if(!s.touch){
   s.touch=newTouch();s.nature='';
   if(s.scene==='pet'&&s.pet>0&&!s.finger){
@@ -128,8 +130,15 @@ function upgradeContact(s){
 // The cat has its own rhythm while the room is open. Eating, direct contact
 // and a call take precedence. A dropped wand stays where it was left.
 const rack={x:302,y:182};
+// Delay in free room time, independent of the order of the cat's activities.
+function firstBird(){
+ const roll=Math.random();
+ if(roll<.2)return -1;
+ return roll<.48?2.3+Math.random()*5.1:12+Math.random()*44;
+}
+function laterBird(){return 95+Math.random()*85}
 function roomLife(){
- return {phase:'rest',time:0,pause:5.4,previous:'',round:0,right:false,
+ return {phase:'rest',time:0,pause:5.4+Math.random()*2.8,birdIn:firstBird(),previous:'',round:0,right:false,
   wand:{...rack},goal:{...bowl},cooldown:0};
 }
 const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
@@ -180,6 +189,7 @@ function living(s,dt){
  if(!l||!['empty','done'].includes(s.meal)||s.holding>0||s.action)return false;
  const empty=s.meal==='empty';
  if(empty&&((s.day===2&&s.age<8)||(s.day===1&&s.greeting<2.5)))return false;
+ if(l.birdIn>0)l.birdIn=Math.max(0,l.birdIn-dt);
  l.time+=dt;l.cooldown=Math.max(0,l.cooldown-dt);
  const m=l.phase,t=l.time;
  const go=(goal,speed)=>{
@@ -192,15 +202,16 @@ function living(s,dt){
   else restCat(s,2.5+Math.random()*4);
  }
  if(m==='rest'){
+  const bird=l.birdIn===0&&l.previous!=='notice';
   if(t<l.pause)return false;
-  // Vary later visits. The first unscripted moment is visible on a short visit.
-  let choices=['notice','zoom','rub'];
+  let choices=['zoom','rub'];
   if(!s.sleepy&&!l.cooldown)choices.push('fetch');
   if(!empty)choices.push('wash');
   choices=choices.filter(a=>a!==l.previous);
-  let act=choices[Math.floor(Math.random()*choices.length)];
-  if(!l.round)act=empty?'notice':choices.includes('fetch')?'fetch':'zoom';
-  else if(l.round===1&&choices.includes('fetch'))act='fetch';
+  // Keep an invitation within reach even on a morning without birds.
+  const offer=choices.includes('fetch')&&(empty?l.round===1:l.round===0);
+  const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
+  if(act==='notice')l.birdIn=laterBird();
   l.previous=act;l.round++;next(act);
   l.goal={x:c.x<180?281:82,y:207};
   return true;
@@ -273,7 +284,7 @@ function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false
 // Only a new playthrough gets the walk-up. Skip and replay never change the saved home.
 function firstMorning(name){
  const v=fresh(name);
- v.intro=true;v.life.pause=2.9;v.cat={x:88,y:221};
+ v.intro=true;v.life.pause=2.6+Math.random()*3.4;v.cat={x:88,y:221};
  return v;
 }
 function enterRoom(s){
@@ -415,6 +426,15 @@ function morningPose(s){
  if(s.prior==='stayed')return 'gaze';
  if(s.prior==='selfReturn'&&s.age>.85&&s.age<2.7)return 'glance';
  return '';
+}
+// Jaw and sound share the active meal clock. Brief gaps between mouthfuls
+// freeze together when the cat lifts its head or the player opens a menu.
+const bites=[.28,.81,1.38,2.32,2.86,3.58,4.63,5.11,5.72,6.61,7.23,8.35,8.91,9.43,10.36,10.95,11.78,12.35,12.79];
+function mouth(s){
+ const elapsed=13-s.remaining;
+ let index=0;
+ while(index+1<bites.length&&elapsed>=bites[index+1]-.14)index++;
+ return {index,age:elapsed-bites[index]};
 }
 function eating(s,dt){
  const c=s.cat,p=s.p;
@@ -558,6 +578,7 @@ function valid(s){
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
  const a=s?.toy,c=s?.touch,l=s?.life;
  if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
+  (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&

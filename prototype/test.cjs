@@ -144,6 +144,7 @@ vm.runInNewContext(code+'\n('+function tests(){
  console.log('Pet preferences, requests, bites, hand kicks, interruption and legacy save OK');
  // From the opening with no input, the offer passes without a modal or a failed task.
  const home=firstMorning(),seen=new Set();let offered;
+ home.life.birdIn=2.6; // exercise an early bird here; normal play varies
  for(let j=0;j<1000;j++){
   run(home,.04);seen.add(home.life.phase);
   if(home.life.phase==='offer'&&!offered)offered=JSON.stringify(home);
@@ -172,6 +173,23 @@ vm.runInNewContext(code+'\n('+function tests(){
  }
  const oldHome=fresh();delete oldHome.life;assert(valid(oldHome));resume(oldHome,123);
  assert.equal(oldHome.life.phase,'rest');oldHome.life.phase='broken';assert(!valid(oldHome));
+ // Early, late and no visit must all coexist with ordinary invitations.
+ for(const wait of [-1,38]){
+  let lifeTest=firstMorning();lifeTest.life.birdIn=wait;
+  run(lifeTest,33);
+  assert(lifeTest.log.some(x=>x.includes('足元に置いた')));
+  assert(!lifeTest.log.some(x=>x.includes('窓の鳥')));
+  const savedDelay=lifeTest.life.birdIn;
+  lifeTest=reopen(lifeTest);assert.equal(lifeTest.life.birdIn,savedDelay);
+  run(lifeTest,49);assert.equal(lifeTest.log.some(x=>x.includes('窓の鳥')),wait>0);
+ }
+ const distracted=fresh();distracted.life.birdIn=7;feed(distracted);
+ const birdBefore=distracted.life.birdIn;run(distracted,3);
+ assert.equal(distracted.life.birdIn,birdBefore);
+ const oldBird=fresh();delete oldBird.life.birdIn;oldBird.life.previous='notice';
+ assert(valid(oldBird));resume(oldBird,123);assert(oldBird.life.birdIn>=95);
+ oldBird.life.birdIn=-2;assert(!valid(oldBird));
+ console.log('Variable bird visits, silent days and saved timings OK');
  console.log('No-input morning, solo play, offers, interruptions, resume and old homes OK');
  // Round-trip the entire state at both sides of every fade, including a
  // long absence. One bowl of food, one new day, no invisible morning cues.

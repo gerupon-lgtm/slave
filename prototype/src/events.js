@@ -86,7 +86,7 @@ function loop(now){
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   if(voice&&(s.scene!=='pet'||s.touch.phase!=='stroke'||s.touch.timer>.84))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
-  syncScore(s.flow);
+  syncScore(s.flow);syncCrunch(s);
   const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);

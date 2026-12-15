@@ -7,7 +7,7 @@ const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+la
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
 function stopBuzz(){
- stopScore();
+ stopScore();stopCrunch();
  stopPurr(true);
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'))navigator.vibrate?.(0);
 }
@@ -254,7 +254,7 @@ function roomActions(){
    s.day===1?btn('day','翌日へ',done?'sun':''):btn('reflect','振り返る',done?'sun':''))+signals;
 }
 function flowCaption({kind,t}){
- if(kind==='dusk')return t<1.55?'おやすみなさい。':t<3.6?'ホッ、ホー……':'';
+ if(kind==='dusk')return t<1.42?'おやすみなさい。':t<2.46?'ホーゥ……':t<3.96?'ホッ、ホー、ホー……':'';
  if(kind==='dawn')return t<.38?'':t<2.7?'チュン、チュン……':'おはよう、'+s.name+'。';
  if(kind==='focus')return t<1.38?'ごはんにしようか。':'……。';
  if(kind==='pour')return t<.72?'……。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';

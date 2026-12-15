@@ -183,8 +183,8 @@ function drawRoom(s){
  const waitLong=m==='watch'&&prior==='early';
  let turn=glance||!!pose||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0;
  let running=opening&&((hello>.42&&hello<1.05)||(hello>=1.76&&dist(c,bowl)>2))||m==='follow'||m==='return'||m==='solo'||pose==='approach'&&age>.65;
- let eat=m==='eat',pulse=Math.sin(t*10);
- let frame=sniff?(pulse>.4?19:17):eat?(pulse>0?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
+ let eat=m==='eat',pulse=Math.sin(t*10),bite=eat?mouth(s).age:0;
+ let frame=sniff?(pulse>.4?19:17):eat?(bite<.13?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
  let lift=0;
  if(pose==='gaze'||pose==='greet'||waitLong){
   // Blink and flick the tail while holding eye contact.
@@ -197,7 +197,7 @@ function drawRoom(s){
   frame=age<3.2?18:age<4.5?20:Math.floor(t*3)%8;
  }
  if(waitLong&&s.wait<.48)frame=20-Math.floor(s.wait*9);
- shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?pulse*1.5:running?pulse*2:lift),frame,.54,turn&&p.x>c.x);
+ shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,.54,turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';
@@ -389,7 +389,9 @@ function drawToy(s){
  shadow(x,y,57,9);
  if(m==='wiggle'){
   // Front paws stay planted. Alternate rear steps shift the haunch and tail.
-  g.save();g.translate(x,y);g.scale(right?-1:1,1);
+  // Fractional landings blend adjacent 1px rows with the background.
+  // Snap only the drawing origin, keeping aim and contact positions precise.
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-1:1,1);
   const dx=Math.round(Math.sin(a.timer*16)*6);
   for(let i=0;i<136;i++){
    const d=Math.round(dx*clamp((119-i)/55,0,1));

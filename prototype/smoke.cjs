@@ -3,7 +3,15 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(process.argv[2]||__dirname+'/dist/index.html','utf8');
 assert(!html.includes('@VER@'));
 const src=html.split('<script>')[1].split('</script>')[0];
-const nodes={},mem=new Map(),ctx=new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:42}):()=>{}});
+let tx=0,ty=0;
+const drawing={
+ measureText:()=>({width:42}),
+ translate(x,y){tx=x;ty=y},
+ drawImage(img,x,y,w,h){
+  if(h===1)assert(Number.isInteger(tx)&&Number.isInteger(ty),'translucent wiggle row');
+ }
+};
+const nodes={},mem=new Map(),ctx=new Proxy(drawing,{get:(o,k)=>o[k]??(()=>{})});
 function make(){return {style:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
 const hooks={};const window={addEventListener(k,v){hooks[k]=v}};
 const document={...window,createElement:make,getElementById:k=>nodes[k]??=make()};
@@ -69,6 +77,10 @@ setImmediate(()=>vm.runInContext('('+function check(){
  const point=(x,y,id=1)=>({clientX:x,clientY:y,pointerId:id,preventDefault(){}});
  const drag=(x,y,id)=>stage.onpointermove(point(x,y,id));
  const drop=()=>stage.onpointerup({pointerId:1});
+ const repeat=fresh();repeat.scene='toy';repeat.toy.phase='wiggle';
+ for(const x of [79.6,202.33])for(const y of [178.4,226.75]){
+  repeat.toy.origin={x,y};draw(repeat);
+ }
  let a=s.toy;stage.onpointerdown(point(a.x,a.y));drag(190,300);drop();
  run(4);assert.equal(a.phase,'wait');
  stage.onpointerdown(point(107,315));run(8);assert.equal(a.phase,'wait');
@@ -153,6 +165,20 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.flow.kind,'dawn');assert(currentScore.src!==owl);run(93);assert(!currentScore);assert(!s.flow);
  activate('food');run(41);assert.equal(currentScore.flow.kind,'focus');run(50);
  activate('serve');run(15);assert.equal(currentScore.flow.kind,'pour');run(105);assert(!currentScore);
+ assert.equal(s.meal,'eat');assert(chewing);
+ const firstCrunch=chewing.src;assert.equal(firstCrunch.buffer.rate,24000);
+ assert(firstCrunch.buffer.data.some(x=>Math.abs(x)>.05));
+ const atBowl=voices.length;activate('desk');run(24);
+ assert.equal(s.meal,'watch');assert(!chewing);
+ const whileWatching=voices.length;run(16);assert.equal(voices.length,whileWatching);
+ activate('food');run(46);assert.equal(s.meal,'eat');assert(voices.length>atBowl);
+ const bite=chewing.src;pause();assert(bite.stopped);assert(!chewing);
+ activate('continue');run(24);assert(chewing);assert.notEqual(chewing.src,bite);
+ activate('menu');activate('sound');assert(!settings.sound);activate('back');
+ const muted=voices.length;run(45);assert.equal(voices.length,muted);assert(!chewing);
+ activate('menu');activate('sound');activate('back');run(25);assert(chewing);
+ run(260);assert.equal(s.meal,'done');assert(!chewing);
+ console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
  assert.equal(s.prior,'');activate('reflect');assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
  assert.equal(s.prior,'called');console.log('HTML: UI, resume, two days, scratch, import OK');
