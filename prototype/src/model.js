@@ -57,6 +57,28 @@ function upgradeToy(a){
 // Only movement over fur counts. A stationary finger, the nose greeting and
 // time spent in the background cannot push the cat past its tolerance.
 const petCases=['more','nip','bite','wrestle','sudden'];
+// Trust survives the night. A feeling lasts across short visits, including
+// immediately leaving and re-opening the close-up. None is a visible score.
+function contact(trust=.2){
+ return {trust,tone:'',until:0,onset:0,rewarded:false};
+}
+function feeling(s,roll){
+ const cross=s.nature==='sensitive' ? .28 : .16;
+ const willing=.19+.45*s.contact.trust+(s.nature==='patient' ? .09 : s.nature==='sensitive' ? -.06 : 0);
+ return roll<cross?'cross':roll<cross+willing?'open':'quiet';
+}
+function newFeeling(s,forced=''){
+ const f=s.contact;
+ if(!forced&&f.tone&&f.until>s.catTime)return;
+ f.tone=forced==='quiet'||forced==='cross'?forced:forced?'open':feeling(s,Math.random());
+ f.until=s.catTime+(forced?3600:16+Math.random()*14);
+ f.onset=forced?0:105+Math.round(70*Math.random());f.rewarded=false;
+}
+function isPurring(s){
+ const c=s.touch,f=s.contact;
+ return s.scene==='pet'&&c.phase==='stroke'&&c.timer<.84&&
+  f.tone==='open'&&s.catTime<f.until&&c.travel>=f.onset;
+}
 function newTouch(){
  return {phase:'idle',timer:0,travel:0,requests:0,mood:'',limit:0};
 }
@@ -64,12 +86,13 @@ function touchPhase(c,phase){c.phase=phase;c.timer=0}
 function beginPet(s,forced=''){
  const c=s.touch=newTouch();
  if(!s.nature)s.nature=['patient','sensitive','playful'][Math.floor(Math.random()*3)];
+ newFeeling(s,forced);
  const moods={
   patient:['more','more','more','more','nip','sudden'],
   sensitive:['bite','nip','bite','wrestle','sudden','more'],
   playful:['wrestle','wrestle','nip','wrestle','more','sudden']
  };
- c.mood=forced||moods[s.nature][Math.floor(Math.random()*6)];
+ c.mood=forced==='quiet'?'more':forced==='cross'?'nip':forced||moods[s.nature][Math.floor(Math.random()*6)];
  c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
  s.pet=0;s.finger=0;s.scene='pet';
 }
@@ -82,13 +105,28 @@ function stroke(s,travel){
  if(!c.mood)beginPet(s);
  const a=s.touch;
  const again=a.phase==='ask';
+ if(a.phase==='idle')newFeeling(s);
  a.travel+=travel;
+ if(s.contact.tone==='cross'){
+  s.pet=0;
+  if(a.travel<168){
+   touchPhase(a,'refuse');
+   note(s,'手を近づけると、すっと身を引いた。');
+  }else{
+   a.mood='nip';touchPhase(a,'nip');note(s,'指先を、かぷっと甘噛みした。');
+  }
+  return true;
+ }
  if((a.mood==='sudden'&&again)||(a.mood!=='more'&&a.travel>=a.limit)){
   const gentle=a.mood==='nip';
   touchPhase(a,gentle?'nip':'bite');s.pet=0;
   note(s,gentle?'指先を、かぷっと甘噛みした。':'いきなり手にガブッ。');
  }else{
+  if(again&&!s.contact.rewarded){
+   s.contact.trust=Math.min(1,s.contact.trust+.08);s.contact.rewarded=true;
+  }
   touchPhase(a,'stroke');s.pet=1;
+  if(isPurring(s))note(s,'喉が小さく鳴りだした。');
   note(s,'なでると目を細めた。');
  }
  return true;
@@ -97,7 +135,9 @@ function tickPet(s,dt){
  const c=s.touch;
  s.finger=Math.max(0,s.finger-dt);
  c.timer+=dt;
- if(c.phase==='stroke'&&c.timer>.92){
+ if(c.phase==='refuse'&&c.timer>1.4){
+  c.travel=0;touchPhase(c,'idle');
+ }else if(c.phase==='stroke'&&c.timer>.92){
   s.pet=0;
   if(c.mood==='more'||(c.mood==='sudden'&&c.requests===0)||(c.travel<c.limit*.56&&c.requests===0)){
    c.requests++;touchPhase(c,'ask');
@@ -118,6 +158,7 @@ function tickPet(s,dt){
 }
 function upgradeContact(s){
  s.life??=roomLife();
+ s.contact??=contact();
  // Existing visits must finish before another bird can come.
  s.life.birdIn??=s.life.previous==='notice'?laterBird():firstBird();
  if(!s.touch){
@@ -142,7 +183,7 @@ function roomLife(){
   wand:{...rack},goal:{...bowl},cooldown:0};
 }
 const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
- 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl'];
+ 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek'];
 function roomPhase(l,phase){l.phase=phase;l.time=0}
 function restCat(s,seconds){
  const l=s.life;
@@ -183,6 +224,62 @@ function takeWand(s){
 function foot(s){
  const p=s.p;
  return {x:p.x+(p.x<180?58:-58),y:clamp(p.y-3,163,282)};
+}
+// A tap is an invitation. Keep the meal clock intact if the cat only
+// looks up. A second tap is handled separately, before any reaction.
+function tapCat(s,roll=Math.random()){
+ if(s.scene!=='room'||s.flow||s.action)return;
+ enterRoom(s);s.greeting=20;s.cue=0;s.afterToy=0;s.holding=0;
+ const l=s.life,c=s.cat,p=s.p;
+ stopActivity(s);
+ l.right=p.x>c.x;
+ if(!['empty','done'].includes(s.meal)){
+  roomPhase(l,'peek');return;
+ }
+ const near=dist(c,p)<95;
+ if(roll<(near ? .54 : .25)){
+  l.right=p.x<62?false:p.x>298?true:l.right;
+  roomPhase(l,'approachKnee');
+ }else if(roll<.78){
+  roomPhase(l,'hop');
+ }else{
+  // Prefer moving away from the player. At the wall, turn onto the rug.
+  const dir=c.x<p.x?-1:1;
+  l.goal={x:clamp(c.x+dir*131,45,315),y:c.y<215?266:162};
+  if(Math.abs(l.goal.x-c.x)<48)l.goal.x=c.x<180?212:148;
+  // Going straight into a close-up after retreating keeps the same reaction.
+  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
+  l.right=l.goal.x>c.x;roomPhase(l,'flee');
+ }
+}
+function tickTap(s,dt){
+ const l=s.life,c=s.cat,p=s.p,m=l.phase;
+ if(!['hop','flee','lookBack','approachKnee','stand','peek'].includes(m))return false;
+ l.time+=dt;
+ const t=l.time;
+ if(m==='peek'){
+  if(t>.92)restCat(s,3);
+ }else if(m==='hop'){
+  if(t>.18)note(s,'その場でぴょんと跳ねた。');
+  if(t>.88)restCat(s,3.1);
+ }else if(m==='flee'){
+  if(t>.14&&walk(c,l.goal,235,dt)){
+   note(s,'さっと逃げて、離れたところから見ている。');
+   l.right=p.x>c.x;roomPhase(l,'lookBack');
+  }
+ }else if(m==='lookBack'){
+  l.right=p.x>c.x;if(t>1.45)restCat(s,3.15);
+ }else if(m==='approachKnee'){
+  if(p.x<62)l.right=false;
+  if(p.x>298)l.right=true;
+  const knee={x:p.x+(l.right?-32:32),y:p.y+11};
+  if(walk(c,knee,142,dt))roomPhase(l,'stand');
+  else if(t>3.2)restCat(s,2);
+ }else{
+  if(Math.abs(c.x+(l.right?32:-32)-p.x)>7||Math.abs(c.y-11-p.y)>7||t>2.05)restCat(s,4);
+  else if(t>.43)note(s,'立ち上がって、膝に前足をちょこんとのせた。');
+ }
+ return true;
 }
 function living(s,dt){
  const l=s.life,c=s.cat;
@@ -276,7 +373,7 @@ function living(s,dt){
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
-  life:roomLife(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
+  life:roomLife(),contact:contact(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
   toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
@@ -298,7 +395,7 @@ function note(s,msg){
 function tomorrow(s){
  if(s.day===2||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
- Object.assign(n,{nature:s.nature,day:2,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,32*3600)});
+ Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:2,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,32*3600)});
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
@@ -501,12 +598,13 @@ function eating(s,dt){
  s.away=false;s.called=false;s.wait=0;s.meal='eat';s.remaining=Math.max(0,s.remaining-dt);
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
+  s.contact.trust=Math.min(1,s.contact.trust+.12);
   s.meal='done';s.life.round=0;restCat(s,1.8);note(s,'器が空になった。');
  }
 }
 // Scene changes use foreground time. The morning gesture and eating timers
 // only start once the player can actually see the room and act again.
-const flowLength={dusk:4.15,dawn:4.25,focus:2.35,pour:4.15,back:1.35};
+const flowLength={dusk:6.1,dawn:4.25,focus:2.35,pour:4.15,back:1.35};
 const flowCut={focus:1.38,pour:3.08,back:.62};
 function beginFlow(s,kind){
  if(s.flow)return false;
@@ -562,7 +660,7 @@ function tick(s,dt){
   else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
   s.action='';
  }
- if(s.scene==='room'&&!s.flow)eating(s,dt);
+ if(s.scene==='room'&&!s.flow&&!tickTap(s,dt))eating(s,dt);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function validPlay(a,num,point){
@@ -576,13 +674,15 @@ function validPlay(a,num,point){
 function valid(s){
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
- const a=s?.toy,c=s?.touch,l=s?.life;
+ const a=s?.toy,c=s?.touch,l=s?.life,f=s?.contact;
+ if(f!==undefined&&!(f&&num(f.trust,1)&&num(f.until)&&num(f.onset,200)&&
+  choice(f.tone,'','open','quiet','cross')&&typeof f.rewarded==='boolean'))return false;
  if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
-  choice(c.phase,'idle','stroke','ask','calm','nip','bite','grab','handKick','free')&&
+  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&

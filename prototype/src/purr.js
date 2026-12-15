@@ -87,7 +87,7 @@ function stopPurr(hard=false){
  }
 }
 function startPurr(){
- if(voice||(!settings.vibe&&!settings.sound)||document.hidden||popup.open)return;
+ if(voice||!isPurring(s)||(!settings.vibe&&!settings.sound)||document.hidden||popup.open)return;
  const v=voice={epoch:performance.now(),buzz:!!(settings.vibe&&navigator.vibrate)};
  primePurr();
  if(settings.sound&&purrBuffer){

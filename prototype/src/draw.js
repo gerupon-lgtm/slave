@@ -117,13 +117,47 @@ function sparrow(l,t){
  oval(4,-3+flap,7,5,'#9a6146');r(1,-3+flap,7,2,'#efab58');
  g.restore();
 }
+function hopHeight(t){
+ const q=clamp((t-.13)/.52,0,1);
+ return 33*4*q*(1-q);
+}
+function standAtKnee(s){
+ const {cat:c,life:l}=s,u=l.time;
+ const reach=smooth(u,.04,.41)*(1-smooth(u,1.52,1.98));
+ const rise=Math.round(reach*23),x=Math.round(reach*10);
+ shadow(c.x,c.y,22,5);
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-.54:.54,.54);
+ // The feet stay planted while the pelvis and shoulder blades rise.
+ const curl=Math.round(6*Math.sin(u*5));
+ limb(16,-17,48,-9,6);limb(48,-9,60,-21+curl,6);limb(60,-21+curl,57,-36+curl,6,stripe);
+ oval(11,-23,21,22,fur);oval(6-x,-30-rise,20,24,fur);
+ limb(11,-25,4-x,-29-rise,16,fur);
+ oval(-6-x,-28-rise,10,19,sock,sock);
+ for(const z of [-2,10])r(z,-32,4,10,stripe);
+ oval(15,-15,14,14,fur);paw(9,-3);paw(24,-4);
+ const endX=-23-Math.round(23*reach),endY=-4-Math.round(39*reach);
+ limb(-9-x,-26-rise,endX+3,endY-5,6,shade);paw(endX+2,endY-5);
+ limb(-4-x,-29-rise,-13-x,-17-rise,7);
+ limb(-13-x,-17-rise,endX,endY+4,6);paw(endX,endY+4);
+ face(-16-x,-51-rise,u>.92&&u<1.18,.12+.22*reach);
+ g.restore();
+ if(u>.5&&u<1.37)bubble('ちょいっ',c.x,c.y-77);
+}
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
- const moving=['window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
+ if(phase==='stand')return standAtKnee(s);
+ const moving=['approachKnee','flee','window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
  const d=l.right?1:-1;
  let frame=moving?8+Math.floor(t*11)%4:Math.floor(t*3)%8;
  let up=moving?Math.sin(t*21)*1.5:0;
  let label='';
+ if(phase==='hop'){
+  frame=u<.13?20:u<.65?22:u<.77?19:0;
+  up=-hopHeight(u);
+  if(u>.19&&u<.71)label='ぴょん';
+ }
+ if(phase==='flee')label='サッ';
+ if(phase==='peek'){frame=0;up=-2;label='ん？'}
  if(phase==='notice')label='ピッ';
  if(phase==='chatter'){
   frame=Math.floor(t*12)%2?16:0;up=frame===16?0:-2;
@@ -145,7 +179,7 @@ function drawLivingCat(s){
  if(phase==='wash'){
   g.save();g.translate(c.x,c.y);g.scale(.6,.6);wash(0,0,u,l.right);g.restore();
  }else{
-  shadow(c.x,c.y,27,5);
+  shadow(c.x,c.y,phase==='hop'?27+up*.32:27,5);
   const tilt=phase==='stare'||phase==='chatter'||phase==='watchSky';
   if(tilt){
    // Lift the muzzle while leaving all four paws on the floor.
@@ -157,7 +191,7 @@ function drawLivingCat(s){
   }else cat(c.x,c.y+up,frame,.54,l.right);
  }
  if(phase==='carry')littleWand(carriedWand(s),d,.42+Math.sin(t*13)*.1);
- if(label)bubble(label,phase==='chatter'?83:c.x,c.y-73);
+ if(label)bubble(label,phase==='chatter'?83:c.x,c.y-73+Math.min(up,0));
 }
 function drawRoom(s){
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
@@ -427,6 +461,13 @@ function drawContact(s){
   g.restore();
   bubble(kick?'ケリケリッ':'がしっ！',188,68);return;
  }
+ if(m==='refuse'){
+  const back=smooth(a.travel,0,62)*(1-smooth(t,.8,1.38));
+  shadow(194+25*back,292,103,13);
+  cat(204+25*back,291-3*back,8+Math.floor(s.catTime*13)%4,1.85);
+  if(t<.68)bubble('すっ',133,110);
+  return;
+ }
  const ask=m==='ask',quick=m==='bite',nibble=m==='nip';
  const lifting=ask?Math.max(0,Math.sin(Math.min(t*3.45,Math.PI*2)*1.5)):0;
  const push=quick?Math.sin(Math.min(1,t/.32)*Math.PI):0;
@@ -448,7 +489,7 @@ function drawContact(s){
    r(142-dx,223,4,5,sock);r(153-dx,223,4,5,sock);
    bubble(gentle?'かぷっ':'ガブッ！',135,111);
   }
- }else if(m==='stroke'){
+ }else if(isPurring(s)){
   heart(100,125+Math.sin(s.catTime*6)*5);
   bubble('ゴロゴロ',190,115);
  }
@@ -535,7 +576,7 @@ function drawFlow(s){
   r(177,0,8,64,'#504264');r(178,0,2,64,'#685477');
   r(104,30,154,5,'#504264');r(104,31,154,1,'#685477');
   g.restore();
-  washColor(night,smooth(t,1.81,4.04));
+  washColor(night,smooth(t,3.18,flowLength.dusk-.1));
  }else if(k==='dawn'){
   const reveal=smooth(t,1.44,4.12);
   washColor('#ffbe74',.36*(1-smooth(t,2.42,4.11)));

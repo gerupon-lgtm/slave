@@ -2,6 +2,21 @@ function coord(e){
  let a=stage.getBoundingClientRect();
  return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
 }
+const doubleTapMs=320;
+function catHit(pt){
+ const lift=s.life.phase==='hop'?hopHeight(s.life.time):0;
+ const center={x:s.cat.x,y:s.cat.y-19-lift};
+ // The dish and the wand remain separate touch targets at the cat's paws.
+ if(pt.x<70&&Math.hypot(pt.x-54,pt.y-149)<19)return false;
+ return dist(pt,center)<34&&!hitsWand(s,pt);
+}
+function tapDeadline(now){
+ if(!pendingTap||now<pendingTap.until)return;
+ const same=pendingTap.state===s;pendingTap=null;
+ if(same&&!s.flow&&s.scene==='room'&&!popup.open&&!document.hidden){
+  tapCat(s);save();
+ }
+}
 function interact(pt,down){
  if(s.scene==='room'&&down&&hitsWand(s,pt)){
   activate('toy');return;
@@ -32,39 +47,59 @@ function interact(pt,down){
    press.dragged=true;
    const length=dist(pt,prev);
    if(stroke(s,length)){
-    if(s.touch.phase==='stroke')startPurr();
+    if(isPurring(s))startPurr();
     else stopPurr(true);
    }
   }
  }else if(s.scene==='food'){
   if(down&&dist(pt,{x:87,y:296})<58)activate('serve');
  }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food');
- else if(down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})<34)activate('pet');
  else if(down&&pt.y>297&&pt.x>199)activate('desk');
  else move(s,pt.x,pt.y);
 }
 stage.onpointerdown=e=>{
  if(press||popup.open||s.flow)return;e.preventDefault();stage.setPointerCapture(e.pointerId);
- press={id:e.pointerId,scene:s.scene,...coord(e)};interact(press,true)
+ const now=e.timeStamp??last;
+ tapDeadline(now);
+ press={id:e.pointerId,scene:s.scene,...coord(e)};
+ const again=pendingTap&&pendingTap.state===s&&now<pendingTap.until;
+ const repeat=again&&dist(press,pendingTap)<28;
+ pendingTap=null;
+ if(s.scene==='room'&&(repeat||catHit(press))){
+  press.catTap=true;press.twice=!!again;return;
+ }
+ interact(press,true)
 };
 stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
- let pt=coord(e);if(press.dragged||dist(pt,press)>4)interact(pt,false)
+ let pt=coord(e);
+ if(press.catTap){
+  if(dist(pt,press)<11)return;
+  press.catTap=false;press.dragged=true;
+ }
+ if(press.dragged||dist(pt,press)>4)interact(pt,false)
 };
-stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=e=>{if(press?.id===e.pointerId)press=null};
+stage.onpointerup=e=>{
+ if(press?.id!==e.pointerId)return;
+ const end=press;press=null;
+ if(!end.catTap||(e.clientX!=null&&dist(end,coord(e))>11)||s.scene!=='room'||s.flow||popup.open)return;
+ if(end.twice){activate('pet');return}
+ pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
+};
+stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId)press=null};
 stage.oncontextmenu=e=>e.preventDefault();
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-act]');if(!b)return;
+ const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
  if(!popup.open&&b.closest('header'))save();
  activate(b.dataset.act);hud();
 });
 document.addEventListener('keydown',e=>{
  if(popup.open||s.flow)return;
  if(e.key==='Escape'&&s.scene!=='room')activate('leave');
- if(e.key.startsWith('Arrow')){e.preventDefault();keys.add(e.key)}
+ if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key));
-window.addEventListener('blur',()=>{keys.clear();press=null;stopBuzz()});
+window.addEventListener('blur',()=>{keys.clear();pendingTap=null;press=null;stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate('back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -84,7 +119,8 @@ function loop(now){
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
-  if(voice&&(s.scene!=='pet'||s.touch.phase!=='stroke'||s.touch.timer>.84))stopPurr();
+  tapDeadline(now);
+  if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
   syncScore(s.flow);syncCrunch(s);
   const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;

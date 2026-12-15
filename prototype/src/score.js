@@ -1,6 +1,6 @@
-// Short, original cues rendered locally. Frequencies and envelopes stay the
+// Locally rendered cues with a recorded owl. Frequencies and envelopes stay the
 // same on resume: restart the buffer at the displayed frame, not at beat one.
-const cueRate=24000;
+const cueRate=24000,owlStart=3.16;
 function scoreSamples(kind){
  const samples=new Float32Array(Math.round(cueRate*flowLength[kind]));
  const tau=2*Math.PI;
@@ -20,27 +20,6 @@ function scoreSamples(kind){
    bell(at,note,len,gain);bell(at+.145,note,len*.83,gain*.115);
   }
  }
- // A hollow vowel with a breathy onset, a nearly level centre and a
- // falling tail. Reflect the same call very softly into the distance.
- function hoot(at,len,freq,amp,fall){
-  let phase=0,wind=0,slow=0;
-  const start=Math.round(at*cueRate),n=Math.round(len*cueRate);
-  for(let i=0;i<n;i++){
-   const t=i/cueRate,x=i/n;
-   wind+=.23*(2*random()-1-wind);slow+=.003*(wind-slow);
-   const rise=1-Math.exp(-t/.028),tail=Math.max(0,(x-.55)/.45);
-   const hz=freq*(.79+.21*rise-fall*tail*tail+.013*Math.sin(tau*3.15*t)+.046*slow);
-   phase+=tau*hz/cueRate;
-   const throat=Math.sin(phase)+(.12+.13*(1-rise))*Math.sin(2*phase+.4)+.031*Math.sin(3*phase+.7);
-   const env=rise**2*(1-x**3)**1.45*(1+.037*Math.sin(tau*7.4*t)+.4*slow);
-   const breath=wind*(.045+.62*(1-rise)+.16*tail);
-   const sample=amp*env*(throat+breath);
-   samples[start+i]+=sample;
-   for(const [lag,gain] of [[1069,.088],[2043,.067],[3523,.038],[5243,.018]]){
-    if(start+i+lag<samples.length)samples[start+i+lag]+=sample*gain;
-   }
-  }
- }
  function tweet(at,len,pitch,up,amp){
   let phase=0;
   add(at,len,(t,x)=>{
@@ -50,10 +29,15 @@ function scoreSamples(kind){
  }
  if(kind==='dusk'){
   phrase([[.06,74,1.14,.105],[.41,71,1.22,.099],[.76,69,1.03,.075],[1.08,64,1.53,.08],[1.11,67,1.55,.089]]);
-  hoot(1.46,.69,326,.142,.145);
-  hoot(2.46,.165,302,.092,.085);
-  hoot(2.67,.42,349,.151,.105);
-  hoot(3.14,.73,311,.141,.18);
+  // CC0 field recording, processed offline (see README). Leave 0.5 s of
+  // silence after the final bell. Upsample 8 kHz mono to the cue rate.
+  const raw=Uint8Array.from(atob('@OWL@'),c=>c.charCodeAt(0)),start=Math.round(cueRate*owlStart);
+  const pcm=new DataView(raw.buffer),value=i=>pcm.getInt16(i,true)/32768;
+  for(let i=0;i<raw.length;i+=2){
+   const a=value(i),b=i+2<raw.length?value(i+2):0;
+   const j=start+3*i/2;
+   samples[j]=a;samples[j+1]=(2*a+b)/3;samples[j+2]=(a+2*b)/3;
+  }
  }else if(kind==='dawn'){
   tweet(.28,.135,2430,480,.037);tweet(.46,.19,3190,-1260,.041);
   tweet(.92,.11,2280,590,.031);tweet(1.075,.17,2960,-870,.033);
@@ -126,7 +110,7 @@ function stopCrunch(){
  chewing=null;
 }
 function syncCrunch(s){
- if(!settings.sound||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'){
+ if(!settings.sound||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||s.life.phase==='peek'){
   stopCrunch();return;
  }
  const {index,age}=mouth(s);

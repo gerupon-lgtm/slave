@@ -34,15 +34,16 @@ class AudioContext{
   voices.push(v);return v
  }
 }
-const env=vm.createContext({document,window,localStorage,Image,Math,location:{protocol:'file:'},
+const clock={now:()=>simTime};let simTime=0;
+const env=vm.createContext({atob,document,window,localStorage,Image,Math,location:{protocol:'file:'},
  navigator:{vibrate(p){vibes.push(p);return true}},setTimeout,clearTimeout,timers,fire,vibes,voices,AudioContext,
- assert,performance,console,requestAnimationFrame(){}});
+ assert,performance:clock,advance:t=>{simTime=t},console,requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  $('catname').value='もなか';activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
  activate('guideBack');assert.equal(menu,'title');activate('begin');
- let now=10;function run(n){for(let i=0;i<n;i++){now+=50;loop(now)}}
+ let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
  assert(!document.getElementById('panel').innerHTML.includes('ごはん'));
@@ -63,9 +64,12 @@ setImmediate(()=>vm.runInContext('('+function check(){
  run(24);assert.equal(s.meal,'eat');assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
  assert.equal(s.wait,val);activate('continue');activate('food');run(320);
- assert.equal(s.outcome,'called');assert.equal(s.meal,'done');activate('day');activate('back');assert.equal(s.day,1);assert(!s.flow);
+ assert.equal(s.outcome,'called');assert.equal(s.meal,'done');
+ activate('toy');run(1);activate('leave');hud();activate('day');assert(!popup.open);
+ assert.match($('panel').innerHTML,/data-act="day" disabled/);
+ run(8);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');activate('back');assert.equal(s.day,1);assert(!s.flow);
  activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
- run(85);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
+ run(124);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
  run(101);assert(!s.flow);
  assert(s.visiting);activate('reflect');assert.equal(menu,'reflect');
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
@@ -141,6 +145,15 @@ setImmediate(()=>vm.runInContext('('+function check(){
  run(20);assert.equal(s.touch.phase,'handKick');activate('leave');assert.equal(vibes.at(-1),0);
  assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
  activate('more');run(2);rub();activate('petAudio');assert(!voice.src);activate('leave');assert.equal(timers.size,0);
+ activate('quiet');run(1);activate('petAudio');assert(settings.sound);
+ const beforeQuiet=voices.length;rub();rub();rub();
+ assert.equal(s.touch.phase,'stroke');assert(!voice);assert(!timers.size);
+ assert(!$('say').textContent.includes('ゴロ'));assert.equal(voices.length,beforeQuiet);
+ activate('petAudio');activate('petAudio');assert(!voice);
+ activate('cross');run(1);rub();assert.equal(s.touch.phase,'refuse');assert(!voice);assert(!timers.size);
+ assert.equal(voices.length,beforeQuiet);rub();rub();assert.equal(s.touch.phase,'nip');assert(!voice);
+ activate('more');run(1);s.contact.onset=132;rub();assert(!voice);rub();assert(voice);
+ assert($('say').textContent.includes('ゴロ'));activate('petAudio');activate('leave');
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  for(const grip of [true,false]){
   activate('replay');data=localStorage.getItem(key);
@@ -158,16 +171,32 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.day,2);assert(!problem);
  let legacy=JSON.parse(data);delete legacy.greeting;delete legacy.intro;assert(valid(legacy));
  preview(JSON.stringify(legacy));replace();assert.equal(s.day,2);assert.equal(s.prior,'called');
- activate('replay');run(88);activate('skip');activate('day');activate('sceneAudio');assert(settings.sound);
+ activate('replay');run(88);activate('skip');hud();assert.match($('panel').innerHTML,/data-act="day" disabled/);
+ activate('toy');run(1);activate('leave');hud();activate('day');activate('next');
+ assert(!popup.open);assert(!s.flow);assert.equal(s.day,1);
+ const tap=()=>{stage.onpointerdown(point(s.cat.x,s.cat.y-19));drop()};
+ tap();run(5);assert(pendingTap);run(3);assert.equal(s.scene,'room');
+ assert(['hop','flee','approachKnee','stand'].includes(s.life.phase));
+ run(80);stage.onpointerdown(point(s.cat.x,s.cat.y-19));drag(170,240);drop();run(10);assert(!pendingTap);
+ stage.onpointerdown(point(s.cat.x,s.cat.y-19));stage.onpointercancel({pointerId:1});assert(!pendingTap);
+ tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');
+ activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
+ assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');
+ console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');
+ activate('sceneAudio');assert(settings.sound);
  activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
- const owl=currentScore.src;pause();assert(owl.stopped);activate('continue');run(3);
- assert(currentScore.src.offset>.8);run(75);
+ const owl=currentScore.src;
+ assert(owl.buffer.data.slice(63840,75840).every(v=>v===0));
+ assert(owl.buffer.data.slice(75840).some(v=>Math.abs(v)>.08));
+ pause();assert(owl.stopped);activate('continue');run(3);
+ assert(currentScore.src.offset>.8);run(114);
  assert.equal(s.flow.kind,'dawn');assert(currentScore.src!==owl);run(93);assert(!currentScore);assert(!s.flow);
  activate('food');run(41);assert.equal(currentScore.flow.kind,'focus');run(50);
  activate('serve');run(15);assert.equal(currentScore.flow.kind,'pour');run(105);assert(!currentScore);
  assert.equal(s.meal,'eat');assert(chewing);
  const firstCrunch=chewing.src;assert.equal(firstCrunch.buffer.rate,24000);
  assert(firstCrunch.buffer.data.some(x=>Math.abs(x)>.05));
+ tap();run(9);assert.equal(s.life.phase,'peek');assert(!chewing);run(22);assert(chewing);
  const atBowl=voices.length;activate('desk');run(24);
  assert.equal(s.meal,'watch');assert(!chewing);
  const whileWatching=voices.length;run(16);assert.equal(voices.length,whileWatching);

@@ -139,8 +139,35 @@ vm.runInNewContext(code+'\n('+function tests(){
   }
   const nature=w.nature;w.scene='room';assert(tomorrow(w));assert.equal(w.nature,nature);
  }
- const pre=fresh();delete pre.touch;delete pre.nature;pre.scene='pet';pre.pet=-1;
- assert(valid(pre));resume(pre,100);assert(valid(pre));assert.equal(pre.touch.phase,'idle');
+ // Hold the draw constant across trust levels. Even at full trust, both
+ // a quiet acceptance and a refusal remain possible.
+ for(const nature of ['patient','sensitive','playful']){
+  const v=fresh();v.nature=nature;
+  const count=trust=>{
+   v.contact.trust=trust;
+   const tones=Array.from({length:1000},(_,i)=>feeling(v,(i+.5)/1000));
+   assert(tones.includes('cross')&&tones.includes('quiet'));
+   return tones.filter(x=>x==='open').length;
+  };
+  assert(count(1)>count(.2));
+ }
+ const q=fresh();beginPet(q,'quiet');stroke(q,180);assert(!isPurring(q));run(q,1);
+ assert.equal(q.touch.phase,'ask');const initial=q.contact.trust;
+ stroke(q,100);assert(q.contact.trust>initial);const learned=q.contact.trust;
+ run(q,1);stroke(q,100);assert.equal(q.contact.trust,learned);
+ q.scene='room';assert(tomorrow(q));assert.equal(q.contact.trust,learned);assert(!q.contact.tone);
+ const shy=fresh();tapCat(shy,.96);run(shy,1);beginPet(shy);
+ stroke(shy,70);assert.equal(shy.touch.phase,'refuse');assert(!isPurring(shy));
+ run(shy,1.6);assert.equal(shy.touch.phase,'idle');
+ beginPet(shy);assert.equal(shy.contact.tone,'cross');stroke(shy,90);stroke(shy,86);
+ assert.equal(shy.touch.phase,'nip');assert(!isPurring(shy));
+ const willing=fresh();beginPet(willing);Object.assign(willing.contact,{tone:'open',onset:130,until:3});
+ stroke(willing,72);assert(!isPurring(willing));stroke(willing,70);assert(isPurring(willing));
+ willing.contact.until=.21;run(willing,.3);assert(!isPurring(willing));
+ const badContact=fresh();badContact.contact.trust=1.5;assert(!valid(badContact));
+ console.log('Quiet, refusal, delayed purr, trust and overnight transfer OK');
+ const pre=fresh();delete pre.contact;delete pre.touch;delete pre.nature;pre.scene='pet';pre.pet=-1;
+ assert(valid(pre));resume(pre,100);assert(valid(pre));assert.equal(pre.touch.phase,'idle');assert.equal(pre.contact.trust,.2);
  console.log('Pet preferences, requests, bites, hand kicks, interruption and legacy save OK');
  // From the opening with no input, the offer passes without a modal or a failed task.
  const home=firstMorning(),seen=new Set();let offered;
@@ -197,11 +224,24 @@ vm.runInNewContext(code+'\n('+function tests(){
   const copy=JSON.parse(JSON.stringify(v));copy.saved=100;
   assert(valid(copy));resume(copy,3600100);assert.deepEqual(copy.flow,v.flow);return copy;
  }
+ for(const x of [29,192,328]){
+  let room=fresh();room.p={x,y:238};room.cat={x:x>180?x-40:x+40,y:232};
+  tapCat(room,0);run(room,.48);assert.equal(room.life.phase,'stand');
+  room=reopen(room);assert.equal(Math.abs(room.cat.x-x),32);
+  run(room,2.2);tapCat(room,.68);run(room,.42);assert.equal(room.life.phase,'hop');
+  run(room,.5);tapCat(room,.94);run(room,1.22);assert.equal(room.life.phase,'lookBack');
+  run(room,2);assert.equal(room.scene,'room');assert.equal(room.life.phase,'rest');
+ }
+ const eatingCat=fresh();feed(eatingCat);const left=eatingCat.remaining;
+ tapCat(eatingCat);run(eatingCat,.8);assert.equal(eatingCat.life.phase,'peek');
+ assert.equal(eatingCat.remaining,left);run(eatingCat,.5);assert(eatingCat.remaining<left);
+ console.log('Room tap: knee on both sides, hop, retreat and interrupted meal OK');
  for(const prior of outcomes){
   let night=fresh();night.meal='done';night.remaining=0;night.outcome=prior;
   assert(beginFlow(night,'dusk'));assert(!beginFlow(night,'dusk'));
   run(night,2.1);night=reopen(night);assert.equal(night.day,1);
-  run(night,2.2);assert.equal(night.day,2);assert.equal(night.flow.kind,'dawn');
+  run(night,1);assert.equal(night.flow.kind,'dusk');night=reopen(night);
+  run(night,3.15);assert.equal(night.day,2);assert.equal(night.flow.kind,'dawn');
   run(night,3.6);night=reopen(night);assert.equal(night.age,0);
   assert(!night.visiting);assert(!night.log.some(line=>line.startsWith('2日目')));
   run(night,.55);assert(!night.flow);run(night,1.2);
