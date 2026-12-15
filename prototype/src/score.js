@@ -1,6 +1,6 @@
 // Locally rendered cues with a recorded owl. Frequencies and envelopes stay the
 // same on resume: restart the buffer at the displayed frame, not at beat one.
-const cueRate=24000,owlStart=3.16;
+const cueRate=24000;
 function scoreSamples(kind){
  const samples=new Float32Array(Math.round(cueRate*flowLength[kind]));
  const tau=2*Math.PI;
@@ -29,7 +29,7 @@ function scoreSamples(kind){
  }
  if(kind==='dusk'){
   phrase([[.06,74,1.14,.105],[.41,71,1.22,.099],[.76,69,1.03,.075],[1.08,64,1.53,.08],[1.11,67,1.55,.089]]);
-  // CC0 field recording, processed offline (see README). Leave 0.5 s of
+  // CC0 field recording, processed offline (see README). Leave 0.35 s of
   // silence after the final bell. Upsample 8 kHz mono to the cue rate.
   const raw=Uint8Array.from(atob('@OWL@'),c=>c.charCodeAt(0)),start=Math.round(cueRate*owlStart);
   const pcm=new DataView(raw.buffer),value=i=>pcm.getInt16(i,true)/32768;

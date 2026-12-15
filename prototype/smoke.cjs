@@ -186,8 +186,12 @@ setImmediate(()=>vm.runInContext('('+function check(){
  activate('sceneAudio');assert(settings.sound);
  activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
  const owl=currentScore.src;
- assert(owl.buffer.data.slice(63840,75840).every(v=>v===0));
- assert(owl.buffer.data.slice(75840).some(v=>Math.abs(v)>.08));
+ const bellEnd=2.66*cueRate,hootAt=Math.round(owlStart*cueRate);
+ assert.equal(hootAt-bellEnd,.35*cueRate);
+ assert(owl.buffer.data.slice(bellEnd,hootAt).every(v=>v===0));
+ assert(owl.buffer.data.slice(hootAt,hootAt+.17*cueRate).some(v=>Math.abs(v)>.08));
+ assert.equal(flowCaption({kind:'dusk',t:3}),'');
+ assert.match(flowCaption({kind:'dusk',t:3.01}),/ホッ/);
  pause();assert(owl.stopped);activate('continue');run(3);
  assert(currentScore.src.offset>.8);run(114);
  assert.equal(s.flow.kind,'dawn');assert(currentScore.src!==owl);run(93);assert(!currentScore);assert(!s.flow);

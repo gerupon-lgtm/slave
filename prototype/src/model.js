@@ -604,7 +604,8 @@ function eating(s,dt){
 }
 // Scene changes use foreground time. The morning gesture and eating timers
 // only start once the player can actually see the room and act again.
-const flowLength={dusk:6.1,dawn:4.25,focus:2.35,pour:4.15,back:1.35};
+const owlStart=3.01; // Last bell ends at 2.66 s, then 350 ms of silence.
+const flowLength={dusk:5.95,dawn:4.25,focus:2.35,pour:4.15,back:1.35};
 const flowCut={focus:1.38,pour:3.08,back:.62};
 function beginFlow(s,kind){
  if(s.flow)return false;
@@ -626,7 +627,10 @@ function tickFlow(s,dt){
 function validFlow(s){
  const f=s.flow;
  if(f===undefined)return true;
- if(!f||!Object.hasOwn(flowLength,f.kind)||!Number.isFinite(f.t)||f.t<0||f.t>=flowLength[f.kind])return false;
+ if(!f||!Object.hasOwn(flowLength,f.kind)||!Number.isFinite(f.t)||f.t<0)return false;
+ // v0.8.0 could be saved in the last 150 ms of its longer fade.
+ // Let such saves finish the transition on the next tick.
+ if(f.t>=(f.kind==='dusk'?6.1:flowLength[f.kind]))return false;
  if(f.kind==='dusk')return s.scene==='room'&&s.day===1&&['empty','done'].includes(s.meal);
  if(f.kind==='dawn')return s.scene==='room'&&s.meal==='empty';
  const after=f.t>=flowCut[f.kind],room=f.kind==='focus'?!after:after;

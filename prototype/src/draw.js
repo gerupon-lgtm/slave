@@ -576,7 +576,7 @@ function drawFlow(s){
   r(177,0,8,64,'#504264');r(178,0,2,64,'#685477');
   r(104,30,154,5,'#504264');r(104,31,154,1,'#685477');
   g.restore();
-  washColor(night,smooth(t,3.18,flowLength.dusk-.1));
+  washColor(night,smooth(t,owlStart+.02,flowLength.dusk-.1));
  }else if(k==='dawn'){
   const reveal=smooth(t,1.44,4.12);
   washColor('#ffbe74',.36*(1-smooth(t,2.42,4.11)));
