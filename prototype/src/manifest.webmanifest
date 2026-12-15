@@ -1,0 +1,12 @@
+{
+  "name":"下僕の日常 ｜ 最初の２日間",
+  "short_name":"下僕の日常",
+  "lang":"ja",
+  "id":"./",
+  "start_url":"./?v=@VER@",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#18162b",
+  "theme_color":"#18162b",
+  "icons":[{"src":"icon.svg?v=@VER@","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
