@@ -142,6 +142,37 @@ vm.runInNewContext(code+'\n('+function tests(){
  const pre=fresh();delete pre.touch;delete pre.nature;pre.scene='pet';pre.pet=-1;
  assert(valid(pre));resume(pre,100);assert(valid(pre));assert.equal(pre.touch.phase,'idle');
  console.log('Pet preferences, requests, bites, hand kicks, interruption and legacy save OK');
+ // From the opening with no input, the offer passes without a modal or a failed task.
+ const home=firstMorning(),seen=new Set();let offered;
+ for(let j=0;j<1000;j++){
+  run(home,.04);seen.add(home.life.phase);
+  if(home.life.phase==='offer'&&!offered)offered=JSON.stringify(home);
+  assert.equal(home.scene,'room');assert.equal(home.meal,'empty');
+ }
+ for(const phase of ['chatter','carry','offer','swat','pounce','wash'])assert(seen.has(phase),phase);
+ assert.deepEqual(home.p,desk);assert.equal(home.outcome,'');
+ assert(home.log.some(line=>line.includes('飛びついた')));
+ const restored=JSON.parse(offered);restored.saved=100;resume(restored,3600100);
+ assert.equal(restored.life.time,JSON.parse(offered).life.time);run(restored,1);assert.equal(restored.life.phase,'offer');
+ const stick=floorWand(restored);
+ assert(hitsWand(restored,stick.tip));
+ assert(hitsWand(restored,{x:stick.tip.x+stick.dx,y:stick.tip.y+stick.dy}));
+ assert(!hitsWand(restored,{x:restored.cat.x,y:restored.cat.y-16}));
+ move(restored,side.x,side.y,'food');run(restored,2);assert.equal(restored.scene,'food');
+ assert.equal(restored.life.phase,'rest');assert(serve(restored));run(restored,17);
+ assert.equal(restored.outcome,'stayed');
+ const fed=fresh();feed(fed);run(fed,14);
+ for(let j=0;j<250&&fed.life.phase!=='offer';j++)run(fed,.04);
+ assert.equal(fed.life.phase,'offer');takeWand(fed);
+ assert.equal(fed.life.phase,'rest');assert.equal(fed.life.cooldown,38);
+ for(const x of [26,179,180,335])for(const y of [132,298]){
+  const room=fresh();room.p={x,y};room.life.phase='carry';
+  run(room,3);assert.equal(room.life.phase,'offer');assert(hitsWand(room,room.life.wand));
+  move(room,room.cat.x,room.cat.y,'pet');run(room,1);assert.equal(room.scene,'pet');
+ }
+ const oldHome=fresh();delete oldHome.life;assert(valid(oldHome));resume(oldHome,123);
+ assert.equal(oldHome.life.phase,'rest');oldHome.life.phase='broken';assert(!valid(oldHome));
+ console.log('No-input morning, solo play, offers, interruptions, resume and old homes OK');
  const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));

@@ -1,10 +1,12 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月15日　要件定義書 第0.9版、基本設計 0.2、最初の２日間の試作 v0.4.0。
+2026年12月15日　要件定義書 第0.9版、基本設計 0.2、最初の２日間の試作 v0.5.0。
 
-[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.4.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.3.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.3.0)
+[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.5.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.3.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.3.0)
 
 ## 初めて遊ぶ人に何が伝わるか
+
+v0.5.0では、何もしない間にも猫の暮らしが続き、「次は何をするんだろう」と見ていたくなるかを試す。猫の誘いに応じるか、見守るかは自由。
 
 最初は操作を代わりに説明せず、[試遊の目的と判断の目安](prototype/README.md)を使う。床で人を動かせたか、猫の仕草から自分で次の行動を選べたか、翌朝の変化を手帳より先に感じたかを分ける。今回の導入では仕草の意味や正解を先に教えない。以下の再現手順は初見の試遊後に使う。
 

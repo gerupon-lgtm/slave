@@ -117,6 +117,7 @@ function tickPet(s,dt){
  }
 }
 function upgradeContact(s){
+ s.life??=roomLife();
  if(!s.touch){
   s.touch=newTouch();s.nature='';
   if(s.scene==='pet'&&s.pet>0&&!s.finger){
@@ -124,9 +125,147 @@ function upgradeContact(s){
   }else s.pet=0;
  }
 }
+// The cat has its own rhythm while the room is open. Eating, direct contact
+// and a call take precedence. A dropped wand stays where it was left.
+const rack={x:302,y:182};
+function roomLife(){
+ return {phase:'rest',time:0,pause:5.4,previous:'',round:0,right:false,
+  wand:{...rack},goal:{...bowl},cooldown:0};
+}
+const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
+ 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl'];
+function roomPhase(l,phase){l.phase=phase;l.time=0}
+function restCat(s,seconds){
+ const l=s.life;
+ if(!l)return;
+ roomPhase(l,'rest');l.pause=seconds;
+}
+function stopActivity(s){
+ const l=s.life;
+ if(!l)return;
+ if(l.phase==='carry')l.wand=carriedWand(s);
+ restCat(s,5.5);
+}
+function carriedWand(s){
+ return {x:s.cat.x+(s.life.right?23:-23),y:s.cat.y-13};
+}
+function wandOnFloor(s){
+ return s.life&&s.life.phase!=='carry'&&['empty','done'].includes(s.meal);
+}
+// Use the same endpoints for rendering and for taps anywhere along the stick.
+function floorWand(s){
+ const l=s.life,tip=l.wand,offered=l.phase==='offer';
+ const sign=offered?(l.right?-1:1):(tip.x>180?1:-1);
+ const tilt=offered ? .13 : .35;
+ return {tip,sign,tilt,dx:sign*32*Math.cos(tilt),dy:32*Math.sin(tilt)};
+}
+function hitsWand(s,pt){
+ if(!wandOnFloor(s)||(pt.x<75&&pt.y>114&&pt.y<174))return false;
+ const {tip,dx,dy}=floorWand(s);
+ const k=clamp(((pt.x-tip.x)*dx+(pt.y-tip.y)*dy)/(dx*dx+dy*dy),0,1);
+ const distance=dist(pt,{x:tip.x+k*dx,y:tip.y+k*dy});
+ return distance<18&&distance<dist(pt,{x:s.cat.x,y:s.cat.y-16})-4;
+}
+function takeWand(s){
+ const l=s.life;
+ if(l.phase==='offer'||l.phase==='carry')note(s,'持ってきた猫じゃらしで、一緒に遊んだ。');
+ stopActivity(s);l.wand={...rack};l.cooldown=38;
+}
+function foot(s){
+ const p=s.p;
+ return {x:p.x+(p.x<180?58:-58),y:clamp(p.y-3,163,282)};
+}
+function living(s,dt){
+ const l=s.life,c=s.cat;
+ if(!l||!['empty','done'].includes(s.meal)||s.holding>0||s.action)return false;
+ const empty=s.meal==='empty';
+ if(empty&&((s.day===2&&s.age<8)||(s.day===1&&s.greeting<2.5)))return false;
+ l.time+=dt;l.cooldown=Math.max(0,l.cooldown-dt);
+ const m=l.phase,t=l.time;
+ const go=(goal,speed)=>{
+  if(Math.abs(goal.x-c.x)>1)l.right=goal.x>c.x;
+  return walk(c,goal,speed,dt);
+ };
+ const next=phase=>roomPhase(l,phase);
+ function finish(){
+  if(empty)next('returnBowl');
+  else restCat(s,2.5+Math.random()*4);
+ }
+ if(m==='rest'){
+  if(t<l.pause)return false;
+  // Vary later visits. The first unscripted moment is visible on a short visit.
+  let choices=['notice','zoom','rub'];
+  if(!s.sleepy&&!l.cooldown)choices.push('fetch');
+  if(!empty)choices.push('wash');
+  choices=choices.filter(a=>a!==l.previous);
+  let act=choices[Math.floor(Math.random()*choices.length)];
+  if(!l.round)act=empty?'notice':choices.includes('fetch')?'fetch':'zoom';
+  else if(l.round===1&&choices.includes('fetch'))act='fetch';
+  l.previous=act;l.round++;next(act);
+  l.goal={x:c.x<180?281:82,y:207};
+  return true;
+ }
+ if(m==='notice'){
+  l.right=c.x<176;
+  if(t>.83)next('window');
+ }else if(m==='window'){
+  if(go({x:161,y:139},145))next('chatter');
+ }else if(m==='chatter'){
+  l.right=t<2.1;
+  if(t>.4)note(s,'窓の鳥を見て、カカカッと口を動かした。');
+  if(t>3.5)next('watchSky');
+ }else if(m==='watchSky'){
+  if(t>1.95)finish();
+ }else if(m==='fetch'){
+  const sign=l.wand.x>180?-1:1;
+  if(go({x:l.wand.x+sign*23,y:l.wand.y+13},108)){
+   l.right=s.p.x>c.x;next('carry');
+  }
+ }else if(m==='carry'){
+  const f=foot(s);
+  if(go(f,150)){
+   l.right=s.p.x>c.x;
+   l.wand={x:clamp(c.x+(l.right?29:-29),55,305),y:clamp(c.y+9,182,282)};
+   note(s,'猫じゃらしをくわえてきて、足元に置いた。');
+   next('offer');
+  }
+ }else if(m==='offer'){
+  l.right=l.wand.x>c.x;
+  if(t>5.4){
+   l.goal={x:l.wand.x<180?254:107,y:232};next('swat');
+  }
+ }else if(m==='swat'){
+  l.right=l.goal.x>c.x;
+  if(t>.3&&walk(l.wand,l.goal,302,dt))next('pounce');
+ }else if(m==='pounce'){
+  if(go({x:l.wand.x+(l.right?-19:19),y:l.wand.y+1},239)){
+   note(s,'自分で弾いた羽に、自分で飛びついた。');
+   l.cooldown=28;next('wash');
+  }
+ }else if(m==='zoom'||m==='dash'){
+  if(go(l.goal,m==='zoom'?199:252)){
+   if(m==='zoom'){l.goal={x:l.goal.x>180?116:264,y:256};next('dash')}
+   else next('stare');
+  }
+ }else if(m==='stare'){
+  if(t>.52)note(s,'急に走るのをやめて、何もないところを見ていた。');
+  if(t>3.95)finish();
+ }else if(m==='rub'){
+  if(go(foot(s),98)||t>5){l.right=s.p.x>c.x;next('settle')}
+ }else if(m==='settle'){
+  if(t<1.1)go({x:s.p.x+(l.right?-28:28),y:clamp(s.p.y+4,154,296)},49);
+  if(t>1&&dist(c,s.p)<42)note(s,'呼んでいないのに、足元にすり寄ってきた。');
+  if(t>4.1||dist(c,s.p)>88)finish();
+ }else if(m==='wash'){
+  if(t>3.1)finish();
+ }else if(m==='returnBowl'&&go(bowl,90)){
+  restCat(s,3.1+Math.random()*2.7);
+ }
+ return true;
+}
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
-  intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
+  life:roomLife(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
   toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
@@ -134,7 +273,7 @@ function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false
 // Only a new playthrough gets the walk-up. Skip and replay never change the saved home.
 function firstMorning(name){
  const v=fresh(name);
- v.intro=true;v.cat={x:88,y:221};
+ v.intro=true;v.life.pause=2.9;v.cat={x:88,y:221};
  return v;
 }
 function enterRoom(s){
@@ -153,6 +292,7 @@ function tomorrow(s){
 }
 function move(s,x,y,action=''){
  enterRoom(s);
+ if(action)stopActivity(s);
  s.target={x:clamp(x,26,335),y:clamp(y,132,298)};s.action=action;
 }
 function serve(s){
@@ -281,8 +421,9 @@ function eating(s,dt){
  const d=dist(p,bowl);
  if(d<73)s.near=true;
  if(d>95)s.near=false;
+ if(s.action==='pet'&&['empty','done'].includes(s.meal))return;
  if(s.meal==='empty'){
-  if(s.intro)return;
+  if(s.intro){if(s.age<2.65)return;enterRoom(s)}
   if(s.greeting!=null)s.greeting=Math.min(20,s.greeting+dt);
   if(s.holding>0){
    s.holding=Math.max(0,s.holding-dt);walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},111,dt);return;
@@ -293,6 +434,7 @@ function eating(s,dt){
    if(s.greeting>=1.76)walk(c,bowl,70,dt);
    return;
   }
+  if(living(s,dt))return;
   if(s.prior==='called'&&!s.visiting){
    if(s.age>.65&&walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},88,dt)){
     s.visiting=true;s.cue=2.5;note(s,'ご飯の前に、こちらへ迎えに来た。');
@@ -304,7 +446,7 @@ function eating(s,dt){
  }
  if(s.meal==='done'){
   if(s.holding>0){s.holding=Math.max(0,s.holding-dt);walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},102,dt)}
-  else walk(c,{x:182+65*Math.sin(Math.floor(s.age/7)*3.8),y:230},52,dt);
+  else living(s,dt);
   return;
  }
  if(s.meal==='solo'){
@@ -339,7 +481,7 @@ function eating(s,dt){
  s.away=false;s.called=false;s.wait=0;s.meal='eat';s.remaining=Math.max(0,s.remaining-dt);
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
-  s.meal='done';note(s,'器が空になった。');
+  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,'器が空になった。');
  }
 }
 function settle(s){
@@ -383,7 +525,10 @@ function validPlay(a,num,point){
 function valid(s){
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
- const a=s?.toy,c=s?.touch;
+ const a=s?.toy,c=s?.touch,l=s?.life;
+ if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
+  num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
+  choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','ask','calm','nip','bite','grab','handKick','free')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;

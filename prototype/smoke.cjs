@@ -117,6 +117,17 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
  activate('more');run(2);rub();activate('petAudio');assert(!voice.src);activate('leave');assert.equal(timers.size,0);
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
+ for(const grip of [true,false]){
+  activate('replay');data=localStorage.getItem(key);
+  for(let t=0;t<900&&s.life.phase!=='offer';t++)run(1);
+  assert.equal(s.life.phase,'offer');assert.equal(s.scene,'room');assert(!popup.open);
+  const {tip,dx,dy}=floorWand(s);
+  stage.onpointerdown(point(tip.x+(grip?dx:0),tip.y+(grip?dy:0)));drop();run(1);
+  assert.equal(s.scene,'toy');assert(s.log.some(line=>line.includes('一緒に遊んだ')));
+  activate('leave');run(10);assert.equal(s.scene,'room');assert.equal(s.life.phase,'rest');
+  activate('exit');assert.equal(localStorage.getItem(key),data);
+ }
+ console.log('Both ends of the offered wand open play. Normal save unchanged OK');
  preview('{}');assert.equal(menu,'error');assert.equal(localStorage.getItem(key),data);
  preview(data);assert.equal(menu,'restore');replace();assert.equal(localStorage.getItem(backup),data);
  assert.equal(s.day,2);assert(!problem);

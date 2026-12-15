@@ -89,7 +89,7 @@ function purpose(){
  fromGuide=menu;
  display('purpose',heading('テストの目的と、見てほしいところ')+
  '<p>猫のしぐさを見て、自分から接し方を変えたくなるかを試します。<b>今は食事中の接し方だけが、翌朝の動きに残ります。</b></p>'+
- '<div class="thread"><h3>１日目　「何か言いたいのかな？」</h3><p>猫がどこを見て、どう動いたか。それをきっかけに、やってみたいことが浮かんだ。</p>'+
+ '<div class="thread"><h3>手を止めたとき</h3><p>「今度は何をするんだろう」と、もう少し眺めていたくなった。</p><h3>１日目　「何か言いたいのかな？」</h3><p>猫がどこを見て、どう動いたか。それをきっかけに、やってみたいことが浮かんだ。</p>'+
  '<h3>お世話のあと　「あ、変わった」</h3><p>自分が動いたり、待ったりしたときの猫の反応に気づき、次の行動を自分で選べた。</p>'+
  '<h3>２日目　「昨日のこと、覚えてる？」</h3><p>手帳を開く前に、昨日の自分の行動と今朝の猫の様子が結びついた。</p></div>'+
  '<p><b>ここまで感じられたら、試作の狙いは達成です。</b>１通りで十分。伝わらなかったところは、ゲームの改善点です。</p>'+
@@ -100,7 +100,7 @@ function help(){
  const here=s.scene==='toy'?'画面下の黄色い持ち手をドラッグ。棒の先の羽が動きます。捕まっても、そのまま横に引けます。「片づける」でいつでも部屋に戻れます。':
   s.scene==='pet'?'頭や背中を指でなぞります。手を止めたとき、なで続けたときの反応を見てみよう。いつでも部屋に戻れます。':
   s.scene==='food'?'器をタップするか「器に出す」を押せます。部屋に戻ってからも歩けます。':
-  '床をタップすると、青い服のあなたが歩きます。猫や器、机にも直接触れます。';
+  '床をタップすると、青い服のあなたが歩きます。猫や器、机、床の猫じゃらしにも触れます。';
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
   '<h3>猫のしぐさを見て、ひとつ試す</h3><p>どこへ行く？　何を見ている？　気になったら、下のボタンからお世話や声かけを選べます。そっと見守るのも自由です。</p>'+
   '<h3>そのあとの様子も見てみる</h3><p>自分が動いたとき、猫はどうした？　ゆっくり眺めて、気になることがあれば別の接し方も試せます。</p>'+
@@ -206,16 +206,16 @@ function activate(id){
  case 'food':move(s,side.x,side.y,s.meal==='empty'?'food':'');break;
  case 'desk':move(s,desk.x,desk.y);break;
  case 'turn':s.look=!s.look;flash(s.look?'目を向けた。':'そっと 目をそらした。',.8);break;
- case 'toy':s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
+ case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
  case 'serve':if(serve(s))sound(520);break;
  case 'leave':leaveScene();break;
  case 'pet':move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
   if(dist(s.cat,s.p)>83)return flash('ちょっと、指が届かない。');
-  s.target=null;s.action='';beginPet(s);s.finger=1.6;flash('すんすん…… ちょん。');note(s,'鼻が、指先にちょんと触れた。');
+  stopActivity(s);s.target=null;s.action='';beginPet(s);s.finger=1.6;flash('すんすん…… ちょん。');note(s,'鼻が、指先にちょんと触れた。');
   if(settings.vibe)navigator.vibrate?.(18);break;
- case 'call':s.greeting=20;if(['empty','done'].includes(s.meal))s.holding=4;
+ case 'call':stopActivity(s);s.greeting=20;if(['empty','done'].includes(s.meal))s.holding=4;
   flash(s.name+'、おいで。');sound(440);break;
  case 'hey':flash('こら！　……。');sound(286);break;
  }
@@ -231,7 +231,7 @@ function care(id,text){
 }
 function roomActions(){
  const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+'</div>';
- if(s.intro)return '<div class="welcome"><b>まずは、床をタップして歩こう</b><span>青い服の人があなたです。</span>'+btn('skip','操作案内をとばす','link')+'</div>'+signals;
+ if(s.intro)return '<div class="welcome"><b>床をタップで歩けます</b><span>青い服の人があなたです。眺めていても大丈夫。</span>'+btn('skip','操作案内をとばす','link')+'</div>'+signals;
  const empty=s.meal==='empty',done=s.meal==='done';
  return '<div class="row choices">'+care('food',empty?'ごはん':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
   row(btn('desk','机へ'),btn('turn',s.look?'目をそらす':'猫を見る'),
@@ -248,9 +248,15 @@ function hud(){
   else if(s.target)msg='てくてく……';
   else if(empty&&s.day===2&&s.age<6)msg='２日目の朝。今日はどんな様子かな？';
   else if(empty&&s.day===1&&s.greeting<2.5)msg='あれ、どこへ行くのかな？';
-  else if(empty)msg='何をしてほしいのかな？\n気になるものや、下のボタンをタップ。';
+  else if(empty)msg='床をタップで移動。猫や道具にも触れられます。';
   else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食べている間も歩いたり、向きを変えたりできます。';
-  else if(end)msg=s.day===1?'ひと息ついたら「翌日へ」。遊んでからでも大丈夫。':'どんな２日間だった？　「振り返る」でひと休み。';
+  else if(end)msg=s.life.round?'……。':s.day===1?'ひと息ついたら「翌日へ」。':'どんな２日間だった？　「振り返る」でひと休み。';
+ }
+ if(room&&s.life.phase!=='rest'){
+  const l=s.life;
+  msg=({notice:'……！',window:'タタタッ',chatter:'カカカッ、カカッ。',watchSky:'……。',
+   fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',
+   zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',wash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
  }
  if(room&&s.afterToy>0&&!s.target)msg='下僕「？？？」';
  if(s.scene==='toy'){

@@ -3,6 +3,9 @@ function coord(e){
  return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
 }
 function interact(pt,down){
+ if(s.scene==='room'&&down&&hitsWand(s,pt)){
+  activate('toy');return;
+ }
  if(s.intro&&down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})>=34&&!(pt.x<75&&pt.y>114&&pt.y<174)&&!(pt.y>297&&pt.x>199)){
   move(s,pt.x,pt.y);save();return;
  }
@@ -82,9 +85,11 @@ function loop(now){
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   if(voice&&(s.scene!=='pet'||s.touch.phase!=='stroke'||s.touch.timer>.84))stopPurr();
-  const state=s.meal+s.scene+s.toy.phase+s.touch.phase+!!s.intro;
+  const state=s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
+   if(s.scene==='room'&&s.life.phase==='notice')sound(1120);
+   if(s.scene==='room'&&s.life.phase==='offer')sound(540);
    if(s.scene==='toy'){
     const phase=s.toy.phase;
     if(phase==='hold'&&s.toy.catches)sound(330);
