@@ -4,7 +4,7 @@ import sys
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.3.0'
+version = '0.4.0'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 
@@ -19,7 +19,7 @@ def write(name, content):
 
 html = (read('index.html').replace('@MODEL@',read('model.js')).replace('@DRAW@',read('draw.js'))
         .replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png'))
-        .replace('@UI@',read('ui.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('ui.js')+'\n'+read('purr.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = """if(location.protocol!=='file:' && 'serviceWorker' in navigator)
  navigator.serviceWorker.register('./sw.js?v=@VER@',{scope:'./',updateViaCache:'none'}).catch(()=>{});"""

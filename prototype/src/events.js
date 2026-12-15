@@ -7,13 +7,12 @@ function interact(pt,down){
   move(s,pt.x,pt.y);save();return;
  }
  if(s.scene==='toy'){
-  if(s.toy.phase==='end')return;
   if(down){
    if(pt.y<wand.strip){
     press=null;flash('画面下の黄色い持ち手を動かしてね。');return;
    }
    // A re-grab close to the grip must not kick the feather away.
-   const h=gripFor(s.toy),onGrip=dist(h,pt)<29;
+   const h=shaft(s.toy).h,onGrip=dist(h,pt)<29;
    press.dx=onGrip?h.x-pt.x:0;press.dy=onGrip?h.y-pt.y:0;
    press.dragged=false;
    if(!onGrip&&s.toy.phase==='wait')moveGrip(s,pt.x,pt.y,true);
@@ -22,9 +21,17 @@ function interact(pt,down){
    press.dragged=true;moveGrip(s,pt.x+press.dx,pt.y+press.dy);
   }
  }else if(s.scene==='pet'){
-  if(pt.x>81&&pt.x<322&&pt.y>106&&pt.y<297){
-   s.pet=1.3;if(performance.now()-lastPet>350)sound(181);
-   lastPet=performance.now();note(s,'なでると目を細めた。')
+  if(down)primePurr();
+  const inFur=(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
+   Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1);
+  const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
+  if(!down&&prev&&inFur){
+   press.dragged=true;
+   const length=dist(pt,prev);
+   if(stroke(s,length)){
+    if(s.touch.phase==='stroke')startPurr();
+    else stopPurr(true);
+   }
   }
  }else if(s.scene==='food'){
   if(down&&dist(pt,{x:87,y:296})<58)activate('serve');
@@ -54,7 +61,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.startsWith('Arrow')){e.preventDefault();keys.add(e.key)}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key));
-window.addEventListener('blur',()=>{keys.clear();press=null});
+window.addEventListener('blur',()=>{keys.clear();press=null;stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate('back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -73,15 +80,29 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
-  if(s.scene==='pet'&&s.pet>0){
-   s.pet-=dt;
-   if(s.pet<=0){s.pet=-1;note(s,'手を止めると、こちらを見上げた。')}
-  }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
-  const state=s.meal+s.scene+s.toy.phase+!!s.intro;
+  if(voice&&(s.scene!=='pet'||s.touch.phase!=='stroke'||s.touch.timer>.84))stopPurr();
+  const state=s.meal+s.scene+s.toy.phase+s.touch.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
-   if(s.scene==='toy'&&s.toy.phase==='end'&&s.toy.result!=='pass')sound(330);
+   if(s.scene==='toy'){
+    const phase=s.toy.phase;
+    if(phase==='hold'&&s.toy.catches)sound(330);
+    if(phase==='kick'){
+     sound(155);
+     if(settings.vibe)navigator.vibrate?.([16,86,15,87,18]);
+    }
+    if(phase==='slip')sound(570);
+   }
+   if(s.scene==='pet'&&petLocked(s.touch)){
+    press=null;
+    const beat={nip:[14],bite:[58],handKick:[19,101,18,101,18,101,16]}[s.touch.phase];
+    if(beat&&s.touch.timer<.2){
+     sound(s.touch.phase==='nip'?340:147);
+     if(settings.vibe)navigator.vibrate?.(beat);
+    }
+   }
+   if(press&&press.scene!==s.scene)press=null;
    lastEvent=state;save()
   }
   if(now-savedAt>2500){save();savedAt=now}
@@ -95,7 +116,7 @@ Promise.all([sheet.decode(),home.decode()]).then(()=>{
   if(raw){
    blocked=true;problem='保存の読み取り失敗';
    const v=JSON.parse(raw);
-   if(valid(v)){upgradeToy(v.toy);s=v;started=true;blocked=false;problem=''}
+   if(valid(v)){upgradeToy(v.toy);upgradeContact(v);s=v;started=true;blocked=false;problem=''}
   }
   const cfg=JSON.parse(localStorage.getItem(config));
   if(cfg)settings=cfg;

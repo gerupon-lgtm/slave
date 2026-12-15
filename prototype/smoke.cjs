@@ -9,7 +9,26 @@ const hooks={};const window={addEventListener(k,v){hooks[k]=v}};
 const document={...window,createElement:make,getElementById:k=>nodes[k]??=make()};
 class Image{decode(){return Promise.resolve()}}
 const localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)};
-const env=vm.createContext({document,window,localStorage,Image,location:{protocol:'file:'},navigator:{},assert,performance,console,requestAnimationFrame(){}});
+const timers=new Map(),vibes=[],voices=[];
+let counter=0;
+function setTimeout(fn){timers.set(++counter,fn);return counter}
+function clearTimeout(id){timers.delete(id)}
+function fire(){const [id,fn]=timers.entries().next().value;timers.delete(id);fn()}
+const param={value:1,setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){},exponentialRampToValueAtTime(){}};
+class AudioContext{
+ currentTime=1;
+ resume(){return Promise.resolve()}
+ createBuffer(ch,n,rate){return {copyToChannel(a){this.data=a},n,rate}}
+ createGain(){return {gain:param,connect(){}}}
+ createOscillator(){return {connect(x){return x},frequency:param,start(){},stop(){}}}
+ createBufferSource(){
+  const v={playbackRate:{},connect(){},start(){},stop(){this.stopped=true}};
+  voices.push(v);return v
+ }
+}
+const env=vm.createContext({document,window,localStorage,Image,Math,location:{protocol:'file:'},
+ navigator:{vibrate(p){vibes.push(p);return true}},setTimeout,clearTimeout,timers,fire,vibes,voices,AudioContext,
+ assert,performance,console,requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
@@ -47,9 +66,57 @@ setImmediate(()=>vm.runInContext('('+function check(){
  activate('lab');activate('awake');
  stage.onpointerdown(point(110,310));drag(200,310);run(42);assert.equal(s.toy.phase,'jump');
  drag(110,310);drop();run(12);assert.equal(s.toy.result,'miss');
- activate('resetToy');stage.onpointerdown(point(107,315));drag(240,310);drop();run(53);
- assert.equal(s.toy.result,'catch');assert.equal(localStorage.getItem(key),data);
+ // No reset after missing. Keep one continuous pointer for the tug and second pounce.
+ run(43);assert.equal(s.toy.phase,'hold');
+ function canLeave(){
+  assert.match($('panel').innerHTML,/data-act="leave".*片づける/);
+  assert.doesNotMatch($('panel').innerHTML,/もう一度|resetToy/);
+ }
+ canLeave();let h=shaft(s.toy).h;
+ stage.onpointerdown(point(h.x,h.y));drag(245,310);run(6);assert.equal(s.toy.phase,'kick');
+ canLeave();run(56);assert.equal(s.toy.catches,2);assert.equal(press.id,1);
+ drag(112,310);run(6);assert.equal(s.toy.phase,'kick');drop();
+ pause();const t=s.toy.timer;run(33);assert.equal(s.toy.timer,t);activate('continue');run(56);
+ assert.equal(s.toy.catches,3);run(86);assert.equal(s.toy.phase,'walk');
+ canLeave();run(80);assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
+ // Exercise the early exit in every phase and verify no delayed kicks or endings.
+ for(const [phase,frames] of Object.entries({wait:0,watch:4,wiggle:24,jump:41,hold:53,kick:99,groom:216,sleep:24,miss:53,slip:74,walk:255})){
+  activate(phase==='sleep'?'sleepy':'awake');run(1);
+  if(frames){
+   stage.onpointerdown(point(107,315));drag(240,310);
+   if(phase==='miss'){run(42);drag(108,309);run(frames-42)}
+   else if(phase==='slip'||phase==='walk'){
+    run(53);drag(110,310);
+    if(phase==='walk'){run(58);drag(245,310);run(frames-111)}
+    else run(frames-53)
+   }else run(frames);
+  }
+  assert.equal(s.toy.phase,phase);canLeave();const before=JSON.stringify(s.log);
+  activate('leave');drag(280,300);drop();run(100);
+  assert.equal(s.scene,'room');assert.equal(s.toy.phase,'wait');assert.equal(s.afterToy,0);
+  assert.equal(JSON.stringify(s.log),before);assert.equal(localStorage.getItem(key),data);
+ }
+ console.log('Continuous pointer, automatic exit and voluntary exit in all phases OK');
  activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
+ activate('lab');activate('more');data=localStorage.getItem(key);run(2);
+ const rub=()=>{stage.onpointerdown(point(152,205));drag(230,215);drop();run(2)};
+ stage.onpointerdown(point(150,206));run(30);drop();assert.equal(s.touch.phase,'idle');
+ rub();fire();assert(vibes.at(-1).length===11);assert(!voices.length);
+ run(22);assert.equal(s.touch.phase,'ask');assert.equal(voice,null);assert.equal(timers.size,0);
+ activate('petAudio');rub();fire();assert.equal(voices.length,1);assert(voices[0].loop);
+ assert.equal(voices[0].buffer.rate,24000);assert.equal(purrPreset.hz,23);assert.equal(purrPreset.tone,'deep');
+ assert.equal(purrPreset.harm,1);assert.equal(purrPreset.mode,2);assert(purrPreset.follow);
+ assert.equal(purrPreset.breath,1.8);
+ assert.deepEqual(vibes.at(-1),Purr.pattern(23,2,syncBreath,true,0,6));
+ rub();assert.equal(voices.length,1);pause();assert(voices[0].stopped);assert.equal(timers.size,0);
+ activate('continue');run(2);assert(!voice);activate('leave');
+ activate('wrestle');run(1);rub();assert(voice);
+ for(let i=0;i<6;i++)rub();
+ assert.equal(s.touch.phase,'bite');assert.equal(voice,null);assert.equal(timers.size,0);
+ run(20);assert.equal(s.touch.phase,'handKick');activate('leave');assert.equal(vibes.at(-1),0);
+ assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
+ activate('more');run(2);rub();activate('petAudio');assert(!voice.src);activate('leave');assert.equal(timers.size,0);
+ activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  preview('{}');assert.equal(menu,'error');assert.equal(localStorage.getItem(key),data);
  preview(data);assert.equal(menu,'restore');replace();assert.equal(localStorage.getItem(backup),data);
  assert.equal(s.day,2);assert(!problem);

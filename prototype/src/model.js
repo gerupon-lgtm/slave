@@ -28,24 +28,107 @@ function gripFor(a){
 }
 function toy(){
  const tip=tipFor(107,315);
- return {...tip,wand:1,start:0,phase:'wait',timer:0,target:tip.x,result:''};
+ return {...tip,wand:1,start:0,phase:'wait',timer:0,target:tip.x,result:'',
+  origin:{x:180,y:149},catches:0,misses:0,tugs:0,fun:0,pull:0,effort:0,
+  pin:null,right:false};
 }
 // Keep the phase, timer, aim and outcome when resuming a v0.2 toy scene.
 function upgradeToy(a){
- if(a.wand===1)return;
- const rebase=(x,y)=>tipFor(180+(x-180)/wand.gain,wand.top+(y-175)/163*(wand.bottom-wand.top));
- const next=rebase(a.x,a.y);
- if(a.land!=null){
-  const target=rebase(a.target,a.land);
-  a.target=target.x;a.land=target.y;
+ if(a.wand!==1){
+  const rebase=(x,y)=>tipFor(180+(x-180)/wand.gain,wand.top+(y-175)/163*(wand.bottom-wand.top));
+  const next=rebase(a.x,a.y);
+  if(a.land!=null){
+   const target=rebase(a.target,a.land);
+   a.target=target.x;a.land=target.y;
+  }
+  Object.assign(a,next,{wand:1});
  }
- Object.assign(a,next,{wand:1});
+ if(!a.origin){
+  const old={...a};Object.assign(a,toy(),old);
+  a.right=a.target>180;
+  if(a.phase==='end'){
+   a.timer=0;
+   if(a.result==='catch'){pinFeather(a);a.right=a.x>180}
+   else if(a.result==='miss'){a.misses=1;a.origin=landing(a.target,a.land,a.right);a.phase='miss'}
+   else a.phase='sleep';
+  }
+ }
+}
+// Only movement over fur counts. A stationary finger, the nose greeting and
+// time spent in the background cannot push the cat past its tolerance.
+const petCases=['more','nip','bite','wrestle','sudden'];
+function newTouch(){
+ return {phase:'idle',timer:0,travel:0,requests:0,mood:'',limit:0};
+}
+function touchPhase(c,phase){c.phase=phase;c.timer=0}
+function beginPet(s,forced=''){
+ const c=s.touch=newTouch();
+ if(!s.nature)s.nature=['patient','sensitive','playful'][Math.floor(Math.random()*3)];
+ const moods={
+  patient:['more','more','more','more','nip','sudden'],
+  sensitive:['bite','nip','bite','wrestle','sudden','more'],
+  playful:['wrestle','wrestle','nip','wrestle','more','sudden']
+ };
+ c.mood=forced||moods[s.nature][Math.floor(Math.random()*6)];
+ c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
+ s.pet=0;s.finger=0;s.scene='pet';
+}
+function petLocked(c){
+ return ['nip','bite','grab','handKick','free'].includes(c.phase);
+}
+function stroke(s,travel){
+ const c=s.touch;
+ if(!travel||petLocked(c)||s.finger>0)return false;
+ if(!c.mood)beginPet(s);
+ const a=s.touch;
+ const again=a.phase==='ask';
+ a.travel+=travel;
+ if((a.mood==='sudden'&&again)||(a.mood!=='more'&&a.travel>=a.limit)){
+  const gentle=a.mood==='nip';
+  touchPhase(a,gentle?'nip':'bite');s.pet=0;
+  note(s,gentle?'指先を、かぷっと甘噛みした。':'いきなり手にガブッ。');
+ }else{
+  touchPhase(a,'stroke');s.pet=1;
+  note(s,'なでると目を細めた。');
+ }
+ return true;
+}
+function tickPet(s,dt){
+ const c=s.touch;
+ s.finger=Math.max(0,s.finger-dt);
+ c.timer+=dt;
+ if(c.phase==='stroke'&&c.timer>.92){
+  s.pet=0;
+  if(c.mood==='more'||(c.mood==='sudden'&&c.requests===0)||(c.travel<c.limit*.56&&c.requests===0)){
+   c.requests++;touchPhase(c,'ask');
+   note(s,'手を止めると、頭をぐいっと押しつけてきた。');
+  }else touchPhase(c,'calm');
+ }else if(c.phase==='ask'&&c.timer>2.7)touchPhase(c,'calm');
+ else if(c.phase==='calm'&&c.timer>1.6){
+  c.travel=0;c.requests=0;touchPhase(c,'idle');
+ }else if(c.phase==='bite'&&c.timer>.46&&c.mood==='wrestle'){
+  touchPhase(c,'grab');note(s,'手を両前足で抱え込んだ。');
+ }else if(c.phase==='grab'&&c.timer>.45){
+  touchPhase(c,'handKick');note(s,'下僕の手に、後ろ足でケリケリ。');
+ }else if((c.phase==='handKick'&&c.timer>1.45)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
+  touchPhase(c,'free');
+ }else if(c.phase==='free'&&c.timer>.63){
+  c.travel=0;c.requests=0;touchPhase(c,'idle');
+ }
+}
+function upgradeContact(s){
+ if(!s.touch){
+  s.touch=newTouch();s.nature='';
+  if(s.scene==='pet'&&s.pet>0&&!s.finger){
+   s.touch.phase='stroke';s.touch.mood='more';s.touch.limit=480;
+  }else s.pet=0;
+ }
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
-  intro:false,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
+  intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
-  age:0,cue:0,visiting:false,played:false,pet:0,finger:0,catTime:0,holding:0,
+  age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
   toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
 }
 // Only a new playthrough gets the walk-up. Skip and replay never change the saved home.
@@ -65,7 +148,7 @@ function note(s,msg){
 function tomorrow(s){
  if(s.day===2||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
- Object.assign(n,{day:2,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,32*3600)});
+ Object.assign(n,{nature:s.nature,day:2,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,32*3600)});
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
@@ -77,32 +160,111 @@ function serve(s){
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
  note(s,'器にご飯を出した。');return true;
 }
+// x/y track the unopposed tip. During a struggle the paws hold the real tip.
+function heldTip(a){
+ if(!a.pin)return a;
+ const d=dist(a.pin,a),k=Math.min(.19,10/Math.max(1,d));
+ return {x:a.pin.x+(a.x-a.pin.x)*k,y:a.pin.y+(a.y-a.pin.y)*k};
+}
+function landing(x,y,right){
+ return {x:clamp(x+(right?-44:44),65,295),y:y+14};
+}
+function changeToy(a,phase){
+ a.phase=phase;a.timer=0;
+}
+function pinFeather(a){
+ a.pin={x:a.x,y:a.y};a.pull=0;a.effort=0;a.catches++;
+ a.result='catch';changeToy(a,'hold');
+}
 function moveGrip(s,x,y,placing=false){
- const a=s.toy;
- if(a.phase==='end')return;
- const tip=tipFor(x,y);
+ const a=s.toy,tip=tipFor(x,y),delta=dist(tip,a);
  if(a.phase==='wait'){
   if(placing)a.start=0;
-  else a.start+=dist(tip,a);
+  else a.start+=delta;
+ }
+ if(a.pin&&!placing){
+  // Keep short swipes even if the finger lifts between two animation frames.
+  a.pull=Math.max(a.pull,dist(a.pin,tip));
+  a.effort+=delta;
  }
  a.x=tip.x;a.y=tip.y;
- if(a.phase==='wait'&&a.start>15){a.phase='watch';a.timer=0}
+ if(a.phase==='wait'&&a.start>15)changeToy(a,'watch');
+}
+function flightTime(a){return a.catches+a.misses>0 ? .38:.52}
+function aimRight(a){
+ // Don't turn around in mid-leap for a short drag across the center.
+ if(a.x<70||a.x>290)return a.x>180;
+ return a.x>a.origin.x;
 }
 function playToy(s,dt){
  const a=s.toy;
  a.timer+=dt;
- function finish(result){
-  a.result=result;a.phase='end';a.timer=0;
-  note(s,{catch:'羽を両手で押さえた。',miss:'飛びついた先に、もう羽はなかった。',pass:'耳だけが、ぴくっと動いた。'}[result]);
+ const m=a.phase,t=a.timer;
+ function relax(){
+  // Once the cat turns away, the player can wave the wand but it goes unnoticed.
+  a.right=a.origin.x>180;
+  const stroll=(a.tugs>0&&a.catches>=3)||a.misses>=3;
+  changeToy(a,stroll?'walk':'groom');
+  note(s,a.phase==='walk'?'羽を残して、すたすたと行ってしまった。':'急に羽を離して、毛づくろいを始めた。');
   s.played=true;
  }
- if(a.phase==='watch'&&a.timer>=.72){
-  if(s.sleepy)return finish('pass');
-  a.phase='wiggle';a.timer=0;
- }else if(a.phase==='wiggle'&&a.timer>=1.14){
-  a.phase='jump';a.timer=0;a.target=a.x;a.land=a.y;
- }else if(a.phase==='jump'&&a.timer>=.52)
-  finish(Math.hypot(a.target-a.x,a.land-a.y)<46?'catch':'miss');
+ if(m==='sleep'||m==='groom'||m==='walk'){
+  if(t>=(m==='sleep'?2.4:m==='walk'?3.4:4.4)){
+   s.scene='room';s.toy=toy();
+   s.afterToy=m==='sleep'?0:2.5;
+  }
+  return;
+ }
+ if(m==='wait')return;
+ if(m==='watch'&&t>=((a.catches+a.misses)>0 ? .32:.72)){
+  if(s.sleepy){
+   a.result='pass';s.played=true;changeToy(a,'sleep');
+   note(s,'耳だけが、ぴくっと動いた。');return;
+  }
+  changeToy(a,'wiggle');
+ }else if(m==='wiggle'&&t>=((a.catches+a.misses)>0 ? .62:1.14)){
+  a.target=a.x;a.land=a.y;a.right=aimRight(a);
+  changeToy(a,'jump');
+ }else if(m==='jump'&&t>=flightTime(a)){
+  s.played=true; // One observed response per day, even if the game of tug continues.
+  if(Math.hypot(a.target-a.x,a.land-a.y)<46){
+   pinFeather(a);
+   if(a.x<123||a.x>237)a.right=a.x>180;
+   note(s,a.catches===1?'羽を両手で押さえた。':'抜けた羽に、また飛びついた。');
+  }else{
+   a.origin=landing(a.target,a.land,a.right);
+   a.result='miss';a.misses++;changeToy(a,'miss');
+   note(s,'飛びついた先に、もう羽はなかった。');
+  }
+ }else if(m==='miss'&&t>.58){
+  if(a.misses>=5||a.fun>8)return relax();
+  changeToy(a,'watch');
+ }else if(m==='hold'||m==='kick'){
+  a.fun+=dt*(m==='kick'?1.7:1);
+  const pulled=a.pull>12||a.effort>32;
+  if(m==='hold'&&((pulled&&t>.13)||t>2.1)){
+   changeToy(a,'kick');
+   note(s,'両腕で抱き込んで、後ろ足でケリケリ。');
+  }else if(m==='kick'){
+   // A large tug breaks free sooner. A gentle wiggle keeps the hug going.
+   const loose=a.pull>=35||a.effort>92;
+   if(t>(loose ? .94:1.7)){
+    a.origin=landing(heldTip(a).x,heldTip(a).y,a.right);
+    if(pulled)a.tugs++;
+    if(a.catches>=3||(a.fun>=7&&(!loose||a.catches>1))){
+     a.pin=null;return relax();
+    }
+    if(loose){
+     note(s,'引っ張ると、するっと抜けた。');
+     a.release=heldTip(a);a.pin=null;changeToy(a,'slip');
+    }else{
+     a.pin=heldTip(a);a.pull=0;a.effort=0;changeToy(a,'hold');
+    }
+   }
+  }
+ }else if(m==='slip'&&t>.28){
+  changeToy(a,'watch');
+ }
 }
 // Only record a visible gesture. Calling the cat or opening a close-up
 // before the glance must not create an entry for an unseen reaction.
@@ -185,7 +347,7 @@ function settle(s){
  s.clock+=delta-cut;s.lead-=cut;s.deferred=0;
 }
 function resume(s,now){
- upgradeToy(s.toy);
+ upgradeToy(s.toy);upgradeContact(s);
  if(!s.saved)s.saved=now;
  s.deferred+=Math.max(0,(now-s.saved)/1000);
  s.saved=Math.max(now,s.saved);
@@ -193,9 +355,10 @@ function resume(s,now){
 }
 function tick(s,dt){
  s.clock+=6*dt;s.lead+=5*dt;s.catTime+=dt;
- if(s.scene==='pet')s.finger=Math.max(0,s.finger-dt);
+ if(s.scene==='pet')return tickPet(s,dt);
  if(s.scene==='toy')return playToy(s,dt);
  if(s.scene!=='room')return;
+ if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
  if(s.action==='pet'&&s.target){
   s.target.x=s.cat.x+(s.cat.x<180?43:-43);s.target.y=Math.min(s.cat.y+6,298);
@@ -203,16 +366,27 @@ function tick(s,dt){
  if(s.target&&walk(s.p,s.target,144,dt)){
   s.target=null;
   if(s.action==='food'&&s.meal==='empty')s.scene='food';
-  else if(s.action==='pet'&&dist(s.p,s.cat)<82)s.scene='pet';
+  else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
   s.action='';
  }
  if(s.scene==='room')eating(s,dt);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
+function validPlay(a,num,point){
+ if(!a.origin)return a.origin===undefined&&['wait','watch','wiggle','jump','end'].includes(a.phase);
+ const held=['hold','kick'].includes(a.phase);
+ return point(a.origin)&&typeof a.right==='boolean'&&
+  ['catches','misses','tugs','fun','pull','effort'].every(k=>num(a[k]))&&
+  (held?point(a.pin):a.pin===null)&&(a.phase!=='slip'||point(a.release))&&
+  (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
+}
 function valid(s){
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
- const a=s?.toy;
+ const a=s?.toy,c=s?.touch;
+ if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
+  choice(c.phase,'idle','stroke','ask','calm','nip','bite','grab','handKick','free')&&
+  choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
@@ -220,7 +394,7 @@ function valid(s){
   choice(s.scene,'room','food','toy','pet')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
-  point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end')&&choice(a.result,'','miss','catch','pass')&&
+  point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&

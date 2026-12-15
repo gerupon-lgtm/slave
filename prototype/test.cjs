@@ -75,6 +75,73 @@ vm.runInNewContext(code+'\n('+function tests(){
   const w=fresh();w.scene='toy';moveGrip(w,180,300);run(w,2);moveGrip(w,180+dx,300);
   run(w,1);assert.equal(w.toy.result,dx===32?'catch':'miss')
  }
+ function untilPhase(w,m){
+  for(let i=0;i<800&&w.toy.phase!==m;i++)run(w,.02);
+  assert.equal(w.toy.phase,m);return w.toy;
+ }
+ for(const mode of ['watch','gentle','tug','three','misses','sleep']){
+  const w=fresh();w.scene='toy';w.sleepy=mode==='sleep';moveGrip(w,245,300);
+  const a=w.toy;
+  if(mode==='sleep')untilPhase(w,'sleep');
+  else if(mode==='misses'){
+   for(let i=0;i<5;i++){
+    untilPhase(w,'jump');moveGrip(w,i%2?245:93,300);untilPhase(w,'miss');
+   }
+   untilPhase(w,'walk');assert.equal(a.catches,0);
+  }else{
+   untilPhase(w,'hold');assert.equal(a.catches,1);
+   if(mode==='gentle')moveGrip(w,231,300);
+   if(['tug','three'].includes(mode))moveGrip(w,96,300);
+   untilPhase(w,'kick');assert(dist(a.pin,heldTip(a))<=10.0001);
+   const copy=JSON.parse(JSON.stringify(w));resume(copy,120000);
+   assert.deepEqual(copy.toy,w.toy);
+   if(['tug','three'].includes(mode)){
+    untilPhase(w,'slip');untilPhase(w,'hold');assert.equal(a.catches,2);
+    if(mode==='three'){
+     moveGrip(w,258,314);untilPhase(w,'slip');untilPhase(w,'hold');assert.equal(a.catches,3);
+    }
+   }
+   const phase=mode==='three'?'walk':'groom';
+   untilPhase(w,phase);
+   moveGrip(w,180,333);run(w,1);assert.equal(a.phase,phase);
+   assert.equal(w.log.filter(l=>l.includes('両手で')).length,1);
+  }
+  run(w,5);assert.equal(w.scene,'room');assert.equal(w.toy.phase,'wait');
+  assert(w.played);console.log('continuous toy',mode,'OK')
+ }
+ for(const result of ['catch','miss','pass']){
+  const w=fresh();w.scene='toy';
+  w.toy={wand:1,x:99,y:185,phase:'end',target:95,land:190,result,timer:30,start:100};
+  assert(valid(w));resume(w,1111);
+  assert.equal(w.toy.phase,{catch:'hold',miss:'miss',pass:'sleep'}[result]);
+  run(w,21);assert.equal(w.scene,'room');
+ }
+ for(const mood of petCases){
+  const w=fresh();beginPet(w,mood);
+  run(w,5);assert.equal(w.touch.phase,'idle');
+  stroke(w,88);run(w,1);assert.equal(w.touch.phase,'ask');
+  stroke(w,55);run(w,.1);
+  if(mood==='sudden')assert.equal(w.touch.phase,'bite');
+  else assert.equal(w.touch.phase,'stroke');
+  if(mood==='more'){
+   for(let j=0;j<70;j++){stroke(w,136);run(w,.1)}
+   run(w,1);assert.equal(w.touch.phase,'ask');
+   run(w,5);assert.equal(w.touch.phase,'idle');
+  }else{
+   for(let j=0;j<6;j++)stroke(w,101);
+   assert.equal(w.touch.phase,mood==='nip'?'nip':'bite');
+   if(mood==='wrestle'){
+    run(w,.49);assert.equal(w.touch.phase,'grab');run(w,.5);
+    assert.equal(w.touch.phase,'handKick');
+    const before=JSON.stringify(w.touch);w.saved=100;resume(w,1200100);assert.equal(JSON.stringify(w.touch),before);
+   }
+   run(w,4);assert.equal(w.touch.phase,'idle');assert(stroke(w,50));
+  }
+  const nature=w.nature;w.scene='room';assert(tomorrow(w));assert.equal(w.nature,nature);
+ }
+ const pre=fresh();delete pre.touch;delete pre.nature;pre.scene='pet';pre.pet=-1;
+ assert(valid(pre));resume(pre,100);assert(valid(pre));assert.equal(pre.touch.phase,'idle');
+ console.log('Pet preferences, requests, bites, hand kicks, interruption and legacy save OK');
  const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));
