@@ -1,16 +1,16 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.14.1。
+2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.14.2。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.2)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
 
-## 今回の修正　v0.14.1
+## 今回の修正　v0.14.2
 
-部屋と接写でコメントが３行になっても操作位置を維持。音と録画、名前、日数、称号、保存状況、操作数の変化も対象。確認中は「次へ」が使えない場合も場所を残す。試験手順は [作業表](docs/tasks.md) を参照。
+部屋と接写でコメントが３行になっても操作位置を維持。音と録画、名前、日数、称号、保存状況、操作数の変化も対象。確認中は「次へ」が使えない場合も場所を残す。v0.14.1 の画面測定で見つかった保存状況の高さの変化と、猫吸いの残り回数のはみ出しにも対応。試験手順は [作業表](docs/tasks.md) を参照。
 
 ## 前回の検証　v0.14.0
 
-[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.1#events)。13分類・80件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の34種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.2#events)。13分類・80件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の34種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
 
 登録先は prototype/src/checks.js。個別検証の初期状態と通常の処理で場面を用意する。リンクの識別子は公開後も維持する。検証中は通しの記録を退避し、メニューの検索条件も端末に保存しない。通常版には検証入口もリンク処理も含めない。
 
