@@ -118,31 +118,6 @@ function drawSniff(s){
   if(!retreat&&t>1.1)heart(254,141-15*Math.min(2,t-1.1));
  }else if(t>1.1)bubble(retreat?'ぷいっ':blank?'……':'すりっ',165,119);
 }
-function drawStamp(s){
- const a=s.diary.stamp;
- if(!a||s.flow)return;
- const t=a.t, n=chores[a.kind][1];
- const x=['notice','window','chatter','watchSky'].includes(s.life.phase)?12:138;
- g.save();g.translate(x,12-85*(1-smooth(t,0,.26)+smooth(t,3.25,3.64)));
- block(0,0,76,58,cream);r(2,2,72,4,'#e8815a');
- g.textAlign='center';g.font='bold 12px sans-serif';g.fillStyle=ink;
- g.fillText(a.up&&t>1?'昇格！':chores[a.kind][0],38,21);
- for(let i=0;i<n;i++){
-  const px=38+(i-(n-1)/2)*31,hit=.59+i*.32;
-  block(px-13,25,26,28,'#fffaf1','#eeb480');
-  if(t>=hit){
-   const color=a.up?'#bf4157':'#11786d';
-   oval(px,43,7,5,color,color);
-   for(const j of [-1,0,1])oval(px+j*6,33+Math.abs(j)*2,2,3,color,color);
-  }
-  const u=t-hit;
-  if(u>-.32&&u<.31){
-   const y=41-86*Math.abs(u)/.32;
-   block(px-9,y-78,18,76,fur);r(px-7,y-21,10,4,stripe);paw(px,y);
-  }
- }
- g.restore();
-}
 function drawHug(s){
  const {t,result}=s.diary.hug;
  const duck=result==='duck',slip=result==='slipOut',cozy=result==='cuddle';

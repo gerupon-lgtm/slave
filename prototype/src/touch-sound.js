@@ -2,7 +2,7 @@
 // a private noise seed so sound settings never change the cat's choices.
 const touchBuffers=new Map();
 function touchSamples(id,hz=24000){
- const duration={touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,brush:.26,swat:.13}[id];
+ const duration={stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;
  let seed=71459;
@@ -30,6 +30,7 @@ function touchSamples(id,hz=24000){
   });
  }
  switch(id){
+ case 'stamp':tap(0,321,.17,.18);tap(.018,645,.085,.21);soft(0,.045,.12,500,2400);break;
  case 'touch':tap(0,535,.087,.14);tap(.006,867,.032,.095);break;
  case 'fur':soft(0,.27,.096,240,1230);soft(.045,.14,.038,680,1900);break;
  case 'nuzzle':{
@@ -50,7 +51,7 @@ function touchSamples(id,hz=24000){
  case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
  }
  // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
- const gain={touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,brush:2,swat:1.08}[id];
+ const gain={stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,brush:2,swat:1.08}[id];
  for(let i=0;i<data.length;i++)data[i]*=gain;
  return data;
 }
@@ -67,7 +68,7 @@ function touchSound(id,cooldown=.12){
    buffer.copyToChannel(samples,0);touchBuffers.set(id,buffer);
   }
   const src=audio.createBufferSource();src.buffer=touchBuffers.get(id);
-  src.connect(audio.destination);playShort(src,audio.currentTime,src.buffer.duration);
+  src.connect(gameOutput());playShort(src,audio.currentTime,src.buffer.duration);
   touchTimes.set(id,s.catTime);
  }catch{}
 }

@@ -92,7 +92,7 @@ function startPurr(){
  primePurr();
  if(effectsEnabled()&&purrBuffer){
   const src=v.src=audio.createBufferSource(),gain=v.gain=audio.createGain();
-  src.buffer=purrBuffer;src.loop=true;src.playbackRate.value=purrSpeed;src.connect(gain);gain.connect(audio.destination);
+  src.buffer=purrBuffer;src.loop=true;src.playbackRate.value=purrSpeed;src.connect(gain);gain.connect(gameOutput());
   v.at=audio.currentTime+.018;
   gain.gain.setValueAtTime(0,v.at);gain.gain.linearRampToValueAtTime(1,v.at+.075);
   src.start(v.at);v.epoch=performance.now()+18;

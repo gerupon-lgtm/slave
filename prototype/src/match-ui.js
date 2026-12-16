@@ -1,0 +1,104 @@
+const speeds=['ゆっくり','ふつう','すばやい'];
+const handEffects=new Map();
+let handSource=null;
+function handEffect(id,delay=0){
+ if(!effectsEnabled()||!audio||popup.open||document.hidden)return;
+ try{
+  if(!handEffects.has(id)){
+   const pcm=effectSamples(id),fx=audio.createBuffer(1,pcm.length,24000);
+   fx.copyToChannel(pcm,0);handEffects.set(id,fx);
+  }
+  const src=audio.createBufferSource();src.buffer=handEffects.get(id);
+  src.connect(gameOutput());playShort(src,audio.currentTime+delay,src.buffer.duration);
+ }catch{}
+}
+async function speakMatch(a,id){
+ if(!effectsEnabled()||!audio?.decodeAudioData)return;
+ try{
+  const buffer=await music.voice(id);
+  if(a!==s.match||popup.open||document.hidden||!effectsEnabled()||
+   (id==='fight'?a.phase!=='intro'||a.t>firstServe-.48:a.phase!=='end'||a.t>.44))return;
+  const src=audio.createBufferSource(),gain=audio.createGain();
+  gain.gain.value=.46;src.connect(gain);gain.connect(gameOutput());src.buffer=buffer;
+  playShort(src,audio.currentTime,buffer.duration);
+ }catch{}
+}
+function matchCues(phase,t){
+ const a=s.match;if(!a)return;
+ if(a.phase==='intro'&&t<6*matchBeat&&a.t>=6*matchBeat)speakMatch(a,'fight');
+ if(phase===a.phase)return;
+ if(a.phase==='warn')sound(710);
+ if(a.phase==='point'){
+  if(a.early)handEffect('early');
+  else if(a.miss){handEffect('swish');handEffect('safe',.135)}
+  else{
+   handEffect(a.kind==='bite'?'bite':'slap');
+   if(a.kind==='double')handEffect('second',.27);
+   handEffect('caught',a.kind==='double'?.46:.19);
+   if(settings.vibe)navigator.vibrate?.(a.kind==='double'?[22,245,19]:25);
+  }
+ }
+ if(a.phase==='end')speakMatch(a,a.me===3?'win':'lose');
+ save();
+}
+function handDown(source){
+ if(!s.match||popup.open||handSource!==null)return;
+ if(holdHand(s.match)){handSource=source;unlockScore();save()}
+}
+function handUp(source,cancel=false){
+ if(source!==handSource)return;
+ handSource=null;
+ if(!s.match)return;
+ if(cancel)pauseHand(s.match);else pullHand(s.match);
+ save();
+}
+function startHand(){
+ const a=s.match;
+ if(!a||matchLocked(a)||!['ready','end'].includes(a.phase))return;
+ stopBuzz();music.stop(false);lastCare='';
+ if(effectsEnabled()&&audio?.decodeAudioData)for(const id of ['fight','win','lose'])music.voice(id).catch(()=>{});
+ s.match=newMatch(a.speed,a.plan);matchPhase(s.match,'intro');save();
+}
+function matchAction(id){
+ if(['trialMatch','trialBored'].includes(id)){
+  const v=fresh(s.name);beginPet(v,'quiet');enterMatch(v,id==='trialBored'?'bored':'finish');startTrial(v);return true;
+ }
+ if(id==='dojo'){
+  if(enterMatch(s)){stopBuzz();press=null;until=0;save()}return true;
+ }
+ if(!s.match||popup.open)return false;
+ if(id==='beginMatch'){startHand();return true}
+ if(id.startsWith('speed-')&&s.match.phase==='ready'){
+  const n=Number(id.slice(-1));if(speeds[n])s.match.speed=n;save();return true;
+ }
+ if(id==='leave'){
+  if(!matchLocked(s.match)){stopBuzz();exitMatch(s);dayReadyAt=performance.now()+420;save()}
+  return true;
+ }
+ return id==='handHold';
+}
+function matchPanel(a){
+ if(a.phase==='ready')return row(...speeds.map((v,i)=>btn('speed-'+i,v,i===a.speed?'mint':'')))+
+  row(btn('leave','もどる'),btn('beginMatch',esc(s.name)+'と遊ぶ','sun'));
+ if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！</div>':
+  row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
+ if(a.phase==='leave')return '<div class="welcome">……すたすた。</div>';
+ const disabled=matchLocked(a)||a.phase==='intro';
+ return '<button data-act="handHold" class="sun holdPad" '+(disabled?'disabled':'')+'>長押しで パー　／　離すと グー</button>'+
+  row(disabled&&a.phase!=='intro'?'<button disabled>勝負あり！</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+}
+function matchCaption(a){
+ if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n手を開いて待つ。「！」で離すと、かわせる。';
+ if(a.phase==='end')return a.cat===3?s.name+'の勝ち！　満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
+ if(a.phase==='leave')return s.name+'は あきた。　勝敗なし';
+ if(a.phase==='point')return a.early?'グーが早かった！':a.miss?'かわした！　……むすっ。':a.kind==='double'?'ぺしぺしっ！　これでも１本。':a.kind==='bite'?'かぷっ！':'ぺしっ！';
+ return ({intro:a.t<matchBeat*6?'いざ、勝負。':'Fight!',invite:'長押しで手を出そう。',stalk:'じーっ。',warn:'じり、じり……',fake:'ぴくっ。',pounce:a.miss?'スカッ！':'！',hop:'ぴょんっ！'})[a.phase];
+}
+function isHandPad(e){return e.target.closest?.('[data-act]')?.dataset.act==='handHold'}
+document.addEventListener('pointerdown',e=>{
+ if(!s.match||!isHandPad(e)||e.isPrimary===false)return;
+ e.target.setPointerCapture?.(e.pointerId);handDown(e.pointerId);
+});
+document.addEventListener('pointerup',e=>handUp(e.pointerId));
+document.addEventListener('pointercancel',e=>handUp(e.pointerId,true));
+document.addEventListener('contextmenu',e=>{if(isHandPad(e))e.preventDefault()});

@@ -12,11 +12,11 @@ function makePlayer(lengths,version,embedded){
       return r.arrayBuffer();
      });
   const task=bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
-   if(buffer.duration<lengths[id]/44100+.19)throw Error('Incomplete track');
+   if(id in lengths&&buffer.duration<lengths[id]/44100+.19)throw Error('Incomplete track');
    return buffer;
   });
   cache.set(id,task);
-  if(cache.size>2)cache.delete(cache.keys().next().value);
+  if(cache.size>6)cache.delete(cache.keys().next().value);
   task.catch(()=>{if(cache.get(id)===task)cache.delete(id)});
   return task;
  }
@@ -66,7 +66,7 @@ function makePlayer(lengths,version,embedded){
    source.buffer=buffer;source.loop=true;
    const period=lengths[id]/44100;
    source.loopStart=.2;source.loopEnd=.2+period;
-   source.connect(gain);gain.connect(audio.destination);
+   source.connect(gain);gain.connect(gameOutput());
    const track={id,source,gain,period};
    source.onended=()=>{tails.delete(track);source.disconnect();gain.disconnect()};
    const now=audio.currentTime;
@@ -89,5 +89,15 @@ function makePlayer(lengths,version,embedded){
    if(id===wanted){pending=false;retryAt=audio.currentTime+5;retire(audio.currentTime,.2)}
   });
  }
- return {play,stop,get track(){return current?.id||''}};
+ return {play,stop,voice:fetchTrack,get track(){return current?.id||''}};
+}
+
+// One output for both the speakers and the optional game's audio track.
+// Muting a source therefore also mutes it in the captured movie.
+let mixOut=null;
+function gameOutput(){
+ if(!mixOut||mixOut.context!==audio){
+  mixOut=audio.createGain();mixOut.connect(audio.destination);
+ }
+ return mixOut;
 }

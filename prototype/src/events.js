@@ -8,6 +8,7 @@ function roomCatCenter(){
  return {x:s.cat.x,y:s.cat.y-19-lift};
 }
 function catHit(pt){
+ if(isHidden(s))return false;
  // The dish and the wand remain separate touch targets at the cat's paws.
  if(pt.x<70&&Math.hypot(pt.x-54,pt.y-149)<19)return false;
  return dist(pt,roomCatCenter())<39&&!hitsWand(s,pt);
@@ -79,10 +80,20 @@ function interact(pt,down){
  else move(s,pt.x,pt.y);
 }
 stage.onpointerdown=e=>{
- if(press||popup.open||s.flow)return;e.preventDefault();stage.setPointerCapture(e.pointerId);
+ if(press||popup.open||s.flow)return;e.preventDefault();
+ if(s.match){stage.setPointerCapture(e.pointerId);handDown(e.pointerId);return}
+ if(s.scene==='room'&&inLap(s)){askToRise(coord(e));return}
+ stage.setPointerCapture(e.pointerId);
  const now=e.timeStamp??last;
  tapDeadline(now);
  press={id:e.pointerId,scene:s.scene,...coord(e)};
+ if(s.chore){toolInput(coord(e));return}
+ if(s.scene==='room'&&!s.intro){
+  const obj=fixtureAt(press);
+  if(obj&&!hitsWand(s,press)&&!catHit(press)){
+   press=null;activate(obj);return;
+  }
+ }
  const again=pendingTap&&pendingTap.state===s&&now<pendingTap.until;
  const repeat=again&&dist(press,pendingTap)<28;
  pendingTap=null;
@@ -97,6 +108,7 @@ stage.onpointerdown=e=>{
 stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
+ if(s.chore){toolInput(pt);return}
  if(press.catTap){
   if(!keepCatContact(pt)){releasePointer();return}
   const moved=dist(press.fur,pt);press.fur=pt;
@@ -114,6 +126,7 @@ function releasePointer(){
  return end;
 }
 stage.onpointerup=e=>{
+ if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
  const end=releasePointer();
  if(!end.catTap||s.scene!=='room'||s.flow||popup.open)return;
@@ -124,7 +137,7 @@ stage.onpointerup=e=>{
  if(end.twice){tapSeries=null;activate('pet');return}
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId)releasePointer()};
+stage.onlostpointercapture=stage.onpointercancel=e=>{if(s.match)handUp(e.pointerId,true);if(press?.id===e.pointerId)releasePointer()};
 stage.oncontextmenu=e=>e.preventDefault();
 // Use click for the only dispatch, including keyboard activation. A hold
 // followed by the browser's synthetic click must not call the cat twice.
@@ -148,7 +161,20 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
- if(popup.open||s.flow)return;
+ if(popup.open){
+  if(menu==='rise'&&e.repeat)e.preventDefault();
+  return;
+ }
+ if(s.flow)return;
+ if(s.match&&e.key===' '&&s.match.phase!=='ready'&&s.match.phase!=='end'){
+  e.preventDefault();if(!e.repeat)handDown('space');return;
+ }
+ if(s.chore){if(e.key==='Escape')activate('putAway');return}
+ if(inLap(s)&&e.key.startsWith('Arrow')){
+  e.preventDefault();
+  if(!e.repeat)askToRise({x:s.p.x+(e.key==='ArrowRight'?45:e.key==='ArrowLeft'?-45:0),y:s.p.y+(e.key==='ArrowDown'?45:e.key==='ArrowUp'?-45:0)});
+  return;
+ }
  if(s.scene==='room'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['d','b','n'].includes(e.key)){
   activate(({b:'box',d:'door',n:'nameCall'})[e.key]);hud();return;
  }
@@ -158,14 +184,15 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&s.scene!=='room')activate('leave');
  if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
 });
-document.addEventListener('keyup',e=>keys.delete(e.key));
+document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' ')handUp('space')});
 window.addEventListener('blur',()=>{signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
-popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='view'?'album':'back')};
+popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(recording)finishClip(false);
  if(viewing)viewing.at=0;
  music.stop();
  keys.clear();releasePointer();last=0;
@@ -181,9 +208,12 @@ function roomSounds(s){
  const chatter=m==='chatter'||m==='watchSky';
  const hit=m==='roomNip'||m==='ankle';
  const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;
- const id=m+k;
+ const scraping=m==='scratch'||m==='watchFeet'||m==='digging';
+ const id=m+(scraping?Math.floor(t*4):k);
  if(roomCue===id)return;
  roomCue=id;
+ if(scraping&&t%1.76<1.23){touchSound('brush');return}
+ if(m==='checkpoint'&&t<.12)touchSound('paws');
  if(hit&&k&&t<.5){
   touchSound('nip');
   if(settings.vibe)navigator.vibrate?.(m==='ankle'?45:17);
@@ -199,19 +229,27 @@ function roomSounds(s){
   o.frequency.linearRampToValueAtTime(base*.63,a+len);
   v.gain.setValueAtTime(0,a);v.gain.linearRampToValueAtTime(call ? .049 : .034,a+.005);
   v.gain.exponentialRampToValueAtTime(.0001,a+len);
-  o.connect(v);v.connect(audio.destination);playShort(o,a,len);
+  o.connect(v);v.connect(gameOutput());playShort(o,a,len);
  }catch{}
 }
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
  if(!popup.open&&!document.hidden){
-  if(!s.flow&&s.scene==='room'&&keys.size){
+  if(!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
-  const previousFinger=s.finger,priorStamp=s.diary.stamp?.t||0,priorHug=s.diary.hug?.t||0;
+  const was=s.match?.phase,matchTimer=s.match?.t||0;
+  if(was==='intro'&&matchTimer===0&&settings.sound&&settings.bgm!==false&&audio?.decodeAudioData&&music.track!=='dojo'&&s.match.load<1.2){
+   s.match.load+=dt;dt=0;
+  }
+  const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
+  if(was){
+   matchCues(was,matchTimer);
+   if(!s.match){handSource=null;dayReadyAt=performance.now()+420;flash(s.name+'は あきた。勝敗なし。',1.3)}
+  }
   greetingCues(previousFinger);
   const hug=s.diary.hug;
   if(hug){
@@ -222,17 +260,29 @@ function loop(now){
   if(s.scene!=='room'||s.flow||s.action)tapSeries=null;
   if(press?.catTap&&(s.scene!=='room'||s.flow||s.action||!keepCatContact(press.fur)))press=null;
   if(!s.flow&&s.scene==='room')roomSounds(s);
+  if(inLap(s)||s.chore)keys.clear();
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
   stampAudio();
   if(s.scene==='room'&&s.diary.stamp){
    const a=s.diary.stamp;
-   if(priorStamp<.59&&a.t>=.59||chores[a.kind][1]>1&&priorStamp<.91&&a.t>=.91)touchSound('land');
+   const prev=a===priorStamp?priorTime:0;
+   for(let i=0;i<faceValue(s.diary,s.diary.jobs.length-1);i++){
+    const beat=stampBeat(a,i);
+    if(prev<beat&&a.t>=beat){
+     touchSound('stamp',0);
+     if(settings.vibe)navigator.vibrate?.(19);
+     save();
+    }
+   }
   }
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length;
+  const state=(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
+   if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){
+    touchSound('nip');if(settings.vibe)navigator.vibrate?.(35);
+   }
    if(!s.flow&&s.scene==='room'&&s.life.phase==='notice')sound(1120);
    if(!s.flow&&s.scene==='room'&&s.life.phase==='offer')sound(540);
    if(s.scene==='toy'){
@@ -261,7 +311,7 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
-Promise.all([sheet.decode(),home.decode()]).then(()=>{
+Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>{
  try{
   const raw=localStorage.getItem(key);
   if(raw){

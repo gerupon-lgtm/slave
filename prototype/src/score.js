@@ -70,7 +70,7 @@ function syncScore(f){
   const a=scoreSamples(f.kind),b=audio.createBuffer(1,a.length,cueRate);
   b.copyToChannel(a,0);
   const src=cue.src=audio.createBufferSource();
-  src.buffer=b;src.connect(audio.destination);src.start(0,f.t);
+  src.buffer=b;src.connect(gameOutput());src.start(0,f.t);
  }catch{} // Sound is optional. The visual sequence always runs.
 }
 
@@ -117,7 +117,7 @@ function syncCrunch(s){
    b.copyToChannel(data,0);crunchBuffers[v]=b;
   }
   const src=audio.createBufferSource();
-  src.buffer=crunchBuffers[v];src.connect(audio.destination);
+  src.buffer=crunchBuffers[v];src.connect(gameOutput());
   src.playbackRate.value=.94+.023*((index*3)%7);
   src.start();chewing={index,src};lastBite={meal:s,index};
  }catch{} // Muted or unsupported devices still show the same mouth movement.

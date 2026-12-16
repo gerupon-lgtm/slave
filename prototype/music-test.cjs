@@ -26,7 +26,7 @@ const music=vm.runInNewContext(script.slice(0,script.indexOf(scene)+scene.length
 async function sync(id){
  env.syncMusic();await new Promise(r=>setImmediate(r));
  assert.equal(music.track,id);
- if(id){const t=tracks.at(-1);assert(t.loop&&t.loopStart===.2&&t.loopEnd>50)}
+ if(id){const t=tracks.at(-1);if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
 }
 (async()=>{
  env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
@@ -49,6 +49,7 @@ async function sync(id){
  env.s.flow={kind:'dusk'};await sync('');
  delete env.s.flow;env.settings.bgm=false;await sync('');
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
- assert.equal(new Set(fetches).size,4);
+ env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
+ assert.equal(new Set(fetches).size,5);
  console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

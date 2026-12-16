@@ -1,0 +1,117 @@
+const extraTrials={
+ lapTest:'膝でうとうと',topLap:'最高位の下僕',rollOver:'へそ天で再会',lightKnees:'降りたあと',
+ trayMess:'砂をかけて猛ダッシュ',trayClean:'こぼさない子',stepSand:'足の裏に一粒',vacuumTest:'砂を踏む前に',
+ leftPaw:'関所・左から',rightPaw:'関所・右から',tailTest:'しっぽが見えてる',scratchTest:'バリバリ…',
+ hugRound:'逃げる先へ回り込む',againTest:'延長戦',topBite:'最高位でガブッ',waterTest:'水を替える'
+};
+function extraLab(){
+ const ids=Object.keys(extraTrials),choice=n=>btn(ids[n],extraTrials[ids[n]]);
+ const group=(title,n)=>'<h3>'+title+'</h3>'+row(choice(n),choice(n+1))+row(choice(n+2),choice(n+3));
+ return '<h3>ねこぱんち道場</h3>'+row(btn('trialMatch','３本勝負'),btn('trialBored','２本で飽きる'))+group('膝の上で眠ってしまった',0)+group('トイレと床の猫砂',4)+
+  group('足元とソファの陰',8)+group('遊びとお世話',12);
+}
+function extraTrial(id){
+ const v=fresh(s.name),h=v.house,l=v.life;
+ v.p={x:234,y:212};v.cat={x:134,y:206};
+ l.birdIn=-1;l.pause=25;
+ if(id==='topLap'||id==='topBite')seedPrints(v,160);
+ if(['lapTest','topLap','rollOver','lightKnees'].includes(id)){
+  v.p={...fixtures.seat};v.cat={x:v.p.x+7,y:v.p.y-8};roomPhase(l,'onLap');
+  if(id==='rollOver'||id==='lightKnees')lapReturn(v,3600,id==='rollOver'?.5:.1);
+ }else if(id==='topBite')beginPet(v,'bite');
+ else if(id==='trayMess'||id==='trayClean'){
+  h.scatter=id==='trayMess';goToFixture(v,'tray');
+ }else if(id==='stepSand'||id==='vacuumTest'){
+  h.tray=true;v.diary.jobs.push('1tray');h.sand=grains.map(pt=>({...pt}));
+  if(id==='stepSand')move(v,275,278);else beginVacuum(v);
+ }else if(['leftPaw','rightPaw'].includes(id)){
+  l.right=id==='leftPaw';v.cat={x:v.p.x+(l.right?-39:39),y:v.p.y-1};v.p.y-=32;
+  h.blockedOnce=true;move(v,234,284);h.hook=true;
+ }else if(id==='tailTest'||id==='scratchTest')startHide(v,id==='tailTest');
+ else if(id==='hugRound'){beginPet(v,'quiet');beginHug(v,'duck')}
+ else if(id==='againTest')h.encore=true;
+ else if(id==='waterTest')goToFixture(v,'water');
+ startTrial(v);
+ if(id==='againTest')flash('遊びを終えたところ。少し歩いてみよう。',3);
+}
+function momentCaption(msg){
+ const m=s.life.phase,h=s.house;
+ if(s.chore==='scoop')return h.bits?'固まった砂をタップ。残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'砂の上を横になぞって、平らにならそう。';
+ if(s.chore==='vacuum')return '床をなぞって、砂の上にヘッドを通そう。　あと'+h.sand.length+'粒';
+ if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
+ return ({sitDown:'ちょっと、ひと休み。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
+  toTray:'そわそわ……',digging:'ザッ、ザッ、ザッ。',dashOut:'下僕「さっき掃除したところ……」',
+  grit:'ザリッ！　下僕は猫砂を踏んだ！',underSofa:'……。',chaseStart:'トットットッ。',playTag:'タタタッ！',
+  tagTurn:'ちらっ。',checkpoint:'ちょいっ。',scratch:'下僕「あっ！」',circle:'たたたっ……',
+  breakAway:'しかし まわりこまれてしまった！',reinvite:'……ん？',sideJump:'ぴょいっ！'})[m]||msg;
+}
+function biteThought(lv){
+ return lv===9?'ありがとうございます':lv>=7?'今日も元気でよろしい':lv>=5?'今日は機嫌が悪いのかな':lv>=2?'もう、しょうがないなぁ':'痛っ！　なんで！？';
+}
+function roundHug(){
+ if(s.scene!=='hug'||s.diary.hug?.result!=='duck'||s.diary.hug.t<.8)return;
+ leaveScene();
+ const l=s.life;
+ l.right=s.p.x<=180;l.goal={x:l.right?274:86,y:225};
+ roomPhase(l,'circle');note(s,'逃げる先へ走った。');save();
+}
+let riseIntent=null;
+function askToRise(intent){
+ if(popup.open||!inLap(s))return;
+ riseIntent=intent;
+ const no=progress(s.diary).level===titles.length;
+ const choice=(id,label,initial)=>btn(id,(initial?'▶　':'')+label,initial?'sun':'');
+ display('rise',heading(esc(s.name)+'が ねている。')+'<p>ほんとうに たちあがりますか？</p>'+
+  row(choice('riseYes','はい',!no),choice('riseNo','いいえ',no)));
+ popup.querySelector?.('[data-act='+(no?'riseNo':'riseYes')+']')?.focus({preventScroll:true});
+}
+function answerRise(yes){
+ if(menu!=='rise')return;
+ const intent=riseIntent;riseIntent=null;close();
+ if(!yes){flash('下僕「足の感覚がない。」',2.5);return}
+ wake(s);note(s,'そっと立つと、膝から降りた。');
+ if(typeof intent==='string'&&intent!=='standUp')activate(intent);
+ if(intent&&typeof intent==='object')move(s,intent.x,intent.y);
+ save();
+}
+function momentAction(id){
+ if(Object.hasOwn(extraTrials,id)){extraTrial(id);return true}
+ if(id==='riseYes'||id==='riseNo'){answerRise(id==='riseYes');return true}
+ if(id==='round'){roundHug();return true}
+ if(id==='captions'){
+  settings.captions=settings.captions===false;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  settingsPage();return true;
+ }
+ if(popup.open||s.scene!=='room'||s.flow)return false;
+ if(['book','menu','card','help','masterAudio','reflect'].includes(id))return false;
+ if(inLap(s)){askToRise(id);return true}
+ if(s.chore){
+  if(id==='putAway'){endChore(s);save()}
+  return true;
+ }
+ if(Object.hasOwn(fixtures,id)){
+  if(!goToFixture(s,id))flash(!freeRoom(s)?'食事が終わるまで、そっとしておこう。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
+  else{until=0;save()}
+  return true;
+ }
+ return false;
+}
+function toolInput(pt){
+ if(!press||!s.chore)return;
+ const count=s.house.sand.length,mask=s.house.bits,sum=s.house.raked;
+ cleanAt(s,pt,press.tool);press.tool=pt;
+ if(count!==s.house.sand.length||mask!==s.house.bits||sum!==s.house.raked){
+  touchSound('brush');save();
+ }
+ if(!s.chore){
+  press=null;
+  if(count)flash('床がすっきりした。');
+ }
+}
+function fixtureAt(pt){
+ if(dist(pt,{x:164,y:136})<21)return 'water';
+ if(pt.x>=286&&pt.y>=217&&pt.y<=279)return 'tray';
+ if(pt.x<118&&pt.y>=301)return 'seat';
+ return '';
+}

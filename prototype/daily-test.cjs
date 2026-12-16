@@ -85,13 +85,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  point(315,58);step(.2);assert.equal(s.diary.jobs.length,1);
  point(40,245);step(1.7);assert.equal(s.house.box,'unpacked');assert.equal(s.diary.jobs.length,1);
  restart();point(35,228);step(.26);assert.equal(s.house.box,'placed');
- assert.equal(progress(s.diary).available,1);assert(s.diary.stamp.up);
+ assert.equal(progress(s.diary).available,1);assert(!s.diary.stamp.up);
+ const houseBefore=s;s=fresh();seedPrints(s,99);complete(s,'food');assert(s.diary.stamp.up);
  currentStamp=null;starts.length=0;stampAudio();stampAudio();
- assert.equal(starts.filter(([len])=>Math.abs(len-2.85)<.01).length,1);
+ assert.equal(starts.filter(([len])=>Math.abs(len-2.85)<.01).length,1);s=houseBefore;
  restart();step(2);assert(!seen('nest'));assert.equal(s.house.box,'placed');
  activate('desk');step(2.5);assert(seen('nest'));assert.equal(s.diary.jobs.length,2);
  const first=JSON.stringify(seen('nest'));
- activate('card');assert.match(popup.innerHTML,/あと 3 個/);
+ activate('card');assert.match(popup.innerHTML,/あと 17 個/);
  $('role').value='mother';$('role').onchange();assert.match(popup.innerHTML,/お母さん/);
  activate('back');watchAll();
  activate('pet');step(2);assert.match($('panel').innerHTML,/猫吸い/);
@@ -103,11 +104,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  restart();step(2.1);assert(seen('escape'));activate('leave');step(1.3);assert.equal(s.diary.attempts.length,1);
  assert.equal(progress(s.diary).happy,0);assert.equal(progress(s.diary).points,3);
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
- activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,5);
+ activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
  assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
- assert(tomorrow(s));assert.equal(progress(s.diary).points,5);assert.equal(s.house.box,'sealed');
+ assert(tomorrow(s));assert.equal(progress(s.diary).points,4);assert.equal(s.house.box,'sealed');
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
- activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,2);
+ activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,1);
  activate('box');step(2);activate('box');step(1.1);activate('desk');step(5);
  assert.equal(JSON.stringify(seen('nest')),first);assert.equal(s.diary.album.filter(e=>e.id==='nest').length,1);
  assert(!s.diary.discovery);restart();watchAll();
@@ -143,4 +144,102 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  events.pointerdown({target:b,timeStamp:900});events.click({target:b,timeStamp:920});assert.match(banner,/そら、/);
  events.pointerdown({target:b,timeStamp:970});events.click({target:b,timeStamp:990});assert.equal(banner,'おいでおいでおいで！');
  console.log('Short, held and repeated call dispatch OK');
+ // Real input routes for the certificate, extended days and room episodes.
+ let homeSave;
+ const open=id=>{activate('lab');activate(id);homeSave=localStorage.getItem(key);assert(trial);assert(valid(s),id)};
+ const done=()=>{assert(valid(s));watchAll();activate('exit');assert.equal(localStorage.getItem(key),homeSave)};
+ const resumeCopy=()=>{
+  const before=JSON.stringify(s);s=JSON.parse(before);
+  assert(valid(s));resume(s,s.saved||1);assert(valid(s));draw(s);hud();
+ };
+ open('stampFood');assert.equal(menu,'card');assert.match(popup.innerHTML,/Lv.5 見習い下僕　19 \/ 20/);
+ assert.match(popup.innerHTML,/あと 1 個で 一人前の下僕/);
+ activate('back');activate('food');step(3);activate('serve');step(4.88);
+ let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,100);
+ assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
+ assert(!complete(s,'food'));assert.equal(progress(s.diary).points,100);
+ activate('card');activate('sheet-4');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-5');
+ assert.match(popup.innerHTML,/0 \/ 20/);activate('back');step(3);done();
+ open('stampBox');activate('back');point(42,249);step(1.91);
+ assert.equal(progress(s.diary).points,101);assert.equal(progress(s.diary).filled,1);assert(s.diary.stamp.up);
+ resumeCopy();step(4);assert.equal(progress(s.diary).level,6);done();
+ for(const [jobs,expected,level] of [[['1food'],2,1],[['1food','1door'],3,2],[['1food','1door','1box','2door'],6,5],[['1food','1door','1box','2door','2food','2box'],10,6]]){
+  const old=fresh();old.day=2;old.diary.jobs=jobs;
+  if(jobs.includes('2door'))old.house.door='through';
+  if(jobs.includes('2box'))old.house.box='nest';
+  delete old.diary.mornings;delete old.diary.legacy;
+  for(const k of ['water','tray','scuffs','sand'])delete old.house[k];
+  assert(valid(old));resume(old,10);assert(valid(old));
+  assert.equal(progress(old.diary).points,expected);assert.equal(progress(old.diary).level,level);
+  resume(old,30);assert.equal(progress(old.diary).points,expected);
+ }
+ open('stayed');step(5);activate('food');step(4.9);activate('serve');step(18);
+ assert.equal(s.meal,'done');activate('reflect');activate('moreDays');assert.equal(menu,'day');
+ activate('next');step(11);assert.equal(s.day,3);assert.equal(s.diary.mornings,2);assert.equal(s.prior,'stayed');
+ for(let day=3;day<=30;day++){
+  assert.equal(s.day,day);s.p={...side};s.scene='food';assert(serve(s));step(15);assert.equal(s.meal,'done');
+  if(day!==30)assert(tomorrow(s,true));
+ }
+ resumeCopy();assert(s.diary.jobs.includes('10food'));assert.equal(progress(s.diary).points,29);
+ activate('book');assert.match(popup.innerHTML,/30日目/);assert(!popup.innerHTML.includes('目　器にご飯'));activate('back');done();
+ console.log('Legacy ranks, meal credit, 19/20, overflow across sheets, real day 3 and 30 days OK');
+ open('lapTest');step(.9);assert(seen('lap'));point(150,173);assert.equal(menu,'rise');
+ stepVisualOnly();
+ function stepVisualOnly(){const before=JSON.stringify(s);hud();draw(s);assert.equal(JSON.stringify(s),before)}
+ activate('riseNo');assert(inLap(s));s.saved=1000;resume(s,1001);assert(inLap(s));
+ point(150,173);activate('riseYes');step(2);assert(!inLap(s));assert.equal(s.p.x,150);done();
+ open('topLap');step(.8);activate('standUp');assert.match(popup.innerHTML,/▶　いいえ/);activate('riseNo');assert(inLap(s));
+ activate('standUp');activate('riseYes');assert(!inLap(s));done();
+ open('rollOver');step(1);assert(seen('belly'));done();
+ open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
+ open('topBite');assert.equal(biteThought(progress(s.diary).level),'ありがとうございます');done();
+ open('hugRound');step(1.25);activate('round');step(5);assert(seen('around'));done();
+ for(const id of ['leftPaw','rightPaw']){
+  open(id);step(.28);assert.equal(s.life.phase,'checkpoint');resumeCopy();step(1.68);assert(seen('checkpoint'));assert(!s.target);done();
+ }
+ open('againTest');point(195,262);step(3);assert(seen('again'));done();
+ open('tailTest');step(1.42);assert(seen('tail'));point(48,92);step(3.4);assert(seen('sideJump'));done();
+ open('scratchTest');step(1.1);assert(isHidden(s));point(56,92);step(2.9);assert(seen('caught'));assert(!seen('clue'));done();
+ open('scratchTest');step(5.65);assert(s.house.scuffs);assert(!seen('clue'));point(64,92);step(1.8);assert(seen('clue'));assert(!seen('caught'));done();
+ console.log('Lap choice, away/roll, top rank, hugging, ankle on both sides, encore, seen vs inferred scratching OK');
+ open('waterTest');step(3);assert(s.house.water);assert.equal(progress(s.diary).points,1);activate('water');step(.4);assert.equal(progress(s.diary).points,1);done();
+ for(const id of ['trayMess','trayClean']){
+  open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);
+  activate('putAway');resumeCopy();point(324,239);step(.3);assert.equal(s.chore,'scoop');
+  point(247,183);point(147,224);assert.equal(s.house.bits,0);resumeCopy();
+  stage.onpointerdown({clientX:55,clientY:179,pointerId:6,preventDefault(){}});
+  stage.onpointermove({clientX:299,clientY:179,pointerId:6});
+  assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
+  step(7.5);assert(seen('dashOut'));assert.equal(s.house.sand.length,id==='trayMess'?5:0);done();
+ }
+ open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
+ open('vacuumTest');point(297,273);resumeCopy();assert.equal(s.house.sand.length,3);
+ for(const q of grains)if(s.chore)point(q.x,q.y);
+ assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,2);done();
+ console.log('Water, scoop, interrupted rake, dash, clean wall, scattered sand, stepping, vacuum and no re-credit OK');
+ open('quiet');activate('dojo');assert.equal(s.scene,'match');activate('speed-0');assert.equal(s.match.speed,0);
+ activate('beginMatch');step(3.22);assert.equal(s.match.phase,'invite');
+ handDown('space');step(.34);activate('menu');assert.equal(s.match.phase,'invite');activate('back');
+ stage.onpointerdown({clientX:180,clientY:120,pointerId:16,preventDefault(){}});
+ assert(s.match.held);stage.onpointercancel({pointerId:16});assert(!s.match.held);assert.equal(s.match.phase,'invite');
+ step(12.82);assert.equal(s.scene,'room');assert(!s.diary.catWins&&!s.diary.myWins);done();
+ const exchange=(dodge=false)=>{
+  assert.equal(s.match.phase,'invite');handDown(9);
+  for(let i=0;i<250&&s.match.phase!=='pounce';i++)tick(s,.02);
+  assert.equal(s.match.phase,'pounce');draw(s);if(dodge)handUp(9);
+  step(.62);if(!dodge)handUp(9);assert.equal(s.match.phase,'point');step(1.6);
+ };
+ for(const dodge of [true,false]){
+  open('trialMatch');activate('beginMatch');step(3.21);
+  exchange(dodge);resumeCopy();exchange(dodge);exchange(dodge);
+  assert.equal(s.match.phase,'end');assert(matchLocked(s.match));activate('leave');assert(s.match);
+  assert.equal(s.diary[dodge?'myWins':'catWins'],1);assert.equal(progress(s.diary).happy,dodge?0:1);
+  assert.equal(s.diary.sulks,dodge?3:0);resumeCopy();step(3.6);activate('beginMatch');
+  assert.equal(s.match.phase,'intro');assert.equal(s.diary[dodge?'myWins':'catWins'],1);
+  step(3.2);handDown(9);handUp(9);step(.66);assert.equal(s.match.cat,1);assert(s.match.early);
+  activate('leave');assert.equal(s.scene,'room');assert(!s.match);done();
+ }
+ open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
+ step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
+ console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
 }.toString()+')()',env));

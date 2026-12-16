@@ -1,0 +1,215 @@
+// One-room activities use the existing cat clock and walking routes.
+// A trial chooses the initial situation. It never awards a separate result.
+const sitting=['sitDown','onLap','bellyUp'];
+const hiddenCat=['underSofa','watchFeet','scratch'];
+const extraPhases=[...sitting,...hiddenCat,'toTray','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit'];
+const fixtures={seat:{x:75,y:295},water:{x:194,y:153},tray:{x:276,y:262}};
+const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
+const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
+const inLap=s=>['onLap','bellyUp'].includes(s.life.phase);
+const isHidden=s=>hiddenCat.includes(s.life.phase);
+function goToFixture(s,id){
+ if(!freeRoom(s)||s.chore||!Object.hasOwn(fixtures,id))return false;
+ enterRoom(s);
+ if(id==='tray'&&s.house.sand.length){beginVacuum(s);return true}
+ if(s.house[id]===true)return false;
+ const p=fixtures[id];s.holding=0;s.greeting=20;
+ move(s,p.x,p.y,id);return true;
+}
+function arrive(s,id){
+ const h=s.house;
+ if(id==='water'&&!h.water){
+  h.water=true;note(s,'器をすすいで、新しい水を入れた。');complete(s,'water');
+ }else if(id==='seat'){
+  roomPhase(s.life,'sitDown');note(s,'ベッドのふちに腰をおろした。');
+ }else if(id==='tray'&&!h.tray){
+  s.chore='scoop';h.bits??=7;h.raked??=0;
+ }
+}
+function sweepHit(p,q,at,radius){
+ const dx=q.x-p.x,dy=q.y-p.y;
+ const k=clamp(((at.x-p.x)*dx+(at.y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);
+ return Math.hypot(p.x+k*dx-at.x,p.y+k*dy-at.y)<=radius;
+}
+function cleanAt(s,pt,old=pt){
+ const h=s.house;
+ if(s.chore==='scoop'){
+  if(h.bits){
+   for(let i=0;i<3;i++)if(sweepHit(old,pt,clumps[i],29))h.bits&=~(1<<i);
+  }else{
+   for(let i=0;i<3;i++)if(sweepHit(old,pt,{x:93+i*87,y:179},50))h.raked|=1<<i;
+   if(h.raked===7){
+    delete s.chore;delete h.bits;delete h.raked;h.tray=true;
+    note(s,'トイレの砂をならした。');complete(s,'tray');roomPhase(s.life,'toTray');
+   }
+  }
+ }else if(s.chore==='vacuum'){
+  const head={x:clamp(pt.x,10,350),y:clamp(pt.y,20,350)};
+  h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
+  if(!h.sand.length){
+   note(s,'床の砂を全部吸い取った。');delete s.chore;delete h.head;
+   if(s.life.phase==='scoot')restCat(s,2);
+  }
+ }
+}
+function beginVacuum(s){
+ if(!s.house.sand.length||!freeRoom(s))return;
+ s.target=null;s.action='';s.holding=0;stopActivity(s);
+ s.chore='vacuum';s.house.head={x:185,y:279};roomPhase(s.life,'scoot');
+}
+function endChore(s){
+ if(!s.chore)return;
+ delete s.chore;delete s.house.head;restCat(s,3);
+}
+function wake(s){
+ s.cat.x=s.p.x+46;s.cat.y=clamp(s.p.y+3,140,300);restCat(s,2);
+}
+function lapReturn(s,secs,roll=Math.random()){
+ if(!inLap(s)||secs<300)return;
+ if(roll<.36){
+  wake(s);note(s,'戻ると、膝が軽くなっていた。');
+ }else if(roll<.75)roomPhase(s.life,'bellyUp');
+}
+function startHide(s,tail){
+ s.cat={x:54,y:99};s.life.right=true;
+ roomPhase(s.life,tail?'underSofa':'watchFeet');
+}
+function sideOfFoot(s){
+ const sign=s.life.right?-1:1;
+ return {x:s.p.x+sign*39,y:s.p.y-1};
+}
+function incidental(s){
+ if(s.chore||!freeRoom(s)||s.holding||s.action||s.intro||s.life.phase!=='rest')return false;
+ const h=s.house,l=s.life;
+ if(h.hook&&s.target&&Math.abs(s.p.y-s.cat.y)<6){
+  h.hook=false;roomPhase(l,'checkpoint');return true;
+ }
+ if(h.encore&&s.target){
+  h.encore=false;roomPhase(l,'reinvite');return true;
+ }
+ if(s.target&&!h.blockedOnce&&s.age>15&&dist(s.p,s.cat)<55&&Math.abs(s.p.x-s.cat.x)>32&&Math.abs(s.p.y-s.cat.y)<16){
+  h.blockedOnce=true;
+  if(Math.random()<.17){
+   l.right=s.p.x>s.cat.x;roomPhase(l,'checkpoint');return true;
+  }
+ }
+ if(!s.target&&!h.hiddenOnce&&l.round>=3&&l.time>=l.pause&&l.birdIn!==0&&dist(s.p,{x:55,y:140})>110){
+  h.hiddenOnce=true;
+  if(Math.random()<.55){roomPhase(l,'chaseStart');return true}
+ }
+ return false;
+}
+function momentTick(s,dt){
+ const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
+ if(!extraPhases.includes(m))return false;
+ const t=l.time+=dt,to=k=>roomPhase(l,k);
+ const go=(at,speed)=>{
+  if(Math.abs(at.x-c.x)>1)l.right=c.x<at.x;
+  return walk(c,at,speed,dt);
+ };
+ const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
+ if(m==='sitDown'){
+  if(t>.6&&go({x:p.x+7,y:p.y-8},108))to('onLap');
+ }else if(inLap(s)){
+  if(t>.48){
+   if(m==='onLap'){note(s,'膝の上で眠ってしまった。');witness(s,'lap')}
+   else{note(s,'膝の上で、おなかを上にして眠っていた。');witness(s,'belly')}
+  }
+  if(m==='onLap'&&t>32)to('bellyUp');
+ }else if(m==='toTray'){
+  if(t>2.66&&go({x:324,y:256},140))to('digging');
+ }else if(m==='digging'){
+  if(t>1.34&&t-dt<=1.34){
+   if(h.scatter??(Math.random()<(s.nature==='sensitive'?.45:.8)))h.sand=grains.map(p=>({...p}));
+   note(s,h.sand.length?'勢いよく砂をかけた。床にも、ぱらぱら。':'壁をかいた。砂はこぼれなかった。');
+  }
+  if(t>1.95)to('dashOut');
+ }else if(m==='dashOut'){
+  if(go({x:74,y:191},305)){
+   note(s,'掃除が終わったとたんに使って、猛ダッシュ。');witness(s,'dashOut');restCat(s,5);
+  }
+ }else if(m==='grit'){
+  if(t>.17)witness(s,'grit');
+  if(t>.83)restCat(s,2);
+ }else if(m==='scoot'){
+  if(dist(c,h.head)<91)go({x:h.head.x<180?306:42,y:153},175);
+ }else if(m==='checkpoint'){
+  if(t<.18)walk(c,sideOfFoot(s),165,dt);
+  if(t>.32&&t-dt<=.32&&dist(c,sideOfFoot(s))<6){
+   note(s,'足首に前足をちょいと引っ掛けた。');witness(s,'checkpoint');
+  }
+  if(t>.64)restCat(s,3);
+ }else if(m==='circle'){
+  // The player actually goes around the cat. A cancelled detour earns no line.
+  const side=l.right?1:-1;
+  const a={x:l.goal.x+side*Math.sin(Math.PI*clamp(t/1.4,0,1))*32,y:l.goal.y-51*Math.sin(Math.PI*clamp(t/1.4,0,1))};
+  walk(p,a,198,dt);
+  if(t>.36)walk(c,{x:l.goal.x-41*side,y:l.goal.y},131,dt);
+  if(t>1.4&&dist(p,l.goal)<3){
+   note(s,'行く先に回り込んだ。一瞬、目が合った。');to('breakAway');
+  }
+ }else if(m==='breakAway'){
+  if(t>.91){
+   l.right=c.x<p.x?false:true;
+   if(go({x:p.x>180?43:313,y:180},219)){
+    note(s,'脇をすり抜けて、もう一度逃げた。');witness(s,'around');to('tagTurn');
+   }
+  }
+ }else if(m==='reinvite'){
+  if(go(foot(s),153)){
+   h.invited=true;to('sideJump');note(s,'片づけたのに、また誘いに来た。');witness(s,'again');
+  }
+ }else if(m==='chaseStart'){
+  if(go({x:55,y:117},162))startHide(s,Math.random()<.55);
+ }else if(m==='underSofa'){
+  if(t>.88)witness(s,'tail');
+  if(dist(p,c)<100||t>7)to('sideJump');
+ }else if(m==='watchFeet'){
+  if(dist(p,c)<104)to('scratch');
+  else if(t>5.4){
+   h.scuffs=true;h.unseen=true;c.x=112;c.y=139;to('tagTurn');
+  }
+ }else if(m==='scratch'){
+  if(t>.88&&!h.scuffs){
+   h.scuffs=true;note(s,'ソファの端で、爪を立てるところを見てしまった。');witness(s,'caught');
+  }
+  if(t>2.25)out();
+ }else if(m==='sideJump'){
+  if(t<.5)go({x:clamp(p.x+(p.x>180?-39:39),40,312),y:clamp(p.y,141,291)},310);
+  if(t>.54&&t-dt<=.54)witness(s,'sideJump');
+  if(t>.8){
+   if(h.invited){h.invited=false;to('offer')}
+   else out();
+  }
+ }else if(m==='playTag'){
+  if(go(l.goal,210)){
+   if(dist(p,c)<124||h.followed)witness(s,'chase');
+   to('tagTurn');
+  }else if(s.target&&dist(s.target,c)<92)h.followed=true;
+ }else if(m==='tagTurn'){
+  l.right=p.x>c.x;
+  if(t>2.7)restCat(s,3);
+ }
+ return true;
+}
+function checkFloor(s){
+ const h=s.house;
+ if(h.unseen&&dist(s.p,{x:55,y:114})<100&&dist(s.p,s.cat)<120){
+  h.unseen=false;note(s,'ソファの傷と、そのそばにいる猫。現場は見ていない。');witness(s,'clue');
+ }
+ if(!freeRoom(s)||s.chore||s.action||s.life.phase!=='rest'||!s.target)return;
+ const i=h.sand.findIndex(q=>dist(s.p,q)<11);
+ if(i===-1)return;
+ h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,'猫砂を踏んだ。足の裏に一粒。');
+}
+function validMoments(s){
+ const h=s.house,p=s.life?.phase;
+ const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
+ if(s.chore!==undefined&&(!['scoop','vacuum'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;
+ if(s.chore==='vacuum'?p!=='scoot'||!spot(h.head)||!h.sand?.length:h.head!==undefined||p==='scoot')return false;
+ const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
+ if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
+ if(['toTray','digging','dashOut'].includes(p)&&!h.tray)return false;
+ if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||s.scene!=='room'))return false;
+ return ['hook','encore','scatter','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
+}

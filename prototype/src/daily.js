@@ -1,9 +1,20 @@
 'use strict';
-// The two-day prototype has one cat. The ledger belongs to this home, never
+// The prototype has one cat. The ledger belongs to this home, never
 // to a display name. Derive stamps and opportunities instead of incrementing
 // counters in animations, click handlers or replay.
-const chores={food:['ごはん',2],door:['扉',1],box:['空き箱',2]};
-const levels=[0,3,6,9];
+const chores={
+ food:['ごはん',1,'ごはんを出した！'],door:['扉',1,'扉を開けた！'],box:['空き箱',2,'空き箱を置いた！'],
+ toy:['猫じゃらし',1,'ひと遊びした！'],tray:['トイレ',2,'砂をならした！'],water:['水',1,'水を替えた！']
+};
+const cardSize=20;
+const titles=['飼い主','お世話係','専属お世話係','使用人','見習い下僕','一人前の下僕','熟練下僕','筆頭下僕','終身名誉下僕'];
+function rankName(d,lv){
+ if(lv===2&&d.role)return d.role==='mother'?'お母さん':'お父さん';
+ return titles[lv-1];
+}
+const jobKind=id=>id.replace(/^\d+/,'');
+const jobDay=id=>parseInt(id,10);
+const faceValue=(d,i)=>i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1];
 const endings={
  early:'呼ぶ前に戻ってきた',called:'ご飯の付き添い',stayed:'そこにいてね',
  selfReturn:'ひとりで戻れます',alone:'離れて見守る食卓',
@@ -11,7 +22,9 @@ const endings={
  nest:'本体は箱',ignore:'今日は、箱より床',silent:'サイレントニャー',
  stare:'そこに何かいる？',chatter:'窓辺のクラッキング',ankle:'とばっちり',protest:'鳥を返して',
  bliss:'ひと吸いのしあわせ',zen:'無の境地',escape:'あと一歩だったのに',
- duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',nose:'鼻ちょん',wash:'仕上げは自分で'
+ duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',nose:'鼻ちょん',wash:'仕上げは自分で',
+ lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
+ checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦'
 };
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 const doorPhases=['toDoor','doorWait','inHall','turnAway'];
@@ -19,41 +32,54 @@ const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
 const housePhases=[...doorPhases,...boxPhases,'silent'];
 const smells=['bliss','zen','escape'];
 const saveLimit=524288;
-function newDiary(){
- return {role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
+function newDiary(day=1){
+ return {mornings:day-1,legacy:0,role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
 }
 function furnishings(){
- return {door:'shut',box:'sealed',doorPlan:'',boxPlan:'',looked:false};
+ return {sand:[],water:false,tray:false,scuffs:false,door:'shut',box:'sealed',doorPlan:'',boxPlan:'',looked:false};
 }
 function upgradeDiary(s){
  if(!s.diary){
   s.diary=newDiary();
   // Only credit a pre-upgrade serving that was actually recorded.
-  for(let day=1;day<=s.day;day++)if(s.log.includes(day+'日目　器にご飯を出した。'))s.diary.jobs.push(day+'food');
+  for(let day=1;day<=Math.min(2,s.day);day++)if(s.log.includes(day+'日目　器にご飯を出した。'))s.diary.jobs.push(day+'food');
  }
- s.house??=furnishings();
+ if(s.diary.mornings===undefined||!s.house){
+  // Keep the value of every v0.12 serving and the title already granted.
+  s.diary.legacy=s.diary.jobs.length;s.diary.mornings=s.day-1;
+ }
+ s.house={...furnishings(),...s.house};
 }
 function progress(d){
- let points=0;
- const totals={door:0,box:0,food:0};
- for(const event of d.jobs){
-  const kind=event.slice(1);
-  points+=chores[kind][1];totals[kind]++;
+ let points=0,old=0;
+ const totals=Object.create(null);
+ for(let i=0;i<d.jobs.length;i++){
+  const kind=jobKind(d.jobs[i]);
+  points+=faceValue(d,i);
+  if(i<d.legacy)old=points;
+  totals[kind]=(totals[kind]||0)+1;
  }
- // Pair different chores across the day boundary, even for A A B C.
  const n=d.jobs.length;
- const earned=Math.min(Math.floor(n/2),n-Math.max(...Object.values(totals)));
- const level=levels.filter(n=>n<=points).length-1;
- const title=['飼い主',d.role==='father'?'お父さん':d.role==='mother'?'お母さん':'お世話係','見習い下僕','一人前の下僕'][level];
- return {level,title,points,left:levels[level+1]-points||0,available:earned-d.attempts.length,
-  happy:d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
+ const earned=Math.min(Math.floor(n/2),n-Math.max(0,...Object.values(totals)));
+ const base=old>=9?6:old>=6?5:old>=3?2:1;
+ const level=Math.min(titles.length,base+Math.floor(points/cardSize));
+ const filled=points%cardSize;
+ return {level,title:rankName(d,level),next:rankName(d,level+1),points,filled,base,left:cardSize-filled,
+  available:earned-d.attempts.length,happy:(d.catWins||0)+d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
 }
+function stampBeat(a,i=0){return .65+i*(a.roll?1:.52)}
+function rankBeat(d){
+ const a=d.stamp,i=d.jobs.length-1;
+ return stampBeat(a,faceValue(d,i)-1)+.3;
+}
+function stampDuration(d){return d.stamp.up?rankBeat(d)+3.06:d.stamp.small?1.72:2.65}
 function complete(s,kind){
  const d=s.diary,id=s.day+kind;
- if(d.jobs.includes(id))return false;
- const old=progress(d);d.jobs.push(id);
+ if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
+ const old=progress(d),again=d.jobs.some(v=>jobKind(v)===kind);
+ d.jobs.push(id);
  const next=progress(d);
- d.stamp={t:0,up:old.level<next.level,kind};
+ d.stamp={t:0,roll:old.left===1&&chores[kind][1]>1,up:old.level<next.level,kind,small:again&&old.level===next.level&&old.left>chores[kind][1]};
  return true;
 }
 function freeRoom(s){return s.scene==='room'&&!s.flow&&['empty','done'].includes(s.meal)}
@@ -207,7 +233,7 @@ function pose(s){
  if(s.scene==='pet'&&s.finger)return ['nose',n(s.finger*100),s.contact.tone];
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
-  s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round];
+  s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,(h.sand||[]).flatMap(p=>[n(p.x),n(p.y)])];
 }
 function frameState(frame,day){
  if(frame[0]==='hug')return {diary:{hug:{t:frame[1]/100,result:frame[2]}}};
@@ -215,7 +241,7 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  return {day,catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
-  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box},meal,remaining:remaining/100,
+  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:(frame[27]||[]).reduce((v,x,i,a)=>{if(i%2===0)v.push({x,y:a[i+1]});return v},[])},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
@@ -230,7 +256,7 @@ function witness(s,id){
 function watchDiary(s,dt){
  const d=s.diary;
  if(s.flow)return;
- if(d.stamp&&s.scene==='room'&&(d.stamp.t+=dt)>3.65)d.stamp=null;
+ if(d.stamp&&s.scene==='room'&&(d.stamp.t+=dt)>stampDuration(d))d.stamp=null;
  if(d.discovery&&(d.discovery.t+=dt)>2.8)d.discovery=null;
  const f=s.scene==='room'?'room':s.scene==='hug'?'hug':s.scene==='sniff'?'sniff':s.scene==='pet'&&s.finger?'nose':'';
  if(d.reel.length&&d.reel[0][0]!==f){d.reel=[];d.sample=0}
@@ -250,9 +276,9 @@ function watchDiary(s,dt){
 }
 function validDiary(s){
  const d=s.diary,h=s.house;
- if(d===undefined&&h===undefined)return !['hug','sniff'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
- if(!d||!h)return false;
- if(['door','box'].includes(s.action)&&(!freeRoom(s)||!s.target))return false;
+ if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
+ if(!d||!h||!validMoments(s)||!validMatch(s))return false;
+ if(['door','box','tray','water','seat'].includes(s.action)&&(!freeRoom(s)||!s.target))return false;
  if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
@@ -262,16 +288,23 @@ function validDiary(s){
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
-  return f.length===24&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
+  return (f.length===24||f.length===28&&[24,25,26].every(i=>bit(f[i]))&&Array.isArray(f[27])&&f[27].length<=16&&f[27].length%2===0&&f[27].every(n=>num(n,360)))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&
    num(f[16],1300)&&['','alone',...outcomes].includes(f[17])&&num(f[19],2000);
  });
- if(!['','father','mother'].includes(d.role)||!Array.isArray(d.jobs)||d.jobs.length>6||
-  new Set(d.jobs).size!==d.jobs.length||!d.jobs.every((v,i)=>typeof v==='string'&&/^[12](food|box|door)$/.test(v)&&+v[0]<=s.day&&(!i||v[0]>=d.jobs[i-1][0]))||
-  !Array.isArray(d.attempts)||d.attempts.length>3||!d.attempts.every(x=>smells.includes(x))||
+ const legacy=d.mornings===undefined;
+ if(legacy?s.day>2||d.legacy!==undefined:!Number.isSafeInteger(d.mornings)||d.mornings!==s.day-1)return false;
+ if(!['','father','mother'].includes(d.role)||!Array.isArray(d.jobs)||d.jobs.length>Object.keys(chores).length*s.day||
+  (!legacy&&(!Number.isInteger(d.legacy)||d.legacy<0||d.legacy>Math.min(6,d.jobs.length)))||
+  new Set(d.jobs).size!==d.jobs.length||!d.jobs.every((v,i)=>typeof v==='string'&&
+   ((legacy||i<d.legacy)?/^[12](food|box|door)$/.test(v):/^[1-9]\d*[a-z]+$/.test(v)&&Object.hasOwn(chores,jobKind(v)))&&
+   jobDay(v)<=s.day&&(!i||jobDay(v)>=jobDay(d.jobs[i-1])))||
+  !Array.isArray(d.attempts)||d.attempts.length>Math.floor(d.jobs.length/2)||!d.attempts.every(x=>smells.includes(x))||
   !['',...smells].includes(d.ticket)||progress(d).available<0)return false;
+ if(!legacy&&(!Array.isArray(h.sand)||h.sand.length>8||h.sand.some(p=>!p||!num(p.x,360)||!num(p.y,360))||
+  h.water!==d.jobs.includes(s.day+'water')||h.tray!==d.jobs.includes(s.day+'tray')||typeof h.scuffs!=='boolean'))return false;
  if(typeof h.looked!=='boolean'||!doors.includes(h.door)||!boxes.includes(h.box)||!['','through','pass'].includes(h.doorPlan)||!['','nest','ignore'].includes(h.boxPlan)||
   (h.door!=='shut')!==d.jobs.includes(s.day+'door')||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||
   (h.door==='open'&&!h.doorPlan)||(h.box==='placed'&&!h.boxPlan))return false;
@@ -285,11 +318,11 @@ function validDiary(s){
  }else if(a!==null||d.ticket&&!progress(d).available)return false;
  if(h.door==='shut'&&['inHall','turnAway'].includes(s.life?.phase))return false;
  if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;
- if(d.stamp!==null&&!(d.stamp&&num(d.stamp.t,3.65)&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs.at(-1)===s.day+d.stamp.kind))return false;
+ if(d.stamp!==null&&!(d.stamp&&num(d.stamp.t,5.1)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs.at(-1)===s.day+d.stamp.kind))return false;
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>Object.keys(endings).length||
-  !d.album.every(e=>e&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&[1,2].includes(e.day)&&e.day<=s.day&&
+  !d.album.every(e=>e&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
    typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
   new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
  return d.discovery===null||!!(d.discovery&&num(d.discovery.t,2.8)&&d.album.some(e=>e.id===d.discovery.id));

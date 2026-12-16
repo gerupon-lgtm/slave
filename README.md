@@ -8,13 +8,19 @@
 
 ## 続きから作業する
 
-2026年12月17日　要件定義 第0.9版、基本設計 0.2、２日間の試作 v0.12.1。
+2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.13.0。
 
-[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.12.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.13.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)
 - [演出の見本と音源](references/README.md) ／ [もなかのゴロゴロ研究室](https://gerupon-lgtm.github.io/sikumilab-tests/purr-touch/)
+
+## 本編 v0.13.0　スタンプ係、もなか
+
+あと１個で「一人前の下僕」。ごはんを出すと猫が最後のマスに肉球を押す。２日目を振り返ったら３日目の朝へ。水替え、トイレ掃除、膝で眠る猫、ソファの陰の物音、足首の関所、ねこぱんち道場を同じ家で試せる。「撮影」から一枚を残すこともできる。
+
+「個別に検証」→「あと１個・ごはん」で、通常の保存を変えずに昇格を試せる。[試し方と未確認の項目](prototype/README.md) も参照。
 
 ## 本編 v0.12.1　開けてほしかっただけ
 

@@ -1,26 +1,44 @@
 const padPrint='<svg aria-hidden="true" viewBox="0 0 32 32"><g fill="currentColor"><ellipse cx="6" cy="12" rx="3" ry="4"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="21" cy="7" rx="3" ry="4"/><ellipse cx="27" cy="13" rx="3" ry="4"/><path d="M5 23Q6 20 10 17Q16 9 22 17Q31 26 24 28Q21 29 17 27Q15 27 10 28Q4 28 5 23"/></g></svg>';
-function card(){
+function journalNav(selected){
+ const tab=(id,label)=>'<button data-act="'+id+'"'+(id===selected?' aria-current="page" disabled':'')+'>'+label+'</button>';
+ return '<nav class="row journal">'+tab('book','日記')+tab('card','スタンプ')+tab('album','図鑑')+'</nav>';
+}
+let cardPage=0;
+function card(page){
  const d=s.diary,p=progress(d);
- let marks='';
- for(let i=0;i<10;i++)marks+='<span class="'+(p.points>i?'inked':'')+'">'+(p.points>i?padPrint:i+1)+'</span>';
- const history=d.jobs.map(id=>'<div class="receipt"><span>'+id[0]+'日目　'+chores[id.slice(1)][0]+'</span><b>＋'+chores[id.slice(1)][1]+'</b></div>').join('');
+ const current=Math.floor(p.points/cardSize);
+ page=Number.isInteger(page)?clamp(page,0,current):current;
+ cardPage=page;
+ const lv=Math.min(titles.length,p.base+page),past=page<current;
+ const sheetInfo={...p,level:lv,title:rankName(d,lv),next:rankName(d,lv+1),filled:past?cardSize:p.filled,left:past?0:p.left};
+ let history='',at=0;
+ for(let i=0;i<d.jobs.length;i++){
+  const id=d.jobs[i],end=at+faceValue(d,i);
+  const count=Math.min(end,(page+1)*cardSize)-Math.max(at,page*cardSize);
+  if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'</span><b>＋'+count+'</b></div>'+history;
+  at=end;
+ }
  const role=[['','お世話係'],['father','お父さん'],['mother','お母さん']].map(([id,label])=>'<option value="'+id+'" '+(d.role===id?'selected':'')+'>'+label+'</option>').join('');
- display('card',heading('下僕のスタンプカード')+
-  '<section class="paper"><div class="rank">'+padPrint+'<b>'+p.title+'</b><span>'+p.points+' 個</span></div><div class="marks">'+marks+'</div>'+
-  '<div class="next">'+(p.left?'次の称号まで、あと '+p.left+' 個':'この試作の最高位に到達！')+'</div></section>'+
-  '<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+
-  '<p>下僕の幸福度　'+(p.happy?'♥ '.repeat(p.happy):'―')+'</p>'+
+ const info='下僕認定スタンプカード　Lv.'+lv+' '+sheetInfo.title+'　'+sheetInfo.filled+' / 20　'+(past?'満タン':p.next?'あと '+p.left+' 個で '+p.next+' に昇格':'最高位');
+ display('card',btn('back','← もどる','cardBack')+
+  '<canvas id="certificate" width="720" height="1230" role="img" aria-label="'+info+'">'+info+'</canvas>'+
+  journalNav('card')+btn('shootCard','カードを撮影','link')+
+  (current?'<div class="row pages">'+(page?btn('sheet-'+(page-1),'◀ 前のカード'):'')+'<span>'+(page+1)+' / '+(current+1)+' 枚</span>'+(past?btn('sheet-'+(page+1),'次のカード ▶'):'')+'</div>':'')+
+  '<section class="records"><h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+
+  '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p>'+
+  (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
   (history?'<h3>'+esc(s.name)+'が押した印</h3>'+history:'')+
   '<details><summary>最初の昇格での呼び名</summary><select aria-label="最初の昇格での呼び名" id="role">'+role+'</select></details>'+
-  row(btn('book','手帳'),btn('album','あるある図鑑'))+btn('back','閉じる','mint'));
+  btn('back','閉じる','mint')+'</section>');
+ certificate($('certificate').getContext('2d'),sheetInfo,s.name);
  const input=$('role');
- if(input)input.onchange=()=>{if(['','father','mother'].includes(input.value)){s.diary.role=input.value;save();card();hud()}};
+ if(input)input.onchange=()=>{if(['','father','mother'].includes(input.value)){const y=popup.scrollTop;s.diary.role=input.value;save();card(page);popup.scrollTop=y;hud()}};
 }
 function album(){
  const list=s.diary.album;
  display('album',heading('あるある図鑑')+'<p>'+(list.length?'初めて見た日のしぐさを再生できます。':'まだ、まっさら。')+'</p>'+
  list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
- row(btn('book','手帳'),btn('card','スタンプカード'))+btn('back','閉じる','mint'));
+ journalNav('album')+btn('back','閉じる','mint'));
 }
 let viewing=null;
 function viewEntry(i){
@@ -28,8 +46,9 @@ function viewEntry(i){
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+
   '<progress id="elapsed" max="'+e.frames.length+'" value="0"></progress>'+
+  row(btn('shootFilm','この一枚を撮影'),(canFilm(stage)?'<button id="filmRecord" data-act="recordFilm">初回を動画に（無音）</button>':''))+
   row(btn('view-'+i,'もう一度'),btn('album','図鑑へ','mint'))+btn('back','遊びに戻る','link'));
- viewing={e,at:0,index:-1,elapsed:0};
+ viewing={e,i,at:0,index:-1,elapsed:0};
 }
 function playEntry(now){
  const v=viewing;
@@ -38,6 +57,7 @@ function playEntry(now){
  if(v.at)v.elapsed+=Math.min(150,now-v.at);
  v.at=now;
  const i=Math.min(v.e.frames.length-1,Math.floor(v.elapsed/100));
+ if(recording?.replay&&v.elapsed>=v.e.frames.length*100)finishClip();
  if(i===v.index)return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
@@ -56,9 +76,22 @@ const dailyTrials={
  doorPass:'扉を開けても…',doorThrough:'廊下へ出る',boxNest:'本体は箱',boxIgnore:'箱を素通り',
  smellBliss:'あごを預ける',smellZen:'無の境地',smellEscape:'顔をそむける',silentName:'サイレントニャー',sky:'空中凝視',hugDuck:'抱く前に逃げる',hugSlip:'腕から抜ける',hugRest:'身を預ける'
 };
+function seedPrints(v,points){
+ // Exercise real food and parcel actions. No field in the normal save
+ // can turn on a trial bonus. Each simulated day uses unique events.
+
+ for(let i=0;i<points;i++)v.diary.jobs.push((Math.floor(i/4)+1)+['food','door','water','toy'][i%4]);
+ v.day=jobDay(v.diary.jobs.at(-1))+1;v.diary.mornings=v.day-1;
+ v.clock+=86400*(v.day-1);v.p={...side};v.life.birdIn=-1;v.life.pause=45;
+}
+function stampTrial(id){
+ const v=fresh(s.name);seedPrints(v,99);
+ if(id==='stampBox')v.house.box='unpacked';
+ startTrial(v,true);
+}
 function dailyLab(){
  const ids=Object.keys(dailyTrials),button=i=>btn(ids[i],dailyTrials[ids[i]]);
- return '<h3>扉・通販の箱</h3>'+row(button(0),button(1))+row(button(2),button(3))+
+ return '<h3>下僕認定スタンプカード</h3>'+row(btn('stampFood','あと１個・ごはん'),btn('stampBox','２個押して繰越し'))+extraLab()+'<h3>扉・通販の箱</h3>'+row(button(0),button(1))+row(button(2),button(3))+
  '<h3>猫吸い</h3>'+row(button(4),button(5))+button(6)+
  '<h3>抱っこ</h3>'+row(button(9),button(10))+button(11)+'<h3>初めての目撃</h3>'+row(button(7),button(8));
 }
@@ -112,6 +145,7 @@ function dailyAction(id){
  if(id.startsWith('view-'))return viewEntry(Number(id.slice(5)));
  if(id==='album')return album();
  if(id==='card')return card();
+ if(id.startsWith('sheet-'))return card(Number(id.slice(6)));
  if(id==='nameCall'){
   if(nameCall(s)){flash(s.name+'！',.8);sound(575);save()}
   else flash(s.name+'、今は忙しいかな。');
@@ -136,7 +170,8 @@ function stampAudio(){
  if(currentStamp?.stamp===a)return;
  if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
  currentStamp={stamp:a};
- if(!a.up||!effectsEnabled()||!audio||a.t>=3.4)return;
+ const beat=rankBeat(s.diary);
+ if(!a.up||!effectsEnabled()||!audio||a.t>=beat+2.85)return;
  try{
   if(!rankBuffer){
    const raw=Uint8Array.from(atob('@RANK@'),c=>c.charCodeAt(0)),pcm=new DataView(raw.buffer);
@@ -145,9 +180,9 @@ function stampAudio(){
    rankBuffer=audio.createBuffer(1,data.length,24000);rankBuffer.copyToChannel(data,0);
   }
   const src=audio.createBufferSource();src.buffer=rankBuffer;currentStamp.voice=src;
-  const vol=audio.createGain();vol.gain.value=.54;vol.connect(audio.destination);src.connect(vol);
+  const vol=audio.createGain();vol.gain.value=.54;vol.connect(gameOutput());src.connect(vol);
   shortSounds.add(src);src.onended=()=>shortSounds.delete(src);
-  src.start(audio.currentTime+Math.max(.59-a.t,0),Math.max(0,a.t-.59));
+  src.start(audio.currentTime+Math.max(beat-a.t,0),Math.max(0,a.t-beat));
  }catch{}
 }
 function hugCaption(){
@@ -160,6 +195,7 @@ function hugCaption(){
 }
 function hugPanel(){
  const {t,result}=s.diary.hug;
+ if(result==='duck'&&t>.8)return row(btn('leave','見送る'),btn('round','回り込む','mint'));
  return row(btn('leave',result==='duck'&&t>.56||result==='slipOut'&&t>2.12?'部屋に戻る':t<.8?'手を引く':'そっと下ろす','mint'));
 }
 function signal(id,style){

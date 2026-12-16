@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>下僕の日常 ｜ 最初の２日間</title>
+<title>下僕の日常 ｜ 猫と暮らす日々</title>
 <meta name="theme-color" content="#18162b">
 @LINKS@
 <style>
@@ -83,14 +83,17 @@ header button{padding:5px 8px}
 #badge svg,.rank svg{width:16px;height:16px}
 footer{gap:4px;flex-wrap:wrap}#panel .signals button{touch-action:manipulation;-webkit-touch-callout:none}
 footer span:last-child{white-space:nowrap}
-#popup .paper{color:#523229;background:#fff0c7;border:3px solid #d08b59;box-shadow:inset 0 0 0 3px #ffe1a1;padding:12px 14px;border-radius:12px}
-.rank,.receipt,#popup button.entry{display:flex;align-items:center;gap:6px;justify-content:space-between}
-.rank b{color:#793c2d;margin-right:auto;font-size:19px}
-.marks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
-.marks span{border:2px dashed #daab7c;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:#987355;background:#fff8e4;font-size:12px}
-.marks svg{width:74%}.marks .inked{color:#c7464e;border:2px solid}
-.inked:nth-child(2n){transform:rotate(-14deg)}.inked:nth-child(3n){transform:rotate(13deg)}
-.next{text-align:center;border-top:2px dotted #daab7c;padding-top:8px;font-size:14px}
+#popup .cardBack{position:absolute;left:2%;top:2%;width:24%;font-size:clamp(11px,3.3vw,15px);background:#1e1c34;min-height:40px;color:#fff2d3;border:2px solid #fff2d3;margin:0;padding:2px}
+#popup:has(#certificate){width:min(100vw,48dvh,446px);min-width:min(100vw,290px);max-width:100vw;max-height:98dvh;border:0;border-radius:0;background:#23213e;padding:0}
+#certificate{aspect-ratio:720/1230;cursor:default;touch-action:pan-y;image-rendering:auto}
+#popup:has(#certificate)::backdrop{background:#141427e8}
+#popup .journal{padding:2px 7px;gap:6px}
+#popup .journal button{font-size:15px;min-height:48px}
+#popup .journal [aria-current]{opacity:1;background:teal;color:#fff4cd;border:2px solid #6fdfc8;box-shadow:inset 0 -4px #084239}
+#popup .records{padding:0 16px 14px}
+#popup .pages{padding:3px 10px;text-align:center;font-size:13px}
+#popup .pages button{font-size:12px;flex:1.5}
+.receipt,#popup button.entry{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .receipt{padding:5px 10px;border-bottom:1px dashed #706485}
 #popup details{margin:12px 0}summary{cursor:pointer;color:#91daca}
 #popup .entry{font-size:14px;text-align:left}
@@ -99,18 +102,26 @@ footer span:last-child{white-space:nowrap}
 #say.found{font-size:13px;color:#91e8d3}
 #panel .row .sniff{color:#ffda83;border-color:#dcad72}
 @media(max-width:375px){footer{font-size:11px;padding:2px 5px 5px}#badge{font-size:11px;padding:2px 4px}}
+button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:74px}
+#postcard,#take{display:block;max-height:40dvh;width:100%;aspect-ratio:auto;object-fit:contain;cursor:default;touch-action:pan-y}
+.labels label{font-size:13px;padding:8px 0}.labels input{width:auto;margin-right:6px}
+#topControls{display:contents}header #camera{order:1}header #topControls>button{order:2}header #masterAudio{order:3}
+#camera.recording{color:#fff;background:#a42a46}#movieStatus,#photoStatus{font-size:13px;color:#84e3ce}
+@media(max-width:410px){header{gap:3px;padding:5px 3px}header button[data-act]{min-width:39px;padding:4px 3px;font-size:13px}header #masterAudio{min-width:49px}header small{font-size:10px}}
+@media(max-width:345px){header button[data-act]{font-size:12px;min-width:36px;padding:3px 2px}header small{white-space:normal}}
 </style>
 <main>
-<header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
+<header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button data-act="camera" id="camera">撮影</button><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
 <div id="say" role="status"></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><span id="status"></span><span>下僕の日常　v@VER@</span></footer>
 </main>
-<dialog id="popup"></dialog><input type="file" accept=".json,application/json" id="file" hidden>
+<input type="file" accept="image/jpeg,image/png,image/webp" hidden id="photoFile"><dialog id="popup"></dialog><input type="file" accept=".json,application/json" id="file" hidden>
 <script>
 @MODEL@
 @DRAW@
-const sheet=new Image(),home=new Image();
+const sheet=new Image(),home=new Image(),hands=new Image();
+hands.src='data:image/png;base64,@HAND@';
 sheet.src="data:image/png;base64,@CAT@";
 home.src="data:image/png;base64,@HOME@";
 @UI@

@@ -1,0 +1,171 @@
+// Only copy canvases. No screen, camera or microphone permissions.
+// Pictures, captions and the latest movie live outside game state and backups.
+let still=null,recording=null,movie=null,clipURL='',clipNotice='';
+function pictureOf(src){
+ const out=document.createElement('canvas');out.width=src.width;out.height=src.height;
+ out.getContext('2d').drawImage(src,0,0);
+ return out;
+}
+function clearMedia(k){
+ if(recording&&!recording.stopping)finishClip(false);
+ if(k!=='photo')still=null;
+ if(clipURL){URL.revokeObjectURL(clipURL);clipURL=''}
+}
+function canFilm(src){
+ return typeof MediaRecorder==='function'&&typeof src.captureStream==='function';
+}
+function paintPhoto(){
+ if(!still||menu!=='photo')return;
+ const src=still.image,c=$('postcard'),width=720,h=Math.min(1230,Math.round(width*src.height/src.width));
+ const title=($('caption').value||'').trim().slice(0,36);
+ const name=$('labelCat').checked?still.name:'',day=$('labelDay').checked?still.day+'日目':'';
+ const byline=[name,day].filter(Boolean).join('　');
+ c.width=width;c.height=h+(title?68:0)+(byline?52:0);
+ const ctx=c.getContext('2d');
+ ctx.fillStyle='#201e36';ctx.fillRect(0,0,c.width,c.height);
+ ctx.imageSmoothingEnabled=!!still.photo;
+ const scale=Math.min(width/src.width,h/src.height);
+ ctx.drawImage(src,(width-src.width*scale)/2,(h-src.height*scale)/2,src.width*scale,src.height*scale);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#fff2da';ctx.font='bold 36px "Noto Sans CJK JP",sans-serif';
+ if(title)ctx.fillText(title,width/2,h+39,684);
+ ctx.fillStyle='#76e7d2';ctx.font='bold 27px "Noto Sans CJK JP",sans-serif';
+ if(byline)ctx.fillText(byline,width/2,h+(title?88:27),684);
+ $('photoStatus').textContent='';
+}
+function camera(origin='stage'){
+ const entry=origin==='film'?viewing?.e:null;
+ const image=pictureOf($(origin));
+ const name=entry?.name||s.name,day=entry?.day||s.day;
+ const back=origin==='certificate'?btn('returnCard','カードへ'):entry?btn('album','図鑑へ'):'';
+ const film=origin==='stage'&&canFilm(stage);
+ display('photo',heading('この一枚')+
+  '<canvas id="postcard" aria-label="保存する画像の確認"></canvas>'+
+  '<input id="caption" maxlength="36" placeholder="ひと言を添える" aria-label="ひと言を添える">'+
+  '<div class="row labels"><label><input id="labelCat" type="checkbox">名前を添える</label>'+
+  '<label><input id="labelDay" type="checkbox">'+day+'日目を添える</label></div>'+
+  '<small>画面内の文字も写ります。保存前にご確認ください。</small>'+
+  row(btn('saveShot','画像を保存','sun'),btn('sendShot','共有先を選ぶ'))+
+  '<div id="photoStatus" role="status"></div>'+row(btn('photoFile','端末の写真を選ぶ'),back||btn('back','遊びに戻る','mint'))+
+  (origin==='stage'?'<h3>動画</h3><small>'+(film?'最大30秒。ゲーム画面とゲーム音のみ。メニューを開くと停止します。':'この端末では静止画を保存できます。')+'</small>'+
+    (film?btn('filmStart','● 録画を始める','mint'):'')+
+    (clipNotice?'<p>'+esc(clipNotice)+'</p>':'')+(movie?btn('movie','前の動画を見る'):''):'')+
+  (back?btn('back','遊びに戻る','link'):''));
+ still={image,name,day,origin,page:cardPage};
+ $('caption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
+ paintPhoto();
+}
+$('photoFile').onchange=async e=>{
+ const pending=still,f=e.target.files[0];e.target.value='';
+ if(!pending||!f)return;
+ let url;
+ try{
+  if(f.size>20*1024*1024||!/^image\/(png|jpeg|webp)$/.test(f.type))throw Error();
+  url=URL.createObjectURL(f);
+  const img=new Image();img.src=url;await img.decode();
+  if(still!==pending)return;
+  if(!img.width||!img.height||img.width*img.height>64000000)throw Error();
+  // Draw decoded pixels into a fresh canvas. Keep no original metadata.
+  still.image=img;still.photo=true;paintPhoto();
+ }catch{if(still===pending)$('photoStatus').textContent='読み込めません。20 MB以下のJPEG、PNG、WebPを選んでください。'}
+ finally{if(url)URL.revokeObjectURL(url)}
+};
+function exportMedia(video,share){
+ const dest=$(video?'movieStatus':'photoStatus');
+ const status=msg=>{dest.textContent=msg};
+ try{
+  let blob=movie,ext=movie?.type?.startsWith('video/mp4')?'mp4':'webm';
+  if(!video){
+   const raw=$('postcard').toDataURL('image/png').split(',')[1];if(!raw)throw Error();
+   blob=new Blob([Uint8Array.from(atob(raw),c=>c.charCodeAt(0))],{type:'image/png'});ext='png';
+  }
+  if(!blob?.size)throw Error();
+  const label='cat-days-'+Date.now()+'.'+ext;
+  if(share){
+   const fallback='共有できません。端末に保存してから共有できます。';
+   if(!navigator.share||!navigator.canShare||typeof File==='undefined')return status(fallback);
+   const files=[new File([blob],label,{type:blob.type.split(';')[0]})];
+   if(!navigator.canShare({files}))return status(fallback);
+   navigator.share({files}).then(()=>status('共有画面を閉じました。'),e=>status(e.name==='AbortError'?'共有を取り消しました。':fallback));
+  }else{
+   const a=document.createElement('a');a.download=label;a.href=URL.createObjectURL(blob);
+   try{a.click();status('端末のダウンロード先をご確認ください。')}
+   finally{setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+  }
+ }catch{status('書き出せませんでした。プレビューに戻ってもう一度お試しください。')}
+}
+function watchMovie(){
+ if(!movie)return camera();
+ display('video',heading('撮れた動画')+
+  '<video id="take" controls playsinline></video><div id="movieStatus" role="status"></div>'+
+  row(btn('saveClip','動画を保存','sun'),btn('sendClip','共有先を選ぶ'))+
+  row(btn('camera','撮影へ'),btn('back','遊びに戻る','mint'))+btn('forget','この動画を破棄','link'));
+ clipURL=URL.createObjectURL(movie);
+ $('take').onerror=()=>{$('movieStatus').textContent='この動画を再生できません。撮影から静止画も残せます。'};
+ $('take').src=clipURL;
+}
+function releaseTracks(r){
+ clearTimeout(r.timer);
+ if(r.audio)try{gameOutput().disconnect(r.audio);for(const t of r.audio.stream.getAudioTracks())t.stop?.()}catch{}
+ for(const t of r.stream?.getTracks()||[])t.stop();
+ $('camera').textContent='撮影';$('camera').className='';
+}
+function finishClip(preview=true){
+ const r=recording;if(!r||r.stopping)return;
+ r.preview=preview;r.stopping=true;clearTimeout(r.timer);
+ if(r.rec.state!=='inactive')try{r.rec.stop()}catch{r.failed=true;r.rec.onstop()}
+}
+function startClip(replay){
+ if(recording)return;
+ const r={chunks:[],replay},type=typeof MediaRecorder==='function'&&MediaRecorder.isTypeSupported?
+  ['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(v=>MediaRecorder.isTypeSupported(v)):'';
+ clipNotice='';
+ try{
+  if(replay)viewEntry(viewing.i);
+  const src=replay?$('film'):stage;
+  r.stream=src.captureStream(30);
+  if(!replay&&settings.sound){
+   if(!audio?.createMediaStreamDestination)throw Error();
+   r.audio=audio.createMediaStreamDestination();gameOutput().connect(r.audio);
+   r.stream.addTrack(r.audio.stream.getAudioTracks()[0]);
+  }
+  r.rec=new MediaRecorder(r.stream,type?{mimeType:type}:{});
+  r.rec.ondataavailable=e=>{if(e.data.size)r.chunks.push(e.data)};
+  r.rec.onerror=()=>{r.failed=true;finishClip()};
+  r.rec.onstop=()=>{
+   releaseTracks(r);if(recording!==r)return;
+   recording=null;
+   if(!r.chunks.length||r.failed)clipNotice='録画できませんでした。静止画を保存できます。';
+   else movie=new Blob(r.chunks,{type:r.rec.mimeType||r.chunks[0].type||type});
+   if(r.preview&&!document.hidden&&(!popup.open||menu==='view')){
+    if(clipNotice)camera();else watchMovie();
+   }else if(!document.hidden&&!popup.open)flash(clipNotice||'「撮影」から動画を見られます。');
+  };
+  if(!replay)close();
+  r.rec.start(500);recording=r;
+  $('camera').textContent='■ 停止';$('camera').className='recording';
+  if(replay)$('filmRecord').textContent='■ 停止';
+  r.timer=setTimeout(()=>finishClip(),replay?6500:30000);
+ }catch{
+  releaseTracks(r);recording=null;
+  clipNotice='録画を開始できません。静止画を保存できます。';
+  if(replay&&viewing)$('filmRecord').textContent='録画できません。画像を保存できます。';
+  else if(still)$('photoStatus').textContent=clipNotice;else camera();
+ }
+}
+function mediaAction(id){
+ switch(id){
+ case 'camera':if(recording)finishClip();else camera();break;
+ case 'shootCard':camera('certificate');break;
+ case 'returnCard':card(still?.page);break;
+ case 'shootFilm':camera('film');break;
+ case 'recordFilm':if(recording)finishClip();else startClip(true);break;
+ case 'filmStart':startClip(false);break;
+ case 'photoFile':$('photoFile').click();break;
+ case 'saveShot':case 'sendShot':case 'saveClip':case 'sendClip':exportMedia(id.endsWith('Clip'),id.startsWith('send'));break;
+ case 'movie':watchMovie();break;
+ case 'forget':movie=null;camera();break;
+ default:return false;
+ }
+ return true;
+}
