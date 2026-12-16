@@ -10,14 +10,14 @@ function roomCatCenter(){
 function catHit(pt){
  // The dish and the wand remain separate touch targets at the cat's paws.
  if(pt.x<70&&Math.hypot(pt.x-54,pt.y-149)<19)return false;
- return dist(pt,roomCatCenter())<34&&!hitsWand(s,pt);
+ return dist(pt,roomCatCenter())<39&&!hitsWand(s,pt);
 }
 // Allow a finger to pass over the ears and tail without handing it to the floor.
 // Once contact really ends, only another pointerdown can start a new lens.
 function keepCatContact(pt){
  const c=roomCatCenter();
  return pt.x>=0&&pt.x<=360&&pt.y>=0&&pt.y<=360&&
-  Math.hypot((pt.x-c.x)/65,(pt.y-c.y)/54)<=1;
+  Math.hypot((pt.x-c.x)/76,(pt.y-c.y)/62)<=1;
 }
 function countCatTouch(){
  if(s.action||!['empty','done'].includes(s.meal))return;
@@ -83,7 +83,9 @@ stage.onpointerdown=e=>{
  pendingTap=null;
  if(s.scene==='room'&&(repeat||catHit(press))){
   press.catTap=true;press.twice=!!again;
-  press.fur={x:press.x,y:press.y};press.since=s.catTime;return;
+  press.fur={x:press.x,y:press.y};press.since=s.catTime;
+  if(!repeat)touchSound('touch',.24);
+  return;
  }
  interact(press,true)
 };
@@ -92,8 +94,9 @@ stage.onpointermove=e=>{
  let pt=coord(e);
  if(press.catTap){
   if(!keepCatContact(pt)){releasePointer();return}
-  press.fur=pt;
+  const moved=dist(press.fur,pt);press.fur=pt;
   if(dist(pt,press)>=11)press.dragged=true;
+  if(press.dragged&&moved>.5)touchSound('fur',.32);
   return;
  }
  if(press.dragged||dist(pt,press)>4)interact(pt,false)
@@ -146,6 +149,7 @@ window.addEventListener('pagehide',pause);
 let roomCue='';
 function roomSounds(s){
  const {phase:m,time:t}=s.life;
+ reactionSounds(m,t);
  const chatter=m==='chatter'||m==='watchSky';
  const hit=m==='roomNip'||m==='ankle';
  const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;
@@ -153,7 +157,7 @@ function roomSounds(s){
  if(roomCue===id)return;
  roomCue=id;
  if(hit&&k&&t<.5){
-  sound(m==='ankle'?154:267);
+  touchSound('nip');
   if(settings.vibe)navigator.vibrate?.(m==='ankle'?45:17);
   return;
  }
@@ -177,7 +181,9 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
+  const previousFinger=s.finger;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
+  greetingCues(previousFinger);
   tapDeadline(now);
   if(s.scene!=='room'||s.flow||s.action)tapSeries=null;
   if(press?.catTap&&(s.scene!=='room'||s.flow||s.action||!keepCatContact(press.fur)))press=null;
@@ -199,11 +205,12 @@ function loop(now){
     }
     if(phase==='slip')sound(570);
    }
+   if(s.scene==='pet'&&s.touch.phase==='ask')touchSound('fur');
    if(s.scene==='pet'&&petLocked(s.touch)){
     press=null;
     const beat={nip:[14],bite:[58],handKick:[19,101,18,101,18,101,16]}[s.touch.phase];
     if(beat&&s.touch.timer<.2){
-     sound(s.touch.phase==='nip'?340:147);
+     if(s.touch.phase==='nip')touchSound('nip');else sound(147);
      if(settings.vibe)navigator.vibrate?.(beat);
     }
    }

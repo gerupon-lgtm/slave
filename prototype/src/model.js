@@ -54,8 +54,20 @@ function upgradeToy(a){
   }
  }
 }
-// Only movement over fur counts. A stationary finger, the nose greeting and
-// time spent in the background cannot push the cat past its tolerance.
+// Times are relative to the gesture, including after pausing or reopening.
+const greetingLength=3.6,noseAt=1.7;
+function noseTime(s){return greetingLength-s.finger}
+function offerFinger(s){
+ if(s.scene==='pet'&&(s.finger||petLocked(s.touch)))return false;
+ if(s.scene!=='pet')beginPet(s);
+ s.pet=0;s.finger=greetingLength;
+ touchPhase(s.touch,'idle');
+ return true;
+}
+function contentCat(s){
+ s.pet=0;touchPhase(s.touch,'content');
+ note(s,'なでていると、満足そうに目を閉じた。');
+}
 const petCases=['more','nip','bite','wrestle','sudden'];
 // Trust survives the night. A feeling lasts across short visits, including
 // immediately leaving and re-opening the close-up. None is a visible score.
@@ -92,13 +104,17 @@ function beginPet(s,forced=''){
   sensitive:['bite','nip','bite','wrestle','sudden','more'],
   playful:['wrestle','wrestle','nip','wrestle','more','sudden']
  };
- c.mood=forced==='quiet'?'more':forced==='cross'?'nip':forced||moods[s.nature][Math.floor(Math.random()*6)];
+ c.mood=(forced==='quiet'||forced==='sated')?'more':forced==='cross'?'nip':forced||moods[s.nature][Math.floor(Math.random()*6)];
+ // Preserve the dedicated continuous purr test. Ordinary cats have a limit.
+ if(forced==='more')c.endless=true;
  c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
  s.pet=0;s.finger=0;s.scene='pet';
 }
 function petLocked(c){
- return ['nip','bite','grab','handKick','free'].includes(c.phase);
+ return ['nip','bite','grab','handKick','free','content'].includes(c.phase);
 }
+// Only movement over fur counts. A stationary finger, the nose greeting and
+// time spent in the background cannot push the cat past its tolerance.
 function stroke(s,travel){
  const c=s.touch;
  if(!travel||petLocked(c)||s.finger>0)return false;
@@ -125,6 +141,9 @@ function stroke(s,travel){
   if(again&&!s.contact.rewarded){
    s.contact.trust=Math.min(1,s.contact.trust+.08);s.contact.rewarded=true;
   }
+  if(a.mood==='more'&&!a.endless&&a.travel>=a.limit){
+   contentCat(s);return true;
+  }
   touchPhase(a,'stroke');s.pet=1;
   if(isPurring(s))note(s,'喉が小さく鳴りだした。');
   note(s,'なでると目を細めた。');
@@ -133,13 +152,21 @@ function stroke(s,travel){
 }
 function tickPet(s,dt){
  const c=s.touch;
- s.finger=Math.max(0,s.finger-dt);
+ if(s.finger>0){
+  const before=noseTime(s);
+  s.finger=Math.max(0,s.finger-dt);
+  if(before<noseAt&&noseTime(s)>=noseAt)
+   note(s,s.contact.tone==='cross'?'匂いをかいで、少し離れた。':'鼻が、指先にちょんと触れた。');
+  return;
+ }
  c.timer+=dt;
  if(c.phase==='refuse'&&c.timer>1.4){
   c.travel=0;touchPhase(c,'idle');
  }else if(c.phase==='stroke'&&c.timer>.92){
   s.pet=0;
-  if(c.mood==='more'||(c.mood==='sudden'&&c.requests===0)||(c.travel<c.limit*.56&&c.requests===0)){
+  if(!c.endless&&c.mood!=='sudden'&&c.travel>=c.limit*.7){
+   contentCat(s);
+  }else if(c.mood==='more'||(c.mood==='sudden'&&c.requests===0)||(c.travel<c.limit*.56&&c.requests===0)){
    c.requests++;touchPhase(c,'ask');
    note(s,'手を止めると、頭をぐいっと押しつけてきた。');
   }else touchPhase(c,'calm');
@@ -184,7 +211,7 @@ function roomLife(){
 }
 const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
  'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
- 'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','droop','seekOwner','protest','ankle'];
+ 'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','afterPetWash','droop','seekOwner','protest','ankle'];
 const touchRoutes={toStroke:'softStroke',toNuzzle:'headRub',toNip:'roomNip'};
 const touchNotes={softStroke:'喉は鳴らさず、なでる手に目を細めた。',headRub:'手のひらに、おでこをすりつけてきた。',roomNip:'なでようとした手に、かぷっ。'};
 function atSide(p,right,gap=43){
@@ -269,6 +296,13 @@ function tapCat(s,roll=Math.random()){
 }
 function tickTap(s,dt){
  const l=s.life,c=s.cat,p=s.p,m=l.phase;
+ // A parting groom is local to the spot where petting ended. Keep any meal
+ // and its remaining time intact until the cat puts its paw down.
+ if(m==='afterPetWash'){
+  l.time+=dt;
+  if(l.time>=3.6)restCat(s,2.5);
+  return true;
+ }
  if(!touchRoutes[m]&&!touchNotes[m]&&!['hop','flee','lookBack','approachKnee','stand','peek'].includes(m))return false;
  l.time+=dt;
  const t=l.time;
@@ -734,7 +768,7 @@ function valid(s){
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
-  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free')&&
+  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&

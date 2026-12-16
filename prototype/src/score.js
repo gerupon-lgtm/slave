@@ -105,7 +105,7 @@ function stopCrunch(){
  chewing=null;
 }
 function syncCrunch(s){
- if(!effectsEnabled()||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||s.life.phase==='peek'){
+ if(!effectsEnabled()||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||['peek','afterPetWash'].includes(s.life.phase)){
   stopCrunch();return;
  }
  const {index,age}=mouth(s);

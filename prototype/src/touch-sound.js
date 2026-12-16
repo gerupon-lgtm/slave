@@ -1,0 +1,95 @@
+// Short tactile cues share the effects switch. Cache each mono sound and use
+// a private noise seed so sound settings never change the cat's choices.
+const touchBuffers=new Map();
+function touchSamples(id,hz=24000){
+ const duration={touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,brush:.26,swat:.13}[id];
+ const data=new Float32Array(Math.ceil(hz*duration));
+ const tau=2*Math.PI;
+ let seed=71459;
+ function add(at,len,wave){
+  const count=Math.min(Math.floor(len*hz),data.length-Math.round(at*hz));
+  for(let i=0;i<count;i++){
+   const t=i/hz,u=i/count;
+   data[Math.round(at*hz)+i]+=wave(t,u)*Math.min(1,t/.002,(count-1-i)/(.008*hz));
+  }
+ }
+ function tap(at,f,amp,len=.12){
+  add(at,len,(t,u)=>{
+   const phase=tau*f*(t+.004*(1-Math.exp(-180*t)));
+   return amp*(Math.sin(phase)+.22*Math.sin(2.05*phase)*Math.exp(-8*u))*Math.exp(-5*u);
+  });
+ }
+ function soft(at,len,amp,lo,hi){
+  let a=0,b=0;
+  const low=1-Math.exp(-tau*lo/hz),high=1-Math.exp(-tau*hi/hz);
+  add(at,len,(_,u)=>{
+   seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+   const n=seed/2147483648-1;
+   a+=(n-a)*low;b+=(n-b)*high;
+   return (b-a)*amp*Math.sin(Math.PI*u)**1.5;
+  });
+ }
+ switch(id){
+ case 'touch':tap(0,535,.087,.14);tap(.006,867,.032,.095);break;
+ case 'fur':soft(0,.27,.096,240,1230);soft(.045,.14,.038,680,1900);break;
+ case 'nuzzle':{
+  let p=0;
+  add(0,.37,(t,u)=>{
+   p+=tau*(315+188*Math.sin(2.5*u)+32*Math.sin(10*u))/hz;
+   return .049*Math.sin(Math.PI*u)*(1+.14*Math.sin(128*t))*
+    (Math.sin(p)+.51*Math.sin(2*p)+.17*Math.sin(3*p));
+  });
+  break;
+ }
+ case 'nose':tap(0,804,.096,.19);tap(.009,1210,.037,.11);break;
+ case 'sniff':soft(0,.17,.098,580,2350);soft(.03,.12,.041,210,790);break;
+ case 'paws':tap(0,241,.072);tap(.112,288,.063);break;
+ case 'land':tap(0,189,.104,.16);tap(.033,318,.057,.13);soft(0,.064,.12,320,1800);break;
+ case 'nip':tap(0,398,.099,.073);tap(.052,284,.116,.083);soft(.019,.059,.15,530,3100);break;
+ case 'brush':soft(0,.2,.092,370,1910);tap(.13,614,.031,.102);break;
+ case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
+ }
+ // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
+ const gain={touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,brush:2,swat:1.08}[id];
+ for(let i=0;i<data.length;i++)data[i]*=gain;
+ return data;
+}
+let lastTouchState=null;
+const touchTimes=new Map();
+function touchSound(id,cooldown=.12){
+ if(!effectsEnabled()||!audio||document.hidden||popup.open||audio.state==='suspended')return;
+ if(lastTouchState!==s){touchTimes.clear();lastTouchState=s}
+ const dt=s.catTime-(touchTimes.get(id)??-Infinity);
+ if(dt>=0&&dt<cooldown)return;
+ try{
+  if(!touchBuffers.has(id)){
+   const samples=touchSamples(id),buffer=audio.createBuffer(1,samples.length,24000);
+   buffer.copyToChannel(samples,0);touchBuffers.set(id,buffer);
+  }
+  const src=audio.createBufferSource();src.buffer=touchBuffers.get(id);
+  src.connect(audio.destination);playShort(src,audio.currentTime,src.buffer.duration);
+  touchTimes.set(id,s.catTime);
+ }catch{}
+}
+// Trigger only at the physical contact, never on pressing the command button.
+function greetingCues(previous){
+ if(!(previous>0)||s.scene!=='pet')return;
+ const now=noseTime(s),before=greetingLength-previous;
+ const crossed=at=>before<at&&now>=at;
+ if(crossed(.65)||crossed(1.09))touchSound('sniff');
+ if(crossed(noseAt)&&s.contact.tone!=='cross'){
+  touchSound('nose');
+  if(settings.vibe)navigator.vibrate?.(18);
+ }
+}
+const reactionCues={
+ softStroke:[[.34,'fur'],[1.03,'fur']],headRub:[[.36,'nuzzle'],[1.03,'fur']],
+ settle:[[.67,'nuzzle']],stand:[[.41,'touch']],hop:[[.13,'paws'],[.65,'land']],
+ flee:[[.16,'paws'],[.43,'paws']],lookBack:[[.08,'touch']],peek:[[.05,'touch']],
+ swat:[[.06,'swat']],pounce:[[.41,'land']],zoom:[[.07,'paws']],dash:[[.07,'paws']],
+ wash:[[.12,'brush'],[.9,'brush'],[2.36,'brush']],
+ afterPetWash:[[.12,'brush'],[.9,'brush'],[2.36,'brush'],[3.1,'brush']]
+};
+function reactionSounds(m,t){
+ for(const [at,id] of reactionCues[m]||[])if(t>=at&&t-at<.13)touchSound(id,.18);
+}

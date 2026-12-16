@@ -214,7 +214,7 @@ function drawLivingCat(s){
  if(phase==='swat'){frame=23;if(u<.56)label='ていっ'}
  if(phase==='zoom'||phase==='dash')label='ダダダッ';
  if(phase==='settle'){frame=30;up=Math.sin(u*5)*2;if(u>.55&&u<1.6)label='すりっ'}
- if(phase==='wash'){
+ if(phase==='wash'||phase==='afterPetWash'){
   g.save();g.translate(c.x,c.y);g.scale(.6,.6);wash(0,0,u,l.right);g.restore();
  }else{
   shadow(c.x,c.y,phase==='hop'?27+up*.32:27,5);
@@ -503,8 +503,57 @@ function sleeve(x,y,angle,scale){
  limb(15,-10,24,-6,4,skin);
  g.restore()
 }
+// The nose on the cat sheet is just left of the middle of the muzzle.
+// Animate the head separately so the feet stay planted as the cat sniffs.
+function drawGreeting(s){
+ const t=noseTime(s),shy=s.contact.tone==='cross';
+ const reach=smooth(t,.02,.57)-smooth(t,2.75,3.57);
+ const walkIn=smooth(t,.35,1.03)-smooth(t,shy?1.68:2.77,shy?2.4:3.53);
+ const x=Math.round(204-(shy?13:23)*walkIn);
+ const sniff=Math.max(0,Math.sin((t-.56)*Math.PI/.22))*(t>.56&&t<1.44?1:0);
+ const lean=shy?0:smooth(t,1.37,noseAt)-smooth(t,2.04,2.58);
+ const tilt=shy?0:smooth(t,2.19,2.47)-smooth(t,2.68,2.98);
+ const shut=!shy&&t>=noseAt&&t<2.94;
+ shadow(x-10,292,103,13);
+ if(walkIn>0&&walkIn<1){
+  cat(x,291,8+Math.floor(t*11)%4,1.85);
+ }else{
+  g.save();g.translate(x,291);g.scale(1.85,1.85);
+  g.save();g.beginPath();g.rect(-12,-118,86,121);g.rect(-73,-24,62,30);g.clip();
+  cat(0,0,0,1);g.restore();
+  oval(-17,-33,12,12,fur,fur);
+  face(-27-3*sniff-8*lean,-44+sniff-4*tilt,shut,-.07*lean-.23*tilt);
+  g.restore();
+ }
+ // Fingertip pauses beside the nose until the cat has pulled away.
+ const tip=Math.round(-7+(98+10*walkIn+10*lean)*reach);
+ g.save();g.translate(tip,Math.round(223+7*(1-lean)+10*(1-reach)));
+ block(-150,5,99,54,'#e69868');
+ block(-97,-9,91,21,'#ffc48a');
+ oval(-9,1,10,10,'#ffc48a');r(-23,-7,15,17,'#ffc48a');
+ r(-91,6,37,9,'#ffc48a');r(-18,-5,10,3,'#ffdeae');
+ for(let i=0;i<3;i++)block(-85,11+15*i,37-i*3,18,'#f8b783');
+ block(-156,3,64,62,shirt.blue);r(-153,51,59,12,shirt.shadow);r(-104,5,6,58,shirt.stripe);
+ g.restore();
+ if(t>=.58&&t<noseAt)bubble(t<1.06?'すん':'すんすん',116,115);
+ if(shy&&t>=noseAt&&t<2.85)bubble('……',164,111);
+ if(!shy&&t>=noseAt&&t<2.46){
+  bubble('ちょん',128,109);
+  const k=(t-noseAt)/.76;
+  if(k<.58)for(let i=-1;i<=1;i++)r(103+i*(10+k*17),199-14*k+Math.abs(i)*5,3,6,gold);
+ }
+ if(shut&&t>2.36)heart(121,125-23*(t-2.36));
+}
 function drawContact(s){
  const a=s.touch,m=a.phase,t=a.timer;
+ if(m==='content'){
+  const ease=smooth(t,0,.62);
+  shadow(194,292,103,13);
+  cat(204,291+2*ease,30,1.85);
+  if(t<1.9)heart(151,116-17*ease+3*Math.sin(t*5));
+  if(t<1.3)bubble('ふぅ…',218,97);
+  return;
+ }
  if(m==='grab'||m==='handKick'){
   const kick=m==='handKick';
   g.save();g.translate(100,219);g.scale(1.91,1.91);
@@ -549,14 +598,15 @@ function drawContact(s){
 function drawLens(s){
  if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
  if(!press.dragged&&s.catTime-press.since<.10)return;
- const x=292,y=68;
+ const radius=80,size=100,x=360-radius-4,y=radius+4;
  const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
- const sx=clamp(Math.round(s.cat.x-32),0,296),sy=clamp(Math.round(s.cat.y-54-lift),0,296);
+ const sx=clamp(Math.round(s.cat.x-size/2),0,360-size);
+ const sy=clamp(Math.round(s.cat.y-27-lift-size/2),0,360-size);
  g.save();
- g.beginPath();g.arc(x,y,64,0,Math.PI*2);g.clip();
- g.drawImage(stage,sx,sy,64,64,x-64,y-64,128,128);
- for(const [radius,color,width] of [[62,ink,4],[59,cream,3]]){
-  g.beginPath();g.arc(x,y,radius,0,Math.PI*2);g.lineWidth=width;g.strokeStyle=color;g.stroke();
+ g.beginPath();g.arc(x,y,radius,0,Math.PI*2);g.clip();
+ g.drawImage(stage,sx,sy,size,size,x-radius,y-radius,radius*2,radius*2);
+ for(const [r,color,width] of [[radius-2,ink,4],[radius-5,cream,3]]){
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.lineWidth=width;g.strokeStyle=color;g.stroke();
  }
  g.restore();
 }
@@ -566,20 +616,12 @@ function draw(s){
  else{
   g.drawImage(home,0,0,360,360);
   if(s.scene==='toy')drawToy(s);
-  else if(s.scene==='pet'&&!s.finger)drawContact(s);
-  else{
+  else if(s.scene==='pet'){
+   if(s.finger>0)drawGreeting(s);else drawContact(s);
+  }else{
    shadow(194,292,103,13);
    cat(204,291,Math.floor(s.catTime*3)%8,1.85);
    if(s.scene==='food')drawMeal(s);
-   else if(s.finger>0){
-    let shift=Math.round(Math.max(0,.35-s.finger,s.finger-1.25)*145);
-    block(-10-shift,218,93,56,'#e69868');
-    block(42-shift,200,94,24,'#ffc48a');
-    r(42-shift,216,37,11,'#ffc48a');
-    for(let i=0;i<3;i++)block(51-shift,222+16*i,38-i*3,19,'#f8b783');
-    block(-10-shift,215,43,68,shirt.blue);r(-8-shift,269,39,12,shirt.shadow);r(22-shift,217,6,64,shirt.stripe);
-    heart(117,116,1);
-   }
   }
  }
  if(s.flow)drawFlow(s);

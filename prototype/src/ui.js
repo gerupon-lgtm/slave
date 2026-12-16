@@ -7,7 +7,12 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+label+'</button>';
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
+function stopShortSounds(){
+ for(const src of shortSounds)src.stop();
+ shortSounds.clear();
+}
 function stopBuzz(){
+ stopShortSounds();
  stopScore();stopCrunch();
  stopPurr(true);
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'))navigator.vibrate?.(0);
@@ -91,8 +96,7 @@ function toggleMaster(){
  updateSoundSwitch();
  if(!settings.sound){
   music.stop();stopScore();stopCrunch();
-  for(const src of shortSounds)src.stop();
-  shortSounds.clear();
+  stopShortSounds();
  }else unlockScore();
  if(!popup.open){
   stopPurr(true);
@@ -183,6 +187,7 @@ function lab(){
  '<h3>捜索の音楽</h3>'+btn('searchMusic','捜索BGMで部屋を歩く')+(!settings.sound||settings.bgm===false?'<small>設定で音全体とBGMを入れてください。</small>':'')+
  '<h3>猫じゃらし</h3>'+row(btn('awake','遊びたい'),btn('sleepy','眠たい'))+
  '<h3>なでる</h3>'+row(btn('more','ずっとなでて'),btn('nip','甘噛み'))+
+ row(btn('boop','指に鼻ちょん'),btn('sated','満足して毛づくろい'))+
  row(btn('quiet','静かに目を細める'),btn('cross','今はやめて'))+
  row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
@@ -203,6 +208,10 @@ function nextDay(skipMeal=false){
 }
 function leaveScene(){
  if(['toy','pet'].includes(s.scene))dayReadyAt=performance.now()+420;
+ if(s.scene==='pet'&&s.touch.phase==='content'){
+  s.holding=0;s.life.right=s.cat.x<180;roomPhase(s.life,'afterPetWash');
+  note(s,'そっと手を引くと、その場で毛づくろいを始めた。');
+ }
  stopBuzz();s.touch=newTouch();
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
@@ -222,6 +231,13 @@ function activate(id){
  unlockScore();
  if(menu==='title'&&!started&&!blocked&&$('catname'))draftName=$('catname').value.trim();
  if(!popup.open&&s.intro&&['hey','call','finger','toy','turn','skip'].includes(id))enterRoom(s);
+ if(id==='boop'||id==='sated'){
+  const state=fresh(s.name);
+  state.p={x:211,y:232};state.cat={x:168,y:238};
+  beginPet(state,'sated');
+  if(id==='boop')offerFinger(state);
+  return startTrial(state);
+ }
  if(petCases.includes(id)||id==='quiet'||id==='cross'){
   const state=fresh(s.name);state.p={...side};beginPet(state,id);return startTrial(state);
  }
@@ -283,9 +299,10 @@ function activate(id){
  case 'pet':move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
-  if(dist(s.cat,s.p)>83)return flash('ちょっと、指が届かない。');
-  stopActivity(s);s.target=null;s.action='';beginPet(s);s.finger=1.6;flash('すんすん…… ちょん。');note(s,'鼻が、指先にちょんと触れた。');
-  if(settings.vibe)navigator.vibrate?.(18);break;
+  if(s.finger>0){s.finger=0;stopShortSounds();break}
+  if(s.scene!=='pet'&&dist(s.cat,s.p)>83)return flash('ちょっと、指が届かない。');
+  stopActivity(s);s.target=null;s.action='';press=null;until=0;stopPurr(true);
+  offerFinger(s);break;
  case 'call':stopActivity(s);s.greeting=20;if(['empty','done'].includes(s.meal))s.holding=4;
   flash(s.name+'、おいで。');sound(440);break;
  case 'hey':flash('こら！　……。');sound(286);break;
@@ -315,6 +332,14 @@ function flowCaption({kind,t}){
  if(kind==='pour')return t<.72?'……。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';
  return '……。';
 }
+function greetingCaption(s){
+ const t=noseTime(s);
+ if(t<.58)return 'そっと指をさしだした。';
+ if(t<noseAt)return 'すん、すん……';
+ if(s.contact.tone==='cross')return '……少し、身を引いた。';
+ if(t<2.44)return 'ちょん。';
+ return s.name+'が、目を細めた。';
+}
 function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  $('name').textContent=(trial?'検証・':'')+s.name;
@@ -338,7 +363,7 @@ function hud(){
    protest:l.time<1.35?'にゃああぁ……！':'下僕「えっ、私に言われても……」',ankle:l.time<.32?'……':'下僕「なんで私！？」',
    toStroke:'とことこ。',toNuzzle:'とことこ。',toNip:'とことこ。',softStroke:'そっと、なでなで。',headRub:'ぐいっ、すりすり。',roomNip:l.time<.32?'……':'かぷっ！',
    fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',
-   zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',wash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
+   zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',wash:'ぺろ、ぺろ。',afterPetWash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
  }
  if(room&&s.afterToy>0&&!s.target&&s.life.phase==='rest')msg='下僕「？？？」';
  if(s.scene==='toy'){
@@ -349,7 +374,8 @@ function hud(){
    groom:a.timer<.7?'……':'下僕「？？？」'}[a.phase];
  }
  if(s.scene==='food')msg='器をタップして、ご飯を出せます。';
- if(s.scene==='pet')msg=s.finger>0?'すんすん…… ちょん。':({
+ if(s.scene==='pet')msg=s.finger>0?greetingCaption(s):({
+  content:s.name+'は満足したようだ。',
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「？？？」'
  })[s.touch.phase]||'頭や背中を指でそっと なでてみよう。';
@@ -364,11 +390,12 @@ function hud(){
  $('topControls').style.opacity=String(light);
  $('stage').style.cursor=mode?'default':'pointer';
  if($('say').textContent!==message)$('say').textContent=message;
- let panelKey=[s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),!!trial,!!s.intro].join();
+ let panelKey=[s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(lastPanel===panelKey)return;lastPanel=panelKey;
  $('panel').innerHTML=room?roomActions():
  s.scene==='food'?row(btn('leave','戻る'),btn('serve','器に出す','sun')):
  s.scene==='toy'?row(btn('leave','片づける')):
- row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger','指をさしだす','mint'));
+ s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):
+ row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger',s.finger?'指を引く':'指をさしだす','mint'));
  stage.setAttribute('aria-label',s.intro?'青い服があなたです。床をタップして移動':{room:'家の中。左上に器、右下に机。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }

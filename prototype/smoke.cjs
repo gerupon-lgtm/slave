@@ -5,10 +5,14 @@ assert(!html.includes('@VER@'));
 const src=html.split('<script>')[1].split('</script>')[0];
 let tx=0,ty=0;const drawnLenses=[];
 const drawing={
- arc(x,y,radius){if(radius===64)drawnLenses.push([x,y])},
+ arc(x,y,radius){if(radius===80)drawnLenses.push([x,y])},
  measureText:()=>({width:42}),
  translate(x,y){tx=x;ty=y},
- drawImage(img,x,y,w,h){
+ drawImage(img,x,y,w,h,dx,dy,dw,dh){
+  if(img===nodes.stage){
+   assert.equal(w,100);assert.equal(h,100);assert.equal(dw,160);assert.equal(dh,160);
+   assert(x>=0&&y>=0&&x+w<=360&&y+h<=360);
+  }
   if(h===1)assert(Number.isInteger(tx)&&Number.isInteger(ty),'translucent wiggle row');
  }
 };
@@ -27,7 +31,7 @@ const param={value:1,setValueAtTime(){},linearRampToValueAtTime(){},cancelSchedu
 class AudioContext{
  currentTime=1;
  resume(){return Promise.resolve()}
- createBuffer(ch,n,rate){return {copyToChannel(a){this.data=a},n,rate}}
+ createBuffer(ch,n,rate){return {copyToChannel(a){this.data=a},n,rate,duration:n/rate}}
  createGain(){return {gain:param,connect(){}}}
  createOscillator(){return {connect(x){return x},frequency:param,start(){},stop(){}}}
  createBufferSource(){
@@ -187,16 +191,69 @@ setImmediate(()=>vm.runInContext('('+function check(){
   for(let t=0;t<350&&s.life.phase!==id;t++)run(1);
   assert.equal(s.life.phase,id);run(12);activate('exit');assert.equal(localStorage.getItem(key),keep);
  }
+ // Save isolation, contact timing, a withdrawn finger, and ending by choice.
+ activate('boop');keep=localStorage.getItem(key);run(2);if(!settings.sound)activate('masterAudio');
+ const noseCount=()=>vibes.filter(v=>v===18).length;
+ const noseBefore=noseCount();
+ const countFx=id=>voices.filter(v=>v.buffer&&v.buffer===touchBuffers.get(id)).length;
+ assert(!$('panel').innerHTML.includes('指をさしだす'));
+ run(21);assert.match($('say').textContent,/すん/);
+ assert.equal(noseCount(),noseBefore);assert(!s.log.some(x=>x.includes('鼻が')));
+ assert.equal(countFx('sniff'),2);
+ pause();const left=s.finger;run(35);assert.equal(s.finger,left);
+ activate('continue');run(15);assert.match($('say').textContent,/ちょん/);
+ assert.equal(noseCount(),noseBefore+1);assert.equal(countFx('nose'),1);
+ assert(s.log.some(x=>x.includes('鼻が')));run(43);assert(!s.finger);
+ activate('finger');run(22);activate('finger');run(30);
+ assert.equal(countFx('nose'),1);assert.equal(noseCount(),noseBefore+1);
+ activate('cross');activate('finger');run(40);
+ assert.match($('say').textContent,/身を引いた/);
+ assert.equal(countFx('nose'),1);assert.equal(noseCount(),noseBefore+1);
+ assert(!s.log.some(x=>x.includes('鼻が')));
+ activate('boop');settings.vibe=false;run(76);settings.vibe=true;
+ assert.equal(countFx('nose'),2);assert.equal(noseCount(),noseBefore+1);
+ activate('boop');activate('masterAudio');run(76);
+ assert.equal(countFx('nose'),2);assert.equal(noseCount(),noseBefore+2);
+ activate('masterAudio');activate('sated');s.name='そら';run(2);
+ for(let n=0;n<7;n++)rub();
+ assert.equal(s.touch.phase,'content');assert(!voice);assert(!press);
+ assert.equal($('say').textContent,'そらは満足したようだ。');
+ assert($('panel').innerHTML.includes('そっと手を引く'));
+ assert(!$('panel').innerHTML.includes('data-act="finger"'));
+ const spot=JSON.stringify(s.cat);
+ run(90);assert.equal(s.scene,'pet');activate('leave');run(23);
+ assert.equal(s.life.phase,'afterPetWash');assert.equal(s.scene,'room');
+ assert.equal(JSON.stringify(s.cat),spot);assert.equal(countFx('brush'),2);
+ assert(valid(s));run(52);assert.equal(s.life.phase,'rest');
+ assert.equal(localStorage.getItem(key),keep);
+ for(const id of ['touch','fur','nuzzle','nose','sniff','paws','land','nip','brush','swat']){
+  const pcm=touchSamples(id);
+  assert(pcm.every(x=>Number.isFinite(x)&&Math.abs(x)<.3));
+  assert(pcm.some(x=>Math.abs(x)>.01));assert.equal(Math.abs(pcm.at(-1)),0);
+ }
+ activate('roomTouch');run(2);
+ const touchTrial=()=>stage.onpointerdown(point(s.cat.x,s.cat.y-19));
+ let touched=countFx('touch'),stroked=countFx('fur');
+ touchTrial();drag(s.cat.x+43,s.cat.y-19);
+ for(let i=0;i<25;i++)drag(s.cat.x-i,s.cat.y-19);
+ assert.equal(countFx('touch'),touched+1);assert.equal(countFx('fur'),stroked+1);
+ const fx=voices.at(-1);activate('masterAudio');assert(fx.stopped);drop();run(9);
+ touchTrial();drop();assert.equal(countFx('touch'),touched+1);
+ activate('masterAudio');settings.effects=false;run(7);
+ touchTrial();drop();assert.equal(countFx('touch'),touched+1);
+ settings.effects=true;activate('masterAudio');activate('exit');
+ assert.equal(localStorage.getItem(key),keep);
+ console.log('Nose sync, sniff, shy cat, SFX mute, repeated strokes, name, gentle exit and grooming OK');
  activate('roomTouch');keep=localStorage.getItem(key);run(2);
  const pressCat=()=>stage.onpointerdown(point(s.cat.x,s.cat.y-19));
  const noLens=()=>{drawnLenses.length=0;run(2);assert.equal(drawnLenses.length,0)};
  const fixedLens=()=>{
   drawnLenses.length=0;run(3);
   assert.equal(drawnLenses.length,3);
-  for(const [x,y] of drawnLenses){assert.equal(x,292);assert.equal(y,68)}
+  for(const [x,y] of drawnLenses){assert.equal(x,276);assert.equal(y,84)}
  };
  const trialCat={...s.cat};
- for(const [x,y] of [[74,166],[302,168],[173,213],[110,284]]){
+ for(const [x,y] of [[74,166],[302,168],[173,213],[110,284],[44,255],[317,279]]){
   s.cat={x,y};s.life.pause=100;
   pressCat();run(4);fixedLens();
   for(const dx of [18,-32,41,-42,19,0]){
