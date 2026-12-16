@@ -31,6 +31,7 @@ function display(k,html){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ journalView=null;
  clearMedia();
  viewing=null;menu='';popup.close();last=0;lastPanel='';until=0;
  if(s.flow)draw(s);
@@ -150,6 +151,7 @@ function help(){
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
   '<h3>猫のしぐさを見て、ひとつ試す</h3><p>どこへ行く？　何を見ている？　気になったら、下のボタンからお世話や声かけを選べます。そっと見守るのも自由です。</p>'+
   '<h3>猫が押すスタンプ</h3><p>左下の肉球でカードを確認。20個で次のカードへ。あふれた印も残ります。違うお世話を２つすると「なでる」から猫吸いを試せます。手帳の「あるある図鑑」で初めて見た動きを再生できます。</p>'+
+  '<h3>日記を見返す</h3><p>手帳を開いて、日付や種類の見出しを押すと本文が読めます。「日別」で同じ種類の記録を見比べたり、「種類別」で昨日だけに絞ったりできます。</p>'+
   '<h3>今の一枚を残す</h3><p>「撮影」で場面を止め、文字を添えて保存。録画できる端末では、開始後に「■ 停止」を押すと動画を見返せます。図鑑の動画には音が入りません。</p>'+
   '<h3>そのあとの様子も見てみる</h3><p>自分が動いたとき、猫はどうした？　ゆっくり眺めて、気になることがあれば別の接し方も試せます。</p>'+
   (s.day===1?'<h3>もうひとつの朝へ</h3><p>食べ終わったら「翌日へ」。食事を見送るときは部屋の「設定」から。今朝と比べて気づいたことを、あとで手帳と見比べてみよう。</p>':
@@ -176,16 +178,6 @@ function settingsPage(){
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
  (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
  (blocked?btn('reload','再読み込み'):'') )+btn('back','戻る','mint'))
-}
-function book(){
- let lines='';
- const days=new Set([s.day,Math.max(1,s.day-1),...s.log.map(jobDay).filter(n=>n>=1&&n<=s.day)]);
- for(const d of [...days].sort((a,b)=>b-a)){
-  const list=s.log.filter(x=>x.startsWith(d+'日目　'));
-  lines+='<h3>'+d+'日目</h3>'+(list.map(x=>'<p class="line">'+esc(x.slice(x.indexOf('　')+1))+'</p>').join('')||'<p>まだ、まっさら。</p>');
- }
- display('book',heading(esc(s.name)+'の手帳')+row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'))+lines+btn('back','閉じる','mint')+
- (s.day>=2?btn('replay','記録を残して、最初から試す'):''))
 }
 function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
@@ -220,6 +212,7 @@ function startTrial(state,showCard=false,check=null){
  if(check&&isPurring(s))startPurr();
  if(check&&s.match)prepareMatchVoice();
  if(showCard)card();
+ else if(check?.id==='diary')book();
 }
 function canSkipMeal(){
  return (!fromTitle||!!trial)&&!s.chore&&!inLap(s)&&!s.flow&&!s.intro&&s.scene==='room'&&s.meal==='empty';
@@ -233,7 +226,7 @@ function nextDay(skipMeal=false,fromReflection=false){
 }
 function afterPet(s){
  s.holding=0;s.life.right=s.cat.x<180;roomPhase(s.life,'afterPetWash');
- note(s,'そっと手を引くと、その場で毛づくろいを始めた。');
+ note(s,diaryLines.touch.wash);
 }
 function leaveScene(){
  if(s.scene==='hug')finishHug(s);
@@ -246,6 +239,7 @@ function leaveScene(){
 function activate(id,style=''){
  pendingTap=null;
  if(checkAction(id))return;
+ if(id.startsWith('journal-'))return journalAction(id);
  if(s.flow&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
  if(id==='masterAudio'||id==='sound'||id==='sceneAudio'){

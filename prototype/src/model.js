@@ -66,7 +66,7 @@ function offerFinger(s){
 }
 function contentCat(s){
  s.pet=0;touchPhase(s.touch,'content');
- note(s,'なでていると、満足そうに目を閉じた。');
+ note(s,diaryLines.touch.content);
 }
 const petCases=['more','nip','bite','wrestle','sudden'];
 // Trust survives the night. A feeling lasts across short visits, including
@@ -127,16 +127,16 @@ function stroke(s,travel){
   s.pet=0;
   if(a.travel<168){
    touchPhase(a,'refuse');
-   note(s,'手を近づけると、すっと身を引いた。');
+   note(s,diaryLines.touch.pullBack);
   }else{
-   a.mood='nip';touchPhase(a,'nip');note(s,'指先を、かぷっと甘噛みした。');
+   a.mood='nip';touchPhase(a,'nip');note(s,diaryLines.touch.nip);
   }
   return true;
  }
  if((a.mood==='sudden'&&again)||(a.mood!=='more'&&a.travel>=a.limit)){
   const gentle=a.mood==='nip';
   touchPhase(a,gentle?'nip':'bite');s.pet=0;
-  note(s,gentle?'指先を、かぷっと甘噛みした。':'いきなり手にガブッ。');
+  note(s,gentle?diaryLines.touch.nip:diaryLines.touch.bite);
  }else{
   if(again&&!s.contact.rewarded){
    s.contact.trust=Math.min(1,s.contact.trust+.08);s.contact.rewarded=true;
@@ -145,8 +145,8 @@ function stroke(s,travel){
    contentCat(s);return true;
   }
   touchPhase(a,'stroke');s.pet=1;
-  if(isPurring(s))note(s,'喉が小さく鳴りだした。');
-  note(s,'なでると目を細めた。');
+  if(isPurring(s))note(s,diaryLines.touch.purr);
+  note(s,diaryLines.touch.eyes);
  }
  return true;
 }
@@ -156,7 +156,7 @@ function tickPet(s,dt){
   const before=noseTime(s);
   s.finger=Math.max(0,s.finger-dt);
   if(before<noseAt&&noseTime(s)>=noseAt)
-   note(s,s.contact.tone==='cross'?'匂いをかいで、少し離れた。':'鼻が、指先にちょんと触れた。');
+   note(s,s.contact.tone==='cross'?diaryLines.touch.shy:diaryLines.touch.nose);
   return;
  }
  c.timer+=dt;
@@ -168,15 +168,15 @@ function tickPet(s,dt){
    contentCat(s);
   }else if(c.mood==='more'||(c.mood==='sudden'&&c.requests===0)||(c.travel<c.limit*.56&&c.requests===0)){
    c.requests++;touchPhase(c,'ask');
-   note(s,'手を止めると、頭をぐいっと押しつけてきた。');
+   note(s,diaryLines.touch.rub);
   }else touchPhase(c,'calm');
  }else if(c.phase==='ask'&&c.timer>2.7)touchPhase(c,'calm');
  else if(c.phase==='calm'&&c.timer>1.6){
   c.travel=0;c.requests=0;touchPhase(c,'idle');
  }else if(c.phase==='bite'&&c.timer>.46&&c.mood==='wrestle'){
-  touchPhase(c,'grab');note(s,'手を両前足で抱え込んだ。');
+  touchPhase(c,'grab');note(s,diaryLines.touch.grab);
  }else if(c.phase==='grab'&&c.timer>.45){
-  touchPhase(c,'handKick');note(s,'下僕の手に、後ろ足でケリケリ。');
+  touchPhase(c,'handKick');note(s,diaryLines.touch.handKick);
  }else if((c.phase==='handKick'&&c.timer>1.45)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
   touchPhase(c,'free');
  }else if(c.phase==='free'&&c.timer>.63){
@@ -256,7 +256,7 @@ function hitsWand(s,pt){
 }
 function takeWand(s){
  const l=s.life;
- if(l.phase==='offer'||l.phase==='carry')note(s,'持ってきた猫じゃらしで、一緒に遊んだ。');
+ if(l.phase==='offer'||l.phase==='carry')note(s,diaryLines.play.offer);
  stopActivity(s);l.wand={...rack};l.cooldown=38;
 }
 function foot(s){
@@ -323,11 +323,11 @@ function tickTap(s,dt){
  }else if(m==='peek'){
   if(t>.92)restCat(s,3);
  }else if(m==='hop'){
-  if(t>.18)note(s,'その場でぴょんと跳ねた。');
+  if(t>.18)note(s,diaryLines.gesture.hop);
   if(t>.88)restCat(s,3.1);
  }else if(m==='flee'){
   if(t>.14&&walk(c,l.goal,235,dt)){
-   note(s,'さっと逃げて、離れたところから見ている。');
+   note(s,diaryLines.gesture.flee);
    l.right=p.x>c.x;roomPhase(l,'lookBack');
   }
  }else if(m==='lookBack'){
@@ -340,7 +340,7 @@ function tickTap(s,dt){
   else if(t>3.2)restCat(s,2);
  }else{
   if(Math.abs(c.x+(l.right?32:-32)-p.x)>7||Math.abs(c.y-11-p.y)>7||t>2.05)restCat(s,4);
-  else if(t>.43)note(s,'立ち上がって、膝に前足をちょこんとのせた。');
+  else if(t>.43)note(s,diaryLines.gesture.knee);
  }
  return true;
 }
@@ -388,12 +388,12 @@ function living(s,dt){
   if(go({x:161,y:139},145))next('chatter');
  }else if(m==='chatter'){
   l.right=t<2.1;
-  if(t>.4)note(s,'窓の鳥を見て、カカカッと口を動かした。');
+  if(t>.4)note(s,diaryLines.window.chatter);
   if(t>3.5)next('watchSky');
  }else if(m==='watchSky'){
   if(t>2.65)next('droop');
  }else if(m==='droop'){
-  if(t>.48)note(s,'鳥が飛び去った窓に向かって、もう少しだけカカカッ。うなだれた。');
+  if(t>.48)note(s,diaryLines.window.gone);
   if(t>2.15){l.right=sideFor(s.p,c);next('seekOwner')}
  }else if(m==='seekOwner'){
   // Approach at a walk. A moving player may get away from the ambush.
@@ -407,7 +407,7 @@ function living(s,dt){
   if(dist(c,atSide(s.p,l.right,38))>10){finish();return true}
   const impact=nip ? .32 : .44;
   if(t>impact&&t-dt<=impact){
-   note(s,nip?'鳥がいなくなったら、なぜか足をかじられた。':'窓とこっちを交互に見て、長々と鳴いた。');
+   note(s,nip?diaryLines.window.ankle:diaryLines.window.protest);
    if(nip)offended(s);
   }
   if(t>(nip?1.55:3.1))finish();
@@ -421,7 +421,7 @@ function living(s,dt){
   if(go(f,150)){
    l.right=s.p.x>c.x;
    l.wand={x:clamp(c.x+(l.right?29:-29),55,305),y:clamp(c.y+9,182,282)};
-   note(s,'猫じゃらしをくわえてきて、足元に置いた。');
+   note(s,diaryLines.play.fetch);
    next('offer');
   }
  }else if(m==='offer'){
@@ -434,7 +434,7 @@ function living(s,dt){
   if(t>.3&&walk(l.wand,l.goal,302,dt))next('pounce');
  }else if(m==='pounce'){
   if(go({x:l.wand.x+(l.right?-19:19),y:l.wand.y+1},239)){
-   note(s,'自分で弾いた羽に、自分で飛びついた。');
+   note(s,diaryLines.play.solo);
    l.cooldown=28;next('wash');
   }
  }else if(m==='zoom'||m==='dash'){
@@ -443,13 +443,13 @@ function living(s,dt){
    else next('stare');
   }
  }else if(m==='stare'){
-  if(t>.52)note(s,'急に走るのをやめて、何もないところを見ていた。');
+  if(t>.52)note(s,diaryLines.gesture.stare);
   if(t>3.95)finish();
  }else if(m==='rub'){
   if(go(foot(s),98)||t>5){l.right=s.p.x>c.x;next('settle')}
  }else if(m==='settle'){
   if(t<1.1)go({x:s.p.x+(l.right?-28:28),y:clamp(s.p.y+4,154,296)},49);
-  if(t>1&&dist(c,s.p)<42)note(s,'呼んでいないのに、足元にすり寄ってきた。');
+  if(t>1&&dist(c,s.p)<42)note(s,diaryLines.gesture.approach);
   if(t>4.1||dist(c,s.p)>88)finish();
  }else if(m==='wash'){
   if(t>3.1)finish();
@@ -475,6 +475,112 @@ function enterRoom(s){
  if(!s.intro)return;
  s.intro=false;s.greeting=0;
 }
+// The save format uses the original sentences. Keep each observation and
+// its topic together, so old and new diaries share the same index.
+const diaryLines={
+ food:{
+  ...records,
+  serve:'器にご飯を出した。',
+  meet:'ご飯の前に、こちらへ迎えに来た。',
+  glance:'器の前から、一度だけ振り返った。',
+  gaze:'器のそばで、こちらをじっと見ていた。',
+  away:'離れると、食べるのをやめた。',
+  wait:'顔を上げて、器の前で待っていた。',
+  call:'足元まで来て、にゃーと鳴いた。',
+  near:'近づくと、ぴたりと止まった。',
+  look:'目を向けると止まった。',
+  avert:'よそを向くと止まった。',
+  far:'離れると食べ始めた。',
+  watching:'見ていると食べ始めた。',
+  aside:'目をそらすと食べ始めた。',
+  empty:'器が空になった。',
+  water:'器をすすいで、新しい水を入れた。',
+ },
+ touch:{
+  ...touchNotes,
+  content:'なでていると、満足そうに目を閉じた。',
+  pullBack:'手を近づけると、すっと身を引いた。',
+  nip:'指先を、かぷっと甘噛みした。',
+  bite:'いきなり手にガブッ。',
+  purr:'喉が小さく鳴りだした。',
+  eyes:'なでると目を細めた。',
+  shy:'匂いをかいで、少し離れた。',
+  nose:'鼻が、指先にちょんと触れた。',
+  rub:'手を止めると、頭をぐいっと押しつけてきた。',
+  grab:'手を両前足で抱え込んだ。',
+  handKick:'下僕の手に、後ろ足でケリケリ。',
+  zen:'顔を寄せても、遠くを見たまま。下僕は大満足。',
+  bliss:'あごを預けてくれた。ふわっと、おひさまの匂い。',
+  escape:'顔を寄せると、ひらりと逃げた。',
+  duck:'手を伸ばすと、腕の下をすり抜けた。',
+  slipOut:'抱き上げたはずなのに、腕の中からするり。',
+  cuddle:'抱き上げると、腕に体を預けてきた。',
+  wash:'そっと手を引くと、その場で毛づくろいを始めた。',
+ },
+ play:{
+  offer:'持ってきた猫じゃらしで、一緒に遊んだ。',
+  fetch:'猫じゃらしをくわえてきて、足元に置いた。',
+  solo:'自分で弾いた羽に、自分で飛びついた。',
+  leave:'羽を残して、すたすたと行ってしまった。',
+  groom:'急に羽を離して、毛づくろいを始めた。',
+  ear:'耳だけが、ぴくっと動いた。',
+  catch:'羽を両手で押さえた。',
+  recatch:'抜けた羽に、また飛びついた。',
+  miss:'飛びついた先に、もう羽はなかった。',
+  kick:'両腕で抱き込んで、後ろ足でケリケリ。',
+  slip:'引っ張ると、するっと抜けた。',
+  block:'行く先に回り込んだ。一瞬、目が合った。',
+  detour:'脇をすり抜けて、もう一度逃げた。',
+  again:'片づけたのに、また誘いに来た。',
+  circle:'逃げる先へ走った。',
+ },
+ rest:{
+  seat:'ベッドのふちに腰をおろした。',
+  away:'戻ると、膝が軽くなっていた。',
+  lap:'膝の上で眠ってしまった。',
+  belly:'膝の上で、おなかを上にして眠っていた。',
+  rise:'そっと立つと、膝から降りた。',
+ },
+ care:{
+  rake:'トイレの砂をならした。',
+  vacuum:'床の砂を全部吸い取った。',
+  spill:'勢いよく砂をかけた。床にも、ぱらぱら。',
+  clean:'壁をかいた。砂はこぼれなかった。',
+  dash:'掃除が終わったとたんに使って、猛ダッシュ。',
+  grit:'猫砂を踏んだ。足の裏に一粒。',
+ },
+ room:{
+  caught:'ソファの端で、爪を立てるところを見てしまった。',
+  clue:'ソファの傷と、そのそばにいる猫。現場は見ていない。',
+  open:'廊下の扉を開けた。',
+  unpack:'通販の箱を開けた。中身は、猫用のクッション。',
+  put:'中身を出して、空き箱を床に置いた。',
+  through:'廊下に出た。すぐ戻ってきた。',
+  pass:'開けた扉の前で考えたあと、部屋の奥へ戻った。',
+  nest:'こちらが離れたとたん、空き箱にすっぽり。',
+  ignore:'空き箱をのぞいて、隣のラグに落ち着いた。',
+ },
+ window:{
+  chatter:'窓の鳥を見て、カカカッと口を動かした。',
+  gone:'鳥が飛び去った窓に向かって、もう少しだけカカカッ。うなだれた。',
+  ankle:'鳥がいなくなったら、なぜか足をかじられた。',
+  protest:'窓とこっちを交互に見て、長々と鳴いた。',
+ },
+ gesture:{
+  hop:'その場でぴょんと跳ねた。',
+  flee:'さっと逃げて、離れたところから見ている。',
+  knee:'立ち上がって、膝に前足をちょこんとのせた。',
+  stare:'急に走るのをやめて、何もないところを見ていた。',
+  approach:'呼んでいないのに、足元にすり寄ってきた。',
+  checkpoint:'足首に前足をちょいと引っ掛けた。',
+  silent:'名前を呼ぶと、声を出さずに口だけ開けた。',
+ },
+ dojo:{
+  win:'の勝ち。……もう一回。',
+  dodge:'三度かわした。ぷいっと、そっぽを向かれた。',
+  bored:'は あきた。勝負はおあずけ。',
+ }
+};
 function note(s,msg){
  const d=s.day+'日目　'+msg;
  if(!s.log.includes(d))s.log.push(d);
@@ -494,7 +600,7 @@ function move(s,x,y,action=''){
 function serve(s){
  if(s.scene!=='food'||s.meal!=='empty')return false;
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
- complete(s,'food');note(s,'器にご飯を出した。');return true;
+ complete(s,'food');note(s,diaryLines.food.serve);return true;
 }
 // x/y track the unopposed tip. During a struggle the paws hold the real tip.
 function heldTip(a){
@@ -541,7 +647,7 @@ function playToy(s,dt){
   a.right=a.origin.x>180;
   const stroll=(a.tugs>0&&a.catches>=3)||a.misses>=3;
   changeToy(a,stroll?'walk':'groom');
-  note(s,a.phase==='walk'?'羽を残して、すたすたと行ってしまった。':'急に羽を離して、毛づくろいを始めた。');
+  note(s,a.phase==='walk'?diaryLines.play.leave:diaryLines.play.groom);
   s.played=true;
  }
  if(m==='sleep'||m==='groom'||m==='walk'){
@@ -556,7 +662,7 @@ function playToy(s,dt){
  if(m==='watch'&&t>=((a.catches+a.misses)>0 ? .32:.72)){
   if(s.sleepy){
    a.result='pass';s.played=true;changeToy(a,'sleep');
-   note(s,'耳だけが、ぴくっと動いた。');return;
+   note(s,diaryLines.play.ear);return;
   }
   changeToy(a,'wiggle');
  }else if(m==='wiggle'&&t>=((a.catches+a.misses)>0 ? .62:1.14)){
@@ -567,11 +673,11 @@ function playToy(s,dt){
   if(Math.hypot(a.target-a.x,a.land-a.y)<46){
    pinFeather(a);complete(s,'toy');
    if(a.x<123||a.x>237)a.right=a.x>180;
-   note(s,a.catches===1?'羽を両手で押さえた。':'抜けた羽に、また飛びついた。');
+   note(s,a.catches===1?diaryLines.play.catch:diaryLines.play.recatch);
   }else{
    a.origin=landing(a.target,a.land,a.right);
    a.result='miss';a.misses++;changeToy(a,'miss');
-   note(s,'飛びついた先に、もう羽はなかった。');
+   note(s,diaryLines.play.miss);
   }
  }else if(m==='miss'&&t>.58){
   if(a.misses>=5||a.fun>8)return relax();
@@ -581,7 +687,7 @@ function playToy(s,dt){
   const pulled=a.pull>12||a.effort>32;
   if(m==='hold'&&((pulled&&t>.13)||t>2.1)){
    changeToy(a,'kick');
-   note(s,'両腕で抱き込んで、後ろ足でケリケリ。');
+   note(s,diaryLines.play.kick);
   }else if(m==='kick'){
    // A large tug breaks free sooner. A gentle wiggle keeps the hug going.
    const loose=a.pull>=35||a.effort>92;
@@ -592,7 +698,7 @@ function playToy(s,dt){
      a.pin=null;return relax();
     }
     if(loose){
-     note(s,'引っ張ると、するっと抜けた。');
+     note(s,diaryLines.play.slip);
      a.release=heldTip(a);a.pin=null;changeToy(a,'slip');
     }else{
      a.pin=heldTip(a);a.pull=0;a.effort=0;changeToy(a,'hold');
@@ -643,11 +749,11 @@ function eating(s,dt){
   if(living(s,dt))return;
   if(s.prior==='called'&&!s.visiting){
    if(s.age>.65&&walk(c,{x:p.x+(p.x<185?42:-42),y:p.y},88,dt)){
-    s.visiting=true;s.cue=2.5;note(s,'ご飯の前に、こちらへ迎えに来た。');
+    s.visiting=true;s.cue=2.5;note(s,diaryLines.food.meet);
    }
   }else if(s.cue<=0)walk(c,bowl,85,dt);
-  if(morningPose(s)==='glance'&&s.age>1)note(s,'器の前から、一度だけ振り返った。');
-  if(morningPose(s)==='gaze'&&s.age>1)note(s,'器のそばで、こちらをじっと見ていた。');
+  if(morningPose(s)==='glance'&&s.age>1)note(s,diaryLines.food.glance);
+  if(morningPose(s)==='gaze'&&s.age>1)note(s,diaryLines.food.gaze);
   return;
  }
  if(s.meal==='done'){
@@ -661,34 +767,34 @@ function eating(s,dt){
   s.outcome=s.outcome||'selfReturn';note(s,records.selfReturn);
  }
  if(s.range==='near'&&!s.near&&s.outcome!=='selfReturn'&&!s.solo){
-  if(!s.away){s.away=true;s.wait=0;note(s,'離れると、食べるのをやめた。')}
+  if(!s.away){s.away=true;s.wait=0;note(s,diaryLines.food.away)}
   s.wait+=dt;
   if(s.called){
    s.meal='call';
    if(s.wait>=6){s.meal='solo';s.solo=true}
   }else if(s.wait<(s.prior==='early'?7:3)){
    s.meal='watch';
-   if(s.prior==='early')note(s,'顔を上げて、器の前で待っていた。');
+   if(s.prior==='early')note(s,diaryLines.food.wait);
   }else{
    s.meal='follow';
    if(dist(c,p)<=49){
-    s.called=true;s.wait=0;s.meal='call';note(s,'足元まで来て、にゃーと鳴いた。');
+    s.called=true;s.wait=0;s.meal='call';note(s,diaryLines.food.call);
    }else walk(c,p,97,dt);
   }
   return;
  }
  if(!walk(c,bowl,100,dt)){s.meal='return';return}
  if((s.range==='far'&&s.near)||(s.gaze==='look'&&!s.look)||(s.gaze==='avert'&&s.look)){
-  if(s.meal==='eat')note(s,s.range==='far'&&s.near?'近づくと、ぴたりと止まった。':s.look?'目を向けると止まった。':'よそを向くと止まった。');
+  if(s.meal==='eat')note(s,s.range==='far'&&s.near?diaryLines.food.near:s.look?diaryLines.food.look:diaryLines.food.avert);
   s.meal='pause';return;
  }
- if(s.meal==='pause')note(s,s.range==='far'&&!s.near?'離れると食べ始めた。':s.look?'見ていると食べ始めた。':'目をそらすと食べ始めた。');
+ if(s.meal==='pause')note(s,s.range==='far'&&!s.near?diaryLines.food.far:s.look?diaryLines.food.watching:diaryLines.food.aside);
  if(s.away&&!s.outcome){s.outcome=s.called?'called':'early';note(s,records[s.outcome])}
  s.away=false;s.called=false;s.wait=0;s.meal='eat';s.remaining=Math.max(0,s.remaining-dt);
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
   s.contact.trust=Math.min(1,s.contact.trust+.12);
-  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,'器が空になった。');
+  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,diaryLines.food.empty);
  }
 }
 // Scene changes use foreground time. The morning gesture and eating timers

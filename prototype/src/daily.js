@@ -43,7 +43,7 @@ function upgradeDiary(s){
  if(!s.diary){
   s.diary=newDiary();
   // Only credit a pre-upgrade serving that was actually recorded.
-  for(let day=1;day<=Math.min(2,s.day);day++)if(s.log.includes(day+'日目　器にご飯を出した。'))s.diary.jobs.push(day+'food');
+  for(let day=1;day<=Math.min(2,s.day);day++)if(s.log.includes(day+'日目　'+diaryLines.food.serve))s.diary.jobs.push(day+'food');
  }
  if(s.diary.mornings===undefined||!s.house){
   // Keep the value of every v0.12 serving and the title already granted.
@@ -109,13 +109,13 @@ function useObject(s,kind){
  if(kind==='door'&&h.door==='shut'){
   h.door='open';
   h.doorPlan||=Math.random()<(s.nature==='playful'?.68:.48)?'through':'pass';
-  note(s,'廊下の扉を開けた。');complete(s,'door');
+  note(s,diaryLines.room.open);complete(s,'door');
  }else if(kind==='box'&&h.box==='sealed'){
-  h.box='unpacked';note(s,'通販の箱を開けた。中身は、猫用のクッション。');
+  h.box='unpacked';note(s,diaryLines.room.unpack);
  }else if(kind==='box'&&h.box==='unpacked'){
   h.box='placed';
   h.boxPlan||=Math.random()<(s.nature==='sensitive'?.5:.76)?'nest':'ignore';
-  note(s,'中身を出して、空き箱を床に置いた。');complete(s,'box');
+  note(s,diaryLines.room.put);complete(s,'box');
  }
  if(kind==='box'&&h.box==='placed'){
   roomPhase(s.life,'toBox');
@@ -146,7 +146,7 @@ function checkRoom(s,dt){
  const t=l.time+=dt;
  if(m==='silent'){
   l.right=c.x<s.p.x;
-  if(t>1.25&&t-dt<=1.25){note(s,'名前を呼ぶと、声を出さずに口だけ開けた。');witness(s,'silent')}
+  if(t>1.25&&t-dt<=1.25){note(s,diaryLines.gesture.silent);witness(s,'silent')}
   if(t>2.3)finish();
  }else if(m==='toDoor'){
   if(go(doorAt,124))next('doorWait');
@@ -158,11 +158,11 @@ function checkRoom(s,dt){
   if(t<.65)go({x:316,y:91},112);
   else if(t>1.4)go(doorAt,103);
   if(t>1.95){
-   h.door='through';note(s,'廊下に出た。すぐ戻ってきた。');witness(s,'through');finish();
+   h.door='through';note(s,diaryLines.room.through);witness(s,'through');finish();
   }
  }else if(m==='turnAway'){
   if(go({x:182,y:213},97)){
-   h.door='pass';note(s,'開けた扉の前で考えたあと、部屋の奥へ戻った。');witness(s,'pass');finish();
+   h.door='pass';note(s,diaryLines.room.pass);witness(s,'pass');finish();
   }
  }else if(m==='toBox'){
   if(go({x:92,y:241},118))next('boxWait');
@@ -174,14 +174,14 @@ function checkRoom(s,dt){
   if(go(boxAt,108))next('inBox');
  }else if(m==='inBox'){
   if(t>.87&&h.box==='placed'){
-   h.box='nest';note(s,'こちらが離れたとたん、空き箱にすっぽり。');witness(s,'nest');
+   h.box='nest';note(s,diaryLines.room.nest);witness(s,'nest');
   }
   if(t>5){l.goal={x:135,y:234};next('boxOut')}
  }else if(m==='boxOut'){
   if(go(l.goal,173))finish();
  }else if(m==='pastBox'){
   if(go({x:181,y:251},105)){
-   h.box='ignore';note(s,'空き箱をのぞいて、隣のラグに落ち着いた。');witness(s,'ignore');restCat(s,3.5);
+   h.box='ignore';note(s,diaryLines.room.ignore);witness(s,'ignore');restCat(s,3.5);
   }
  }
  return true;
@@ -217,7 +217,7 @@ function tickSniff(s,dt){
  const d=s.diary,a=d.sniff;
  a.t=Math.min(6,a.t+dt);
  if(a.tried&&a.t>=1.95&&a.t-dt<1.95){
-  note(s,({zen:'顔を寄せても、遠くを見たまま。下僕は大満足。',bliss:'あごを預けてくれた。ふわっと、おひさまの匂い。',escape:'顔を寄せると、ひらりと逃げた。'})[d.ticket]);
+  note(s,diaryLines.touch[d.ticket]);
   witness(s,d.ticket);
  }
 }
@@ -365,7 +365,7 @@ function tickHug(s,dt){
  a.t=Math.min(5,a.t+dt);
  const at={duck:1.55,slipOut:3.05,cuddle:2.5}[a.result];
  if(a.t>=at&&a.t-dt<at){
-  note(s,{duck:'手を伸ばすと、腕の下をすり抜けた。',slipOut:'抱き上げたはずなのに、腕の中からするり。',cuddle:'抱き上げると、腕に体を預けてきた。'}[a.result]);
+  note(s,diaryLines.touch[a.result]);
   witness(s,a.result);
  }
 }

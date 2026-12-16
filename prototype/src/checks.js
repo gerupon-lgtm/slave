@@ -15,6 +15,23 @@ function checkState(base){
  if(v.day===1){v.p={x:211,y:232};v.cat={x:168,y:238}}
  return v;
 }
+// A mix of existing sentences, using the same format as a real diary.
+function checkJournal(v){
+ const {food,touch,play,rest,care,room,window:bird,gesture,dojo}=diaryLines;
+ const extra=[
+  [bird.chatter,bird.gone],[room.open,room.pass],[rest.seat,rest.lap],
+  [care.rake,care.dash],[touch.eyes,touch.purr],[play.fetch,play.offer],
+  [gesture.knee,gesture.silent],[v.name+dojo.win],[room.unpack,room.put,room.nest]
+ ];
+ for(let day=1;day<=30;day++){
+  v.day=day;
+  note(v,food.serve);
+  note(v,records[outcomes[(day-1)%outcomes.length]]);
+  note(v,food.empty);
+  for(const text of extra[(day-1)%extra.length])note(v,text);
+ }
+ v.diary.mornings=v.day-1;v.clock+=86400*(v.day-1);
+}
 function checkTray(v){
  prepareUntil(v,()=>v.chore==='scoop');
  for(const p of clumps)cleanAt(v,p);
@@ -75,6 +92,8 @@ function registerChecks(){
  add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
  add('toy-groom','じゃらしの後の毛づくろい','羽を放した瞬間から。ここは接写。',v=>checkToy(v,'groom'),'awake');
+ group='手帳・日記';
+ add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
  group='スタンプ・昇格';
  add('promotion','19個から昇格','ごはんの１個で満タン。猫の前足と昇格音を確認。',v=>{seedPrints(v,99);checkMeal(v,'stamp')},'stampFood');
  add('rollover','２個押して繰り越し','空き箱で満タン。次のカードに１個。',v=>{

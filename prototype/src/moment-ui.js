@@ -58,7 +58,7 @@ function roundHug(){
 function startDetour(s){
  const l=s.life;
  l.right=s.p.x<=180;l.goal={x:l.right?274:86,y:225};
- roomPhase(l,'circle');note(s,'逃げる先へ走った。');
+ roomPhase(l,'circle');note(s,diaryLines.play.circle);
 }
 let riseIntent=null;
 function askToRise(intent){
@@ -74,7 +74,7 @@ function answerRise(yes){
  if(menu!=='rise')return;
  const intent=riseIntent;riseIntent=null;close();
  if(!yes){flash('下僕「足の感覚がない。」',2.5);return}
- wake(s);note(s,'そっと立つと、膝から降りた。');
+ wake(s);note(s,diaryLines.rest.rise);
  if(typeof intent==='string'&&intent!=='standUp')activate(intent);
  if(intent&&typeof intent==='object')move(s,intent.x,intent.y);
  save();

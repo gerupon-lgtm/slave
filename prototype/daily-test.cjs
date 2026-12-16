@@ -244,6 +244,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
+ // The old format stores one sentence per observation. Make sure grouping
+ // and filtering reuse every row and cannot change the underlying save.
+ {
+  const sample=fresh('もなか');checkJournal(sample);
+  const originalText=JSON.stringify(sample),index=indexJournal(sample);
+  assert.equal(index.kinds.size,9);assert.equal(index.days.size,30);
+  const flatten=groups=>groups.flatMap(g=>g.rows.map(x=>x.day+'日目　'+x.text)).sort();
+  for(const v of [true,false])assert.deepEqual(flatten(journalGroups(index,v,'')),sample.log.slice().sort());
+  const food=journalGroups(index,false,'food');
+  assert.equal(food.length,30);assert(food.every(g=>g.rows.length===3));
+  assert.equal(journalGroups(index,true,'29').reduce((n,g)=>n+g.rows.length,0),5);
+  assert.equal(index.kinds.get('food')[0].day,30);assert.equal(index.kinds.get('food').at(-1).day,1);
+  assert.equal(index.days.get(30)[0].text,diaryLines.food.serve);
+  assert.equal(JSON.stringify(sample),originalText);
+  const old=fresh('いまの名前','stayed');
+  old.log=['1日目　器にご飯を出した。','2日目　むかしの猫の勝ち。……もう一回。','1日目　<初めての観察>　続き','古い本文','2日目　なでると目を細めた。'];
+  const prev=indexJournal(old);
+  assert.equal(prev.kinds.get('food').length,1);assert.equal(prev.kinds.get('dojo').length,1);
+  assert.equal(prev.kinds.get('other').length,2);assert.equal(prev.days.get(0)[0].text,'古い本文');
+  assert.deepEqual(prev.ordered,[2,1,0]);
+  const long={day:10000000,log:Array.from({length:3000},(_,i)=>(i+1)+'日目　'+diaryLines.food.serve)};
+  const sparse=indexJournal(long);assert.equal(sparse.days.size,3002);assert.equal(sparse.kinds.get('food').length,3000);
+  assert.equal(sparse.ordered.at(-1),1);
+  assert.equal(indexJournal(fresh()).used.length,0);
+  for(const [name,lines] of Object.entries(diaryLines)){
+   assert(Object.hasOwn(topics,name));
+   for(const line of Object.values(lines)){assert.equal(topicFor(line),name);assert(line.length>0)}
+  }
+  startTrial(old);homeSave=localStorage.getItem(key);activate('book');
+  assert.match(popup.innerHTML,/&lt;初めての観察&gt;　続き/);assert(!popup.innerHTML.includes('<初めての観察>'));
+  activate('journal-topics');assert.match(popup.innerHTML,/その他/);activate('back');done();
+  console.log('Diary index, both filters, earlier saves, 3000 days, sparse dates and unchanged records OK');
+ }
  // Exercise event links and buttons through the generated dispatch, then
  // let the same model, HUD and draw functions as normal play run the scene.
  assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);
@@ -270,6 +303,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const c of checks){
   activate('info-'+c.id);assert.equal(menu,'checkInfo');
   activate('jump-'+c.id);assert.equal(currentCheck?.id,c.id,c.id);
+  if(c.id==='diary'){
+   assert.equal(menu,'book');assert.match(popup.innerHTML,/30日目　今日/);
+   assert.equal(s.log.length,150);assert.equal(journalView.groups.length,30);
+   const diaryBefore=JSON.stringify(s);
+   assert.equal((popup.innerHTML.match(/<details open>/g)||[]).length,1);
+   assert.match(popup.innerHTML,/もっと前の日を見る/);
+   activate('journal-topics');assert.equal(journalView.groups.length,9);
+   assert.match(popup.innerHTML,/ごはん・水<small>90件/);
+   assert(!popup.innerHTML.includes('<details open>'));
+   $('journalFilter').onchange({target:{value:'30'}});assert.match(popup.innerHTML,/該当 5 件/);
+   assert.equal(journalView.groups.length,2);
+   activate('journal-daily');$('journalFilter').onchange({target:{value:'play'}});
+   assert.match(popup.innerHTML,/該当 6 件/);assert.equal(journalView.groups.length,3);
+   assert(!popup.innerHTML.includes('器にご飯を出した。'));
+   assert.equal(JSON.stringify(s),diaryBefore);activate('back');
+  }
   if(c.id==='card'){assert.equal(menu,'card');assert.match(popup.innerHTML,/19 \/ 20/);activate('back')}
   assert(!popup.open&&!$('checkBar').hidden&&trial&&valid(s),c.id);
   if(c.id==='more')assert(voice?.src);
@@ -287,6 +336,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     draw(s);hud();checkCaption();assert(valid(s),c.id+' at '+n);
     if(c.entry&&$('albumToast').innerHTML?.includes(endings[c.entry]))notified=true;
    }
+  }
+  for(const line of s.log){
+   assert(!line.includes('undefined'),c.id);
+   assert.notEqual(topicFor(line.slice(line.indexOf('　')+1)),'other',line);
   }
   if(c.entry){assert(seen(c.entry),c.id+' did not produce '+c.entry);assert(notified,c.id+' missing toast')}
   const expectPhase={
@@ -306,7 +359,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(c.id==='dojo-dodge')assert.equal(s.diary.myWins,1);
   if(c.id==='dusk')assert.equal(s.day,2);
   save();activate('check-retry');assert.equal(JSON.stringify(s),initial,c.id);
-  if(c.id==='card')activate('back');
+  if(c.id==='card'||c.id==='diary')activate('back');
   activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
   assert.equal(localStorage.getItem(key),homeSave);
  }

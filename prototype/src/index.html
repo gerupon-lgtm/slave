@@ -94,7 +94,47 @@ dialog button{width:100%;margin:4px 0}
 h2{font-size:20px;color:#ffdb8f;margin:0 0 9px}h3{font-size:16px;color:#80e3ce;margin:14px 0 5px}
 p{margin:6px 0 12px;font-weight:500}
 input,select{padding:8px;border-radius:6px;border:1px solid #938dab;background:#17152b;font-size:16px;width:100%;margin:5px 0}
-#popup .line{border-left:3px solid #ffda83;padding:2px 10px;margin-bottom:7px}
+/* Only the pages turn. Keep controls outside the scrolling diary. */
+#popup:has(.notebook){padding:12px 14px}
+.notebook{height:min(78dvh,650px);display:flex;flex-direction:column;gap:6px}
+.bookTitle,.journalTools{display:flex;align-items:center;gap:6px}
+#popup .bookTitle h2{font-size:18px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+#popup .notebook button,#journalFilter{margin:0;font-size:14px;padding:4px;min-height:43px}
+#popup .bookTitle button{width:66px;min-height:38px}
+.journalTools{border-top:1px solid #655978;padding-top:8px}
+.journalTools button{flex:1 1 0}
+.journalTools button[aria-pressed=true]{background:#106961;color:#fff6d8;border-color:#72e3c6;box-shadow:inset 0 -3px #074544}
+#journalFilter{flex:0 0 46%;font-size:16px}
+.bookCount{font-size:13px;color:#d2cde3;font-variant-numeric:tabular-nums;text-align:right;line-height:18px}
+#journalList{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 3px;overflow-wrap:anywhere;line-break:strict}
+#popup #journalList details,.blankDay{background:#1b1a30;border:1px solid #484764;border-radius:8px;margin:0 0 7px}
+#popup #journalList details[open]{border-color:#68cbb7}
+#journalList summary,.blankDay{display:flex;align-items:center;gap:8px;min-height:46px;padding:7px 10px;color:#fff1d3;list-style:none;cursor:pointer}
+#journalList summary::-webkit-details-marker{display:none}
+#journalList summary:before{content:"";border:5px solid transparent;border-left:8px solid #ffda83;transform-origin:4px 50%}
+#journalList details[open] summary:before{transform:rotate(90deg)}
+#journalList details[open] summary{background:#104b4e;border-radius:7px 7px 0 0}
+#journalList summary small,.blankDay small{margin-left:auto;color:#ffdb88;font-size:14px;font-variant-numeric:tabular-nums}
+#journalList summary:focus-visible,.journalRows :focus-visible{outline:2px solid #ffdb88;outline-offset:-2px}
+.blankDay,.blankPage{color:#c2bbd2;cursor:default}
+.blankPage{margin:18px 10px;text-align:center}
+.journalRows{padding:2px 10px}
+.journalRows h3{font-size:14px;margin:9px 0 0}
+.journalRows p{margin:0;padding:9px 0;display:flex;gap:9px;font-size:14px;line-height:1.65;align-items:baseline}
+.journalRows p+p{border-top:1px dashed #524e69}
+.journalRows small{flex:0 0 6em;color:#85dfca;line-height:1.5;font-weight:600}
+#popup .notebook .journalMore{margin:6px 0;color:#a4f5e7}
+@media(max-width:355px){
+ #popup:has(.notebook){padding:10px}
+ #journalFilter{font-size:14px}
+ .journalRows p{gap:6px}
+}
+@media(max-height:560px){
+ #popup:has(.notebook){max-height:98dvh;padding:6px 10px}
+ .notebook{height:calc(98dvh - 18px);gap:3px}
+ #popup .notebook button,#journalFilter{min-height:36px}
+ .journalTools{padding-top:4px}
+}
 #popup img{display:block;width:136px;margin:-12px auto 0;image-rendering:pixelated}
 #popup .center{text-align:center}
 #popup h2{line-height:1.35}

@@ -47,9 +47,9 @@ function judgeHand(s){
  if(a.miss){a.me++;d.sulks=Math.min(3,(d.sulks||0)+1)}
  else a.cat++;
  if(a.cat===3){
-  d.catWins=(d.catWins||0)+1;d.sulks=0;note(s,s.name+'の勝ち。……もう一回。');
+  d.catWins=(d.catWins||0)+1;d.sulks=0;note(s,s.name+diaryLines.dojo.win);
  }else if(a.me===3){
-  d.myWins=(d.myWins||0)+1;note(s,'三度かわした。ぷいっと、そっぽを向かれた。');
+  d.myWins=(d.myWins||0)+1;note(s,diaryLines.dojo.dodge);
  }
  if(matchFinal(a))a.held=false;
  matchPhase(a,'point');
@@ -72,7 +72,7 @@ function tickMatch(s,dt){
   }else if(a.held)serveHand(a);
   else matchPhase(a,'invite');
  }else if(m==='leave'&&a.t>=2.4){
-  note(s,s.name+'は あきた。勝負はおあずけ。');exitMatch(s);
+  note(s,s.name+diaryLines.dojo.bored);exitMatch(s);
  }
 }
 function exitMatch(s){

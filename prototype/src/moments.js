@@ -19,9 +19,9 @@ function goToFixture(s,id){
 function arrive(s,id){
  const h=s.house;
  if(id==='water'&&!h.water){
-  h.water=true;note(s,'器をすすいで、新しい水を入れた。');complete(s,'water');
+  h.water=true;note(s,diaryLines.food.water);complete(s,'water');
  }else if(id==='seat'){
-  roomPhase(s.life,'sitDown');note(s,'ベッドのふちに腰をおろした。');
+  roomPhase(s.life,'sitDown');note(s,diaryLines.rest.seat);
  }else if(id==='tray'&&!h.tray){
   s.chore='scoop';h.bits??=7;h.raked??=0;
  }
@@ -40,14 +40,14 @@ function cleanAt(s,pt,old=pt){
    for(let i=0;i<3;i++)if(sweepHit(old,pt,{x:93+i*87,y:179},50))h.raked|=1<<i;
    if(h.raked===7){
     delete s.chore;delete h.bits;delete h.raked;h.tray=true;
-    note(s,'トイレの砂をならした。');complete(s,'tray');roomPhase(s.life,'toTray');
+    note(s,diaryLines.care.rake);complete(s,'tray');roomPhase(s.life,'toTray');
    }
   }
  }else if(s.chore==='vacuum'){
   const head={x:clamp(pt.x,10,350),y:clamp(pt.y,20,350)};
   h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
   if(!h.sand.length){
-   note(s,'床の砂を全部吸い取った。');delete s.chore;delete h.head;
+   note(s,diaryLines.care.vacuum);delete s.chore;delete h.head;
    if(s.life.phase==='scoot')restCat(s,2);
   }
  }
@@ -67,7 +67,7 @@ function wake(s){
 function lapReturn(s,secs,roll=Math.random()){
  if(!inLap(s)||secs<300)return;
  if(roll<.36){
-  wake(s);note(s,'戻ると、膝が軽くなっていた。');
+  wake(s);note(s,diaryLines.rest.away);
  }else if(roll<.75)roomPhase(s.life,'bellyUp');
 }
 function startHide(s,tail){
@@ -112,8 +112,8 @@ function momentTick(s,dt){
   if(t>.6&&go({x:p.x+7,y:p.y-8},108))to('onLap');
  }else if(inLap(s)){
   if(t>.48){
-   if(m==='onLap'){note(s,'膝の上で眠ってしまった。');witness(s,'lap')}
-   else{note(s,'膝の上で、おなかを上にして眠っていた。');witness(s,'belly')}
+   if(m==='onLap'){note(s,diaryLines.rest.lap);witness(s,'lap')}
+   else{note(s,diaryLines.rest.belly);witness(s,'belly')}
   }
   if(m==='onLap'&&t>32)to('bellyUp');
  }else if(m==='toTray'){
@@ -121,12 +121,12 @@ function momentTick(s,dt){
  }else if(m==='digging'){
   if(t>1.34&&t-dt<=1.34){
    if(h.scatter??(Math.random()<(s.nature==='sensitive'?.45:.8)))h.sand=grains.map(p=>({...p}));
-   note(s,h.sand.length?'勢いよく砂をかけた。床にも、ぱらぱら。':'壁をかいた。砂はこぼれなかった。');
+   note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);
   }
   if(t>1.95)to('dashOut');
  }else if(m==='dashOut'){
   if(go({x:74,y:191},305)){
-   note(s,'掃除が終わったとたんに使って、猛ダッシュ。');witness(s,'dashOut');restCat(s,5);
+   note(s,diaryLines.care.dash);witness(s,'dashOut');restCat(s,5);
   }
  }else if(m==='grit'){
   if(t>.17)witness(s,'grit');
@@ -136,7 +136,7 @@ function momentTick(s,dt){
  }else if(m==='checkpoint'){
   if(t<.18)walk(c,sideOfFoot(s),165,dt);
   if(t>.32&&t-dt<=.32&&dist(c,sideOfFoot(s))<6){
-   note(s,'足首に前足をちょいと引っ掛けた。');witness(s,'checkpoint');
+   note(s,diaryLines.gesture.checkpoint);witness(s,'checkpoint');
   }
   if(t>.64)restCat(s,3);
  }else if(m==='circle'){
@@ -146,18 +146,18 @@ function momentTick(s,dt){
   walk(p,a,198,dt);
   if(t>.36)walk(c,{x:l.goal.x-41*side,y:l.goal.y},131,dt);
   if(t>1.4&&dist(p,l.goal)<3){
-   note(s,'行く先に回り込んだ。一瞬、目が合った。');to('breakAway');
+   note(s,diaryLines.play.block);to('breakAway');
   }
  }else if(m==='breakAway'){
   if(t>.91){
    l.right=c.x<p.x?false:true;
    if(go({x:p.x>180?43:313,y:180},219)){
-    note(s,'脇をすり抜けて、もう一度逃げた。');witness(s,'around');to('tagTurn');
+    note(s,diaryLines.play.detour);witness(s,'around');to('tagTurn');
    }
   }
  }else if(m==='reinvite'){
   if(go(foot(s),153)){
-   h.invited=true;to('sideJump');note(s,'片づけたのに、また誘いに来た。');witness(s,'again');
+   h.invited=true;to('sideJump');note(s,diaryLines.play.again);witness(s,'again');
   }
  }else if(m==='chaseStart'){
   if(go({x:55,y:117},162))startHide(s,Math.random()<.55);
@@ -171,7 +171,7 @@ function momentTick(s,dt){
   }
  }else if(m==='scratch'){
   if(t>.88&&!h.scuffs){
-   h.scuffs=true;note(s,'ソファの端で、爪を立てるところを見てしまった。');witness(s,'caught');
+   h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
   }
   if(t>2.25)out();
  }else if(m==='sideJump'){
@@ -195,12 +195,12 @@ function momentTick(s,dt){
 function checkFloor(s){
  const h=s.house;
  if(h.unseen&&dist(s.p,{x:55,y:114})<100&&dist(s.p,s.cat)<120){
-  h.unseen=false;note(s,'ソファの傷と、そのそばにいる猫。現場は見ていない。');witness(s,'clue');
+  h.unseen=false;note(s,diaryLines.room.clue);witness(s,'clue');
  }
  if(!freeRoom(s)||s.chore||s.action||s.life.phase!=='rest'||!s.target)return;
  const i=h.sand.findIndex(q=>dist(s.p,q)<11);
  if(i===-1)return;
- h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,'猫砂を踏んだ。足の裏に一粒。');
+ h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);
 }
 function validMoments(s){
  const h=s.house,p=s.life?.phase;
