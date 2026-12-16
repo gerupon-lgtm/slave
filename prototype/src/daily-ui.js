@@ -95,7 +95,7 @@ function dailyLab(){
  '<h3>猫吸い</h3>'+row(button(4),button(5))+button(6)+
  '<h3>抱っこ</h3>'+row(button(9),button(10))+button(11)+'<h3>初めての目撃</h3>'+row(button(7),button(8));
 }
-function dailyTrial(id){
+function dailyState(id){
  const v=fresh(s.name);
  v.p={...side};v.life.birdIn=-1;v.life.pause=15;
  if(id.startsWith('hug')){
@@ -115,7 +115,10 @@ function dailyTrial(id){
   v.cat=door?{...doorAt}:{x:92,y:241};
   roomPhase(v.life,door?'doorWait':'boxWait');
  }
- startTrial(v);
+ return v;
+}
+function dailyTrial(id){
+ startTrial(dailyState(id));
  if(id.startsWith('door'))flash('右上の扉をタップ。',3);
  if(id.startsWith('box'))flash('左の箱をタップ。中身を出したら離れてみよう。',4);
 }

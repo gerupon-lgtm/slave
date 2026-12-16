@@ -13,11 +13,11 @@ const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}
 class AudioContext{
  currentTime=2;
  resume(){return Promise.resolve()}
- createGain(){return {connect(){},gain:{}}}
+ createGain(){return {connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}}}}
  createBuffer(_,n,rate){return {duration:n/rate,copyToChannel(v){this.samples=v}}}
- createBufferSource(){return {connect(){},start(t,offset){starts.push([this.buffer.duration,t,offset])},stop(){}}}
+ createBufferSource(){return {playbackRate:{},connect(){},start(t,offset){starts.push([this.buffer.duration,t,offset])},stop(){}}}
 }
-const env=vm.createContext({console,assert,window,document,localStorage,events,starts,atob,AudioContext,Image:class{decode(){}},
+const env=vm.createContext({console,clearTimeout,assert,window,document,localStorage,events,starts,atob,AudioContext,Image:class{decode(){}},
  navigator:{},location:{protocol:'file:'},performance:{now:()=>100},requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function verify(){
@@ -244,4 +244,76 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
+ // Exercise event links and buttons through the generated dispatch, then
+ // let the same model, HUD and draw functions as normal play run the scene.
+ assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);
+ assert.deepEqual([...new Set(checks.map(c=>c.entry).filter(Boolean))].sort(),Object.keys(endings).sort());
+ const original=s;
+ const priorName=s.name;
+ activate('menu');assert.match(popup.innerHTML,/data-act="checks"/);
+ activate('checks');assert.equal(menu,'checks');
+ assert.equal(checkShown.length,checks.length);
+ const runGroups=new Set(checks.map(c=>c.group));
+ const scroll=325;
+ $('checkList').scrollTop=scroll;
+ for(const c of checks){
+  activate('info-'+c.id);assert.equal(menu,'checkInfo');
+  activate('jump-'+c.id);assert.equal(currentCheck?.id,c.id,c.id);
+  if(c.id==='card'){assert.equal(menu,'card');assert.match(popup.innerHTML,/19 \/ 20/);activate('back')}
+  assert(!popup.open&&!$('checkBar').hidden&&trial&&valid(s),c.id);
+  if(c.id==='more')assert(voice?.src);
+  if(c.id==='quiet')assert(!voice);
+  if(c.entry)assert(!seen(c.entry),'prerecorded '+c.id);
+  const initial=trial;
+  if(c===checks[0])homeSave=localStorage.getItem(key);
+  assert(!checkUrl(c).includes(priorName));
+  const track=new Set();
+  for(let n=0;n<200;n++){
+   tick(s,.04);
+   track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
+   track.add(s.touch.phase);track.add(s.match?.phase);
+   if(n%10===0){draw(s);hud();assert(valid(s),c.id+' at '+n)}
+  }
+  if(c.entry)assert(seen(c.entry),c.id+' did not produce '+c.entry);
+  const expectPhase={
+   wash:'wash','toy-groom':'groom',soft:'softStroke',nuzzle:'headRub','room-nip':'roomNip',knee:'stand',
+   flee:'lookBack',fetch:'carry',more:'ask',quiet:'ask',cross:'refuse',nip:'nip',bite:'bite',topBite:'bite',
+   wrestle:'handKick',sudden:'ask','toy-wiggle':'jump','toy-miss':'miss','toy-sleep':'sleep','toy-hold':'hold',
+   'toy-walk':'walk','toy-kick':'kick','toy-slip':'slip',pour:'eat',avert:'pause','dojo-play':'invite','dojo-idle':'leave','dojo-bored':'leave'
+  }[c.id];
+  if(expectPhase)assert(track.has(expectPhase),c.id+' missed '+expectPhase);
+  if(c.id==='promotion'||c.id==='rollover'){
+   assert.equal(progress(s.diary).level,6);
+   assert.equal(progress(s.diary).filled,c.id==='promotion'?0:1);
+  }
+  if(c.id==='water')assert(s.house.water);
+  if(c.id.startsWith('tray-'))assert.equal(s.house.sand.length,c.id==='tray-dash'?5:0);
+  if(c.id==='dojo-cat')assert.equal(s.diary.catWins,1);
+  if(c.id==='dojo-dodge')assert.equal(s.diary.myWins,1);
+  if(c.id==='dusk')assert.equal(s.day,2);
+  save();activate('check-retry');assert.equal(JSON.stringify(s),initial,c.id);
+  if(c.id==='card')activate('back');
+  activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
+  assert.equal(localStorage.getItem(key),homeSave);
+ }
+ activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
+ const saveBefore=localStorage.getItem(key);
+ title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
+ $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
+ $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);
+ $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,3);
+ activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
+ activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'groom');
+ activate('checks');$('checkQuery').value='すたんぷ';$('checkQuery').oninput();assert(checkShown.some(c=>c.id==='promotion'));
+ $('checkGroup').value='膝の上・足元';$('checkGroup').onchange();assert(!checkShown.length);
+ activate('check-clear');assert.equal(checkShown.length,checks.length);
+ activate('check-exit');assert.equal(menu,'title');assert.equal(s,original);
+ location.hash='#event=exit';events.hashchange();assert.equal(menu,'checks');assert(!trial);
+ location.hash='#event=promotion';events.hashchange();assert.equal(menu,'checkInfo');assert(!trial);
+ activate('jump-promotion');assert(trial&&s.diary.stamp.up);step(1.2);save();
+ pause();assert.equal(menu,'resume');activate('continue');assert(fromTitle&&trial);
+ activate('check-retry');assert.equal(s.diary.stamp.t,0);
+ activate('checks');activate('info-groom');activate('manual-groom');assert.equal(s.scene,'pet');assert(!currentCheck);
+ activate('exit');assert.equal(menu,'title');assert.equal(s,original);assert.equal(localStorage.getItem(key),saveBefore);
+ console.log(checks.length+' shortcuts in '+runGroups.size+' groups, all '+Object.keys(endings).length+' album results, filter, direct links, retries and isolation OK');
 }.toString()+')()',env));

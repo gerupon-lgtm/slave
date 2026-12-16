@@ -186,7 +186,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' ')handUp('space')});
 window.addEventListener('blur',()=>{signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
-popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='view'?'album':'back')};
+popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
@@ -325,5 +325,5 @@ Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>{
    settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
   }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
- updateSoundSwitch();draw(s);hud();title();requestAnimationFrame(loop)
+ updateSoundSwitch();draw(s);hud();title();openCheckLink();window.addEventListener('hashchange',openCheckLink);requestAnimationFrame(loop)
 }).catch(()=>{$('say').textContent='画像を読み込めませんでした。もう一度開いてください。'});

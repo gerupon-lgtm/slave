@@ -169,7 +169,7 @@ function reflection(){
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
- btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
+ btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
@@ -189,7 +189,7 @@ function book(){
 }
 function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
- display('lab',heading('個別検証')+'<small>通しの記録は変わりません。終了すると試した内容は消えます。</small>'+
+ display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>通しの記録は変わりません。終了すると試した内容は消えます。</small>'+
  (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','検証を終了','mint')):'')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
@@ -201,11 +201,25 @@ function lab(){
  row(btn('quiet','静かに目を細める'),btn('cross','今はやめて'))+
  row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
-function startTrial(state,showCard=false){
+function switchTrial(){
+ keys.clear();releasePointer();pendingTap=tapSeries=signalDown=signalLast=riseIntent=null;
+ lastCare=roomCue=lastEvent='';music.stop(false);stopBuzz();
+}
+function endTrial(){
+ if(!trial)return;
+ switchTrial();s=normal;trial=normal=null;setCheck(null);cardTrial=false;
+ draw(s);
+ if(!started||fromTitle)return title();
+ close();
+}
+function startTrial(state,showCard=false,check=null){
  cardTrial=showCard;
- lastCare='';music.stop(false);
  if(!trial){if(!fromTitle)save();normal=s}
- stopBuzz();trial=JSON.stringify(state);s=state;lastEvent='';close();if(showCard)card();
+ switchTrial();trial=JSON.stringify(state);s=state;setCheck(check);close();
+ if(!s.flow)draw(s);
+ if(check&&isPurring(s))startPurr();
+ if(check&&s.match)prepareMatchVoice();
+ if(showCard)card();
 }
 function canSkipMeal(){
  return (!fromTitle||!!trial)&&!s.chore&&!inLap(s)&&!s.flow&&!s.intro&&s.scene==='room'&&s.meal==='empty';
@@ -217,19 +231,21 @@ function nextDay(skipMeal=false,fromReflection=false){
  if(skipMeal?!(popup.open&&menu==='menu'&&canSkipMeal()):(fromReflection?menu!=='reflect'||s.meal!=='done':popup.open||!dayEnabled()))return;
  display('day',heading('ひと晩、過ごす？')+'<p>'+(s.meal==='empty'?'この試作では、食事中の接し方が翌朝のしぐさに残ります。今回は食事を見送って、':'')+(s.day+1)+'日目の朝に進みます。</p>'+btn('next','おやすみなさい','sun')+btn('back','もう少し起きている')+sceneSoundButton())
 }
+function afterPet(s){
+ s.holding=0;s.life.right=s.cat.x<180;roomPhase(s.life,'afterPetWash');
+ note(s,'そっと手を引くと、その場で毛づくろいを始めた。');
+}
 function leaveScene(){
  if(s.scene==='hug')finishHug(s);
  if(s.scene==='sniff'&&!finishSniff(s))return;
  if(['toy','pet','sniff','hug'].includes(s.scene))dayReadyAt=performance.now()+420;
- if(s.scene==='pet'&&s.touch.phase==='content'){
-  s.holding=0;s.life.right=s.cat.x<180;roomPhase(s.life,'afterPetWash');
-  note(s,'そっと手を引くと、その場で毛づくろいを始めた。');
- }
+ if(s.scene==='pet'&&s.touch.phase==='content')afterPet(s);
  stopBuzz();s.touch=newTouch();
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
  pendingTap=null;
+ if(checkAction(id))return;
  if(s.flow&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
  if(id==='masterAudio'||id==='sound'||id==='sceneAudio'){
@@ -273,7 +289,7 @@ function activate(id,style=''){
  case 'begin':{
   let n=$('catname').value.trim();if(!n){$('catname').focus();return}
   s=firstMorning(n);beginFlow(s,'dawn');fromTitle=false;started=true;close();break}
- case 'continue':fromTitle=false;if(!trial)resume(s,Date.now());close();break;
+ case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}close();break;
  case 'back':
   if(menu==='view'){viewing=null;return close()}
   if(menu==='purpose')return activate('guideBack');
@@ -308,8 +324,8 @@ function activate(id,style=''){
  case 'searchMusic':{const state=fresh(s.name);state.searchMusic=true;return startTrial(state)}
  case 'awake':case 'sleepy':{
   const state=fresh(s.name,'','near','either',id==='sleepy');state.scene='toy';return startTrial(state)}
- case 'retry':return startTrial(JSON.parse(trial),cardTrial);
- case 'exit':lastCare='';music.stop(false);stopBuzz();s=normal;trial=normal=null;lastEvent='';if(!started||fromTitle)return title();return close();
+ case 'retry':return startTrial(JSON.parse(trial),cardTrial,currentCheck);
+ case 'exit':return endTrial();
  case 'day':return nextDay();
  case 'moreDays':return nextDay(false,true);
  case 'skipMeal':return nextDay(true);

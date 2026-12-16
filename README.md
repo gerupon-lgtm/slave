@@ -8,13 +8,17 @@
 
 ## 続きから作業する
 
-2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.13.1。
+2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.14.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.13.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)
 - [演出の見本と音源](references/README.md) ／ [もなかのゴロゴロ研究室](https://gerupon-lgtm.github.io/sikumilab-tests/purr-touch/)
+
+## 本編 v0.14.0　イベント確認
+
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.0#events)。タイトルの「個別に検証」またはプレイ中の「設定」からも開ける。13分類・80件。名前を押した場面から動かせる。やり直し、検索結果の次の場面、一覧への復帰と終了に対応。撮影する映像に確認用の操作ボタンは入らない。
 
 ## 本編 v0.13.1　スタンプ係、もなか
 

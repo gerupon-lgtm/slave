@@ -109,9 +109,34 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none;min
 #camera.recording{color:#fff;background:#a42a46}#movieStatus,#photoStatus{font-size:13px;color:#84e3ce}
 @media(max-width:410px){header{gap:3px;padding:5px 3px}header button[data-act]{min-width:39px;padding:4px 3px;font-size:13px}header #masterAudio{min-width:49px}header small{font-size:10px}}
 @media(max-width:345px){header button[data-act]{font-size:12px;min-width:36px;padding:3px 2px}header small{white-space:normal}}
+.checkMenu{display:flex;flex-direction:column;height:min(78dvh,670px);min-height:225px}
+.checkHeading,.checkChoice,.checkFoot,.checkFilter,#checkBar:not([hidden]){display:flex;gap:6px;align-items:center}
+.checkHeading h2{font-size:19px;margin:0;outline:none}
+.checkHeading button,.checkFoot button{margin-left:auto;width:auto;min-height:38px;font-size:13px;padding:4px 12px}
+.checkHeading small{color:#80e3ce}
+.checkFilter{margin:4px 0}
+.checkFilter select{flex:0 0 39%}
+.checkFilter input,.checkFilter select{padding:7px 5px;height:42px}
+#checkList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 4px;border-block:1px solid #55516f}
+#checkList h3{margin:0;padding:9px 0 4px;font-size:14px}
+.checkChoice button{flex:0 0 50px;font-size:13px;margin:3px 0;border-color:#625e7d;background:#2a2845;color:#bcd5e0}
+.checkChoice button.startCheck{flex:1;text-align:left;font-size:14px;color:#fff4d9;background:#373758;border-color:#8383a2;display:flex;align-items:center;gap:7px}
+.startCheck:before{content:"";border:6px solid transparent;border-left:9px solid #86e4c9;border-right:0}
+#checkBar:not([hidden]){background:#131327;gap:4px;padding:4px 5px}
+#checkBar button{font-size:13px;padding:4px 7px;min-height:41px;white-space:nowrap}
+#checkBar .checkName{flex:1;color:#ffdc90;background:none;box-shadow:none;border:none;text-align:left;white-space:normal;font-size:12px;padding:2px;line-height:1.25;text-decoration:underline dotted;text-underline-offset:3px}
+@media (orientation:portrait),(min-height:581px){
+ main:has(#checkBar:not([hidden])){width:min(100vw,calc(100dvh - 356px),512px)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #checkBar{grid-column:2}
+ main:has(#checkBar:not([hidden])) #stage{grid-row:1/6}
+ .checkMenu{height:calc(90dvh - 44px)}
+}
 </style>
 <main>
 <header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button data-act="camera" id="camera">撮影</button><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
+<nav id="checkBar" hidden aria-label="イベント確認"></nav>
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
 <div id="say" role="status"></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><span id="status"></span><span>下僕の日常　v@VER@</span></footer>

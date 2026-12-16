@@ -1,0 +1,305 @@
+// Validation build only. Each entry creates an isolated, playable home.
+// Advance the model without timers, audio, DOM events or writes to storage.
+function prepareUntil(v,ready){
+ for(let n=0;n<1000;n++){
+  if(ready())return;
+  tick(v,.02);
+ }
+ throw Error('Event prerequisite did not complete');
+}
+function checkState(base){
+ if(Object.hasOwn(extraTrials,base))return extraState(base);
+ if(Object.hasOwn(dailyTrials,base))return dailyState(base);
+ const v=fresh(s.name,outcomes.includes(base)?base:'');
+ v.life.pause=30;v.life.birdIn=-1;
+ if(v.day===1){v.p={x:211,y:232};v.cat={x:168,y:238}}
+ return v;
+}
+function checkTray(v){
+ prepareUntil(v,()=>v.chore==='scoop');
+ for(const p of clumps)cleanAt(v,p);
+ cleanAt(v,{x:299,y:179},{x:55,y:179});
+ prepareUntil(v,()=>v.life.phase==='digging');
+}
+function checkToy(v,phase){
+ v.scene='toy';v.sleepy=phase==='sleep';moveGrip(v,245,300);
+ const wait=k=>prepareUntil(v,()=>v.toy.phase===k);
+ if(phase==='walk'){
+  for(let n=0;n<5;n++){
+   wait('jump');moveGrip(v,n%2?245:93,300);wait('miss');
+  }
+ }
+ if(phase==='miss'){wait('jump');moveGrip(v,93,300);return}
+ if(phase==='slip'){wait('hold');moveGrip(v,96,300);wait('kick');return}
+ wait(phase);
+}
+function checkMeal(v,kind){
+ v.p={...side};v.cat={...bowl};v.scene='food';
+ if(kind==='alone'){v.range='far';v.p={...desk}}
+ if(kind==='pour'){beginFlow(v,'pour');return}
+ serve(v);
+ if(kind==='stamp')return;
+ prepareUntil(v,()=>v.meal==='eat'&&!v.diary.stamp);
+ if(kind==='avert'){v.gaze='avert';return}
+ if(kind==='alone'||kind==='stayed'){
+  prepareUntil(v,()=>v.remaining<2);return;
+ }
+ move(v,desk.x,desk.y);
+ if(kind==='early'){
+  prepareUntil(v,()=>v.meal==='watch');
+ }else{
+  prepareUntil(v,()=>v.meal==='call');
+  if(kind==='selfReturn'){prepareUntil(v,()=>v.wait>=5);return}
+ }
+ move(v,side.x,side.y);
+}
+function checkMatch(v,kind){
+ beginPet(v,'quiet');enterMatch(v,kind==='bored'?'bored':'finish');
+ const a=v.match;
+ matchPhase(a,'invite');
+ if(kind==='idle'){a.t=7;return}
+ if(kind==='play')return;
+ if(kind==='dodge')a.me=2;else a.cat=kind==='bored'?1:2;
+ holdHand(a);a.feint=false;a.wait=.64;a.windup=.42;
+ if(kind==='dodge'){
+  prepareUntil(v,()=>a.phase==='pounce');pullHand(a);
+ }
+}
+const checks=[];
+function registerChecks(){
+ let group;
+ function add(id,name,hint,setup,base='',entry=''){
+  checks.push({id,name,hint,group,entry,base,setup});
+ }
+ group='毛づくろい';
+ add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
+ add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
+ add('toy-groom','じゃらしの後の毛づくろい','羽を放した瞬間から。ここは接写。',v=>checkToy(v,'groom'),'awake');
+ group='スタンプ・昇格';
+ add('promotion','19個から昇格','ごはんの１個で満タン。猫の前足と昇格音を確認。',v=>{seedPrints(v,99);checkMeal(v,'stamp')},'stampFood');
+ add('rollover','２個押して繰り越し','空き箱で満タン。次のカードに１個。',v=>{
+  seedPrints(v,99);v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
+ },'stampBox');
+ add('card','昇格直前のカード','見習い下僕の19個目。カードを閉じて、ごはんを出せます。',v=>seedPrints(v,99));
+ add('water','水を替えて初めての押印','器に着くとスタンプが１個。',null,'waterTest');
+ group='トイレ・掃除';
+ add('tray-dash','砂をかけて猛ダッシュ','掃除直後。床に猫砂が５粒こぼれる。',checkTray,'trayMess','dashOut');
+ add('tray-clean','こぼさずに猛ダッシュ','壁をかいて走る。床はきれいなまま。',checkTray,'trayClean','dashOut');
+ add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
+ add('vacuum','掃除機で砂を吸う','床の砂を指でなぞって、猫の逃げ方も確認。',null,'vacuumTest');
+ group='膝の上・足元';
+ add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',null,'lapTest','lap');
+ add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');
+ add('belly','へそ天で再会','留守から戻ると、おなかを見せてぐっすり。',null,'rollOver','belly');
+ add('gone','膝から降りたあと','留守から戻ると膝が軽い。手帳にも記録。',null,'lightKnees');
+ add('left','関所・左から','歩き出した下僕の足を前足で引っかける。',null,'leftPaw','checkpoint');
+ add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
+ add('again','延長戦・横っ跳び','片づけた後で、また遊びに誘いに来る。',v=>move(v,195,262),'againTest','again');
+ group='ソファ・追いかけっこ';
+ add('search','捜索BGMで歩く','部屋で捜索の曲を確認。音全体とBGMをオンに。',v=>{v.searchMusic=true},'searchMusic');
+ add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
+ add('jump','横っ跳びから追いかけっこ','ソファの陰に近寄るところから。',v=>move(v,56,132),'tailTest','sideJump');
+ add('chase','追いかけて振り返る','走り出した猫の行き先へ下僕が追いかける。',v=>{
+  move(v,56,132);prepareUntil(v,()=>v.life.phase==='playTag');move(v,v.life.goal.x,v.life.goal.y);
+ },'tailTest','chase');
+ add('caught','爪とぎを目撃','バリバリと音がするうちに近づく。',v=>move(v,56,132),'scratchTest','caught');
+ add('clue','傷だけを発見','爪とぎの後に到着。現場を見た場合と図鑑を比較。',v=>{
+  prepareUntil(v,()=>v.house.unseen);move(v,56,132);
+ },'scratchTest','clue');
+ group='部屋・窓辺';
+ add('silent','サイレントニャー','名前を呼ぶと、声を出さずにお返事。',null,'silentName','silent');
+ add('stare','空中をじっと凝視','走り回ったあと、急に何もないところを見る。',v=>prepareUntil(v,()=>v.life.phase==='stare'),'sky','stare');
+ add('bird','窓辺のクラッキング','鳥を見つけて、カカカッ。',v=>{v.cat={x:161,y:139};roomPhase(v.life,'chatter')},'','chatter');
+ for(const [id,name] of [['protest','鳥のあと・抗議'],['ankle','鳥のあと・がぶっ']]){
+  add(id,name,'鳥が飛び去り、窓から下僕の足元へ。',v=>{
+   v.birdEnding=id;v.cat={x:161,y:139};roomPhase(v.life,'seekOwner');
+  },id,id);
+ }
+ add('fetch','じゃらしを持ってくる','足元に羽を置く。触らず待つと、ひとり遊び。',v=>roomPhase(v.life,'fetch'));
+ for(const [id,name,n] of [['soft','そっと目を細める',.26],['nuzzle','おでこをすり寄せる',.41],['room-nip','手に甘噛み',.61],['knee','膝に前足をかける',.07],['flee','逃げて振り返る',.94]]){
+  add(id,name,'部屋で猫を１回タップした直後。',v=>tapCat(v,n),'roomTouch');
+ }
+ group='扉・通販の箱';
+ for(const [id,base] of [['through','doorThrough'],['pass','doorPass'],['nest','boxNest'],['ignore','boxIgnore']]){
+  const door=base.startsWith('door');
+  add(id,dailyTrials[base],door?'扉を開けた後、猫が動き出す。':'空き箱を置き、離れて見守る。',v=>{
+   if(!door){v.house.box='unpacked';v.p={...desk}}
+   useObject(v,door?'door':'box');
+   v.diary.stamp=null; // Start with the cat's reaction unobscured.
+  },base,id);
+ }
+ group='なでる・抱っこ';
+ add('nose','指に鼻ちょん','指を差し出した瞬間から。音と振動も確認。',v=>{beginPet(v,'sated');offerFinger(v)},'boop','nose');
+ for(const [id,name] of [['more','ゴロゴロと催促'],['quiet','静かになでられる'],['cross','今はやめて'],['nip','接写で甘噛み'],['bite','手にガブッ'],['topBite','最高位でガブッ'],['wrestle','手を抱えてケリケリ'],['sudden','催促したのに…']]){
+  add(id,name,id==='sudden'?'催促されたらもう一度なでてみよう。':'なでた直後のしぐさと下僕の反応。',v=>{
+   if(id!=='topBite')beginPet(v,id);
+   stroke(v,['more','quiet','cross','sudden'].includes(id)?100:v.touch.limit);
+  },id);
+ }
+ for(const [id,base] of [['duck','hugDuck'],['slipOut','hugSlip'],['cuddle','hugRest']]){
+  add(id,dailyTrials[base],'両手を伸ばして抱き上げようとする瞬間から。',null,base,id);
+ }
+ add('around','逃げる先へ回り込む','抱っこをかわした猫と下僕の追いかけっこ。',v=>{
+  prepareUntil(v,()=>v.diary.hug.t>.8);finishHug(v);v.scene='room';startDetour(v);
+ },'hugRound','around');
+ group='猫吸い';
+ for(const [id,base] of [['bliss','smellBliss'],['zen','smellZen'],['escape','smellEscape']]){
+  add(id,dailyTrials[base],'お世話２つを終えて、顔を寄せたところから。',v=>{
+   prepareUntil(v,()=>v.diary.sniff.t>=1.25);leanIn(v);
+  },base,id);
+ }
+ group='猫じゃらし';
+ for(const [id,name,hint] of [
+  ['wiggle','おしりフリフリ','狙いを定め、ジャンプして捕まえる。'],
+  ['miss','飛びついて空振り','ジャンプの直後に羽を引いたところから。'],
+  ['hold','羽を抱え込む','引っ張ったときと待ったときの違いを試す。'],
+  ['kick','後ろ足でケリケリ','両腕で抱え、蹴り始める瞬間から。'],
+  ['slip','羽がすり抜ける','強く引くと抜ける。もう一度飛びつく。'],
+  ['walk','飽きて立ち去る','空振りが続いた後、羽を残して立ち去る。'],
+  ['sleep','眠くて耳だけぴくっ','眠いときにじゃらしを振った直後。']
+ ])add('toy-'+id,name,hint,v=>checkToy(v,id),id==='sleep'?'sleepy':'awake');
+ group='ねこぱんち道場';
+ for(const [id,name,hint] of [
+  ['play','すぐに対戦','手を長押し。猫が飛び出した瞬間に離す。'],
+  ['cat','猫の３本目','手を出した状態から、猫が３本先取。'],
+  ['dodge','下僕の３本目','回避直後から、下僕が３本先取。'],
+  ['bored','２本で飽きる','２本目を取った猫が立ち去る。'],
+  ['idle','手を出さずに待つ','10秒のうち残り３秒。手を出さずにいると勝敗なし。']
+ ])add('dojo-'+id,name,hint,v=>checkMatch(v,id),id==='bored'?'trialBored':'trialMatch');
+ group='ごはん';
+ add('pour','器にごはんを出す','ご飯を注ぐところから、押印とカリカリの音まで。',v=>checkMeal(v,'pour'));
+ add('avert','そばにいて、でも見ないで','食事が止まったら「目をそらす」を押す。',v=>checkMeal(v,'avert'));
+ for(const [id,name] of [['early','呼ばれる前に戻る'],['called','呼ばれてから戻る'],['selfReturn','猫だけで器へ戻る'],['stayed','そばで完食を見届ける'],['alone','離れて完食を見届ける']]){
+  add('meal-'+id,name,records[id],v=>checkMeal(v,id),'',id);
+ }
+ group='夜と翌朝';
+ add('dusk','おやすみから翌朝へ','フクロウ、暗転、朝のジングルと鳥の声。',v=>beginFlow(v,'dusk'));
+ add('dawn','朝の始まり','朝のジングル、鳥の声と明るくなる部屋。',v=>beginFlow(v,'dawn'));
+ for(const id of outcomes)add('morning-'+id,'前日・'+({early:'先に戻った',called:'呼ばれて戻った',stayed:'そばにいた',selfReturn:'猫だけ戻った'})[id],'２日目の朝、食事前のしぐさ。',null,id);
+}
+registerChecks();
+
+// Only allow known event IDs, never a serialized home or an arbitrary action.
+let currentCheck=null,checkQuery='',checkGroup='',checkScroll=0,checkShown=checks;
+function normalizeCheck(text){
+ return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
+  .replace(/毛[づず]くろい|けずくろい/g,'けづくろい').replace(/ご飯/g,'ごはん')
+  .replace(/爪とぎ/g,'つめとぎ').replace(/抱っこ/g,'だっこ').replace(/猫/g,'ねこ');
+}
+function matchingChecks(){
+ const words=normalizeCheck(checkQuery).split(/\s+/).filter(Boolean);
+ return checks.filter(c=>{
+  if(checkGroup&&c.group!==checkGroup)return false;
+  const text=normalizeCheck([c.name,c.id,c.group,c.hint,endings[c.entry]].join(' '));
+  return words.every(w=>text.includes(w));
+ });
+}
+function renderCheckList(){
+ const list=$('checkList');
+ checkShown=matchingChecks();
+ $('checkCount').textContent=checkShown.length+'件';
+ let group='',html='';
+ for(const c of checkShown){
+  if(c.group!==group){group=c.group;html+='<h3>'+group+'</h3>'}
+  html+='<div class="checkChoice">'+btn('jump-'+c.id,'<span>'+c.name+'</span>','startCheck')+
+   '<button data-act="info-'+c.id+'" aria-label="'+c.name+'の詳細とリンク">詳細</button></div>';
+ }
+ list.innerHTML=html||'<p>該当するイベントがありません。</p>'+btn('check-clear','絞り込みを解除');
+ list.scrollTop=checkScroll;
+}
+function checkMenu(message=''){
+ syncCheckLink('#events');
+ display('checks','<section class="checkMenu"><div class="checkHeading"><h2 tabindex="-1">イベント確認</h2><small id="checkCount" role="status"></small>'+
+ btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'名前を押すとすぐ開始。通しの記録には残りません。')+'</small>'+
+ '<div class="checkFilter"><select id="checkGroup" aria-label="種類"><option value="">すべて</option>'+
+ [...new Set(checks.map(c=>c.group))].map(g=>'<option>'+g+'</option>').join('')+
+ '</select><input id="checkQuery" type="search" aria-label="イベントを検索" placeholder="名前・図鑑で検索" maxlength="64"></div>'+
+ '<div id="checkList"></div><div class="checkFoot"><small>検証版 v@VER@</small>'+
+ (trial?btn('check-exit','検証を終了'):btn('lab','個別に検証へ'))+'</div></section>');
+ const filter=$('checkGroup'),query=$('checkQuery');
+ filter.value=checkGroup;query.value=checkQuery;
+ filter.onchange=query.oninput=()=>{
+  checkQuery=query.value;checkGroup=filter.value;checkScroll=0;renderCheckList();
+ };
+ renderCheckList();
+ popup.querySelector?.('h2')?.focus({preventScroll:true});
+}
+function checkUrl(c){
+ return location.origin+location.pathname+'?v=@VER@#event='+c.id;
+}
+function checkInfo(c){
+ syncCheckLink('#event='+c.id);
+ const web=/^https?:$/.test(location.protocol);
+ display('checkInfo','<h3>'+c.group+'　／　検証版 v@VER@</h3>'+heading(c.name)+'<p>'+c.hint+'</p>'+
+ (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
+ btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
+ '<p><small>確認中の記録は終了時に消えます。</small></p>'+
+ (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
+ btn('checks','一覧へ','mint')+btn('back',trial?'元の場面へ':'閉じる','link'));
+}
+async function copyCheck(c){
+ const out=$('copyReport'),input=$('checkUrl');
+ try{await navigator.clipboard.writeText(checkUrl(c));out.textContent='コピーしました。'}
+ catch{input.focus();input.select();out.textContent='上のリンクを選択しました。コピーしてください。'}
+}
+function openCheckLink(){
+ if(recording||popup.open&&!['title','checks','checkInfo'].includes(menu))return;
+ const h=location.hash||'';
+ if(h!=='#events'&&!h.startsWith('#event='))return;
+ checkQuery=checkGroup='';checkScroll=0;checkShown=checks;
+ const c=checks.find(c=>h==='#event='+c.id);
+ if(c)checkInfo(c);
+ else checkMenu(h==='#events'?'':'該当するイベントがありません。一覧から選んでください。');
+}
+function syncCheckLink(hash=''){
+ if(location.hash==='#events'||location.hash?.startsWith('#event=')){
+  try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}
+ }
+}
+function nextCheck(){
+ const i=checkShown.indexOf(currentCheck);
+ return i<0||checkShown.length<2?null:checkShown[(i+1)%checkShown.length];
+}
+function setCheck(c){
+ currentCheck=c;
+ const bar=$('checkBar');bar.hidden=!c;
+ if(!c){bar.innerHTML='';syncCheckLink();return}
+ syncCheckLink('#event='+c.id);
+ bar.innerHTML=btn('info-'+c.id,c.name,'checkName')+btn('check-retry','もう一度','mint')+
+  (nextCheck()?btn('check-next','次へ'):'')+btn('checks','一覧')+btn('check-exit','終了');
+}
+function runCheck(c){
+ let v;
+ try{
+  v=checkState(c.base);c.setup?.(v);
+  if(!valid(v))throw Error('Invalid event state');
+ }catch(e){
+  console.error(c.id,e);checkMenu('場面を準備できませんでした。別の項目を選んでください。');return;
+ }
+ startTrial(v,c.id==='card',c);
+}
+function checkAction(id){
+ if(id==='lab'&&menu==='checks'&&!currentCheck)syncCheckLink();
+ if(id==='back'&&['checks','checkInfo'].includes(menu)){
+  if(currentCheck)setCheck(currentCheck);else syncCheckLink();
+  return false;
+ }
+ if(id!=='checks'&&!/^(check-|jump-|info-|copy-|manual-)/.test(id))return false;
+ if(recording){flash('録画を停止してから切り替えてください。');return true}
+ unlockScore();
+ if(menu==='checks')checkScroll=$('checkList').scrollTop;
+ if(id==='checks')checkMenu();
+ else if(id==='check-clear'){checkQuery=checkGroup='';checkScroll=0;checkMenu()}
+ else if(id==='check-retry'&&currentCheck)startTrial(JSON.parse(trial),cardTrial,currentCheck);
+ else if(id==='check-next'&&currentCheck&&nextCheck())runCheck(nextCheck());
+ else if(id==='check-exit')endTrial();
+ else{
+  const c=checks.find(c=>c.id===id.slice(id.indexOf('-')+1));
+  if(!c)return true;
+  if(id.startsWith('info-'))checkInfo(c);
+  if(id.startsWith('copy-'))copyCheck(c);
+  if(id.startsWith('jump-'))runCheck(c);
+  if(id.startsWith('manual-')&&c.base)activate(c.base);
+ }
+ return true;
+}

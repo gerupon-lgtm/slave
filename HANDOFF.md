@@ -1,10 +1,16 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.13.1。
+2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.14.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.13.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
 
-## 今回の検証　v0.13.1
+## 今回の検証　v0.14.0
+
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.14.0#events)。13分類・80件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の34種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
+
+登録先は prototype/src/checks.js。個別検証の初期状態と通常の処理で場面を用意する。リンクの識別子は公開後も維持する。検証中は通しの記録を退避し、メニューの検索条件も端末に保存しない。通常版には検証入口もリンク処理も含めない。
+
+## 前回の検証　v0.13.1
 
 公開版 v0.13.0 の Chrome で実際に19個から昇格、猫が３本先取、掃除から猛ダッシュ、手動録画と図鑑動画の再生を確認。カードと下部の個数が一瞬ずれて見えたため、v0.13.1 で押す瞬間と次のカードに替える瞬間をそろえた。掃除の読み上げ用の残数も更新する。撮影を開いた直後に文字入力が始まらないようにした。
 

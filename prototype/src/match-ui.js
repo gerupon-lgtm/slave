@@ -52,11 +52,14 @@ function handUp(source,cancel=false){
  if(cancel)pauseHand(s.match);else pullHand(s.match);
  save();
 }
+function prepareMatchVoice(){
+ if(effectsEnabled()&&audio?.decodeAudioData)for(const id of ['fight','win','lose'])music.voice(id).catch(()=>{});
+}
 function startHand(){
  const a=s.match;
  if(!a||matchLocked(a)||!['ready','end'].includes(a.phase))return;
  stopBuzz();music.stop(false);lastCare='';
- if(effectsEnabled()&&audio?.decodeAudioData)for(const id of ['fight','win','lose'])music.voice(id).catch(()=>{});
+ prepareMatchVoice();
  s.match=newMatch(a.speed,a.plan);matchPhase(s.match,'intro');save();
 }
 function matchAction(id){

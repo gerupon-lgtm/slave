@@ -10,7 +10,7 @@ function extraLab(){
  return '<h3>ねこぱんち道場</h3>'+row(btn('trialMatch','３本勝負'),btn('trialBored','２本で飽きる'))+group('膝の上で眠ってしまった',0)+group('トイレと床の猫砂',4)+
   group('足元とソファの陰',8)+group('遊びとお世話',12);
 }
-function extraTrial(id){
+function extraState(id){
  const v=fresh(s.name),h=v.house,l=v.life;
  v.p={x:234,y:212};v.cat={x:134,y:206};
  l.birdIn=-1;l.pause=25;
@@ -31,7 +31,10 @@ function extraTrial(id){
  else if(id==='hugRound'){beginPet(v,'quiet');beginHug(v,'duck')}
  else if(id==='againTest')h.encore=true;
  else if(id==='waterTest')goToFixture(v,'water');
- startTrial(v);
+ return v;
+}
+function extraTrial(id){
+ startTrial(extraState(id));
  if(id==='againTest')flash('遊びを終えたところ。少し歩いてみよう。',3);
 }
 function momentCaption(msg){
@@ -50,10 +53,12 @@ function biteThought(lv){
 }
 function roundHug(){
  if(s.scene!=='hug'||s.diary.hug?.result!=='duck'||s.diary.hug.t<.8)return;
- leaveScene();
+ leaveScene();startDetour(s);save();
+}
+function startDetour(s){
  const l=s.life;
  l.right=s.p.x<=180;l.goal={x:l.right?274:86,y:225};
- roomPhase(l,'circle');note(s,'逃げる先へ走った。');save();
+ roomPhase(l,'circle');note(s,'逃げる先へ走った。');
 }
 let riseIntent=null;
 function askToRise(intent){
