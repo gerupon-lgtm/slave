@@ -447,7 +447,7 @@ function hud(){
  const stamp=s.diary.stamp;
  const announce=stamp?.up&&frame?.finished;
  updateAlbumToast();
- if(announce)msg='下僕のレベルがあがった！\n「'+frame.rank.title+'」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
+ if(announce)msg='「'+s.name+'、次は何なりと。」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
  else if(frame)msg=chores[stamp.kind][2].replace(/！$/,'。')+'　肉球 ＋'+frame.n;
  const message=s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
  const mode=s.flow?.kind||'';

@@ -141,6 +141,7 @@ stage.onpointermove=e=>{
 // Clear the already painted frame as well, even if the next frame is paused.
 function releasePointer(){
  const end=press;
+ if(end?.scene==='kitchen'&&s.kitchen)delete s.kitchen.hand;
  press=null;
  if(end?.stick&&s.scene==='room'&&!s.action)s.target=null;
  if((end?.catTap||end?.stick)&&s.scene==='room')draw(s);

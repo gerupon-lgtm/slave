@@ -181,10 +181,9 @@ function drawStamp(s){
  if(finished){
   if(a.up){
    g.globalAlpha=smooth(t,at,at+rankFade)*(1-smooth(t,at+rankFade+rankHold,stampDuration(d)));
-   noticeBox(36,18,288,73,midnight,'#e5c581');
-   medal(68,49,1.25);
-   printLabel('Lv.'+rank.level+'　'+rank.title,196,43,20,gold,215);
-   printLabel('「'+s.name+'、次は何なりと。」',182,73,14,cream,263);
+   noticeBox(36,18,288,54,midnight,'#e5c581');
+   medal(68,43,1.12);
+   printLabel('Lv.'+rank.level+'　'+rank.title,196,45,20,gold,215);
   }
   g.restore();return;
  }

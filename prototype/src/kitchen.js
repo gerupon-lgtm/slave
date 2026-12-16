@@ -1,7 +1,8 @@
 // A visit to the kitchen is optional. Dirt belongs to the surfaces it
-// touched, not to a list of active quests. Bits 1/2/4 = paw, chest, back.
+// touched, not to a list of active quests. Bits 1/2/4/8/16 = paw, chest, back, forehead, tail.
 const flourSpots=[{x:97,y:248},{x:136,y:277},{x:171,y:291},{x:213,y:308},{x:255,y:301},{x:290,y:321}];
-const bathSpots=[{x:118,y:257},{x:158,y:211},{x:237,y:202}];
+const bathSpots=[{x:118,y:257},{x:158,y:211},{x:237,y:202},{x:143,y:154},{x:277,y:136}];
+const fullCoat=(1<<bathSpots.length)-1;
 const kitchenPhases=['idle','mix','reach','paw','fall','floor','safe','tidy'];
 const kitchenModes=['room','rinse','dry','wipe','sweep'];
 const kitchenLines={
@@ -62,7 +63,7 @@ function putFlourAway(s){
 function knockFlour(s){
  const k=s.kitchen;
  if(k.phase!=='reach'&&k.phase!=='paw')return;
- kitchenPhase(k,'fall');k.dirt=7;k.floor=1;
+ kitchenPhase(k,'fall');k.dirt=fullCoat;k.floor=1;
  note(s,kitchenLines.fall);
 }
 function finishKitchen(s){
@@ -206,14 +207,15 @@ function validKitchen(s){
  if(k===undefined)return s.scene!=='kitchen';
  if(!k||!d?.bath||!kitchenPhases.includes(k.phase)||!kitchenModes.includes(k.mode)||
   !time(k.t)||!time(k.tool)||!bit(k.closed)||!bit(k.washed)||!num(k.step,5)||
-  !num(k.dirt,7)||!num(k.wet,7)||!num(k.floor,63)||(k.dirt&k.wet)||
+  !num(k.dirt,fullCoat)||!num(k.wet,fullCoat)||!num(k.floor,63)||(k.dirt&k.wet)||
   (k.fan!==undefined&&(!time(k.fan)||k.fan>1.4))||
   (k.hand!==undefined&&(!k.hand||!time(k.hand.x)||!time(k.hand.y)||k.hand.x>360||k.hand.y>360)))return false;
  if(s.scene==='kitchen'&&(s.action||s.target||s.flow||s.chore||!['empty','done'].includes(s.meal)))return false;
  if(k.mode!=='room'&&(k.phase!=='floor'||!({sweep:k.floor,wipe:k.dirt===1&&!k.wet,rinse:k.dirt,dry:k.wet&&!k.dirt})[k.mode]))return false;
  if(k.phase==='floor'&&!(k.dirt||k.wet||k.floor))return false;
  if(k.phase==='paw'&&(k.dirt!==1||k.floor||k.wet))return false;
- if(k.phase==='fall'&&(k.dirt!==7||k.floor!==1||k.wet))return false;
+ // v0.18.0 treated forehead and tail as part of the back.
+ if(k.phase==='fall'&&(![7,fullCoat].includes(k.dirt)||k.floor!==1||k.wet))return false;
  if(['idle','safe','tidy','mix','reach'].includes(k.phase)&&(k.floor||k.dirt||k.wet))return false;
  if(k.dishes!==undefined&&(!Array.isArray(k.dishes)||k.dishes.length>2||k.dishes.some(x=>!['saved','broken'].includes(x))))return false;
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;

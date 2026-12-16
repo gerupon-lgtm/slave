@@ -323,7 +323,7 @@ function validDiary(s){
  const bit=v=>v===0||v===1;
  const frames=arr=>Array.isArray(arr)&&arr.length<=frameMax&&arr.every(f=>{
   if(!Array.isArray(f))return false;
-  if(f[0]==='kitchen')return f.length===11&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],7)&&num(f[4],7)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
+  if(f[0]==='kitchen')return f.length===11&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);

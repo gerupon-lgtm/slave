@@ -36,6 +36,11 @@ function stove(k){
  for(let i=0;i<2;i++){
   const x=18+i*27;block(x-3,21,7,42,i?red:teal);oval(x,67,10,12,i?'#fab764':'#69778b');r(x-6,61,3,7,cream);
  }
+ // The cat peers over the counter. Keep the sleeve of fur behind the
+ // bag and the reaching paw clear of both eyes.
+ const reaching=k.phase==='paw'||k.phase==='reach';
+ const reach=k.phase==='paw'?1:smooth(t,.4,4.6);
+ if(reaching)cat(12+11*reach,186-47*reach,0,.76,true);
  // Counter and cupboards.
  block(-8,126,235,84,'#ac543b');
  for(let i=0;i<3;i++){
@@ -65,6 +70,11 @@ function stove(k){
   g.save();g.translate(55+shift*38+spill*21,122+shift*9+spill*112);g.rotate(.12*shift+1.32*spill);
   block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
   printLabel('小麦粉',0,-22,12,teal,38);g.restore();
+  if(reaching&&reach>.1){
+   const x=39+28*reach,y=128-25*reach;
+   limb(48,124,x,y,6);paw(x,y);
+   if(k.dirt)powder(x,y,.41);
+  }
  }
 }
 function powder(x,y,size=1){
@@ -83,9 +93,9 @@ function droplets(x,y,t){
 function dustyCat(k,x,y,scale,frame=0,right=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
  cat(0,0,frame,1);
- if(k.dirt&4){
-  powder(17,-40,.67);powder(9,-27,.51);powder(-26,-59,.76);powder(41,-68,.28);
- }
+ if(k.dirt&16)powder(41,-68,.28);
+ if(k.dirt&8)powder(-26,-59,.76);
+ if(k.dirt&4){powder(17,-40,.67);powder(9,-27,.51)}
  if(k.dirt&2)powder(-17,-24,.49);
  if(k.dirt&1)powder(-34,-10,.42);
  g.restore();
@@ -96,7 +106,10 @@ function towel(p,shower){
  if(shower){
   limb(x+18,y-44,x+68,y-18,6,'#a8cdd9');
   oval(x+14,y-43,19,10,'#65abc9');r(x+4,y-46,16,3,cream);
-  for(let i=-1;i<3;i++)limb(x+12+i*7,y-30,x+i*9,y-4,2,'#92faff');
+  for(let i=-1;i<3;i++){
+   const jet=[x+12+i*7,y-30,x+i*9,y-4];
+   shape(jet,null,'#2d95b9',3);shape(jet,null,'#b8faff',1.5);
+  }
  }else{
   block(x-25,y-13,50,27,'#91ecdc');r(x-20,y-11,4,22,aqua);r(x+15,y-11,3,22,aqua);
   block(x-10,y-29,24,30,'#ffbc8e');block(x-13,y-48,30,23,shirt.blue);r(x-10,y-34,24,4,cream);
@@ -156,7 +169,10 @@ function drawKitchen(s){
  stove(k);
  if(k.run)return drawRace(k);
  if(k.phase==='fall'){
-  if(t<.68){cat(123,236,22,.82);return}
+  if(t<.68){
+   const u=t/.68;
+   cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76,true);return;
+  }
   const y=247-smooth(t,.7,1.42)*47;
   for(const x of [74,115])shape([x-9,y+14,x-7,y-9,x+10,y+14],fur);
   powder(97,236,2.5);
@@ -169,12 +185,7 @@ function drawKitchen(s){
  }
  if(!k.closed){
   if(k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87);
-  else if(k.phase==='paw'||k.phase==='reach'){
-   const f=k.phase==='paw'?1:smooth(t,.4,4.6);
-   shadow(132,204,40,6);cat(132,202,22,.88);
-   limb(111,171,94-19*f,167-55*f,8);paw(94-19*f,167-55*f);
-   if(k.dirt)powder(75,112,.53);
-  }else{
+  else if(k.phase!=='paw'&&k.phase!=='reach'){
    const i=k.phase==='floor'?k.step:3,from=flourSpots[Math.max(0,i-1)],to=flourSpots[i];
    const f=i?smooth(t,0,.5):1,back=!k.dirt&&!k.wet&&k.floor&1?smooth(t,2.5,5):0;
    const x=(from.x+(to.x-from.x)*f)*(1-back)+115*back,y=to.y-19-(to.y-from.y)*(1-f)-37*back;

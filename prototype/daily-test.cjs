@@ -319,15 +319,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(s.kitchen.floor,62);activate('kit-floor');rub(flourSpots.slice(1));assert(!s.kitchen.floor);
   step(1.8);assert.equal(s.kitchen.floor,2);activate('kit-door');activate('kit-floor');point(136,277);step(3);
   assert(!s.kitchen.floor);activate('kit-cat');point(118,257);resumeCopy();
-  assert.equal(s.kitchen.dirt,6);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));
+  assert.equal(s.kitchen.dirt,30);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));
   assert.equal(s.kitchen.mode,'dry');s.diary.bath.air=true;activate('kit-fan');step(1.6);
   assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,1);done();
-  kitchenTrial('dryer');activate('kit-fan');step(1.6);assert.equal(s.kitchen.wet,7);rub(bathSpots);
+  kitchenTrial('dryer');activate('kit-fan');step(1.6);assert.equal(s.kitchen.wet,31);rub(bathSpots);
   assert.equal(s.kitchen.floor,63);resumeCopy();assert(!s.kitchen.dirt&&!s.kitchen.wet);
   step(5.2);assert.equal(s.kitchen.dirt,1);assert(seen('whiteAgain'));
   activate('kit-cat');point(118,257);activate('kit-door');step(8);assert.equal(s.kitchen.dirt,0);
   activate('kit-floor');rub(flourSpots);assert.equal(s.diary.jobs.length,1);
   finishKitchen(s);assert.equal(s.diary.jobs.length,1);done();
+  kitchenTrial('bath');point(143,154);assert.equal(s.kitchen.dirt,23);assert.equal(s.kitchen.wet,8);
+  point(277,136);assert.equal(s.kitchen.dirt,7);assert.equal(s.kitchen.wet,24);
+  assert(!s.kitchen.hand);resumeCopy();rub(bathSpots.slice(0,3));assert.equal(s.kitchen.mode,'dry');
+  rub(bathSpots);assert.equal(s.kitchen.wet,0);done();
+  const earlier=fresh();kitchenCheck(earlier,'flour');knockFlour(earlier);
+  earlier.kitchen.dirt=7;assert(valid(earlier));tick(earlier,.1);assert(valid(earlier));
   kitchenTrial('bath');s.saved=100000;s.clock=20.5*3600;s.lead=25*60;
   point(118,257);const partial=copy(s.kitchen);
   resume(s,100000+6*3600000);resume(s,100000+655*60000);assert.deepEqual(copy(s.kitchen),partial);
@@ -338,8 +344,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const before=s.clock;point(160,319);activate('kit-back');assert.equal(s.clock,before);done();
   kitchenTrial('bath');point(118,257);pause();assert.match(popup.innerHTML,/お風呂の途中/);
   activate('deferKitchen');assert.equal(s.scene,'room');step(4);point(159,317);
-  assert.equal(s.kitchen.mode,'rinse');assert.equal(s.kitchen.dirt,6);
-  for(const bad of [{wet:9},{floor:64},{step:-1},{mode:'missing'},{dirt:1,wet:1},{t:Infinity},{phase:'idle'}]){
+  assert.equal(s.kitchen.mode,'rinse');assert.equal(s.kitchen.dirt,30);
+  for(const bad of [{wet:32},{floor:64},{step:-1},{mode:'missing'},{dirt:1,wet:1},{t:Infinity},{phase:'idle'}]){
    const v=copy(s);Object.assign(v.kitchen,bad);assert(!valid(v));
   }
   done();
@@ -448,10 +454,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(localStorage.getItem(key),homeSave);
  }
  activate('jump-promotion');prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
- hud();assert.match($('say').textContent,/！\n「一人前の下僕」/);checkCaption();
+ hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 0\/20/);
+ assert.match($('say').textContent,/次は何なりと。/);assert(!$('say').textContent.includes('一人前'));checkCaption();
  activate('check-next');assert.equal(currentCheck.id,'rollover');
  prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
- hud();assert.match($('say').textContent,/！\n「一人前の下僕」\n次のカード/);checkCaption();
+ hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 1\/20/);
+ assert.match($('say').textContent,/次は何なりと。」\n次のカード/);checkCaption();
  // The meal instruction remains intact while the first-sighting notice is on top.
  const toast=()=>$('albumToast').innerHTML||'';
  activate('jump-pour');prepareUntil(s,()=>s.meal==='eat'&&!s.diary.stamp);
