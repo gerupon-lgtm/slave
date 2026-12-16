@@ -1,0 +1,92 @@
+function kitchenResume(){
+ if(s.scene!=='kitchen')return btn('continue','つづきから','sun');
+ const k=s.kitchen,when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(x=>String(x).padStart(2,'0')).join(':');
+ const where=k.run?'大運動会の途中':({sweep:'床を掃除中',wipe:'前足を拭いているところ',dry:'乾かしているところ',rinse:'お風呂の途中',room:'台所にいるところ'})[k.mode];
+ return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
+}
+function raceHint(n){
+ if(n.plate==='empty'&&n.t<4.3)return 'まだ走るの……？';
+ if(n.t<1.8)return n.lap>1?'ご好評につき、追加公演決定！':'タタタタッ……！';
+ if(n.t<4.3)return n.plate==='fall'?'あっ、お皿！':n.plate==='saved'?'セーフ……！':'ガシャーン！';
+ if(n.t<6.4)return n.jump?'……っ！':'下僕「その目、まさか……」';
+ if(n.t<7.4)return n.jump==='leap'?'下僕「ぐふっ！」':'ひらり。';
+ return n.lap<n.laps?'……まだ、走るの？':'これにて、千秋楽。';
+}
+function kitchenHint(k){
+ if(k.run){
+  const hint=raceHint(k.run);
+  return currentCheck?.id==='encore'?hint+'\n試算　残り '+testBalance(k)+' 円':hint;
+ }
+ if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'タオルにもぐってしまった。';
+ if(k.mode==='sweep')return '粉と足跡をなぞって拭こう。\nあと '+k.floor.toString(2).replaceAll('0','').length+' か所';
+ if(k.mode==='rinse')return !s.diary.bath.water&&k.tool<1.3?'……イヤそうな顔。':'白くなったところをなぞって洗おう。';
+ if(k.mode==='dry')return '水滴のところをタオルで拭こう。';
+ if(k.mode==='wipe')return '白い前足をタオルで拭こう。';
+ if(k.phase==='floor'){
+  if(k.closed)return '扉の向こうから、トットットッ。';
+  if(k.wet)return 'まだ、毛がぺったんこ。';
+  if(k.dirt===1)return '前足に、白い粉。';
+  if(!k.dirt)return '下僕「もうそこには行かないでね……」';
+  return '下僕「うちの子、こんなに白かった？」';
+ }
+ return ({idle:'いい匂いがしそうな台所。',mix:'じゅわっ、ふつふつ……',reach:k.t<1.8?'ホットケーキが焼けた。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！',safe:'下僕「危ない、危ない。」',tidy:k.washed?'ふわふわ。さっそく毛づくろい。':'猫も床も、きれいになった。'})[k.phase];
+}
+function kitchenPanel(k){
+ const action=(id,label,enabled=true,style='')=>'<button data-act="kit-'+id+'" class="'+style+'"'+(enabled?'':' disabled')+'>'+label+'</button>';
+ const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
+ const back=action('back',room?'部屋に戻る':'あとで続ける');
+ if(n)return row(action('plate','皿を受ける',n.plate==='fall','sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
+  row(...['dodge','leap'].map((a,i)=>action(a,i?'受け止める':'かわす',!n.jump&&n.t>=4.3&&n.t<6.4,'mint')))+row(back);
+ if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワー':m==='sweep'?'ぞうきん':'タオル',false))+row(back);
+ const floor=phase==='floor',paw=phase==='paw';
+ return row(action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
+  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),action('floor','床を拭く',floor&&k.floor,'mint'))+row(back);
+}
+function kitchenPanelKey(k){
+ if(!k)return '';
+ const n=k.run;
+ return [k.phase,k.mode,k.closed,k.dirt,k.wet,!!k.floor,!!k.fan,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+}
+function kitchenAction(id){
+ if(id==='kitchen'&&!popup.open){
+  if(!enterKitchen(s)){flash('ひと段落してから、台所へ。');return true}
+  press=null;until=0;keys.clear();save();return true;
+ }
+ if(s.scene!=='kitchen'||popup.open)return false;
+ if(!id.startsWith('kit-')&&id!=='leave')return false;
+ const k=s.kitchen,op=id.slice(4);
+ press=null;until=0;
+ if(op==='back'||id==='leave'){
+  if(k.mode!=='room'){k.fan=0;kitchenTool(k,'room')}
+  else leaveKitchen(s);
+ }else if(op==='bag')putFlourAway(s);
+ else if(k.run)catchDish(s,op);
+ else if(op==='cook')cook(s);
+ else if(op==='door')kitchenDoor(s);
+ else if(op==='cat')careForCat(s);
+ else if(op==='floor'&&k.floor&&k.phase==='floor')kitchenTool(k,'sweep');
+ else if(op==='fan')kitchenFan(s);
+ save();return true;
+}
+function kitchenPress(pt){
+ const k=s.kitchen;
+ if(k.mode!=='room'){
+  const mode=k.mode;
+  if(scrubKitchen(s,pt,press.tool)){
+   touchSound(mode==='rinse'?'nuzzle':'brush',.05);
+   if(k.mode!==mode)press=null;
+   save();
+  }
+  if(press)press.tool=pt;
+  return;
+ }
+ if(press.moved)return;
+ press.moved=true;
+ if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
+ else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
+ else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
+ else if(k.phase==='idle'&&pt.y<206)activate('kit-cook');
+ else if(!k.run&&k.phase==='floor'&&flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<21))activate('kit-floor');
+ else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
+ else if(!k.run&&!k.closed&&['paw','floor'].includes(k.phase))activate('kit-cat');
+}

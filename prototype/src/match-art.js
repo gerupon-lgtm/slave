@@ -27,7 +27,7 @@ function sprite(idx,n,x,y,left,j=0){
 function bubble(t,x,y,c=cream,big=false){
  let w=Math.min(t.length*(big?19:14)+25,Math.min(x,360-x)*2-12);
  x=Math.round(x);y=Math.round(y);
- box(x-w/2-2,y-16,w+4,32,ink);box(x-w/2,y-14,w,28,c);
+ noticeBox(x-w/2-2,y-16,w+4,32,c,ink,.79);
  rect(x-4,y+14,8,4,ink);rect(x-2,y+18,4,3,ink);
  rect(x-3,y+12,6,4,c);label(t,x,y-1,big?18:14,ink,'center',800,w-14)
 }
@@ -149,8 +149,7 @@ function arena(){
 function resultToast(won,t){
  const y=139+Math.round(10*(1-ease(t/.17))),accent=won?blue:gold;
  g.save();g.globalAlpha=cap((resultDuration-t)/.26);
- box(43,y+4,274,60,'#211c3488',8);box(43,y,274,60,ink,8);
- box(46,y+3,268,54,accent,6);box(48,y+5,264,50,navy,5);
+ noticeBox(43,y,274,60,navy,accent);
  paw(76,y+30,2,accent);paw(284,y+30,2,accent);
  label(won?'YOU WIN!':'YOU LOSE!',180,y+30,28,accent);
  g.restore();
@@ -193,7 +192,7 @@ function grump(x,y){
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
  if(scene==='intro')printLabel(elapsed>=6*matchBeat?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
  if(scene==='point'&&!matchFinal(a)){
-  box(56,333,248,16,ink);rect(60,337,Math.round(240*cap(elapsed/matchCool(a))),8,blue);
+  noticeBox(56,333,248,16,ink,navy);rect(60,337,Math.round(240*cap(elapsed/matchCool(a))),8,blue);
  }
  if(scene==='invite'&&elapsed>=7)printLabel(String(Math.ceil(10-elapsed)),180,98,19,gold,40,2);
 }

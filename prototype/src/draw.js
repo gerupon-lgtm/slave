@@ -13,10 +13,24 @@ function cat(x,y,f,scale,right=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
  g.drawImage(sheet,f%8*152,(f>>3)*136,152,136,-77,-127,152,136);g.restore();
 }
+function noticeBox(x,y,w,h,fill,edge,alpha=.74){
+ x=Math.round(x);y=Math.round(y);w=Math.round(w);
+ g.save();g.globalAlpha*=alpha;
+ r(x+2,y+2,w-4,h-4,fill);g.restore();
+ r(x+2,y,w-4,2,edge);r(x+2,y+h-2,w-4,2,edge);
+ r(x,y+2,2,h-4,edge);r(x+w-2,y+2,2,h-4,edge);
+}
+// The visible limits are in game pixels. Replays and close-ups keep 360px.
+function roomInsets(){
+ const field=$('playfield');
+ if(!field.clientHeight||field.dataset?.room!=='yes'||g.canvas!==stage)return {top:0,scale:1};
+ const scale=Math.min(1,field.clientHeight/stage.clientHeight);
+ return {top:Math.ceil((1-scale)*360*.59),scale};
+}
 function bubble(text,x,y){
  g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
- let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);y=clamp(y,16,338);
- block(x-w/2,y-14,w,28,cream);r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
+ let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=roomInsets();y=clamp(y,top+16,top+360*scale-22);
+ noticeBox(x-w/2,y-14,w,28,cream,ink,.79);r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
  g.fillStyle=ink;g.fillText(text,x,Math.round(y)+1);
 }
 function heart(x,y){
@@ -248,13 +262,13 @@ function drawLivingCat(s){
 function drawRoom(s){
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
  roomBase();hallway(s.house);parcel(s.house);
- fixturesArt(s.house);
+ fixturesArt(s.house);kitchenCorner(s);
  dish(54,148,.91,m==='empty'?0:s.remaining/13);
  const l=s.life;
  sparrow(l,t);
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
  if(s.intro)floorHint(t);
- if(s.target){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
+ if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(inLap(s))return lapPose(s);
  if(p.y<c.y)human(s);
  if(l.phase!=='rest'){
@@ -625,7 +639,7 @@ function drawContact(s){
 function drawLens(s){
  if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
  if(!press.dragged&&s.catTime-press.since<.10)return;
- const radius=80,size=100,x=360-radius-4,y=radius+4;
+ const radius=80,size=100,x=360-radius-4,y=radius+4+roomInsets().top;
  const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
  const sx=clamp(Math.round(s.cat.x-size/2),0,360-size);
  const sy=clamp(Math.round(s.cat.y-27-lift-size/2),0,360-size);
@@ -647,7 +661,8 @@ function draw(s){
  }
  else{
   g.drawImage(home,0,0,360,360);
-  if(s.scene==='match')drawMatch(s);
+  if(s.scene==='kitchen')drawKitchen(s);
+  else if(s.scene==='match')drawMatch(s);
   else if(s.scene==='hug')drawHug(s);
   else if(s.scene==='sniff')drawSniff(s);
   else if(s.scene==='toy')drawToy(s);
@@ -660,6 +675,12 @@ function draw(s){
   }
  }
  if(s.flow)drawFlow(s);
+ else if(press?.stick&&s.scene==='room'&&!s.chore){
+  const {x,y,stick}=press;
+  g.save();g.beginPath();g.arc(x,y,28,0,Math.PI*2);g.fillStyle='#17162e55';g.fill();
+  g.strokeStyle='#fff4d9cc';g.lineWidth=2;g.stroke();
+  oval(x+stick.x,y+stick.y,10,10,cream,teal);g.restore();
+ }
 }
 function smooth(t,a,b){
  const p=clamp((t-a)/(b-a),0,1);

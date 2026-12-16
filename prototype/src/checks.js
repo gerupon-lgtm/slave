@@ -82,6 +82,29 @@ function checkMatch(v,kind){
   prepareUntil(v,()=>a.phase==='pounce');pullHand(a);
  }
 }
+function kitchenCheck(v,id){
+ enterKitchen(v);cook(v);
+ const k=v.kitchen;
+ prepareUntil(v,()=>k.phase==='reach');
+ if(id==='night'){beginRace(k,1);return}
+ if(id==='encore'){
+  beginRace(k,3);prepareUntil(v,()=>k.run.plate==='fall');
+  catchDish(v,'plate');catchDish(v,'vase');putFlourAway(v);
+  prepareUntil(v,()=>k.run.lap===2);return;
+ }
+ if(id==='flour'){k.t=2.8;return}
+ prepareUntil(v,()=>k.phase==='paw');
+ if(id==='paw')return;
+ knockFlour(v);prepareUntil(v,()=>k.phase==='floor'&&k.step===5);
+ v.diary.discovery=null;
+ if(id==='floor'){kitchenTool(k,'sweep');return}
+ careForCat(v);
+ if(id==='bath')return;
+ for(const spot of bathSpots)scrubKitchen(v,spot);
+ if(id==='dryer'){v.diary.bath.air=false;return}
+ for(const spot of bathSpots)scrubKitchen(v,spot);
+ k.t=1.2;
+}
 const checks=[];
 function registerChecks(){
  let group;
@@ -101,6 +124,20 @@ function registerChecks(){
  },'stampBox');
  add('card','昇格直前のカード','見習い下僕の19個目。カードを閉じて、ごはんを出せます。',v=>seedPrints(v,99));
  add('water','水を替えて初めての押印','器に着くとスタンプが１個。',null,'waterTest');
+ add('quiet-stamp','いつものひと遊び','２回目の遊び。下のコメントと肉球の数だけが変わります。',v=>{seedPrints(v,4);complete(v,'toy')});
+ group='台所・小麦粉';
+ for(const [id,name,hint,entry] of [
+  ['flour','小麦粉の袋がずれる','見守ると粉の山から耳が出ます。やり直して、袋をしまうこともできます。','whiteCat'],
+  ['paw','白い前足','前足だけ拭いてみる。しばらく待つと袋が落ちます。'],
+  ['floor','先に床を拭く','粉と足跡をなぞる。扉を開けたままだと……。'],
+  ['bath','白猫を洗う','前足、胸、背中をなぞって、洗ったあとに乾かします。'],
+  ['dryer','風が苦手な猫','風を当てたあと、タオルで水滴を拭き取ります。'],
+  ['white-again','洗ったばかりなのに','扉を閉めないと、また粉の山に。','whiteAgain'],
+  ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
+  ['encore','大運動会・追加公演','１枚目を救ったあと。２枚目はどうする？　割れたら試算で300円。']
+ ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);
+ group='家の操作';
+ add('stick','床を長押しして移動','床を長押し。丸が出たら指を滑らせます。離すと停止。短く押すと目的地まで移動。',null);
  group='トイレ・掃除';
  add('tray-dash','砂をかけて猛ダッシュ','掃除直後。床に猫砂が５粒こぼれる。',checkTray,'trayMess','dashOut');
  add('tray-clean','こぼさずに猛ダッシュ','壁をかいて走る。床はきれいなまま。',checkTray,'trayClean','dashOut');

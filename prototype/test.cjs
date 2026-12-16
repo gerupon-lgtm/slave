@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8');
+const code=fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
  function run(s,n){for(let i=0;i<Math.round(n*50);i++)tick(s,.02);assert(valid(s));return s}
  function feed(s){

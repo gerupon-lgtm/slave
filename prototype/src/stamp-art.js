@@ -86,24 +86,26 @@ function ribbon(x,y,w,h,k){
  r(x-6,y+6,w+12,h-2,'#05353e');r(x,y+3,w,h,midnight);
  block(x,y,w,h,teal,'#063f4c');r(x+4,y+2,w-8,2,'#5cbe99');r(x+6,y+h-4,w-12,1,'#0b4949');
  for(const a of [x+12,x+w-12])spark(a,y+h/2,4);
- printLabel('下僕認定スタンプカード',x+w/2,y+h/2,k,vellum,w-43);
+ if(k)printLabel('下僕認定スタンプカード',x+w/2,y+h/2,k,vellum,w-43);
 }
 function tile(i,ox,oy,pitch){
  return {x:ox+i%5*pitch,y:oy+Math.floor(i/5)*pitch};
 }
-function stampGrid(ox,oy,pitch,count,pulse=-1,factor=1){
+function stampGrid(ox,oy,pitch,count,pulse=-1,factor=1,marksOnly=false){
  const radius=Math.round(pitch*.43);
  for(let i=0;i<cardSize;i++){
   const {x,y}=tile(i,ox,oy,pitch);
   const special=i%5===4;
   const paper=special?'#ffe5a1':'#fffbeb',edge=special?'#d99435':'#dab484';
-  r(x-radius+2,y-radius+3,radius*2-4,radius*2,'#e9cb90');
-  for(const [inset,c] of [[0,edge],[1,paper]]){
-   const b=radius-inset;
-   r(x-b+4,y-b,2*b-8,2*b,c);r(x-b,y-b+4,b*2,b*2-8,c);r(x-b+2,y-b+2,b*2-4,b*2-4,c);
+  if(!marksOnly){
+   r(x-radius+2,y-radius+3,radius*2-4,radius*2,'#e9cb90');
+   for(const [inset,c] of [[0,edge],[1,paper]]){
+    const b=radius-inset;
+    r(x-b+4,y-b,2*b-8,2*b,c);r(x-b,y-b+4,b*2,b*2-8,c);r(x-b+2,y-b+2,b*2-4,b*2-4,c);
+   }
   }
   if(i<count)pad(x,y,pitch/54*(pulse===i?factor:1),special?bronze:sealRed,[-.16,.11,-.22,.19,.02,.18,-.04][i%7]);
-  else if(special||i===count)spark(x,y,Math.round(pitch*.13),special?'#edb25d':'#e8c895');
+  else if(count>=0&&(special||i===count))spark(x,y,Math.round(pitch*.13),special?'#edb25d':'#e8c895');
  }
 }
 function certificate(ctx,p,catName){
@@ -157,45 +159,53 @@ function stampClerk(px,py,u){
  }
  pawTip(ax,q,1.17+.13*reach);g.restore();
 }
+// Composite the overlapping paper, trim and empty squares *once*. Otherwise
+// translucent fills would stack into an opaque panel. The book stays solid.
+let fieldPaper;
+function makeFieldPaper(){
+ const main=g,layer=document.createElement('canvas');
+ layer.width=360;layer.height=360;
+ try{
+  g=layer.getContext('2d');
+  cardPaper(9,97,263,246);ribbon(8,111,267,29,0);
+  stampGrid(49,167,39,-1);
+ }finally{g=main}
+ return layer;
+}
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
- if(!a||s.flow)return;
- const p=progress(d),t=a.t;
- const {at,n,u,slot,filled:shown,next,finished}=stampFrame(d,p);
- if(!a.small&&finished){
+ if(!a||a.small||s.flow||press?.catTap)return;
+ const t=a.t,{at,u,slot,filled:shown,next,finished,rank}=stampFrame(d,progress(d));
+ const {top,scale}=roomInsets();
+ g.save();g.translate(Math.round(180*(1-scale)),top);g.scale(scale,scale);
+ if(finished){
   if(a.up){
-   g.save();g.translate(0,Math.round(-112*smooth(t,at+2.68,at+3.05)));
-   block(36,14,288,77,midnight,'#ffd477');medal(68,46,1.35);
-   printLabel('Lv.'+p.level+'　'+p.title,196,40,20,gold,215);
-   printLabel('「'+s.name+'、次は何なりと。」',182,72,14,cream,263);g.restore();
+   g.globalAlpha=smooth(t,at,at+rankFade)*(1-smooth(t,at+rankFade+rankHold,stampDuration(d)));
+   noticeBox(36,18,288,73,midnight,'#e5c581');
+   medal(68,49,1.25);
+   printLabel('Lv.'+rank.level+'　'+rank.title,196,43,20,gold,215);
+   printLabel('「'+s.name+'、次は何なりと。」',182,73,14,cream,263);
   }
-  return;
+  g.restore();return;
  }
- const small=a.small;
- g.save();g.translate(0,Math.round(-84*(1-smooth(t,0,.21)+(small?smooth(t,1.4,1.72):0))));
- const w=small?194:252,x=small?83:12;
- block(x,10,w,43,midnight,cream);
- pad(x+20,32,.64,gold);
- printLabel(chores[a.kind][2],x+w*.49,32,15,cream,w-76);
- printLabel('＋'+n,x+w-24,32,17,gold);
- if(small){g.restore();return}
- const offset=Math.round((1-smooth(t,0,.27)+smooth(t,at+(a.up?.94:1.17),at+(a.up?1.2:1.46)))*262);
- g.translate(0,offset);cardPaper(9,97,263,246);ribbon(8,111,267,29,15);
+ // One quiet fade. No simultaneous task banner or sliding layers.
+ g.globalAlpha=smooth(t,0,.32)*(1-smooth(t,at-.5,at));
+ g.save();g.globalAlpha*=.76;
+ g.drawImage(fieldPaper??=makeFieldPaper(),0,0);g.restore();
+ printLabel('下僕認定スタンプカード',141,126,15,vellum,224);
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);
- stampGrid(ox,oy,pitch,shown,slot,u<0?1:1+.35*(1-smooth(u,0,.29)));
+ stampGrid(ox,oy,pitch,shown,slot,u<0?1:1+.22*(1-smooth(u,0,.36)),true);
  printLabel(shown+' / 20',68,318,18,teal);
  printLabel(shown===20?'スタンプ満タン！':next?'あと'+(20-shown)+'個で昇格！':'最高位に到達！',189,318,14,sealRed,138);
  if(u>-.42&&u<.8){
-  g.save();g.globalAlpha=smooth(u,-.42,-.24)*(1-smooth(u,.52,.78));stampClerk(px,py,u);g.restore();
+  g.save();g.globalAlpha*=smooth(u,-.42,-.24)*(1-smooth(u,.52,.78));stampClerk(px,py,u);g.restore();
  }
- if(u>=0&&u<.72){
-  for(let i=0;i<7;i++){
-   const b=i*2.4,v=19+16*smooth(u,0,.35);
-   spark(px+Math.cos(b)*v,py+Math.sin(b)*v,Math.round(6*(1-u/.72)),i%2?gold:'#ffb33a');
+ if(shown===20&&u>=0&&u<.86){
+  for(let i=0;i<5;i++){
+   const b=i*2.4,v=19+13*smooth(u,0,.45);
+   spark(px+Math.cos(b)*v,py+Math.sin(b)*v,Math.round(5*(1-u/.86)),i%2?gold:'#ffb33a');
   }
-  g.save();g.translate(px>124?78:231,py>202?181:256);g.rotate(-.19);
-  printLabel('ポンッ！',0,0,27,'#d84534',114,3);g.restore();
  }
  g.restore();
 }

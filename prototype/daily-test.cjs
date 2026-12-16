@@ -277,6 +277,88 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('journal-topics');assert.match(popup.innerHTML,/その他/);activate('back');done();
   console.log('Diary index, both filters, earlier saves, 3000 days, sparse dates and unchanged records OK');
  }
+ // Stamp times, the queue and the quiet version all use the same ledger.
+ {
+  const v=fresh();seedPrints(v,99);complete(v,'food');complete(v,'toy');
+  startTrial(v);homeSave=localStorage.getItem(key);
+  assert.equal(v.diary.stamp.kind,'food');step(2.65);
+  assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
+  resumeCopy();step(1.3);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
+  step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
+  step(.65);assert(s.diary.stamp.small);assert.equal(s.diary.stamp.kind,'toy');
+  assert.equal($('say').textContent,'ひと遊びした。　肉球 ＋1');
+  assert(!$('albumToast').innerHTML);
+  const savedPrint=g.fillText,labels=[];
+  g.fillText=v=>labels.push(v);drawStamp(s);g.fillText=savedPrint;assert.equal(labels.length,0);
+  step(3);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,101);done();
+  const legacy=fresh();complete(legacy,'food');delete legacy.diary.stamp.index;
+  assert(valid(legacy));complete(legacy,'toy');assert.equal(stampIndex(legacy.diary),0);
+  legacy.diary.stamp.index=1;assert(!valid(legacy));
+  const roll=fresh();seedPrints(roll,99);complete(roll,'box');roll.house.box='nest';
+  roll.diary.stamp.t=2.65;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,20);
+  roll.diary.stamp.t=3.2;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,1);
+  roll.diary.stamp.t=stampDuration(roll.diary)-.05;assert(valid(roll));
+  console.log('Quiet repeat, queued stamps, full card, rollover, title hold and legacy save OK');
+ }
+ {
+  const kitchenTrial=id=>{
+   const v=fresh();v.life.birdIn=-1;
+   if(id)kitchenCheck(v,id);
+   startTrial(v);homeSave=localStorage.getItem(key);hud();assert(valid(s));
+  };
+  const rub=spots=>{for(const p of spots)point(p.x,p.y)};
+  kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
+  step(2.6);point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
+  assert(!s.diary.jobs.length);activate('kit-back');assert.equal(s.scene,'room');done();
+  kitchenTrial('paw');activate('kit-cat');assert.equal(s.kitchen.mode,'wipe');
+  point(118,257);assert.equal(s.kitchen.phase,'tidy');assert(!s.kitchen.floor);
+  activate('kit-back');step(4);assert.equal(progress(s.diary).points,1);done();
+  kitchenTrial('flour');step(9);assert(seen('whiteCat'));step(8);
+  assert.equal(s.kitchen.floor,63);activate('kit-floor');point(97,248);assert.equal(s.kitchen.floor,62);
+  activate('kit-back');activate('kit-back');assert(tomorrow(s));resumeCopy();point(159,317);
+  assert.equal(s.kitchen.floor,62);activate('kit-floor');rub(flourSpots.slice(1));assert(!s.kitchen.floor);
+  step(1.8);assert.equal(s.kitchen.floor,2);activate('kit-door');activate('kit-floor');point(136,277);step(3);
+  assert(!s.kitchen.floor);activate('kit-cat');point(118,257);resumeCopy();
+  assert.equal(s.kitchen.dirt,6);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));
+  assert.equal(s.kitchen.mode,'dry');s.diary.bath.air=true;activate('kit-fan');step(1.6);
+  assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,1);done();
+  kitchenTrial('dryer');activate('kit-fan');step(1.6);assert.equal(s.kitchen.wet,7);rub(bathSpots);
+  assert.equal(s.kitchen.floor,63);resumeCopy();assert(!s.kitchen.dirt&&!s.kitchen.wet);
+  step(5.2);assert.equal(s.kitchen.dirt,1);assert(seen('whiteAgain'));
+  activate('kit-cat');point(118,257);activate('kit-door');step(8);assert.equal(s.kitchen.dirt,0);
+  activate('kit-floor');rub(flourSpots);assert.equal(s.diary.jobs.length,1);
+  finishKitchen(s);assert.equal(s.diary.jobs.length,1);done();
+  kitchenTrial('bath');s.saved=100000;s.clock=20.5*3600;s.lead=25*60;
+  point(118,257);const partial=copy(s.kitchen);
+  resume(s,100000+6*3600000);resume(s,100000+655*60000);assert.deepEqual(copy(s.kitchen),partial);
+  assert.equal(s.clock,20.5*3600);assert.equal(s.deferred,655*60);
+  for(let i=0;i<300;i++)tick(s,1);
+  rub(bathSpots.slice(1));rub(bathSpots);activate('kit-back');
+  assert.equal(s.clock,31*3600+5*60);assert(!s.deferred);assert.equal(s.kitchen.floor,63);
+  const before=s.clock;point(160,319);activate('kit-back');assert.equal(s.clock,before);done();
+  kitchenTrial('bath');point(118,257);pause();assert.match(popup.innerHTML,/お風呂の途中/);
+  activate('deferKitchen');assert.equal(s.scene,'room');step(4);point(159,317);
+  assert.equal(s.kitchen.mode,'rinse');assert.equal(s.kitchen.dirt,6);
+  for(const bad of [{wet:9},{floor:64},{step:-1},{mode:'missing'},{dirt:1,wet:1},{t:Infinity},{phase:'idle'}]){
+   const v=copy(s);Object.assign(v.kitchen,bad);assert(!valid(v));
+  }
+  done();
+  for(const [hour,min,ok] of [[23,59,false],[0,0,true],[3,59,true],[4,0,false]]){
+   const v=fresh();kitchenCheck(v,'flour');v.clock=3600;
+   const now=new Date(2026,11,17,hour,min).getTime();tryNight(v,now,()=>0);
+   assert.equal(!!v.kitchen.run,ok);assert(valid(v));
+   if(ok){delete v.kitchen.run;tryNight(v,now,()=>0);assert(!v.kitchen.run)}
+  }
+  kitchenTrial('night');const time=s.clock;activate('kit-vase');step(2);
+  const dish=fallingDish(s.kitchen.run);point(dish.x,dish.y);step(2.5);activate('kit-dodge');resumeCopy();step(3.9);
+  assert.equal(s.clock,time);assert.equal(s.kitchen.phase,'fall');step(3);
+  assert(s.log.some(x=>x.includes(kitchenLines.dodge)));assert.equal(s.kitchen.vase,'saved');assert(seen('whiteCat'));done();
+  kitchenTrial('encore');assert.equal(s.kitchen.run.lap,2);assert.equal(testBalance(s.kitchen),1000);
+  step(4);resumeCopy();assert.equal(testBalance(s.kitchen),700);step(5);assert.equal(s.kitchen.run.plate,'empty');
+  step(8);assert(!s.kitchen.run);assert.equal(testBalance(s.kitchen),700);
+  assert.equal(s.kitchen.phase,'safe');assert(!s.kitchen.floor);assert(!s.diary.album.length);done();
+  console.log('Kitchen, paw, both cleaning orders, saved masks, T61 clock, night boundaries, dish ledger and isolation OK');
+ }
  // Exercise event links and buttons through the generated dispatch, then
  // let the same model, HUD and draw functions as normal play run the scene.
  assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);

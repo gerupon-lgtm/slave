@@ -60,6 +60,13 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 .collection strong{display:block;font-size:16px;line-height:1.4;line-break:strict;text-wrap:balance}
 .albumTrack{background:#474863;height:3px;border-radius:2px;overflow:hidden;margin-top:3px}
 .albumTrack i{height:100%;display:block;background:#ffda83}
+/* The live notice floats over the room. Keep the book itself solid. */
+#albumToast .collection{background:rgba(19,18,41,.73);border:1px solid #a8d6c782;box-shadow:0 2px 4px #11112933;text-shadow:0 1px 2px #131222}
+#albumToast .collectionLine{color:#b6ede1}
+#albumToast .collection strong{font-size:15px}
+#albumToast .albumIcon{width:33px;height:33px}
+#albumToast .albumTrack{height:2px;background:#dddcef4a}
+#albumToast .albumTrack i{background:#abdecf}
 #popup .collection{margin:12px 1px 16px}
 @media(prefers-reduced-motion:no-preference){
  #albumToast .collection{animation:bookIn .18s ease-out}
@@ -70,13 +77,14 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 @media(max-height:580px) and (orientation:landscape) and (max-width:615px){
  #albumToast .collection{gap:6px;padding:4px 7px 6px}
  #albumToast .albumIcon{width:30px;height:30px}
- #albumToast strong{font-size:14px}
+ #albumToast .collection strong{font-size:14px}
 }
 #panel{height:var(--panel);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,var(--key));gap:var(--gap);padding:0 7px var(--gap)}
 .row>*{flex:1}.row button{padding:5px 1px;font-size:clamp(13px,4vw,16px)}
 #panel>.row{min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
 #panel button{min-height:0;line-height:1.25;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
 #panel>.row:only-child{grid-row:2}
+#panel[data-scene=kitchen]>.row:last-child{grid-row:3}
 #panel>.signals{grid-row:3}
 #panel>.welcome,#panel>.holdPad{grid-row:span 2}
 /* Keep the same hit areas when touching, sniffing or withdrawing. */
@@ -202,7 +210,7 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none}
 #checkBar:not([hidden]){height:var(--tools);min-width:0;background:#131327;gap:4px;padding:4px 5px}
 #checkBar button{font-size:13px;padding:3px 6px;min-height:0;height:100%;white-space:nowrap}
 #checkBar .checkName{flex:1;color:#ffdc90;background:none;box-shadow:none;border:none;text-align:left;white-space:normal;font-size:12px;padding:1px;line-height:1.25;text-decoration:underline dotted;text-underline-offset:3px;text-wrap:balance}
-@media(max-width:410px),(max-height:780px){
+@media(max-width:410px),(max-height:780px),(orientation:landscape) and (max-width:1100px){
  header{grid-template-columns:minmax(0,1fr) 46px 36px 48px 36px 51px;gap:3px;padding:5px 3px}
  header button,#masterAudio{font-size:12px;padding:3px 1px}
  #time{font-size:10px}
@@ -222,20 +230,32 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none}
  header{padding-block:4px}
  footer{padding-block:2px}
 }
-@media(max-height:580px) and (orientation:landscape){
+@media(orientation:landscape) and (min-width:540px){
+ body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
  main{
-  --field:min(var(--available),50vw,calc(min(98vw,960px) - 310px));
-  width:min(98vw,960px);display:grid;grid-template-columns:var(--field) minmax(0,1fr);
+  --wide:min(1240px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+  --field:min(calc(var(--available) * 1.16),calc(var(--wide) - 306px),65vw,740px);
+  width:var(--wide);display:grid;grid-template-columns:var(--field) minmax(0,1fr);
   grid-template-rows:var(--head) var(--tools) var(--caption) var(--panel) var(--foot);
-  min-height:var(--field);align-content:center;
+  min-height:min(var(--available),var(--field));align-content:center;
  }
- #playfield{grid-area:1/1/6/2;align-self:center}
+ @supports(height:100dvh){main{--view:100dvh}}
+ /* The room fills the width. Trim only the upper wall and furniture edges.
+    Keep the entire square for tools, direct contact and the dojo. */
+ #playfield{grid-area:1/1/6/2;align-self:center;display:flex;align-items:center;justify-content:center;overflow:hidden;height:min(var(--available),var(--field));background:#17162c}
+ #stage{flex:none;width:min(var(--available),100%)}
+ #playfield[data-room=yes] #stage{width:100%;position:relative;bottom:max(0px,calc((var(--field) - var(--available)) * .09))}
  header{grid-area:1/2}
  #checkBar{grid-area:2/2}
  #say{grid-area:3/2}
  #panel{grid-area:4/2}
  footer{grid-area:5/2}
  .checkMenu{height:calc(90dvh - 44px)}
+}
+@media(orientation:landscape) and (max-height:350px){
+ main{--head:46px;--line:17px;--key:39px;--gap:3px;--foot:36px}
+ main:has(#checkBar:not([hidden])){--tools:39px}
+ header{padding-block:2px}
 }
 </style>
 <main>

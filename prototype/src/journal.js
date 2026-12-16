@@ -1,11 +1,12 @@
 // A read-only index over the existing save. Unknown observations must remain
 // readable, including older wording and records imported without a date.
 const topics={
+ kitchen:'台所・お風呂',
  food:'ごはん・水',touch:'ふれあい',play:'遊び',rest:'ひざ・休憩',care:'トイレ・掃除',
  room:'部屋・箱',window:'窓辺',gesture:'しぐさ',dojo:'道場',other:'その他'
 };
 const topicByText=new Map();
-for(const [key,lines] of Object.entries(diaryLines)){
+for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
  for(const text of Object.values(lines))topicByText.set(text,key);
 }
 function topicFor(text){

@@ -271,6 +271,12 @@ setImmediate(()=>vm.runInContext('('+function check(){
  }
  stage.onpointerdown(point(94,277));drag(111,251);drop();assert.equal(s.target.x,111);
  activate('retry');run(2);
+ const anchor={...s.p};stage.onpointerdown(point(94,277));run(7);assert(press.stick);
+ assert.deepEqual(s.p,anchor);drag(122,277);run(4);assert(s.p.x>anchor.x);
+ const stop=s.p.x;drop();run(4);assert(!s.target);assert.equal(s.p.x,stop);
+ stage.onpointerdown(point(94,277));run(7);drag(68,277);run(3);
+ stage.onpointercancel({pointerId:1});assert(!s.target&&!press);
+ activate('retry');run(2);
  tapSeries=null;
  for(let i=1;i<=4;i++){
   stage.onpointerdown(point(s.cat.x,s.cat.y-19));run(2);assert(press?.catTap);drop();noLens();run(9);

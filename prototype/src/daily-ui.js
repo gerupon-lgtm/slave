@@ -98,6 +98,7 @@ function playEntry(now){
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
   if(f[0]==='room')drawRoom(copy);
+  else if(f[0]==='kitchen')drawKitchen(copy);
   else{
    g.drawImage(home,0,0,360,360);
    if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
@@ -199,7 +200,7 @@ function dailyAction(id){
 let currentStamp=null,rankBuffer=null;
 function stampAudio(){
  const a=s.diary.stamp;
- if(!a||s.scene!=='room'||s.flow){
+ if(!a||s.scene!=='room'||s.flow||s.chore||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
   currentStamp=null;return;
  }
