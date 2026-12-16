@@ -163,7 +163,10 @@ Promise.all([sheet.decode(),home.decode()]).then(()=>{
    if(valid(v)){upgradeToy(v.toy);upgradeContact(v);s=v;started=true;blocked=false;problem=''}
   }
   const cfg=JSON.parse(localStorage.getItem(config));
-  if(cfg)settings=cfg;
+  if(cfg){
+   // Use the test build's new master default once. Subsequent mute choices persist.
+   settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
+  }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
  draw(s);hud();title();requestAnimationFrame(loop)
 }).catch(()=>{$('say').textContent='画像を読み込めませんでした。もう一度開いてください。'});

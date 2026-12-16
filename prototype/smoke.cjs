@@ -41,6 +41,10 @@ const env=vm.createContext({atob,document,window,localStorage,Image,Math,locatio
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
+ assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
+ activate('sceneAudio');assert.equal(settings.sound,false);
+ assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
+ assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
  $('catname').value='もなか';activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
  activate('guideBack');assert.equal(menu,'title');activate('begin');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}

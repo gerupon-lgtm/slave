@@ -36,7 +36,11 @@ async function sync(id){
  env.s.scene='pet';await sync('pet');
  const dt=(tracks.at(-1).begin-toy.begin)*132/60;assert(Math.abs(dt-Math.round(dt))<.00001);
  env.settings.sound=false;await sync('');assert(toy.end<audio.currentTime+.06);
- env.settings.sound=true;await sync('pet');audio.currentTime+=2;env.s.scene='toy';await sync('toy');
+ env.settings.sound=true;await sync('pet');audio.currentTime+=2;await sync('pet');
+ const pet=tracks.at(-1);env.s.scene='room';audio.currentTime+=1.44;await sync('pet');
+ env.s.scene='toy';await sync('toy');
+ const reverse=(tracks.at(-1).begin-pet.begin)*132/60;
+ assert(Math.abs(reverse-Math.round(reverse))<.00001);
  env.s.scene='room';audio.currentTime+=2;await sync('room');
  env.trial=true;env.s.searchMusic=true;await sync('search');
  env.s.scene='toy';await sync('toy');env.s.scene='room';await sync('toy');

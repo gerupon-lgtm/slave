@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),stage=$('stage'),g=stage.getContext('2d'),popup=$('popup');
 const key='sikumilab.cat-days.run.1',config=key+'.options',backup=key+'.previous';
-let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={sound:false,vibe:true};
+let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={sound:true,vibe:true,audioDefault:1};
 let last=0,savedAt=0,banner='',until=0,press=null,audio=null,menu='',lastPanel='',lastEvent='',keys=new Set();
 let pendingTap=null,previousScene='',dayReadyAt=0;
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -74,8 +74,9 @@ function replace(){
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
 let fromTitle=false;
 let draftName='',fromGuide='';
+function soundAction(){return settings.sound?'音を消す':'音を出す'}
 function sceneSoundButton(){
- return btn('sceneAudio',settings.sound?'♪ 音あり　（消す）':'♪ 音を出す','link');
+ return btn('sceneAudio',soundAction(),'link');
 }
 function title(){
  fromTitle=true;
@@ -186,7 +187,7 @@ function activate(id){
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   if(settings.sound){unlockScore();sound(523);}
   const button=popup.querySelector?.('[data-act=sceneAudio]');
-  if(button)button.textContent=settings.sound?'♪ 音あり　（消す）':'♪ 音を出す';
+  if(button)button.textContent=soundAction();
   return;
  }
  unlockScore();
@@ -332,6 +333,6 @@ function hud(){
  $('panel').innerHTML=room?roomActions():
  s.scene==='food'?row(btn('leave','戻る'),btn('serve','器に出す','sun')):
  s.scene==='toy'?row(btn('leave','片づける')):
- row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger','指をさしだす','mint'),btn('petAudio',settings.sound?'音を消す':'音を出す'));
+ row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger','指をさしだす','mint'),btn('petAudio',soundAction()));
  stage.setAttribute('aria-label',s.intro?'青い服があなたです。床をタップして移動':{room:'家の中。左上に器、右下に机。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }
