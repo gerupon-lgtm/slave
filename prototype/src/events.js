@@ -14,6 +14,12 @@ function tapDeadline(now){
  if(!pendingTap||now<pendingTap.until)return;
  const same=pendingTap.state===s;pendingTap=null;
  if(same&&!s.flow&&s.scene==='room'&&!popup.open&&!document.hidden){
+  if(!s.action&&['empty','done'].includes(s.meal)){
+   if(tapSeries?.state!==s||s.catTime-tapSeries.last>8)
+    tapSeries={state:s,last:s.catTime,count:0,hint:Infinity};
+   tapSeries.last=s.catTime;
+   if(++tapSeries.count===4)tapSeries.hint=s.catTime+1.6;
+  }
   tapCat(s);save();
  }
 }
@@ -66,7 +72,8 @@ stage.onpointerdown=e=>{
  const repeat=again&&dist(press,pendingTap)<28;
  pendingTap=null;
  if(s.scene==='room'&&(repeat||catHit(press))){
-  press.catTap=true;press.twice=!!again;return;
+  press.catTap=true;press.twice=!!again;
+  lens={state:s,x:press.x,y:press.y,until:Infinity};return;
  }
  interact(press,true)
 };
@@ -75,18 +82,20 @@ stage.onpointermove=e=>{
  let pt=coord(e);
  if(press.catTap){
   if(dist(pt,press)<11)return;
-  press.catTap=false;press.dragged=true;
+  lens=null;press.catTap=false;press.dragged=true;
  }
  if(press.dragged||dist(pt,press)>4)interact(pt,false)
 };
 stage.onpointerup=e=>{
  if(press?.id!==e.pointerId)return;
  const end=press;press=null;
+ if(end.catTap)lens=null;
  if(!end.catTap||(e.clientX!=null&&dist(end,coord(e))>11)||s.scene!=='room'||s.flow||popup.open)return;
- if(end.twice){activate('pet');return}
+ if(end.twice){tapSeries=null;activate('pet');return}
+ lens={state:s,x:end.x,y:end.y,until:s.catTime+1.55};
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId)press=null};
+stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId){press=null;lens=null}};
 stage.oncontextmenu=e=>e.preventDefault();
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
@@ -99,7 +108,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key));
-window.addEventListener('blur',()=>{keys.clear();pendingTap=null;press=null;stopBuzz()});
+window.addEventListener('blur',()=>{keys.clear();pendingTap=null;press=null;lens=null;stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate('back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -112,6 +121,34 @@ function pause(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
+// Play only the current syllable, so closing the room cannot queue a whole call.
+let roomCue='';
+function roomSounds(s){
+ const {phase:m,time:t}=s.life;
+ const chatter=m==='chatter'||m==='watchSky';
+ const hit=m==='roomNip'||m==='ankle';
+ const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;
+ const id=m+k;
+ if(roomCue===id)return;
+ roomCue=id;
+ if(hit&&k&&t<.5){
+  sound(m==='ankle'?154:267);
+  if(settings.vibe)navigator.vibrate?.(m==='ankle'?45:17);
+  return;
+ }
+ const call=m==='protest'&&(k===0||k===3);
+ if(!effectsEnabled()||!audio||(!call&&(!chatter||!chatting(m,t))))return;
+ try{
+  const a=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();
+  const len=call ? .46 : .046,base=call?(k?570:710):m==='chatter'?860:690-k*18;
+  o.type='triangle';o.frequency.setValueAtTime(base,a);
+  o.frequency.linearRampToValueAtTime(base*1.18,a+.22*len);
+  o.frequency.linearRampToValueAtTime(base*.63,a+len);
+  v.gain.setValueAtTime(0,a);v.gain.linearRampToValueAtTime(call ? .049 : .034,a+.005);
+  v.gain.exponentialRampToValueAtTime(.0001,a+len);
+  o.connect(v);v.connect(audio.destination);o.start(a);o.stop(a+len);
+ }catch{}
+}
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.flow?1.5:.5):0;last=now;
  if(!popup.open&&!document.hidden){
@@ -121,6 +158,10 @@ function loop(now){
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   tapDeadline(now);
+  if(s.scene!=='room'||s.flow||s.action)lens=tapSeries=null;
+  if(lens&&!press&&!pendingTap&&s.life.phase!=='rest')lens.until=s.catTime+.48;
+  if(lens&&s.catTime>=lens.until)lens=null;
+  if(!s.flow&&s.scene==='room')roomSounds(s);
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
   syncScore(s.flow);syncCrunch(s);syncMusic();

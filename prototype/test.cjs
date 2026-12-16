@@ -172,7 +172,7 @@ vm.runInNewContext(code+'\n('+function tests(){
  // From the opening with no input, the offer passes without a modal or a failed task.
  const home=firstMorning(),seen=new Set();let offered;
  home.life.birdIn=2.6; // exercise an early bird here; normal play varies
- for(let j=0;j<1000;j++){
+ for(let j=0;j<1350;j++){
   run(home,.04);seen.add(home.life.phase);
   if(home.life.phase==='offer'&&!offered)offered=JSON.stringify(home);
   assert.equal(home.scene,'room');assert.equal(home.meal,'empty');
@@ -232,6 +232,27 @@ vm.runInNewContext(code+'\n('+function tests(){
   run(room,.5);tapCat(room,.94);run(room,1.22);assert.equal(room.life.phase,'lookBack');
   run(room,2);assert.equal(room.scene,'room');assert.equal(room.life.phase,'rest');
  }
+ for(const x of [26,187,335]){
+  for(const [roll,phase] of [[.22,'softStroke'],[.41,'headRub'],[.61,'roomNip']]){
+   const v=fresh();v.p={x,y:251};tapCat(v,roll);
+   for(let i=0;i<180&&v.life.phase!==phase;i++)run(v,.02);
+   assert.equal(v.life.phase,phase);assert.equal(v.life.right,x>76);
+   const a=reopen(v);run(a,.46);assert(!isPurring(a));assert.equal(a.scene,'room');
+   assert(a.log.some(line=>line.includes(touchNotes[phase])));
+   run(a,1.9);assert.equal(a.life.phase,'rest');
+  }
+ }
+ for(const end of ['ankle','protest']){
+  let b=fresh();b.birdEnding=end;b.life.phase='notice';b.life.previous='notice';b.life.round=1;
+  for(const phase of ['window','chatter','watchSky','droop','seekOwner',end,'returnBowl']){
+   for(let i=0;i<240&&b.life.phase!==phase;i++)run(b,.02);
+   assert.equal(b.life.phase,phase);b=reopen(b);
+   if(phase==='watchSky'){run(b,2);assert.equal(b.life.phase,phase)}
+   if(phase===end){assert(dist(b.cat,b.p)<42);run(b,.65);assert(b.log.some(x=>x.includes(end==='ankle'?'足をかじ':'長々と鳴')))}
+  }
+  assert.equal(b.outcome,'');assert(!valid({...b,birdEnding:'bad'}));
+ }
+ console.log('Top-down touch and both bird departures, including resume OK');
  const eatingCat=fresh();feed(eatingCat);const left=eatingCat.remaining;
  tapCat(eatingCat);run(eatingCat,.8);assert.equal(eatingCat.life.phase,'peek');
  assert.equal(eatingCat.remaining,left);run(eatingCat,.5);assert(eatingCat.remaining<left);

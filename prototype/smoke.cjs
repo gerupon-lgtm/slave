@@ -161,7 +161,7 @@ setImmediate(()=>vm.runInContext('('+function check(){
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  for(const grip of [true,false]){
   activate('replay');data=localStorage.getItem(key);
-  for(let t=0;t<900&&s.life.phase!=='offer';t++)run(1);
+  for(let t=0;t<1080&&s.life.phase!=='offer';t++)run(1);
   assert.equal(s.life.phase,'offer');assert.equal(s.scene,'room');assert(!popup.open);
   const {tip,dx,dy}=floorWand(s);
   stage.onpointerdown(point(tip.x+(grip?dx:0),tip.y+(grip?dy:0)));drop();run(1);
@@ -175,15 +175,35 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.day,2);assert(!problem);
  let legacy=JSON.parse(data);delete legacy.greeting;delete legacy.intro;assert(valid(legacy));
  preview(JSON.stringify(legacy));replace();assert.equal(s.day,2);assert.equal(s.prior,'called');
+ let keep;
+ for(const id of ['ankle','protest']){
+  activate(id);keep=localStorage.getItem(key);run(2);assert(trial);assert.equal(s.life.phase,'notice');
+  for(let t=0;t<350&&s.life.phase!==id;t++)run(1);
+  assert.equal(s.life.phase,id);run(12);activate('exit');assert.equal(localStorage.getItem(key),keep);
+ }
+ activate('roomTouch');keep=localStorage.getItem(key);run(2);
+ for(const x of [5,50,130,200,305,356])for(const y of [42,120,148,179,250,328]){
+  const pt={x,y},q=lensPosition(pt,pt);
+  assert(dist(q,pt)>111&&q.y>=64&&q.y<=296&&q.x>=64&&q.x<=296);
+ }
+ for(let i=1;i<=4;i++){
+  stage.onpointerdown(point(s.cat.x,s.cat.y-19));run(2);assert(lens);drop();run(11);
+  assert.equal(tapSeries.count,i);assert(!$('say').textContent.includes('ダブル'));
+ }
+ run(34);assert.match($('say').textContent,/ダブルタップ/);
+ run(60);assert(!$('say').textContent.includes('ダブル'));
+ activate('exit');assert.equal(localStorage.getItem(key),keep);
+ console.log('Lens geometry, trial isolation, delayed hint OK');
  activate('replay');run(88);activate('skip');hud();assert.match($('panel').innerHTML,/data-act="day" disabled/);
  activate('toy');run(1);activate('leave');hud();activate('day');activate('next');
  assert(!popup.open);assert(!s.flow);assert.equal(s.day,1);
  const tap=()=>{stage.onpointerdown(point(s.cat.x,s.cat.y-19));drop()};
  tap();run(5);assert(pendingTap);run(3);assert.equal(s.scene,'room');
- assert(['hop','flee','approachKnee','stand'].includes(s.life.phase));
+ assert(['hop','flee','approachKnee','stand',...Object.keys(touchRoutes),...Object.keys(touchNotes)].includes(s.life.phase));
+ assert(lens?.pos);assert(dist(lens,lens.pos)>111);
  run(80);stage.onpointerdown(point(s.cat.x,s.cat.y-19));drag(170,240);drop();run(10);assert(!pendingTap);
  stage.onpointerdown(point(s.cat.x,s.cat.y-19));stage.onpointercancel({pointerId:1});assert(!pendingTap);
- tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');
+ tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!lens);
  activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
  assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');

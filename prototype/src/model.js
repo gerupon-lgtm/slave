@@ -183,7 +183,17 @@ function roomLife(){
   wand:{...rack},goal:{...bowl},cooldown:0};
 }
 const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
- 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek'];
+ 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
+ 'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','droop','seekOwner','protest','ankle'];
+const touchRoutes={toStroke:'softStroke',toNuzzle:'headRub',toNip:'roomNip'};
+const touchNotes={softStroke:'喉は鳴らさず、なでる手に目を細めた。',headRub:'手のひらに、おでこをすりつけてきた。',roomNip:'なでようとした手に、かぷっ。'};
+function atSide(p,right,gap=43){
+ return {x:p.x+(right?-gap:gap),y:p.y+6};
+}
+function sideFor(p,c){return p.x<76?false:p.x>284?true:p.x>c.x}
+function offended(s){
+ Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
+}
 function roomPhase(l,phase){l.phase=phase;l.time=0}
 function restCat(s,seconds){
  const l=s.life;
@@ -237,10 +247,15 @@ function tapCat(s,roll=Math.random()){
   roomPhase(l,'peek');return;
  }
  const near=dist(c,p)<95;
- if(roll<(near ? .54 : .25)){
+ // Quiet attention, a forehead push or a nip. Keep knees, jumps and retreats.
+ if(roll< (near ? .17 : .12)){
   l.right=p.x<62?false:p.x>298?true:l.right;
   roomPhase(l,'approachKnee');
- }else if(roll<.78){
+ }else if(roll<.65){
+  l.right=sideFor(p,c);
+  const nipAt=s.nature==='sensitive' ? .49 : .56;
+  roomPhase(l,roll<.36?'toStroke':roll<nipAt?'toNuzzle':'toNip');
+ }else if(roll<.81){
   roomPhase(l,'hop');
  }else{
   // Prefer moving away from the player. At the wall, turn onto the rug.
@@ -248,16 +263,29 @@ function tapCat(s,roll=Math.random()){
   l.goal={x:clamp(c.x+dir*131,45,315),y:c.y<215?266:162};
   if(Math.abs(l.goal.x-c.x)<48)l.goal.x=c.x<180?212:148;
   // Going straight into a close-up after retreating keeps the same reaction.
-  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
+  offended(s);
   l.right=l.goal.x>c.x;roomPhase(l,'flee');
  }
 }
 function tickTap(s,dt){
  const l=s.life,c=s.cat,p=s.p,m=l.phase;
- if(!['hop','flee','lookBack','approachKnee','stand','peek'].includes(m))return false;
+ if(!touchRoutes[m]&&!touchNotes[m]&&!['hop','flee','lookBack','approachKnee','stand','peek'].includes(m))return false;
  l.time+=dt;
  const t=l.time;
- if(m==='peek'){
+ if(touchRoutes[m]){
+  if(p.x<76||p.x>284)l.right=sideFor(p,c);
+  if(walk(c,atSide(p,l.right),149,dt))roomPhase(l,touchRoutes[m]);
+  else if(t>3.2)restCat(s,2);
+ }else if(touchNotes[m]){
+  if(dist(c,atSide(p,l.right))>9){restCat(s,2);return true}
+  if(t>.32&&t-dt<=.32){
+   note(s,touchNotes[m]);
+   if(m==='roomNip')offended(s);
+   if(m==='softStroke')Object.assign(s.contact,{tone:'quiet',until:s.catTime+10,onset:0,rewarded:false});
+   if(m==='headRub')Object.assign(s.contact,{tone:'open',until:s.catTime+10,onset:136,rewarded:false});
+  }
+  if(t>(m==='roomNip'?1.25:2.15))restCat(s,3);
+ }else if(m==='peek'){
   if(t>.92)restCat(s,3);
  }else if(m==='hop'){
   if(t>.18)note(s,'その場でぴょんと跳ねた。');
@@ -323,7 +351,26 @@ function living(s,dt){
   if(t>.4)note(s,'窓の鳥を見て、カカカッと口を動かした。');
   if(t>3.5)next('watchSky');
  }else if(m==='watchSky'){
-  if(t>1.95)finish();
+  if(t>2.65)next('droop');
+ }else if(m==='droop'){
+  if(t>.48)note(s,'鳥が飛び去った窓に向かって、もう少しだけカカカッ。うなだれた。');
+  if(t>2.15){l.right=sideFor(s.p,c);next('seekOwner')}
+ }else if(m==='seekOwner'){
+  // Approach at a walk. A moving player may get away from the ambush.
+  const right=sideFor(s.p,c);
+  if(go(atSide(s.p,right,38),109)){
+   l.right=right;
+   next(s.birdEnding||(Math.random()<.32?'ankle':'protest'));
+  }else if(t>4.3)finish();
+ }else if(m==='protest'||m==='ankle'){
+  const nip=m==='ankle';
+  if(dist(c,atSide(s.p,l.right,38))>10){finish();return true}
+  const impact=nip ? .32 : .44;
+  if(t>impact&&t-dt<=impact){
+   note(s,nip?'鳥がいなくなったら、なぜか足をかじられた。':'窓とこっちを交互に見て、長々と鳴いた。');
+   if(nip)offended(s);
+  }
+  if(t>(nip?1.55:3.1))finish();
  }else if(m==='fetch'){
   const sign=l.wand.x>180?-1:1;
   if(go({x:l.wand.x+sign*23,y:l.wand.y+13},108)){
@@ -689,7 +736,7 @@ function valid(s){
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
- return !!(s?.schema===1&&validFlow(s)&&(s.intro===undefined||s.intro===false||
+ return !!(s?.schema===1&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   choice(s.day,1,2)&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&

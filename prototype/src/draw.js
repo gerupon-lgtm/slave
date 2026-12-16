@@ -143,10 +143,25 @@ function standAtKnee(s){
  g.restore();
  if(u>.5&&u<1.37)bubble('ちょいっ',c.x,c.y-77);
 }
+function chatting(m,t){
+ return m==='chatter'?t%1.5<.85:t<.84||t>=1.16&&t<1.57||t>=2&&t<2.17;
+}
+function roomHand(s){
+ const {life:l,cat:c,p}=s,t=l.time,bite=l.phase==='roomNip',rub=l.phase==='headRub';
+ const reach=smooth(t,0,.27)*(1-smooth(t,bite?.49:1.72,bite?.79:2.1));
+ const stroke=rub||bite?0:Math.sin(t*6.4)*6;
+ const x=(l.right?-1:1)*(12+reach*(15+stroke));
+ const y=-21-reach*(bite? -8:rub?10:17);
+ g.save();g.translate(Math.round(p.x),Math.round(p.y));
+ limb(Math.sign(x)*7,-27,x*.68,y+3,5,shirt.blue);
+ limb(x*.68,y+3,x,y,4,'#ffbf84');oval(x,y,6,3,'#ffcf92');
+ r(x-3,y-1,6,1,'#fff1c9');
+ g.restore();
+}
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
  if(phase==='stand')return standAtKnee(s);
- const moving=['approachKnee','flee','window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
+ const moving=touchRoutes[phase]||['seekOwner','approachKnee','flee','window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
  const d=l.right?1:-1;
  let frame=moving?8+Math.floor(t*11)%4:Math.floor(t*3)%8;
  let up=moving?Math.sin(t*21)*1.5:0;
@@ -159,11 +174,34 @@ function drawLivingCat(s){
  if(phase==='flee')label='サッ';
  if(phase==='peek'){frame=0;up=-2;label='ん？'}
  if(phase==='notice')label='ピッ';
- if(phase==='chatter'){
-  frame=Math.floor(t*12)%2?16:0;up=frame===16?0:-2;
-  if(u%1.55<.92)label='カカカッ';
+ let offset=0,angle=.29;
+ if(phase==='chatter'||phase==='watchSky'){
+  const active=chatting(phase,u);
+  frame=active&&Math.floor(u*12)%2===0?16:0;up=frame===16?0:-2;
+  if(active)label=phase==='chatter'?'カカカッ':u<1?'カカッ…':u<2?'カッ…':'カ…';
+  if(phase==='watchSky')angle-=.27*u/2.65;
  }
- if(phase==='watchSky'||phase==='stare'){
+ if(phase==='softStroke'||phase==='headRub'){
+  const lean=smooth(u,.1,.43)*(1-smooth(u,1.7,2.13));
+  frame=lean>.38?5:1;
+  if(phase==='headRub'){offset=d*lean*(4-3*Math.cos(u*7));up=-lean*(2+2*Math.sin(u*7))}
+  if(u>.42&&u<1.44)label=phase==='headRub'?'すりっ':'……♪';
+ }
+ if(phase==='roomNip'||phase==='ankle'){
+  const snap=smooth(u,.19,.32)*(1-smooth(u,.51,.77));
+  offset=d*snap*(phase==='ankle'?13:6);up=-3*Math.sin(snap*Math.PI);
+  frame=snap>.7?20:17;
+  if(u>.31&&u<.99)label=phase==='ankle'?'ガブッ！':'かぷっ';
+ }
+ if(phase==='droop'){
+  frame=u<.34?17:u<.58?19:20;
+  if(u>.6)label='しょぼん…';
+ }
+ if(phase==='protest'){
+  frame=u%1.5<.44?16:0;angle=.3;
+  if(u%1.5<.85)label=u<1?'にゃあぁ…！':'にゃーっ！';
+ }
+ if(phase==='stare'){
   frame=u<.19?17:u>3.45?5:0;up=-2;
   if(phase==='stare'&&u<1)label='ピタッ';
  }
@@ -180,15 +218,24 @@ function drawLivingCat(s){
   g.save();g.translate(c.x,c.y);g.scale(.6,.6);wash(0,0,u,l.right);g.restore();
  }else{
   shadow(c.x,c.y,phase==='hop'?27+up*.32:27,5);
-  const tilt=phase==='stare'||phase==='chatter'||phase==='watchSky';
+  const lookingBack=phase==='protest'&&u>.87&&u<1.48;
+  const tilt=phase==='stare'||phase==='chatter'||phase==='watchSky'||phase==='protest';
+  const facing=lookingBack?c.x<165:l.right;
   if(tilt){
    // Lift the muzzle while leaving all four paws on the floor.
-   g.save();g.translate(Math.round(c.x),Math.round(c.y+up));g.scale(-d*.54,.54);
+   g.save();g.translate(Math.round(c.x),Math.round(c.y+up));g.scale(facing?-.54:.54,.54);
    g.beginPath();g.rect(-14,-115,92,131);g.rect(-80,-25,68,42);g.clip();
    cat(0,0,frame,1);g.restore();
-   g.save();g.translate(c.x,c.y+up);g.scale(-d*.54,.54);
-   face(-26,-49,frame===5,.29,phase==='chatter'&&frame===16?1:0);g.restore();
-  }else cat(c.x,c.y+up,frame,.54,l.right);
+   g.save();g.translate(c.x,c.y+up);g.scale(facing?-.54:.54,.54);
+   face(-26,-49,frame===5,angle,frame===16?(phase==='protest'?3:1):0);g.restore();
+  }else cat(c.x+offset,c.y+up,frame,.54,l.right);
+  if(phase==='droop'&&u>.48){
+   for(let i=0;i<3;i++)r(c.x+d*15+i*4-6,c.y-47+Math.floor(u*8)%4,2,7-i,'#44659d');
+  }
+  if((phase==='ankle'||phase==='roomNip')&&u>.31&&u<.58){
+   const x=c.x+offset+d*15,y=c.y-18;
+   for(let i=-1;i<=1;i++)r(x+d*(10-4*Math.abs(i)),y+i*10,4,5,gold);
+  }
  }
  if(phase==='carry')littleWand(carriedWand(s),d,.42+Math.sin(t*13)*.1);
  if(label)bubble(label,phase==='chatter'?83:c.x,c.y-73+Math.min(up,0));
@@ -206,6 +253,7 @@ function drawRoom(s){
  if(l.phase!=='rest'){
   drawLivingCat(s);
   if(p.y>=c.y)human(s);
+  if(touchNotes[l.phase])roomHand(s);
   if(l.phase==='offer')drawFloorWand(s);
   return;
  }
@@ -494,9 +542,35 @@ function drawContact(s){
   bubble('ゴロゴロ',190,115);
  }
 }
+// The lens reads the finished room frame. It never receives pointer events.
+function lensPosition(pt,c){
+ const right=pt.x<180,above=pt.y>148;
+ const candidates=[];
+ for(const sign of [right?1:-1,right?-1:1])
+  for(const dy of [above?-1:1,above?1:-1]){
+   const q={x:clamp(pt.x+sign*106,67,293),y:clamp(pt.y+dy*108,67,293)};
+   if(dist(q,pt)>111)candidates.push(q);
+  }
+ return candidates.find(q=>dist(q,c)>105)||candidates[0];
+}
+function drawLens(s){
+ if(!lens||s!==lens.state||s.flow||s.action)return;
+ const center={x:s.cat.x,y:s.cat.y-22};
+ if(!lens.pos||dist(lens.pos,center)<97)lens.pos=lensPosition(lens,center);
+ const {x,y}=lens.pos;
+ const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
+ const sx=clamp(Math.round(s.cat.x-32),0,296),sy=clamp(Math.round(s.cat.y-54-lift),0,296);
+ g.save();g.globalAlpha=clamp((lens.until-s.catTime)/.25,0,1);
+ g.beginPath();g.arc(x,y,64,0,Math.PI*2);g.clip();
+ g.drawImage(stage,sx,sy,64,64,x-64,y-64,128,128);
+ for(const [radius,color,width] of [[62,ink,4],[59,cream,3]]){
+  g.beginPath();g.arc(x,y,radius,0,Math.PI*2);g.lineWidth=width;g.strokeStyle=color;g.stroke();
+ }
+ g.restore();
+}
 function draw(s){
  g.imageSmoothingEnabled=false;
- if(s.scene==='room')drawRoom(s);
+ if(s.scene==='room'){drawRoom(s);drawLens(s)}
  else{
   g.drawImage(home,0,0,360,360);
   if(s.scene==='toy')drawToy(s);
