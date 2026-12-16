@@ -8,25 +8,25 @@
 
 ## 続きから作業する
 
-2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.18.1。
+2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.18.2。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)
 - [演出の見本と音源](references/README.md) ／ [もなかのゴロゴロ研究室](https://gerupon-lgtm.github.io/sikumilab-tests/purr-touch/)
 
-## 本編 v0.18.1　部屋の見え方と台所
+## 本編 v0.18.2　部屋の見え方と台所
 
 横置きは左に部屋、右に操作を配置。床を短く押すとそこまで歩き、長押ししてから指を滑らせると離すまで歩きます。赤い鍋を押すと台所へ。料理のあとは、袋に注目。
 
 お世話の一言は下のコメント欄に表示。初めてのお世話と満タンでは猫がカードを押します。昇格のときはカードが消えてから新しい称号が出ます。下の欄には下僕のひと言を残します。手帳では好きなだけ眺められます。
 
-[いつものひと遊び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=quiet-stamp) ／ [満タンから昇格](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=promotion) ／ [２個の繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=rollover) ／ [図鑑の連続登録](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=again)
+[いつものひと遊び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=quiet-stamp) ／ [満タンから昇格](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=promotion) ／ [２個の繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=rollover) ／ [図鑑の連続登録](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=again)
 
-[袋がずれる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=flour) ／ [前足だけ白い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=paw) ／ [洗って乾かす](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=bath) ／ [洗ったばかりなのに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=white-again) ／ [夜中の大運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=night) ／ [追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=encore)
+[袋がずれる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=flour) ／ [前足だけ白い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=paw) ／ [洗って乾かす](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=bath) ／ [洗ったばかりなのに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=white-again) ／ [夜中の大運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=night) ／ [追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=encore)
 
-[横置きや通知を静止画で比べる](https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-layout.html?v=0.18.1)　画面サイズと場面を選択。下に16サイズの測定結果が出ます。
+[横置きや通知を静止画で比べる](https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-layout.html?v=0.18.2)　画面サイズと場面を選択。下に16サイズの測定結果が出ます。
 
 ## 本編 v0.17.0・単体版 v0.10.0　ねこぱんち道場の開始音声
 
@@ -38,7 +38,7 @@
 
 「手帳」を開くと、日ごとの件数と直近の記録が読めます。見出しを押すと開閉できます。「日別」では遊びだけを日ごとに追えます。「種類別」では昨日の出来事だけに絞ることもできます。日付はゲーム内の「何日目」です。
 
-[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
+[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
 
 イベント確認は14分類・81件。
 
@@ -46,11 +46,11 @@
 
 初めて見たしぐさや結末が「あるある図鑑」に増えると、画面上部に肉球の本、見出し、集めた数と全種類が出ます。「手帳」→「あるある図鑑」で残りの数を確認でき、初めて見たときの様子を再生できます。
 
-[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
+[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
 
 ## 本編 v0.14.2　イベント確認と画面配置
 
-[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.1#events)。タイトルの「個別に検証」またはプレイ中の「設定」からも開ける。13分類・80件。名前を押した場面から動かせる。やり直し、検索結果の次の場面、一覧への復帰と終了に対応。撮影する映像に確認用の操作ボタンは入らない。コメントの行数や称号の長さが変わっても、部屋と操作欄の位置を保つ。
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.18.2#events)。タイトルの「個別に検証」またはプレイ中の「設定」からも開ける。13分類・80件。名前を押した場面から動かせる。やり直し、検索結果の次の場面、一覧への復帰と終了に対応。撮影する映像に確認用の操作ボタンは入らない。コメントの行数や称号の長さが変わっても、部屋と操作欄の位置を保つ。
 
 ## 本編 v0.13.1　スタンプ係、もなか
 

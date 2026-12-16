@@ -83,12 +83,10 @@ function powder(x,y,size=1){
  r(-12,8,23,3,'#efdcd9');r(-24,-6,4,4,'white');r(21,-8,3,3,'white');
  g.restore();
 }
-function droplets(x,y,t){
- for(let i=0;i<3;i++){
-  const px=x+(i-1)*12,py=y+Math.sin(t*4+i)*3-i%2*12;
-  shape([px-6,py,px,py-11,px+6,py,px+4,py+5,px-4,py+5],'#77ecff','#2b689a',2);
-  r(px-3,py-2,3,4,'white');
- }
+function waterDrop(x,y,t){
+ const py=y+Math.round(2*Math.sin(t*4+x));
+ shape([x-7,py,x,py-12,x+7,py,x+5,py+6,x-5,py+6],'#77ecff','#2b689a',2);
+ r(x-3,py-3,3,5,'white');
 }
 function dustyCat(k,x,y,scale,frame=0,right=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
@@ -133,9 +131,8 @@ function bathView(s){
  dustyCat(k,195,272,2,wind&&!likes.air||rinse&&likes.water?5:0);
  if(wind&&!likes.air){block(65,113,142,123,'#8fe7d7');r(76,118,7,112,aqua);r(188,118,6,112,aqua);bubble('……',137,86)}
  else if(wind)for(let i=0;i<4;i++)r(285+(t*65+i*9)%40,117+22*i,31,3,'white');
- for(let i=0;i<3;i++){
-  const {x,y}=bathSpots[i];
-  if(k.wet&1<<i)droplets(x,y,t);
+ for(const [i,{x,y}] of bathSpots.entries()){
+  if(k.wet&1<<i)waterDrop(x,y,t);
   else if(k.dirt&1<<i)spark(x+14,y-10,5,bronze);
  }
  block(6,294,348,34,'#eaffff');r(11,318,338,7,'#80d1d7');

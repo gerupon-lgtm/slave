@@ -331,7 +331,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('bath');point(143,154);assert.equal(s.kitchen.dirt,23);assert.equal(s.kitchen.wet,8);
   point(277,136);assert.equal(s.kitchen.dirt,7);assert.equal(s.kitchen.wet,24);
   assert(!s.kitchen.hand);resumeCopy();rub(bathSpots.slice(0,3));assert.equal(s.kitchen.mode,'dry');
-  rub(bathSpots);assert.equal(s.kitchen.wet,0);done();
+  // A clean-looking, still-wet spot cannot be found by the player.
+  // Record the real renderer's markers and use those to finish drying.
+  const originalDrop=waterDrop,drawn=[];
+  try{
+   waterDrop=(x,y,t)=>{drawn.push({x,y});originalDrop(x,y,t)};
+   draw(s);assert.equal(drawn.length,5);assert.deepEqual(drawn,bathSpots);
+   rub(drawn.slice(0,3));drawn.length=0;draw(s);
+   assert.deepEqual(drawn,bathSpots.slice(3));rub(drawn.slice());
+   assert.equal(s.kitchen.wet,0);assert.equal(s.kitchen.mode,'room');
+  }finally{waterDrop=originalDrop}
+  done();
   const earlier=fresh();kitchenCheck(earlier,'flour');knockFlour(earlier);
   earlier.kitchen.dirt=7;assert(valid(earlier));tick(earlier,.1);assert(valid(earlier));
   kitchenTrial('bath');s.saved=100000;s.clock=20.5*3600;s.lead=25*60;
