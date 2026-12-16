@@ -47,6 +47,11 @@ function journalGroups(index,byKind,filter){
 }
 const journalBatch=16;
 let journalView=null;
+// Keep short phrases together. A longer phrase still wraps within the
+// available width, without inserting line breaks into the saved text.
+function journalSentence(text){
+ return text.split(/(?<=[、。])(?=.)/u).map(part=>'<span class="phrase">'+esc(part)+'</span>').join('');
+}
 function journalRows(i,start=0){
  const {byKind,groups}=journalView,rows=groups[i].rows;
  let stop=Math.min(start+journalBatch,rows.length);
@@ -58,7 +63,7 @@ function journalRows(i,start=0){
  for(let n=start;n<stop;n++){
   const {day,kind,text}=rows[n];
   if(byKind&&(n===0||rows[n-1].day!==day))html+='<h3>'+dayLabel(day)+'</h3>';
-  html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+esc(text)+'</span></p>';
+  html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+journalSentence(text)+'</span></p>';
  }
  if(stop<rows.length)html+=btn('journal-more-'+i+'-'+stop,'続きを読む（残り'+(rows.length-stop)+'件）','journalMore');
  return html;

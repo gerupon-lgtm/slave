@@ -316,6 +316,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(journalView.groups.length,2);
    activate('journal-daily');$('journalFilter').onchange({target:{value:'play'}});
    assert.match(popup.innerHTML,/該当 6 件/);assert.equal(journalView.groups.length,3);
+   assert.match(popup.innerHTML,/猫じゃらしをくわえてきて、<\/span><span class="phrase">足元に置いた。/);
+   for(const sentence of topicByText.keys())assert.equal(journalSentence(sentence).replace(/<[^>]+>/g,''),sentence);
    assert(!popup.innerHTML.includes('器にご飯を出した。'));
    assert.equal(JSON.stringify(s),diaryBefore);activate('back');
   }

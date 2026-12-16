@@ -8,19 +8,19 @@
 
 ## 続きから作業する
 
-2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.16.0。
+2026年12月17日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.16.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)
 - [演出の見本と音源](references/README.md) ／ [もなかのゴロゴロ研究室](https://gerupon-lgtm.github.io/sikumilab-tests/purr-touch/)
 
-## 本編 v0.16.0　日別・種類別の日記
+## 本編 v0.16.1　日別・種類別の日記
 
 「手帳」を開くと、日ごとの件数と直近の記録が読めます。見出しを押すと開閉できます。「日別」では遊びだけを日ごとに追えます。「種類別」では昨日の出来事だけに絞ることもできます。日付はゲーム内の「何日目」です。
 
-[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.0#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
+[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
 
 イベント確認は14分類・81件。
 
@@ -28,11 +28,11 @@
 
 初めて見たしぐさや結末が「あるある図鑑」に増えると、画面上部に肉球の本、見出し、集めた数と全種類が出ます。「手帳」→「あるある図鑑」で残りの数を確認でき、初めて見たときの様子を再生できます。
 
-[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.0#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
+[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
 
 ## 本編 v0.14.2　イベント確認と画面配置
 
-[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.0#events)。タイトルの「個別に検証」またはプレイ中の「設定」からも開ける。13分類・80件。名前を押した場面から動かせる。やり直し、検索結果の次の場面、一覧への復帰と終了に対応。撮影する映像に確認用の操作ボタンは入らない。コメントの行数や称号の長さが変わっても、部屋と操作欄の位置を保つ。
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#events)。タイトルの「個別に検証」またはプレイ中の「設定」からも開ける。13分類・80件。名前を押した場面から動かせる。やり直し、検索結果の次の場面、一覧への復帰と終了に対応。撮影する映像に確認用の操作ボタンは入らない。コメントの行数や称号の長さが変わっても、部屋と操作欄の位置を保つ。
 
 ## 本編 v0.13.1　スタンプ係、もなか
 
