@@ -3,8 +3,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(process.argv[2]||__dirname+'/dist/index.html','utf8');
 assert(!html.includes('@VER@'));
 const src=html.split('<script>')[1].split('</script>')[0];
-let tx=0,ty=0;
+let tx=0,ty=0;const drawnLenses=[];
 const drawing={
+ arc(x,y,radius){if(radius===64)drawnLenses.push([x,y])},
  measureText:()=>({width:42}),
  translate(x,y){tx=x;ty=y},
  drawImage(img,x,y,w,h){
@@ -12,7 +13,7 @@ const drawing={
  }
 };
 const nodes={},mem=new Map(),ctx=new Proxy(drawing,{get:(o,k)=>o[k]??(()=>{})});
-function make(){return {style:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
+function make(){return {style:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(k,v){this[k]=v},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
 const hooks={};const window={addEventListener(k,v){hooks[k]=v}};
 const document={...window,createElement:make,getElementById:k=>nodes[k]??=make()};
 class Image{decode(){return Promise.resolve()}}
@@ -35,15 +36,16 @@ class AudioContext{
  }
 }
 const clock={now:()=>simTime};let simTime=0;
-const env=vm.createContext({atob,document,window,localStorage,Image,Math,location:{protocol:'file:'},
+const env=vm.createContext({drawnLenses,hooks,atob,document,window,localStorage,Image,Math,location:{protocol:'file:'},
  navigator:{vibrate(p){vibes.push(p);return true}},setTimeout,clearTimeout,timers,fire,vibes,voices,AudioContext,
  assert,performance:clock,advance:t=>{simTime=t},console,requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
+ assert.equal($('masterAudio').textContent,'音 ON');assert.equal($('masterAudio')['aria-checked'],'true');
  activate('sceneAudio');assert.equal(settings.sound,false);
- assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
+ assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
  $('catname').value='もなか';activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
  activate('guideBack');assert.equal(menu,'title');activate('begin');
@@ -136,7 +138,11 @@ setImmediate(()=>vm.runInContext('('+function check(){
  stage.onpointerdown(point(150,206));run(30);drop();assert.equal(s.touch.phase,'idle');
  rub();fire();assert(vibes.at(-1).length===11);assert(!voices.length);
  run(22);assert.equal(s.touch.phase,'ask');assert.equal(voice,null);assert.equal(timers.size,0);
- activate('petAudio');rub();fire();assert.equal(voices.length,1);assert(voices[0].loop);
+ assert(!panelButtonsHaveSound());
+ function panelButtonsHaveSound(){return /petAudio|masterAudio|音を消す|音を出す/.test($('panel').innerHTML)}
+ const petPanel=$('panel').innerHTML;
+ activate('masterAudio');hud();assert.equal($('panel').innerHTML,petPanel);
+ assert.equal($('masterAudio')['aria-checked'],'true');rub();fire();assert.equal(voices.length,1);assert(voices[0].loop);
  assert.equal(voices[0].buffer.rate,24000);assert.equal(purrPreset.hz,23);assert.equal(purrPreset.tone,'deep');
  assert.equal(purrPreset.harm,1);assert.equal(purrPreset.mode,2);assert(purrPreset.follow);
  assert.equal(purrPreset.breath,1.8);
@@ -148,16 +154,16 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(s.touch.phase,'bite');assert.equal(voice,null);assert.equal(timers.size,0);
  run(20);assert.equal(s.touch.phase,'handKick');activate('leave');assert.equal(vibes.at(-1),0);
  assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
- activate('more');run(2);rub();activate('petAudio');assert(!voice.src);activate('leave');assert.equal(timers.size,0);
- activate('quiet');run(1);activate('petAudio');assert(settings.sound);
+ activate('more');run(2);rub();activate('masterAudio');assert(!voice.src);activate('leave');assert.equal(timers.size,0);
+ activate('quiet');run(1);activate('masterAudio');assert(settings.sound);
  const beforeQuiet=voices.length;rub();rub();rub();
  assert.equal(s.touch.phase,'stroke');assert(!voice);assert(!timers.size);
  assert(!$('say').textContent.includes('ゴロ'));assert.equal(voices.length,beforeQuiet);
- activate('petAudio');activate('petAudio');assert(!voice);
+ activate('masterAudio');activate('masterAudio');assert(!voice);
  activate('cross');run(1);rub();assert.equal(s.touch.phase,'refuse');assert(!voice);assert(!timers.size);
  assert.equal(voices.length,beforeQuiet);rub();rub();assert.equal(s.touch.phase,'nip');assert(!voice);
  activate('more');run(1);s.contact.onset=132;rub();assert(!voice);rub();assert(voice);
- assert($('say').textContent.includes('ゴロ'));activate('petAudio');activate('leave');
+ assert($('say').textContent.includes('ゴロ'));activate('masterAudio');activate('leave');
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  for(const grip of [true,false]){
   activate('replay');data=localStorage.getItem(key);
@@ -182,33 +188,60 @@ setImmediate(()=>vm.runInContext('('+function check(){
   assert.equal(s.life.phase,id);run(12);activate('exit');assert.equal(localStorage.getItem(key),keep);
  }
  activate('roomTouch');keep=localStorage.getItem(key);run(2);
- for(const x of [5,50,130,200,305,356])for(const y of [42,120,148,179,250,328]){
-  const pt={x,y},q=lensPosition(pt,pt);
-  assert(dist(q,pt)>111&&q.y>=64&&q.y<=296&&q.x>=64&&q.x<=296);
+ const pressCat=()=>stage.onpointerdown(point(s.cat.x,s.cat.y-19));
+ const noLens=()=>{drawnLenses.length=0;run(2);assert.equal(drawnLenses.length,0)};
+ const fixedLens=()=>{
+  drawnLenses.length=0;run(3);
+  assert.equal(drawnLenses.length,3);
+  for(const [x,y] of drawnLenses){assert.equal(x,292);assert.equal(y,68)}
+ };
+ const trialCat={...s.cat};
+ for(const [x,y] of [[74,166],[302,168],[173,213],[110,284]]){
+  s.cat={x,y};s.life.pause=100;
+  pressCat();run(4);fixedLens();
+  for(const dx of [18,-32,41,-42,19,0]){
+   drag(x+dx,y-19);fixedLens();assert.equal(s.target,null);assert.equal(s.scene,'room');
+  }
+  drop();assert(!press);assert(!pendingTap);noLens();
  }
+ s.cat=trialCat;
+ pressCat();drag(s.cat.x+21,s.cat.y-19);fixedLens();
+ drag(8,345);noLens();drag(s.cat.x,s.cat.y);noLens();drop();assert(!s.target&&!pendingTap);
+ for(const end of ['onpointercancel','onlostpointercapture','blur']){
+  pressCat();run(4);fixedLens();
+  if(end==='blur')hooks.blur();else stage[end]({pointerId:1});
+  noLens();assert(!press&&!pendingTap);
+ }
+ stage.onpointerdown(point(94,277));drag(111,251);drop();assert.equal(s.target.x,111);
+ activate('retry');run(2);
+ tapSeries=null;
  for(let i=1;i<=4;i++){
-  stage.onpointerdown(point(s.cat.x,s.cat.y-19));run(2);assert(lens);drop();run(11);
+  stage.onpointerdown(point(s.cat.x,s.cat.y-19));run(2);assert(press?.catTap);drop();noLens();run(9);
   assert.equal(tapSeries.count,i);assert(!$('say').textContent.includes('ダブル'));
  }
  run(34);assert.match($('say').textContent,/ダブルタップ/);
  run(60);assert(!$('say').textContent.includes('ダブル'));
  activate('exit');assert.equal(localStorage.getItem(key),keep);
- console.log('Lens geometry, trial isolation, delayed hint OK');
+ console.log('Fixed lens, stroke retention, lift / departure / interruption, floor drag, isolation and hint OK');
  activate('replay');run(88);activate('skip');hud();assert.match($('panel').innerHTML,/data-act="day" disabled/);
  activate('toy');run(1);activate('leave');hud();activate('day');activate('next');
  assert(!popup.open);assert(!s.flow);assert.equal(s.day,1);
  const tap=()=>{stage.onpointerdown(point(s.cat.x,s.cat.y-19));drop()};
  tap();run(5);assert(pendingTap);run(3);assert.equal(s.scene,'room');
  assert(['hop','flee','approachKnee','stand',...Object.keys(touchRoutes),...Object.keys(touchNotes)].includes(s.life.phase));
- assert(lens?.pos);assert(dist(lens,lens.pos)>111);
+ assert(!press);noLens();
  run(80);stage.onpointerdown(point(s.cat.x,s.cat.y-19));drag(170,240);drop();run(10);assert(!pendingTap);
  stage.onpointerdown(point(s.cat.x,s.cat.y-19));stage.onpointercancel({pointerId:1});assert(!pendingTap);
- tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!lens);
+ tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!press);noLens();assert(!panelButtonsHaveSound());
  activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
  assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');
  activate('sceneAudio');assert(settings.sound);
  activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
+ const firstOwl=currentScore.src;
+ activate('masterAudio');assert(firstOwl.stopped);assert(!currentScore);
+ assert.equal($('masterAudio').textContent,'音 OFF');
+ activate('masterAudio');assert(currentScore);assert.equal(currentScore.src.offset,s.flow.t);
  const owl=currentScore.src;
  const bellEnd=2.66*cueRate,hootAt=Math.round(owlStart*cueRate);
  assert.equal(hootAt-bellEnd,.2*cueRate);

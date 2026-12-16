@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),stage=$('stage'),g=stage.getContext('2d'
 const key='sikumilab.cat-days.run.1',config=key+'.options',backup=key+'.previous';
 let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={sound:true,vibe:true,audioDefault:1};
 let last=0,savedAt=0,banner='',until=0,press=null,audio=null,menu='',lastPanel='',lastEvent='',keys=new Set();
-let pendingTap=null,lens=null,tapSeries=null,previousScene='',dayReadyAt=0;
+let pendingTap=null,tapSeries=null,previousScene='',dayReadyAt=0;
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+label+'</button>';
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
@@ -15,7 +15,7 @@ function stopBuzz(){
 function display(k,html){
  music.stop();
  if(!popup.open&&k!=='title')stopBuzz();
- menu=k;keys.clear();lens=tapSeries=null;pendingTap=null;press=null;popup.innerHTML=html;
+ menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
  if(!popup.open)popup.showModal();
  popup.scrollTop=0;last=0;
@@ -25,6 +25,12 @@ function close(){
  if(s.flow)draw(s);
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
+const shortSounds=new Set();
+function playShort(src,at,duration){
+ shortSounds.add(src);
+ src.onended=()=>shortSounds.delete(src);
+ src.start(at);src.stop(at+duration);
+}
 function sound(pitch=450){
  if(!effectsEnabled())return;
  try{
@@ -32,7 +38,7 @@ function sound(pitch=450){
   let tone=audio.createOscillator(),volume=audio.createGain(),t=audio.currentTime;
   tone.type='triangle';tone.frequency.value=pitch;tone.frequency.linearRampToValueAtTime(pitch*1.43,t+.095);
   volume.gain.setValueAtTime(.09,t);volume.gain.exponentialRampToValueAtTime(.001,t+.17);
-  tone.connect(volume).connect(audio.destination);tone.start(t);tone.stop(t+.18)
+  tone.connect(volume).connect(audio.destination);playShort(tone,t,.18)
  }catch{}
 }
 function save(){
@@ -74,6 +80,27 @@ function replace(){
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
 let fromTitle=false;
 let draftName='',fromGuide='';
+function updateSoundSwitch(){
+ const b=$('masterAudio');
+ b.textContent=settings.sound?'音 ON':'音 OFF';
+ b.setAttribute('aria-checked',String(settings.sound));
+}
+function toggleMaster(){
+ settings.sound=!settings.sound;
+ try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+ updateSoundSwitch();
+ if(!settings.sound){
+  music.stop();stopScore();stopCrunch();
+  for(const src of shortSounds)src.stop();
+  shortSounds.clear();
+ }else unlockScore();
+ if(!popup.open){
+  stopPurr(true);
+  if(isPurring(s))startPurr();
+  syncMusic();
+  if(s.flow)syncScore(s.flow);
+ }
+}
 function soundAction(){return settings.sound?'音を消す':'音を出す'}
 function sceneSoundButton(){
  return btn('sceneAudio',soundAction(),'link');
@@ -181,12 +208,13 @@ function leaveScene(){
 }
 function activate(id){
  pendingTap=null;
- if(s.flow&&!popup.open)return;
+ if(s.flow&&!popup.open&&id!=='masterAudio')return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
- if(id==='sceneAudio'){
-  settings.sound=!settings.sound;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(settings.sound){unlockScore();sound(523);}
+ if(id==='masterAudio'||id==='sound'||id==='sceneAudio'){
+  toggleMaster();
+  if(id==='masterAudio')return;
+  if(settings.sound)sound(523);
+  if(id==='sound')return settingsPage();
   const button=popup.querySelector?.('[data-act=sceneAudio]');
   if(button)button.textContent=soundAction();
   return;
@@ -203,18 +231,11 @@ function activate(id){
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage()
  }
- if(['sound','vibe'].includes(id)){
+ if(id==='vibe'){
   settings[id]=!settings[id];try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(id==='sound'){unlockScore();sound();}else if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
+  if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
  }
  switch(id){
- case 'petAudio':
-  if(s.scene!=='pet')return;
-  stopPurr(true);settings.sound=!settings.sound;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(settings.sound){unlockScore();primePurr();}
-  if(isPurring(s))startPurr();
-  break;
  case 'begin':{
   let n=$('catname').value.trim();if(!n){$('catname').focus();return}
   s=firstMorning(n);beginFlow(s,'dawn');fromTitle=false;started=true;close();break}
@@ -338,16 +359,16 @@ function hud(){
  const mode=s.flow?.kind||'';
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
- $('panel').inert=!!mode;$('top').inert=!!mode;
+ $('panel').inert=!!mode;$('topControls').inert=!!mode;
  $('panel').style.opacity=mode?String(.46*light):'1';
- $('top').style.opacity=String(light);
+ $('topControls').style.opacity=String(light);
  $('stage').style.cursor=mode?'default':'pointer';
  if($('say').textContent!==message)$('say').textContent=message;
- let panelKey=[s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),settings.sound,!!trial,!!s.intro].join();
+ let panelKey=[s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),!!trial,!!s.intro].join();
  if(lastPanel===panelKey)return;lastPanel=panelKey;
  $('panel').innerHTML=room?roomActions():
  s.scene==='food'?row(btn('leave','戻る'),btn('serve','器に出す','sun')):
  s.scene==='toy'?row(btn('leave','片づける')):
- row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger','指をさしだす','mint'),btn('petAudio',soundAction()));
+ row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger','指をさしだす','mint'));
  stage.setAttribute('aria-label',s.intro?'青い服があなたです。床をタップして移動':{room:'家の中。左上に器、右下に机。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }

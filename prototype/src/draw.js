@@ -279,6 +279,9 @@ function drawRoom(s){
   frame=age<3.2?18:age<4.5?20:Math.floor(t*3)%8;
  }
  if(waitLong&&s.wait<.48)frame=20-Math.floor(s.wait*9);
+ if(press?.catTap&&press.dragged&&!running&&(m==='empty'||m==='done')){
+  frame=5;lift=clamp((press.fur.y-c.y+19)*.12,-2,2);
+ }
  shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,.54,turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
@@ -542,25 +545,14 @@ function drawContact(s){
   bubble('ゴロゴロ',190,115);
  }
 }
-// The lens reads the finished room frame. It never receives pointer events.
-function lensPosition(pt,c){
- const right=pt.x<180,above=pt.y>148;
- const candidates=[];
- for(const sign of [right?1:-1,right?-1:1])
-  for(const dy of [above?-1:1,above?1:-1]){
-   const q={x:clamp(pt.x+sign*106,67,293),y:clamp(pt.y+dy*108,67,293)};
-   if(dist(q,pt)>111)candidates.push(q);
-  }
- return candidates.find(q=>dist(q,c)>105)||candidates[0];
-}
+// The lens belongs to the active pointer only. Its frame never follows the cat.
 function drawLens(s){
- if(!lens||s!==lens.state||s.flow||s.action)return;
- const center={x:s.cat.x,y:s.cat.y-22};
- if(!lens.pos||dist(lens.pos,center)<97)lens.pos=lensPosition(lens,center);
- const {x,y}=lens.pos;
+ if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
+ if(!press.dragged&&s.catTime-press.since<.10)return;
+ const x=292,y=68;
  const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
  const sx=clamp(Math.round(s.cat.x-32),0,296),sy=clamp(Math.round(s.cat.y-54-lift),0,296);
- g.save();g.globalAlpha=clamp((lens.until-s.catTime)/.25,0,1);
+ g.save();
  g.beginPath();g.arc(x,y,64,0,Math.PI*2);g.clip();
  g.drawImage(stage,sx,sy,64,64,x-64,y-64,128,128);
  for(const [radius,color,width] of [[62,ink,4],[59,cream,3]]){

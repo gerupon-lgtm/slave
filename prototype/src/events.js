@@ -3,24 +3,34 @@ function coord(e){
  return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
 }
 const doubleTapMs=320;
+function roomCatCenter(){
+ const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
+ return {x:s.cat.x,y:s.cat.y-19-lift};
+}
 function catHit(pt){
- const lift=s.life.phase==='hop'?hopHeight(s.life.time):0;
- const center={x:s.cat.x,y:s.cat.y-19-lift};
  // The dish and the wand remain separate touch targets at the cat's paws.
  if(pt.x<70&&Math.hypot(pt.x-54,pt.y-149)<19)return false;
- return dist(pt,center)<34&&!hitsWand(s,pt);
+ return dist(pt,roomCatCenter())<34&&!hitsWand(s,pt);
+}
+// Allow a finger to pass over the ears and tail without handing it to the floor.
+// Once contact really ends, only another pointerdown can start a new lens.
+function keepCatContact(pt){
+ const c=roomCatCenter();
+ return pt.x>=0&&pt.x<=360&&pt.y>=0&&pt.y<=360&&
+  Math.hypot((pt.x-c.x)/65,(pt.y-c.y)/54)<=1;
+}
+function countCatTouch(){
+ if(s.action||!['empty','done'].includes(s.meal))return;
+ if(tapSeries?.state!==s||s.catTime-tapSeries.last>8)
+  tapSeries={state:s,last:s.catTime,count:0,hint:Infinity};
+ tapSeries.last=s.catTime;
+ if(++tapSeries.count===4)tapSeries.hint=s.catTime+1.6;
 }
 function tapDeadline(now){
  if(!pendingTap||now<pendingTap.until)return;
  const same=pendingTap.state===s;pendingTap=null;
  if(same&&!s.flow&&s.scene==='room'&&!popup.open&&!document.hidden){
-  if(!s.action&&['empty','done'].includes(s.meal)){
-   if(tapSeries?.state!==s||s.catTime-tapSeries.last>8)
-    tapSeries={state:s,last:s.catTime,count:0,hint:Infinity};
-   tapSeries.last=s.catTime;
-   if(++tapSeries.count===4)tapSeries.hint=s.catTime+1.6;
-  }
-  tapCat(s);save();
+  countCatTouch();tapCat(s);save();
  }
 }
 function interact(pt,down){
@@ -73,7 +83,7 @@ stage.onpointerdown=e=>{
  pendingTap=null;
  if(s.scene==='room'&&(repeat||catHit(press))){
   press.catTap=true;press.twice=!!again;
-  lens={state:s,x:press.x,y:press.y,until:Infinity};return;
+  press.fur={x:press.x,y:press.y};press.since=s.catTime;return;
  }
  interact(press,true)
 };
@@ -81,25 +91,36 @@ stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
  if(press.catTap){
-  if(dist(pt,press)<11)return;
-  lens=null;press.catTap=false;press.dragged=true;
+  if(!keepCatContact(pt)){releasePointer();return}
+  press.fur=pt;
+  if(dist(pt,press)>=11)press.dragged=true;
+  return;
  }
  if(press.dragged||dist(pt,press)>4)interact(pt,false)
 };
+// Clear the already painted frame as well, even if the next frame is paused.
+function releasePointer(){
+ const end=press;
+ press=null;
+ if(end?.catTap&&s.scene==='room')draw(s);
+ return end;
+}
 stage.onpointerup=e=>{
  if(press?.id!==e.pointerId)return;
- const end=press;press=null;
- if(end.catTap)lens=null;
- if(!end.catTap||(e.clientX!=null&&dist(end,coord(e))>11)||s.scene!=='room'||s.flow||popup.open)return;
+ const end=releasePointer();
+ if(!end.catTap||s.scene!=='room'||s.flow||popup.open)return;
+ if(end.dragged||(e.clientX!=null&&dist(end,coord(e))>=11)){
+  if(end.dragged)countCatTouch();
+  return;
+ }
  if(end.twice){tapSeries=null;activate('pet');return}
- lens={state:s,x:end.x,y:end.y,until:s.catTime+1.55};
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId){press=null;lens=null}};
+stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId)releasePointer()};
 stage.oncontextmenu=e=>e.preventDefault();
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
- if(!popup.open&&b.closest('header'))save();
+ if(!popup.open&&b.closest('header')&&b.dataset.act!=='masterAudio')save();
  activate(b.dataset.act);hud();
 });
 document.addEventListener('keydown',e=>{
@@ -108,7 +129,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key));
-window.addEventListener('blur',()=>{keys.clear();pendingTap=null;press=null;lens=null;stopBuzz()});
+window.addEventListener('blur',()=>{keys.clear();pendingTap=null;releasePointer();stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate('back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -116,7 +137,7 @@ $('file').onchange=async e=>{
 };
 function pause(){
  music.stop();
- keys.clear();press=null;last=0;
+ keys.clear();releasePointer();last=0;
  if(!popup.open){save();display('resume',heading('ひとやすみ')+btn('continue','つづきから','sun'))}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -146,7 +167,7 @@ function roomSounds(s){
   o.frequency.linearRampToValueAtTime(base*.63,a+len);
   v.gain.setValueAtTime(0,a);v.gain.linearRampToValueAtTime(call ? .049 : .034,a+.005);
   v.gain.exponentialRampToValueAtTime(.0001,a+len);
-  o.connect(v);v.connect(audio.destination);o.start(a);o.stop(a+len);
+  o.connect(v);v.connect(audio.destination);playShort(o,a,len);
  }catch{}
 }
 function loop(now){
@@ -158,9 +179,8 @@ function loop(now){
   }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   tapDeadline(now);
-  if(s.scene!=='room'||s.flow||s.action)lens=tapSeries=null;
-  if(lens&&!press&&!pendingTap&&s.life.phase!=='rest')lens.until=s.catTime+.48;
-  if(lens&&s.catTime>=lens.until)lens=null;
+  if(s.scene!=='room'||s.flow||s.action)tapSeries=null;
+  if(press?.catTap&&(s.scene!=='room'||s.flow||s.action||!keepCatContact(press.fur)))press=null;
   if(!s.flow&&s.scene==='room')roomSounds(s);
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
@@ -209,5 +229,5 @@ Promise.all([sheet.decode(),home.decode()]).then(()=>{
    settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
   }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
- draw(s);hud();title();requestAnimationFrame(loop)
+ updateSoundSwitch();draw(s);hud();title();requestAnimationFrame(loop)
 }).catch(()=>{$('say').textContent='画像を読み込めませんでした。もう一度開いてください。'});
