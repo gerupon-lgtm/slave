@@ -64,7 +64,7 @@ function stopScore(){
 function syncScore(f){
  if(currentScore?.flow===f)return;
  stopScore();
- if(!f||f.kind==='back'||!settings.sound||!audio)return;
+ if(!f||f.kind==='back'||!effectsEnabled()||!audio)return;
  const cue=currentScore={flow:f};
  try{
   const a=scoreSamples(f.kind),b=audio.createBuffer(1,a.length,cueRate);
@@ -105,7 +105,7 @@ function stopCrunch(){
  chewing=null;
 }
 function syncCrunch(s){
- if(!settings.sound||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||s.life.phase==='peek'){
+ if(!effectsEnabled()||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||s.life.phase==='peek'){
   stopCrunch();return;
  }
  const {index,age}=mouth(s);

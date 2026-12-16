@@ -64,7 +64,7 @@ const purrBreaths=Math.max(2,Math.round(6/purrPreset.breath));
 const syncBreath=Math.round(purrPreset.hz*purrPreset.breath*purrBreaths)/(purrPreset.hz*purrBreaths);
 let voice=null,purrBuffer=null,purrTimer=null,purrSpeed=1;
 function primePurr(){
- if(!settings.sound)return;
+ if(!effectsEnabled())return;
  try{
   audio??=new AudioContext();audio.resume().catch(()=>{});
   if(!purrBuffer){
@@ -87,10 +87,10 @@ function stopPurr(hard=false){
  }
 }
 function startPurr(){
- if(voice||!isPurring(s)||(!settings.vibe&&!settings.sound)||document.hidden||popup.open)return;
+ if(voice||!isPurring(s)||(!settings.vibe&&!effectsEnabled())||document.hidden||popup.open)return;
  const v=voice={epoch:performance.now(),buzz:!!(settings.vibe&&navigator.vibrate)};
  primePurr();
- if(settings.sound&&purrBuffer){
+ if(effectsEnabled()&&purrBuffer){
   const src=v.src=audio.createBufferSource(),gain=v.gain=audio.createGain();
   src.buffer=purrBuffer;src.loop=true;src.playbackRate.value=purrSpeed;src.connect(gain);gain.connect(audio.destination);
   v.at=audio.currentTime+.018;

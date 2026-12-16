@@ -13,6 +13,7 @@ function stopBuzz(){
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'))navigator.vibrate?.(0);
 }
 function display(k,html){
+ music.stop();
  if(!popup.open&&k!=='title')stopBuzz();
  menu=k;keys.clear();pendingTap=null;press=null;popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
@@ -25,7 +26,7 @@ function close(){
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
 function sound(pitch=450){
- if(!settings.sound)return;
+ if(!effectsEnabled())return;
  try{
   audio??=new AudioContext();audio.resume();
   let tone=audio.createOscillator(),volume=audio.createGain(),t=audio.currentTime;
@@ -127,7 +128,8 @@ function reflection(){
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
- btn('lab','個別に検証する')+row(btn('sound','音（ゴロゴロ含む） '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
+ btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
+ row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
@@ -149,12 +151,14 @@ function lab(){
  (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','検証を終了','mint')):'')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
+ '<h3>捜索の音楽</h3>'+btn('searchMusic','捜索BGMで部屋を歩く')+(!settings.sound||settings.bgm===false?'<small>設定で音全体とBGMを入れてください。</small>':'')+
  '<h3>猫じゃらし</h3>'+row(btn('awake','遊びたい'),btn('sleepy','眠たい'))+
  '<h3>なでる</h3>'+row(btn('more','ずっとなでて'),btn('nip','甘噛み'))+
  row(btn('quiet','静かに目を細める'),btn('cross','今はやめて'))+
  row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
 function startTrial(state){
+ lastCare='';music.stop(false);
  if(!trial){if(!fromTitle)save();normal=s}
  stopBuzz();trial=JSON.stringify(state);s=state;lastEvent='';close()
 }
@@ -180,28 +184,33 @@ function activate(id){
  if(id==='sceneAudio'){
   settings.sound=!settings.sound;
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(settings.sound)sound(523);
+  if(settings.sound){unlockScore();sound(523);}
   const button=popup.querySelector?.('[data-act=sceneAudio]');
   if(button)button.textContent=settings.sound?'♪ 音あり　（消す）':'♪ 音を出す';
   return;
  }
- if(['begin','continue','next','replay','food','serve','leave','retry','replace','back'].includes(id)||outcomes.includes(id))unlockScore();
+ unlockScore();
  if(menu==='title'&&!started&&!blocked&&$('catname'))draftName=$('catname').value.trim();
  if(!popup.open&&s.intro&&['hey','call','finger','toy','turn','skip'].includes(id))enterRoom(s);
  if(petCases.includes(id)||id==='quiet'||id==='cross'){
   const state=fresh(s.name);state.p={...side};beginPet(state,id);return startTrial(state);
  }
  if(outcomes.includes(id)){const state=fresh(s.name,id);beginFlow(state,'dawn');return startTrial(state)}
+ if(['bgm','effects'].includes(id)){
+  settings[id]=settings[id]===false;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  return settingsPage()
+ }
  if(['sound','vibe'].includes(id)){
   settings[id]=!settings[id];try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(id==='sound')sound();else if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
+  if(id==='sound'){unlockScore();sound();}else if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
  }
  switch(id){
  case 'petAudio':
   if(s.scene!=='pet')return;
   stopPurr(true);settings.sound=!settings.sound;
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  if(settings.sound)primePurr();
+  if(settings.sound){unlockScore();primePurr();}
   if(isPurring(s))startPurr();
   break;
  case 'begin':{
@@ -224,10 +233,11 @@ function activate(id){
  case 'reload':location.reload();return;
  case 'replace':return replace();
  case 'try':return startTrial(fresh(s.name,'',$('range').value,$('gaze').value));
+ case 'searchMusic':{const state=fresh(s.name);state.searchMusic=true;return startTrial(state)}
  case 'awake':case 'sleepy':{
   const state=fresh(s.name,'','near','either',id==='sleepy');state.scene='toy';return startTrial(state)}
  case 'retry':return startTrial(JSON.parse(trial));
- case 'exit':stopBuzz();s=normal;trial=normal=null;lastEvent='';if(!started||fromTitle)return title();return close();
+ case 'exit':lastCare='';music.stop(false);stopBuzz();s=normal;trial=normal=null;lastEvent='';if(!started||fromTitle)return title();return close();
  case 'day':return nextDay();
  case 'skipMeal':return nextDay(true);
  case 'next':if(!popup.open||menu!=='day'||s.flow||s.day!==1||s.scene!=='room'||!['done','empty'].includes(s.meal))return;beginFlow(s,'dusk');close();break;
@@ -276,7 +286,7 @@ function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  $('name').textContent=(trial?'検証・':'')+s.name;
  $('time').textContent=s.day+'日目　'+[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(' : ');
- $('status').textContent=trial?'お試し中・保存なし':problem||'ワンルーム';
+ $('status').textContent=trial?(s.searchMusic?'捜索BGM・保存なし':'お試し中・保存なし'):problem||'ワンルーム';
  let msg=empty?'猫を１回タップで遊ぶ。２回でなでる。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;

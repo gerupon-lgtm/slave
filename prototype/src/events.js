@@ -106,6 +106,7 @@ $('file').onchange=async e=>{
  try{if(f.size>65536)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ music.stop();
  keys.clear();press=null;last=0;
  if(!popup.open){save();display('resume',heading('ひとやすみ')+btn('continue','つづきから','sun'))}
 }
@@ -122,7 +123,7 @@ function loop(now){
   tapDeadline(now);
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
-  syncScore(s.flow);syncCrunch(s);
+  syncScore(s.flow);syncCrunch(s);syncMusic();
   const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);

@@ -1,0 +1,93 @@
+// MP3s have 200 ms of cyclic padding on both sides of the musical loop.
+// Durations are sample counts at the original 44.1 kHz, independent of device rate.
+function makePlayer(lengths,version,embedded){
+ const cache=new Map(),tails=new Set();
+ let current=null,wanted='',pending=false,retryAt=0,saved=null,volume=0;
+ function fetchTrack(id){
+  if(cache.has(id))return cache.get(id);
+  const bytes=embedded
+   ? Promise.resolve(Uint8Array.from(atob(embedded[id]),c=>c.charCodeAt(0)).buffer)
+   : fetch('./music/'+id+'.mp3?v='+version).then(r=>{
+      if(!r.ok)throw Error('BGM '+r.status);
+      return r.arrayBuffer();
+     });
+  const task=bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
+   if(buffer.duration<lengths[id]/44100+.19)throw Error('Incomplete track');
+   return buffer;
+  });
+  cache.set(id,task);
+  if(cache.size>2)cache.delete(cache.keys().next().value);
+  task.catch(()=>{if(cache.get(id)===task)cache.delete(id)});
+  return task;
+ }
+ function fade(track,at,seconds){
+  const {source,gain}=track;
+  const p=gain.gain;
+  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(at);
+  else{const v=p.value;p.cancelScheduledValues(at);p.setValueAtTime(v,at)}
+  p.linearRampToValueAtTime(0,at+seconds);
+  source.stop(at+seconds+.005);
+ }
+ function retire(at,seconds){
+  if(!current)return;
+  tails.add(current);
+  fade(current,at,seconds);
+  current=null;
+ }
+ function stop(remember=true){
+  if(!remember)saved=null;
+  wanted='';pending=false;
+  if(!current)return;
+  const now=audio.currentTime;
+  if(remember)saved={id:current.id,pos:Math.max(0,now-current.origin)%current.period};
+  // A paired handoff may already be scheduled. Silence the outgoing voice too.
+  for(const track of tails)fade(track,now,.045);
+  tails.clear();
+  fade(current,now,.045);
+  current=null;
+ }
+ function play(id,level){
+  if(!id||!audio?.decodeAudioData){stop();return}
+  volume=level;
+  const now=audio.currentTime;
+  if(id!==wanted){wanted=id;pending=false;retryAt=0}
+  if(current?.id===id){
+   if(current.level!==level){
+    current.gain.gain.setTargetAtTime(level,Math.max(now,current.begin+.21),.10);
+    current.level=level;
+   }
+   return;
+  }
+  if(pending||now<retryAt)return;
+  pending=true;
+  fetchTrack(id).then(buffer=>{
+   if(id!==wanted||!pending||document.hidden)return;
+   const source=audio.createBufferSource(),gain=audio.createGain();
+   source.buffer=buffer;source.loop=true;
+   const period=lengths[id]/44100;
+   source.loopStart=.2;source.loopEnd=.2+period;
+   source.connect(gain);gain.connect(audio.destination);
+   const track={id,source,gain,period};
+   source.onended=()=>{tails.delete(track);source.disconnect();gain.disconnect()};
+   const now=audio.currentTime;
+   let begin=now+.012;
+   const paired=(current?.id==='toy'&&id==='pet')||(current?.id==='pet'&&id==='toy');
+   // Use the shared 132 BPM pulse for a direct handoff, even during a verse.
+   if(paired){
+    const beat=60/132,first=current.origin+.045;
+    const down=first+Math.ceil((begin+.045-first)/beat)*beat;
+    begin=down-.045;
+   }
+   const pos=saved?.id===id?saved.pos:0;
+   gain.gain.setValueAtTime(0,begin);
+   gain.gain.linearRampToValueAtTime(volume,begin+(paired ? .095 : .2));
+   source.start(begin,.2+pos);
+   retire(begin,paired ? .16 : .24);
+   current=Object.assign(track,{begin,origin:begin-pos,level:volume});
+   pending=false;saved=null;
+  }).catch(()=>{
+   if(id===wanted){pending=false;retryAt=audio.currentTime+5;retire(audio.currentTime,.2)}
+  });
+ }
+ return {play,stop,get track(){return current?.id||''}};
+}

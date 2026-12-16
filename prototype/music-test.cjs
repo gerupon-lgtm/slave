@@ -1,0 +1,48 @@
+// Run after build.py. Mock only the Web Audio clock and nodes.
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const root=__dirname+'/dist/';
+const html=fs.readFileSync(root+'index.html','utf8');
+const ver=JSON.parse(fs.readFileSync(root+'manifest.webmanifest')).start_url.split('=')[1];
+const script=html.slice(html.indexOf('function makePlayer('),html.indexOf('const cueRate'));
+const tracks=[],fetches=[];
+const param=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v}});
+const audio={currentTime:2,decodeAudioData:async()=>({duration:60}),
+ createGain:()=>({connect(){},gain:param()}),
+ createBufferSource(){
+  const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.end=t}};
+  tracks.push(node);return node;
+ }};
+const env={audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
+ fetch:async url=>{
+  assert(url.endsWith('?v='+ver));fetches.push(url);
+  const path=url.slice(2).split('?')[0];
+  assert(fs.statSync(root+path).size>100000);
+  assert(fs.readFileSync(root+'sw.js','utf8').includes("'"+path+"'"));
+  return {ok:true,arrayBuffer:()=>new ArrayBuffer(32)};
+ }};
+const scene=fs.readFileSync(__dirname+'/src/scene-music.js','utf8').trim().replace('@VER@',ver).replace('@EMBED@','null');
+assert(html.includes(scene));
+const music=vm.runInNewContext(script.slice(0,script.indexOf(scene)+scene.length)+'\nmusic',env);
+async function sync(id){
+ env.syncMusic();await new Promise(r=>setImmediate(r));
+ assert.equal(music.track,id);
+ if(id){const t=tracks.at(-1);assert(t.loop&&t.loopStart===.2&&t.loopEnd>50)}
+}
+(async()=>{
+ env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
+ await sync('room');env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
+ env.s.meal='done';env.s.scene='toy';await sync('toy');
+ const toy=tracks.at(-1);audio.currentTime+=2;await sync('toy');env.s.scene='room';await sync('toy');
+ env.s.scene='pet';await sync('pet');
+ const dt=(tracks.at(-1).begin-toy.begin)*132/60;assert(Math.abs(dt-Math.round(dt))<.00001);
+ env.settings.sound=false;await sync('');assert(toy.end<audio.currentTime+.06);
+ env.settings.sound=true;await sync('pet');audio.currentTime+=2;env.s.scene='toy';await sync('toy');
+ env.s.scene='room';audio.currentTime+=2;await sync('room');
+ env.trial=true;env.s.searchMusic=true;await sync('search');
+ env.document.hidden=true;await sync('');env.document.hidden=false;await sync('search');
+ env.s.flow={kind:'dusk'};await sync('');
+ delete env.s.flow;env.settings.bgm=false;await sync('');
+ env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
+ assert.equal(new Set(fetches).size,4);
+ console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');
+})().catch(e=>{console.error(e);process.exitCode=1});
