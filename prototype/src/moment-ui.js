@@ -40,7 +40,7 @@ function extraTrial(id){
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
  if(s.chore==='scoop')return h.bits?'固まった砂をタップ。残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'砂の上を横になぞって、平らにならそう。';
- if(s.chore==='vacuum')return '床をなぞって、砂の上にヘッドを通そう。　あと'+h.sand.length+'粒';
+ if(s.chore==='vacuum')return '床をなぞって、砂の上にヘッドを通そう。\nあと'+h.sand.length+'粒';
  if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
  return ({sitDown:'ちょっと、ひと休み。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
   toTray:'そわそわ……',digging:'ザッ、ザッ、ザッ。',dashOut:'下僕「さっき掃除したところ……」',

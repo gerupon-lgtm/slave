@@ -266,7 +266,7 @@ function setCheck(c){
  if(!c){bar.innerHTML='';syncCheckLink();return}
  syncCheckLink('#event='+c.id);
  bar.innerHTML=btn('info-'+c.id,c.name,'checkName')+btn('check-retry','もう一度','mint')+
-  (nextCheck()?btn('check-next','次へ'):'')+btn('checks','一覧')+btn('check-exit','終了');
+  (nextCheck()?btn('check-next','次へ'):'<button disabled>次へ</button>')+btn('checks','一覧')+btn('check-exit','終了');
 }
 function runCheck(c){
  let v;

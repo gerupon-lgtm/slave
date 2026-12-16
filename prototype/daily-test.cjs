@@ -248,6 +248,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // let the same model, HUD and draw functions as normal play run the scene.
  assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);
  assert.deepEqual([...new Set(checks.map(c=>c.entry).filter(Boolean))].sort(),Object.keys(endings).sort());
+ // Keep explicit breaks at phrase boundaries even with two notifications.
+ const captions=new Set();
+ function checkCaption(){
+  const msg=$('say').textContent;
+  if(!msg||captions.has(msg))return;
+  captions.add(msg);
+  // 310px play area with 12px horizontal padding at 13px per full-width character.
+  const lines=msg.split('\n');
+  assert(lines.every(line=>line==='！'||!/[「『（]$|^[。、！？）」』]/u.test(line)),msg);
+  assert(lines.reduce((n,line)=>n+Math.ceil(Array.from(line).length/22),0)<=3,msg);
+ }
  const original=s;
  const priorName=s.name;
  activate('menu');assert.match(popup.innerHTML,/data-act="checks"/);
@@ -272,7 +283,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
-   if(n%10===0){draw(s);hud();assert(valid(s),c.id+' at '+n)}
+   if(n%10===0){draw(s);hud();checkCaption();assert(valid(s),c.id+' at '+n)}
   }
   if(c.entry)assert(seen(c.entry),c.id+' did not produce '+c.entry);
   const expectPhase={
@@ -296,6 +307,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
   assert.equal(localStorage.getItem(key),homeSave);
  }
+ activate('jump-promotion');prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
+ hud();assert.match($('say').textContent,/！\n「一人前の下僕」/);checkCaption();
+ activate('check-next');assert.equal(currentCheck.id,'rollover');
+ prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
+ hud();assert.match($('say').textContent,/！\n「一人前の下僕」\n次のカード/);checkCaption();
+ activate('jump-pour');prepareUntil(s,()=>s.meal==='eat'&&!s.diary.stamp);
+ for(const id of Object.keys(endings)){
+  s.diary.discovery={id,t:1};hud();checkCaption();
+  assert.equal($('say').textContent.split('\n').length,3);
+ }
+ activate('jump-vacuum');hud();assert.match($('say').textContent,/。\nあと5粒/);
+ console.log(captions.size+' distinct captions checked, including meal + album and promotion + carry');
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');

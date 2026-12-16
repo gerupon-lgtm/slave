@@ -92,7 +92,7 @@ function matchPanel(a){
 }
 function matchCaption(a){
  if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n手を開いて待つ。「！」で離すと、かわせる。';
- if(a.phase==='end')return a.cat===3?s.name+'の勝ち！　満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
+ if(a.phase==='end')return a.cat===3?s.name+'の勝ち！\n満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
  if(a.phase==='leave')return s.name+'は あきた。　勝敗なし';
  if(a.phase==='point')return a.early?'グーが早かった！':a.miss?'かわした！　……むすっ。':a.kind==='double'?'ぺしぺしっ！　これでも１本。':a.kind==='bite'?'かぷっ！':'ぺしっ！';
  return ({intro:a.t<matchBeat*6?'いざ、勝負。':'Fight!',invite:'長押しで手を出そう。',stalk:'じーっ。',warn:'じり、じり……',fake:'ぴくっ。',pounce:a.miss?'スカッ！':'！',hop:'ぴょんっ！'})[a.phase];
