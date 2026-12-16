@@ -439,13 +439,11 @@ function hud(){
  if(room&&tapSeries?.state===s&&s.catTime>=tapSeries.hint&&s.catTime<tapSeries.hint+2.6)
   msg='……ダブルタップしてみる？';
  const taskLabel=s.chore?msg:'';
- const stamp=s.diary.stamp,found=s.diary.discovery;
+ const stamp=s.diary.stamp;
  const announce=stamp?.up&&frame?.finished;
- const show=!s.match&&found&&found.t>.2&&found.t<2.78&&!s.flow&&!announce;
- $('say').className=show?'found':'';
+ updateAlbumToast();
  if(announce)msg='下僕のレベルがあがった！\n「'+rank.title+'」'+(rank.filled?'\n次のカードに '+rank.filled+' 個、繰り越した。':'');
  else if(room&&stamp&&!s.chore)msg=chores[stamp.kind][2]+'　肉球 ＋'+faceValue(s.diary,s.diary.jobs.length-1);
- else if(show)msg=(msg||'……')+'\nあるある図鑑　「'+endings[found.id]+'」';
  const message=s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
  const mode=s.flow?.kind||'';
  const night=mode==='dusk'||mode==='dawn';

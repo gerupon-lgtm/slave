@@ -278,14 +278,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const initial=trial;
   if(c===checks[0])homeSave=localStorage.getItem(key);
   assert(!checkUrl(c).includes(priorName));
-  const track=new Set();
+  const track=new Set();let notified=false;
   for(let n=0;n<200;n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
-   if(n%10===0){draw(s);hud();checkCaption();assert(valid(s),c.id+' at '+n)}
+   if(n%10===0){
+    draw(s);hud();checkCaption();assert(valid(s),c.id+' at '+n);
+    if(c.entry&&$('albumToast').innerHTML?.includes(endings[c.entry]))notified=true;
+   }
   }
-  if(c.entry)assert(seen(c.entry),c.id+' did not produce '+c.entry);
+  if(c.entry){assert(seen(c.entry),c.id+' did not produce '+c.entry);assert(notified,c.id+' missing toast')}
   const expectPhase={
    wash:'wash','toy-groom':'groom',soft:'softStroke',nuzzle:'headRub','room-nip':'roomNip',knee:'stand',
    flee:'lookBack',fetch:'carry',more:'ask',quiet:'ask',cross:'refuse',nip:'nip',bite:'bite',topBite:'bite',
@@ -312,13 +315,36 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('check-next');assert.equal(currentCheck.id,'rollover');
  prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
  hud();assert.match($('say').textContent,/！\n「一人前の下僕」\n次のカード/);checkCaption();
+ // The meal instruction remains intact while the first-sighting notice is on top.
+ const toast=()=>$('albumToast').innerHTML||'';
  activate('jump-pour');prepareUntil(s,()=>s.meal==='eat'&&!s.diary.stamp);
+ hud();const mealHint=$('say').textContent;assert.equal(mealHint.split('\n').length,2);
  for(const id of Object.keys(endings)){
-  s.diary.discovery={id,t:1};hud();checkCaption();
-  assert.equal($('say').textContent.split('\n').length,3);
+  witness(s,id);hud();checkCaption();
+  assert.equal($('say').textContent,mealHint);
+  assert(toast().includes(endings[id]));
+  assert(toast().includes('>'+s.diary.album.length+' <small>/ '+albumSize+'</small>'));
+  assert.equal(toast().includes('完成！'),s.diary.album.length===albumSize);
+  for(let n=0;n<71;n++)watchDiary(s,.04);
+  hud();assert(!toast());witness(s,id);hud();assert(!toast(),'duplicate '+id);
  }
- activate('jump-vacuum');hud();assert.match($('say').textContent,/。\nあと5粒/);
- console.log(captions.size+' distinct captions checked, including meal + album and promotion + carry');
+ assert.equal(s.diary.album.length,albumSize);assert(valid(s));
+ activate('book');activate('album');assert.match(popup.innerHTML,/全種類、集めました/);activate('back');
+ // Two naturally triggered events must get separate intervals, including after a reload.
+ activate('jump-again');step(1.8);assert(seen('again')&&seen('sideJump'));
+ assert(toast().includes(endings.again));assert(!toast().includes(endings.sideJump));
+ assert(toast().includes('>1 <small>/ '+albumSize));
+ resumeCopy();const firstNotice=s.diary.discovery.t;
+ press={catTap:true};tick(s,.2,true);hud();assert(!toast());assert.equal(s.diary.discovery.t,firstNotice);
+ press=null;step(1.8);assert(toast().includes(endings.sideJump));assert(toast().includes('>2 <small>/ '+albumSize));
+ activate('book');activate('album');assert(popup.innerHTML.includes('あと '+(albumSize-2)+' 種類'));activate('back');
+ step(3.2);assert(!toast());assert(!s.diary.discovery);
+ activate('check-retry');hud();assert(!toast());assert.equal(s.diary.album.length,0);
+ // Stamps and the level-up card have priority. A notice never costs an entry.
+ activate('jump-promotion');witness(s,'silent');step(2.5);assert(!toast());assert.equal(s.diary.discovery.t,0);
+ prepareUntil(s,()=>!s.diary.stamp);hud();assert(toast().includes(endings.silent));
+ activate('jump-vacuum');hud();assert.match($('say').textContent,/。\nあと5粒/);assert(!toast());
+ console.log(captions.size+' captions, album notice for every ending, counts, completion, queue, lens, stamp, replay and retry OK');
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');

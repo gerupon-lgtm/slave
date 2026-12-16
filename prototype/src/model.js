@@ -482,7 +482,7 @@ function note(s,msg){
 function tomorrow(s,continueHome=false){
  if((s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
- n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null,discovery:null};delete n.diary.reconsider;n.diary.ticket='';
+ n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  Object.assign(s,n);return true;
 }
@@ -738,11 +738,11 @@ function resume(s,now){
  s.saved=Math.max(now,s.saved);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
-function tick(s,dt){
+function tick(s,dt,obscured=false){
  const prior=s.flow,previous=s.outcome;
  advanceHome(s,dt);
  if(!previous&&s.outcome)witness(s,s.outcome);
- if(!prior)watchDiary(s,dt);
+ if(!prior)watchDiary(s,dt,obscured);
 }
 function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);

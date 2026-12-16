@@ -94,7 +94,7 @@ function registerChecks(){
  add('gone','膝から降りたあと','留守から戻ると膝が軽い。手帳にも記録。',null,'lightKnees');
  add('left','関所・左から','歩き出した下僕の足を前足で引っかける。',null,'leftPaw','checkpoint');
  add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
- add('again','延長戦・横っ跳び','片づけた後で、また遊びに誘いに来る。',v=>move(v,195,262),'againTest','again');
+ add('again','延長戦・横っ跳び','もう一度遊びに誘う猫。図鑑の連続登録も確認できます。',v=>move(v,195,262),'againTest','again');
  group='ソファ・追いかけっこ';
  add('search','捜索BGMで歩く','部屋で捜索の曲を確認。音全体とBGMをオンに。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
@@ -190,7 +190,7 @@ function matchingChecks(){
  const words=normalizeCheck(checkQuery).split(/\s+/).filter(Boolean);
  return checks.filter(c=>{
   if(checkGroup&&c.group!==checkGroup)return false;
-  const text=normalizeCheck([c.name,c.id,c.group,c.hint,endings[c.entry]].join(' '));
+  const text=normalizeCheck([c.name,c.id,c.group,c.hint,c.entry?'あるある図鑑 登録':'',endings[c.entry]].join(' '));
   return words.every(w=>text.includes(w));
  });
 }

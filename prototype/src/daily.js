@@ -26,6 +26,7 @@ const endings={
  lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
  checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦'
 };
+const albumSize=Object.keys(endings).length,discoverySeconds=2.8;
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 const doorPhases=['toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
@@ -261,13 +262,22 @@ function witness(s,id){
  const frames=d.reel.filter(f=>f[0]===end[0]).slice(1-frameMax);
  frames.push(end);
  d.album.push({id,day:s.day,name:s.name,frames});
- d.discovery={id,t:0};
+ // Album entries are unique and ordered. Keep the first unannounced
+ // entry as the cursor, so a second discovery cannot overwrite it.
+ d.discovery??={id,t:0};
 }
-function watchDiary(s,dt){
+function canAnnounce(s){
+ return !s.flow&&!s.match&&!(s.scene==='room'&&s.diary.stamp);
+}
+function watchDiary(s,dt,obscured=false){
  const d=s.diary;
  if(s.flow)return;
  if(d.stamp&&s.scene==='room'&&(d.stamp.t+=dt)>stampDuration(d))d.stamp=null;
- if(d.discovery&&(d.discovery.t+=dt)>2.8)d.discovery=null;
+ if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
+  const i=d.album.findIndex(e=>e.id===d.discovery.id);
+  const next=i>=0&&d.album[i+1];
+  d.discovery=next?{id:next.id,t:0}:null;
+ }
  const f=s.scene==='room'?'room':s.scene==='hug'?'hug':s.scene==='sniff'?'sniff':s.scene==='pet'&&s.finger?'nose':'';
  if(d.reel.length&&d.reel[0][0]!==f){d.reel=[];d.sample=0}
  if(!f)return;
@@ -331,11 +341,11 @@ function validDiary(s){
  if(d.stamp!==null&&!(d.stamp&&num(d.stamp.t,5.1)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs.at(-1)===s.day+d.stamp.kind))return false;
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
- if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>Object.keys(endings).length||
+ if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||
   !d.album.every(e=>e&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
    typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
   new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
- return d.discovery===null||!!(d.discovery&&num(d.discovery.t,2.8)&&d.album.some(e=>e.id===d.discovery.id));
+ return d.discovery===null||!!(d.discovery&&num(d.discovery.t,discoverySeconds)&&d.album.some(e=>e.id===d.discovery.id));
 }
 
 // The decision is made once, before the hands enter the frame.

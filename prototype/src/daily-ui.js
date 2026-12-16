@@ -34,9 +34,42 @@ function card(page){
  const input=$('role');
  if(input)input.onchange=()=>{if(['','father','mother'].includes(input.value)){const y=popup.scrollTop;s.diary.role=input.value;save();card(page);popup.scrollTop=y;hud()}};
 }
+// A small cloth-bound field guide, shared by the notice and the album.
+const albumIcon='<svg class="albumIcon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">'+
+ '<path fill="#100e24" d="M4 1h16v1h2v20H4v-1H2V3h2z"/>'+
+ '<path fill="#b8623d" d="M3 4h17v17H4v-1H3z"/><path fill="#ffebbc" d="M5 17h15v3H5v-1H4v-1h1z"/>'+
+ '<path fill="#e36b62" d="M14 18h4v6l-2-2-2 2z"/>'+
+ '<path fill="#1c957e" d="M4 2h16v14H4v1H3V3h1z"/><path fill="#65dabe" d="M4 2h16v1H5v12H4z"/>'+
+ '<path fill="#07555a" d="M6 3h1v13H6zM7 15h13v1H7z"/>'+
+ '<path fill="#ffda79" d="M9 7h2v2H9zM12 5h2v3h-2zM15 6h2v2h-2zM17 8h2v2h-2zM11 11h1v-1h1V9h2v1h1v1h1v2h-2v-1h-2v1h-2z"/>'+
+ '<path fill="#fff2c4" d="M21 0h1v2h2v1h-2v2h-1V3h-2V2h2z"/></svg>';
+function albumProgress(n,label,title){
+ return '<div class="collection">'+albumIcon+'<div class="collectionText"><div class="collectionLine"><span>'+label+'</span>'+
+  '<span class="collected">'+n+' <small>/ '+albumSize+'</small></span></div>'+
+  '<strong>'+esc(title)+'</strong><div class="albumTrack" aria-hidden="true"><i style="width:'+100*n/albumSize+'%"></i></div></div></div>';
+}
+let visibleDiscovery=null;
+function updateAlbumToast(){
+ const d=s.diary,a=d.discovery;
+ const next=a&&canAnnounce(s)&&!press?.catTap?a:null;
+ const el=$('albumToast');
+ if(next!==visibleDiscovery){
+  visibleDiscovery=next;
+  if(!next){el.innerHTML='';return}
+  const count=d.album.findIndex(e=>e.id===next.id)+1;
+  el.innerHTML=albumProgress(count,count===albumSize?'あるある図鑑　完成！':'あるある図鑑に登録！',endings[next.id]);
+ }
+ if(next){
+  const cls=next.t>=discoverySeconds-.18?'leaving':'';
+  if(el.className!==cls)el.className=cls;
+ }
+}
 function album(){
  const list=s.diary.album;
- display('album',heading('あるある図鑑')+'<p>'+(list.length?'初めて見た日のしぐさを再生できます。':'まだ、まっさら。')+'</p>'+
+ const count=list.length;
+ display('album',heading('あるある図鑑')+
+  albumProgress(count,'集めたあるある',count===albumSize?'全種類、集めました！':count?'あと '+(albumSize-count)+' 種類':'まだ、まっさら。')+
+  (count?'<p>初めて見た日のしぐさを再生できます。</p>':'<p>初めて見たしぐさや結末が、ここに増えていきます。</p>')+
  list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
  journalNav('album')+btn('back','閉じる','mint'));
 }

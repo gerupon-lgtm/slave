@@ -48,7 +48,30 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
  align-items:center;align-items:safe center;overflow:auto;text-align:center;color:#ffdd96;
  font-size:14px;line-height:var(--line);white-space:pre-line;line-break:strict;word-break:normal;overflow-wrap:anywhere;text-wrap:balance;
 }
-#say.found{font-size:13px;color:#91e8d3}
+/* The overlay is outside the captured canvas and never takes a tap. */
+#playfield{position:relative;min-width:0}
+#albumToast{position:absolute;inset:clamp(6px,2.4%,12px) 0 auto;width:min(286px,calc(100% - 18px));margin:auto;pointer-events:none}
+.collection{display:flex;align-items:center;gap:10px;color:#fff2d1;background:#1b1b35;border:2px solid #74d9be;border-radius:8px;padding:6px 11px 7px 9px;box-shadow:0 0 0 2px #111129,0 4px #111129b0,inset 0 -3px #103943;line-height:1.25}
+.albumIcon{width:40px;height:40px;flex:none}
+.collectionText{flex:1;min-width:0}
+.collectionLine{display:flex;align-items:baseline;justify-content:space-between;color:#80e3ce;font-size:12px}
+.collected{font-size:15px;color:#ffda83;font-variant-numeric:tabular-nums;line-height:1.1}
+.collected small{font-size:12px;color:#e1d9ee}
+.collection strong{display:block;font-size:16px;line-height:1.4;line-break:strict;text-wrap:balance}
+.albumTrack{background:#474863;height:3px;border-radius:2px;overflow:hidden;margin-top:3px}
+.albumTrack i{height:100%;display:block;background:#ffda83}
+#popup .collection{margin:12px 1px 16px}
+@media(prefers-reduced-motion:no-preference){
+ #albumToast .collection{animation:bookIn .18s ease-out}
+ #albumToast.leaving .collection{animation:bookOut .18s ease-in forwards}
+ @keyframes bookIn{from{opacity:0;transform:translateY(-5px)}}
+ @keyframes bookOut{to{opacity:0;transform:translateY(-3px)}}
+}
+@media(max-height:580px) and (orientation:landscape) and (max-width:615px){
+ #albumToast .collection{gap:6px;padding:4px 7px 6px}
+ #albumToast .albumIcon{width:30px;height:30px}
+ #albumToast strong{font-size:14px}
+}
 #panel{height:var(--panel);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,var(--key));gap:var(--gap);padding:0 7px var(--gap)}
 .row>*{flex:1}.row button{padding:5px 1px;font-size:clamp(13px,4vw,16px)}
 #panel>.row{min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
@@ -164,7 +187,7 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none}
   grid-template-rows:var(--head) var(--tools) var(--caption) var(--panel) var(--foot);
   min-height:var(--field);align-content:center;
  }
- #stage{grid-area:1/1/6/2;align-self:center}
+ #playfield{grid-area:1/1/6/2;align-self:center}
  header{grid-area:1/2}
  #checkBar{grid-area:2/2}
  #say{grid-area:3/2}
@@ -176,7 +199,10 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none}
 <main>
 <header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button data-act="camera" id="camera">撮影</button><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
 <nav id="checkBar" hidden aria-label="イベント確認"></nav>
+<div id="playfield">
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
+<div id="albumToast" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div id="say" role="status"></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><span id="status"></span><span>下僕の日常 <bdi>v@VER@</bdi></span></footer>
 </main>
