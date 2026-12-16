@@ -160,12 +160,9 @@ function stampClerk(px,py,u){
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
  if(!a||s.flow)return;
- const p=progress(d),n=faceValue(d,d.jobs.length-1),t=a.t;
- const at=rankBeat(d),before=(p.points-n)%cardSize;
- const index=n===2&&t>=stampBeat(a,1)-.22?1:0;
- const u=t-stampBeat(a,index),slot=(before+index)%cardSize;
- const shown=slot+(u>=0?1:0);
- if(!a.small&&t>at+(a.up?1.21:1.47)){
+ const p=progress(d),t=a.t;
+ const {at,n,u,slot,filled:shown,next,finished}=stampFrame(d,p);
+ if(!a.small&&finished){
   if(a.up){
    g.save();g.translate(0,Math.round(-112*smooth(t,at+2.68,at+3.05)));
    block(36,14,288,77,midnight,'#ffd477');medal(68,46,1.35);
@@ -188,7 +185,7 @@ function drawStamp(s){
  const {x:px,y:py}=tile(slot,ox,oy,pitch);
  stampGrid(ox,oy,pitch,shown,slot,u<0?1:1+.35*(1-smooth(u,0,.29)));
  printLabel(shown+' / 20',68,318,18,teal);
- printLabel(shown===20?'スタンプ満タン！':p.next?'あと'+(20-shown)+'個で昇格！':'最高位に到達！',189,318,14,sealRed,138);
+ printLabel(shown===20?'スタンプ満タン！':next?'あと'+(20-shown)+'個で昇格！':'最高位に到達！',189,318,14,sealRed,138);
  if(u>-.42&&u<.8){
   g.save();g.globalAlpha=smooth(u,-.42,-.24)*(1-smooth(u,.52,.78));stampClerk(px,py,u);g.restore();
  }

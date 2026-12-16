@@ -39,7 +39,7 @@ function camera(origin='stage'){
  const name=entry?.name||s.name,day=entry?.day||s.day;
  const back=origin==='certificate'?btn('returnCard','カードへ'):entry?btn('album','図鑑へ'):'';
  const film=origin==='stage'&&canFilm(stage);
- display('photo',heading('この一枚')+
+ display('photo','<h2 tabindex="-1" autofocus>この一枚</h2>'+
   '<canvas id="postcard" aria-label="保存する画像の確認"></canvas>'+
   '<input id="caption" maxlength="36" placeholder="ひと言を添える" aria-label="ひと言を添える">'+
   '<div class="row labels"><label><input id="labelCat" type="checkbox">名前を添える</label>'+
@@ -51,6 +51,7 @@ function camera(origin='stage'){
     (film?btn('filmStart','● 録画を始める','mint'):'')+
     (clipNotice?'<p>'+esc(clipNotice)+'</p>':'')+(movie?btn('movie','前の動画を見る'):''):'')+
   (back?btn('back','遊びに戻る','link'):''));
+ popup.querySelector?.('h2')?.focus({preventScroll:true});
  still={image,name,day,origin,page:cardPage};
  $('caption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
  paintPhoto();

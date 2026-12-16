@@ -73,6 +73,16 @@ function rankBeat(d){
  return stampBeat(a,faceValue(d,i)-1)+.3;
 }
 function stampDuration(d){return d.stamp.up?rankBeat(d)+3.06:d.stamp.small?1.72:2.65}
+// Credit is immediate and durable. Only the presentation waits for each paw.
+function stampFrame(d,p){
+ const a=d.stamp,n=faceValue(d,d.jobs.length-1),at=rankBeat(d);
+ const index=n===2&&a.t>=stampBeat(a,1)-.22?1:0;
+ const u=a.t-stampBeat(a,index),position=p.points-n+index;
+ const level=Math.min(titles.length,p.base+Math.floor(position/cardSize));
+ const slot=position%cardSize,filled=slot+(u>=0?1:0);
+ return {at,n,u,slot,filled,title:rankName(d,level),next:rankName(d,level+1),
+  finished:a.t>at+(a.up?1.21:1.47)};
+}
 function complete(s,kind){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;

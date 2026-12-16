@@ -6,7 +6,7 @@ const src=html.split('<script>')[1].split('</script>')[0];
 const nodes={},events={},store=new Map(),starts=[];
 const ctx=new Proxy({measureText:()=>({width:42})},{get:(o,k)=>o[k]??(()=>{})});
 const element=()=>({style:{},dataset:{},open:false,getContext:()=>ctx,showModal(){this.open=true},close(){this.open=false},
- getBoundingClientRect:()=>({left:0,top:0,width:360,height:360}),setPointerCapture(){},setAttribute(){},toDataURL:()=>''});
+ getBoundingClientRect:()=>({left:0,top:0,width:360,height:360}),setPointerCapture(){},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},toDataURL:()=>''});
 const window={addEventListener(k,fn){events[k]=fn}};
 const document={...window,createElement:element,getElementById:k=>nodes[k]??=element()};
 const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
@@ -154,12 +154,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  };
  open('stampFood');assert.equal(menu,'card');assert.match(popup.innerHTML,/Lv.5 見習い下僕　19 \/ 20/);
  assert.match(popup.innerHTML,/あと 1 個で 一人前の下僕/);
- activate('back');activate('food');step(3);activate('serve');step(4.88);
+ activate('back');activate('food');step(3);activate('serve');step(4.60);
+ assert.equal($('badge').dataset.rankLabel,'見習い下僕 19/20');
+ step(.28);assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
  let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,100);
  assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
  assert(!complete(s,'food'));assert.equal(progress(s.diary).points,100);
  activate('card');activate('sheet-4');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-5');
- assert.match(popup.innerHTML,/0 \/ 20/);activate('back');step(3);done();
+ assert.match(popup.innerHTML,/0 \/ 20/);activate('back');step(3);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');done();
  open('stampBox');activate('back');point(42,249);step(1.91);
  assert.equal(progress(s.diary).points,101);assert.equal(progress(s.diary).filled,1);assert(s.diary.stamp.up);
  resumeCopy();step(4);assert.equal(progress(s.diary).level,6);done();
@@ -204,9 +206,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('Lap choice, away/roll, top rank, hugging, ankle on both sides, encore, seen vs inferred scratching OK');
  open('waterTest');step(3);assert(s.house.water);assert.equal(progress(s.diary).points,1);activate('water');step(.4);assert.equal(progress(s.diary).points,1);done();
  for(const id of ['trayMess','trayClean']){
-  open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);
+  open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);hud();assert.match(stage.getAttribute('aria-label'),/残り 2/);
   activate('putAway');resumeCopy();point(324,239);step(.3);assert.equal(s.chore,'scoop');
-  point(247,183);point(147,224);assert.equal(s.house.bits,0);resumeCopy();
+  point(247,183);point(147,224);assert.equal(s.house.bits,0);resumeCopy();assert.match(stage.getAttribute('aria-label'),/ならそう/);
   stage.onpointerdown({clientX:55,clientY:179,pointerId:6,preventDefault(){}});
   stage.onpointermove({clientX:299,clientY:179,pointerId:6});
   assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
