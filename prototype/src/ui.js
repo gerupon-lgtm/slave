@@ -286,7 +286,7 @@ function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  $('name').textContent=(trial?'検証・':'')+s.name;
  $('time').textContent=s.day+'日目　'+[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(' : ');
- $('status').textContent=trial?(s.searchMusic?'捜索BGM・保存なし':'お試し中・保存なし'):problem||'ワンルーム';
+ $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'捜索の検証・保存なし':'お試し中・保存なし'):problem||'ワンルーム';
  let msg=empty?'猫を１回タップで遊ぶ。２回でなでる。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;

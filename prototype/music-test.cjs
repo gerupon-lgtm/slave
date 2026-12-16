@@ -39,6 +39,8 @@ async function sync(id){
  env.settings.sound=true;await sync('pet');audio.currentTime+=2;env.s.scene='toy';await sync('toy');
  env.s.scene='room';audio.currentTime+=2;await sync('room');
  env.trial=true;env.s.searchMusic=true;await sync('search');
+ env.s.scene='toy';await sync('toy');env.s.scene='room';await sync('toy');
+ env.s.scene='pet';await sync('pet');env.s.scene='room';audio.currentTime+=2;await sync('search');
  env.document.hidden=true;await sync('');env.document.hidden=false;await sync('search');
  env.s.flow={kind:'dusk'};await sync('');
  delete env.s.flow;env.settings.bgm=false;await sync('');

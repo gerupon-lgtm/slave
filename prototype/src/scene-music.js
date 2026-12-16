@@ -13,7 +13,7 @@ function syncMusic(){
   (s.scene==='search'||(trial&&s.searchMusic&&s.scene==='room'))?'search':'room';
  if(id==='pet'||id==='toy'){
   lastCare=id;handoffUntil=audio.currentTime+1.5;
- }else if(id==='room'&&s.scene==='room'&&!flow&&lastCare&&(audio.currentTime<handoffUntil||s.action==='pet')){
+ }else if(s.scene==='room'&&!flow&&lastCare&&(audio.currentTime<handoffUntil||s.action==='pet')){
   // Allow a quick return via the room without a stray bar of the room music.
   id=lastCare;
  }else lastCare='';
