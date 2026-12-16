@@ -10,7 +10,7 @@
 
 2026年12月17日　要件定義 第0.9版、基本設計 0.2、２日間の試作 v0.10.1。
 
-[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.10.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.7.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.7.0)
+[最初の２日間を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.10.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.8.0](https://gerupon-lgtm.github.io/sikumilab-tests/neko-punch/?v=0.8.0)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全55ページ](docs/要件定義書_下僕の日常.pdf)
