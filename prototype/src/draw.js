@@ -1,4 +1,6 @@
 const ink='#251e37', cream='#fff1c9', red='#cd384c', aqua='#2d9890', gold='#ffd86d';
+// All floor poses share a world scale. Close-ups have their own camera.
+const roomCatScale=.54;
 const shirt={blue:'#498ac5',shadow:'#345b9d',light:'#538ecc',stripe:cream};
 function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function block(x,y,w,h,c,b=ink){
@@ -126,7 +128,7 @@ function standAtKnee(s){
  const reach=smooth(u,.04,.41)*(1-smooth(u,1.52,1.98));
  const rise=Math.round(reach*23),x=Math.round(reach*10);
  shadow(c.x,c.y,22,5);
- g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-.54:.54,.54);
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
  // The feet stay planted while the pelvis and shoulder blades rise.
  const curl=Math.round(6*Math.sin(u*5));
  limb(16,-17,48,-9,6);limb(48,-9,60,-21+curl,6);limb(60,-21+curl,57,-36+curl,6,stripe);
@@ -216,7 +218,7 @@ function drawLivingCat(s){
  if(phase==='zoom'||phase==='dash')label='ダダダッ';
  if(phase==='settle'){frame=30;up=Math.sin(u*5)*2;if(u>.55&&u<1.6)label='すりっ'}
  if(phase==='wash'||phase==='afterPetWash'){
-  g.save();g.translate(c.x,c.y);g.scale(.6,.6);wash(0,0,u,l.right);g.restore();
+  wash(c.x,c.y,u,l.right,roomCatScale);
  }else{
   shadow(c.x,c.y,phase==='hop'?27+up*.32:27,5);
   const lookingBack=phase==='protest'&&u>.87&&u<1.48;
@@ -224,12 +226,12 @@ function drawLivingCat(s){
   const facing=lookingBack?c.x<165:l.right;
   if(tilt){
    // Lift the muzzle while leaving all four paws on the floor.
-   g.save();g.translate(Math.round(c.x),Math.round(c.y+up));g.scale(facing?-.54:.54,.54);
+   g.save();g.translate(Math.round(c.x),Math.round(c.y+up));g.scale(facing?-roomCatScale:roomCatScale,roomCatScale);
    g.beginPath();g.rect(-14,-115,92,131);g.rect(-80,-25,68,42);g.clip();
    cat(0,0,frame,1);g.restore();
-   g.save();g.translate(c.x,c.y+up);g.scale(facing?-.54:.54,.54);
+   g.save();g.translate(c.x,c.y+up);g.scale(facing?-roomCatScale:roomCatScale,roomCatScale);
    face(-26,-49,frame===5,angle,frame===16?(phase==='protest'?3:1):0);g.restore();
-  }else cat(c.x+offset,c.y+up,frame,.54,l.right);
+  }else cat(c.x+offset,c.y+up,frame,roomCatScale,l.right);
   if(phase==='droop'&&u>.48){
    for(let i=0;i<3;i++)r(c.x+d*15+i*4-6,c.y-47+Math.floor(u*8)%4,2,7-i,'#44659d');
   }
@@ -283,7 +285,7 @@ function drawRoom(s){
  if(press?.catTap&&press.dragged&&!running&&(m==='empty'||m==='done')){
   frame=5;lift=clamp((press.fur.y-c.y+19)*.12,-2,2);
  }
- shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,.54,running?(m==='follow'||pose==='approach'?p.x>c.x:bowl.x>c.x):turn&&p.x>c.x);
+ shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,roomCatScale,running?(m==='follow'||pose==='approach'?p.x>c.x:bowl.x>c.x):turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';
@@ -429,11 +431,31 @@ function clutch(a,b,t,hand=false){
  if(kicking)bubble('ケリケリッ',x+46*sign,y-84);
  else if(a.timer<.63)bubble('がしっ！',x+43*sign,y-85);
 }
-function wash(x,y,t,right){
+// Paint opaque pixel rows at native resolution, then shrink the complete
+// pose once. Scaling individual rows would blend the orange fur with ink.
+let groomSheet=null,groomFrame=-1;
+function wash(x,y,t,right,scale=1){
+ const frame=Math.floor(t*30);
+ if(!groomSheet){
+  groomSheet=document.createElement('canvas');
+  groomSheet.width=152;groomSheet.height=136;
+ }
+ if(frame!==groomFrame){
+  const main=g;
+  try{
+   g=groomSheet.getContext('2d');g.imageSmoothingEnabled=false;
+   g.clearRect(0,0,152,136);
+   paintGroom(frame/30);groomFrame=frame;
+  }finally{g=main}
+ }
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
+ shadow(2,0,46,8);g.drawImage(groomSheet,-77,-127);g.restore();
+}
+function paintGroom(t){
  const phase=t*8,lick=Math.max(0,Math.round(5*Math.sin(phase)));
  const rub=t%2.2>1.34?Math.round(23*Math.sin((t%2.2-1.34)*Math.PI/.86)):0;
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-1:1,1);
- shadow(2,0,46,8);
+ // Use the same foot position as the standing frames.
+ g.save();g.translate(77,123);
  limb(27,-8,51,-8,7);limb(51,-8,58,-14+Math.round(4*Math.sin(t*3)),6,stripe);
  oval(1,-32,24,34,fur);oval(-9,-34,12,25,sock,sock);
  oval(19,-18,18,19,fur);r(22,-29,10,3,stripe);r(25,-23,9,3,stripe);

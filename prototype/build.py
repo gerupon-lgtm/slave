@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.12.0'
+version = '0.12.1'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 

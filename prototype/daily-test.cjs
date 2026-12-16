@@ -29,6 +29,30 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   draw(s);hud();assert(valid(s));
  };
+ // Compare the final transform on the cat, ignoring the hand and props.
+ {
+  const state=fresh(),oldScale=g.scale,oldImage=g.drawImage;
+  let scale,pose;
+  g.scale=(x,y)=>{scale=[x,y]};
+  g.drawImage=(image,...args)=>{
+   if(image===sheet||image===groomSheet)pose={scale,anchor:args.length===2?args:args.slice(4,6)};
+  };
+  try{
+   for(const right of [true,false]){
+    state.life.right=right;
+    for(const phase of ['rest','wash','afterPetWash']){
+     state.life.phase=phase;
+     for(const t of [0,.4,1.7,2.19]){
+      state.life.time=t;pose=scale=null;drawLivingCat(state);
+      assert.deepEqual(pose,{scale:[right?-.54:.54,.54],anchor:[-77,-127]},phase);
+     }
+    }
+    state.toy.origin.x=right?120:240;state.toy.phase='groom';
+    pose=scale=null;drawToy(state);
+    assert.deepEqual(pose,{scale:[right?-1:1,1],anchor:[-77,-127]});
+   }
+  }finally{g.scale=oldScale;g.drawImage=oldImage}
+ }
  const point=(x,y)=>{
   stage.onpointerdown({clientX:x,clientY:y,pointerId:1,timeStamp:100,preventDefault(){}});
   stage.onpointerup({clientX:x,clientY:y,pointerId:1,timeStamp:120});hud();
@@ -49,7 +73,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(viewing.index,s.diary.album[i].frames.length-1);
    activate('album');
   }
-  activate('back');
+  if(s.diary.album.length){
+   activate('view-0');activate('back');assert(!popup.open);assert(!viewing);
+  }else activate('back');
   assert.equal(JSON.stringify(s),before);
  }
  $('catname').value='そら';activate('begin');step(5);activate('skip');

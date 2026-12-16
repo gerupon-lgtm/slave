@@ -29,7 +29,7 @@ function display(k,html){
  popup.scrollTop=0;last=0;
 }
 function close(){
- menu='';popup.close();last=0;lastPanel='';until=0;
+ viewing=null;menu='';popup.close();last=0;lastPanel='';until=0;
  if(s.flow)draw(s);
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
@@ -265,7 +265,7 @@ function activate(id,style=''){
   s=firstMorning(n);beginFlow(s,'dawn');fromTitle=false;started=true;close();break}
  case 'continue':fromTitle=false;if(!trial)resume(s,Date.now());close();break;
  case 'back':
-  if(menu==='view')return album();
+  if(menu==='view'){viewing=null;return close()}
   if(menu==='purpose')return activate('guideBack');
   if(!trial&&(!started||fromTitle))return title();
   if(['book','card','album','error','restore'].includes(menu))return close();

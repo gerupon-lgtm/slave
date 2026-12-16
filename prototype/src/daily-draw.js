@@ -49,7 +49,7 @@ function houseCat(s){
  if(m==='silent'){
   const jaw=smooth(t,.33,.68)-smooth(t,1.17,1.46);
   shadow(c.x,c.y,25,5);
-  g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-.54:.54,.54);
+  g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
   cat(0,0,0,1);
   if(jaw>.1){
    oval(-31,-32,7,Math.round(2+6*jaw),'#932f40');
@@ -66,17 +66,17 @@ function houseCat(s){
  if(m==='inBox')up=-8+Math.sin(t*3);
  if(m==='boxWait'&&t<1.1)frame=17+Math.floor(t*5)%4;
  if(m==='inHall'){
-  const size=.54-.17*smooth(t,.03,.52)+.17*smooth(t,1.43,1.88);
+  const size=roomCatScale-.17*smooth(t,.03,.52)+.17*smooth(t,1.43,1.88);
   if(t<.59||t>1.34)cat(c.x,c.y,frame,size,t<.59);
   else if(t>.95)cat(c.x,c.y,0,size,false);
   else bubble('…',291,51);
   return;
  }
  shadow(c.x,c.y,24,4);
- cat(c.x,c.y+up,frame,.54,l.right);
+ cat(c.x,c.y+up,frame,roomCatScale,l.right);
  if(m==='inBox'||m==='boxJump'&&t>.39||m==='boxOut'&&t<.13){
   parcel(h,true);
-  if(m==='inBox'){g.save();g.translate(c.x-8,c.y-19);g.scale(.56,.56);paw(-9,0);paw(12,0);g.restore()}
+  if(m==='inBox'){g.save();g.translate(c.x-8,c.y-19);g.scale(roomCatScale,roomCatScale);paw(-9,0);paw(12,0);g.restore()}
  }
  if(m==='doorWait'&&t>.4)bubble(h.door==='shut'?'にゃ？':'……',c.x-51,c.y-59);
  if(m==='boxWait'&&t>.36)bubble(t<1.3?'すんすん':'じーっ',c.x,c.y-62);
@@ -98,9 +98,10 @@ function drawSniff(s){
  else if(retreat&&away>.65)cat(x,y,0,size,true);
  else{
   g.save();g.translate(x,y);g.scale(size,size);
-  g.save();g.beginPath();g.rect(-12,-118,86,121);g.rect(-73,-24,62,30);g.clip();
+  g.save();g.beginPath();g.rect(-12,-118,86,121);g.rect(-73,-21,62,27);g.clip();
   cat(0,0,0,1);g.restore();
   oval(-17,-33,12,12,fur,fur);
+  oval(-18,-26,7,6,fur,fur);
   face(-27-4*lift,-44-4*lift,lift>.8,.26*lift);g.restore();
  }
  // The player's hand comes in under the chin. The blue cuff matches the room.
@@ -114,7 +115,7 @@ function drawSniff(s){
    }
    bubble('すぅーっ',213,116);
   }
-  if(!retreat&&t>1.1)heart(224,128-15*Math.min(2,t-1.1));
+  if(!retreat&&t>1.1)heart(254,141-15*Math.min(2,t-1.1));
  }else if(t>1.1)bubble(retreat?'ぷいっ':blank?'……':'すりっ',165,119);
 }
 function drawStamp(s){
