@@ -34,6 +34,11 @@ function tapDeadline(now){
  }
 }
 function interact(pt,down){
+ if(s.scene==='sniff'||s.scene==='hug')return;
+ if(s.scene==='room'&&down&&!s.intro&&!hitsWand(s,pt)){
+  const item=pt.x>=278&&pt.y<111?'door':pt.x<77&&pt.y>=211&&pt.y<273?'box':'';
+  if(item){press=null;activate(item);return}
+ }
  if(s.scene==='room'&&down&&hitsWand(s,pt)){
   activate('toy');return;
  }
@@ -121,24 +126,47 @@ stage.onpointerup=e=>{
 };
 stage.onlostpointercapture=stage.onpointercancel=e=>{if(press?.id===e.pointerId)releasePointer()};
 stage.oncontextmenu=e=>e.preventDefault();
+// Use click for the only dispatch, including keyboard activation. A hold
+// followed by the browser's synthetic click must not call the cat twice.
+let signalDown=null,signalLast=null;
+function startSignal(e){
+ const id=e.target.closest?.('[data-act]')?.dataset.act;
+ if(!e.repeat&&['call','hey'].includes(id))signalDown={id,at:e.timeStamp};
+}
+document.addEventListener('pointerdown',startSignal);
+document.addEventListener('pointercancel',()=>{signalDown=signalLast=null});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
- if(!popup.open&&b.closest('header')&&b.dataset.act!=='masterAudio')save();
- activate(b.dataset.act);hud();
+ if(!popup.open&&(b.closest('header')||b.dataset.act==='card')&&b.dataset.act!=='masterAudio')save();
+ const id=b.dataset.act;
+ let style='';
+ if(id==='call'||id==='hey'){
+  if(signalDown?.id===id&&e.timeStamp-signalDown.at>=520)style='long';
+  else if(signalLast?.id===id&&e.timeStamp-signalLast.at<350)style='repeat';
+  signalLast=style==='long'?null:{id,at:e.timeStamp};
+ }else signalLast=null;
+ signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
  if(popup.open||s.flow)return;
+ if(s.scene==='room'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['d','b','n'].includes(e.key)){
+  activate(({b:'box',d:'door',n:'nameCall'})[e.key]);hud();return;
+ }
+ if((e.key===' '||e.key==='Enter')&&['call','hey'].includes(e.target?.dataset?.act)){
+  if(e.repeat)e.preventDefault();else startSignal(e);
+ }
  if(e.key==='Escape'&&s.scene!=='room')activate('leave');
  if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key));
-window.addEventListener('blur',()=>{keys.clear();pendingTap=null;releasePointer();stopBuzz()});
+window.addEventListener('blur',()=>{signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate('back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{if(f.size>65536)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
+ try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(viewing)viewing.at=0;
  music.stop();
  keys.clear();releasePointer();last=0;
  if(!popup.open){save();display('resume',heading('ひとやすみ')+btn('continue','つづきから','sun'))}
@@ -176,22 +204,33 @@ function roomSounds(s){
 }
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.flow?1.5:.5):0;last=now;
+ if(popup.open&&menu==='view')playEntry(now);
  if(!popup.open&&!document.hidden){
   if(!s.flow&&s.scene==='room'&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
-  const previousFinger=s.finger;
+  const previousFinger=s.finger,priorStamp=s.diary.stamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step);dt-=step}
   greetingCues(previousFinger);
+  const hug=s.diary.hug;
+  if(hug){
+   const at=hug.result==='duck'?.56:hug.result==='slipOut'?2.12:1.62;
+   if(priorHug<at&&hug.t>=at)touchSound(hug.result==='cuddle'?'nuzzle':'swat');
+  }
   tapDeadline(now);
   if(s.scene!=='room'||s.flow||s.action)tapSeries=null;
   if(press?.catTap&&(s.scene!=='room'||s.flow||s.action||!keepCatContact(press.fur)))press=null;
   if(!s.flow&&s.scene==='room')roomSounds(s);
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow){keys.clear();press=null;until=0}
+  stampAudio();
+  if(s.scene==='room'&&s.diary.stamp){
+   const a=s.diary.stamp;
+   if(priorStamp<.59&&a.t>=.59||chores[a.kind][1]>1&&priorStamp<.91&&a.t>=.91)touchSound('land');
+  }
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro;
+  const state=(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length;
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(!s.flow&&s.scene==='room'&&s.life.phase==='notice')sound(1120);

@@ -83,6 +83,9 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
+ doorWait:[[.15,'touch'],[.37,'touch']],inHall:[[.1,'paws'],[1.48,'paws']],
+ boxWait:[[.22,'sniff'],[.66,'sniff']],boxJump:[[.12,'paws']],inBox:[[.02,'land']],
+ turnAway:[[.06,'paws']],pastBox:[[.03,'paws']],
  softStroke:[[.34,'fur'],[1.03,'fur']],headRub:[[.36,'nuzzle'],[1.03,'fur']],
  settle:[[.67,'nuzzle']],stand:[[.41,'touch']],hop:[[.13,'paws'],[.65,'land']],
  flee:[[.16,'paws'],[.43,'paws']],lookBack:[[.08,'touch']],peek:[[.05,'touch']],

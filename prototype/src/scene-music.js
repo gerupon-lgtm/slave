@@ -9,7 +9,7 @@ function syncMusic(){
  if(flow==='dusk'||flow==='dawn'){
   lastCare='';music.stop(false);return;
  }
- let id=s.scene==='toy'||s.scene==='pet'?s.scene:
+ let id=['sniff','hug'].includes(s.scene)?'pet':s.scene==='toy'||s.scene==='pet'?s.scene:
   (s.scene==='search'||(trial&&s.searchMusic&&s.scene==='room'))?'search':'room';
  if(id==='pet'||id==='toy'){
   lastCare=id;handoffUntil=audio.currentTime+1.5;
@@ -18,6 +18,6 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={room:.42,search:.54,toy:.39,pet:.42}[id];
- if(flow||s.meal==='eat'||isPurring(s))level*=.42;
+ if(flow||s.diary?.stamp?.up||s.meal==='eat'||isPurring(s))level*=.42;
  music.play(id,level);
 }

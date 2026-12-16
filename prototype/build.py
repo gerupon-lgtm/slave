@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.11.0'
+version = '0.12.0'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 
@@ -19,13 +19,23 @@ def data(file):
 def write(name, content):
     (dest / name).write_text(content.replace('@VER@',version), encoding='utf-8')
 
+# Approved C7-B cue, downmixed to the same sample format as the owl.
+def promotion():
+    import wave, struct
+    path = root.parent / 'references/audio/下僕の日常_称号昇格_C7B.wav'
+    with wave.open(str(path), 'rb') as sound:
+        assert (sound.getnchannels(),sound.getsampwidth(),sound.getframerate()) == (2,2,48000)
+        samples = struct.iter_unpack('<hhhh',sound.readframes(sound.getnframes()))
+        pcm = b''.join(struct.pack('<h',sum(pair)//4) for pair in samples)
+    return base64.b64encode(pcm).decode()
+
 tracks = sorted((src / 'music').glob('*.mp3'))
 (dest / 'music').mkdir(exist_ok=True)
 for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
-html = (read('index.html').replace('@MODEL@',read('model.js')).replace('@DRAW@',read('draw.js'))
+html = (read('index.html').replace('@MODEL@',read('daily.js')+'\n'+read('model.js')).replace('@DRAW@',read('draw.js')+'\n'+read('daily-draw.js'))
         .replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png'))
-        .replace('@UI@',read('ui.js')+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = """if(location.protocol!=='file:' && 'serviceWorker' in navigator)
  navigator.serviceWorker.register('./sw.js?v=@VER@',{scope:'./',updateViaCache:'none'}).catch(()=>{});"""

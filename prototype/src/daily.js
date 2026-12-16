@@ -1,0 +1,327 @@
+'use strict';
+// The two-day prototype has one cat. The ledger belongs to this home, never
+// to a display name. Derive stamps and opportunities instead of incrementing
+// counters in animations, click handlers or replay.
+const chores={food:['ごはん',2],door:['扉',1],box:['空き箱',2]};
+const levels=[0,3,6,9];
+const endings={
+ early:'呼ぶ前に戻ってきた',called:'ご飯の付き添い',stayed:'そこにいてね',
+ selfReturn:'ひとりで戻れます',alone:'離れて見守る食卓',
+ through:'ちょっと廊下まで',pass:'開けてほしかっただけ',
+ nest:'本体は箱',ignore:'今日は、箱より床',silent:'サイレントニャー',
+ stare:'そこに何かいる？',chatter:'窓辺のクラッキング',ankle:'とばっちり',protest:'鳥を返して',
+ bliss:'ひと吸いのしあわせ',zen:'無の境地',escape:'あと一歩だったのに',
+ duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',nose:'鼻ちょん',wash:'仕上げは自分で'
+};
+const doorAt={x:313,y:137},boxAt={x:42,y:259};
+const doorPhases=['toDoor','doorWait','inHall','turnAway'];
+const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
+const housePhases=[...doorPhases,...boxPhases,'silent'];
+const smells=['bliss','zen','escape'];
+const saveLimit=524288;
+function newDiary(){
+ return {role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
+}
+function furnishings(){
+ return {door:'shut',box:'sealed',doorPlan:'',boxPlan:'',looked:false};
+}
+function upgradeDiary(s){
+ if(!s.diary){
+  s.diary=newDiary();
+  // Only credit a pre-upgrade serving that was actually recorded.
+  for(let day=1;day<=s.day;day++)if(s.log.includes(day+'日目　器にご飯を出した。'))s.diary.jobs.push(day+'food');
+ }
+ s.house??=furnishings();
+}
+function progress(d){
+ let points=0;
+ const totals={door:0,box:0,food:0};
+ for(const event of d.jobs){
+  const kind=event.slice(1);
+  points+=chores[kind][1];totals[kind]++;
+ }
+ // Pair different chores across the day boundary, even for A A B C.
+ const n=d.jobs.length;
+ const earned=Math.min(Math.floor(n/2),n-Math.max(...Object.values(totals)));
+ const level=levels.filter(n=>n<=points).length-1;
+ const title=['飼い主',d.role==='father'?'お父さん':d.role==='mother'?'お母さん':'お世話係','見習い下僕','一人前の下僕'][level];
+ return {level,title,points,left:levels[level+1]-points||0,available:earned-d.attempts.length,
+  happy:d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
+}
+function complete(s,kind){
+ const d=s.diary,id=s.day+kind;
+ if(d.jobs.includes(id))return false;
+ const old=progress(d);d.jobs.push(id);
+ const next=progress(d);
+ d.stamp={t:0,up:old.level<next.level,kind};
+ return true;
+}
+function freeRoom(s){return s.scene==='room'&&!s.flow&&['empty','done'].includes(s.meal)}
+function inspect(s,kind){
+ if(!freeRoom(s))return false;
+ const h=s.house;
+ if(kind==='door'?h.door!=='shut':!['sealed','unpacked'].includes(h.box))return false;
+ if(s.action===kind)return true;
+ s.greeting=20;s.holding=0;s.cue=0;
+ const destination=kind==='door'?{x:257,y:148}:{x:134,y:277};
+ move(s,destination.x,destination.y,kind);
+ return true;
+}
+function useObject(s,kind){
+ const h=s.house;
+ if(kind==='door'&&h.door==='shut'){
+  h.door='open';
+  h.doorPlan||=Math.random()<(s.nature==='playful'?.68:.48)?'through':'pass';
+  note(s,'廊下の扉を開けた。');complete(s,'door');
+ }else if(kind==='box'&&h.box==='sealed'){
+  h.box='unpacked';note(s,'通販の箱を開けた。中身は、猫用のクッション。');
+ }else if(kind==='box'&&h.box==='unpacked'){
+  h.box='placed';
+  h.boxPlan||=Math.random()<(s.nature==='sensitive'?.5:.76)?'nest':'ignore';
+  note(s,'中身を出して、空き箱を床に置いた。');complete(s,'box');
+ }
+ if(kind==='box'&&h.box==='placed'){
+  roomPhase(s.life,'toBox');
+ }else if(kind==='door')roomPhase(s.life,'toDoor');
+ else restCat(s,6);
+
+}
+// A request can be ignored. Only the object persists across interruptions.
+// If the cat is called or fed, it can come back to look later.
+function checkRoom(s,dt){
+ if(!freeRoom(s)||s.action||s.holding>0||s.intro)return false;
+ const h=s.house,l=s.life,c=s.cat,m=l.phase;
+ const far=dist(s.p,boxAt)>111;
+ if(m==='rest'){
+  if(l.time<.38)return false;
+  if(h.door==='open')roomPhase(l,'toDoor');
+  else if(h.box==='placed'&&far)roomPhase(l,'toBox');
+  else return false;
+  return true;
+ }
+ if(!housePhases.includes(m))return false;
+ const go=(pt,v)=>{
+  if(Math.abs(pt.x-c.x)>1)l.right=pt.x>c.x;
+  return walk(c,pt,v,dt);
+ };
+ const next=k=>roomPhase(l,k);
+ const finish=()=>{if(s.meal==='empty')next('returnBowl');else restCat(s,2.3)};
+ const t=l.time+=dt;
+ if(m==='silent'){
+  l.right=c.x<s.p.x;
+  if(t>1.25&&t-dt<=1.25){note(s,'名前を呼ぶと、声を出さずに口だけ開けた。');witness(s,'silent')}
+  if(t>2.3)finish();
+ }else if(m==='toDoor'){
+  if(go(doorAt,124))next('doorWait');
+ }else if(m==='doorWait'){
+  l.right=t<.74||t>1.45;
+  if(h.door==='shut'){if(t>4.1)finish()}
+  else if(t>1.55)next(h.doorPlan==='through'?'inHall':'turnAway');
+ }else if(m==='inHall'){
+  if(t<.65)go({x:316,y:91},112);
+  else if(t>1.4)go(doorAt,103);
+  if(t>1.95){
+   h.door='through';note(s,'廊下に出た。すぐ戻ってきた。');witness(s,'through');finish();
+  }
+ }else if(m==='turnAway'){
+  if(go({x:182,y:213},97)){
+   h.door='pass';note(s,'開けた扉の前で考えたあと、部屋の奥へ戻った。');witness(s,'pass');finish();
+  }
+ }else if(m==='toBox'){
+  if(go({x:92,y:241},118))next('boxWait');
+ }else if(m==='boxWait'){
+  l.right=!far&&t>1.1;
+  if(h.box!=='placed'||!far){if(t>4.2)finish()}
+  else if(t>1.33)next(h.boxPlan==='nest'?'boxJump':'pastBox');
+ }else if(m==='boxJump'){
+  if(go(boxAt,108))next('inBox');
+ }else if(m==='inBox'){
+  if(t>.87&&h.box==='placed'){
+   h.box='nest';note(s,'こちらが離れたとたん、空き箱にすっぽり。');witness(s,'nest');
+  }
+  if(t>5){l.goal={x:135,y:234};next('boxOut')}
+ }else if(m==='boxOut'){
+  if(go(l.goal,173))finish();
+ }else if(m==='pastBox'){
+  if(go({x:181,y:251},105)){
+   h.box='ignore';note(s,'空き箱をのぞいて、隣のラグに落ち着いた。');witness(s,'ignore');restCat(s,3.5);
+  }
+ }
+ return true;
+}
+function nameCall(s,roll=Math.random()){
+ if(!freeRoom(s)||s.action)return false;
+ enterRoom(s);stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;
+ if(roll<.38){s.life.right=s.cat.x<s.p.x;roomPhase(s.life,'silent')}
+ else if(roll<.79)s.holding=4;
+ else roomPhase(s.life,'lookBack');
+ return true;
+}
+function sniffChoice(s,roll){
+ const trust=s.contact.trust;
+ const chance=s.contact.tone==='cross'?.82:s.nature==='sensitive'?.55:s.nature==='patient'?.29:.4;
+ return roll<chance-.18*trust?'escape':roll>.8?'zen':'bliss';
+}
+function startSniff(s){
+ const d=s.diary;
+ if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!progress(d).available||!['empty','done'].includes(s.meal))return false;
+ if(!d.ticket||s.catTime>=d.reconsider){
+  d.ticket=sniffChoice(s,Math.random());d.reconsider=s.catTime+20;
+ }
+ d.sniff={t:0,tried:false};d.reel=[];d.sample=0;s.pet=0;s.touch=newTouch();s.scene='sniff';return true;
+}
+function leanIn(s){
+ const d=s.diary,a=d.sniff;
+ if(s.scene!=='sniff'||!a||a.tried||a.t<1.25||!progress(d).available)return false;
+ a.tried=true;a.t=0;d.attempts.push(d.ticket);
+ return true;
+}
+function tickSniff(s,dt){
+ const d=s.diary,a=d.sniff;
+ a.t=Math.min(6,a.t+dt);
+ if(a.tried&&a.t>=1.95&&a.t-dt<1.95){
+  note(s,({zen:'顔を寄せても、遠くを見たまま。下僕は大満足。',bliss:'あごを預けてくれた。ふわっと、おひさまの匂い。',escape:'顔を寄せると、ひらりと逃げた。'})[d.ticket]);
+  witness(s,d.ticket);
+ }
+}
+function finishSniff(s){
+ const d=s.diary;
+ if(d.sniff.tried){
+  if(d.sniff.t<1.95)return false;
+  if(d.ticket==='escape'){
+   s.life.goal={x:s.cat.x<180?285:76,y:202};s.life.right=s.cat.x<180;roomPhase(s.life,'flee');
+  }else roomPhase(s.life,'afterPetWash');
+  d.ticket='';delete d.reconsider;
+ }
+ d.sniff=null;return true;
+}
+
+// Record poses, not screenshots or input. A replay has no random decisions,
+// no calls to tick(), no live timers, no audio and no writes to the home.
+const frameMax=46;
+function pose(s){
+ const l=s.life,d=s.diary,h=s.house;
+ const n=Math.round;
+ if(s.scene==='hug')return ['hug',n(d.hug.t*100),d.hug.result];
+ if(s.scene==='sniff')return ['sniff',n(d.sniff.t*100),+d.sniff.tried,d.ticket];
+ if(s.scene==='pet'&&s.finger)return ['nose',n(s.finger*100),s.contact.tone];
+ return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
+  l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
+  s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round];
+}
+function frameState(frame,day){
+ if(frame[0]==='hug')return {diary:{hug:{t:frame[1]/100,result:frame[2]}}};
+ if(frame[0]==='nose')return {finger:frame[1]/100,contact:{tone:frame[2]}};
+ if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
+ const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
+ return {day,catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box},meal,remaining:remaining/100,
+  prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
+}
+function witness(s,id){
+ const d=s.diary;
+ if(!id||d.album.some(e=>e.id===id))return;
+ const end=pose(s);
+ const frames=d.reel.filter(f=>f[0]===end[0]).slice(1-frameMax);
+ frames.push(end);
+ d.album.push({id,day:s.day,name:s.name,frames});
+ d.discovery={id,t:0};
+}
+function watchDiary(s,dt){
+ const d=s.diary;
+ if(s.flow)return;
+ if(d.stamp&&s.scene==='room'&&(d.stamp.t+=dt)>3.65)d.stamp=null;
+ if(d.discovery&&(d.discovery.t+=dt)>2.8)d.discovery=null;
+ const f=s.scene==='room'?'room':s.scene==='hug'?'hug':s.scene==='sniff'?'sniff':s.scene==='pet'&&s.finger?'nose':'';
+ if(d.reel.length&&d.reel[0][0]!==f){d.reel=[];d.sample=0}
+ if(!f)return;
+ d.sample=(d.sample||0)-dt;
+ if(d.sample<=0){
+  d.sample=Math.max(0,d.sample+.1);d.reel.push(pose(s));
+  if(d.reel.length>frameMax)d.reel.shift();
+ }
+ const l=s.life;
+ if(f==='nose'&&noseTime(s)>2.57&&s.contact.tone!=='cross')witness(s,'nose');
+ if(f!=='room')return;
+ if(l.phase==='stare'&&l.time>1.45)witness(s,'stare');
+ if(l.phase==='chatter'&&l.time>2.54)witness(s,'chatter');
+ if(l.phase==='afterPetWash'&&l.time>2.42)witness(s,'wash');
+ if(['ankle','protest'].includes(l.phase)&&l.time>1.04)witness(s,l.phase);
+}
+function validDiary(s){
+ const d=s.diary,h=s.house;
+ if(d===undefined&&h===undefined)return !['hug','sniff'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
+ if(!d||!h)return false;
+ if(['door','box'].includes(s.action)&&(!freeRoom(s)||!s.target))return false;
+ if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
+ const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
+ const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
+ const bit=v=>v===0||v===1;
+ const frames=arr=>Array.isArray(arr)&&arr.length<=frameMax&&arr.every(f=>{
+  if(!Array.isArray(f))return false;
+  if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
+  if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
+  if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
+  return f.length===24&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
+   [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
+   activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
+   ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&
+   num(f[16],1300)&&['','alone',...outcomes].includes(f[17])&&num(f[19],2000);
+ });
+ if(!['','father','mother'].includes(d.role)||!Array.isArray(d.jobs)||d.jobs.length>6||
+  new Set(d.jobs).size!==d.jobs.length||!d.jobs.every((v,i)=>typeof v==='string'&&/^[12](food|box|door)$/.test(v)&&+v[0]<=s.day&&(!i||v[0]>=d.jobs[i-1][0]))||
+  !Array.isArray(d.attempts)||d.attempts.length>3||!d.attempts.every(x=>smells.includes(x))||
+  !['',...smells].includes(d.ticket)||progress(d).available<0)return false;
+ if(typeof h.looked!=='boolean'||!doors.includes(h.door)||!boxes.includes(h.box)||!['','through','pass'].includes(h.doorPlan)||!['','nest','ignore'].includes(h.boxPlan)||
+  (h.door!=='shut')!==d.jobs.includes(s.day+'door')||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||
+  (h.door==='open'&&!h.doorPlan)||(h.box==='placed'&&!h.boxPlan))return false;
+ if(s.scene==='hug'){
+  if(!d.hug||!hugs.includes(d.hug.result)||!num(d.hug.t,5)||!['empty','done'].includes(s.meal))return false;
+ }else if(d.hug!==undefined)return false;
+ const a=d.sniff;
+ if(s.scene==='sniff'){
+  if(!d.ticket||!a||typeof a.tried!=='boolean'||!num(a.t,6)||!['empty','done'].includes(s.meal)||
+   (a.tried?d.attempts.at(-1)!==d.ticket:!progress(d).available))return false;
+ }else if(a!==null||d.ticket&&!progress(d).available)return false;
+ if(h.door==='shut'&&['inHall','turnAway'].includes(s.life?.phase))return false;
+ if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;
+ if(d.stamp!==null&&!(d.stamp&&num(d.stamp.t,3.65)&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs.at(-1)===s.day+d.stamp.kind))return false;
+ if(d.reconsider!==undefined&&!num(d.reconsider))return false;
+ if(d.sample!==undefined&&!num(d.sample,.11))return false;
+ if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>Object.keys(endings).length||
+  !d.album.every(e=>e&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&[1,2].includes(e.day)&&e.day<=s.day&&
+   typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
+  new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
+ return d.discovery===null||!!(d.discovery&&num(d.discovery.t,2.8)&&d.album.some(e=>e.id===d.discovery.id));
+}
+
+// The decision is made once, before the hands enter the frame.
+const hugs=['duck','slipOut','cuddle'];
+function beginHug(s,forced=''){
+ if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!['empty','done'].includes(s.meal))return false;
+ const f=s.contact,roll=Math.random();
+ const duck=f.tone==='cross'?.72:s.nature==='sensitive'?.38:.21;
+ const rest=clamp(.18+f.trust*.46+(f.tone==='open'?.12:0),.1,.72);
+ const result=forced||(roll<duck?'duck':roll>1-rest?'cuddle':'slipOut');
+ s.diary.hug={t:0,result};s.diary.reel=[];s.diary.sample=0;
+ s.scene='hug';s.touch=newTouch();s.pet=0;
+ return true;
+}
+function tickHug(s,dt){
+ const a=s.diary.hug;
+ a.t=Math.min(5,a.t+dt);
+ const at={duck:1.55,slipOut:3.05,cuddle:2.5}[a.result];
+ if(a.t>=at&&a.t-dt<at){
+  note(s,{duck:'手を伸ばすと、腕の下をすり抜けた。',slipOut:'抱き上げたはずなのに、腕の中からするり。',cuddle:'抱き上げると、腕に体を預けてきた。'}[a.result]);
+  witness(s,a.result);
+ }
+}
+function finishHug(s){
+ const {t,result}=s.diary.hug;
+ const escaped=result==='duck'&&t>=.56||result==='slipOut'&&t>=2.12;
+ if(escaped){
+  s.life.goal={x:s.cat.x>180?65:287,y:232};
+  s.life.right=s.cat.x<180;roomPhase(s.life,'flee');
+ }else restCat(s,3);
+ delete s.diary.hug;
+}

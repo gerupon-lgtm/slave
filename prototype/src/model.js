@@ -184,6 +184,7 @@ function tickPet(s,dt){
  }
 }
 function upgradeContact(s){
+ upgradeDiary(s);
  s.life??=roomLife();
  s.contact??=contact();
  // Existing visits must finish before another bird can come.
@@ -209,7 +210,7 @@ function roomLife(){
  return {phase:'rest',time:0,pause:5.4+Math.random()*2.8,birdIn:firstBird(),previous:'',round:0,right:false,
   wand:{...rack},goal:{...bowl},cooldown:0};
 }
-const activities=['rest','notice','window','chatter','watchSky','fetch','carry','offer',
+const activities=[...housePhases,'rest','notice','window','chatter','watchSky','fetch','carry','offer',
  'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
  'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','afterPetWash','droop','seekOwner','protest','ankle'];
 const touchRoutes={toStroke:'softStroke',toNuzzle:'headRub',toNip:'roomNip'};
@@ -369,6 +370,11 @@ function living(s,dt){
   choices=choices.filter(a=>a!==l.previous);
   // Keep an invitation within reach even on a morning without birds.
   const offer=choices.includes('fetch')&&(empty?l.round===1:l.round===0);
+  if(!offer&&!bird&&l.round>=2&&!s.house.looked&&(s.house.door==='shut'||s.house.box==='sealed')){
+   s.house.looked=true;
+   next(s.house.door==='shut'&&(s.house.box!=='sealed'||Math.random()<.5)?'toDoor':'toBox');
+   return true;
+  }
   const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
   if(act==='notice')l.birdIn=laterBird();
   l.previous=act;l.round++;next(act);
@@ -454,7 +460,7 @@ function living(s,dt){
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
  return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
-  life:roomLife(),contact:contact(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
+  house:furnishings(),diary:newDiary(),life:roomLife(),contact:contact(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
   toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
@@ -476,6 +482,7 @@ function note(s,msg){
 function tomorrow(s){
  if(s.day===2||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
+ n.diary={...s.diary,reel:[],sample:0,stamp:null,discovery:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:2,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,32*3600)});
  Object.assign(s,n);return true;
 }
@@ -487,7 +494,7 @@ function move(s,x,y,action=''){
 function serve(s){
  if(s.scene!=='food'||s.meal!=='empty')return false;
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
- note(s,'器にご飯を出した。');return true;
+ complete(s,'food');note(s,'器にご飯を出した。');return true;
 }
 // x/y track the unopposed tip. During a struggle the paws hold the real tip.
 function heldTip(a){
@@ -730,8 +737,16 @@ function resume(s,now){
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function tick(s,dt){
+ const prior=s.flow,previous=s.outcome;
+ advanceHome(s,dt);
+ if(!previous&&s.outcome)witness(s,s.outcome);
+ if(!prior)watchDiary(s,dt);
+}
+function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);
  s.clock+=6*dt;s.lead+=5*dt;s.catTime+=dt;
+ if(s.scene==='hug')return tickHug(s,dt);
+ if(s.scene==='sniff')return tickSniff(s,dt);
  if(s.scene==='pet')return tickPet(s,dt);
  if(s.scene==='toy')return playToy(s,dt);
  if(s.scene!=='room')return;
@@ -743,10 +758,11 @@ function tick(s,dt){
  if(s.target&&walk(s.p,s.target,s.action==='food'?90:144,dt)){
   s.target=null;
   if(s.action==='food'&&s.meal==='empty')beginFlow(s,'focus');
+  else if(['door','box'].includes(s.action))useObject(s,s.action);
   else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
   s.action='';
  }
- if(s.scene==='room'&&!s.flow&&!tickTap(s,dt))eating(s,dt);
+ if(s.scene==='room'&&!s.flow&&!tickTap(s,dt)&&!checkRoom(s,dt))eating(s,dt);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function validPlay(a,num,point){
@@ -770,17 +786,17 @@ function valid(s){
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
- return !!(s?.schema===1&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
+ return !!(s?.schema===1&&validDiary(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   choice(s.day,1,2)&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  choice(s.scene,'room','food','toy','pet')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  choice(s.scene,'room','food','toy','pet','sniff','hug')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
-  choice(s.action,'','food','pet')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
+  choice(s.action,'','food','pet','door','box')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&
-  Number.isFinite(s.pet)&&s.pet>=-1&&s.pet<=2&&num(s.saved,8640000000000000)&&num(s.remaining,13)&&Array.isArray(s.log)&&s.log.length<=120&&s.log.every(t=>typeof t==='string'&&t.length<=160)&&
+  Number.isFinite(s.pet)&&s.pet>=-1&&s.pet<=2&&num(s.saved,8640000000000000)&&num(s.remaining,13)&&Array.isArray(s.log)&&s.log.length<=240&&s.log.every(t=>typeof t==='string'&&t.length<=160)&&
   (s.scene!=='food'||s.meal==='empty')&&(s.meal!=='done'||s.remaining===0&&s.outcome));
 }

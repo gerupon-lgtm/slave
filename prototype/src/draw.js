@@ -30,7 +30,7 @@ function dish(x,y,s,food){
 function human(s){
  const {p,look,target}=s;
  const facing=s.cat.x<p.x?-1:1;
- const dir=look?facing:-facing;
+ const dir=target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):look?facing:-facing;
  const stride=target?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
  for(let side of [-1,1]){
@@ -71,9 +71,9 @@ function roomBase(){
  r(256,339,16,3,'#dddaca');
  block(306,313,13,17,cream);r(308,316,9,4,'#763e30');block(324,313,23,30,red);r(327,316,16,6,cream);
  // A low bookcase in the opposite corner
- block(244,96,115,33,'#b36a37');r(248,100,107,24,'#632f36');
- for(let i=0;i<12;i++)r(251+i*8,103+i%3*3,7,20-i%3*3,[red,cream,aqua,gold][i%4]);
- r(244,95,115,5,'#ec9a4b')
+ block(204,81,72,29,'#b36a37');r(208,85,64,21,'#632f36');
+ for(let i=0;i<8;i++)r(209+i*8,87+i%3*3,6,18-i%3*3,[red,cream,aqua,gold][i%4]);
+ r(204,80,72,5,'#ec9a4b')
 }
 function floorHint(t){
  const x=165,y=242;
@@ -160,6 +160,7 @@ function roomHand(s){
 }
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
+ if(housePhases.includes(phase))return houseCat(s);
  if(phase==='stand')return standAtKnee(s);
  const moving=touchRoutes[phase]||['seekOwner','approachKnee','flee','window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
  const d=l.right?1:-1;
@@ -242,7 +243,7 @@ function drawLivingCat(s){
 }
 function drawRoom(s){
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
- roomBase();
+ roomBase();hallway(s.house);parcel(s.house);
  dish(54,148,.91,m==='empty'?0:s.remaining/13);
  const l=s.life;
  sparrow(l,t);
@@ -282,7 +283,7 @@ function drawRoom(s){
  if(press?.catTap&&press.dragged&&!running&&(m==='empty'||m==='done')){
   frame=5;lift=clamp((press.fur.y-c.y+19)*.12,-2,2);
  }
- shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,.54,turn&&p.x>c.x);
+ shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,.54,running?(m==='follow'||pose==='approach'?p.x>c.x:bowl.x>c.x):turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';
@@ -612,10 +613,12 @@ function drawLens(s){
 }
 function draw(s){
  g.imageSmoothingEnabled=false;
- if(s.scene==='room'){drawRoom(s);drawLens(s)}
+ if(s.scene==='room'){drawRoom(s);drawStamp(s);drawLens(s)}
  else{
   g.drawImage(home,0,0,360,360);
-  if(s.scene==='toy')drawToy(s);
+  if(s.scene==='hug')drawHug(s);
+  else if(s.scene==='sniff')drawSniff(s);
+  else if(s.scene==='toy')drawToy(s);
   else if(s.scene==='pet'){
    if(s.finger>0)drawGreeting(s);else drawContact(s);
   }else{
