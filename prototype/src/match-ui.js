@@ -12,20 +12,55 @@ function handEffect(id,delay=0){
   src.connect(gameOutput());playShort(src,audio.currentTime+delay,src.buffer.duration);
  }catch{}
 }
+// Approved take B. Schedule both clips from one Web Audio downbeat, so the
+// gap is independent of frame rate, download order and the animation clock.
+let introSources=null;
+function stopIntroCalls(){
+ if(!introSources)return;
+ for(const src of introSources)src.stop();
+ introSources=null;
+}
+function scheduleIntroCalls(origin,voice,output){
+ if(introSources)return;
+ const group=introSources=new Set();
+ // File start offsets from the B audition at 44.1 kHz, including the
+ // 45 ms musical pickup. Ready is 2.5 beats in and Fight is 6 beats in.
+ for(const [id,offset] of [['ready',44389],['fight',103754]]){
+  const at=origin+offset/44100;
+  if(audio.currentTime>at)continue;
+  voice(id).then(buffer=>{
+   // A late cue must never follow a restart, mute or the next word.
+   if(!buffer||group!==introSources||document.hidden||audio.currentTime>at+.04)return;
+   const src=audio.createBufferSource(),gain=audio.createGain();
+   src.buffer=buffer;gain.gain.value=.46;
+   src.connect(gain);gain.connect(output);
+   group.add(src);
+   src.onended=()=>{group.delete(src);src.disconnect();gain.disconnect()};
+   src.start(at);
+  }).catch(()=>{}); // A missing file does not block the other cue or the match.
+ }
+}
 async function speakMatch(a,id){
  if(!effectsEnabled()||!audio?.decodeAudioData)return;
  try{
   const buffer=await music.voice(id);
   if(a!==s.match||popup.open||document.hidden||!effectsEnabled()||
-   (id==='fight'?a.phase!=='intro'||a.t>firstServe-.48:a.phase!=='end'||a.t>.44))return;
+   a.phase!=='end'||a.t>.44)return;
   const src=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.46;src.connect(gain);gain.connect(gameOutput());src.buffer=buffer;
   playShort(src,audio.currentTime,buffer.duration);
  }catch{}
 }
-function matchCues(phase,t){
+function matchCues(phase){
  const a=s.match;if(!a)return;
- if(a.phase==='intro'&&t<6*matchBeat&&a.t>=6*matchBeat)speakMatch(a,'fight');
+ if(a.phase==='intro'&&!introSources&&effectsEnabled()&&audio?.decodeAudioData){
+  // Wait for the BGM clock unless only effects are enabled or loading timed out.
+  const origin=settings.bgm!==false&&music.track==='dojo'?music.origin:null;
+  if(origin!==null||settings.bgm===false||a.load>=1.2){
+   scheduleIntroCalls(origin??audio.currentTime-a.t-.045,id=>music.voice(id),gameOutput());
+  }
+ }
+ if(phase==='intro'&&a.phase!=='intro')stopIntroCalls();
  if(phase===a.phase)return;
  if(a.phase==='warn')sound(710);
  if(a.phase==='point'){
@@ -53,7 +88,7 @@ function handUp(source,cancel=false){
  save();
 }
 function prepareMatchVoice(){
- if(effectsEnabled()&&audio?.decodeAudioData)for(const id of ['fight','win','lose'])music.voice(id).catch(()=>{});
+ if(effectsEnabled()&&audio?.decodeAudioData)for(const id of ['ready','fight','win','lose'])music.voice(id).catch(()=>{});
 }
 function startHand(){
  const a=s.match;

@@ -1,14 +1,20 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.16.1。
+2026年12月17日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.17.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.9.1](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.9.1#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.17.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+
+## 本編 v0.17.0・単体版 v0.10.0　ねこぱんち道場の開始音声
+
+[ねこぱんち道場から本編への引き継ぎ](docs/neko-punch-handoff.md)
+
+本番と再戦で試聴版Bを採用。「レディーーー」のあと約0.18秒空けて「Fight!」。曲の長さ、入力開始のタイミング、単体版のデモ中の効果音は従来どおり。
 
 ## 本編 v0.16.1　日別・種類別の日記
 
 「手帳」を開くと、日ごとの件数と直近の記録が読めます。見出しを押すと開閉できます。「日別」では遊びだけを日ごとに追えます。「種類別」では昨日の出来事だけに絞ることもできます。日付はゲーム内の「何日目」です。
 
-[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
+[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.17.0#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
 
 イベント確認は14分類・81件。v0.16.0 で日記の「た。」だけが次の行に残ったため、v0.16.1 で句読点を優先して折り返すよう調整。
 
@@ -16,7 +22,7 @@
 
 初めて見たしぐさや結末が「あるある図鑑」に増えると、画面上部に肉球の本、見出し、集めた数と全種類が出ます。「手帳」→「あるある図鑑」で残りの数を確認でき、初めて見たときの様子を再生できます。
 
-[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
+[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.17.0#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
 
 ## 前回の修正　v0.14.2
 
@@ -24,7 +30,7 @@
 
 ## 前回の検証　v0.14.0
 
-[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.16.1#events)。13分類・80件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の34種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.17.0#events)。13分類・80件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の34種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
 
 登録先は prototype/src/checks.js。個別検証の初期状態と通常の処理で場面を用意する。リンクの識別子は公開後も維持する。検証中は通しの記録を退避し、メニューの検索条件も端末に保存しない。通常版には検証入口もリンク処理も含めない。
 

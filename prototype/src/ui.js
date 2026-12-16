@@ -10,6 +10,7 @@ const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+la
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
 function stopShortSounds(){
+ stopIntroCalls();
  for(const src of shortSounds)src.stop();
  shortSounds.clear();
 }

@@ -16,7 +16,7 @@ const env={audio,settings:{sound:true},document:{hidden:false},popup:{open:false
  fetch:async url=>{
   assert(url.endsWith('?v='+ver));fetches.push(url);
   const path=url.slice(2).split('?')[0];
-  assert(fs.statSync(root+path).size>100000);
+  assert(fs.statSync(root+path).size>(/ready|fight|win|lose/.test(path)?12000:100000));
   assert(fs.readFileSync(root+'sw.js','utf8').includes("'"+path+"'"));
   return {ok:true,arrayBuffer:()=>new ArrayBuffer(32)};
  }};
@@ -51,5 +51,33 @@ async function sync(id){
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
  env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
+ // Test the two preloaded voice buffers with the same output as the game.
+ const ui=fs.readFileSync(__dirname+'/src/match-ui.js','utf8');
+ assert(html.includes(ui));
+ const match=vm.runInNewContext(ui.slice(0,ui.indexOf('function handDown'))+
+  '\n({matchCues,stopIntroCalls})',Object.assign(env,{music,document:env.document,matchBeat:60/156,
+   effectsEnabled:()=>env.settings.sound&&env.settings.effects!==false,
+   gameOutput:()=>audio.destination,save(){}}));
+ env.s.match={phase:'intro',t:0,load:0};
+ await sync('dojo');
+ const start=tracks.at(-1).begin;
+ const cues=async()=>{
+  match.matchCues('intro');await new Promise(r=>setImmediate(r));
+ };
+ const first=tracks.length;
+ await cues();await cues();
+ assert.equal(tracks.length,first+2);
+ assert.deepEqual(tracks.slice(first).map(x=>Math.round((x.begin-start)*44100)).sort((a,b)=>a-b),[44389,103754]);
+ assert(tracks.slice(first).every(x=>x.g.gain.value===.46));
+ assert(fetches.some(x=>x.includes('ready.mp3'))&&fetches.some(x=>x.includes('fight.mp3')));
+ match.stopIntroCalls();
+ env.settings.effects=false;await cues();assert.equal(tracks.length,first+2);
+ env.settings.effects=true;env.settings.bgm=false;await sync('');
+ env.s.match.t=.1;await cues();
+ assert.equal(tracks.length,first+4);
+ assert.equal(Math.round((tracks.at(-1).begin-tracks.at(-2).begin)*44100),59365);
+ env.s.match.phase='invite';await cues();
+ assert.equal(tracks.length,first+4);
+ console.log('Home match Ready B, Fight, independent effects and music settings OK');
  console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

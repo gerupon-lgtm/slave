@@ -89,7 +89,8 @@ function makePlayer(lengths,version,embedded){
    if(id===wanted){pending=false;retryAt=audio.currentTime+5;retire(audio.currentTime,.2)}
   });
  }
- return {play,stop,voice:fetchTrack,get track(){return current?.id||''}};
+ return {play,stop,voice:fetchTrack,get track(){return current?.id||''},
+  get origin(){return current?.origin??null}};
 }
 
 // One output for both the speakers and the optional game's audio track.
