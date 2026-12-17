@@ -56,6 +56,8 @@ function updateAlbumToast(){
  if(next!==visibleDiscovery){
   visibleDiscovery=next;
   if(!next){el.innerHTML='';return}
+  // Keep the sofa visible even when the room is cropped in landscape.
+  el.dataset.sofa=['tail','caught','clue','sideJump'].includes(next.id)?'yes':'no';
   const count=d.album.findIndex(e=>e.id===next.id)+1;
   el.innerHTML=albumProgress(count,count===albumSize?'あるある図鑑　完成！':'あるある図鑑に登録！',endings[next.id]);
  }
@@ -97,7 +99,14 @@ function playEntry(now){
  const main=g;
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
-  if(f[0]==='room')drawRoom(copy);
+  if(f[0]==='room'){
+   drawRoom(copy);
+   if(v.e.id==='clue'&&i===v.e.frames.length-1&&copy.house.scuffs)scuffDetail();
+   if(v.e.id==='around'){
+    const line=detourLine(v.e.name,copy.life);
+    if(line)printLabel(line,180,327,16,midnight,330,2);
+   }
+  }
   else if(f[0]==='kitchen')drawKitchen(copy);
   else{
    g.drawImage(home,0,0,360,360);
@@ -225,7 +234,7 @@ function stampAudio(){
 function hugCaption(){
  const {t,result}=s.diary.hug;
  if(t<.56)return 'そっと両手を伸ばした。';
- if(result==='duck')return s.name+'は にげだした！';
+ if(result==='duck')return s.name+'は逃げた！';
  if(t<1.64)return 'よいしょ。';
  if(result==='cuddle')return '……ぽすん。腕に重みが伝わってくる。';
  return t<2.12?'……ん？':s.name+'は えきたいになった！';

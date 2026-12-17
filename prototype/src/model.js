@@ -365,6 +365,7 @@ function living(s,dt){
  if(m==='rest'){
   const bird=l.birdIn===0&&l.previous!=='notice';
   if(t<l.pause)return false;
+  if(trySofaHide(s))return true;
   let choices=['zoom','rub'];
   if(!s.sleepy&&!l.cooldown)choices.push('fetch');
   if(!empty)choices.push('wash');
@@ -432,7 +433,7 @@ function living(s,dt){
   }
  }else if(m==='swat'){
   l.right=l.goal.x>c.x;
-  if(t>.3&&walk(l.wand,l.goal,302,dt))next('pounce');
+  if(t>.3&&walk(l.wand,l.goal,302,dt)&&t>=.3+shortWiggle)next('pounce');
  }else if(m==='pounce'){
   if(go({x:l.wand.x+(l.right?-19:19),y:l.wand.y+1},239)){
    note(s,diaryLines.play.solo);
@@ -600,6 +601,11 @@ function tomorrow(s,continueHome=false){
 function move(s,x,y,action=''){
  enterRoom(s);
  if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
+ // A tap on the sofa means standing beside it, clear of the cat and the fabric.
+ if(!action&&x<90&&y<113&&s.house){
+  if(['watchFeet','scratch'].includes(s.life.phase)){x=114;y=153}
+  else if(s.house.unseen){x=106;y=197}
+ }
  s.target={x:clamp(x,26,335),y:clamp(y,132,298)};s.action=action;
 }
 function serve(s){
@@ -638,6 +644,10 @@ function moveGrip(s,x,y,placing=false){
  if(a.phase==='wait'&&a.start>15)changeToy(a,'watch');
 }
 function flightTime(a){return a.catches+a.misses>0 ? .38:.52}
+// Spend more of the original 1.86 seconds crouching, without changing
+// when the first leap locks onto the feather or the sleepy response.
+const shortWiggle=.62;
+function wiggleTime(a){return a.catches+a.misses?shortWiggle:1.4}
 function aimRight(a){
  // Don't turn around in mid-leap for a short drag across the center.
  if(a.x<70||a.x>290)return a.x>180;
@@ -664,13 +674,13 @@ function playToy(s,dt){
   return;
  }
  if(m==='wait')return;
- if(m==='watch'&&t>=((a.catches+a.misses)>0 ? .32:.72)){
+ if(m==='watch'&&t>=((a.catches+a.misses)>0 ? .32:s.sleepy?.72:.46)){
   if(s.sleepy){
    a.result='pass';s.played=true;changeToy(a,'sleep');
    note(s,diaryLines.play.ear);return;
   }
   changeToy(a,'wiggle');
- }else if(m==='wiggle'&&t>=((a.catches+a.misses)>0 ? .62:1.14)){
+ }else if(m==='wiggle'&&t>=wiggleTime(a)){
   a.target=a.x;a.land=a.y;a.right=aimRight(a);
   changeToy(a,'jump');
  }else if(m==='jump'&&t>=flightTime(a)){

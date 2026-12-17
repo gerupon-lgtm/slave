@@ -42,6 +42,13 @@ async function sync(id){
  const reverse=(tracks.at(-1).begin-pet.begin)*132/60;
  assert(Math.abs(reverse-Math.round(reverse))<.00001);
  env.s.scene='room';audio.currentTime+=2;await sync('room');
+ // Use the game's own list of hidden poses. The sample keeps the tune on,
+ // while normal play switches back on the first frame of the jump or chase.
+ vm.runInNewContext(fs.readFileSync(__dirname+'/src/moments.js','utf8'),env);
+ for(const [phase,tune] of [['chaseStart','room'],['underSofa','search'],['sideJump','room'],
+  ['watchFeet','search'],['scratch','search'],['playTag','room'],['tagTurn','room']]){
+  env.s.life={phase};await sync(tune);
+ }
  env.trial=true;env.s.searchMusic=true;await sync('search');
  env.s.scene='toy';await sync('toy');env.s.scene='room';await sync('toy');
  env.s.scene='pet';await sync('pet');env.s.scene='room';audio.currentTime+=2;await sync('search');

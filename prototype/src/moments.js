@@ -93,6 +93,15 @@ function lapReturn(s,secs,roll=Math.random()){
   wake(s);note(s,diaryLines.rest.away);
  }else if(roll<.75)roomPhase(s.life,'bellyUp');
 }
+// The two front paws pull in turn. Share the stroke clock with the sound.
+const scratchBeat=.25,scratchCycle=1.75;
+function scratchStroke(t){
+ const phase=t%scratchCycle,beat=Math.floor(phase/scratchBeat);
+ return beat<5?beat:-1;
+}
+function showClue(s){
+ return s.house?.scuffs&&s.diary?.discovery?.id==='clue'&&canAnnounce(s)&&!s.chore;
+}
 function startHide(s,tail){
  s.cat={x:54,y:99};s.life.right=true;
  roomPhase(s.life,tail?'underSofa':'watchFeet');
@@ -118,11 +127,31 @@ function incidental(s){
    l.right=s.p.x>s.cat.x;roomPhase(l,'checkpoint');return true;
   }
  }
- if(!s.target&&!h.hiddenOnce&&l.round>=3&&l.time>=l.pause&&l.birdIn!==0&&dist(s.p,{x:55,y:140})>110){
-  h.hiddenOnce=true;
-  if(Math.random()<.55){roomPhase(l,'chaseStart');return true}
- }
  return false;
+}
+// Choose once, on the same tick that living() finishes the rest.
+function trySofaHide(s){
+ const h=s.house,l=s.life;
+ if(s.intro||s.target||h.hiddenOnce||l.round<3||l.birdIn===0||dist(s.p,{x:55,y:140})<=110)return false;
+ h.hiddenOnce=true;
+ if(Math.random()>=.55)return false;
+ roomPhase(l,'chaseStart');return true;
+}
+// The close-up cuts back to the rug. Leave a clear stretch of floor
+// in front of the cat, including when the hug started against a wall.
+const detour={span:112,run:.9,line:1.1,arrive:2.35,standoff:1.32};
+function startDetour(s){
+ const {life:l,p,cat:c}=s;
+ l.right=p.x<=180;
+ const side=l.right?1:-1;
+ l.goal={x:180+detour.span*side,y:219};
+ c.x=180+side*clamp((p.x-180)*side+44,-30,24);
+ c.y=clamp(p.y+10,199,252);
+ roomPhase(l,'circle');note(s,diaryLines.play.circle);
+}
+function detourLine(name,l){
+ if(l.phase==='circle')return l.time<detour.line?name+'は逃げた！':'';
+ if(l.phase==='breakAway')return 'しかし、まわりこまれてしまった！';
 }
 function momentTick(s,dt){
  const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
@@ -168,16 +197,18 @@ function momentTick(s,dt){
  }else if(m==='circle'){
   // The player actually goes around the cat. A cancelled detour earns no line.
   const side=l.right?1:-1;
-  const a={x:l.goal.x+side*Math.sin(Math.PI*clamp(t/1.4,0,1))*32,y:l.goal.y-51*Math.sin(Math.PI*clamp(t/1.4,0,1))};
-  walk(p,a,198,dt);
-  if(t>.36)walk(c,{x:l.goal.x-41*side,y:l.goal.y},131,dt);
-  if(t>1.4&&dist(p,l.goal)<3){
+  walk(c,{x:l.goal.x-48*side,y:l.goal.y},145,dt);
+  if(t>detour.run){
+   const bend=smooth(t,detour.arrive-.67,detour.arrive);
+   walk(p,{x:l.goal.x+side*8*(1-bend),y:l.goal.y-50*(1-bend)},314,dt);
+  }
+  if(t>=detour.arrive&&dist(p,l.goal)<3){
    note(s,diaryLines.play.block);to('breakAway');
   }
  }else if(m==='breakAway'){
-  if(t>.91){
+  if(t>detour.standoff){
    l.right=c.x<p.x?false:true;
-   if(go({x:p.x>180?43:313,y:180},219)){
+   if(go({x:p.x>180?43:313,y:180},253)){
     note(s,diaryLines.play.detour);witness(s,'around');to('tagTurn');
    }
   }
@@ -192,18 +223,18 @@ function momentTick(s,dt){
  }else if(m==='underSofa'){
   if(t>.88)witness(s,'tail');
   if(dist(p,c)<100||t>7){
-    l.right=true;l.goal={x:147,y:163};to('sideJump');
+    c.y=124;l.right=true;l.goal={x:147,y:163};to('sideJump');
    }
  }else if(m==='watchFeet'){
-  if(dist(p,c)<104)to('scratch');
+  if(dist(p,c)<104){c.y=132;to('scratch')}
   else if(t>5.4){
-   h.scuffs=true;h.unseen=true;c.x=112;c.y=139;to('tagTurn');
+   h.scuffs=true;h.unseen=true;c.x=128;c.y=129;to('tagTurn');
   }
  }else if(m==='scratch'){
   if(t>.88&&!h.scuffs){
    h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
   }
-  if(t>2.25)out();
+  if(t>scratchCycle*2)out();
  }else if(m==='sideJump'){
   if(t>.33&&t<=.96){
    const u=clamp((t-.33)/.63,0,1),v=clamp((t-dt-.33)/.63,0,1);

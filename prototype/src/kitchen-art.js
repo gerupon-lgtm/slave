@@ -120,8 +120,15 @@ function towel(p,shower){
    shape(jet,null,'#2d95b9',3);shape(jet,null,'#b8faff',1.5);
   }
  }else{
-  block(x-25,y-13,50,27,'#91ecdc');r(x-20,y-11,4,22,aqua);r(x+15,y-11,3,22,aqua);
-  block(x-10,y-29,24,30,'#ffbc8e');block(x-13,y-48,30,23,shirt.blue);r(x-10,y-34,24,4,cream);
+  g.save();g.translate(Math.round(x),Math.round(y));
+  block(-25,-12,52,29,'#4bb9ae');block(-25,-16,52,28,'#91ecdc');
+  r(-19,-14,4,24,aqua);r(14,-14,4,24,aqua);r(-12,-13,22,3,'#ecfff7');
+  // A folded corner leads to the hand. The wrist sits under the finger.
+  shape([19,5,26,4,37,8,48,16,39,33,23,21,18,16,19,10,12,6,13,1,17,1,23,4],'#ffbc8e');
+  shape([20,10,25,12,29,16],null,'#cf754f');
+  g.translate(towelGrip.x,towelGrip.y);g.rotate(.55);
+  block(-13,-15,36,30,shirt.blue);r(-7,-13,4,26,shirt.stripe);r(-11,8,32,5,shirt.shadow);
+  g.restore();
  }
 }
 function bathView(s){
@@ -164,7 +171,7 @@ function bathView(s){
  block(6,294,348,34,'#eaffff');r(11,318,338,7,'#80d1d7');
  for(let j=0;j<7;j++){const x=20+j*46;oval(x,285+4*Math.sin(t+j),10,9,'#bff6ee','white');r(x-4,280,5,3,'white')}
  if(rinse&&t<1.3)bubble(likes.water?'ほわ……':'みゃっ！',112,90);
- towel(k.hand,rinse);
+ towel(k.hand||(!rinse&&!shy?towelRest:null),rinse);
 }
 function fallingDish(n){
  const u=clamp((n.t-1.8)/1.75,0,1);

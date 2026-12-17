@@ -10,14 +10,112 @@ function fixturesArt(h){
  for(let i=0;i<24;i++)r(301+i*17%46,233+i*5%20,2,2,i%2?'#b88154':cream);
  if(!h.tray)for(let i=0;i<3;i++)if((h.bits??7)&1<<i)oval(307+i*15,238+i%2*8,4,3,'#965842','#754230');
  r(295,259,57,3,'#b3f2de');r(307,264,31,2,'#64b9b5');
- if(h.scuffs)for(let i=0;i<3;i++){
-  shape([33+i*6,98,29+i*6,104,27+i*6,108],null,'#733634',3);
-  shape([34+i*6,98,30+i*6,105],null,'#ffe49d',1.5);
- }
+ if(h.scuffs)scuffMarks();
  for(const q of h.sand||[]){
   shadow(q.x,q.y+3,5,2);
   r(q.x-3,q.y-2,7,6,'#913d34');r(q.x-2,q.y-2,5,4,'#fff6d4');r(q.x-2,q.y-3,3,3,'white');
  }
+}
+// Torn threads stay on the upholstered front, between the piping and the seam.
+function scuffMarks(){
+ for(const [x,y,depth] of [[26,79,14],[34,77,18],[42,78,15]]){
+  const bottom=y+depth;
+  shape([x+1,y-1,x,y+5,x-4,bottom-3,x-8,bottom+1,x-5,bottom-5],ink,ink,1);
+  shape([x,y,x-3,bottom-6,x-8,bottom],null,'#ffdd9e',1.8);
+  r(x-4,y+4,2,1,sock);r(x-3,bottom-4,3,1,sock);
+ }
+}
+function scuffDetail(){
+ // Repeat the same crop without a player, cat or notification covering it.
+ const x=43,y=160;
+ g.save();
+ for(const [a,b,radius] of [[32,103,3],[36,111,5],[x,y,41]]){
+  g.beginPath();g.arc(a,b,radius,0,Math.PI*2);g.fillStyle=cream;g.fill();
+  g.lineWidth=2;g.strokeStyle=ink;g.stroke();
+ }
+ g.beginPath();g.arc(x,y,37,0,Math.PI*2);g.clip();
+ g.translate(x,y);g.scale(2.22,2.22);g.translate(-31,-85);
+ g.drawImage(home,0,0,360,144,0,0,360,110);scuffMarks();g.restore();
+}
+// A low, folded pose. The sofa masks the top of the head and shoulders.
+// The tail belongs to the same silhouette and lifts as the cat springs out.
+function underCouch(t,exit=0){
+ const rise=smooth(exit,0,.32),tip=Math.round(Math.sin(t*5)*4*(1-rise));
+ const y=104+14*rise;
+ shadow(45,y+5,29,4);
+ g.save();
+ const clear=smooth(rise,.12,.8);
+ g.beginPath();g.rect(15,97-32*clear,56+20*clear,35+32*clear);g.clip();
+ g.translate(47+7*rise,y);
+ oval(-5,-4,17,9+Math.round(3*rise),fur);
+ for(let i=0;i<3;i++)r(-14+i*5,-11,3,6,stripe);
+ oval(-13,-1,7,6,fur);
+ oval(-10,4,4,2,sock,ink);
+ oval(10,4,5,3,sock,ink);
+ g.save();g.translate(12+4*rise,-7-4*rise);g.scale(-.51,.51);
+ face(0,0,false,-.05);g.restore();
+ if(clear<1){g.globalAlpha=1-clear;r(-32,97-y,56,8,'#23162d50')}
+ g.restore();
+ const root=31+7*rise,mid=25+4*rise,end=14+12*rise;
+ const lift=32*rise;
+ shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,ink,8);
+ shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,fur,5);
+ shape([end+4,114-lift,end-5,111+tip-lift],null,stripe,5);
+ r(mid-2,109-lift*.5,4,4,stripe);
+}
+function scratchPose(t){
+ const beat=scratchStroke(t),active=beat>=0,side=beat%2?-1:1;
+ const phase=(t%scratchBeat)/scratchBeat;
+ const pull=smooth(phase,0,.72);
+ const pause=t%scratchCycle;
+ const sway=active?side*(2*smooth(phase,0,1)-1):
+  1-smooth(pause,1.25,1.5)-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
+ const bend=active?Math.sin(phase*Math.PI):0;
+ const hip=49+Math.round(7*sway),back=116+Math.round(2*bend);
+ const neck=34+Math.round(sway*2),chin=103+Math.round(3*bend);
+ shadow(48,132,24,4);
+ // The toes brace against the floor. Hips swing over them on each pull.
+ for(const d of [-1,1]){
+  const heel=49+d*11;
+  limb(hip+d*6,back,heel,129,6,d<0?shade:fur);
+  oval(heel,131,5,3,sock);
+ }
+ // On each stroke one paw catches at the seam as the other reaches up.
+ for(const d of [-1,1]){
+  const k=active?(d===side?pull:1-pull):
+   d<0?.9*smooth(pause,1.25,1.5):1-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
+  const x=32+d*9-3*k,y=78+16*k;
+  limb(neck+d*7,chin+5,x+2,y+2,5,d<0?shade:fur);
+  oval(x,y,5,4,sock);
+  for(const i of [-2,1])r(x+i,y-3,1,3,'#d28c67');
+  if(d===side&&active&&phase<.68){
+   for(const i of [-3,0,3])r(x+i,y-8,1,5,cream);
+   if(phase>.32)r(x-7,y-9,2,3,gold);
+  }
+ }
+ // Raked shoulders, tabby nape, collar and rounded haunches, seen from behind.
+ g.save();g.translate(neck,chin);
+ if(t>scratchCycle+1.28){
+  g.translate(3,-2);g.scale(-.53,.53);face(0,0,false,-.13);
+ }else{
+  for(const d of [-1,1]){
+   shape([d*12,-4,d*11,-14,d*4,-8],fur,ink,2);
+   r(d*10-1,-10,2,3,shade);
+  }
+  oval(0,-1,13,10,fur);
+  for(const i of [-1,0,1])r(i*5-1,-10,3,5+(i===0?2:0),stripe);
+  r(-13,0,5,2,stripe);r(8,0,5,2,stripe);
+  shape([-8,6,-2,9,8,7,12,4],null,ink,6);
+  shape([-8,6,-2,9,8,7,12,4],null,red,3);
+ }
+ g.restore();
+ limb(neck+5,chin+9,hip,back,10);
+ oval(hip,back,14,12,fur);
+ for(const i of [-1,1])for(const j of [0,1])r(hip+i*(10-j)-2,back-4+j*5,5,2,stripe);
+ const curl=5*Math.sin(t*4-.65);
+ const tail=[hip+2,back+1,hip+14,back-3,hip+22,back-14,hip+22+curl,back-26,hip+17+curl,back-31];
+ shape(tail,null,ink,9);shape(tail,null,fur,6);
+ shape(tail.slice(-4),null,stripe,6);r(hip+18+curl*.3,back-17,7,4,stripe);
 }
 function scoopView(s){
  const h=s.house;
@@ -74,7 +172,14 @@ function seatedOwner(x,y,devoted){
  for(const sign of [-1,1]){
   const a=sign*22;
   oval(a,-13,12,14,'#775472');block(a-8,-4,17,9,sock);
-  limb(a,-41,sign*28,-25,7,shirt.blue);oval(sign*27,-21,5,6,'#ffbc89');
+  // Hands rest on the knees. The thumbs point in towards the lap.
+  g.save();g.scale(sign,1);
+  limb(21,-41,29,-28,7,shirt.blue);
+  shape([24,-27,33,-29],null,shirt.stripe,2);
+  shape([25,-25,31,-25,31,-19,28,-15,23,-15,22,-17,23,-20,20,-19,20,-22],
+   '#ffbf89',ink,1.8);
+  r(26,-24,3,2,'#ffe5b8');r(25,-18,1,3,'#cb7652');r(28,-19,1,3,'#cb7652');
+  g.restore();
  }
  block(-18,-73,36,31,'#743932');block(-15,-64,30,23,'#ffbf86');
  r(-15,-66,30,7,'#743932');r(-13,-70,20,3,'#b65f3b');r(-7,-62,6,6,'#743932');
@@ -124,14 +229,17 @@ function lapPose(s){
  const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
  oval(5,7-7*u,w,h,sock,sock);
  if(u>.6){r(13,-2,3,3,'#f3c5ab');r(15,-1,2,2,'#ebae94')}
- if(u<.87){
-  limb(tailX+3,tailY,18,17+5*u,7);limb(18,17+5*u,-8+27*u,17,7,stripe);
+ if(u<1){
+  const curl=smooth(u,0,1),tip=tailX+3;
+  const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
+  limb(tip,tailY,bend,by,7);limb(bend,by,-8+(tip+8)*curl,by,7,stripe);
  }
- const hx=-25-6*u+Math.sin(settle*Math.PI)*8;
+ // Roll the ears out towards the left knee, with the chin on the chest side.
+ const hx=-26-7*u+Math.sin(settle*Math.PI)*8;
  g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
- face(0,0,settle>.69,-.19+u*.84-.52*Math.sin(settle*Math.PI));g.restore();
+ face(0,0,settle>.69,-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI));g.restore();
  for(const sign of [-1,1]){
-  const a=-9+sign*3,b=5+sign*(6+10*u)-5*u;
+  const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
   limb(-16,sign*8,a,b,6);
   if(u<.5)paw(a,b);else toesUp(a,b,.84);
  }
@@ -139,6 +247,7 @@ function lapPose(s){
  if(t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
 }
 function sideways(c,l,invited){
+ if(!invited&&l.time<.32)return underCouch(0,l.time);
  const u=clamp((l.time-.33)/.63,0,1),up=Math.sin(Math.PI*u);
  const arch=smooth(l.time,0,.32)*(1-smooth(l.time,.91,1.26));
  if(l.time>1.28){
@@ -217,17 +326,10 @@ function drawDigging(s){
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
- if(m==='underSofa'){
-  const off=Math.round(Math.sin(t*6)*4);
-  limb(43,106,33,113,3);limb(34,113,21,113+off,3,stripe);return;
- }
+ if(m==='underSofa')return underCouch(t);
  if(m==='watchFeet'||m==='scratch'){
-  if(m==='scratch'){
-   cat(56,134,18+Math.floor(t*7)%4,roomCatScale);
-   const reach=3*Math.sin(t*31);
-   limb(54,121,37,110+reach,4);oval(37,110+reach,4,3,sock);
-  }
-  if((typeof settings==='undefined'||settings.captions!==false)&&t%1.76<1.23){
+  if(m==='scratch')scratchPose(t);
+  if((typeof settings==='undefined'||settings.captions!==false)&&scratchStroke(t)>=0){
    const near=dist(p,c)<150;
    block(0,44,near?110:88,25,midnight,gold);
    printLabel('バリバリ…',near?54:43,57,near?15:12,cream);
@@ -239,7 +341,7 @@ function momentArt(s){
  }
  if(m==='sideJump')return sideways(c,l,s.house.invited);
  if(m==='digging')return drawDigging(s);
- const still=m==='tagTurn'||m==='breakAway'&&t<.91||m==='checkpoint'||m==='toTray'&&t<2.66;
+ const still=m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
  const lift=still?0:2*Math.sin(t*24);
  const frame=still?0:8+Math.floor(t*11)%4;
  shadow(x,y+1,25,4);

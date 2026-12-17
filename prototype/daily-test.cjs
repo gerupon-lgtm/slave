@@ -35,12 +35,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   let scale,pose;
   g.scale=(x,y)=>{scale=[x,y]};
   g.drawImage=(image,...args)=>{
-   if(image===sheet||image===groomSheet)pose={scale,anchor:args.length===2?args:args.slice(4,6)};
+   if(image===sheet||image===groomSheet||image===pounceSheet)pose={scale,anchor:args.length===2?args:args.slice(4,6)};
   };
   try{
    for(const right of [true,false]){
     state.life.right=right;
-    for(const phase of ['rest','wash','afterPetWash']){
+    for(const phase of ['rest','wash','afterPetWash','swat']){
      state.life.phase=phase;
      for(const t of [0,.4,1.7,2.19]){
       state.life.time=t;pose=scale=null;drawLivingCat(state);
@@ -52,6 +52,90 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.deepEqual(pose,{scale:[right?-1:1,1],anchor:[-77,-127]});
    }
   }finally{g.scale=oldScale;g.drawImage=oldImage}
+ }
+ // A raised rump must travel across the braced paws. One hind foot
+ // carries the weight on each side. Neither the gaze nor the target drifts.
+ {
+  const oldOval=oval,oldPaw=paw,oldFace=face;
+  let hip,toes,head;
+  oval=(x,y,w,h,...rest)=>{if(w===25&&h===24)hip=x;oldOval(x,y,w,h,...rest)};
+  paw=(x,y)=>toes.push([x,y]);
+  face=(x,y)=>head=x;
+  try{
+   for(const right of [true,false])for(const n of [0,1]){
+    const v=fresh();v.scene='toy';moveGrip(v,right?245:93,300);
+    const a=v.toy;a.catches=n;
+    const duration=wiggleTime(a),target=[a.x,a.y];
+    prepareUntil(v,()=>a.phase==='wiggle');
+    const swings=[];
+    for(const f of [.25,.75,...(n?[]:[1.25,1.75])]){
+     a.timer=duration*(.07+.78*f/(n?1:2));toes=[];hip=head=null;
+     drawToy(v);
+     assert.equal(head,-27);assert.deepEqual(toes.slice(2),[[-39,-7],[-11,-3]]);
+     assert.equal(toes[hip>23?1:0][1],hip>23?-15:-21);
+     swings.push(hip);
+    }
+    assert.deepEqual(swings,n?[36,10]:[36,10,36,10]);
+    assert.deepEqual([a.x,a.y],target);
+    prepareUntil(v,()=>a.phase==='jump');assert.deepEqual([a.target,a.land],target);
+   }
+  }finally{oval=oldOval;paw=oldPaw;face=oldFace}
+ }
+ // The face must rotate towards the chest on the left. During contact
+ // the body crops cannot carry another face from the standing sprite.
+ {
+  const oldImage=g.drawImage,oldRotate=g.rotate;
+  let angle,heads;
+  g.rotate=v=>angle=v;
+  g.drawImage=(img,x,y,w,h,dx,dy)=>{
+   if(img!==sheet)return;
+   if(dx===-50&&dy===-83)heads.push(angle);
+   else assert(x>=81||(x>=70&&y>=97)||y>=109,'standing crop overlaps the head or collar');
+  };
+  try{
+   const v=extraState('rollOver');v.life.time=2;heads=[];lapPose(v);
+   assert.equal(heads.length,1);assert(Math.abs(heads[0]+Math.PI/2)<.04);
+   for(const shift of [0,-3,-8]){
+    heads=[];standingCloseup(shift,-1,true,-.15);assert.deepEqual(heads,[-.15]);
+   }
+   heads=[];underCouch(.1);assert.equal(heads.length,1);
+  }finally{g.drawImage=oldImage;g.rotate=oldRotate}
+ }
+ // Even when the hands miss or separate, neither wrist flips over.
+ {
+  const scale=g.scale,paint=cradleHand;
+  let palms,mirrors;
+  g.scale=(x,y)=>{if(Math.abs(x)===1.6)mirrors.push([x,y])};
+  cradleHand=(...args)=>{palms.push(args);paint(...args)};
+  function gap(result,t){
+   palms=[];mirrors=[];
+   drawHug({diary:{hug:{result,t}}});
+   assert.deepEqual(mirrors,[[-1.6,1.6],[1.6,1.6]]);
+   const [left,right]=palms;
+   assert(left[0]<right[0]);assert.equal(left[1],right[1]);
+   assert.equal(left[3],right[3]);return right[0]-left[0];
+  }
+  try{
+   assert(gap('duck',.72)>gap('cuddle',.72));
+   assert(gap('slipOut',2.5)>gap('slipOut',1.8));
+   assert.equal(gap('cuddle',2.5),gap('slipOut',1.8));
+  }finally{g.scale=scale;cradleHand=paint}
+ }
+ // The resting arm is replaced, even when "look away" was selected.
+ {
+  const scale=g.scale,oldBlock=block,v=fresh();
+  let turns,lowered;
+  g.scale=(x,y)=>turns.push(x);
+  block=(x,y,...args)=>{if(x===-10&&y===-19)lowered++;oldBlock(x,y,...args)};
+  try{
+   turns=[];seatedOwner(180,220,false);assert.deepEqual(turns,[-1,1]);
+   for(const right of [false,true])for(const phase of Object.keys(touchNotes)){
+    Object.assign(v.life,{phase,right,time:.4});v.cat=atSide(v.p,right);v.look=false;
+    turns=[];lowered=0;human(v);roomHand(v);
+    const facing=right?-1:1;
+    assert.deepEqual(turns.slice(0,2),[facing,facing]);assert.equal(lowered,0);
+   }
+  }finally{g.scale=scale;block=oldBlock}
  }
  const point=(x,y)=>{
   stage.onpointerdown({clientX:x,clientY:y,pointerId:1,timeStamp:100,preventDefault(){}});
@@ -195,11 +279,59 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('rollOver');step(2.1);assert(seen('belly'));done();
  open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
  open('topBite');assert.equal(biteThought(progress(s.diary).level),'ありがとうございます');done();
- open('hugRound');step(1.25);activate('round');step(5);assert(seen('around'));done();
+ for(const x of [26,335]){
+  open('hugRound');s.p.x=x;s.look=false;step(1.25);activate('round');
+  step(.3);assert.equal($('say').textContent,s.name+'は逃げた！');
+  step(1.2);assert.equal($('say').textContent,'');assert(!seen('around'));
+  step(1.1);assert.equal($('say').textContent,'しかし、まわりこまれてしまった！');
+  assert.equal(s.life.right,s.p.x>s.cat.x);assert.equal(s.p.y,s.cat.y);
+  assert.equal(Math.abs(s.p.x-s.cat.x),48);
+  step(2.4);assert(seen('around'));assert.equal(s.cat.x,x<180?43:313);done();
+ }
+ open('hugRound');step(1.25);activate('round');step(1.45);
+ point(175,254);step(4);assert(!seen('around'));done();
  for(const id of ['leftPaw','rightPaw']){
   open(id);step(.28);assert.equal(s.life.phase,'checkpoint');resumeCopy();step(1.68);assert(seen('checkpoint'));assert(!s.target);done();
  }
  open('againTest');point(195,262);step(3);assert(seen('again'));done();
+ {
+  const random=Math.random;
+  try{
+   for(const [pick,roll,expected] of [[.54,.54,'underSofa'],[.54,.55,'watchFeet'],[.55,.1,'']]){
+    const v=fresh(); v.p={x:234,y:212};
+    Object.assign(v.life,{round:3,pause:.03,birdIn:-1});
+    Math.random=()=>pick;
+    tick(v,.02);assert(!v.house.hiddenOnce);
+    tick(v,.02);assert(v.house.hiddenOnce);
+    assert.equal(v.life.phase==='chaseStart',!!expected);
+    if(expected){
+     Math.random=()=>roll;
+     for(let i=0;i<100&&!isHidden(v);i++)tick(v,.02);
+     assert.equal(v.life.phase,expected);assert(valid(v));
+    }
+    restCat(v,.01);Math.random=()=>.1;tick(v,.02);
+    assert.notEqual(v.life.phase,'chaseStart');
+   }
+  }finally{Math.random=random}
+ }
+
+ {
+  // Tap the sofa, not just the scripted approach. The two endings must stay exclusive.
+  open('scratchTest');point(32,85);step(1.44);
+  assert.equal(s.life.phase,'scratch');assert(s.p.x>97);
+  assert.equal(scratchStroke(.15),0);assert.equal(scratchStroke(.26),1);
+  assert.equal(scratchStroke(1.39),-1);assert.equal(scratchStroke(1.80),0);
+  step(1);assert(seen('caught')&&!seen('clue'));assert(!showClue(s));
+  assert.equal($('albumToast').dataset.sofa,'yes');
+  assert(s.house.scuffs);watchAll();step(2.4);assert(!isHidden(s));done();
+  open('scratchTest');step(5.65);assert(!showClue(s));
+  point(32,85);step(1.12);assert(showClue(s));assert(s.p.y>190);
+  assert.match($('say').textContent,/ソファに爪の跡/);
+  assert(seen('clue')&&!seen('caught'));watchAll();
+  step(3);assert(!showClue(s)&&s.house.scuffs);done();
+  open('tailTest');step(7.05);assert.equal(s.life.phase,'sideJump');assert(!isHidden(s));assert(s.cat.y>=120);
+  watchAll();done();
+ }
  open('tailTest');step(1.42);assert(seen('tail'));point(48,92);step(3.4);assert(seen('sideJump'));done();
  open('scratchTest');step(1.1);assert(isHidden(s));point(56,92);step(2.9);assert(seen('caught'));assert(!seen('clue'));done();
  open('scratchTest');step(5.65);assert(s.house.scuffs);assert(!seen('clue'));point(64,92);step(1.8);assert(seen('clue'));assert(!seen('caught'));done();
@@ -313,6 +445,23 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
   step(2.6);point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
   assert(!s.diary.jobs.length);activate('kit-back');assert.equal(s.scene,'room');done();
+  // The towel can follow the wrist, or start directly over a wet spot.
+  kitchenTrial('paw');activate('kit-cat');point(170,287);
+  assert.equal(s.kitchen.phase,'tidy');done();
+  kitchenTrial('dryer');
+  const drag=(x,y)=>stage.onpointermove({clientX:x,clientY:y,pointerId:9});
+  stage.onpointerdown({clientX:286,clientY:322,pointerId:9,preventDefault(){}});
+  assert.deepEqual(s.kitchen.hand,towelRest);assert.equal(s.kitchen.wet,31);
+  for(const [i,wet] of [[0,30],[1,28],[3,20],[2,16],[4,0]]){
+   const q=bathSpots[i];drag(q.x+52,q.y+30);assert.equal(s.kitchen.wet,wet);
+   if(wet)assert.deepEqual(s.kitchen.hand,q);
+  }
+  assert.equal(s.kitchen.mode,'room');assert(!press);done();
+  kitchenTrial('dryer');
+  stage.onpointerdown({clientX:286,clientY:322,pointerId:9,preventDefault(){}});
+  drag(170,287);stage.onpointercancel({pointerId:9});
+  assert(!s.kitchen.hand&&!press);point(195,184);assert.equal(s.kitchen.wet,22);
+  rub(bathSpots);assert.equal(s.kitchen.mode,'room');done();
   kitchenTrial('paw');activate('kit-cat');assert.equal(s.kitchen.mode,'wipe');
   point(118,257);assert.equal(s.kitchen.phase,'tidy');assert(!s.kitchen.floor);
   activate('kit-back');step(4);assert.equal(progress(s.diary).points,1);done();
@@ -417,6 +566,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('menu');assert.match(popup.innerHTML,/data-act="checks"/);
  activate('checks');assert.equal(menu,'checks');
  assert.equal(checkShown.length,checks.length);
+ assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
  const runGroups=new Set(checks.map(c=>c.group));
  const scroll=325;
  $('checkList').scrollTop=scroll;
@@ -475,6 +625,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(progress(s.diary).level,6);
    assert.equal(progress(s.diary).filled,c.id==='promotion'?0:1);
   }
+  if(c.id==='search'){assert(s.searchMusic);assert(!isHidden(s));assert(!s.house.hiddenOnce)}
   if(c.id==='water')assert(s.house.water);
   if(c.id.startsWith('tray-'))assert.equal(s.house.sand.length,c.id==='tray-dash'?5:0);
   if(c.id==='dojo-cat')assert.equal(s.diary.catWins,1);

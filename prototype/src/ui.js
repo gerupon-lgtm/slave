@@ -147,7 +147,7 @@ function purpose(){
 function help(){
  const here=s.match?'ねこぱんち道場。合図のあとで画面か下のボタンを長押し。猫が飛び出して「！」が見えたときに離します。手を出さずに10秒経つと、猫が飽きて立ち去ります。PCはスペースキーでも遊べます。':s.scene==='hug'?'両腕でそっと抱き上げます。下ろすタイミングは自由です。':s.scene==='sniff'?'猫の顔を見て、近づくか選びます。手を引いたら、また後で。顔を寄せると、結果にかかわらず１回使います。':s.scene==='toy'?'画面下の黄色い持ち手をドラッグ。棒の先の羽が動きます。捕まっても、そのまま横に引けます。「片づける」でいつでも部屋に戻れます。':
   s.scene==='pet'?'頭や背中を指でなぞります。手を止めたとき、なで続けたときの反応を見てみよう。いつでも部屋に戻れます。':
-  s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。床は黄色い柄を動かして拭きます。タオルとシャワーは汚れや水滴をなぞります。「あとで続ける」でひと休みできます。':
+  s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。床は黄色い柄を動かして拭きます。シャワーは汚れをなぞります。右下の手を動かすと、指の左上にタオルが届きます。前足や水滴を直接なぞっても拭けます。「あとで続ける」でひと休みできます。':
   s.scene==='food'?'器をタップするか「器に出す」を押せます。部屋に戻ってからも歩けます。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら、もう一度トイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
@@ -189,7 +189,7 @@ function lab(){
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
  dailyLab()+'<h3>部屋でのしぐさ</h3>'+btn('roomTouch','猫に触ってみる')+row(btn('protest','鳥のあと・抗議'),btn('ankle','鳥のあと・がぶっ'))+
- '<h3>捜索の音楽</h3>'+btn('searchMusic','捜索BGMで部屋を歩く')+(!settings.sound||settings.bgm===false?'<small>設定で音全体とBGMを入れてください。</small>':'')+
+ '<h3>捜索の音楽</h3>'+btn('searchMusic','捜索BGMの試聴')+(!settings.sound||settings.bgm===false?'<small>設定で音全体とBGMを入れてください。</small>':'')+
  '<h3>猫じゃらし</h3>'+row(btn('awake','遊びたい'),btn('sleepy','眠たい'))+
  '<h3>なでる</h3>'+row(btn('more','ずっとなでて'),btn('nip','甘噛み'))+
  row(btn('boop','指に鼻ちょん'),btn('sated','満足して毛づくろい'))+
@@ -402,7 +402,7 @@ function hud(){
  $('name').textContent=(trial?'検証・':'')+s.name;
  const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
  if($('time').textContent!==time)$('time').title=$('time').textContent=time;
- $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'捜索の検証・保存なし':'お試し中・保存なし'):problem||(s.scene==='kitchen'?'台所':'ワンルーム');
+ $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'BGM試聴・保存なし':'お試し中・保存なし'):problem||(s.scene==='kitchen'?'台所':'ワンルーム');
  let msg=empty?'猫にも触れてみよう。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;

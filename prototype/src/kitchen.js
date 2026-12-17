@@ -2,6 +2,9 @@
 // touched, not to a list of active quests. Bits 1/2/4/8/16 = paw, chest, back, forehead, tail.
 const flourSpots=[{x:97,y:248},{x:136,y:277},{x:171,y:291},{x:213,y:308},{x:255,y:301},{x:290,y:321}];
 const bathSpots=[{x:118,y:257},{x:158,y:211},{x:237,y:202},{x:143,y:154},{x:277,y:136}];
+const bathRadius=36;
+// The cloth touches the coat at its centre. The hand holds its lower right corner.
+const towelRest={x:234,y:292},towelGrip={x:52,y:30};
 const fullCoat=(1<<bathSpots.length)-1;
 const kitchenPhases=['idle','mix','reach','paw','fall','floor','safe','tidy'];
 const kitchenModes=['room','rinse','dry','wipe','sweep'];
@@ -167,7 +170,7 @@ function scrubKitchen(s,pt,from=pt){
  const before=k[mask],count=k.extra?.length||0,spots=m==='sweep'?flourSpots:bathSpots;
  k.hand={x:clamp(pt.x,0,360),y:clamp(pt.y,0,360)};
  for(let i=0;i<spots.length;i++){
-  const radius=m==='sweep'?(i?19:33):36;
+  const radius=m==='sweep'?(i?19:33):bathRadius;
   if(sweepHit(from,pt,spots[i],radius))k[mask]&=~(1<<i);
  }
  if(m==='sweep'&&count)k.extra=k.extra.filter(p=>!sweepHit(from,pt,p,20));

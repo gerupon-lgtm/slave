@@ -168,15 +168,15 @@ function registerChecks(){
  add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
  add('again','延長戦・横っ跳び','遊びを切り上げた下僕の前へ横っ跳び。振り向いて待ち、じゃらしを取りに行きます。',v=>{v.cat={x:112,y:207};v.p={x:174,y:209};v.life.wand={x:100,y:219};v.greeting=20;move(v,243,258)},'againTest','again');
  group='ソファ・追いかけっこ';
- add('search','捜索BGMで歩く','部屋で捜索の曲を確認。音全体とBGMをオンに。',v=>{v.searchMusic=true},'searchMusic');
+ add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
  add('jump','横っ跳びから追いかけっこ','ソファの陰に近寄るところから。',v=>move(v,56,132),'tailTest','sideJump');
  add('chase','追いかけて振り返る','走り出した猫の行き先へ下僕が追いかける。',v=>{
   move(v,56,132);prepareUntil(v,()=>v.life.phase==='playTag');move(v,v.life.goal.x,v.life.goal.y);
  },'tailTest','chase');
- add('caught','爪とぎを目撃','バリバリと音がするうちに近づく。',v=>move(v,56,132),'scratchTest','caught');
- add('clue','傷だけを発見','爪とぎの後に到着。現場を見た場合と図鑑を比較。',v=>{
-  prepareUntil(v,()=>v.house.unseen);move(v,56,132);
+ add('caught','爪とぎを目撃','前足を交互に引っかけて、お尻をふりふり。ソファの横まで自動で歩きます。',v=>move(v,32,85),'scratchTest','caught');
+ add('clue','傷だけを発見','音がやんだあと、左上のソファへ。近づくと、布に残る爪の跡が大きく見えます。',v=>{
+  prepareUntil(v,()=>v.house.unseen);move(v,32,85);
  },'scratchTest','clue');
  group='部屋・窓辺';
  add('silent','サイレントニャー','名前を呼ぶと、声を出さずにお返事。',null,'silentName','silent');
@@ -222,7 +222,7 @@ function registerChecks(){
  }
  group='猫じゃらし';
  for(const [id,name,hint] of [
-  ['wiggle','おしりフリフリ','狙いを定め、ジャンプして捕まえる。'],
+  ['wiggle','おしりフリフリ','前足を踏ん張り、お尻を左右に２往復。ぐっと伏せて、羽に飛びつきます。'],
   ['miss','飛びついて空振り','ジャンプの直後に羽を引いたところから。'],
   ['hold','羽を抱え込む','引っ張ったときと待ったときの違いを試す。'],
   ['kick','後ろ足でケリケリ','両腕で抱え、蹴り始める瞬間から。'],
@@ -256,7 +256,7 @@ let currentCheck=null,checkQuery='',checkGroup='',checkScroll=0,checkShown=check
 function normalizeCheck(text){
  return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
   .replace(/毛[づず]くろい|けずくろい/g,'けづくろい').replace(/ご飯/g,'ごはん')
-  .replace(/爪とぎ/g,'つめとぎ').replace(/抱っこ/g,'だっこ').replace(/猫/g,'ねこ');
+  .replace(/探索/g,'捜索').replace(/爪とぎ/g,'つめとぎ').replace(/抱っこ/g,'だっこ').replace(/猫/g,'ねこ');
 }
 function matchingChecks(){
  const words=normalizeCheck(checkQuery).split(/\s+/).filter(Boolean);

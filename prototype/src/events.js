@@ -245,10 +245,10 @@ function roomSounds(s){
   return;
  }
  const scraping=m==='scratch'||m==='watchFeet';
- const id=m+(scraping?Math.floor(t*4):k);
+ const id=m+(scraping?scratchStroke(t):k);
  if(roomCue===id)return;
  roomCue=id;
- if(scraping&&t%1.76<1.23){touchSound('brush');return}
+ if(scraping){if(scratchStroke(t)>=0)touchSound('brush');return}
  if(m==='checkpoint'&&t<.12)touchSound('paws');
  if(hit&&k&&t<.5){
   touchSound('nip');

@@ -98,11 +98,8 @@ function drawSniff(s){
  else if(retreat&&away>.65)cat(x,y,0,size,true);
  else{
   g.save();g.translate(x,y);g.scale(size,size);
-  g.save();g.beginPath();g.rect(-12,-118,86,121);g.rect(-73,-21,62,27);g.clip();
-  cat(0,0,0,1);g.restore();
-  oval(-17,-33,12,12,fur,fur);
-  oval(-18,-26,7,6,fur,fur);
-  face(-27-4*lift,-44-4*lift,lift>.8,.26*lift);g.restore();
+  standingCloseup(-4*lift,-4*lift,lift>.8,.26*lift);
+  g.restore();
  }
  // The player's hand comes in under the chin. The blue cuff matches the room.
  sleeve(109+lean*18,245-lift*20+away*36+takeoff*102,2.74,1.57);
@@ -118,6 +115,26 @@ function drawSniff(s){
   if(!retreat&&t>1.1)heart(254,141-15*Math.min(2,t-1.1));
  }else if(t>1.1)bubble(retreat?'ぷいっ':blank?'……':'すりっ',165,119);
 }
+// A pair of upturned palms. Reflect the whole wrist (including its thumb),
+// then bend the sleeve down towards the player as the cat comes up.
+function cradleHand(x,y,side,tilt,bend){
+ const skin='#ffbf89',warm='#ed935e';
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(side*1.6,1.6);
+ g.rotate(tilt);
+ g.save();g.translate(34,0);g.rotate(bend);
+ block(-3,-10,163,22,shirt.blue);r(0,5,157,5,shirt.shadow);r(4,-8,150,3,shirt.light);
+ block(-5,-12,11,26,shirt.blue);r(-1,-10,3,22,shirt.stripe);
+ g.restore();
+ // Four staggered fingertips, a cupped palm and a separate, raised thumb.
+ shape([31,-8,26,-10,23,-17,19,-20,16,-18,16,-15,18,-9,6,-12,3,-11,
+  3,-8,0,-8,-1,-5,0,-3,2,-2,1,0,2,3,5,4,5,7,9,9,18,11,25,10,31,8],skin,ink,2);
+ shape([7,6,17,8,24,7,30,4,30,8,24,9,18,10,9,8],warm,null);
+ for(const [a,b] of [[3,-7],[2,-2],[5,3]])shape([a,b,11,b+2,15,b+2],null,'#bf694c',1.3);
+ shape([18,-9,22,-6,23,-3],null,'#b7533d',1.4);
+ shape([18,-17,20,-15,21,-12],null,'#ffdfae',2);
+ r(5,-10,4,2,'#ffdfae');r(2,-6,3,2,'#ffdfae');
+ g.restore();
+}
 function drawHug(s){
  const {t,result}=s.diary.hug;
  const duck=result==='duck',slip=result==='slipOut',cozy=result==='cuddle';
@@ -125,18 +142,24 @@ function drawHug(s){
  const drop=slip?smooth(t,2.12,2.59):0;
  const bolt=duck?smooth(t,.56,1.41):slip?smooth(t,2.47,3.14):0;
  const settle=cozy?smooth(t,1.51,2.24):0;
- const x=192-326*bolt,y=282-80*lift+80*drop+5*settle+3*Math.sin(t*4)*settle;
- const reach=stretch*(1-bolt*.75),handY=334-66*reach-83*lift+41*drop;
- const left=7+157*reach,right=356-141*reach;
+ const breathe=(5+3*Math.sin(t*4))*settle;
+ const x=192-326*bolt,y=282-80*lift+80*drop+breathe;
+ // Stop short on a dodge. On a slip the hands open first, leaving
+ // a gap for the body instead of following it down through the floor.
+ const open=slip?smooth(t,2.01,2.53):0;
+ const withdraw=duck?smooth(t,1.24,1.96):slip?smooth(t,2.94,3.66):0;
+ const reach=stretch*(1-.64*withdraw);
+ const gap=154-(duck?107:143)*reach+72*open*(1-withdraw);
+ const handY=338-(duck?30:65)*reach-80*lift+12*open+withdraw*(duck?0:65)+breathe;
+ const tilt=.73-.39*reach+.25*open,bend=.06+.4*lift-.23*withdraw;
  if(bolt<1)shadow(x,286,96-28*lift,11);
- sleeve(left,handY,2.65,1.68);
+ for(const side of [-1,1])cradleHand(188+side*gap,handY,side,tilt,bend);
  if(!drop||bolt>0){
   const frame=bolt?8+Math.floor(t*12)%4:duck&&t>.34?19:settle>.63?30:slip&&t>1.8?17:0;
   cat(x,y,frame,1.78);
  }else{
   g.save();g.translate(x,y-81);g.rotate(-.44*Math.sin(Math.PI*drop));cat(0,81,22,1.78);g.restore();
  }
- sleeve(right,handY+1,.48,1.68);
  if(settle>.78)heart(107,56+3*Math.sin(t*5));
  if(duck&&t>.52&&t<1.8)bubble('サッ！',132,128);
  if(slip&&t>2.12&&t<3.36)bubble('するり',194,107);

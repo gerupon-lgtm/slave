@@ -42,17 +42,19 @@ function momentCaption(msg){
  if(s.chore==='scoop')return h.bits?'固まった砂をタップ。残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'砂の上を横になぞって、平らにならそう。';
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
+ if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
  if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
  if(m==='sideJump'&&h.invited)return s.life.time<1.05?'行く手に、ぴょんっ！':'下僕「えっ、まだ遊ぶの？」';
  if(m==='reinvite')return '下僕「よし、そろそろおしまい。」';
  if(m==='bellyUp'&&s.life.time<1.42)return 'もぞもぞ……ころん。';
  if(m==='onLap'&&s.life.time<1.16)return '膝の上で、くるっと。';
+ if(m==='circle'||m==='breakAway')return detourLine(s.name,s.life);
  if(roomDirty(s.kitchen)&&m==='rest'&&freeRoom(s))return '白い足跡……。跡をタップして床拭き。';
  return ({trackHome:'歩くたびに、白い肉球がぽん、ぽん。',sitDown:'ちょっと、ひと休み。',lapHop:'よいしょ。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
   toTray:'そわそわ……',digging:s.life.time<lookAtSand?'ザッ、ザッ、ザッ。':s.life.time<lookUntil?'……ん？':'ザザザザザッ！',dashOut:'下僕「さっき掃除したところ……」',
   grit:'ザリッ！　下僕は猫砂を踏んだ！',underSofa:'……。',chaseStart:'トットットッ。',playTag:'タタタッ！',
-  tagTurn:'ちらっ。',checkpoint:'ちょいっ。',scratch:'下僕「あっ！」',circle:'たたたっ……',
-  breakAway:'しかし まわりこまれてしまった！',sideJump:'ぴょいっ！'})[m]||msg;
+  tagTurn:'ちらっ。',checkpoint:'ちょいっ。',scratch:s.life.time<1.45?'バリバリ、バリバリ……':'下僕「あっ、そこで研いでる！」',
+  sideJump:'ぴょいっ！'})[m]||msg;
 }
 function biteThought(lv){
  return lv===9?'ありがとうございます':lv>=7?'今日も元気でよろしい':lv>=5?'今日は機嫌が悪いのかな':lv>=2?'もう、しょうがないなぁ':'痛っ！　なんで！？';
@@ -60,11 +62,6 @@ function biteThought(lv){
 function roundHug(){
  if(s.scene!=='hug'||s.diary.hug?.result!=='duck'||s.diary.hug.t<.8)return;
  leaveScene();startDetour(s);save();
-}
-function startDetour(s){
- const l=s.life;
- l.right=s.p.x<=180;l.goal={x:l.right?274:86,y:225};
- roomPhase(l,'circle');note(s,diaryLines.play.circle);
 }
 let riseIntent=null;
 function askToRise(intent){

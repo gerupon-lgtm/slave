@@ -44,10 +44,14 @@ function dish(x,y,s,food){
  g.restore();
 }
 function human(s){
- const {p,look,target}=s;
+ const {p,look,target,life:l}=s;
  const facing=s.cat.x<p.x?-1:1;
- const dir=target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):look?facing:-facing;
- const stride=target?Math.round(2.5*Math.sin(s.catTime*19)):0;
+ const reaching=!!touchNotes[l.phase];
+ const rounding=l.phase==='circle'&&l.time>detour.run;
+ const passing=rounding&&(p.x-180)*(l.right?1:-1)<detour.span;
+ const dir=reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
+  target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):showClue(s)?-1:look?facing:-facing;
+ const stride=target||rounding?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
  for(let side of [-1,1]){
   let x=side*6-5;
@@ -55,7 +59,9 @@ function human(s){
   block(x,-8+side*stride,14,9,cream);r(x+2,-4+side*stride,10,2,'#d79051');g.restore()
  }
  block(-12,-36,24,23,shirt.shadow);r(-10,-31,19,8,shirt.light);r(-10,-25,20,3,shirt.stripe);
- block(-12,-31,11,17,shirt.blue);r(-10,-23,7,2,shirt.stripe);block(-10,-19,10,8,'#ffbf84');
+ if(!reaching){
+  block(-12,-31,11,17,shirt.blue);r(-10,-23,7,2,shirt.stripe);block(-10,-19,10,8,'#ffbf84');
+ }
  block(-16,-59,32,28,'#6c3932');block(-5,-52,22,21,'#ffbf84');
  r(-14,-54,18,18,'#743e32');r(-11,-62,21,7,ink);r(-10,-60,19,9,'#86412b');r(-6,-58,12,4,'#b85d36');
  r(2,-55,16,6,'#70342a');r(4,-50,5,6,'#70342a');r(-4,-42,6,7,'#e89160');r(11,-45,3,6,ink);r(9,-38,6,3,'#f68a75');r(15,-36,2,2,ink);
@@ -164,15 +170,19 @@ function chatting(m,t){
  return m==='chatter'?t%1.5<.85:t<.84||t>=1.16&&t<1.57||t>=2&&t<2.17;
 }
 function roomHand(s){
- const {life:l,cat:c,p}=s,t=l.time,bite=l.phase==='roomNip',rub=l.phase==='headRub';
+ const {life:l,p}=s,t=l.time,bite=l.phase==='roomNip',rub=l.phase==='headRub';
  const reach=smooth(t,0,.27)*(1-smooth(t,bite?.49:1.72,bite?.79:2.1));
- const stroke=rub||bite?0:Math.sin(t*6.4)*6;
- const x=(l.right?-1:1)*(12+reach*(15+stroke));
- const y=-21-reach*(bite? -8:rub?10:17);
- g.save();g.translate(Math.round(p.x),Math.round(p.y));
- limb(Math.sign(x)*7,-27,x*.68,y+3,5,shirt.blue);
- limb(x*.68,y+3,x,y,4,'#ffbf84');oval(x,y,6,3,'#ffcf92');
- r(x-3,y-1,6,1,'#fff1c9');
+ const stroke=rub||bite?0:Math.sin(t*6.4)*5;
+ const x=-6+reach*((bite?21:25)+stroke),y=-18-reach*(bite?-3:rub?11:14);
+ // Move the visible arm from its resting shoulder. Mirror the sleeve,
+ // wrist and fingers together when the cat approaches from the other side.
+ g.save();g.translate(Math.round(p.x),Math.round(p.y));g.scale(l.right?-1:1,1);
+ limb(-6,-27,x,y,6,shirt.blue);
+ g.translate(x,y);g.rotate(1.47*(1-reach)+(bite?.36:.1)*reach);
+ r(-3,-4,2,8,shirt.stripe);
+ g.scale(.55+.45*reach,1);
+ shape([1,-3,7,-4,13,-2,14,0,13,2,9,2,7,4,3,3,1,2],'#ffbf84',ink,1.8);
+ r(4,-2,5,1,'#ffebbf');r(6,1,4,1,'#ca754f');
  g.restore();
 }
 function drawLivingCat(s){
@@ -231,6 +241,11 @@ function drawLivingCat(s){
  if(phase==='carry')frame=8+Math.floor(t*9)%4;
  if(phase==='pounce'){frame=22;up=-11*Math.sin(clamp(u/.42,0,1)*Math.PI)}
  if(phase==='swat'){frame=23;if(u<.56)label='ていっ'}
+ if(phase==='swat'&&u>.3){
+  shadow(c.x,c.y,27,5);
+  roomPounce(c,l.right,u-.3);
+  return;
+ }
  if(phase==='zoom'||phase==='dash')label='ダダダッ';
  if(phase==='settle'){frame=30;up=Math.sin(u*5)*2;if(u>.55&&u<1.6)label='すりっ'}
  if(phase==='wash'||phase==='afterPetWash'){
@@ -271,10 +286,11 @@ function drawRoom(s){
  if(s.intro)floorHint(t);
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(sitting.includes(l.phase))return lapPose(s);
- if(p.y<c.y)human(s);
+ const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183;
+ if(catInFront)human(s);
  if(l.phase!=='rest'){
   drawLivingCat(s);
-  if(p.y>=c.y)human(s);
+  if(!catInFront)human(s);
   if(touchNotes[l.phase])roomHand(s);
   if(l.phase==='offer')drawFloorWand(s);
   return;
@@ -396,7 +412,7 @@ function paw(x,y){
 }
 function face(x,y,closed,angle,lick=0){
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
- g.beginPath();g.moveTo(-29,-24);g.lineTo(23,-24);g.lineTo(26,-4);
+ g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
  g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
  g.drawImage(sheet,closed?5*152:0,0,152,136,-50,-83,152,136);g.restore();
  if(lick>0){
@@ -486,6 +502,66 @@ function paintGroom(t){
  paw(-24-rub*.47,-40-rub);
  g.restore();
 }
+// Shrink the finished pose in one pass, keeping the 1px fur rows opaque.
+let pounceSheet=null;
+function roomPounce(c,right,t){
+ if(!pounceSheet){
+  pounceSheet=document.createElement('canvas');pounceSheet.width=152;pounceSheet.height=136;
+ }
+ const main=g;
+ try{
+  g=pounceSheet.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,152,136);
+  pouncePose(77,127,false,t,shortWiggle);
+ }finally{g=main}
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));
+ g.scale(right?-roomCatScale:roomCatScale,roomCatScale);g.drawImage(pounceSheet,-77,-127);g.restore();
+}
+// Brace the front paws, then transfer weight from one hock to the other.
+// Use the same pose for a loose feather in the room and for the close-up.
+function pouncePose(x,y,right,t,duration){
+ const u=clamp(t/duration,0,1),turns=duration===shortWiggle?1:2;
+ const cycle=2*Math.PI*turns*clamp((u-.07)/.78,0,1);
+ const sway=Math.sin(cycle),shift=Math.round(13*sway);
+ const load=smooth(u,0,.14)*(1-smooth(u,.83,.94));
+ const hip=23+shift,back=-45-Math.round(6*load+2*Math.abs(sway));
+ const low=Math.round(10*smooth(u,0,.16)+3*smooth(u,.84,.93));
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-1:1,1);
+ // The tail rises from the spine. Its curl follows the hips a beat later.
+ const lag=Math.round(6*Math.sin(cycle-.85)*load);
+ const tip=hip-8-lag;
+ const tail=[hip+6,back-15,hip+13,back-28,hip+11,back-39,tip+11,back-47,tip,back-49];
+ shape(tail,null,ink,14);shape(tail,null,fur,10);
+ shape(tail.slice(4,8),null,shade,10);shape(tail.slice(-4),null,stripe,10);
+ r(hip+7,back-32,11,4,stripe);
+ // The far leg is foreshortened. Keep the loaded paw planted as the other lifts.
+ for(const side of [-1,1]){
+  const lift=Math.round(6*Math.max(0,-sway*side));
+  const ankle=25+side*14,foot=-15-lift-(side<0?6:0);
+  const knee=hip+side*12,coat=side<0?shade:fur;
+  limb(knee,back+8,ankle,foot,9,coat);paw(ankle,foot);
+ }
+ // Overlap the fills inside a continuous outline from the shoulders to the thigh.
+ const shoulder=-31+low;
+ limb(-16,shoulder,hip,back,21);
+ oval(hip,back,25,24,fur);
+ oval(hip+10,back+10,16,15,fur);
+ oval(hip,back+2,22,19,fur,fur);
+ const mid=Math.round((hip-16)/2);
+ oval(mid,Math.round((back+shoulder)/2),17,17,fur,fur);
+ for(const f of [.36,.67,.93]){
+  const a=Math.round(-16+(hip+16)*f),b=Math.round(shoulder+(back-shoulder)*f)-13;
+  for(let j=0;j<17;j++)r(a-9+j,b+Math.round(j*.35),2,j>12?1:3,stripe);
+ }
+ r(hip+15,back-3,8,3,stripe);r(hip+17,back+2,6,2,stripe);
+ for(const side of [-1,1]){
+  const toe=-25+side*14;
+  limb(-18+side*7,-23+low*.5,toe,-4,7);
+  paw(toe,-3+(side<0?-4:0));
+ }
+ limb(-35,-28+low,-10,-28+low,4,red);oval(-23,-23+low,4,4,gold);
+ face(-27,-40+low,false,-.06+.025*sway);
+ g.restore();
+}
 function drawToy(s){
  const a=s.toy,t=s.catTime,m=a.phase,b=shaft(a);
  wandBase(a,t,b);
@@ -507,7 +583,6 @@ function drawToy(s){
  const right=m==='jump'||m==='miss'?a.right:aimRight(a);
  let j=0,f=s.sleepy?31:Math.floor(t*3)%8;
  if(m==='watch')f=s.sleepy?(a.timer<.3?5:31):16;
- if(m==='wiggle')f=18+Math.floor(t*10)%4;
  if(m==='jump'){
   j=clamp(a.timer/flightTime(a),0,1);
   const end=landing(a.target,a.land,right);
@@ -516,19 +591,8 @@ function drawToy(s){
  }
  if(m==='miss'||m==='slip')f=17;
  shadow(x,y,57,9);
- if(m==='wiggle'){
-  // Front paws stay planted. Alternate rear steps shift the haunch and tail.
-  // Fractional landings blend adjacent 1px rows with the background.
-  // Snap only the drawing origin, keeping aim and contact positions precise.
-  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-1:1,1);
-  const dx=Math.round(Math.sin(a.timer*16)*6);
-  for(let i=0;i<136;i++){
-   const d=Math.round(dx*clamp((119-i)/55,0,1));
-   g.drawImage(sheet,f%8*152,(f>>3)*136+i,77,1,-77,i-127,77,1);
-   g.drawImage(sheet,f%8*152+77,(f>>3)*136+i,75,1,0,i-127,75+d,1);
-  }
-  g.restore()
- }else cat(x,y-(a.catches+a.misses?36:53)*Math.sin(j*Math.PI),f,1,right);
+ if(m==='wiggle')pouncePose(x,y,right,a.timer,wiggleTime(a));
+ else cat(x,y-(a.catches+a.misses?36:53)*Math.sin(j*Math.PI),f,1,right);
  plume(b);
  if(m==='sleep'||m==='miss'||m==='slip')bubble({sleep:'……すぴー',miss:'すかっ',slip:'すぽっ'}[m],x,y-116);
 }
@@ -547,6 +611,18 @@ function sleeve(x,y,angle,scale){
  limb(15,-10,24,-6,4,skin);
  g.restore()
 }
+// The standing sprite already has a head. Copy only the back, legs and
+// paws, filling in the neck behind the moving cheek and collar.
+function standingCloseup(dx,dy,closed,angle){
+ r(-19,-52,25,2,ink);
+ r(-19,-50,25,34,fur);
+ r(-35,-30,19,14,ink);
+ r(-33,-29,15,13,'#b34b24');
+ g.drawImage(sheet,81,0,71,97,4,-127,71,97);
+ g.drawImage(sheet,70,97,82,12,-7,-30,82,12);
+ g.drawImage(sheet,0,109,152,27,-77,-18,152,27);
+ face(-27+dx,-44+dy,closed,angle);
+}
 // The nose on the cat sheet is just left of the middle of the muzzle.
 // Animate the head separately so the feet stay planted as the cat sniffs.
 function drawGreeting(s){
@@ -563,14 +639,12 @@ function drawGreeting(s){
   cat(x,291,8+Math.floor(t*11)%4,1.85);
  }else{
   g.save();g.translate(x,291);g.scale(1.85,1.85);
-  g.save();g.beginPath();g.rect(-12,-118,86,121);g.rect(-73,-24,62,30);g.clip();
-  cat(0,0,0,1);g.restore();
-  oval(-17,-33,12,12,fur,fur);
-  face(-27-3*sniff-8*lean,-44+sniff-4*tilt,shut,-.07*lean-.23*tilt);
+  // The last pixel of the nudge coincides with the sound and vibration.
+  standingCloseup(-3*sniff-(shut?8:7)*lean,sniff-4*tilt,shut,-.07*lean-.23*tilt);
   g.restore();
  }
- // Fingertip pauses beside the nose until the cat has pulled away.
- const tip=Math.round(-7+(98+10*walkIn+10*lean)*reach);
+ // Leave a visible gap while sniffing, then meet the edge of the nose.
+ const tip=Math.round(-7+(90-(shy?0:10)*walkIn+34*lean)*reach);
  g.save();g.translate(tip,Math.round(223+7*(1-lean)+10*(1-reach)));
  block(-150,5,99,54,'#e69868');
  block(-97,-9,91,21,'#ffc48a');
@@ -658,6 +732,7 @@ function draw(s){
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
   drawRoom(s);
+  if(showClue(s))scuffDetail();
   if(s.chore==='scoop')scoopView(s);
   else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}

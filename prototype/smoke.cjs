@@ -17,7 +17,7 @@ const drawing={
  }
 };
 const nodes={},mem=new Map(),ctx=new Proxy(drawing,{get:(o,k)=>o[k]??(()=>{})});
-function make(){return {style:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(k,v){this[k]=v},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
+function make(){return {style:{},dataset:{},open:false,showModal(){this.open=true},close(){this.open=false},getContext:()=>ctx,toDataURL:()=>'',setAttribute(k,v){this[k]=v},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:360,height:360}}}}
 const hooks={};const window={addEventListener(k,v){hooks[k]=v}};
 const document={...window,createElement:make,getElementById:k=>nodes[k]??=make()};
 class Image{decode(){return Promise.resolve()}}

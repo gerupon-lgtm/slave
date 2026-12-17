@@ -20,8 +20,8 @@ function kitchenHint(k){
  if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'風は苦手。タオルの下へ、もぞもぞ。';
  if(k.mode==='sweep')return '柄を動かして、粉と足跡を拭こう。\nあと '+(k.floor.toString(2).replaceAll('0','').length+(k.extra?.length||0))+' か所';
  if(k.mode==='rinse')return !s.diary.bath.water&&k.tool<1.3?'……イヤそうな顔。':'白くなったところをなぞって洗おう。';
- if(k.mode==='dry')return '水滴のところをタオルで拭こう。';
- if(k.mode==='wipe')return '白い前足をタオルで拭こう。';
+ if(k.mode==='dry')return '右下の手を動かして、タオルで水滴を拭こう。';
+ if(k.mode==='wipe')return '右下の手を動かして、白い前足を拭こう。';
  if(debris(k))return '床に落ちたものを片づけよう。';
  if(k.phase==='floor'){
   if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
@@ -72,11 +72,26 @@ function kitchenAction(id){
  else if(op==='fan')kitchenFan(s);
  save();return true;
 }
+function guideTowel(pt,k){
+ // Choose the grip once, so crossing another drop never shifts the cloth.
+ if(!press.grip){
+  const mask=k.mode==='dry'?k.wet:k.dirt;
+  const nearest=at=>Math.min(...bathSpots.map((p,i)=>mask&1<<i?dist(at,p):Infinity));
+  const direct=nearest(pt),held=nearest({x:pt.x-towelGrip.x,y:pt.y-towelGrip.y});
+  const grab={x:pt.x-towelRest.x,y:pt.y-towelRest.y};
+  const onCloth=Math.abs(grab.x)<=27&&Math.abs(grab.y)<=18;
+  const onHand=sweepHit({x:0,y:0},towelGrip,grab,20);
+  if(direct<=bathRadius&&direct<held)press.grip={x:0,y:0};
+  else press.grip=onCloth||onHand?grab:towelGrip;
+ }
+ return {x:clamp(pt.x-press.grip.x,25,335),y:clamp(pt.y-press.grip.y,16,344)};
+}
 function kitchenPress(pt){
  const k=s.kitchen;
  if(k.mode!=='room'){
   const mode=k.mode;
   if(mode==='sweep')pt=guideTool(pt,k.hand||{x:179,y:242});
+  if(mode==='dry'||mode==='wipe')pt=guideTowel(pt,k);
   if(scrubKitchen(s,pt,press.tool)){
    touchSound(mode==='rinse'?'nuzzle':'brush',.05);
    if(k.mode!==mode)press=null;
