@@ -149,7 +149,7 @@ function help(){
   s.scene==='pet'?'頭や背中を指でなぞります。手を止めたとき、なで続けたときの反応を見てみよう。いつでも部屋に戻れます。':
   s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。床は黄色い柄を動かして拭きます。シャワーは汚れをなぞります。右下の手を動かすと、指の左上にタオルが届きます。前足や水滴を直接なぞっても拭けます。「あとで続ける」でひと休みできます。':
   s.scene==='food'?'器をタップするか、黄色いボタンでカリカリを入れます。「戻る」なら入れずに部屋へ戻ります。':
-  '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら、もう一度トイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
+  '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら、もう一度トイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。ボウルで眠っているときは猫をタップすると寝姿のままなでたり、猫吸いを試せます。普段は猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
   '<h3>猫のしぐさを見て、ひとつ試す</h3><p>どこへ行く？　何を見ている？　気になったら、下のボタンからお世話や声かけを選べます。そっと見守るのも自由です。</p>'+
   '<h3>ごはんを足す</h3><p>食事中は「器のそばへ」で戻ると「ごはん追加」が出ます。食べ終わったあとも、器をタップするか「ごはん追加」で器の中を見られます。「器に足す」で追加。お世話の肉球は１日１回です。</p>'+
@@ -272,6 +272,7 @@ function leaveScene(){
  if(s.scene==='hug')finishHug(s);
  if(s.scene==='sniff'&&!finishSniff(s))return;
  if(['toy','pet','sniff','hug'].includes(s.scene))dayReadyAt=performance.now()+420;
+ if(s.napTouch)exitNap(s,s.napTouch.pet==='leave'||s.napTouch.pet==='bite');
  if(s.scene==='pet'&&s.touch.phase==='content')afterPet(s);
  stopBuzz();s.touch=newTouch();
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
@@ -384,7 +385,7 @@ function activate(id,style=''){
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
  case 'serve':if(s.scene==='food')beginFlow(s,'pour');break;
  case 'leave':if(s.scene==='room')return;if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
- case 'pet':move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
+ case 'pet':if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
   if(s.finger>0){cancelFlehmen(s);s.finger=0;stopShortSounds();break}
@@ -516,6 +517,12 @@ function hud(){
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「'+biteThought(rank.level)+'」'
  })[s.touch.phase]||'頭や背中を指でそっと なでてみよう。';
+ if(s.scene==='pet'&&s.napTouch){
+  const a=s.napTouch;
+  msg=!a.active?'寝ている頭や背中を、そっとなでよう。':
+   a.pet==='bite'?'かぷっ！':a.pet==='leave'?'……。':a.pet==='belly'?'ころん。おなかが見えた。':
+   a.t>1.3?'すぅ……すぅ……。':a.pet==='peek'?'ちらっ……。':'ゴロゴロゴロ……';
+ }
  if(room&&tapSeries?.state===s&&s.catTime>=tapSeries.hint&&s.catTime<tapSeries.hint+2.6)
   msg='……ダブルタップしてみる？';
  const taskLabel=s.chore||s.scene==='kitchen'?msg:'';
@@ -549,13 +556,14 @@ function hud(){
  const sniff=s.diary.sniff;
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
- let panelKey=[room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey)return;lastPanel=panelKey;
  $('panel').setAttribute('data-scene',s.scene);
  $('panel').innerHTML=room?roomActions():
  s.scene==='kitchen'?kitchenPanel(s.kitchen):s.match?matchPanel(s.match):s.scene==='hug'?hugPanel():
  s.scene==='sniff'?sniffPanel():
+ s.napTouch?row(btn('leave','そっと離れる','mint'),['bite','leave'].includes(s.napTouch.pet)?'':canSniff?btn('sniff','猫吸い　あと '+rank.available+' 回','sniff'):'<button disabled>猫吸い　あと０回</button>'):
  s.scene==='food'?row(btn('leave','戻る'),btn('serve',empty?'器に出す':'器に足す','sun')):
  s.scene==='toy'?row(btn('leave','片づける')):
  s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):

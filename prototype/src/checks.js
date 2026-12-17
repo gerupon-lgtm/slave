@@ -39,6 +39,11 @@ function checkTray(v,high=v.house.highSeat,sniff=false){
  cleanAt(v,{x:299,y:179},{x:55,y:179});
  prepareUntil(v,()=>v.life.phase==='relief');
 }
+function napCheck(v){
+ v.house.water=true;complete(v,'water');complete(v,'toy');v.diary.stamp=null;
+ v.cat={...scratchBowl};v.life.bowlVisit='nap';v.life.right=false;
+ roomPhase(v.life,'bowlSleep');v.life.time=1.5;
+}
 function checkIdleBowl(visit){
  return v=>{
   v.cat={x:248,y:182};v.p={x:285,y:269};
@@ -197,6 +202,19 @@ function registerChecks(){
  add('idle-claws','気まぐれにバリバリ','ふらっとやってきて爪をとぎ、また歩き出します。',checkIdleBowl('claws'),'','idleClaws');
  add('idle-curl','爪とぎのついでにひと眠り','前足をしまって、そのまま丸くなります。',checkIdleBowl('curl'),'','bowlNap');
  add('idle-nap','今日は寝床','爪をとがずに、まっすぐお昼寝。',checkIdleBowl('nap'),'','idleNap');
+ add('nap-touch','寝ている猫に触れる','ボウルの猫をタップしてなでたり、猫吸いを試せます。',napCheck);
+ for(const [pet,name] of Object.entries({purr:'寝ながらゴロゴロ',peek:'薄目を開けて、また眠る',belly:'寝たままへそ天',bite:'しつこい手に、かぷっ',leave:'黙って出ていく'})){
+  add('nap-'+pet,name,'バリバリボウルで手を伸ばしたところから。',v=>{
+   napCheck(v);enterNap(v,pet);Object.assign(v.napTouch,{active:true,total:pet==='bite'||pet==='leave'?620:80,x:172,y:145});
+  });
+ }
+ for(const effect of ['tail','still','ear','push','swat']){
+  const entry='nap'+effect[0].toUpperCase()+effect.slice(1);
+  add('nap-'+effect,endings[entry],'眠っている猫に顔を寄せたところから。',v=>{
+   napCheck(v);enterNap(v);startSniff(v,effect);
+   prepareUntil(v,()=>v.diary.sniff.t>=1.25);leanIn(v);
+  },'',entry);
+ }
  group='膝の上・足元';
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');

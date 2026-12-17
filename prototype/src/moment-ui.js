@@ -45,6 +45,7 @@ function momentCaption(msg){
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
  if(m==='toScratchBowl')return s.life.bowlVisit?'てくてく……。':'バリバリボウルへ、まっしぐら。';
  if(m==='bowlScratch')return s.life.time>=3.5||scratchStroke(s.life.time)<0?'ふぅ。':'バリッ、バリッ、バリッ！';
+ if(m==='bowlSleep'&&s.life.time>1.5)return 'すぅ……。タップでそっと近づく。';
  if(m==='bowlSleep'){
   if(s.life.time<1.2)return 'くるり。';
   return s.life.bowlVisit==='nap'?'すぅ……すぅ……。':'下僕「そこで寝るの？」';

@@ -62,13 +62,14 @@ function interact(pt,down){
   }
  }else if(s.scene==='pet'){
   if(down)primePurr();
-  const inFur=(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
+  const inFur=s.napTouch?Math.hypot((pt.x-180)/112,(pt.y-188)/65)<1:(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
    Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1);
   const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
   if(!down&&prev&&inFur){
    press.dragged=true;
    const length=dist(pt,prev);
-   if(stroke(s,length)){
+   if(stroke(s,length,pt)){
+    if(s.napTouch?.pet==='bite')touchSound('nip');
     if(isPurring(s))startPurr();
     else stopPurr(true);
    }
@@ -160,6 +161,7 @@ stage.onpointerup=e=>{
   if(end.dragged)countCatTouch();
   return;
  }
+ if(s.life.phase==='bowlSleep'){tapSeries=null;activate('pet');return}
  if(end.twice){tapSeries=null;activate('pet');return}
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
@@ -283,6 +285,7 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
+  const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
   const was=s.match?.phase,matchTimer=s.match?.t||0;
   if(was==='intro'&&matchTimer===0&&settings.sound&&settings.bgm!==false&&audio?.decodeAudioData&&music.track!=='dojo'&&s.match.load<1.2){
    s.match.load+=dt;dt=0;
@@ -300,6 +303,8 @@ function loop(now){
    matchCues(was);
    if(!s.match){handSource=null;dayReadyAt=performance.now()+420;flash(s.name+'は あきた。勝敗なし。',1.3)}
   }
+  if(s.diary.sniff?.nap==='tail'&&beforeNap>=0&&tailHits.some(at=>beforeNap<at&&s.diary.sniff.t>=at))touchSound('thump');
+  if(s.diary.sniff?.nap==='swat'&&beforeNap>=0&&beforeNap<1.1&&s.diary.sniff.t>=1.1)touchSound('swat');
   greetingCues(previousFinger);
   const hug=s.diary.hug;
   if(hug){

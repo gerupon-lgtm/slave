@@ -1,9 +1,14 @@
 // Expression overlays use local coordinates. Movement supplies the pose and timing.
-function face(x,y,closed,angle,lick=0,jaw=0){
+function face(x,y,closed,angle,lick=0,jaw=0,ear=0,peek=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
  g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
  g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
- g.drawImage(coatSheet(catStyle),closed?5*152:0,0,152,136,-50,-83,152,136);
+ const sheetX=closed?5*152:0;
+ if(ear>0){
+  g.drawImage(coatSheet(catStyle),sheetX,0,152,68,-50,-83+7*ear,152,68);
+  g.drawImage(coatSheet(catStyle),sheetX,68,152,68,-50,-15,152,68);
+ }else g.drawImage(coatSheet(catStyle),sheetX,0,152,136,-50,-83,152,136);
+ if(peek)g.drawImage(coatSheet(catStyle),30,82,33,3,-20,-1,33,3);
  if(jaw>.04)flehmenFace(jaw);
  g.restore();
  if(lick>0){

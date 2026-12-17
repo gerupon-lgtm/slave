@@ -18,7 +18,95 @@ function cardboardBowl(){
  r(x-5,y+5,11,6,'#713e31');
  r(x-3,y+6,7,3,cream);
 }
-function bowlPose(l){
+// Same impact instants drive the animation, sound and the recorded pose.
+function protestTail(curl,t){
+ const extend=smooth(t,.77,1.32)*(1-smooth(t,3.23,3.92));
+ const last=tailHits.findLast(at=>t>=at),age=t-last;
+ let angle=0;
+ for(const at of tailHits){
+  const d=t-at;
+  angle+=1.99*smooth(d,-.65,-.26)*(1-smooth(d,-.115,0));
+  if(d>=0&&d<.2)angle+=.19*Math.sin(Math.PI*d/.2)*(1-d/.2);
+ }
+ // Uncoil from the rump, swing the root first, then whip the tip down.
+ const path=[24,-26,34,-20,39,-12];
+ for(let j=1;j<=5;j++){
+  const a=angle-.58+j*.04;
+  path.push(39+j*5.95*Math.cos(a),-12-j*5.95*Math.sin(a));
+ }
+ for(let i=0;i<curl.length;i++)curl[i]+=(path[i]-curl[i])*extend;
+ if(age>=0&&age<.21){
+  const x=curl.at(-2),y=curl.at(-1),u=age/.21;
+  for(const d of [-1,0,1]){
+   const a=1.95+d*.88;
+   shape([x+(6+7*u)*Math.cos(a),y+(6+7*u)*Math.sin(a),x+17*Math.cos(a),y+17*Math.sin(a)],null,ink,4);
+   shape([x+(6+7*u)*Math.cos(a),y+(6+7*u)*Math.sin(a),x+17*Math.cos(a),y+17*Math.sin(a)],null,gold,2);
+  }
+ }
+}
+function napVisitor(x,y,punch){
+ g.save();g.translate(x,y);g.rotate(.33-punch*.37);g.scale(1.72,1.72);
+ const skin='#ffbf89';
+ block(-66,-90,57,79,shirt.blue);r(-60,-55,48,9,shirt.light);
+ oval(-30,-31,32,33,'#743932');
+ shape([-41,-41,-8,-36,-3,-20,3,-15,0,-11,-4,-11,-5,-4,-10,0,-28,-3,-40,-16],skin,ink,2);
+ shape([-57,-30,-49,-51,-15,-54,1,-40,2,-28,-5,-31,-5,-26,-14,-33,-19,-23,-30,-25,-37,-13,-48,-21], '#743932',ink,2);
+ r(-44,-48,22,4,'#ac5735');r(-51,-43,10,4,'#ac5735');
+ oval(-33,-18,5,6,skin);r(-21,-12,7,4,'#ee886b');
+ shape([-19,-22,-15,-18,-10,-19],null,ink,2);
+ r(-12,-6,6,2,ink);
+ g.restore();
+}
+function drawNapClose(s){
+ const a=s.diary.sniff,p=s.napTouch,right=s.life.right,kind=a?a.nap:p.pet;
+ const t=a?(a.tried?a.t:0):p.t;
+ const elapsed=a?a.t:s.catTime;
+ const belly=!a&&p.active&&kind==='belly'?smooth(p.total,0,75):0;
+ const peek=!a&&p.active&&kind==='peek'&&t<.83;
+ const lift=kind==='push'?smooth(t,.82,1.26)*(1-smooth(t,1.65,2.32)):
+  kind==='swat'?smooth(t,.93,1.1)*(1-smooth(t,1.16,1.43)):0;
+ const wake=kind==='swat'&&t>.88||kind==='bite'||kind==='leave';
+ // The blue rug remains under the bowl in both orientations.
+ r(0,0,360,360,'#28717c');
+ for(let i=0;i<44;i++){const x=(i*73)%355,y=(i*137)%354;r(x,y,5,2,'#327f86');r(x+3,y+4,6,2,'#216872')}
+ for(const y of [17,338]){
+  r(0,y,360,4,'#185362');
+  for(let x=0;x<360;x+=15)r(x,y+1,9,2,'#f4c27b');
+ }
+ g.save();g.translate(180,250);g.scale(4.12,4.12);g.translate(-scratchBowl.x,-scratchBowl.y);
+ cardboardBowl();
+ bowlPose({phase:'bowlSleep',time:2+elapsed,right},{kind,t,belly,peek,wake});
+ g.restore();
+ g.save();
+ if(right){g.translate(360,0);g.scale(-1,1)}
+ if(a){
+  const retreat=kind==='swat'?smooth(t,1.08,1.37):kind==='push'?smooth(t,1.19,1.93):smooth(t,2.26,3.13);
+  const lean=a.tried?smooth(t,.04,.91)*(1-retreat):0;
+  napVisitor(40+103*lean,-10+165*lean,kind==='swat'?retreat:0);
+  if(lean>.7&&kind!=='swat'&&kind!=='push'){
+   for(let j=0;j<3;j++){
+    const u=(t*2+j/3)%1;
+    r(149+18*u+4*j,145-19*u,3,6,cream);
+   }
+  }
+  if(lift){
+   const x=159-23*lift,y=199-56*lift;
+   limb(166,208,x,y,14);toesUp(x,y,1.94);
+   if(kind==='swat'&&t>=1.08&&t<1.31)spark(x-13,y-11,12);
+  }
+ }else if(p.active&&t<1.4){
+  const bite=kind==='bite',withdraw=smooth(t,bite?.48:.66,1.34);
+  const x=bite?118:right?360-p.x:p.x,y=bite?191:p.y;
+  sleeve(x+140*withdraw,y-158*withdraw,-.72,1.75);
+  if(bite&&t<.46){spark(120,192,9);r(120,193,3,6,cream)}
+ }
+ g.restore();
+ if(kind==='tail'&&tailHits.some(at=>t>=at&&t<at+.34))
+  printLabel('バタン！',right?74:286,300,25,ink,127,1.9);
+ if(kind==='swat'&&t>=1.1&&t<1.65)bubble('ぺしっ！',180,69);
+ if(!a&&isPurring(s))heart(right?87:273,108-18*t);
+}
+function bowlPose(l,response){
  const nap=l.phase==='bowlSleep',t=l.time;
  const tuck=nap?smooth(t,.04,1.16):0;
  const breath=tuck*Math.sin(t*2.8);
@@ -32,6 +120,7 @@ function bowlPose(l){
  const tip=54-79*tuck,tipY=-73+66*tuck+3*Math.sin(5*t)*(1-tuck);
  const curl=[hip+11,top,40,top+4,46,-40+27*tuck,46-7*tuck,-49+45*tuck,
   44-16*tuck,-58+59*tuck,46-37*tuck,-66+68*tuck,49-59*tuck,-72+72*tuck,tip,tipY];
+ if(response?.kind==='tail')protestTail(curl,response.t);
  function tail(){
   shape(curl,null,ink,14);shape(curl,null,catStyle.fur,10);
   shape(curl.slice(-4),null,catStyle.stripe,9);
@@ -55,10 +144,20 @@ function bowlPose(l){
   }
  }
  oval(-15,headY+18,15,5,red);oval(-14,headY+21,4,4,gold);
- face(headX,headY,nap&&t>.57,.17+.14*tuck);
+ const roll=response?.belly||0;
+ if(roll){
+  oval(10,-24,Math.round(23*roll),Math.round(18*roll),catStyle.bib,catStyle.bib);
+  for(const sign of [-1,1]){
+   const y=-24+sign*roll*15;
+   limb(19,-24,28,y,7);toesUp(28,y,.95);
+   limb(-3,-23,3,y,6);toesUp(3,y,.81);
+  }
+ }
+ const ear=response?.kind==='ear'?Math.max(0,...[1.12,1.61].map(at=>1-Math.abs(response.t-at)/.14)):0;
+ face(headX,headY,nap&&t>.57&&!response?.wake,.17+.14*tuck-.74*roll,0,0,ear,response?.peek);
  if(tuck>=.7)tail();
  g.restore();
- if(nap&&t>1.3){
+ if(nap&&!response&&t>1.3){
   const u=(t-1.3)%2;
   printLabel('z',scratchBowl.x+15+Math.round(3*u),scratchBowl.y-37-Math.round(u*6),11,cream,16,.75);
   if(u>.7)printLabel('Z',scratchBowl.x+27,scratchBowl.y-49-Math.round(u*4),14,cream,18,.75);

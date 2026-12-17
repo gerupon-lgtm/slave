@@ -130,7 +130,7 @@ function paintAlbumFrame(v,f,copy,i){
   else if(f[0]==='kitchen')drawKitchen(copy);
   else{
    g.drawImage(home,0,0,360,360);
-   if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
+   if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
   }
   $('elapsed').value=i+1;
  }finally{g=main}
@@ -187,6 +187,11 @@ function dailyTrial(id){
 }
 function sniffCaption(){
  const d=s.diary,k=d.ticket,a=d.sniff;
+ if(a.nap){
+  if(!a.tried)return 'すぅ……すぅ……。';
+  if(a.t<1)return 'そーっと……';
+  return {tail:a.t<tailHits[0]?'すぅーっ……':'下僕「……しっぽだけ怒ってる。」',still:'すぅ……すぅ……。',ear:'ぴくっ、ぴくっ。',push:'むぎゅっ。',swat:'ぺしっ！'}[a.nap];
+ }
  if(!a.tried)return a.t<.7?'そっと手を添えた。':k==='escape'?'……ぷいっ。':k==='zen'?'遠くを見ている。':'あごを手に預けてきた。';
  if(a.t<1.95)return k==='escape'?'あっ……！':'すぅーっ……';
  if(k==='escape')return '下僕「そこまで嫌ですか……」';
@@ -195,7 +200,7 @@ function sniffCaption(){
 }
 function sniffPanel(){
  const a=s.diary.sniff;
- return a.tried?row(a.t>=1.95?btn('leave','そっと離れる','mint'):'<button disabled>……</button>'):
+ return a.tried?row(sniffDone(a)?btn('leave','そっと離れる','mint'):'<button disabled>……</button>'):
  row(btn('leave','手を引く'),a.t>=1.25?btn('lean','顔を寄せる','sun'):'<button disabled>顔を寄せる</button>');
 }
 function houseCaption(msg){

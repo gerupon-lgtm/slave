@@ -159,6 +159,7 @@ function newFeeling(s,forced=''){
  f.onset=forced?0:105+Math.round(70*Math.random());f.rewarded=false;
 }
 function isPurring(s){
+ if(s.napTouch)return s.scene==='pet'&&s.napTouch.active&&s.napTouch.pet==='purr'&&s.napTouch.t<1.24;
  const c=s.touch,f=s.contact;
  return s.scene==='pet'&&c.phase==='stroke'&&c.timer<.84&&
   f.tone==='open'&&s.catTime<f.until&&c.travel>=f.onset;
@@ -187,7 +188,8 @@ function petLocked(c){
 }
 // Only movement over fur counts. A stationary finger, the nose greeting and
 // time spent in the background cannot push the cat past its tolerance.
-function stroke(s,travel){
+function stroke(s,travel,point){
+ if(s.napTouch)return napStroke(s,travel,point);
  const c=s.touch;
  if(!travel||petLocked(c)||s.finger>0)return false;
  if(!c.mood)beginPet(s);
@@ -223,6 +225,7 @@ function stroke(s,travel){
  return true;
 }
 function tickPet(s,dt){
+ if(s.napTouch)return tickNap(s,dt);
  const c=s.touch;
  if(s.finger>0){
   const before=noseTime(s);
@@ -587,6 +590,12 @@ const diaryLines={
   content:'なでていると、満足そうに目を閉じた。',
   pullBack:'手を近づけると、すっと身を引いた。',
   nip:'指先を、かぷっと甘噛みした。',
+  napLeave:'撫ですぎたら、黙ってボウルから出ていった。',
+  still:'猫吸いの間も、丸くなったまま眠っていた。',
+  ear:'顔を寄せたら、耳だけぴくぴく。',
+  tail:'猫吸いをしたら、しっぽだけが抗議していた。',
+  push:'顔を寄せると、前足でそっと押し返された。',
+  swat:'ボウルで寝ていた猫から、寝起きの一発。',
   bite:'いきなり手にガブッ。',
   purr:'喉が小さく鳴りだした。',
   eyes:'なでると目を細めた。',

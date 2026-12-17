@@ -777,7 +777,8 @@ function drawScene(s){
  }
  else{
   g.drawImage(home,0,0,360,360);
-  if(s.scene==='kitchen')drawKitchen(s);
+  if(s.napTouch)drawNapClose(s);
+  else if(s.scene==='kitchen')drawKitchen(s);
   else if(s.scene==='match')drawMatch(s);
   else if(s.scene==='hug')drawHug(s);
   else if(s.scene==='sniff')drawSniff(s);

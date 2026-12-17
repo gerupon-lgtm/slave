@@ -1,5 +1,11 @@
 # ２日間を再現する記録と状態　基本設計 0.2
 
+## 本編 v0.25.0　眠ったままのふれあい
+
+[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.25.0#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
+
+猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.25.0#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
+
 ## 本編 v0.24.0　バリバリボウル
 
 life.bowlVisit は自発的な訪問中だけ claws / curl / nap を保持し、life.bowlReadyAt は次の訪問が可能になる猫の活動時刻。どちらも旧セーブでは省略可能。

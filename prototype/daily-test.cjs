@@ -753,6 +753,34 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(valid(copy(v)));
  }
  console.log('Flehmen: closed-mouth pause, jaw before zoom, restored play and album timing OK');
+ // Use the actual pointer path, then cancel before spending and try again.
+ activate('jump-nap-touch');point(s.cat.x,s.cat.y-15);
+ assert(s.napTouch&&s.life.phase==='bowlSleep'&&s.scene==='pet');
+ const drag=x=>({pointerId:4,clientX:x,clientY:182,preventDefault(){}});
+ stage.onpointerdown(drag(139));stage.onpointermove(drag(202));stage.onpointerup(drag(202));
+ assert.equal(s.napTouch.total,63);resumeCopy();
+ activate('sniff');step(1.3);activate('leave');
+ assert.equal(s.scene,'room');assert.equal(s.life.phase,'bowlSleep');
+ assert.equal(progress(s.diary).available,1);
+ activate('pet');assert(s.napTouch);activate('sniff');step(1.3);activate('lean');
+ const outcome=s.diary.sniff.nap;
+ assert.equal(progress(s.diary).available,0);step(1.6);resumeCopy();
+ activate('leave');assert.equal(s.scene,'sniff');step(2.1);activate('leave');
+ assert.equal(s.life.phase,outcome==='swat'?'leaveBowl':'bowlSleep');assert(!s.napTouch);
+ assert.equal(s.diary.attempts.length,1);
+ activate('checks');
+ for(const fromTray of [true,false])for(const right of [true,false]){
+  const v=fresh();napCheck(v);v.life.right=right;
+  if(fromTray){delete v.life.bowlVisit;v.house.tray=true;complete(v,'tray');v.diary.stamp=null}
+  assert(enterNap(v));assert(napStroke(v,70,{x:174,y:162},.2));assert(isPurring(v));assert(valid(v));
+  assert(startSniff(v,'tail'));tick(v,1.26);assert(leanIn(v));
+  for(let n=0;n<91;n++)tick(v,.04);
+  assert(valid(v));const clip=v.diary.album.find(e=>e.id==='napTail');
+  assert(clip.frames.every(f=>f[4]==='tail'&&f[5]===+right));
+  assert(finishSniff(v));v.scene='room';assert(valid(v));assert.equal(v.life.phase,'bowlSleep');
+  assert(enterNap(v));assert(!startSniff(v));napStroke(v,650);
+  assert(['leave','bite'].includes(v.napTouch.pet));
+ }
  const runGroups=new Set(checks.map(c=>c.group));
  const scroll=325;
  $('checkList').scrollTop=scroll;

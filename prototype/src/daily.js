@@ -17,6 +17,7 @@ const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
 const faceValue=(d,i)=>i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1];
 const endings={
+ napStill:'寝息のおすそわけ',napEar:'耳だけぴくっ',napTail:'しっぽだけご立腹',napPush:'肉球でお断り',napSwat:'寝起きの一発',
  idleClaws:'気まぐれにバリバリ',idleNap:'ぴったりの寝床',
  flehmen:'フレーメン反応',bowlClaws:'トイレのあとにバリバリ',bowlNap:'そのまま、おやすみ',
  whiteCat:'白猫になりました',whiteAgain:'洗ったばかりなのに',
@@ -214,23 +215,35 @@ function sniffChoice(s,roll){
  const chance=s.contact.tone==='cross'?.82:s.nature==='sensitive'?.55:s.nature==='patient'?.29:.4;
  return roll<chance-.18*trust?'escape':roll>.8?'zen':'bliss';
 }
-function startSniff(s){
+function startSniff(s,forcedNap){
+ if(s.napTouch&&['bite','leave'].includes(s.napTouch.pet))return false;
  const d=s.diary;
  if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!progress(d).available||!['empty','done'].includes(s.meal))return false;
  if(!d.ticket||s.catTime>=d.reconsider){
   d.ticket=sniffChoice(s,Math.random());d.reconsider=s.catTime+20;
  }
- d.sniff={t:0,tried:false};d.reel=[];d.sample=0;s.pet=0;s.touch=newTouch();s.scene='sniff';return true;
+ d.sniff={t:0,tried:false};
+ if(s.napTouch)d.sniff.nap=forcedNap||napResult(d.ticket,Math.random());
+ d.reel=[];d.sample=0;s.pet=0;s.touch=newTouch();s.scene='sniff';return true;
 }
 function leanIn(s){
  const d=s.diary,a=d.sniff;
  if(s.scene!=='sniff'||!a||a.tried||a.t<1.25||!progress(d).available)return false;
+ if(a.nap)d.ticket=napSniffs[a.nap];
  a.tried=true;a.t=0;d.attempts.push(d.ticket);
  return true;
 }
+function sniffDone(a){return a.t>=(a.nap?3.4:1.95)}
 function tickSniff(s,dt){
  const d=s.diary,a=d.sniff;
  a.t=Math.min(6,a.t+dt);
+ if(a.nap){
+  if(a.tried&&a.t>=3.4&&a.t-dt<3.4){
+   note(s,diaryLines.touch[a.nap]);
+   witness(s,'nap'+a.nap[0].toUpperCase()+a.nap.slice(1));
+  }
+  return;
+ }
  if(a.tried&&a.t>=1.95&&a.t-dt<1.95){
   note(s,diaryLines.touch[d.ticket]);
   witness(s,d.ticket);
@@ -239,12 +252,14 @@ function tickSniff(s,dt){
 function finishSniff(s){
  const d=s.diary;
  if(d.sniff.tried){
-  if(d.sniff.t<1.95)return false;
-  if(d.ticket==='escape'){
+  if(!sniffDone(d.sniff))return false;
+  if(d.sniff.nap)exitNap(s,d.sniff.nap==='swat');
+  else if(d.ticket==='escape'){
    s.life.goal={x:s.cat.x<180?285:76,y:202};s.life.right=s.cat.x<180;roomPhase(s.life,'flee');
   }else roomPhase(s.life,'afterPetWash');
   d.ticket='';delete d.reconsider;
  }
+ if(s.napTouch)exitNap(s);
  d.sniff=null;return true;
 }
 
@@ -260,7 +275,7 @@ function pose(s){
  const n=Math.round;
  if(s.scene==='kitchen')return kitchenPose(s.kitchen);
  if(s.scene==='hug')return ['hug',n(d.hug.t*100),d.hug.result];
- if(s.scene==='sniff')return ['sniff',n(d.sniff.t*100),+d.sniff.tried,d.ticket];
+ if(s.scene==='sniff')return ['sniff',n(d.sniff.t*100),+d.sniff.tried,d.ticket,...(d.sniff.nap?[d.sniff.nap,+l.right]:[])];
  if(s.scene==='pet'&&s.finger)return ['nose',n(s.finger*100),s.contact.tone];
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
@@ -319,7 +334,7 @@ function frameState(frame,day){
  if(frame[0]==='kitchen')return {kitchen:replayKitchen(frame)};
  if(frame[0]==='hug')return {diary:{hug:{t:frame[1]/100,result:frame[2]}}};
  if(frame[0]==='nose')return {finger:frame[1]/100,contact:{tone:frame[2]}};
- if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
+ if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  return {day,devoted:!!frame[30],kitchen:{prints:unpackSpots(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
@@ -405,7 +420,7 @@ function validDiary(s){
   if(f[0]==='kitchen')return (f.length===11||(f.length===17||f.length===18&&Number.isInteger(f[17])&&num(f[17],7))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
-  if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
+  if(f[0]==='sniff')return (f.length===4||f.length===6&&Object.hasOwn(napSniffs,f[4])&&bit(f[5]))&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
   const current=(f.length===32||(f.length===33||f.length===34&&f[8]==='relief'&&Number.isInteger(f[33])&&num(f[33],3))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&

@@ -2,6 +2,56 @@
 // A trial chooses the initial situation. It never awards a separate result.
 const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
+// Keep the sleeping room pose and its visit reason intact during the close-up.
+const tailHits=[1.62,2.87];
+const napPets=['purr','peek','belly','bite','leave'];
+const napSniffs={still:'bliss',ear:'bliss',tail:'zen',push:'escape',swat:'escape'};
+function enterNap(s,pet){
+ if(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.action||s.chore)return false;
+ s.target=null;s.finger=0;s.pet=0;s.touch=newTouch();s.scene='pet';
+ s.life.time=Math.max(1.3,s.life.time);
+ s.napTouch={pet:pet||'purr',t:0,total:0,x:180,y:185,active:false};
+ return true;
+}
+function napStroke(s,length,point,roll){
+ const a=s.napTouch;
+ if(!length||a.pet==='bite'||a.pet==='leave')return false;
+ if(!a.active){
+  const u=roll??Math.random();
+  a.pet=u<.48?'purr':u<.77?'peek':'belly';a.active=true;
+  if(a.pet==='purr')note(s,diaryLines.touch.purr);
+ }
+ a.t=0;a.total+=length;
+ if(point){a.x=point.x;a.y=point.y}
+ if(a.total>=(s.nature==='sensitive'?385:605)){
+  a.pet=Math.random()<.5?'bite':'leave';
+  note(s,diaryLines.touch[a.pet==='bite'?'bite':'napLeave']);
+ }
+ return true;
+}
+function exitNap(s,wake=false){
+ delete s.napTouch;
+ if(wake){roomPhase(s.life,'leaveBowl');offended(s)}
+ else s.life.time=Math.min(s.life.time,4);
+}
+function tickNap(s,dt){
+ const a=s.napTouch;
+ a.t=Math.min(30,a.t+dt);
+ if(a.pet==='leave'&&a.t>=.92){
+  exitNap(s,true);s.scene='room';s.touch=newTouch();
+ }
+}
+function napResult(ticket,u){
+ return ticket==='escape'?(u<.6?'push':'swat'):ticket==='zen'||u<.33?'tail':u<.64?'ear':'still';
+}
+function validNap(s){
+ const a=s.napTouch;
+ if(a===undefined)return !s.diary?.sniff?.nap;
+ return !!a&&s.life?.phase==='bowlSleep'&&['pet','sniff'].includes(s.scene)&&!s.finger&&
+  napPets.includes(a.pet)&&typeof a.active==='boolean'&&
+  [a.x,a.y,a.t,a.total].every(n=>Number.isFinite(n)&&n>=0)&&a.x<=360&&a.y<=360&&a.t<=30&&
+  (s.scene!=='sniff'||Object.hasOwn(napSniffs,s.diary?.sniff?.nap));
+}
 const scratchBowl={x:122,y:250};
 const bowlPhases=['toScratchBowl','bowlScratch','bowlSleep','leaveBowl'];
 // Keep a spontaneous visit independent of the last litter-box outcome.
@@ -356,6 +406,7 @@ function checkFloor(s){
  h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);
 }
 function validMoments(s){
+ if(!validNap(s))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
  if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;
@@ -371,6 +422,6 @@ function validMoments(s){
  if(bowlPhases.includes(p)&&!bowlVisit&&!h.tray)return false;
  if(h.trayRoute!==undefined&&!trayRoutes.includes(h.trayRoute))return false;
  if(h.bowlNap!==undefined&&typeof h.bowlNap!=='boolean')return false;
- if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||s.scene!=='room'))return false;
+ if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||(s.scene!=='room'&&!s.napTouch)))return false;
  return ['hook','encore','scatter','highSeat','afterSniff','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
 }
