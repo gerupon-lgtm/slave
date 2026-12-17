@@ -1,6 +1,8 @@
 # ２日間を再現する記録と状態　基本設計 0.2
 
-## 本編 v0.23.0　バリバリボウル
+## 本編 v0.24.0　バリバリボウル
+
+life.bowlVisit は自発的な訪問中だけ claws / curl / nap を保持し、life.bowlReadyAt は次の訪問が可能になる猫の活動時刻。どちらも旧セーブでは省略可能。
 
 house.trayRoute に dash / direct / viaDash / wash、house.bowlNap に寝落ちの有無を保持する。未選択の旧データも読み込める。図鑑は bowlClaws と bowlNap を追加。
 

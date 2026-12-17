@@ -39,6 +39,12 @@ function checkTray(v,high=v.house.highSeat,sniff=false){
  cleanAt(v,{x:299,y:179},{x:55,y:179});
  prepareUntil(v,()=>v.life.phase==='relief');
 }
+function checkIdleBowl(visit){
+ return v=>{
+  v.cat={x:248,y:182};v.p={x:285,y:269};
+  startBowlVisit(v,visit);
+ };
+}
 function checkAfterTray(route,nap=false){
  return v=>{
   checkTray(v);
@@ -187,6 +193,10 @@ function registerChecks(){
  add('after-tray-groom','トイレのあとに毛づくろい','ラグへ歩いていき、すました顔で前足をぺろぺろ。',checkAfterTray('wash'),'trayClean');
  add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
  add('vacuum','掃除機で砂を吸う','柄を動かして、砂の上にヘッドを通します。',null,'vacuumTest');
+ group='バリバリボウル';
+ add('idle-claws','気まぐれにバリバリ','ふらっとやってきて爪をとぎ、また歩き出します。',checkIdleBowl('claws'),'','idleClaws');
+ add('idle-curl','爪とぎのついでにひと眠り','前足をしまって、そのまま丸くなります。',checkIdleBowl('curl'),'','bowlNap');
+ add('idle-nap','今日は寝床','爪をとがずに、まっすぐお昼寝。',checkIdleBowl('nap'),'','idleNap');
  group='膝の上・足元';
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');

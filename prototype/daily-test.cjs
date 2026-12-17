@@ -377,6 +377,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   prepareUntil(v,()=>v.life.phase==='rest');
   assert(valid(v)&&dist(v.cat,scratchBowl)>45);
  }
+ // Exercise the real idle choice, including a prior tray outcome.
+ {
+  const random=Math.random;
+  try{
+   for(const [roll,visit] of [[.1,'claws'],[.6,'curl'],[.9,'nap']]){
+    let v=fresh();v.life.birdIn=-1;v.life.pause=0;
+    if(visit==='claws'){v.house.tray=true;v.house.bowlNap=true;v.diary.jobs.push('1tray')}
+    const rolls=[.05,roll];Math.random=()=>rolls.shift()??.5;
+    tick(v,.02);assert.equal(v.life.bowlVisit,visit);
+    prepareUntil(v,()=>['bowlSleep','bowlScratch'].includes(v.life.phase));
+    assert(valid(v));v=JSON.parse(JSON.stringify(v));
+    prepareUntil(v,()=>v.life.phase==='rest');
+    assert(valid(v)&&!v.life.bowlVisit&&!v.house.scuffs);
+    assert.equal(v.diary.album.some(e=>e.id==='bowlNap'),visit==='curl');
+    assert(!v.diary.album.some(e=>e.id==='bowlClaws'));
+    Math.random=()=>0;assert(!tryIdleBowl(v));
+    v.catTime+=61;assert(tryIdleBowl(v));move(v,80,152,'food');
+    assert(!v.life.bowlVisit&&valid(v));
+   }
+  }finally{Math.random=random}
+ }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(268,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(q.x-29,q.y-96);
@@ -778,7 +799,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.id.startsWith('tray-')?540:c.id.startsWith('bowl-')?330:c.entry==='flehmen'?260:200);n++){
+  for(let n=0;n<(c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
@@ -825,6 +846,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     draw(end);
    }
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
+  }
+  if(c.id.startsWith('idle-')){
+   assert(!s.house.tray&&!s.house.scuffs&&!s.diary.jobs.length);
+   assert(track.has('toScratchBowl')&&!track.has('dashOut'));
+   assert.equal(track.has('bowlScratch'),c.id!=='idle-nap');
+   assert.equal(track.has('bowlSleep'),c.id!=='idle-claws');
+   assert(!seen('bowlClaws'));
   }
   if(c.id.startsWith('bowl-')){
    assert(track.has('toScratchBowl')&&track.has('bowlScratch'));

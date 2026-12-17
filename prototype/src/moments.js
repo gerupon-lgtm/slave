@@ -4,6 +4,20 @@ const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
 const scratchBowl={x:122,y:250};
 const bowlPhases=['toScratchBowl','bowlScratch','bowlSleep','leaveBowl'];
+// Keep a spontaneous visit independent of the last litter-box outcome.
+const bowlVisits=['claws','curl','nap'];
+function startBowlVisit(s,visit){
+ const l=s.life;
+ l.bowlVisit=visit;l.round++;
+ l.bowlReadyAt=s.catTime+60;
+ roomPhase(l,'toScratchBowl');
+}
+function tryIdleBowl(s){
+ if(s.target||s.intro||s.catTime<(s.life.bowlReadyAt??0)||Math.random()>=.2)return false;
+ const roll=Math.random();
+ startBowlVisit(s,roll<(s.sleepy?.25:.5)?'claws':roll<(s.sleepy?.5:.75)?'curl':'nap');
+ return true;
+}
 const trayRoutes=['dash','direct','viaDash','wash'];
 function afterTrayRoute(roll){
  return roll<.35?'dash':roll<.65?'direct':roll<.85?'viaDash':'wash';
@@ -230,19 +244,24 @@ function momentTick(s,dt){
    if(h.trayRoute==='viaDash')to('toScratchBowl');else restCat(s,5);
   }
  }else if(m==='toScratchBowl'){
-  if(go(scratchBowl,148))to('bowlScratch');
+  if(go(scratchBowl,l.bowlVisit?88:148))to(l.bowlVisit==='nap'?'bowlSleep':'bowlScratch');
  }else if(m==='bowlScratch'){
   if(t>=3.42&&t-dt<3.42){
-   note(s,diaryLines.care.bowlScratch);witness(s,'bowlClaws');
+   if(l.bowlVisit){note(s,diaryLines.room.idleClaws);witness(s,'idleClaws')}
+   else {note(s,diaryLines.care.bowlScratch);witness(s,'bowlClaws')}
   }
-  if(t>=3.8)to(h.bowlNap?'bowlSleep':'leaveBowl');
+  if(t>=3.8){
+   const curl=l.bowlVisit?l.bowlVisit==='curl':h.bowlNap;
+   to(curl?'bowlSleep':'leaveBowl');
+  }
  }else if(m==='bowlSleep'){
   if(t>=3.7&&t-dt<3.7){
-   note(s,diaryLines.rest.bowlSleep);witness(s,'bowlNap');
+   if(l.bowlVisit==='nap'){note(s,diaryLines.rest.idleNap);witness(s,'idleNap')}
+   else {note(s,diaryLines.rest.bowlSleep);witness(s,'bowlNap')}
   }
   if(t>=10)to('leaveBowl');
  }else if(m==='leaveBowl'){
-  if(go({x:185,y:243},93))restCat(s,4);
+  if(go({x:185,y:243},93)){l.bowlReadyAt=s.catTime+60;restCat(s,4)}
  }else if(m==='toGroom'){
   if(go({x:188,y:234},107)){
    note(s,diaryLines.care.trayGroom);to('wash');
@@ -345,7 +364,11 @@ function validMoments(s){
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
- if(['toTray','relief','digging','dashOut','toGroom',...bowlPhases].includes(p)&&!h.tray)return false;
+ if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ const {bowlVisit,bowlReadyAt}=s.life??{};
+ if(bowlReadyAt!==undefined&&(!Number.isFinite(bowlReadyAt)||bowlReadyAt<0))return false;
+ if(bowlVisit!==undefined&&(!bowlPhases.includes(p)||!bowlVisits.includes(bowlVisit)))return false;
+ if(bowlPhases.includes(p)&&!bowlVisit&&!h.tray)return false;
  if(h.trayRoute!==undefined&&!trayRoutes.includes(h.trayRoute))return false;
  if(h.bowlNap!==undefined&&typeof h.bowlNap!=='boolean')return false;
  if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||s.scene!=='room'))return false;

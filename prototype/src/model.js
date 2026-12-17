@@ -298,7 +298,10 @@ function sideFor(p,c){return p.x<76?false:p.x>284?true:p.x>c.x}
 function offended(s){
  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
 }
-function roomPhase(l,phase){l.phase=phase;l.time=0}
+function roomPhase(l,phase){
+ if(l.bowlVisit&&!bowlPhases.includes(phase))delete l.bowlVisit;
+ l.phase=phase;l.time=0;
+}
 function restCat(s,seconds){
  const l=s.life;
  if(!l)return;
@@ -454,6 +457,7 @@ function living(s,dt){
    next(s.house.door==='shut'&&(s.house.box!=='sealed'||Math.random()<.5)?'toDoor':'toBox');
    return true;
   }
+  if(!offer&&!bird&&tryIdleBowl(s))return true;
   const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
   if(act==='notice')l.birdIn=laterBird();
   l.previous=act;l.round++;next(act);
@@ -617,6 +621,7 @@ const diaryLines={
   circle:'逃げる先へ走った。',
  },
  rest:{
+  idleNap:'バリバリボウルにすっぽり収まって、ひと眠り。',
   bowlSleep:'爪をといだその場所で、くるりと丸くなって眠った。',
   seat:'ベッドのふちに腰をおろした。',
   away:'戻ると、膝が軽くなっていた。',
@@ -637,6 +642,7 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  idleClaws:'ふらっとバリバリボウルに行って、爪をといだ。',
   caught:'ソファの端で、爪を立てるところを見てしまった。',
   clue:'ソファの傷と、そのそばにいる猫。現場は見ていない。',
   open:'廊下の扉を開けた。',

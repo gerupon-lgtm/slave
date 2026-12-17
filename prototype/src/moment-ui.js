@@ -43,9 +43,12 @@ function momentCaption(msg){
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
- if(m==='toScratchBowl')return 'バリバリボウルへ、まっしぐら。';
+ if(m==='toScratchBowl')return s.life.bowlVisit?'てくてく……。':'バリバリボウルへ、まっしぐら。';
  if(m==='bowlScratch')return s.life.time>=3.5||scratchStroke(s.life.time)<0?'ふぅ。':'バリッ、バリッ、バリッ！';
- if(m==='bowlSleep')return s.life.time<1.2?'くるり。':'下僕「そこで寝るの？」';
+ if(m==='bowlSleep'){
+  if(s.life.time<1.2)return 'くるり。';
+  return s.life.bowlVisit==='nap'?'すぅ……すぅ……。':'下僕「そこで寝るの？」';
+ }
  if(m==='leaveBowl')return 'すたすた。';
  if(m==='toGroom')return '何事もなかったように……';
  if(m==='relief'){
