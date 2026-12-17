@@ -47,7 +47,7 @@ function kitchenPanel(k){
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -102,12 +102,14 @@ function kitchenPress(pt){
  }
  if(press.moved)return;
  press.moved=true;
+ const pickup=!k.run&&debrisHit(k,pt),radius=pickup?15:21;
  if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
  else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
  else if(k.phase==='idle'&&pt.y<206)activate('kit-cook');
- else if(!k.run&&debris(k)&&debrisHit(k,pt))activate('kit-pick');
- else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<21)||k.extra?.some(p=>dist(pt,p)<21)))activate('kit-floor');
+ // White tracks are painted on top of the debris and remain a separate job.
+ else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<(i?radius:21))||k.extra?.some(p=>dist(pt,p)<radius)))activate('kit-floor');
+ else if(pickup)activate('kit-pick');
  else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
  else if(!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase))activate('kit-cat');
 }

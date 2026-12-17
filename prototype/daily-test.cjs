@@ -521,10 +521,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const dish=fallingDish(s.kitchen.run);point(dish.x,dish.y);step(2.5);activate('kit-dodge');resumeCopy();step(3.9);
   assert.equal(s.clock,time);assert.equal(s.kitchen.phase,'fall');step(3);
   assert(s.log.some(x=>x.includes(kitchenLines.dodge)));assert.equal(s.kitchen.vase,'saved');assert(seen('whiteCat'));done();
-  kitchenTrial('encore');assert.equal(s.kitchen.run.lap,2);assert.equal(testBalance(s.kitchen),1000);
-  step(4);resumeCopy();assert.equal(testBalance(s.kitchen),700);step(5);assert.equal(s.kitchen.run.plate,'empty');
-  step(8);assert(!s.kitchen.run);assert.equal(testBalance(s.kitchen),700);
-  assert.equal(s.kitchen.phase,'safe');assert(!s.kitchen.floor);assert(!s.diary.album.length);done();
+  for(const caught of [false,true]){
+   kitchenTrial('encore');assert.equal(s.kitchen.run.lap,2);assert.equal(testBalance(s.kitchen),1000);
+   const balance=caught?1000:700;
+   assert.equal(s.kitchen.fallen,loose.bag);assert.equal(s.kitchen.vase,'tipped');
+   step(2);
+   if(caught){const p=fallingDish(s.kitchen.run);point(p.x,p.y)}
+   step(2);resumeCopy();assert.equal(testBalance(s.kitchen),balance);
+   assert.equal(s.kitchen.fallen,loose.bag|loose.spoon);
+   step(.6);activate(caught?'kit-dodge':'kit-leap');step(2);
+   assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),caught?0:1);
+   activate('kit-back');resumeCopy();activate('kitchen');step(2.4);
+   assert.equal(s.kitchen.run.plate,'empty');assert.equal(s.kitchen.fallen,7);
+   step(8);assert(!s.kitchen.run);assert.equal(testBalance(s.kitchen),balance);
+   assert.equal(s.kitchen.phase,'floor');assert(s.kitchen.floor&1);assert(!s.diary.album.length);
+   step(8);assert.equal(s.kitchen.floor,63);
+   for(const q of flourSpots){
+    point(q.x,q.y);assert.equal(s.kitchen.mode,'sweep');assert(debris(s.kitchen));activate('kit-back');
+   }
+   const frame=kitchenPose(s.kitchen);
+   assert.equal(replayKitchen(frame).fallen,7);
+   assert.equal(replayKitchen(frame.slice(0,17)).fallen,0);
+   const bad=copy(s);bad.kitchen.fallen=8;assert(!valid(bad));
+   activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
+   assert.equal(s.kitchen.fallen,7);assert(debris(s.kitchen));
+   if(caught)point(94,326);else point(145,324);
+   assert(!debris(s.kitchen));assert.equal(s.kitchen.floor,63);
+   assert.equal(testBalance(s.kitchen),balance);resumeCopy();assert(!debris(s.kitchen));done();
+  }
+  // A perfect three-lap run must not manufacture any mess.
+  kitchenTrial('night');s.kitchen.run.laps=3;activate('kit-vase');activate('kit-bag');
+  for(let i=0;i<2;i++){step(2);activate('kit-plate');step(6.44)}
+  step(8.5);assert(!s.kitchen.run);assert(!debris(s.kitchen));assert.equal(s.kitchen.phase,'safe');
+  assert.equal(testBalance(s.kitchen),1000);assert(!s.kitchen.floor);done();
   kitchenTrial('powder-door');resumeCopy();step(4);
   assert(!s.kitchen.outside&&s.kitchen.closed);assert.equal(s.kitchen.step,2);
   activate('kit-door');step(2);assert.equal(s.kitchen.step,3);done();

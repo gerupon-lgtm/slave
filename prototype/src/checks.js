@@ -98,8 +98,10 @@ function kitchenCheck(v,id){
  if(id==='night'){beginRace(k,1);return}
  if(id==='encore'){
   beginRace(k,3);prepareUntil(v,()=>k.run.plate==='fall');
-  catchDish(v,'plate');catchDish(v,'vase');putFlourAway(v);
-  prepareUntil(v,()=>k.run.lap===2);return;
+  catchDish(v,'plate');
+  // The first lap sets the stage. Don't add its off-screen spill to the trial album.
+  const setup={...v,diary:{...v.diary,album:[],reel:[]}};
+  prepareUntil(setup,()=>k.run.lap===2);return;
  }
  if(id==='flour'){k.t=2.8;return}
  prepareUntil(v,()=>k.phase==='paw');
@@ -150,7 +152,7 @@ function registerChecks(){
   ['room-prints','部屋まで続く足跡','白い前足で台所から部屋へ。跡をタップして、柄を動かして拭きます。'],
   ['shards','運動会のあとの片づけ','皿が２枚割れて花瓶も倒れたあと。部屋を往復してから「片づける」を試せます。'],
   ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
-  ['encore','大運動会・追加公演','１枚目を救ったあと。２枚目はどうする？　割れたら試算で300円。']
+  ['encore','大運動会・追加公演','守れたのはお皿１枚。花瓶と小麦粉は床に……。２枚目が割れると試算で300円です。']
  ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);
  group='家の操作';
  add('stick','床を長押しして移動','床を長押し。丸が出たら指を滑らせます。離すと停止。短く押すと目的地まで移動。',null);

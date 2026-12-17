@@ -11,6 +11,23 @@ function kitchenCorner(s){
  printLabel('台所',176,318,14,ink,32);
  if(s.kitchen&&(kitchenDirty(s.kitchen)||debris(s.kitchen)))pad(186,300,.4,'white',.24);
 }
+function utensil(item,x,y,angle){
+ const wood=item.bit===loose.spoon;
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
+ block(-4,-25,9,44,wood?red:teal);r(-2,-20,2,29,wood?'#ff9882':'#75d5c7');
+ if(wood){
+  shape([-5,8,5,8,10,22,9,30,-9,30,-10,22],'#ffbb5d',ink,2);
+  for(const dx of [-4,0,4])r(dx-1,16,2,10,'#ad562b');
+ }else{
+  oval(0,20,11,11,'#9caec2');oval(0,19,8,7,'#5d6081','#eefbff');r(-6,15,4,4,cream);
+ }
+ g.restore();
+}
+function flourBag(x,y,angle){
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
+ block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
+ printLabel('小麦粉',0,-22,12,teal,38);g.restore();
+}
 function stove(k){
  const n=k.run,mix=k.phase==='mix',t=k.t,night=k.night||n;
  r(0,0,360,360,'#e89d60');
@@ -33,8 +50,9 @@ function stove(k){
  r(132,13,6,75,cream);r(79,48,112,5,cream);
  block(65,89,141,11,'#f29b51');
  block(4,19,57,8,'#b46746');
- for(let i=0;i<2;i++){
-  const x=18+i*27;block(x-3,21,7,42,i?red:teal);oval(x,67,10,12,i?'#fab764':'#69778b');r(x-6,61,3,7,cream);
+ for(const item of utensils){
+  if(!(k.fallen&item.bit))utensil(item,item.hook,46,0);
+  r(item.hook-2,22,4,4,gold);
  }
  // The paw is part of the reaching sprite. Lift the whole cat behind
  // the worktop, keeping its wrist and shoulder in the same coordinate frame.
@@ -74,9 +92,8 @@ function stove(k){
  if(k.phase==='idle'||k.phase==='mix'||k.phase==='reach'||k.phase==='paw'||k.phase==='fall'&&t<.68){
   const shift=k.phase==='reach'?smooth(t,1,4.8):['paw','fall'].includes(k.phase)?1:0;
   const spill=k.phase==='fall'?smooth(t,0,.62):0;
-  g.save();g.translate(69+shift*26+spill*19,122+shift*7+spill*109);g.rotate(.12*shift+1.32*spill);
-  block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
-  printLabel('小麦粉',0,-22,12,teal,38);g.restore();
+  if(k.fallen&loose.bag)flourBag(95-65*spill,129+103*spill,.12+1.71*spill);
+  else flourBag(69+shift*26+spill*19,122+shift*7+spill*109,.12*shift+1.32*spill);
   if(reaching&&reach>.39){
    const x=cx+42,y=cy-26;
    g.save();g.beginPath();g.rect(0,0,130,123);g.clip();
@@ -178,21 +195,86 @@ function fallingDish(n){
  return {x:248-66*u,y:98+159*u*u};
 }
 function brokenPlates(k){return k.dishes?.filter(v=>v==='broken').length||0}
+// Shards land on both sides of the landing spot and across the foreground.
+// The same landing points drive drawing and the pickup hit test.
+const shardSpots=[
+ [[125,224,-.5,1],[159,237,.2,.72],[222,222,1.4,1.12],[239,244,.6,.62],
+  [116,268,1.9,.67],[145,324,-.45,1.1],[185,338,2.5,.92],[231,321,1.2,.84],[269,341,.3,.55]],
+ [[100,215,.2,.6],[149,216,-.9,.87],[187,224,.55,1.03],[206,243,2,.65],
+  [91,285,.4,.72],[120,305,1.8,.66],[165,309,2.3,.73],[208,320,.44,1.1],[248,344,-.2,.86]]
+];
+const bouquet=[[238,226,-.91],[329,270,.73],[306,315,-.65]];
 function debrisHit(k,p){
- return brokenPlates(k)&&p.x>128&&p.x<230&&p.y>216&&p.y<298||
-  k.vase==='tipped'&&p.x>=240&&p.y>210&&p.y<275;
+ if(!debris(k))return false;
+ for(let i=0;i<brokenPlates(k);i++){
+  if(shardSpots[i].some(([x,y])=>dist({x,y},p)<20))return true;
+ }
+ if(k.vase==='tipped'&&(dist(p,{x:287,y:233})<28||bouquet.some(([x,y])=>dist(p,{x,y})<17)||
+  p.x>245&&p.x<342&&p.y>244&&p.y<270))return true;
+ if((k.fallen&loose.bag)&&dist(p,{x:52,y:238})<34)return true;
+ return utensils.some(q=>(k.fallen&q.bit)&&dist(p,q)<35);
+}
+function scatterPlate(i,age){
+ for(const [j,[tx,ty,tilt,size]] of shardSpots[i].entries()){
+  const f=clamp(age/(.32+j%3*.095),0,1),travel=1-(1-f)**2;
+  const x=182+(tx-182)*travel,y=257+(ty-257)*travel;
+  const hop=4*f*(1-f)*(23+j%4*9);
+  shadow(x,y+6,11*size,3);
+  g.save();g.translate(Math.round(x),Math.round(y-hop));g.rotate(tilt+5*(1-f));g.scale(size,size);
+  if(j%3===1){
+   shape([-10,5,-5,-7,1,-4,7,-8,8,6,2,4],'#fffdf4',ink,2);
+   shape([-8,0,-4,-4,1,-2,6,-5],null,'#448eae',2);
+  }else{
+   shape([-12,-3,-7,-7,4,-8,11,-4,1,9],cream,ink,2);
+   shape([-9,-2,-4,-5,3,-5,8,-3],null,'#3187ab',3);
+   shape([-4,1,3,0,1,4],'white',null);
+  }
+  g.restore();
+  if(f===1){r(tx+12,ty+4,4,4,ink);r(tx+12,ty+4,3,2,cream)}
+ }
+}
+function tippedVase(age){
+ const u=clamp(age/.49,0,1),spill=smooth(age,.33,.86);
+ const x=294-7*u,y=90+141*u*u;
+ if(spill>0){
+  oval(293,254,Math.round(47*spill),Math.round(13*spill),'#72ccd3','#41799f');
+  oval(272,265,Math.round(13*spill),Math.round(5*spill),'#72ccd3','#41799f');
+  if(spill>.6){
+   r(257,252,19,2,'#c8f9ee');r(312,259,11,2,'#e9fffa');
+   oval(302,276,5,3,'#89dce6','#41799f');oval(315,274,3,2,'#65c7d3','#41799f');
+  }
+ }
+ for(const [i,[tx,ty,tilt]] of bouquet.entries()){
+  const f=smooth(age,.16,.82),a=x+(i-1)*12;
+  g.save();g.translate(a+(tx-a)*f,59-i%2*14+(ty-59+i%2*14)*f*f);
+  g.rotate(tilt*f);
+  shape([0,0,4,15,(1-i)*12,27],null,'#376542',3);
+  shape([3,17,10,11,11,15,5,20],'#88b541','#376542',1);
+  for(const [dx,dy] of [[0,-6],[-6,-1],[6,-1],[-4,5],[4,5]])oval(dx,dy,5,5,i===1?gold:'#ff6161','#853645');
+  oval(0,0,4,4,cream,'#ce5936');g.restore();
+  if(f===1)for(const [dx,dy] of [[-18,6],[14,-12]])oval(tx+dx,ty+dy,4,3,i===1?gold:'#fa5c52','#963644');
+ }
+ shadow(287,244,23,5);
+ g.save();g.translate(x,y-8*Math.sin(Math.PI*spill));g.rotate(1.98*u);
+ oval(0,0,15,14,aqua);block(-9,-17,18,13,'#46c8bc');block(-11,-21,22,8,'#67ecd2');
+ r(-9,-5,5,10,'#a7f4e6');g.restore();
 }
 function drawDebris(k){
  if(!debris(k))return;
- for(let i=0;i<brokenPlates(k);i++)for(let j=0;j<5;j++){
-  const x=145+j*14+i*12,y=233+j%2*11+i*32;
-  shape([x,y,x+5,y-9,x+10,y+3],cream);
-  r(x+3,y-2,4,2,'#82b6c8');
+ const n=k.run,count=brokenPlates(k);
+ for(let i=0;i<count;i++){
+  const fresh=n?.plate==='broken'&&i===count-1;
+  scatterPlate(i,fresh?n.t-3.55:1);
  }
- if(k.vase==='tipped'){
-  shape([263,221,326,243,291,240],null,'#44744a',3);
-  for(let i=0;i<5;i++)oval(271+i*13,220+(i*31)%17,5,5,i%2?gold:red);
-  oval(258,232,14,11,aqua);block(265,234,14,9,'#63dbca');
+ if(k.vase==='tipped')tippedVase(n?.lap===1?n.t-3.6:1);
+ if((k.fallen&loose.bag)&&(k.phase!=='fall'||k.t>=.68)){
+  shadow(51,260,28,5);flourBag(30,232,1.83);
+ }
+ for(const q of utensils)if(k.fallen&q.bit){
+  const u=n?.lap===q.lap?clamp((n.t-q.at)/.75,0,1):1;
+  const x=q.hook+(q.x-q.hook)*u,y=46+(q.y-46)*u*u;
+  if(u>.8)shadow(x,q.y+8,25,5);
+  utensil(q,x,y,q.angle*u+4*Math.PI*u);
  }
 }
 function drawRace(k){
@@ -201,14 +283,23 @@ function drawRace(k){
   const p=fallingDish(n);g.save();g.translate(p.x,p.y);g.rotate(t*5);oval(0,0,24,9,cream);g.restore();
  }
  if(k.floor&1&&k.t>=.68)powder(97,244,1.48);
+ const raceCat=(x,y,frame,z,right=false)=>{
+  if(k.dirt&&k.t>.22)dustyCat(k,x,y,z,frame,right);
+  else cat(x,y,frame,z,right);
+  if(k.fallen&loose.bag&&k.t<.65){
+   const f=k.t/.65;
+   for(let j=0;j<6;j++)powder(97+(j*15-15)*f,96-50*Math.sin(f*Math.PI)+j*3,.38*(1-f));
+  }
+ };
  if(t<4.3){
-  const x=t<1.8?18+t*131:t<3.4?253+20*(t-1.8):285-137*(t-3.4);
-  cat(x,100+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
+  const x=t<1.8?18+t*131:t<3.4?253+20*(t-1.8):
+   t<3.85?285-348*(t-3.4):128+33*smooth(t,3.85,4.3);
+  raceCat(x,100+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
  }
  const u=clamp((t-5.7)/.7,0,1),dodged=n.jump==='dodge';
  const x=171+(dodged?117*smooth(t,5.35,6.2):0);
  shadow(x,306,77,10);block(x-68,267,60,38,'#3f486c');block(x-21,254,81,51,shirt.blue);r(x+6,256,8,46,cream);block(x+47,254,42,44,'#753f34');block(x+44,247,40,40,'#ffbc84');r(x+50,255,4,10,ink);
- cat(161+10*u,101+(dodged?191:153)*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
+ raceCat(161+10*u,101+(dodged?191:153)*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
 function flourPrint(p,i,z=.5){
  const angle=i%2?.76:1.39;
@@ -219,7 +310,7 @@ function drawKitchen(s){
  if(!['room','sweep'].includes(k.mode))return bathView(s);
  stove(k);drawDebris(k);
  if(k.run)return drawRace(k);
- if(k.phase==='fall'){
+ if(k.phase==='fall'&&(!k.night||t<2.45)){
   if(t<.68){
    const u=t/.68;
    cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76,true);return;
@@ -233,7 +324,7 @@ function drawKitchen(s){
  if(k.floor&1)powder(97,244,1.48);
  for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i],i);
  for(const [i,p] of (k.extra||[]).entries())flourPrint(p,i);
- const floor=k.phase==='floor';
+ const floor=k.phase==='floor'||k.phase==='fall';
  if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.

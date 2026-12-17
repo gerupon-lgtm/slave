@@ -33,7 +33,13 @@ const kitchenLines={
 function newKitchen(){
  return {phase:'idle',mode:'room',t:0,tool:0,dirt:0,wet:0,floor:0,step:0,closed:false,washed:false};
 }
-const debris=k=>!!k&&!k.collected&&((Array.isArray(k.dishes)&&k.dishes.includes('broken'))||k.vase==='tipped');
+// Loose objects stay on the floor across laps. Collection never changes the dish ledger.
+const loose={spoon:1,ladle:2,bag:4};
+const utensils=[
+ {bit:loose.ladle,lap:3,at:.16,hook:18,x:94,y:326,angle:-1.13},
+ {bit:loose.spoon,lap:2,at:.32,hook:45,x:45,y:295,angle:1.03}
+];
+const debris=k=>!!k&&!k.collected&&(!!k.fallen||(Array.isArray(k.dishes)&&k.dishes.includes('broken'))||k.vase==='tipped');
 const kitchenDirty=k=>!!(k.floor||k.extra?.length);
 const roomDirty=k=>!!k?.prints?.length;
 const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run);
@@ -226,10 +232,17 @@ function catchDish(s,what){
 }
 function tickRace(s,dt){
  const k=s.kitchen,n=k.run,t=n.t+=dt;
+ // A clean run stays clean. Each extra pass can knock one more utensil
+ // off its hook if the kitchen is already a mess.
+ for(const item of utensils){
+  if(n.lap===item.lap&&t>=item.at&&t-dt<item.at&&debris(k))k.fallen|=item.bit;
+ }
  if(t>=1.8&&n.plate==='shelf')n.plate='fall';
  if(t>=3.55&&n.plate==='fall'){n.plate='broken';k.dishes.push(n.plate);note(s,kitchenLines.broken)}
  if(t>=3.6&&n.vase==='shelf'){n.vase=k.vase='tipped';note(s,kitchenLines.tipped)}
- if(t>=3.85&&t-dt<3.85)knockFlour(s);
+ if(t>=3.85&&t-dt<3.85&&k.phase==='reach'){
+  k.fallen|=loose.bag;knockFlour(s);
+ }
  if(t>=6.4&&t-dt<6.4){
   n.jump||='leap';note(s,kitchenLines[n.jump]);
  }
@@ -270,11 +283,11 @@ function tickKitchen(s,dt){
 // Snapshots use only visual state. No wall clock, random draw or input on replay.
 function kitchenPose(k){
  return ['kitchen',k.phase,Math.round(k.t*100),k.dirt,k.wet,k.floor,k.step,+k.closed,+k.washed,k.dishes?.length||0,k.vase||'',
-  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra)];
+  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0];
 }
 function replayKitchen(f){
  return {...newKitchen(),phase:f[1],t:f[2]/100,dirt:f[3],wet:f[4],floor:f[5],step:f[6],closed:!!f[7],washed:!!f[8],dishes:Array.from({length:f[9]},(_,i)=>i<f[14]?'broken':'saved'),vase:f[10],
-  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16])};
+  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0};
 }
 function validKitchen(s){
  const k=s.kitchen,d=s.diary;
@@ -302,6 +315,7 @@ function validKitchen(s){
  if(['idle','safe','tidy','mix','reach'].includes(k.phase)&&(k.floor||k.dirt||k.wet))return false;
  if(k.dishes!==undefined&&(!Array.isArray(k.dishes)||k.dishes.length>2||k.dishes.some(x=>!['saved','broken'].includes(x))))return false;
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;
+ if(k.fallen!==undefined&&!num(k.fallen,7))return false;
  const n=k.run;
  return n===undefined||!!(n&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
   (n.plate==='empty')===(n.lap===3)&&n.vase===(k.vase??'shelf')&&k.mode==='room'&&['reach','fall','safe'].includes(k.phase)&&time(n.t)&&n.t<8.4&&
