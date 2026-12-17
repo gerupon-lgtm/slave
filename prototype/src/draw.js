@@ -676,7 +676,7 @@ function sleeve(x,y,angle,scale){
 }
 // The standing sprite already has a head. Copy only the back, legs and
 // paws, filling in the neck behind the moving cheek and collar.
-function standingBody(){
+function standingCloseup(dx,dy,closed,angle,jaw=0){
  r(-19,-52,25,2,ink);
  r(-19,-50,25,34,fur);
  r(-35,-30,19,14,ink);
@@ -684,47 +684,12 @@ function standingBody(){
  g.drawImage(sheet,81,0,71,97,4,-127,71,97);
  g.drawImage(sheet,70,97,82,12,-7,-30,82,12);
  g.drawImage(sheet,0,109,152,27,-77,-18,152,27);
-}
-function standingCloseup(dx,dy,closed,angle,jaw=0){
- standingBody();
  face(-27+dx,-44+dy,closed,angle,0,jaw);
-}
-// The three standing scenes can opt out without changing the E3 pose or its timing.
-const sniffLenses={
- finger:{size:1.85,radius:94,shift:20,up:14},
- food:{size:1.85,radius:99},
- tray:{size:1.4,radius:62}
-};
-function sniffCloseup(kind,zoom,dx,dy,closed,angle,jaw){
- const lens=sniffLenses[kind];
- if(!zoom||!lens)return standingCloseup(dx,dy,closed,angle,jaw);
- // Only draw the head inside the circle, including while the circle moves.
- standingBody();
- const {size,radius,shift=0,up=0}=lens;
- const x=Math.round(-27+dx)-2,y=Math.round(-44+dy)-3;
- const initial=kind==='tray'?28:37;
- const radiusPx=Math.round(initial*size+(radius-initial*size)*zoom);
- const rad=radiusPx/size;
- // Keep the upper edge below the right-hand clump throughout the zoom.
- const cy=kind==='tray'?Math.max(y,(205+radiusPx-318)/size):y-up*zoom/size;
- g.save();g.translate(x+shift*zoom/size,cy);
- g.beginPath();g.arc(0,0,rad,0,Math.PI*2);g.clip();
- g.fillStyle='#ffe0a4';g.fillRect(-rad,-rad,rad*2,rad*2);
- g.save();
- const factor=rad/(initial+(32-initial)*zoom);
- g.scale(factor,factor);g.translate(-x,-y);
- standingCloseup(dx,dy,closed,angle,jaw);
- g.restore();
- g.beginPath();g.arc(0,0,rad,0,Math.PI*2);
- for(const [width,c] of [[8,ink],[5,cream]]){
-  g.strokeStyle=c;g.lineWidth=width/size;g.stroke();
- }
- g.restore();
 }
 // The nose on the cat sheet is just left of the middle of the muzzle.
 // Animate the head separately so the feet stay planted as the cat sniffs.
 function drawGreeting(s){
- const reaction=flehmenTime(s,'finger'),{withdraw,lift,jaw,zoom}=flehmenMotion(reaction);
+ const reaction=flehmenTime(s,'finger'),{withdraw,lift,jaw}=flehmenMotion(reaction);
  const t=noseTime(s),shy=s.contact.tone==='cross';
  const reach=smooth(t,.02,.57)-smooth(t,2.75,3.57);
  const walkIn=smooth(t,.35,1.03)-smooth(t,shy?1.68:2.77,shy?2.4:3.53);
@@ -739,7 +704,7 @@ function drawGreeting(s){
  }else{
   g.save();g.translate(x,291);g.scale(1.85,1.85);
   // The last pixel of the nudge coincides with the sound and vibration.
-  sniffCloseup('finger',zoom,-3*sniff-(shut?8:7)*lean+5*lift,sniff-4*tilt-9*lift,shut,-.07*lean-.23*tilt+.13*lift,jaw);
+  standingCloseup(-3*sniff-(shut?8:7)*lean+5*lift,sniff-4*tilt-9*lift,shut,-.07*lean-.23*tilt+.13*lift,jaw);
   g.restore();
  }
  // Leave a visible gap while sniffing, then meet the edge of the nose.
@@ -876,19 +841,19 @@ function drawTraySniff(s){
  if(t<=0)return;
  const start=flehmenStart('tray'),end=flehmenDuration('tray');
  const reach=smooth(t,0,.32)*(1-smooth(t,end-.27,end));
- const {lift,jaw,zoom}=flehmenMotion(t-start),sniff=t>.35&&t<start?Math.sin((t-.35)*Math.PI/.325)**2:0;
+ const {lift,jaw}=flehmenMotion(t-start),sniff=t>.35&&t<start?Math.sin((t-.35)*Math.PI/.325)**2:0;
  // Keep even the raised ears below the right-hand clump.
  g.save();g.translate(269,318+28*(1-reach));g.scale(1.4*reach,1.4*reach);
  shadow(0,0,55,7);
- sniffCloseup('tray',zoom,-7-4*sniff+12*lift,7+3*sniff-15*lift,sniff>.65,-.19+.3*lift,jaw);
+ standingCloseup(-7-4*sniff+12*lift,7+3*sniff-15*lift,sniff>.65,-.19+.3*lift,jaw);
  g.restore();
 }
 function drawFoodSniff(s){
- const t=s.flow.t,reaction=flehmenTime(s,'food'),{withdraw,lift,jaw,zoom}=flehmenMotion(reaction);
+ const t=s.flow.t,reaction=flehmenTime(s,'food'),{withdraw,lift,jaw}=flehmenMotion(reaction);
  const approach=smooth(t,1.19,1.96)*(1-withdraw);
  const sniff=t>1.74&&t<2.32?Math.sin((t-1.74)*Math.PI/.29)**2:0;
  g.save();g.translate(204-20*approach,291);g.scale(1.85,1.85);
- sniffCloseup('food',zoom,-7*approach-3*sniff+4*lift,14*approach+2*sniff-9*lift,sniff>.65,-.24*approach+.11*lift,jaw);
+ standingCloseup(-7*approach-3*sniff+4*lift,14*approach+2*sniff-9*lift,sniff>.65,-.24*approach+.11*lift,jaw);
  g.restore();
  if(reaction<0&&t>1.55)bubble('すんすん',154,139);
 }
