@@ -281,7 +281,11 @@ setImmediate(()=>vm.runInContext('('+function check(){
  activate('retry');run(2);
  tapSeries=null;
  for(let i=1;i<=4;i++){
-  stage.onpointerdown(point(s.cat.x,s.cat.y-19));run(2);assert(press?.catTap);drop();noLens();run(9);
+  // A fleeing cat can hop across the bowl. Follow the moving body and
+  // touch its exposed side instead of tapping the dish at the landing point.
+  const {x,y}=roomCatCenter();
+  stage.onpointerdown(point(x<70&&Math.hypot(x-54,y-149)<19?71:x,y));
+  run(2);assert(press?.catTap);drop();noLens();run(9);
   assert.equal(tapSeries.count,i);assert(!$('say').textContent.includes('ダブル'));
  }
  run(34);assert.match($('say').textContent,/ダブルタップ/);

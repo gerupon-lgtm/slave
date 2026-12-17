@@ -280,14 +280,19 @@ function recordLead(s,kind,t){
  if(t< -1.5||t>=0||d.album.some(e=>e.id==='flehmen'))return;
  const last=d.reel.at(-1);
  if(last?.[0]!=='flehmen'||last[1]!==kind||last[2]>=0)d.reel=[];
- else if(t*100-last[2]<9.5)return;
+ else if(Math.floor(Math.min(-1,Math.round(t*100))/10)===Math.floor(last[2]/10))return;
  d.reel.push(flehmenPose(s,{kind,t:Math.min(t,-.01)}));
 }
 function recordFlehmen(s,a){
  const d=s.diary;
  if(d.album.some(e=>e.id==='flehmen'))return;
- if(d.reel.at(-1)?.[0]!=='flehmen'||d.reel.at(-1)[2]<0||a.t*100-d.reel.at(-1)[2]>=9.5)d.reel.push(flehmenPose(s));
- if(a.t>=(a.kind==='tray'?3:2))witness(s,'flehmen');
+ if(a.t>=flehmenStart(a.kind)+flehmenBeat.capture)return witness(s,'flehmen');
+ // Replay advances every 100 ms. Sampling fixed intervals avoids a shorter
+ // pause on phones that render only two or three frames per interval.
+ const last=d.reel.at(-1);
+ if(last?.[0]==='flehmen'&&Math.floor(Math.round(a.t*100)/10)===Math.floor(last[2]/10))return;
+ d.reel.push(flehmenPose(s));
+ if(d.reel.length>frameMax)d.reel.shift();
 }
 function replayFlehmen(f,day){
  const [,kind,time,base,bits,raked]=f;
@@ -374,7 +379,7 @@ function validDiary(s){
  if(h.traySniffed!==undefined&&h.traySniffed!==true||d.flehmenWait!==undefined&&!num(d.flehmenWait,60))return false;
  if(h.flehmen!==undefined){
   const a=h.flehmen;
-  if(!a||!Object.hasOwn(flehmenDefaults,a.kind)||!num(a.t,a.kind==='tray'?3.4:2.4)||
+  if(!a||!Object.hasOwn(flehmenDefaults,a.kind)||!num(a.t,flehmenDuration(a.kind))||
    !['pet','room','food','toy','kitchen'].includes(a.scene))return false;
  }
  const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
@@ -386,7 +391,7 @@ function validDiary(s){
    const [,kind,t,base,bits,raked]=f;
    if(f.length!==6||!Array.isArray(base))return false;
    const lead=(kind==='food'||base[0]==='toy')&&t<0&&Number.isInteger(t)&&t>=-150;
-   if(!lead&&!num(t,kind==='tray'?340:240)||
+   if(!lead&&!num(t,Math.round(flehmenDuration(kind)*100))||
     !Number.isInteger(bits)||!num(bits,7)||!Number.isInteger(raked)||!num(raked,7))return false;
    if(kind==='food')return base.length===2&&base[0]==='food'&&scoops(base[1]);
    if(kind==='finger')return base[0]==='nose'&&frames([base]);

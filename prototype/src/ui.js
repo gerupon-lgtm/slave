@@ -429,8 +429,8 @@ function flowCaption({kind,t,extra}){
  return '……。';
 }
 function flehmenCaption({kind,t}){
- if(kind==='tray'&&t<1)return 'すん、すん……';
- if(kind==='groom'&&t<.56)return 'ぴたっ。';
+ if(t<flehmenStart(kind))return 'すん、すん……';
+ if(kind==='groom'&&t<flehmenBeat.enlarged)return 'ぴたっ。';
  return '……。';
 }
 function greetingCaption(s){

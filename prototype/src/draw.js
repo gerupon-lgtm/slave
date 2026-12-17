@@ -428,28 +428,46 @@ function face(x,y,closed,angle,lick=0,jaw=0){
  g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
  g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
  g.drawImage(sheet,closed?5*152:0,0,152,136,-50,-83,152,136);
- if(jaw>.04){
-  // Replace only the smile under the nose. Keep both eyes, the whiskers
-  // and the single head from the original tabby sprite.
-  const h=Math.ceil(6*jaw),lip='#fff5d6';
-  r(-8,9,11,3,lip);
-  r(-6,9,6,h,ink);r(-7,10,8,h-1,ink);r(-5,9+h,4,1,ink);
-  r(-6,10,6,h-1,'#802d47');
-  if(h>3){
-   r(-6,8+h,6,1,'#f78d94');r(-5,7+h,4,1,'#f78d94');
-   r(-6,10,1,2,lip);r(-1,10,1,2,lip);
-   r(-7,8+h,2,1,ink);r(-1,8+h,2,1,ink);
-  }
- }
+ if(jaw>.04)flehmenFace(jaw);
  g.restore();
  if(lick>0){
   g.save();g.translate(x,y);g.rotate(angle);
   oval(-3,10+lick,4,2+lick,'#ff7990','#962e4b');g.restore();
  }
 }
-// A quick intake followed by a long, motionless half-open mouth.
-function flehmenLift(t,pause=0){
- return smooth(t,pause,pause+.28)*(1-smooth(t,2.06,2.4));
+function flehmenFace(jaw){
+ // The original eye rims are eleven pixels wide. Leave the tabby markings
+ // intact as the pupils settle a little closer together and lose focus.
+ const lip='#fff5d6';
+ if(jaw>.12){
+  const d=smooth(jaw,.12,.8);
+  for(const x of [-13,6]){
+   const cx=x+(x<0?1:-1),cy=2;
+   g.save();g.globalAlpha*=d;
+   const rim='#271c32',iris='#d7e782';
+   r(x-4,-1,9,5,iris);r(x-3,-2,7,7,iris);r(x-2,-3,5,9,iris);
+   r(cx-2,cy-1,5,3,rim);r(cx-1,cy-2,3,5,rim);
+   r(cx-1,cy-1,2,1,lip);
+   r(x-4,-4,9,2,fur);r(x-5,-2,11,1,rim);
+   g.restore();
+  }
+ }
+ // Replace just the smile. Let the small lower lip drop in pixel steps.
+ const h=Math.ceil(6*jaw);
+ r(-8,9,11,3,lip);
+ r(-5,9,4,h+1,ink);r(-6,10,6,h-1,ink);
+ if(h>1)r(-5,10,4,h-1,'#742941');
+ if(h>3){
+  r(-5,8+h,4,1,'#fe9091');r(-4,7+h,3,1,'#fe9091');
+  r(-5,10,1,1,lip);r(-2,10,1,1,lip);
+ }
+}
+// Keep the original sniffing pose for a beat. Start opening the mouth
+// while the head settles, so the magnifier catches an expression in progress.
+function flehmenMotion(t){
+ const b=flehmenBeat,withdraw=smooth(t,b.still,b.raised),hold=1-smooth(t,b.relax,b.end);
+ return {withdraw,lift:withdraw*hold,jaw:smooth(t,b.part,b.open)*hold,
+  zoom:smooth(t,b.zoom,b.enlarged)*hold};
 }
 function clutch(a,b,t,hand=false){
  const kicking=a.phase==='kick',sign=a.right?-1:1;
@@ -501,29 +519,29 @@ function clutch(a,b,t,hand=false){
 }
 // Paint opaque pixel rows at native resolution, then shrink the complete
 // pose once. Scaling individual rows would blend the orange fur with ink.
-let groomSheet=null,groomFrame=-1,groomLift=0;
+let groomSheet=null,groomFrame=-1,groomLift=0,groomJaw=0;
 function wash(x,y,t,right,scale=1,reaction=-1){
  // Freeze with the paw still up, then lower it while lifting the muzzle.
- const frame=Math.floor(t*30),lift=flehmenLift(reaction,.3);
+ const frame=Math.floor(t*30),{lift,jaw,zoom}=flehmenMotion(reaction);
  if(!groomSheet){
   groomSheet=document.createElement('canvas');
   groomSheet.width=152;groomSheet.height=136;
  }
- if(frame!==groomFrame||lift!==groomLift){
+ if(frame!==groomFrame||lift!==groomLift||jaw!==groomJaw){
   const main=g;
   try{
    g=groomSheet.getContext('2d');g.imageSmoothingEnabled=false;
    g.clearRect(0,0,152,136);
-   paintGroom(frame/30,lift);groomFrame=frame;groomLift=lift;
+   paintGroom(frame/30,lift,jaw);groomFrame=frame;groomLift=lift;groomJaw=jaw;
   }finally{g=main}
  }
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
  shadow(2,0,46,8);g.drawImage(groomSheet,-77,-127);g.restore();
- if(lift&&scale<1&&!press?.catTap)groomLens(x,y,right,scale,lift);
+ if(zoom&&scale<1&&!press?.catTap)groomLens(x,y,right,scale,zoom);
 }
-function groomLens(x,y,right,size,lift){
+function groomLens(x,y,right,size,zoom){
  // Centre the magnified pose over the small head, never beside it.
- const radius=Math.round(39*size+(56-39*size)*lift),{top,scale}=roomInsets();
+ const radius=Math.round(39*size+(56-39*size)*zoom),{top,scale}=roomInsets();
  const cx=clamp(x+(right?11:-11)*size,radius+2,358-radius);
  const cy=clamp(y-69*size,top+radius+2,top+360*scale-radius-2);
  g.save();g.translate(Math.round(cx),Math.round(cy));
@@ -536,7 +554,7 @@ function groomLens(x,y,right,size,lift){
  }
  g.restore();
 }
-function paintGroom(t,lift=0){
+function paintGroom(t,lift=0,jaw=0){
  const phase=t*8,lick=Math.max(0,Math.round(5*Math.sin(phase)));
  const rub=t%2.2>1.34?Math.round(23*Math.sin((t%2.2-1.34)*Math.PI/.86)):0;
  // Use the same foot position as the standing frames.
@@ -545,7 +563,7 @@ function paintGroom(t,lift=0){
  oval(1,-32,24,34,fur);oval(-9,-34,12,25,sock,sock);
  oval(19,-18,18,19,fur);r(22,-29,10,3,stripe);r(25,-23,9,3,stripe);
  paw(14,-2);limb(-7,-24,-9,-5,7);paw(-9,-2);
- face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,lift);
+ face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,jaw);
  const wrist=rub*(1-lift)-9*lift;
  limb(-16,-26,-26,-40-wrist*.45,6);
  paw(-24-wrist*.47,-40-wrist);
@@ -676,13 +694,13 @@ function standingCloseup(dx,dy,closed,angle,jaw=0){
 // The nose on the cat sheet is just left of the middle of the muzzle.
 // Animate the head separately so the feet stay planted as the cat sniffs.
 function drawGreeting(s){
- const reaction=flehmenTime(s,'finger'),lift=flehmenLift(reaction);
+ const reaction=flehmenTime(s,'finger'),{withdraw,lift,jaw}=flehmenMotion(reaction);
  const t=noseTime(s),shy=s.contact.tone==='cross';
  const reach=smooth(t,.02,.57)-smooth(t,2.75,3.57);
  const walkIn=smooth(t,.35,1.03)-smooth(t,shy?1.68:2.77,shy?2.4:3.53);
  const x=Math.round(204-(shy?13:23)*walkIn);
  const sniff=Math.max(0,Math.sin((t-.56)*Math.PI/.22))*(t>.56&&t<1.44?1:0);
- const lean=shy?0:(smooth(t,1.37,noseAt)-smooth(t,2.04,2.58))*(1-smooth(reaction,0,.32));
+ const lean=shy?0:(smooth(t,1.37,noseAt)-smooth(t,2.04,2.58))*(1-withdraw);
  const tilt=shy?0:smooth(t,2.19,2.47)-smooth(t,2.68,2.98);
  const shut=!shy&&t>=noseAt&&t<2.94;
  shadow(x-10,292,103,13);
@@ -691,7 +709,7 @@ function drawGreeting(s){
  }else{
   g.save();g.translate(x,291);g.scale(1.85,1.85);
   // The last pixel of the nudge coincides with the sound and vibration.
-  standingCloseup(-3*sniff-(shut?8:7)*lean+5*lift,sniff-4*tilt-9*lift,shut,-.07*lean-.23*tilt+.13*lift,lift);
+  standingCloseup(-3*sniff-(shut?8:7)*lean+5*lift,sniff-4*tilt-9*lift,shut,-.07*lean-.23*tilt+.13*lift,jaw);
   g.restore();
  }
  // Leave a visible gap while sniffing, then meet the edge of the nose.
@@ -826,20 +844,21 @@ function smooth(t,a,b){
 function drawTraySniff(s){
  const t=flehmenTime(s,'tray');
  if(t<=0)return;
- const reach=smooth(t,0,.32)*(1-smooth(t,3.13,3.4));
- const lift=flehmenLift(t-1),sniff=t>.35&&t<1?Math.sin((t-.35)*Math.PI/.325)**2:0;
+ const start=flehmenStart('tray'),end=flehmenDuration('tray');
+ const reach=smooth(t,0,.32)*(1-smooth(t,end-.27,end));
+ const {lift,jaw}=flehmenMotion(t-start),sniff=t>.35&&t<start?Math.sin((t-.35)*Math.PI/.325)**2:0;
  // Keep even the raised ears below the right-hand clump.
  g.save();g.translate(269,318+28*(1-reach));g.scale(1.4*reach,1.4*reach);
  shadow(0,0,55,7);
- standingCloseup(-7-4*sniff+12*lift,7+3*sniff-15*lift,sniff>.65,-.19+.3*lift,lift);
+ standingCloseup(-7-4*sniff+12*lift,7+3*sniff-15*lift,sniff>.65,-.19+.3*lift,jaw);
  g.restore();
 }
 function drawFoodSniff(s){
- const t=s.flow.t,reaction=flehmenTime(s,'food'),lift=flehmenLift(reaction);
- const approach=smooth(t,1.19,1.96)*(1-smooth(reaction,0,.32));
+ const t=s.flow.t,reaction=flehmenTime(s,'food'),{withdraw,lift,jaw}=flehmenMotion(reaction);
+ const approach=smooth(t,1.19,1.96)*(1-withdraw);
  const sniff=t>1.74&&t<2.32?Math.sin((t-1.74)*Math.PI/.29)**2:0;
  g.save();g.translate(204-20*approach,291);g.scale(1.85,1.85);
- standingCloseup(-7*approach-3*sniff+4*lift,14*approach+2*sniff-9*lift,sniff>.65,-.24*approach+.11*lift,lift);
+ standingCloseup(-7*approach-3*sniff+4*lift,14*approach+2*sniff-9*lift,sniff>.65,-.24*approach+.11*lift,jaw);
  g.restore();
  if(reaction<0&&t>1.55)bubble('すんすん',154,139);
 }

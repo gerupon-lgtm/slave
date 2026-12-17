@@ -58,6 +58,12 @@ function upgradeToy(a){
 // One opportunity per gesture. Trial overrides are tied to a temporary home,
 // never serialized in a normal save or copied into a new day.
 const flehmenDefaults={food:15,finger:10,groom:5,tray:20};
+// Seconds from the instant the cat stops, shared by live play and replay.
+// At the tray the first second is still part of the sniff.
+const flehmenBeat={still:.84,raised:1.24,part:1.06,open:1.5,zoom:1.36,enlarged:1.68,
+ capture:2.78,relax:2.9,end:3.24};
+const flehmenStart=kind=>kind==='tray'?1:0;
+const flehmenDuration=kind=>flehmenStart(kind)+flehmenBeat.end;
 const flehmenTrials=new WeakMap();
 function flehmenRate(kind){
  const value=typeof settings==='undefined'?undefined:settings.flehmen?.[kind];
@@ -104,15 +110,14 @@ function tickFlehmen(s,dt){
  const a=s.house?.flehmen;
  if(!a)return false;
  if(!stillSniffing(s,a)){cancelFlehmen(s);return false}
- const start=a.kind==='tray'?1:0;
+ const before=a.t,opened=flehmenStart(a.kind)+flehmenBeat.open;
  a.t+=dt;
- const opened=start+(a.kind==='groom'?.56:.36);
- if(a.t>=opened&&a.t-dt<opened){
+ if(a.t>=opened&&before<opened){
   s.diary.flehmenWait=60;
   note(s,diaryLines.gesture[a.kind+'Face']);
  }
  recordFlehmen(s,a);
- if(a.t>=start+2.4-1e-8){
+ if(a.t>=flehmenDuration(a.kind)-1e-8){
   if(a.kind==='finger')s.finger=greetingLength-2.96;
   if(a.kind==='food')delete s.flow.sniffFood;
   cancelFlehmen(s);

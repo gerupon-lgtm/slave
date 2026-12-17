@@ -132,8 +132,8 @@ function registerChecks(){
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
  add('toy-groom','じゃらしの後の毛づくろい','羽を放した瞬間から。ここは接写。',v=>checkToy(v,'groom'),'awake');
  group='フレーメン反応';
- add('flehmen-groom','毛づくろいの途中で、ぴたっ','前足をなめている途中、急に動きが止まります。',v=>roomPhase(v.life,'wash'),'','flehmen');
- add('flehmen-finger','指をすんすん、そのあと','鼻ちょんの前に、顔が少し離れます。',v=>{beginPet(v,'sated');offerFinger(v)},'','flehmen');
+ add('flehmen-groom','毛づくろいの途中で、ぴたっ','前足をなめたまま、ぴたっ。少し待って、拡大される顔に注目。',v=>roomPhase(v.life,'wash'),'','flehmen');
+ add('flehmen-finger','指をすんすん、そのあと','指先をすんすん。動きが止まったら、口元に注目。',v=>{beginPet(v,'sated');offerFinger(v)},'','flehmen');
  add('flehmen-food','満腹なのに、いい匂い','完食後にもう一杯。すんすんしたあとの表情に注目。',v=>{
   checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');
   v.diary.discovery=null;v.scene='food';beginFlow(v,'pour');
