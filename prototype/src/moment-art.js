@@ -18,23 +18,32 @@ function cardboardBowl(){
  r(x-5,y+5,11,6,'#713e31');
  r(x-3,y+6,7,3,cream);
 }
+const sleepTail=[24,-26,32,-22,37,-16,38,-9,34,-3,28,0,21,1,14,-1];
 // Same impact instants drive the animation, sound and the recorded pose.
-function protestTail(curl,t){
+function swingNapTail(curl,t){
  const extend=smooth(t,.77,1.32)*(1-smooth(t,3.23,3.92));
- const last=tailHits.findLast(at=>t>=at),age=t-last;
  let angle=0;
  for(const at of tailHits){
   const d=t-at;
   angle+=1.99*smooth(d,-.65,-.26)*(1-smooth(d,-.115,0));
   if(d>=0&&d<.2)angle+=.19*Math.sin(Math.PI*d/.2)*(1-d/.2);
  }
- // Uncoil from the rump, swing the root first, then whip the tip down.
- const path=[24,-26,34,-20,39,-12];
- for(let j=1;j<=5;j++){
-  const a=angle-.58+j*.04;
-  path.push(39+j*5.95*Math.cos(a),-12-j*5.95*Math.sin(a));
+ // Rotate each resting segment without stretching it, including on recoil.
+ const down=[.62,.8,1.07,1.05,.78,.38,.13];
+ const swing=[.06,.32,.78,1.12,1.16,1,.91];
+ let x=curl[0],y=curl[1];
+ for(let j=0;j<down.length;j++){
+  const i=2*j+2,dx=curl[i]-x,dy=curl[i+1]-y;
+  x=curl[i];y=curl[i+1];
+  const len=Math.hypot(dx,dy),rest=Math.atan2(dy,dx);
+  const a=rest+extend*(down[j]-angle*swing[j]-rest);
+  curl[i]=curl[i-2]+len*Math.cos(a);
+  curl[i+1]=curl[i-1]+len*Math.sin(a);
  }
- for(let i=0;i<curl.length;i++)curl[i]+=(path[i]-curl[i])*extend;
+}
+function protestTail(curl,t){
+ swingNapTail(curl,t);
+ const last=tailHits.findLast(at=>t>=at),age=t-last;
  if(age>=0&&age<.21){
   const x=curl.at(-2),y=curl.at(-1),u=age/.21;
   for(const d of [-1,0,1]){
@@ -117,9 +126,8 @@ function bowlPose(l,response){
  const headX=-23+4*tuck,headY=-45+Math.abs(sway)*4+17*tuck+breath;
  g.save();g.translate(scratchBowl.x,scratchBowl.y-4);g.scale(l.right?-.56:.56,.56);
  // A raised tail follows the hips, then folds around the resting paws.
- const tip=54-79*tuck,tipY=-73+66*tuck+3*Math.sin(5*t)*(1-tuck);
- const curl=[hip+11,top,40,top+4,46,-40+27*tuck,46-7*tuck,-49+45*tuck,
-  44-16*tuck,-58+59*tuck,46-37*tuck,-66+68*tuck,49-59*tuck,-72+72*tuck,tip,tipY];
+ const raised=[hip+11,top-breath,40,top+4-breath,46,-40,46,-49,44,-58,46,-66,49,-72,54,-73+3*Math.sin(5*t)];
+ const curl=raised.map((n,i)=>n+(sleepTail[i]-n)*tuck);
  if(response?.kind==='tail')protestTail(curl,response.t);
  function tail(){
   shape(curl,null,ink,14);shape(curl,null,catStyle.fur,10);

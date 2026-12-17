@@ -753,6 +753,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(valid(copy(v)));
  }
  console.log('Flehmen: closed-mouth pause, jaw before zoom, restored play and album timing OK');
+ // Lifting, slamming and tucking must preserve each segment of the sleeping tail.
+ for(let f=0;f<=480;f++){
+  const path=sleepTail.slice();swingNapTail(path,f/120);
+  const lengthAt=(p,i)=>Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);
+  for(let i=2;i<path.length;i+=2)assert(Math.abs(lengthAt(path,i)-lengthAt(sleepTail,i))<1e-8);
+ }
  // Use the actual pointer path, then cancel before spending and try again.
  activate('jump-nap-touch');point(s.cat.x,s.cat.y-15);
  assert(s.napTouch&&s.life.phase==='bowlSleep'&&s.scene==='pet');
