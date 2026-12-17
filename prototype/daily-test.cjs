@@ -412,6 +412,42 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('journal-topics');assert.match(popup.innerHTML,/その他/);activate('back');done();
   console.log('Diary index, both filters, earlier saves, 3000 days, sparse dates and unchanged records OK');
  }
+ // Keep the cat near the square through the entire stroke on all four rows.
+ for(let i=0;i<cardSize;i++){
+  const p=tile(i,49,167,39);
+  for(let frame=-25;frame<=47;frame++){
+   const {x,y,ax,ay}=stampPose(p.x,p.y,frame/60);
+   assert(Math.hypot(ax,ay)<62,'long reach at '+i);
+   if(!frame){assert.equal(x+ax,p.x);assert.equal(y+ay,p.y)}
+   if(frame>=22)assert(Math.hypot(x+ax-p.x,y+ay-p.y)>30,'covered print at '+i);
+  }
+ }
+ // The caption lights once per new line, including the promotion text.
+ // Neither the two impacts nor a silent beat should flash the empty area.
+ {
+  const say=$('say'),pulses=[];
+  let reduced=false;
+  globalThis.matchMedia=query=>({matches:reduced&&query==='(prefers-reduced-motion: reduce)'});
+  say.animate=(frames,timing)=>{
+   assert.equal(timing.duration,470);
+   assert.notEqual(frames[0].backgroundColor,frames.at(-1).backgroundColor);
+   assert.notEqual(frames[0].color,frames.at(-1).color);
+   pulses.push(say.textContent);
+   return {cancel(){}};
+  };
+  open('hugRound');step(1.25);activate('round');step(.3);
+  pulses.length=0;
+  step(1.2);assert.equal(say.textContent,'');assert.equal(sayPulse,null);assert(!pulses.length);
+  step(1.1);assert.deepEqual(pulses,['しかし、まわりこまれてしまった！']);
+  done();
+  const roll=fresh();seedPrints(roll,99);complete(roll,'box');roll.house.box='nest';
+  startTrial(roll);homeSave=localStorage.getItem(key);pulses.length=0;
+  step(3.5);assert.deepEqual(pulses,['空き箱を置いた。　肉球 ＋2']);
+  step(2.4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
+  reduced=true;step(6);assert.equal(pulses.length,2);assert.equal(sayPulse,null);
+  done();delete say.animate;delete globalThis.matchMedia;
+  console.log('Caption pulse, quiet pause, rollover, promotion and reduced motion OK');
+ }
  // Stamp times, the queue and the quiet version all use the same ledger.
  {
   const v=fresh();seedPrints(v,99);complete(v,'food');complete(v,'toy');

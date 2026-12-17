@@ -61,8 +61,9 @@ function clerk(x,y,k,smile=true,tilt=0){
   if(smile)shape([9,-1,14,-7,21,-9,27,-8,33,-2],null,midnight,3);
   else{
    shape([12,-12,24,-19],null,midnight,3);
-   oval(21,-1,10,12,'white',midnight);oval(17,3,6,8,midnight,midnight);
-   r(17,-2,4,4,'white');
+   shape([11,-5,16,-11,23,-12,29,-7,30,2,26,9,19,11,13,8,11,4],'white',midnight,2.3);
+   shape([12,-2,16,-5,21,-4,24,1,23,7,20,10,15,9,12,6],midnight,null);
+   r(17,-3,4,4,'white');
   }
   shape([32,9,41,7,51,9],null,midnight,2);shape([31,14,39,15,48,20],null,midnight,2);
   g.restore();
@@ -133,31 +134,29 @@ function certificate(ctx,p,catName){
   printLabel('スタンプ係　'+catName,180,586,15,cream,200);
  }finally{ctx.restore();g=original}
 }
+function stampPose(px,py,u){
+ // Place the shoulder beside the next square, then lean in with the paw.
+ // On the top rows the cat reaches sideways to keep its ears off the ribbon.
+ const press=smooth(u,-.27,0)*(1-smooth(u,.08,.36)),lift=1-press;
+ const high=py<180,side=py<217;
+ const x=px+(high?57:side?52:37)+8*lift;
+ const y=high?187+3*lift:Math.max(187,py-47-6*lift);
+ const ax=px-x+(high?19:31)*lift,ay=py-y+(high?40:side?13:-12)*lift;
+ return {x,y,ax,ay,high,press};
+}
 function stampClerk(px,py,u){
- const reach=smooth(u,-.34,-.04)*(1-smooth(u,.05,.39));
- const bend=6*reach;
- const raised=py<217;
- const x=px+(raised?91:72),y=raised?180+bend:py-73+bend;
- const handY=py-(raised?10:33)*(1-reach);
+ const {x,y,ax,ay,high,press}=stampPose(px,py,u);
  g.save();g.translate(x,y);
- oval(0,34,29,18,fur);pawTip(19,46,.7);
- clerk(0,5,.78,false,-.13+.16*reach);
- // Extend from the shoulder to the cell, then withdraw from the fresh print.
- const q=handY-y,ax=px-x+13*(1-reach);
- if(raised){
-  shape([-11,35,-26,30,-37,28,ax+11,q-6,ax-4,q+12,-40,46,-19,46],fur,midnight,2.6);
-  for(const t of [.28,.54]){
-   const x0=-33+(ax+33)*t,y0=36+(q-36)*t;
-   shape([x0-4,y0-4,x0,y0+5,x0+3,y0-3],stripe,stripe,1);
-  }
- }else{
- shape([-11,35,-27,28,-38,29,ax-12,q-4,ax+11,q+5,-16,45],fur,midnight,2.8);
- for(const [a,b] of [[.29,.43],[.51,.6]]){
-  const x0=-30+(ax+30)*a,y0=35+(q-35)*a;
-  shape([x0-8,y0-3,x0+1,y0+2,x0-11,y0+1],stripe,stripe,1);
- }
- }
- pawTip(ax,q,1.17+.13*reach);g.restore();
+ oval(0,30,29,18,fur);pawTip(20,42,.77);
+ const sx=-20,sy=high?13:27;
+ g.save();g.translate(sx,sy);g.rotate(Math.atan2(ay-sy,ax-sx));
+ const len=Math.hypot(ay-sy,ax-sx);
+ shape([-5,-9,0,-12,len-4,-10,len+5,-6,len+5,7,len-4,10,0,12,-5,9],fur,midnight,2.5);
+ if(len>21)shape([len*.42-4,-10,len*.42+4,-10,len*.42,1],stripe,null);
+ g.restore();
+ clerk(0,0,.78,false,-.03-.08*press);
+ pawTip(ax,ay,.84+.2*press);
+ g.restore();
 }
 // Cache the opaque paper separately from the animated paw and stamps.
 let fieldPaper;

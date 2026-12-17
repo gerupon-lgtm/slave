@@ -462,9 +462,11 @@ function hud(){
  const say=$('say');
  if(say.textContent!==message){
   say.textContent=message;
-  if(!mode&&!popup.open&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  // A pause between lines leaves the caption area completely still.
+  sayPulse?.cancel();
+  sayPulse=null;
+  if(message&&!mode&&!popup.open&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
    // A single highlight in the reserved space. Never move the field or buttons.
-   sayPulse?.cancel();
    sayPulse=say.animate?.([{backgroundColor:'#ffdd9629',color:'#fff8dc'},{backgroundColor:'transparent',color:'#ffdd96'}],
     {duration:470,easing:'ease-out'});
   }
