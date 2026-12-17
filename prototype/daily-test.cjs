@@ -670,11 +670,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const start=kind==='tray'?1:0;
   const gesture=()=>kind==='finger'?noseTime(v):kind==='food'?v.flow.t:kind==='groom'?groomTime(v):v.house.bits;
   const held=gesture();
+  function checkLens(state,expected){
+   const arc=g.arc;
+   let lens=false;
+   g.arc=function(x,y,r,...args){
+    if(x===0&&y===0&&r>24&&r<60)lens=true;
+    return arc.call(this,x,y,r,...args);
+   };
+   try{draw(state)}finally{g.arc=arc}
+   assert.equal(lens,expected,kind+' lens at '+state.house.flehmen.t);
+  }
   let restored=false;
   for(let i=0;i<7*fps&&v.house.flehmen;i++){
    const a=v.house.flehmen,t=a.t-start;
    assert.equal(gesture(),held);
    const {lift,jaw,zoom,withdraw}=flehmenMotion(t);
+   if(kind!=='groom'&&fps===25)checkLens(v,zoom>0);
    if(t<1.85)assert(!lift&&!withdraw&&!jaw&&!zoom);
    if(t<2.1)assert.equal(jaw,0);
    if(t<2.64)assert.equal(zoom,0);
@@ -689,6 +700,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(restored&&!v.house.flehmen);
   const album=v.diary.album.find(e=>e.id==='flehmen');
   const reaction=album.frames.filter(f=>f[0]==='flehmen'&&f[2]>=100*start);
+  if(kind!=='groom')checkLens(frameState(reaction.at(-1),album.day),true);
   assert.equal(reaction.length,53,kind+' '+fps+'fps');
   assert(reaction[18][2]-100*start<=185&&reaction[29][2]-100*start>=285);
   assert(valid(copy(v)));
