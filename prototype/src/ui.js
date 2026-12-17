@@ -148,10 +148,11 @@ function help(){
  const here=s.match?'ねこぱんち道場。合図のあとで画面か下のボタンを長押し。猫が飛び出して「！」が見えたときに離します。手を出さずに10秒経つと、猫が飽きて立ち去ります。PCはスペースキーでも遊べます。':s.scene==='hug'?'両腕でそっと抱き上げます。下ろすタイミングは自由です。':s.scene==='sniff'?'猫の顔を見て、近づくか選びます。手を引いたら、また後で。顔を寄せると、結果にかかわらず１回使います。':s.scene==='toy'?'画面下の黄色い持ち手をドラッグ。棒の先の羽が動きます。捕まっても、そのまま横に引けます。「片づける」でいつでも部屋に戻れます。':
   s.scene==='pet'?'頭や背中を指でなぞります。手を止めたとき、なで続けたときの反応を見てみよう。いつでも部屋に戻れます。':
   s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。床は黄色い柄を動かして拭きます。シャワーは汚れをなぞります。右下の手を動かすと、指の左上にタオルが届きます。前足や水滴を直接なぞっても拭けます。「あとで続ける」でひと休みできます。':
-  s.scene==='food'?'器をタップするか「器に出す」を押せます。部屋に戻ってからも歩けます。':
+  s.scene==='food'?'器をタップするか、黄色いボタンでカリカリを入れます。「戻る」なら入れずに部屋へ戻ります。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら、もう一度トイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
   '<h3>猫のしぐさを見て、ひとつ試す</h3><p>どこへ行く？　何を見ている？　気になったら、下のボタンからお世話や声かけを選べます。そっと見守るのも自由です。</p>'+
+  '<h3>ごはんを足す</h3><p>食事中は「器のそばへ」で戻ると「ごはん追加」が出ます。食べ終わったあとも、器をタップするか「ごはん追加」で器の中を見られます。「器に足す」で追加。お世話の肉球は１日１回です。</p>'+
   '<h3>台所へ</h3><p>ベッドと机の間の小さなコンロをタップ。ホットケーキを焼いたら、猫の前足に注目。拭くときは汚れの上で指を動かします。途中で部屋に戻っても続きから遊べます。</p>'+
   '<h3>猫が押すスタンプ</h3><p>左下の肉球でカードを確認。20個で次のカードへ。あふれた印も残ります。違うお世話を２つすると「なでる」から猫吸いを試せます。手帳の「あるある図鑑」で初めて見た動きを再生できます。</p>'+
   '<h3>日記を見返す</h3><p>手帳を開いて、日付や種類の見出しを押すと本文が読めます。「日別」で同じ種類の記録を見比べたり、「種類別」で昨日だけに絞ったりできます。</p>'+
@@ -177,10 +178,40 @@ function settingsPage(){
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
+ btn('flehmenRates','フレーメン反応の出現率')+
  (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
  (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
  (blocked?btn('reload','再読み込み'):'') )+btn('back','戻る','mint'))
+}
+function flehmenSettings(reset=false){
+ const labels={food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
+ const kinds=Object.keys(flehmenDefaults);
+ const controls=kinds.map(kind=>{
+  const id='rate-'+kind,rate=flehmenRate(kind);
+  return '<div class="row"><label for="'+id+'">'+labels[kind]+'</label><b style="flex:none" id="'+id+'-value">'+rate+'％</b></div>'+
+   '<input type="range" id="'+id+'" min="0" max="100" step="1" value="'+rate+'" aria-valuetext="'+rate+'％" style="accent-color:#ffda83;height:40px;margin:0;padding:0">';
+ }).join('');
+ display('flehmenRates',heading('フレーメン反応の出現率')+
+  '<p>においを嗅いで、口を半開きにする確率です。0％でオフ、100％で毎回です。</p>'+controls+
+  '<p><small>一度出ると、次の60秒間はどの場面でもお休みです。100％の場面と「イベント確認」のフレーメン反応４件は、待たずに出ます。</small></p>'+
+  '<small id="rateStatus" role="status">変更はこの端末に自動保存します。</small>'+
+  row(btn('flehmenReset','初期値に戻す'),btn('back','設定に戻る','mint')));
+ function storeRates(message){
+  try{localStorage.setItem(config,JSON.stringify(settings));$('rateStatus').textContent=message}
+  catch{$('rateStatus').textContent='保存できないため、今回はこの設定で遊べます。'}
+ }
+ for(const kind of kinds){
+  const input=$('rate-'+kind);
+  input.oninput=()=>{
+   const rate=Number(input.value);
+   settings.flehmen={...settings.flehmen,[kind]:rate};
+   $('rate-'+kind+'-value').textContent=rate+'％';
+   input.setAttribute('aria-valuetext',rate+'％');
+   storeRates('変更を保存しました。');
+  };
+ }
+ if(reset)storeRates('出現率を初期値に戻しました。');
 }
 function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
@@ -208,6 +239,8 @@ function endTrial(){
  close();
 }
 function startTrial(state,showCard=false,check=null){
+ if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
+ if(check?.id==='nose')flehmenTrials.set(state,'');
  cardTrial=showCard;
  if(!trial){if(!fromTitle)save();normal=s}
  switchTrial();trial=JSON.stringify(state);s=state;setCheck(check);close();
@@ -232,6 +265,7 @@ function afterPet(s){
  note(s,diaryLines.touch.wash);
 }
 function leaveScene(){
+ cancelFlehmen(s);
  if(s.scene==='hug')finishHug(s);
  if(s.scene==='sniff'&&!finishSniff(s))return;
  if(['toy','pet','sniff','hug'].includes(s.scene))dayReadyAt=performance.now()+420;
@@ -243,6 +277,11 @@ function activate(id,style=''){
  pendingTap=null;
  if(checkAction(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
+ if(id==='flehmenRates')return flehmenSettings();
+ if(menu==='flehmenRates'&&id==='back')return settingsPage();
+ if(menu==='flehmenRates'&&id==='flehmenReset'){
+  delete settings.flehmen;return flehmenSettings(true);
+ }
  if(s.flow&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
  if(id==='masterAudio'||id==='sound'||id==='sceneAudio'){
@@ -267,7 +306,7 @@ function activate(id,style=''){
   const state=fresh(s.name);
   state.p={x:211,y:232};state.cat={x:168,y:238};
   beginPet(state,'sated');
-  if(id==='boop')offerFinger(state);
+  if(id==='boop'){offerFinger(state);flehmenTrials.set(state,'')}
   return startTrial(state);
  }
  if(petCases.includes(id)||id==='quiet'||id==='cross'){
@@ -332,16 +371,20 @@ function activate(id,style=''){
  case 'moreDays':return nextDay(false,true);
  case 'skipMeal':return nextDay(true);
  case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;beginFlow(s,'dusk');close();break;
- case 'food':move(s,side.x,side.y,s.meal==='empty'?'food':'');break;
+ case 'food':
+  if(s.scene!=='room')return;
+  // Walking back when called must not interrupt the original meal.
+  move(s,side.x,side.y,style==='dish'||s.meal==='empty'||canTopUp()?'food':'');
+  break;
  case 'desk':move(s,desk.x,desk.y);break;
  case 'turn':s.look=!s.look;flash(s.look?'目を向けた。':'そっと 目をそらした。',.8);break;
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
- case 'serve':if(s.scene==='food'&&s.meal==='empty')beginFlow(s,'pour');break;
+ case 'serve':if(s.scene==='food')beginFlow(s,'pour');break;
  case 'leave':if(s.scene==='room')return;if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
  case 'pet':move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
-  if(s.finger>0){s.finger=0;stopShortSounds();break}
+  if(s.finger>0){cancelFlehmen(s);s.finger=0;stopShortSounds();break}
   if(s.scene!=='pet'&&dist(s.cat,s.p)>83)return flash('ちょっと、指が届かない。');
   stopActivity(s);s.target=null;s.action='';press=null;until=0;stopPurr(true);
   offerFinger(s);break;
@@ -357,25 +400,42 @@ const icons={
 function care(id,text){
  return btn(id,'<svg aria-hidden="true" viewBox="0 0 20 20">'+icons[id]+'</svg>'+text,'mint')
 }
+function canTopUp(){
+ return s.meal==='done'||s.meal!=='empty'&&!s.target&&dist(s.p,bowl)<73;
+}
 function roomActions(){
  const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+'</div>';
  if(s.chore)return row(btn('putAway',s.chore==='scoop'?'あとで続ける':s.chore==='mop'?'床拭きをやめる':'掃除機をしまう','mint'));
  if(inLap(s))return row(btn('standUp','立ち上がる','mint'),btn('book','手帳を読む'));
  if(s.intro)return '<div class="welcome"><b>床をタップで歩けます</b><span>青い服の人があなたです。眺めていても大丈夫。</span>'+btn('skip','操作案内をとばす','link')+'</div>'+signals;
  const empty=s.meal==='empty',done=s.meal==='done';
- return '<div class="row choices">'+care('food',empty?'ごはん':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
+ return '<div class="row choices">'+care('food',empty?'ごはん':canTopUp()?'ごはん追加':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
   row(btn('desk','机へ'),btn('turn',s.look?'目をそらす':'猫を見る'),
    s.day===1?(dayEnabled()?btn('day','翌日へ','sun'):'<button data-act="day" disabled>翌日へ</button>'):btn('reflect','振り返る',done?'sun':''))+signals;
 }
-function flowCaption({kind,t}){
+function flowCaption({kind,t,extra}){
+ if(extra&&kind==='focus')return s.meal==='done'?'もう一杯、いっとく？':'まだ残ってるけど……。';
+ if(extra&&kind==='pour'){
+  if(t<.72)return 'もう少しだけ。';
+  if(t<2)return 'カラカラ、コロコロ。';
+  if(s.flow?.sniffFood)return 'すん、すん……';
+  if(s.meal==='done')return '……おなかいっぱいだそうです。';
+  return '下僕「ちょっと多かったかな……」';
+ }
  if(kind==='dusk')return t<2.55?'おやすみなさい。':t<owlStart?'':t<owlStart+owlLength?'ホッ、ホッ、ホッ、ホーゥ……':'';
  if(kind==='dawn')return t<.38?'':t<2.7?'チュン、チュン……':'おはよう、'+s.name+'。';
  if(kind==='focus')return t<1.38?'ごはんにしようか。':'……。';
  if(kind==='pour')return t<.72?'……。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';
  return '……。';
 }
+function flehmenCaption({kind,t}){
+ if(kind==='tray'&&t<1)return 'すん、すん……';
+ if(kind==='groom'&&t<.56)return 'ぴたっ。';
+ return '……。';
+}
 function greetingCaption(s){
  const t=noseTime(s);
+ if(s.touch.flehmen&&t>noseAt)return '……。';
  if(t<.58)return 'そっと指をさしだした。';
  if(t<noseAt)return 'すん、すん……';
  if(s.contact.tone==='cross')return '……少し、身を引いた。';
@@ -383,6 +443,14 @@ function greetingCaption(s){
  return s.name+'が、目を細めた。';
 }
 let sayPulse;
+// Hold the highlight long enough to notice while watching the cat. An inset
+// line stays within the three-line caption and never shifts the controls.
+const captionLight={
+ backgroundColor:'#ffce6761',color:'#fffef2',
+ boxShadow:'inset 0 2px #ffcf70, inset 0 -2px #ffcf70'
+};
+const captionFrames=[captionLight,{...captionLight,offset:.2,easing:'ease-out'},
+ {backgroundColor:'transparent',color:'#ffdd96',boxShadow:'inset 0 2px transparent, inset 0 -2px transparent'}];
 function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  const rank=progress(s.diary);
@@ -413,6 +481,7 @@ function hud(){
   else if(empty&&s.day===1&&s.greeting<2.5)msg='あれ、どこへ行くのかな？';
   else if(empty)msg='床をタップで移動。猫にも触れてみよう。';
   else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食事中も歩いたり、向きを変えたりできます。';
+  else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
   else if(end)msg=s.life.round?'……。':s.day===1?'「翌日へ」で、ひと晩過ごせます。':'「振り返る」から次の朝へ進めます。';
  }
  if(room&&s.life.phase!=='rest'){
@@ -436,7 +505,9 @@ function hud(){
    kick:'ケリケリケリッ！',slip:'すぽっ！',walk:a.timer<.7?'……':'下僕「？？？」',
    groom:a.timer<.7?'……':'下僕「？？？」'}[a.phase];
  }
- if(s.scene==='food')msg='器をタップして、ご飯を出せます。';
+ if(s.scene==='food')msg=empty?'器をタップして、ご飯を出せます。':
+  s.house.extraFood===maxScoops?'もう山盛り。まだ足すの？':
+  end&&!s.house.extraFood?'食べ終わったばかり。もう一杯？':'まだ入ってる。もう少し足す？';
  if(s.scene==='pet')msg=s.finger>0?greetingCaption(s):({
   content:s.name+'は満足したようだ。',
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
@@ -450,7 +521,9 @@ function hud(){
  updateAlbumToast();
  if(announce)msg='「'+s.name+'、次は何なりと。」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
  else if(frame)msg=chores[stamp.kind][2].replace(/！$/,'。')+'　肉球 ＋'+frame.n;
- const message=s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
+ const reaction=s.house?.flehmen;
+ const message=reaction?flehmenCaption(reaction):
+  s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
  const mode=s.flow?.kind||'';
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
@@ -467,23 +540,22 @@ function hud(){
   sayPulse=null;
   if(message&&!mode&&!popup.open&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
    // A single highlight in the reserved space. Never move the field or buttons.
-   sayPulse=say.animate?.([{backgroundColor:'#ffdd9629',color:'#fff8dc'},{backgroundColor:'transparent',color:'#ffdd96'}],
-    {duration:470,easing:'ease-out'});
+   sayPulse=say.animate?.(captionFrames,{duration:680});
   }
  }
  const sniff=s.diary.sniff;
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
- let panelKey=[s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey)return;lastPanel=panelKey;
  $('panel').setAttribute('data-scene',s.scene);
  $('panel').innerHTML=room?roomActions():
  s.scene==='kitchen'?kitchenPanel(s.kitchen):s.match?matchPanel(s.match):s.scene==='hug'?hugPanel():
  s.scene==='sniff'?sniffPanel():
- s.scene==='food'?row(btn('leave','戻る'),btn('serve','器に出す','sun')):
+ s.scene==='food'?row(btn('leave','戻る'),btn('serve',empty?'器に出す':'器に足す','sun')):
  s.scene==='toy'?row(btn('leave','片づける')):
  s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):
  row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger',s.finger?'指を引く':'指をさしだす','mint'))+(canHug?row(btn('hug','抱っこ'),btn('dojo','ねこぱんち'),canSniff?btn('sniff','猫吸い\nあと '+rank.available+' 回','sniff'):''):'');
- if(!taskLabel)stage.setAttribute('aria-label',inLap(s)?'膝の上で寝ている。床をタップして立ち上がる':s.intro?'青い服があなたです。床をタップして移動':{match:'ねこぱんち道場。長押しで手を開き、離すと引っ込める',hug:'両手で抱き上げる',sniff:'猫の表情を見て、顔を寄せるか手を引く',room:'家の中。右上に扉、左に通販の箱。左上に器、右下に机とトイレ、左下にベッド、上に水、下中央に台所。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:'器をタップしてご飯を出す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
+ if(!taskLabel)stage.setAttribute('aria-label',inLap(s)?'膝の上で寝ている。床をタップして立ち上がる':s.intro?'青い服があなたです。床をタップして移動':{match:'ねこぱんち道場。長押しで手を開き、離すと引っ込める',hug:'両手で抱き上げる',sniff:'猫の表情を見て、顔を寄せるか手を引く',room:'家の中。右上に扉、左に通販の箱。左上に器、右下に机とトイレ、左下にベッド、上に水、下中央に台所。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:empty?'器をタップしてご飯を出す':'器をタップしてご飯を足す',pet:'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }

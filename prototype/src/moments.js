@@ -45,6 +45,10 @@ function arrive(s,id){
   roomPhase(s.life,'sitDown');note(s,diaryLines.rest.seat);
  }else if(id==='tray'&&!h.tray){
   s.chore='scoop';h.bits??=7;h.raked??=0;
+  if(h.bits&&!h.traySniffed){
+   h.traySniffed=true;
+   if(chooseFlehmen(s,'tray'))startFlehmen(s,'tray');
+  }
  }
 }
 function sweepHit(p,q,at,radius){
@@ -57,6 +61,7 @@ function cleanAt(s,pt,old=pt){
  if(s.chore==='scoop'){
   if(h.bits){
    for(let i=0;i<3;i++)if(sweepHit(old,pt,clumps[i],29))h.bits&=~(1<<i);
+   if(!h.bits)cancelFlehmen(s);
   }else{
    for(let i=0;i<3;i++)if(sweepHit(old,pt,{x:93+i*87,y:179},50))h.raked|=1<<i;
    if(h.raked===7){
@@ -81,6 +86,7 @@ function beginVacuum(s){
  s.chore='vacuum';s.house.head={x:185,y:279};roomPhase(s.life,'scoot');
 }
 function endChore(s){
+ cancelFlehmen(s);
  if(!s.chore)return;
  delete s.chore;delete s.house.head;restCat(s,3);
 }

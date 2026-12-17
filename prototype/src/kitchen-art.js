@@ -331,7 +331,7 @@ function drawKitchen(s){
    g.save();g.translate(300,85);g.scale(.76,.76);face(0,0,false,.15);g.restore();
    block(265,103,73,4,'#b46f42');
   }else dustyCat(k,296,204,.62,0);
- }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87);
+ }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87,flehmenTime(s,'groom'));
  else if(k.phase!=='paw'&&k.phase!=='reach'){
   let x=debris(k)?72:200,y=274,moving=false,right=false;
   if(floor){

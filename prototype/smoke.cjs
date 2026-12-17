@@ -45,6 +45,8 @@ const env=vm.createContext({drawnLenses,hooks,atob,document,window,localStorage,
  assert,performance:clock,advance:t=>{simTime=t},console,requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function check(){
+ // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
+ settings.flehmen={finger:0,food:0,tray:0,groom:0};
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
  assert.equal($('masterAudio').textContent,'音 ON');assert.equal($('masterAudio')['aria-checked'],'true');

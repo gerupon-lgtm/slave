@@ -64,6 +64,7 @@ function pickUp(s){
 }
 function leaveKitchen(s){
  if(s.scene!=='kitchen')return;
+ cancelFlehmen(s);
  const k=s.kitchen;
  s.scene='room';restCat(s,4);s.p={x:159,y:292};
  if(k.phase==='floor'&&k.mode==='room'&&(!k.closed||k.outside)){

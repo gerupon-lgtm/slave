@@ -55,11 +55,76 @@ function upgradeToy(a){
  }
 }
 // Times are relative to the gesture, including after pausing or reopening.
+// One opportunity per gesture. Trial overrides are tied to a temporary home,
+// never serialized in a normal save or copied into a new day.
+const flehmenDefaults={food:15,finger:10,groom:5,tray:20};
+const flehmenTrials=new WeakMap();
+function flehmenRate(kind){
+ const value=typeof settings==='undefined'?undefined:settings.flehmen?.[kind];
+ return Number.isInteger(value)&&value>=0&&value<=100?value:flehmenDefaults[kind];
+}
+function chooseFlehmen(s,kind){
+ if(flehmenTrials.has(s))return flehmenTrials.get(s)===kind;
+ const rate=flehmenRate(kind);
+ return rate===100||!!rate&&!s.diary.flehmenWait&&Math.random()*100<rate;
+}
+function groomTime(s){
+ if(s.scene==='toy'&&s.toy.phase==='groom')return s.toy.timer;
+ if(s.scene==='room'&&!s.chore&&['wash','afterPetWash'].includes(s.life.phase))return s.life.time;
+ if(s.scene==='kitchen'&&s.kitchen.phase==='tidy'&&s.kitchen.washed&&!debris(s.kitchen)&&s.kitchen.mode==='room')return s.kitchen.t;
+ return -1;
+}
+function flehmenTime(s,kind){
+ const a=s.house?.flehmen;
+ return a?.kind===kind?a.t:-1;
+}
+function startFlehmen(s,kind){
+ s.house.flehmen={kind,t:0,scene:s.scene};
+ // Keep the lead-in so the album shows the interrupted lick or sniff.
+ const d=s.diary,base=kind==='finger'?'nose':kind==='groom'?s.scene:'';
+ d.reel=d.reel.slice(-15).filter(f=>f[0]===base||f[0]==='flehmen'&&f[1]===kind&&f[2]<0&&f[3][0]===s.scene);
+ d.sample=0;
+}
+function cancelFlehmen(s){
+ if(s.house?.flehmen){
+  delete s.house.flehmen;
+  s.diary.reel=[];s.diary.sample=0;
+ }
+}
+function stillSniffing(s,a){
+ if(s.scene!==a.scene)return false;
+ if(a.kind==='food')return s.flow?.kind==='pour'&&s.flow.sniffFood;
+ if(a.kind==='finger')return s.finger>0;
+ if(a.kind==='tray')return s.chore==='scoop'&&s.house.bits>0;
+ return !s.flow&&groomTime(s)>=1.5;
+}
+// Pause only the gesture clock. Menu pause and resume use the same saved
+// time as the rest of the game. Withdrawing a finger or cleaning still works.
+function tickFlehmen(s,dt){
+ const a=s.house?.flehmen;
+ if(!a)return false;
+ if(!stillSniffing(s,a)){cancelFlehmen(s);return false}
+ const start=a.kind==='tray'?1:0;
+ a.t+=dt;
+ const opened=start+(a.kind==='groom'?.56:.36);
+ if(a.t>=opened&&a.t-dt<opened){
+  s.diary.flehmenWait=60;
+  note(s,diaryLines.gesture[a.kind+'Face']);
+ }
+ recordFlehmen(s,a);
+ if(a.t>=start+2.4-1e-8){
+  if(a.kind==='finger')s.finger=greetingLength-2.96;
+  if(a.kind==='food')delete s.flow.sniffFood;
+  cancelFlehmen(s);
+ }
+ return true;
+}
 const greetingLength=3.6,noseAt=1.7;
 function noseTime(s){return greetingLength-s.finger}
 function offerFinger(s){
  if(s.scene==='pet'&&(s.finger||petLocked(s.touch)))return false;
  if(s.scene!=='pet')beginPet(s);
+ delete s.touch.flehmen;
  s.pet=0;s.finger=greetingLength;
  touchPhase(s.touch,'idle');
  return true;
@@ -155,6 +220,10 @@ function tickPet(s,dt){
  if(s.finger>0){
   const before=noseTime(s);
   s.finger=Math.max(0,s.finger-dt);
+  if(before<1.65&&noseTime(s)>=1.65&&chooseFlehmen(s,'finger')){
+   s.finger=greetingLength-1.65;c.flehmen=true;
+   startFlehmen(s,'finger');return;
+  }
   if(before<noseAt&&noseTime(s)>=noseAt)
    note(s,s.contact.tone==='cross'?diaryLines.touch.shy:diaryLines.touch.nose);
   return;
@@ -229,6 +298,7 @@ function restCat(s,seconds){
  roomPhase(l,'rest');l.pause=seconds;
 }
 function stopActivity(s){
+ cancelFlehmen(s);
  const l=s.life;
  if(!l)return;
  if(l.phase==='carry')l.wand=carriedWand(s);
@@ -483,6 +553,9 @@ const diaryLines={
  food:{
   ...records,
   serve:'器にご飯を出した。',
+  extra:'まだ残っている器に、カリカリを足した。',
+  second:'食べ終わったあと、もう一度カリカリを入れた。',
+  left:'食事はおしまい。足した分が残った。',
   meet:'ご飯の前に、こちらへ迎えに来た。',
   glance:'器の前から、一度だけ振り返った。',
   gaze:'器のそばで、こちらをじっと見ていた。',
@@ -570,6 +643,10 @@ const diaryLines={
   protest:'窓とこっちを交互に見て、長々と鳴いた。',
  },
  gesture:{
+  fingerFace:'指をすんすん。口が半分開いたまま、ぴたり。',
+  foodFace:'満腹のはずが、カリカリを嗅いでぽかん。',
+  groomFace:'毛づくろいの途中で、前足も口も止まった。',
+  trayFace:'掃除前のトイレを嗅いで、口を少し開けたまま固まった。',
   hop:'その場でぴょんと跳ねた。',
   flee:'さっと逃げて、離れたところから見ている。',
   knee:'立ち上がって、膝に前足をちょこんとのせた。',
@@ -612,6 +689,16 @@ function serve(s){
  if(s.scene!=='food'||s.meal!=='empty')return false;
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
  complete(s,'food');note(s,diaryLines.food.serve);return true;
+}
+// Extra scoops stay in the bowl. They never reset the meal clock or award
+// a second job. The third scoop is the tallest pile the bowl can show.
+const maxScoops=3;
+function addScoop(s){
+ if(s.scene!=='food'||s.meal==='empty')return false;
+ s.house.extraFood=Math.min(maxScoops,(s.house.extraFood||0)+1);
+ note(s,s.meal==='done'?diaryLines.food.second:diaryLines.food.extra);
+ s.scene='room';
+ return true;
 }
 // x/y track the unopposed tip. During a struggle the paws hold the real tip.
 function heldTip(a){
@@ -809,7 +896,7 @@ function eating(s,dt){
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
   s.contact.trust=Math.min(1,s.contact.trust+.12);
-  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,diaryLines.food.empty);
+  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,s.house.extraFood?diaryLines.food.left:diaryLines.food.empty);
  }
 }
 // Scene changes use foreground time. The morning gesture and eating timers
@@ -820,15 +907,22 @@ const flowLength={dusk:owlStart+owlLength+.32,dawn:4.25,focus:2.35,pour:4.15,bac
 const flowCut={focus:1.38,pour:3.08,back:.62};
 function beginFlow(s,kind){
  if(s.flow)return false;
- s.flow={kind,t:0};return true;
+ s.flow={kind,t:0};
+ if(['focus','pour','back'].includes(kind)&&s.meal!=='empty')s.flow.extra=true;
+ return true;
 }
 function tickFlow(s,dt){
  const f=s.flow,k=f.kind,before=f.t;
+ if(k==='pour'&&f.extra&&before===0&&s.meal==='done'&&dist(s.cat,bowl)<86&&chooseFlehmen(s,'food'))f.sniffFood=true;
  f.t+=dt;
+ if(f.sniffFood&&before<2.32&&f.t>=2.32){
+  f.t=2.32;startFlehmen(s,'food');return;
+ }
+ if(f.sniffFood)recordLead(s,'food',f.t-2.32);
  if(k!=='dawn')s.catTime+=dt;
  if(before<flowCut[k]&&f.t>=flowCut[k]){
   if(k==='focus')s.scene='food';
-  if(k==='pour')serve(s);
+  if(k==='pour')f.extra?addScoop(s):serve(s);
   if(k==='back')s.scene='room';
  }
  if(f.t<flowLength[k])return;
@@ -842,10 +936,14 @@ function validFlow(s){
  // v0.8.0 and v0.8.1 could be saved during their longer fades.
  // Let such saves finish the transition on the next tick.
  if(f.t>=(f.kind==='dusk'?6.1:flowLength[f.kind]))return false;
+ if(f.sniffFood!==undefined&&!(f.sniffFood===true&&f.extra&&f.kind==='pour'&&s.meal==='done'&&f.t<=2.32))return false;
+ if(f.extra!==undefined&&!(f.extra===true&&['focus','pour','back'].includes(f.kind)&&s.house&&s.meal!=='empty'))return false;
  if(f.kind==='dusk')return s.scene==='room'&&['empty','done'].includes(s.meal);
  if(f.kind==='dawn')return s.scene==='room'&&s.meal==='empty';
  const after=f.t>=flowCut[f.kind],room=f.kind==='focus'?!after:after;
- return s.scene===(room?'room':'food')&&s.meal===(after&&f.kind==='pour'?'return':'empty');
+ if(s.scene!==(room?'room':'food'))return false;
+ if(f.extra)return f.kind!=='pour'||!after||!!s.house.extraFood;
+ return s.meal===(after&&f.kind==='pour'?'return':'empty');
 }
 function settle(s){
  let delta=s.deferred,cut=Math.min(s.lead,delta/2);
@@ -860,8 +958,17 @@ function resume(s,now){
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 function tick(s,dt,obscured=false){
- const prior=s.flow,previous=s.outcome;
+ if(s.diary?.flehmenWait)s.diary.flehmenWait=Math.max(0,s.diary.flehmenWait-dt);
+ if(tickFlehmen(s,dt))return;
+ const prior=s.flow,previous=s.outcome,groom=groomTime(s);
  advanceHome(s,dt);
+ if(groom>=0&&groom<1.5&&groomTime(s)>=1.5&&chooseFlehmen(s,'groom')){
+  if(s.scene==='toy')s.toy.timer=1.5;
+  else if(s.scene==='kitchen')s.kitchen.t=1.5;
+  else s.life.time=1.5;
+  startFlehmen(s,'groom');
+ }
+ if(s.house?.flehmen)return;
  if(!prior)roomTracks(s);
  if(!previous&&s.outcome)witness(s,s.outcome);
  if(!prior)watchDiary(s,dt,obscured);
@@ -888,7 +995,7 @@ function advanceHome(s,dt){
  }
  if(s.target&&walk(s.p,s.target,s.action==='food'?90:144,dt)){
   s.target=null;
-  if(s.action==='food'&&s.meal==='empty')beginFlow(s,'focus');
+  if(s.action==='food')beginFlow(s,'focus');
   else if(Object.hasOwn(fixtures,s.action))arrive(s,s.action);
   else if(['door','box'].includes(s.action))useObject(s,s.action);
   else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
@@ -916,6 +1023,7 @@ function valid(s){
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
+ if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
@@ -931,5 +1039,5 @@ function valid(s){
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&
   Number.isFinite(s.pet)&&s.pet>=-1&&s.pet<=2&&num(s.saved,8640000000000000)&&num(s.remaining,13)&&Array.isArray(s.log)&&s.log.length<=saveLimit&&s.log.every(t=>typeof t==='string'&&t.length<=160)&&
-  (s.scene!=='food'||s.meal==='empty')&&(s.meal!=='done'||s.remaining===0&&s.outcome));
+  (s.scene!=='food'||s.meal==='empty'||s.house&&!s.action&&!s.target)&&(s.meal!=='done'||s.remaining===0&&s.outcome));
 }

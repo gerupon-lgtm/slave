@@ -78,7 +78,7 @@ function greetingCues(previous){
  const now=noseTime(s),before=greetingLength-previous;
  const crossed=at=>before<at&&now>=at;
  if(crossed(.65)||crossed(1.09))touchSound('sniff');
- if(crossed(noseAt)&&s.contact.tone!=='cross'){
+ if(crossed(noseAt)&&!s.touch.flehmen&&s.contact.tone!=='cross'){
   touchSound('nose');
   if(settings.vibe)navigator.vibrate?.(18);
  }

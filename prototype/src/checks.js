@@ -57,6 +57,7 @@ function checkMeal(v,kind){
  serve(v);
  if(kind==='stamp')return;
  prepareUntil(v,()=>v.meal==='eat'&&!v.diary.stamp);
+ if(kind==='top-up'){prepareUntil(v,()=>v.remaining<=6.5);return}
  if(kind==='avert'){v.gaze='avert';return}
  if(kind==='alone'||kind==='stayed'){
   prepareUntil(v,()=>v.remaining<2);return;
@@ -130,6 +131,16 @@ function registerChecks(){
  add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
  add('toy-groom','じゃらしの後の毛づくろい','羽を放した瞬間から。ここは接写。',v=>checkToy(v,'groom'),'awake');
+ group='フレーメン反応';
+ add('flehmen-groom','毛づくろいの途中で、ぴたっ','前足をなめている途中、急に動きが止まります。',v=>roomPhase(v.life,'wash'),'','flehmen');
+ add('flehmen-finger','指をすんすん、そのあと','鼻ちょんの前に、顔が少し離れます。',v=>{beginPet(v,'sated');offerFinger(v)},'','flehmen');
+ add('flehmen-food','満腹なのに、いい匂い','完食後にもう一杯。すんすんしたあとの表情に注目。',v=>{
+  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');
+  v.diary.discovery=null;v.scene='food';beginFlow(v,'pour');
+ },'','flehmen');
+ add('flehmen-tray','掃除前のトイレ','においを嗅いで、ぴたり。固まった砂はそのまますくえます。',v=>{
+  v.p={...fixtures.tray};goToFixture(v,'tray');
+ },'','flehmen');
  group='手帳・日記';
  add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
  group='スタンプ・昇格';
@@ -242,6 +253,13 @@ function registerChecks(){
  ])add('dojo-'+id,name,hint,v=>checkMatch(v,id),id==='bored'?'trialBored':'trialMatch');
  group='ごはん';
  add('pour','器にごはんを出す','ご飯を注ぐところから、押印とカリカリの音まで。',v=>checkMeal(v,'pour'));
+ add('top-up','残っているのに足す','まだ半分ほど残っています。「器に足す」か、器をタップ。戻ると食事の続きです。',v=>{
+  checkMeal(v,'top-up');v.scene='food';
+ });
+ add('seconds','完食したのにもう一杯','「ごはん追加」で器に近づいて、もう一度入れてみよう。スタンプは１日１回です。',v=>{
+  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');
+  v.diary.discovery=null;v.life.pause=30;
+ });
  add('avert','そばにいて、でも見ないで','食事が止まったら「目をそらす」を押す。',v=>checkMeal(v,'avert'));
  for(const [id,name] of [['early','呼ばれる前に戻る'],['called','呼ばれてから戻る'],['selfReturn','猫だけで器へ戻る'],['stayed','そばで完食を見届ける'],['alone','離れて完食を見届ける']]){
   add('meal-'+id,name,records[id],v=>checkMeal(v,id),'',id);

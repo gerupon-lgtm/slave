@@ -37,10 +37,22 @@ function heart(x,y){
  ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((s,j)=>[...s].forEach((a,i)=>{if(+a)r(x+i*3,y+j*3,3,3,'#ff5060')}));
  r(x+4,y+3,4,3,cream)
 }
-function dish(x,y,s,food){
+function dish(x,y,s,food,extra=0){
  g.save();g.translate(x,y);g.scale(s,s);shadow(0,8,24,6);
  block(-20,-2,40,14,red);r(-16,2,4,7,'#ff9382');block(-18,-8,36,13,cream);r(-14,-5,28,7,'#9e6659');r(-11,-6,22,4,'#633944');
- if(food>0)for(let i=0;i<Math.ceil(food*13);i++)r(-12+(i*7)%23,-4-(i*5)%7,4,4,['#e18139','#923f28','#ffc565'][i%3]);
+ const count=Math.ceil(food*13+extra*9);
+ for(let i=0;i<Math.min(13,count);i++)r(-12+(i*7)%23,-4-(i*5)%7,4,4,['#e18139','#923f28','#ffc565'][i%3]);
+ // Build the mound in staggered rows from the centre out.
+ let left=count-13;
+ for(let row=0;left>0&&row<6;row++){
+  const width=[6,6,5,5,3,2][row];
+  for(let j=0;j<width&&left>0;j++,left--){
+   const col=Math.floor((width-1)/2)+(j%2?1:-1)*Math.ceil(j/2);
+   const px=5*col-Math.floor(width*2.5)+row%2,py=-10-row*3+(col+row)%2;
+   block(px,py,6,6,['#ee9145','#c46a31','#ffb755'][(row+col*2)%3],'#713427');
+   r(px+1,py+1,3,2,'#ffbd6c');
+  }
+ }
  g.restore();
 }
 function human(s){
@@ -249,7 +261,7 @@ function drawLivingCat(s){
  if(phase==='zoom'||phase==='dash')label='ダダダッ';
  if(phase==='settle'){frame=30;up=Math.sin(u*5)*2;if(u>.55&&u<1.6)label='すりっ'}
  if(phase==='wash'||phase==='afterPetWash'){
-  wash(c.x,c.y,u,l.right,roomCatScale);
+  wash(c.x,c.y,u,l.right,roomCatScale,flehmenTime(s,'groom'));
  }else{
   shadow(c.x,c.y,phase==='hop'?27+up*.32:27,5);
   const lookingBack=phase==='protest'&&u>.87&&u<1.48;
@@ -279,14 +291,15 @@ function drawRoom(s){
  roomBase();hallway(s.house);parcel(s.house);
  fixturesArt(s.house);kitchenCorner(s);
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,i,.41);
- dish(54,148,.91,m==='empty'?0:s.remaining/13);
+ dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
  sparrow(l,t);
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
  if(s.intro)floorHint(t);
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(sitting.includes(l.phase))return lapPose(s);
- const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183;
+ if(flehmenTime(s,'tray')>=0){human(s);return}
+ const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(l.phase!=='rest'){
   drawLivingCat(s);
@@ -327,7 +340,7 @@ function drawRoom(s){
  if(pose==='gaze'&&age%6.5<4)label='じーっ';
  if(pose==='glance')label='ちらっ';
  if(pose==='approach'&&age>.65)label='トトトッ';
- if(m==='done'&&s.remaining===0&&!l.round&&l.time<1.6)label='ぺろっ';
+ if(m==='done'&&s.remaining===0&&!l.round&&l.time<1.6)label=s.house.extraFood?'……':'ぺろっ';
  if(s.intro){
   bubble('あなた',p.x,p.y-88);
   if(age%5<2.6)bubble('にゃっ',c.x,c.y-69);
@@ -410,15 +423,33 @@ function paw(x,y){
  oval(x,y,8,6,sock);
  for(const d of [-3,2])r(x+d,y+1,1,3,'#df916c');
 }
-function face(x,y,closed,angle,lick=0){
+function face(x,y,closed,angle,lick=0,jaw=0){
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
  g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
  g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
- g.drawImage(sheet,closed?5*152:0,0,152,136,-50,-83,152,136);g.restore();
+ g.drawImage(sheet,closed?5*152:0,0,152,136,-50,-83,152,136);
+ if(jaw>.04){
+  // Replace only the smile under the nose. Keep both eyes, the whiskers
+  // and the single head from the original tabby sprite.
+  const h=Math.ceil(6*jaw),lip='#fff5d6';
+  r(-8,9,11,3,lip);
+  r(-6,9,6,h,ink);r(-7,10,8,h-1,ink);r(-5,9+h,4,1,ink);
+  r(-6,10,6,h-1,'#802d47');
+  if(h>3){
+   r(-6,8+h,6,1,'#f78d94');r(-5,7+h,4,1,'#f78d94');
+   r(-6,10,1,2,lip);r(-1,10,1,2,lip);
+   r(-7,8+h,2,1,ink);r(-1,8+h,2,1,ink);
+  }
+ }
+ g.restore();
  if(lick>0){
   g.save();g.translate(x,y);g.rotate(angle);
   oval(-3,10+lick,4,2+lick,'#ff7990','#962e4b');g.restore();
  }
+}
+// A quick intake followed by a long, motionless half-open mouth.
+function flehmenLift(t,pause=0){
+ return smooth(t,pause,pause+.28)*(1-smooth(t,2.06,2.4));
 }
 function clutch(a,b,t,hand=false){
  const kicking=a.phase==='kick',sign=a.right?-1:1;
@@ -470,25 +501,42 @@ function clutch(a,b,t,hand=false){
 }
 // Paint opaque pixel rows at native resolution, then shrink the complete
 // pose once. Scaling individual rows would blend the orange fur with ink.
-let groomSheet=null,groomFrame=-1;
-function wash(x,y,t,right,scale=1){
- const frame=Math.floor(t*30);
+let groomSheet=null,groomFrame=-1,groomLift=0;
+function wash(x,y,t,right,scale=1,reaction=-1){
+ // Freeze with the paw still up, then lower it while lifting the muzzle.
+ const frame=Math.floor(t*30),lift=flehmenLift(reaction,.3);
  if(!groomSheet){
   groomSheet=document.createElement('canvas');
   groomSheet.width=152;groomSheet.height=136;
  }
- if(frame!==groomFrame){
+ if(frame!==groomFrame||lift!==groomLift){
   const main=g;
   try{
    g=groomSheet.getContext('2d');g.imageSmoothingEnabled=false;
    g.clearRect(0,0,152,136);
-   paintGroom(frame/30);groomFrame=frame;
+   paintGroom(frame/30,lift);groomFrame=frame;groomLift=lift;
   }finally{g=main}
  }
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
  shadow(2,0,46,8);g.drawImage(groomSheet,-77,-127);g.restore();
+ if(lift&&scale<1&&!press?.catTap)groomLens(x,y,right,scale,lift);
 }
-function paintGroom(t){
+function groomLens(x,y,right,size,lift){
+ // Centre the magnified pose over the small head, never beside it.
+ const radius=Math.round(39*size+(56-39*size)*lift),{top,scale}=roomInsets();
+ const cx=clamp(x+(right?11:-11)*size,radius+2,358-radius);
+ const cy=clamp(y-69*size,top+radius+2,top+360*scale-radius-2);
+ g.save();g.translate(Math.round(cx),Math.round(cy));
+ g.beginPath();g.arc(0,0,radius,0,Math.PI*2);g.clip();
+ r(-radius,-radius,2*radius,2*radius,'#ffe0a4');
+ g.scale(right?-1:1,1);
+ g.drawImage(groomSheet,27,19,78,78,-radius,-radius,2*radius,2*radius);
+ for(const [width,c] of [[8,ink],[5,cream]]){
+  g.strokeStyle=c;g.lineWidth=width;g.stroke();
+ }
+ g.restore();
+}
+function paintGroom(t,lift=0){
  const phase=t*8,lick=Math.max(0,Math.round(5*Math.sin(phase)));
  const rub=t%2.2>1.34?Math.round(23*Math.sin((t%2.2-1.34)*Math.PI/.86)):0;
  // Use the same foot position as the standing frames.
@@ -497,9 +545,10 @@ function paintGroom(t){
  oval(1,-32,24,34,fur);oval(-9,-34,12,25,sock,sock);
  oval(19,-18,18,19,fur);r(22,-29,10,3,stripe);r(25,-23,9,3,stripe);
  paw(14,-2);limb(-7,-24,-9,-5,7);paw(-9,-2);
- face(-14,-62+lick*.9,true,-.16-rub*.017,rub?0:lick);
- limb(-16,-26,-26,-40-rub*.45,6);
- paw(-24-rub*.47,-40-rub);
+ face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,lift);
+ const wrist=rub*(1-lift)-9*lift;
+ limb(-16,-26,-26,-40-wrist*.45,6);
+ paw(-24-wrist*.47,-40-wrist);
  g.restore();
 }
 // Shrink the finished pose in one pass, keeping the 1px fur rows opaque.
@@ -568,8 +617,9 @@ function drawToy(s){
  if(a.pin){clutch(a,b,t);return}
  let {x,y}=a.origin;
  if(m==='groom'){
-  plume(b);wash(x,y,a.timer,x<180);
-  if(a.timer>.39&&a.timer<2.3)bubble('ぺろぺろ',x,y-111);
+  const reaction=flehmenTime(s,'groom');
+  plume(b);wash(x,y,a.timer,x<180,1,reaction);
+  if(reaction<0&&a.timer>.39&&a.timer<2.3)bubble('ぺろぺろ',x,y-111);
   return;
  }
  if(m==='walk'){
@@ -613,7 +663,7 @@ function sleeve(x,y,angle,scale){
 }
 // The standing sprite already has a head. Copy only the back, legs and
 // paws, filling in the neck behind the moving cheek and collar.
-function standingCloseup(dx,dy,closed,angle){
+function standingCloseup(dx,dy,closed,angle,jaw=0){
  r(-19,-52,25,2,ink);
  r(-19,-50,25,34,fur);
  r(-35,-30,19,14,ink);
@@ -621,17 +671,18 @@ function standingCloseup(dx,dy,closed,angle){
  g.drawImage(sheet,81,0,71,97,4,-127,71,97);
  g.drawImage(sheet,70,97,82,12,-7,-30,82,12);
  g.drawImage(sheet,0,109,152,27,-77,-18,152,27);
- face(-27+dx,-44+dy,closed,angle);
+ face(-27+dx,-44+dy,closed,angle,0,jaw);
 }
 // The nose on the cat sheet is just left of the middle of the muzzle.
 // Animate the head separately so the feet stay planted as the cat sniffs.
 function drawGreeting(s){
+ const reaction=flehmenTime(s,'finger'),lift=flehmenLift(reaction);
  const t=noseTime(s),shy=s.contact.tone==='cross';
  const reach=smooth(t,.02,.57)-smooth(t,2.75,3.57);
  const walkIn=smooth(t,.35,1.03)-smooth(t,shy?1.68:2.77,shy?2.4:3.53);
  const x=Math.round(204-(shy?13:23)*walkIn);
  const sniff=Math.max(0,Math.sin((t-.56)*Math.PI/.22))*(t>.56&&t<1.44?1:0);
- const lean=shy?0:smooth(t,1.37,noseAt)-smooth(t,2.04,2.58);
+ const lean=shy?0:(smooth(t,1.37,noseAt)-smooth(t,2.04,2.58))*(1-smooth(reaction,0,.32));
  const tilt=shy?0:smooth(t,2.19,2.47)-smooth(t,2.68,2.98);
  const shut=!shy&&t>=noseAt&&t<2.94;
  shadow(x-10,292,103,13);
@@ -640,7 +691,7 @@ function drawGreeting(s){
  }else{
   g.save();g.translate(x,291);g.scale(1.85,1.85);
   // The last pixel of the nudge coincides with the sound and vibration.
-  standingCloseup(-3*sniff-(shut?8:7)*lean,sniff-4*tilt,shut,-.07*lean-.23*tilt);
+  standingCloseup(-3*sniff-(shut?8:7)*lean+5*lift,sniff-4*tilt-9*lift,shut,-.07*lean-.23*tilt+.13*lift,lift);
   g.restore();
  }
  // Leave a visible gap while sniffing, then meet the edge of the nose.
@@ -653,6 +704,7 @@ function drawGreeting(s){
  for(let i=0;i<3;i++)block(-85,11+15*i,37-i*3,18,'#f8b783');
  block(-156,3,64,62,shirt.blue);r(-153,51,59,12,shirt.shadow);r(-104,5,6,58,shirt.stripe);
  g.restore();
+ if(reaction>=0)return;
  if(t>=.58&&t<noseAt)bubble(t<1.06?'すん':'すんすん',116,115);
  if(shy&&t>=noseAt&&t<2.85)bubble('……',164,111);
  if(!shy&&t>=noseAt&&t<2.46){
@@ -733,7 +785,7 @@ function draw(s){
  if(s.scene==='room'){
   drawRoom(s);
   if(showClue(s))scuffDetail();
-  if(s.chore==='scoop')scoopView(s);
+  if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}
   else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}
  }
@@ -747,8 +799,15 @@ function draw(s){
   else if(s.scene==='pet'){
    if(s.finger>0)drawGreeting(s);else drawContact(s);
   }else{
-   shadow(194,292,103,13);
-   cat(204,291,Math.floor(s.catTime*3)%8,1.85);
+   const full=s.meal==='done'&&s.flow?.kind==='pour'&&s.flow.t>1.64;
+   if(s.meal==='empty'||dist(s.cat,bowl)<86){
+    shadow(194,292,103,13);
+    if(s.flow?.sniffFood||flehmenTime(s,'food')>=0)drawFoodSniff(s);
+    else{
+     cat(204,291,full?5:Math.floor(s.catTime*3)%8,1.85);
+     if(full)bubble('……',197,86);
+    }
+   }
    if(s.scene==='food')drawMeal(s);
   }
  }
@@ -764,9 +823,31 @@ function smooth(t,a,b){
  const p=clamp((t-a)/(b-a),0,1);
  return p*p*(3-2*p);
 }
+function drawTraySniff(s){
+ const t=flehmenTime(s,'tray');
+ if(t<=0)return;
+ const reach=smooth(t,0,.32)*(1-smooth(t,3.13,3.4));
+ const lift=flehmenLift(t-1),sniff=t>.35&&t<1?Math.sin((t-.35)*Math.PI/.325)**2:0;
+ // Keep even the raised ears below the right-hand clump.
+ g.save();g.translate(269,318+28*(1-reach));g.scale(1.4*reach,1.4*reach);
+ shadow(0,0,55,7);
+ standingCloseup(-7-4*sniff+12*lift,7+3*sniff-15*lift,sniff>.65,-.19+.3*lift,lift);
+ g.restore();
+}
+function drawFoodSniff(s){
+ const t=s.flow.t,reaction=flehmenTime(s,'food'),lift=flehmenLift(reaction);
+ const approach=smooth(t,1.19,1.96)*(1-smooth(reaction,0,.32));
+ const sniff=t>1.74&&t<2.32?Math.sin((t-1.74)*Math.PI/.29)**2:0;
+ g.save();g.translate(204-20*approach,291);g.scale(1.85,1.85);
+ standingCloseup(-7*approach-3*sniff+4*lift,14*approach+2*sniff-9*lift,sniff>.65,-.24*approach+.11*lift,lift);
+ g.restore();
+ if(reaction<0&&t>1.55)bubble('すんすん',154,139);
+}
 function drawMeal(s){
  const t=s.flow?.kind==='pour'?s.flow.t:0;
- dish(87,296,1.85,clamp((t-.84)/1.08,0,1));
+ const adding=s.meal!=='empty',fill=clamp((t-.84)/1.08,0,1);
+ const extra=adding?Math.min(maxScoops,(s.house.extraFood||0)+fill):0;
+ dish(87,296,1.85,adding?s.remaining/13:fill,extra);
  if(!t||t>2.6)return;
  // A scoop comes in from the left. Rotate around its lip, so each
  // pellet leaves the same point as the scoop tips and the bowl fills.
@@ -785,7 +866,7 @@ function drawMeal(s){
  for(let i=0;i<22;i++){
   const a=(t-.62-i*.048)/.246;
   if(a<0||a>1)continue;
-  const px=79+(8+((i*17)%37-18))*a,py=203+76*a*a;
+  const px=79+(8+((i*17)%37-18))*a,py=203+(76-9*extra)*a*a;
   block(Math.round(px)-4,Math.round(py)-4,9,9,['#e28c43','#ffbe60','#bf6d3c'][i%3],'#713427');
  }
 }

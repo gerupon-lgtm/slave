@@ -99,7 +99,8 @@ function playEntry(now){
  const main=g;
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
-  if(f[0]==='room'){
+  if(f[0]==='flehmen')draw(copy);
+  else if(f[0]==='room'){
    drawRoom(copy);
    if(v.e.id==='clue'&&i===v.e.frames.length-1&&copy.house.scuffs)scuffDetail();
    if(v.e.id==='around'){

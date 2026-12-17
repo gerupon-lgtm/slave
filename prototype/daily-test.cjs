@@ -21,6 +21,8 @@ const env=vm.createContext({console,clearTimeout,assert,window,document,localSto
  navigator:{},location:{protocol:'file:'},performance:{now:()=>100},requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function verify(){
+ // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
+ settings.flehmen={finger:0,food:0,tray:0,groom:0};
  const copy=v=>JSON.parse(JSON.stringify(v));
  const step=n=>{
   for(let i=0;i<Math.round(n*50);i++){
@@ -429,7 +431,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   let reduced=false;
   globalThis.matchMedia=query=>({matches:reduced&&query==='(prefers-reduced-motion: reduce)'});
   say.animate=(frames,timing)=>{
-   assert.equal(timing.duration,470);
+   assert.equal(timing.duration,680);
+   assert.equal(frames[1].offset,.2);
+   assert.equal(frames[1].backgroundColor,frames[0].backgroundColor);
+   assert.notEqual(frames[0].boxShadow,frames.at(-1).boxShadow);
    assert.notEqual(frames[0].backgroundColor,frames.at(-1).backgroundColor);
    assert.notEqual(frames[0].color,frames.at(-1).color);
    pulses.push(say.textContent);
@@ -632,6 +637,29 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('checks');assert.equal(menu,'checks');
  assert.equal(checkShown.length,checks.length);
  assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
+ // Normal play rolls once per opportunity. Trial overrides must never
+ // change the saved rates or award additional points.
+ {
+  const v=fresh(),off=settings.flehmen;
+  delete settings.flehmen;
+  assert.deepEqual(Object.keys(off).map(flehmenRate),[10,15,20,5]);
+  v.diary.flehmenWait=60;
+  for(const kind of Object.keys(off)){
+   assert(!chooseFlehmen(v,kind));
+   settings.flehmen={[kind]:100};assert(chooseFlehmen(v,kind));
+   settings.flehmen=off;assert(!chooseFlehmen(v,kind));
+  }
+  settings.flehmen={...off,groom:100};
+  v.life.birdIn=-1;roomPhase(v.life,'wash');
+  prepareUntil(v,()=>!!v.house.flehmen);
+  for(let i=0;i<12;i++)tick(v,.02);
+  assert.equal(v.life.time,1.5);assert.equal(flehmenCaption(v.house.flehmen),'ぴたっ。');
+  prepareUntil(v,()=>!v.house.flehmen);
+  assert(valid(copy(v))&&v.diary.flehmenWait>55);
+  const frames=v.diary.album.find(e=>e.id==='flehmen').frames;
+  assert.equal(frames[0][0],'room');assert.equal(frames.at(-1)[0],'flehmen');
+  assert(!v.diary.jobs.length);settings.flehmen=off;
+ }
  const runGroups=new Set(checks.map(c=>c.group));
  const scroll=325;
  $('checkList').scrollTop=scroll;
@@ -664,6 +692,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const initial=trial;
   if(c===checks[0])homeSave=localStorage.getItem(key);
   assert(!checkUrl(c).includes(priorName));
+  if(c.id==='top-up'||c.id==='seconds'){
+   const meal=s.meal,was=s.remaining,jobs=s.diary.jobs.slice(),trust=s.contact.trust;
+   if(c.id==='seconds'){activate('food');step(2.7)}
+   assert.equal(s.scene,'food');activate('serve');step(3.2);
+   assert.equal(s.house.extraFood,1);assert.equal(s.meal,meal);assert.equal(s.remaining,was);
+   assert.equal(s.contact.trust,trust);assert.deepEqual(s.diary.jobs,jobs);
+   assert.equal(frameState(pose(s),s.day).house.extraFood,1);
+   step(1.2);assert.equal(s.scene,'room');assert(!s.flow);
+   assert(!s.diary.stamp);if(c.id==='seconds'){
+    const now=performance.now;performance.now=()=>now()+500;
+    try{assert(dayEnabled())}finally{performance.now=now}
+   }
+  }
   const track=new Set();let notified=false;
   for(let n=0;n<200;n++){
    tick(s,.04);
@@ -679,6 +720,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.notEqual(topicFor(line.slice(line.indexOf('　')+1)),'other',line);
   }
   if(c.entry){assert(seen(c.entry),c.id+' did not produce '+c.entry);assert(notified,c.id+' missing toast')}
+  if(c.entry==='flehmen'){
+   const e=s.diary.album.find(e=>e.id===c.entry),kind=c.id.slice(8);
+   assert.equal(e.frames.at(-1)[1],kind);assert(s.diary.flehmenWait>0);
+   if(kind==='finger')assert(!seen('nose'));
+   if(kind==='food')assert(e.frames[0][2]<0&&s.house.extraFood===1);
+   if(kind==='tray')assert.equal(s.house.bits,7);
+   for(const f of e.frames)if(f[0]==='flehmen')draw(frameState(f,e.day));
+  }
   const expectPhase={
    wash:'wash','toy-groom':'groom',soft:'softStroke',nuzzle:'headRub','room-nip':'roomNip',knee:'stand',
    flee:'lookBack',fetch:'carry',more:'ask',quiet:'ask',cross:'refuse',nip:'nip',bite:'bite',topBite:'bite',
@@ -743,9 +792,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
  $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
  $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);
- $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,3);
+ $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,4);
  activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
- activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'groom');
+ activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'flehmen-groom');
+ activate('check-next');assert.equal(currentCheck.id,'groom');
  activate('checks');$('checkQuery').value='すたんぷ';$('checkQuery').oninput();assert(checkShown.some(c=>c.id==='promotion'));
  $('checkGroup').value='膝の上・足元';$('checkGroup').onchange();assert(!checkShown.length);
  activate('check-clear');assert.equal(checkShown.length,checks.length);

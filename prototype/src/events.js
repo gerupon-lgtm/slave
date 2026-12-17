@@ -75,7 +75,7 @@ function interact(pt,down){
   }
  }else if(s.scene==='food'){
   if(down&&dist(pt,{x:87,y:296})<58)activate('serve');
- }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food');
+ }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food','dish');
  else if(down&&pt.y>297&&pt.x>199)activate('desk');
  else if(down&&s.scene==='room'&&!s.intro)press.floorAt=s.catTime;
  else move(s,pt.x,pt.y);

@@ -17,6 +17,7 @@ const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
 const faceValue=(d,i)=>i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1];
 const endings={
+ flehmen:'フレーメン反応',
  whiteCat:'白猫になりました',whiteAgain:'洗ったばかりなのに',
  early:'呼ぶ前に戻ってきた',called:'ご飯の付き添い',stayed:'そこにいてね',
  selfReturn:'ひとりで戻れます',alone:'離れて見守る食卓',
@@ -263,23 +264,66 @@ function pose(s){
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
-  +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packSpots(s.kitchen?.prints)];
+  +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packSpots(s.kitchen?.prints),h.extraFood||0];
+}
+// Record what was actually on screen. For room, tray and kitchen shots keep
+// the regular replay frame so position, direction and remaining dirt survive.
+function flehmenPose(s,{kind,t}=s.house.flehmen){
+ const picture=kind==='food'?['food',s.house.extraFood||0]:
+  s.scene==='toy'?['toy',s.toy.origin.x,s.toy.origin.y,s.toy.x,s.toy.y]:pose(s);
+ return ['flehmen',kind,Math.round(t*100),picture,s.house.bits||0,s.house.raked||0];
+}
+// Toy and pour scenes have no ordinary reel. Sample the real grip and bowl
+// in the 1.5 s before the freeze. A negative timestamp marks the lead-in.
+function recordLead(s,kind,t){
+ const d=s.diary;
+ if(t< -1.5||t>=0||d.album.some(e=>e.id==='flehmen'))return;
+ const last=d.reel.at(-1);
+ if(last?.[0]!=='flehmen'||last[1]!==kind||last[2]>=0)d.reel=[];
+ else if(t*100-last[2]<9.5)return;
+ d.reel.push(flehmenPose(s,{kind,t:Math.min(t,-.01)}));
+}
+function recordFlehmen(s,a){
+ const d=s.diary;
+ if(d.album.some(e=>e.id==='flehmen'))return;
+ if(d.reel.at(-1)?.[0]!=='flehmen'||d.reel.at(-1)[2]<0||a.t*100-d.reel.at(-1)[2]>=9.5)d.reel.push(flehmenPose(s));
+ if(a.t>=(a.kind==='tray'?3:2))witness(s,'flehmen');
+}
+function replayFlehmen(f,day){
+ const [,kind,time,base,bits,raked]=f;
+ const lead=Math.min(0,time/100);
+ let v;
+ if(base[0]==='food'){
+  v={scene:'food',cat:bowl,meal:'done',remaining:0,catTime:0,house:{extraFood:base[1]},flow:{kind:'pour',t:2.32+lead,extra:true,sniffFood:true}};
+ }else if(base[0]==='toy'){
+  const [,x,y,tx,ty]=base;
+  v={scene:'toy',catTime:0,toy:{...toy(),phase:'groom',timer:1.5+lead,origin:{x,y},x:tx,y:ty}};
+ }else{
+  v=frameState(base,day);
+  v.scene=base[0]==='nose'?'pet':base[0];
+ }
+ v.diary??=newDiary(day);
+ v.house??={};
+ if(time>=0)v.house.flehmen={kind,t:time/100,scene:v.scene};
+ if(kind==='tray'){v.chore='scoop';v.house.bits=bits;v.house.raked=raked}
+ return v;
 }
 function frameState(frame,day){
+ if(frame[0]==='flehmen')return replayFlehmen(frame,day);
  if(frame[0]==='kitchen')return {kitchen:replayKitchen(frame)};
  if(frame[0]==='hug')return {diary:{hug:{t:frame[1]/100,result:frame[2]}}};
  if(frame[0]==='nose')return {finger:frame[1]/100,contact:{tone:frame[2]}};
  if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  return {day,devoted:!!frame[30],kitchen:{prints:unpackSpots(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
-  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29]},meal,remaining:remaining/100,
+  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
  const d=s.diary;
  if(!id||d.album.some(e=>e.id===id))return;
- const end=pose(s);
- const frames=d.reel.filter(f=>f[0]===end[0]).slice(1-frameMax);
+ const end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
+ const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-frameMax);
  frames.push(end);
  d.album.push({id,day:s.day,name:s.name,frames});
  // Album entries are unique and ordered. Keep the first unannounced
@@ -287,7 +331,7 @@ function witness(s,id){
  d.discovery??={id,t:0};
 }
 function canAnnounce(s){
- return !s.flow&&!s.match&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
+ return !s.flow&&!s.match&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){
  const d=s.diary;
@@ -301,6 +345,7 @@ function watchDiary(s,dt,obscured=false){
   const next=i>=0&&d.album[i+1];
   d.discovery=next?{id:next.id,t:0}:null;
  }
+ if(s.scene==='toy'&&s.toy.phase==='groom'&&s.toy.timer<1.5){recordLead(s,'groom',s.toy.timer-1.5);return}
  const f=s.scene==='kitchen'&&s.kitchen.mode==='room'&&!s.kitchen.run?'kitchen':s.scene==='room'?'room':s.scene==='hug'?'hug':s.scene==='sniff'?'sniff':s.scene==='pet'&&s.finger?'nose':'';
  if(d.reel.length&&d.reel[0][0]!==f){d.reel=[];d.sample=0}
  if(!f)return;
@@ -310,7 +355,7 @@ function watchDiary(s,dt,obscured=false){
   if(d.reel.length>frameMax)d.reel.shift();
  }
  const l=s.life;
- if(f==='nose'&&noseTime(s)>2.57&&s.contact.tone!=='cross')witness(s,'nose');
+ if(f==='nose'&&!s.touch.flehmen&&noseTime(s)>2.57&&s.contact.tone!=='cross')witness(s,'nose');
  if(f!=='room')return;
  if(l.phase==='stare'&&l.time>1.45)witness(s,'stare');
  if(l.phase==='chatter'&&l.time>2.54)witness(s,'chatter');
@@ -326,15 +371,37 @@ function validDiary(s){
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const bit=v=>v===0||v===1;
+ if(h.traySniffed!==undefined&&h.traySniffed!==true||d.flehmenWait!==undefined&&!num(d.flehmenWait,60))return false;
+ if(h.flehmen!==undefined){
+  const a=h.flehmen;
+  if(!a||!Object.hasOwn(flehmenDefaults,a.kind)||!num(a.t,a.kind==='tray'?3.4:2.4)||
+   !['pet','room','food','toy','kitchen'].includes(a.scene))return false;
+ }
+ const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
+ if(h.extraFood!==undefined&&(!scoops(h.extraFood)||h.extraFood&&s.meal==='empty'))return false;
  const spots=(v,max=18)=>Array.isArray(v)&&v.length<=max*2&&v.length%2===0&&v.every(n=>num(n,360));
  const frames=arr=>Array.isArray(arr)&&arr.length<=frameMax&&arr.every(f=>{
   if(!Array.isArray(f))return false;
+  if(f[0]==='flehmen'){
+   const [,kind,t,base,bits,raked]=f;
+   if(f.length!==6||!Array.isArray(base))return false;
+   const lead=(kind==='food'||base[0]==='toy')&&t<0&&Number.isInteger(t)&&t>=-150;
+   if(!lead&&!num(t,kind==='tray'?340:240)||
+    !Number.isInteger(bits)||!num(bits,7)||!Number.isInteger(raked)||!num(raked,7))return false;
+   if(kind==='food')return base.length===2&&base[0]==='food'&&scoops(base[1]);
+   if(kind==='finger')return base[0]==='nose'&&frames([base]);
+   if(kind==='tray')return bits>0&&base[0]==='room'&&frames([base]);
+   if(kind!=='groom')return false;
+   if(base[0]==='toy')return base.length===5&&base.slice(1).every(n=>num(n,360));
+   return ['room','kitchen'].includes(base[0])&&frames([base]);
+  }
   if(f[0]==='kitchen')return (f.length===11||(f.length===17||f.length===18&&Number.isInteger(f[17])&&num(f[17],7))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
-  return (f.length===24||(f.length===28||f.length===32&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]))&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],8))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
+  const current=(f.length===32||f.length===33&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]);
+  return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],8))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&

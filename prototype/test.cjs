@@ -306,4 +306,4 @@ vm.runInNewContext(code+'\n('+function tests(){
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));
  console.log('9 preferences, 3 toy outcomes, save guards and clock OK')
-}.toString()+')()',{assert,console});
+}.toString()+')()',{assert,console,settings:{flehmen:{finger:0,food:0,tray:0,groom:0}}});
