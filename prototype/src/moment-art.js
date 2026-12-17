@@ -353,9 +353,10 @@ function drawDigging(s){
   const {reach,lift}=paws[i],x=-18+i*17;
   limb(x,-27+bob,x-reach*1.8,-7-lift*1.8,7);paw(x-reach*1.8,-6-lift*1.8);
  }
- limb(-10,-32,-20-8*look,-47-15*look,14);
- oval(-15,-28-11*look,8,6,red);oval(-15,-25-11*look,4,4,gold);
- g.translate(-21-9*look,-47-22*look+bob);g.rotate(.18-.64*look);
+ // Rotate about the base of the skull. The neck stays tucked in the chest.
+ oval(-10,-34,17,16,catStyle.fur);
+ oval(-14,-29,10,5,red);oval(-15,-25,4,4,gold);
+ g.translate(-20,-33+bob);g.rotate(.16-.43*look);g.translate(-3,-15);
  face(0,0,false,0);
  if(look>.5){
   upwardEyes();
@@ -363,22 +364,24 @@ function drawDigging(s){
  g.restore();
  if(t<1.7)rainbowPatch(t,smooth(t,.15,1.65));
  trayRim();
- for(const [i,{side,launch}] of sequence.entries()){
+ for(const {side,launch} of sequence){
   const age=t-launch;
   if(age<0||age>=sandFlight)continue;
   const u=age/sandFlight;
   for(let j=0;j<(s.house.scatter?5:1);j++){
-   const f=clamp(u*1.48-j*.14,0,1);
+   const f=clamp(u*1.48-j*.11,0,1);
    if(f<=0||f>=1)continue;
    const x=314+side*5+(j-1)*3+f*(10+j*3)*power;
    const y=248-(8+j*4)*power*4*f*(1-f);
    r(x,y,3,3,'#a86b34');r(x,y-1,3,2,cream);
   }
-  // Only the five grains that will actually land may cross the tray lip.
-  if(s.house.scatter&&i>=7&&i%2){
-   const q=grains[(i-7)/2],x=317+(q.x-317)*u,y=247+(q.y-247)*u-98*u*(1-u);
-   oval(Math.round(x),Math.round(y),3,3,cream,'#9b5b35');
-  }
+ }
+ if(s.house.scatter)for(const q of spray){
+  if(t<q.launch||t>=q.land)continue;
+  const u=(t-q.launch)/q.flight;
+  const x=314+(q.x-314)*u,y=248+(q.y-248)*u-4*q.height*u*(1-u);
+  oval(x,y,3,3,cream,'#9b5b35');
+  r(x-1,y-2,2,2,'white');
  }
 }
 function momentArt(s){

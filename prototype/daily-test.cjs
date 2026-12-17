@@ -350,8 +350,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
   prepareUntil(s,()=>s.life.phase==='digging');step(2.6);
   assert.equal(s.house.sand.length,0);resumeCopy();step(1.7);
-  assert.equal(s.house.sand.length,id==='trayMess'?1:0);
-  step(3.3);assert(seen('dashOut'));assert.equal(s.house.sand.length,id==='trayMess'?5:0);done();
+  assert.equal(s.house.sand.length,id==='trayMess'?spray.filter(q=>q.land<=s.life.time).length:0);
+  resumeCopy();
+  step(3.3);assert(seen('dashOut'));assert.equal(s.house.sand.length,id==='trayMess'?30:0);
+  if(id==='trayMess'){
+   resumeCopy();
+   assert.equal(new Set(s.house.sand.map(p=>p.x+','+p.y)).size,30);
+   assert.equal(frameState(pose(s),s.day).house.sand.length,30);
+   beginVacuum(s);
+   for(const q of spray)if(s.chore)point(q.x-29,q.y-96);
+   assert(!s.chore);assert.equal(s.house.sand.length,0);
+  }
+  done();
  }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(268,177);resumeCopy();assert.equal(s.house.sand.length,3);
@@ -790,7 +800,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(c.id==='search'){assert(s.searchMusic);assert(!isHidden(s));assert(!s.house.hiddenOnce)}
   if(c.id==='water')assert(s.house.water);
   if(c.id.startsWith('tray-')){
-   assert.equal(s.house.sand.length,['tray-dash','tray-low'].includes(c.id)?5:0);
+   assert.equal(s.house.sand.length,['tray-dash','tray-low'].includes(c.id)?30:0);
    assert.equal(s.house.highSeat,['tray-high','tray-dash','tray-sniff'].includes(c.id));
    assert.equal(s.diary.flehmenWait>0,c.id==='tray-sniff');
    if(c.id==='tray-sniff'){

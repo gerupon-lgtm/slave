@@ -40,8 +40,8 @@ function biteFace(dx,gentle){
 }
 
 function upwardEyes(){
-  for(const x of [-9,10]){
-   oval(x,-1,6,6,catStyle.lookUp);oval(x-2,-3,3,4,ink,ink);r(x-4,-6,2,2,'white');
+  for(const x of [-13,6]){
+   oval(x,0,6,6,catStyle.iris);oval(x-1,-2,4,4,ink,ink);r(x-3,-5,2,2,'white');
   }
 }
 

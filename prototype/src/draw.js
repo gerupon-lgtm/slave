@@ -404,12 +404,27 @@ function plume(b){
 }
 // Pixel-art poses for the tussle and wash. Keep the face and markings of the
 // standing frames, articulate the wrists, ankles and tail around the same tip.
+// Finish the outline and fill on an integer grid before applying the
+// camera transform. Painting fractional rows separately bleeds ink into fur.
+const ovalTiles=new Map();
 function oval(x,y,w,h,c,b=ink){
- for(let i=-h;i<=h;i++){
-  const d=Math.round(w*Math.sqrt(1-(i/(h+.35))**2));
-  r(x-d,y+i,2*d+1,1,b);
-  if(Math.abs(i)<h-1&&d>2)r(x-d+2,y+i,2*d-3,1,c);
+ w=Math.round(w);h=Math.round(h);
+ const key=[w,h,c,b].join('/');
+ let tile=ovalTiles.get(key);
+ if(!tile){
+  tile=document.createElement('canvas');tile.width=2*w+1;tile.height=2*h+1;
+  const ctx=tile.getContext('2d');
+  for(let i=-h;i<=h;i++){
+   const d=Math.round(w*Math.sqrt(1-(i/(h+.35))**2));
+   ctx.fillStyle=b;ctx.fillRect(w-d,h+i,2*d+1,1);
+   if(Math.abs(i)<h-1&&d>2&&c!==b){
+    ctx.fillStyle=c;ctx.fillRect(w-d+2,h+i,2*d-3,1);
+   }
+  }
+  if(ovalTiles.size>=384)ovalTiles.delete(ovalTiles.keys().next().value);
+  ovalTiles.set(key,tile);
  }
+ g.drawImage(tile,Math.round(x)-w,Math.round(y)-h);
 }
 function limb(x,y,u,v,w,c=catStyle.fur){
  const count=Math.ceil(Math.hypot(u-x,v-y)/2)+1;

@@ -33,6 +33,28 @@ async function exercise(path,baseline=false){
   const home=run('JSON.stringify(s)');
   for(const id of run('Object.keys(catCoats)')){
    run('previewCoat='+JSON.stringify(id));
+   const style=run('catCoats[previewCoat]');
+   const rgb=hex=>parseInt(hex.slice(1),16);
+   if(['monaka','tuxedo'].includes(id))assert.equal(style.socks,'#ffffff');
+   const atlas=run('coatSheet(catCoats[previewCoat])');
+   const data=atlas.getContext('2d').getImageData(0,0,atlas.width,atlas.height).data;
+   const pixel=(p,i)=>p[i]*65536+p[i+1]*256+p[i+2];
+   for(let frame=0;frame<32;frame++){
+    const colours=new Map();
+    for(let y=0;y<136;y++)for(let x=0;x<152;x++){
+     const k=4*((y+(frame>>3)*136)*atlas.width+x+(frame%8)*152);
+     const c=pixel(data,k);
+     if(data[k+3]&&y>=110)colours.set(c,(colours.get(c)||0)+1);
+    }
+    assert(colours.get(rgb(style.socks))>=95,id+' socks at '+frame);
+   }
+   // At fractional scales the centre of the back and paws must stay opaque.
+   for(const zoom of [.54,.55,.58,.79,1,1.42]){
+    run('withCatStyle(previewCoat,()=>{g.save();g.imageSmoothingEnabled=false;g.translate(90,90);g.scale('+zoom+','+zoom+');oval(0,0,33,22,catStyle.fur);paw(0,50);g.restore()})');
+    const ctx=stage.getContext('2d'),back=ctx.getImageData(85,85,10,10).data;
+    for(let k=0;k<back.length;k+=4)assert.equal(pixel(back,k),rgb(style.fur),id+' back '+zoom);
+    assert.equal(pixel(ctx.getImageData(90,Math.floor(90+50*zoom)-1,1,1).data,0),rgb(style.socks),id+' paw '+zoom);
+   }
    run("runCheck(checks.find(c=>c.id==='flehmen-groom'));prepareUntil(s,()=>s.house.flehmen?.t>=3.35);draw(s)");
    assert.equal(run('groomStyle===catCoats[s.coatId]'),true);
    assert.equal(hash(run('pictureOf(stage)')),hash(stage));

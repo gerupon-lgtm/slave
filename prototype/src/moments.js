@@ -19,13 +19,27 @@ const settleAt=1.65,turnBack=5.1,inspectAt=5.95,sniffStop=inspectAt+1;
 const reliefEnd=h=>sniffStop+(h.afterSniff?flehmenBeat.end:.28);
 const coverStrokes=h=>h.scatter?strokes:quietStrokes;
 const quietStrokes=strokes.filter((_,i)=>[0,3,5,6,9,12,15].includes(i));
-const sandFlight=.43,digEnd=strokes.at(-1).launch+sandFlight+.22;
+const sandFlight=.43;
+// Three grains per stroke fan out beyond the lip after the glance.
+// Drawing, floor clutter, saving and vacuuming share the same landing points.
+const spray=[
+ [281,258],[237,297],[325,283], [299,295],[264,239],[196,283],
+ [226,262],[312,315],[272,279], [335,303],[253,313],[210,273],
+ [279,296],[228,284],[319,276], [214,305],[258,256],[293,311],
+ [273,267],[244,276],[301,280], [204,295],[267,309],[289,284],
+ [315,296],[242,244],[252,291], [229,315],[265,288],[337,287]
+].map(([x,y],i)=>{
+ const launch=strokes[6+Math.floor(i/3)].launch+(i%3)*.045;
+ const flight=.46+(i*7%5)*.052;
+ return {x,y,launch,flight,land:launch+flight,height:28+(i*13%32)};
+});
+const digEnd=Math.max(...spray.map(q=>q.land))+.16;
+
 function digTick(s,t,dt){
  const h=s.house;
  h.scatter??=Math.random()<(s.nature==='sensitive'?.45:.8);
- if(h.scatter)for(let i=0;i<grains.length;i++){
-  const land=strokes[7+2*i].launch+sandFlight;
-  if(t>=land&&t-dt<land&&!h.sand.some(p=>dist(p,grains[i])<1))h.sand.push({...grains[i]});
+ if(h.scatter)for(const {x,y,land} of spray){
+  if(t>=land&&t-dt<land&&!h.sand.some(p=>dist(p,{x,y})<1))h.sand.push({x,y});
  }
  if(t>=digEnd){
   note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);

@@ -1,20 +1,20 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月18日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.22.0。
+2026年12月18日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.22.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
-## 本編 v0.22.0　掃除したばかりのトイレ
+## 本編 v0.22.1　掃除したばかりのトイレ
 
-砂を少し掘って向きを変え、前足をそろえて静止。腰を落とすか、お尻を少し上げるかは半々です。虹色のモザイクが見えたら、振り返ってにおいを確認。掃除前と同じトイレの設定（初期値20％）と反応後の待ち時間を使います。砂を飛ばすかどうかは姿勢と別に決まり、静かに埋めるときは床に砂が落ちません。どちらも最後は猛ダッシュします。
+砂を少し掘って向きを変え、前足をそろえて静止。腰を落とすか、お尻を少し上げるかは半々です。虹色のモザイクが見えたら、振り返ってにおいを確認。掃除前と同じトイレの設定（初期値20％）と反応後の待ち時間を使います。砂を飛ばすかどうかは姿勢と別に決まり、盛大にかくときは見上げた後に10回、３粒ずつ床へ飛ばします。静かに埋めるときは床に砂が落ちません。どちらも最後は猛ダッシュします。
 
-[腰を落として盛大に](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-low) ／ [腰を落として静かに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-clean) ／ [お尻を上げて盛大に](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-dash) ／ [お尻を上げて静かに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-high) ／ [自分のにおいでフレーメン](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-sniff)
+[腰を落として盛大に](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-low) ／ [腰を落として静かに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-clean) ／ [お尻を上げて盛大に](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-dash) ／ [お尻を上げて静かに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-high) ／ [自分のにおいでフレーメン](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-sniff)
 
 ## 柄を変えて同じしぐさを確認する
 
-[イベント確認](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#events)の「柄」で、茶トラ・サバトラ・黒白・白猫を選んでから場面を開く。詳細画面でも選べる。検証を終了すると元の暮らしに戻る。通常プレイの猫や既存の図鑑は変わらない。
+[イベント確認](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#events)の「柄」で、茶トラ・サバトラ・黒白・白猫を選んでから場面を開く。詳細画面でも選べる。検証を終了すると元の暮らしに戻る。通常プレイの猫や既存の図鑑は変わらない。
 
-[黒白の毛づくろい](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0&coat=tuxedo#event=flehmen-groom) ／ [サバトラの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0&coat=silver#event=caught) ／ [白猫のスタンプカード](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0&coat=snow#event=card)
+[黒白の毛づくろい](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1&coat=tuxedo#event=flehmen-groom) ／ [サバトラの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1&coat=silver#event=caught) ／ [白猫のスタンプカード](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1&coat=snow#event=card)
 
 [毛柄追加の手順と描画テスト](docs/cat-appearance.md)
 
@@ -24,50 +24,50 @@
 
 | フレーメン反応を試す | 通常の初期値 |
 | --- | --- |
-| [毛づくろい](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=flehmen-groom) | 5％ |
-| [差し出した指をすんすん](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=flehmen-finger) | 10％ |
-| [完食した猫のそばでごはんを追加](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=flehmen-food) | 15％ |
-| [汚れたトイレを掃除する前](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=flehmen-tray) | 20％ |
+| [毛づくろい](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=flehmen-groom) | 5％ |
+| [差し出した指をすんすん](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=flehmen-finger) | 10％ |
+| [完食した猫のそばでごはんを追加](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=flehmen-food) | 15％ |
+| [汚れたトイレを掃除する前](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=flehmen-tray) | 20％ |
 
 「設定」→「フレーメン反応の出現率」で場面ごとに変更できます。0％はオフ、100％は条件を満たすたびに出ます。1〜99％の場面は、反応が出た後のプレイ時間60秒間、抽選を休みます。図鑑の「フレーメン反応」には最初に見た場面が残ります。
 
 ### ごはんを足す
 
-[まだ残っている器](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=top-up)でも、[完食したあと](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=seconds)でも、器をタップして「器に足す」。食事中に離れたときは「器のそばへ」で戻ると「ごはん追加」が出ます。何度でも足せます。盛り上がりは３段階まで。追加分は翌朝まで残り、食事の結果やスタンプは変わりません。
+[まだ残っている器](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=top-up)でも、[完食したあと](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=seconds)でも、器をタップして「器に足す」。食事中に離れたときは「器のそばへ」で戻ると「ごはん追加」が出ます。何度でも足せます。盛り上がりは３段階まで。追加分は翌朝まで残り、食事の結果やスタンプは変わりません。
 
 ### スタンプカードと固定コメント
 
-[２個押して繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=rollover)では、もなかが最後のマスに寄って前足でポン。次のカードの最初のマスにも押します。固定コメントは「空き箱を置いた」と昇格のひと言が出たとき、背景と上下の線が金色に光ります。同じ文のまま２個目を押すときは光りません。
+[２個押して繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=rollover)では、もなかが最後のマスに寄って前足でポン。次のカードの最初のマスにも押します。固定コメントは「空き箱を置いた」と昇格のひと言が出たとき、背景と上下の線が金色に光ります。同じ文のまま２個目を押すときは光りません。
 
 ### 夜中の大運動会
 
-[大運動会・追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=encore)は、最初の皿を守り、花瓶と小麦粉が落ちた２周目から。木べら、お玉と順に落ちていきます。２枚目の皿が割れると、破片が手前まで飛び散ります。「もう一度」で、受け止めた場合と見比べられます。
+[大運動会・追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=encore)は、最初の皿を守り、花瓶と小麦粉が落ちた２周目から。木べら、お玉と順に落ちていきます。２枚目の皿が割れると、破片が手前まで飛び散ります。「もう一度」で、受け止めた場合と見比べられます。
 
 終演後は「片づける」か落ちたものをタップ。小麦粉と肉球の跡は「床を拭く」で拭き取ります。途中で部屋に戻っても台所はそのままです。
 
 ### 猫じゃらしとソファの爪とぎ
 
-[おしりフリフリ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=toy-wiggle)では、前足を踏ん張って頭を下げ、左右の後ろ足に交互に体重を移します。最初は２往復。もう一度飛びつくときや、部屋で自分で羽を弾いたときは１往復です。
+[おしりフリフリ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=toy-wiggle)では、前足を踏ん張って頭を下げ、左右の後ろ足に交互に体重を移します。最初は２往復。もう一度飛びつくときや、部屋で自分で羽を弾いたときは１往復です。
 
-[爪とぎを目撃](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=caught)では、下僕が横に立ち、猫は左右の前足を交互に引きながらお尻を振ります。[傷だけを発見](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=clue)では、左上のソファの布に残った３本の爪痕を拡大します。図鑑の結末はそれぞれ「現行犯」と「疑わしきは罰せず」です。
+[爪とぎを目撃](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=caught)では、下僕が横に立ち、猫は左右の前足を交互に引きながらお尻を振ります。[傷だけを発見](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=clue)では、左上のソファの布に残った３本の爪痕を拡大します。図鑑の結末はそれぞれ「現行犯」と「疑わしきは罰せず」です。
 
-[しっぽが見えてる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tail)では、ソファの下から胴の一部と顔がのぞきます。近づくと横っ跳び。[捜索BGMの試聴](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=search)は部屋で曲を聴くための項目です。猫が隠れるところから試すには「しっぽが見えてる」を選んでください。
+[しっぽが見えてる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tail)では、ソファの下から胴の一部と顔がのぞきます。近づくと横っ跳び。[捜索BGMの試聴](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=search)は部屋で曲を聴くための項目です。猫が隠れるところから試すには「しっぽが見えてる」を選んでください。
 
-[へそ天](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=belly)は寝返りであごが胸側を向きます。[指に鼻ちょん](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=nose)と猫吸いは、顔と胴の絵が重ならないようにしました。[白い前足](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=paw)と[お風呂あがり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=dryer)では、右下の青い袖を動かすと指の左上でタオルが動きます。これまでどおり、白いところや水滴を直接なぞっても拭けます。
+[へそ天](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=belly)は寝返りであごが胸側を向きます。[指に鼻ちょん](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=nose)と猫吸いは、顔と胴の絵が重ならないようにしました。[白い前足](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=paw)と[お風呂あがり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=dryer)では、右下の青い袖を動かすと指の左上でタオルが動きます。これまでどおり、白いところや水滴を直接なぞっても拭けます。
 
-抱っこでは左右の手のひらが猫の方を向きます。[抱く前に逃げる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=duck)では手が届く前に猫が逃げ、[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=slipOut)では持ち上げたあとに両手が開きます。[身を預ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=cuddle)と見比べてください。
+抱っこでは左右の手のひらが猫の方を向きます。[抱く前に逃げる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=duck)では手が届く前に猫が逃げ、[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=slipOut)では持ち上げたあとに両手が開きます。[身を預ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=cuddle)と見比べてください。
 
-膝乗りでは両手を膝に置き、部屋で猫に触れるときは猫の方を向いて片手を伸ばします。[逃げる先へ回り込む](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=around)では「もなかは逃げた！」のあとにひと呼吸。下僕が行く手をふさぐと「しかし、まわりこまれてしまった！」。名前は飼っている猫に合わせて変わります。
+膝乗りでは両手を膝に置き、部屋で猫に触れるときは猫の方を向いて片手を伸ばします。[逃げる先へ回り込む](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=around)では「もなかは逃げた！」のあとにひと呼吸。下僕が行く手をふさぐと「しかし、まわりこまれてしまった！」。名前は飼っている猫に合わせて変わります。
 
 ### 猫のしぐさと後片づけ
 
 小麦粉を踏み直した猫が部屋に戻ると、歩いたところにも白い肉球の跡が残ります。足跡を押して掃除を始め、柄を指で動かして、先端を汚れに通してください。掃除機も柄を持ちます。落ちた皿の破片や花は「片づける」まで残ります。
 
-[扉を閉めた直後](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=powder-door) ／ [部屋に続く足跡](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=room-prints) ／ [運動会のあと](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=shards) ／ [風が苦手な猫](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=dryer)
+[扉を閉めた直後](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=powder-door) ／ [部屋に続く足跡](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=room-prints) ／ [運動会のあと](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=shards) ／ [風が苦手な猫](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=dryer)
 
 砂をかいて、斜め上を見てから、もうひと掘り。膝の上では丸くなる寝姿と、寝返りを打って肉球を見せる姿を見比べられます。遊びを切り上げた下僕の前に猫が横っ跳びで回り込み、じゃらしを取りに行くことも。
 
-[こぼさずに猛ダッシュ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-clean) ／ [砂がこぼれる場合](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=tray-dash) ／ [掃除機](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=vacuum) ／ [膝乗り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=lap) ／ [へそ天](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=belly) ／ [延長戦・横っ跳び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=again)
+[こぼさずに猛ダッシュ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-clean) ／ [砂がこぼれる場合](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=tray-dash) ／ [掃除機](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=vacuum) ／ [膝乗り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=lap) ／ [へそ天](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=belly) ／ [延長戦・横っ跳び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=again)
 
 固定コメント欄は新しい文が出たときに一度だけ、背景・文字・上下の線が約0.68秒間光ります。台詞の合間の空欄、朝夕やごはんを出す演出、メニュー表示中、端末で動きを減らしているときは光りません。スタンプカードは台紙を透かさず、図鑑登録と称号の背景は半透明にしています。
 
@@ -76,11 +76,11 @@
 
 お世話の一言は下のコメント欄に表示。初めてのお世話と満タンでは猫がカードを押します。昇格のときはカードが消えてから新しい称号が出ます。下の欄には下僕のひと言を残します。手帳では好きなだけ眺められます。
 
-[いつものひと遊び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=quiet-stamp) ／ [満タンから昇格](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=promotion) ／ [２個の繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=rollover) ／ [図鑑の連続登録](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=again)
+[いつものひと遊び](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=quiet-stamp) ／ [満タンから昇格](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=promotion) ／ [２個の繰り越し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=rollover) ／ [図鑑の連続登録](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=again)
 
-[袋がずれる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=flour) ／ [前足だけ白い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=paw) ／ [洗って乾かす](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=bath) ／ [洗ったばかりなのに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=white-again) ／ [夜中の大運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=night) ／ [追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=encore)
+[袋がずれる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=flour) ／ [前足だけ白い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=paw) ／ [洗って乾かす](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=bath) ／ [洗ったばかりなのに](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=white-again) ／ [夜中の大運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=night) ／ [追加公演](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=encore)
 
-[横置きや通知を静止画で比べる](https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-layout.html?v=0.22.0)　画面サイズと場面を選択。下に16サイズの測定結果が出ます。
+[横置きや通知を静止画で比べる](https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-layout.html?v=0.22.1)　画面サイズと場面を選択。下に16サイズの測定結果が出ます。
 
 対象は F-003、F-059、S01・13〜15。イベント確認は17分類103件、図鑑は37件。個別に入るときは現地時刻にかかわらず選んだ場面を再現する。道場の開始音声は v0.17.0 のまま。単体版は変更なし。
 
@@ -96,7 +96,7 @@ Q7 は試作値。通常プレイでは料理のあと、現地０時以上４�
 
 「手帳」を開くと、日ごとの件数と直近の記録が読めます。見出しを押すと開閉できます。「日別」では遊びだけを日ごとに追えます。「種類別」では昨日の出来事だけに絞ることもできます。日付はゲーム内の「何日目」です。
 
-[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
+[30日分の日記を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=diary)。「確認を始める」を押すと150件の見本が開きます。「閉じる」→「終了」で元に戻ります。普段の記録には加わりません。
 
 イベント確認は14分類・81件。v0.16.0 で日記の「た。」だけが次の行に残ったため、v0.16.1 で句読点を優先して折り返すよう調整。
 
@@ -104,7 +104,7 @@ Q7 は試作値。通常プレイでは料理のあと、現地０時以上４�
 
 初めて見たしぐさや結末が「あるある図鑑」に増えると、画面上部に肉球の本、見出し、集めた数と全種類が出ます。「手帳」→「あるある図鑑」で残りの数を確認でき、初めて見たときの様子を再生できます。
 
-[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
+[連続登録を試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#event=again)。「確認を始める」を押してそのまま待つと、「延長戦」「横っ跳び」が順に出ます。普段の記録は変わりません。
 
 ## 前回の修正　v0.14.2
 
@@ -112,7 +112,7 @@ Q7 は試作値。通常プレイでは料理のあと、現地０時以上４�
 
 ## 前回の検証　v0.14.0
 
-[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.0#events)。17分類・103件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の37種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
+[イベント確認を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.22.1#events)。17分類・103件を用意。操作手順も確かめるときは従来の「個別に検証」へ。図鑑の37種類はすべて開始後の判定で実際に登録されることを daily-test.cjs で確認。Android実機の操作感、音と振動は引き続き確認する。
 
 登録先は prototype/src/checks.js。個別検証の初期状態と通常の処理で場面を用意する。リンクの識別子は公開後も維持する。検証中は通しの記録を退避し、メニューの検索条件も端末に保存しない。通常版には検証入口もリンク処理も含めない。
 

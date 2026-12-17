@@ -407,7 +407,7 @@ function validDiary(s){
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
   const current=(f.length===32||(f.length===33||f.length===34&&f[8]==='relief'&&Number.isInteger(f[33])&&num(f[33],3))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]);
-  return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],8))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
+  return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&
@@ -422,7 +422,7 @@ function validDiary(s){
    jobDay(v)<=s.day&&(!i||jobDay(v)>=jobDay(d.jobs[i-1])))||
   !Array.isArray(d.attempts)||d.attempts.length>Math.floor(d.jobs.length/2)||!d.attempts.every(x=>smells.includes(x))||
   !['',...smells].includes(d.ticket)||progress(d).available<0)return false;
- if(!legacy&&(!Array.isArray(h.sand)||h.sand.length>8||h.sand.some(p=>!p||!num(p.x,360)||!num(p.y,360))||
+ if(!legacy&&(!Array.isArray(h.sand)||h.sand.length>spray.length||h.sand.some(p=>!p||!num(p.x,360)||!num(p.y,360))||
   h.water!==d.jobs.includes(s.day+'water')||h.tray!==d.jobs.includes(s.day+'tray')||typeof h.scuffs!=='boolean'))return false;
  if(typeof h.looked!=='boolean'||!doors.includes(h.door)||!boxes.includes(h.box)||!['','through','pass'].includes(h.doorPlan)||!['','nest','ignore'].includes(h.boxPlan)||
   (h.door!=='shut')!==d.jobs.includes(s.day+'door')||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||

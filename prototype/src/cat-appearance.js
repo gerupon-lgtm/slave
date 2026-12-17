@@ -5,24 +5,24 @@
 const defaultCoat='monaka';
 const baseCoat={
  label:'茶トラ',fur:'#ef9037',stripe:'#7a3428',shade:'#c45c2d',tailBand:'#c45c2d',neck:'#b34b24',
- socks:'#fff1d9',bib:'#fff1d9',muzzle:'#fff5d6',iris:'#bcdc54',lookUp:'#ffe996',
- toes:'#df916c',claws:'#d28c67',pad:'#f18f90',toePad:'#ef8787',
+ socks:'#ffffff',bib:'#fff1d9',muzzle:'#fff5d6',iris:'#bcdc54',lookUp:'#ffe996',
+ toes:'#d5b6a6',claws:'#d28c67',pad:'#f18f90',toePad:'#ef8787',
  ear:'#ff927d',belly:'#f3c5ab',navel:'#ebae94',
- atlasStripe:'#663334',atlasSocks:'#fff5d6',atlasShadow:'#ffdcae',atlasToes:'#d78053',
+ atlasStripe:'#663334',atlasMuzzle:'#fff5d6',atlasToes:'#d5b6a6',
  cardIris:'white',cardFur:'#ff9939',cardStripe:'#833a2c',cardEar:'#ff8181',cardNose:'#e96460',cardMuzzle:'#fff1d9'
 };
 function coatVariant(label,fur,stripe,shade,light,iris,extra={}){
  return {...baseCoat,label,fur,stripe,shade,tailBand:stripe===fur?fur:shade,neck:shade,socks:light,bib:light,muzzle:light,
-  iris,lookUp:iris,atlasStripe:stripe,atlasSocks:light,atlasShadow:shade,
-  toes:shade,claws:shade,atlasToes:shade,cardIris:iris,cardFur:fur,cardStripe:stripe,cardMuzzle:light,...extra};
+  iris,lookUp:iris,atlasStripe:stripe,atlasMuzzle:light,
+  toes:'#b6afbb',claws:shade,atlasToes:'#b6afbb',cardIris:iris,cardFur:fur,cardStripe:stripe,cardMuzzle:light,...extra};
 }
 const catCoats={
  monaka:baseCoat,
  silver:coatVariant('サバトラ','#99a7ba','#455068','#63738c','#f6f4e9','#80dbc8'),
  tuxedo:coatVariant('黒白','#444356','#444356','#343246','#fff8ec','#f6cb62',
-  {pad:'#b27886',toePad:'#a56776',cardNose:'#c87783'}),
+  {socks:'#ffffff',pad:'#b27886',toePad:'#a56776',cardNose:'#c87783'}),
  snow:coatVariant('白猫','#fffaf0','#fffaf0','#d2cccb','#fffaf0','#80c9ed',
-  {atlasShadow:'#e5dfe0',toes:'#c8a9a8',claws:'#c8a9a8',atlasToes:'#c8a9a8'})
+  {toes:'#c8a9a8',claws:'#c8a9a8',atlasToes:'#c8a9a8'})
 };
 function knownCoat(id){return typeof id==='string'&&Object.hasOwn(catCoats,id)}
 function validCoat(id){return id===undefined||knownCoat(id)}
@@ -32,21 +32,34 @@ function coatFor(id){return knownCoat(id)?catCoats[id]:baseCoat}
 // collar, background, shadows on the floor, teeth, or effects.
 const coatSheets=new WeakMap();
 function coatSheet(style){
- if(style===baseCoat)return sheet;
+ if(!sheet.width)return sheet;
  if(coatSheets.has(style))return coatSheets.get(style);
  const layer=document.createElement('canvas');
  layer.width=sheet.width;layer.height=sheet.height;
  const ctx=layer.getContext('2d');
  ctx.drawImage(sheet,0,0);
  const pixels=ctx.getImageData(0,0,layer.width,layer.height),p=pixels.data;
+ // The near paws share a colour with the muzzle. Only the light pixels
+ // connected to the toe lines belong to the paws, including raised paws.
+ const socks=parseInt(style.socks.slice(1),16),width=sheet.width;
+ const connected=new Uint8Array(p.length/4),queue=[];
+ const rgb=i=>(p[i]<<16)|(p[i+1]<<8)|p[i+2];
+ for(let i=0;i<p.length;i+=4)if(rgb(i)===0xd78053)queue.push(i);
+ for(let n=0;n<queue.length;n++){
+  const i=queue[n];
+  for(const j of [i-4,i+4,i-width*4,i+width*4]){
+   if(connected[j/4]||rgb(j)!==0xfff5d6)continue;
+   connected[j/4]=1;queue.push(j);
+  }
+ }
  const from=new Map([
   [0xef9037,style.fur],[0x663334,style.atlasStripe],[0xb34b24,style.neck],
-  [0xffdcae,style.atlasShadow],[0xfff5d6,style.atlasSocks],[0xbcdc54,style.iris],
+  [0xffdcae,style.socks],[0xfff5d6,style.atlasMuzzle],[0xbcdc54,style.iris],
   [0xd78053,style.atlasToes],[0xff927d,style.ear]
  ].map(([key,hex])=>[key,parseInt(hex.slice(1),16)]));
  for(let i=0;i<p.length;i+=4){
   if(!p[i+3])continue;
-  const c=from.get((p[i]<<16)|(p[i+1]<<8)|p[i+2]);
+  const c=connected[i/4]?socks:from.get(rgb(i));
   if(c!==undefined){p[i]=c>>16;p[i+1]=(c>>8)&255;p[i+2]=c&255}
  }
  ctx.putImageData(pixels,0,0);
