@@ -166,7 +166,7 @@ function cleanAt(s,pt,old=pt){
   const head={x:clamp(pt.x,10,350),y:clamp(pt.y,20,350)};
   h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
   if(!h.sand.length){
-   note(s,diaryLines.care.vacuum);delete s.chore;delete h.head;
+   note(s,diaryLines.care.vacuum);complete(s,'sand');delete s.chore;delete h.head;
    if(s.life.phase==='scoot')restCat(s,2);
   }
  }
@@ -268,8 +268,8 @@ function momentTick(s,dt){
   if(t>.18&&go({x:p.x+5,y:p.y-8},98))to('onLap');
  }else if(inLap(s)){
   if(t>(m==='bellyUp'?1.9:1.32)){
-   if(m==='onLap'){note(s,diaryLines.rest.lap);witness(s,'lap')}
-   else{note(s,diaryLines.rest.belly);witness(s,'belly')}
+   if(m==='onLap'){note(s,diaryLines.rest.lap);witness(s,'lap');if(t>=10&&t-dt<10)complete(s,'laprest')}
+   else{note(s,diaryLines.rest.belly);witness(s,'belly');if(t>=10&&t-dt<10)complete(s,'laprest')}
   }
   if(m==='onLap'&&t>32)to('bellyUp');
  }else if(m==='toTray'){
@@ -403,7 +403,7 @@ function checkFloor(s){
  if(!freeRoom(s)||s.chore||s.action||s.life.phase!=='rest'||!s.target)return;
  const i=h.sand.findIndex(q=>dist(s.p,q)<11);
  if(i===-1)return;
- h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);
+ h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);if(!h.sand.length)complete(s,'sand');
 }
 function validMoments(s){
  if(!validNap(s))return false;

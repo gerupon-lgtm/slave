@@ -138,7 +138,7 @@ function offerFinger(s){
 }
 function contentCat(s){
  s.pet=0;touchPhase(s.touch,'content');
- note(s,diaryLines.touch.content);
+ note(s,diaryLines.touch.content);complete(s,'pet');
 }
 const petCases=['more','nip','bite','wrestle','sudden'];
 // Trust survives the night. A feeling lasts across short visits, including
@@ -997,7 +997,11 @@ function tick(s,dt,obscured=false){
  }
  if(s.house?.flehmen)return;
  if(!prior)roomTracks(s);
- if(!previous&&s.outcome)witness(s,s.outcome);
+ if(!previous&&s.outcome){
+  witness(s,s.outcome);
+  if(['stayed','alone'].includes(s.outcome))complete(s,'service');
+  if(['called','early'].includes(s.outcome))complete(s,'returning');
+ }
  if(!prior)watchDiary(s,dt,obscured);
 }
 function advanceHome(s,dt){

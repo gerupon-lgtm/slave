@@ -239,6 +239,7 @@ function endTrial(){
  close();
 }
 function startTrial(state,showCard=false,check=null){
+ if(showCard||['promotion','rollover','water','quiet-stamp'].includes(check?.id))standardTrials.add(state);
  if(!check){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
  }
@@ -278,6 +279,10 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(id.startsWith('appeal-')&&menu==='card'){
+  if(appealGrade(s,id.slice(7))){save();card(cardPage);hud()}
+  return;
+ }
  pendingTap=null;
  if(checkAction(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
@@ -530,7 +535,12 @@ function hud(){
  const announce=stamp?.up&&frame?.finished;
  updateAlbumToast();
  if(announce)msg='「'+s.name+'、次は何なりと。」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
- else if(frame)msg=chores[stamp.kind][2].replace(/！$/,'。')+'　肉球 ＋'+frame.n;
+ else if(frame){
+  const grade=s.diary.grades?.[s.diary.jobs[stampIndex(s.diary)]];
+  const bonus=frame.n-chores[stamp.kind][1];
+  msg=frame.n?chores[stamp.kind][2].replace(/！$/,'。')+(bonus>0?' 気まぐれで':'　')+'肉球 ＋'+frame.n:
+   '気分を害したのでスタンプなし。'+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
+ }
  const reaction=s.house?.flehmen;
  const message=reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;

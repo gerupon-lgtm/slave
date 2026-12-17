@@ -7,7 +7,31 @@ const chores={
  food:['ごはん',1,'ごはんを出した！'],door:['扉',1,'扉を開けた！'],box:['空き箱',2,'空き箱を置いた！'],
  toy:['猫じゃらし',1,'ひと遊びした！'],tray:['トイレ',2,'砂をならした！'],water:['水',1,'水を替えた！']
 };
-const cardSize=20;
+const extras={
+ service:['完璧な給仕',2,'最後まで付き添った！'],returning:['食事の付き添い',1,'食卓に戻った！'],
+ pet:['なでて満足',1,'満足そうに目を閉じた！'],laprest:['膝を貸す',1,'動かずに耐えた！'],hold:['抱っこ',1,'腕に身を預けた！'],
+ sleep:['安眠死守',2,'起こさずに済んだ！'],sand:['猫砂掃除',1,'砂を片づけた！'],prints:['足跡掃除',1,'床を拭いた！'],clean:['トイレの神様',2,'トイレも床もきれい！'],
+ safe:['事故予防',2,'小麦粉を守った！'],rescue:['白猫救出作戦',3,'洗って乾かした！'],
+ plate:['お皿の救出',1,'お皿を受け止めた！'],vase:['花瓶の救出',1,'花瓶を守った！'],
+ intact:['被害ゼロ',3,'無事に走り終えた！'],pickup:['運動会の後始末',2,'破片を片づけた！'],
+ playday:['本日の専属遊び係',2,'遊びに付き合った！'],
+ dojo:['道場・完走',1,'最後まで戦った！'],champ:['道場・猫の勝利',2,'猫が勝った！'],improve:['道場・記録更新',1,'猫が勝った！'],
+ mercy:['再審査',1,'特別に１個！']
+};
+const cardSize=20,cardGoals=[1,1,1,1,2,2,2,3];
+const standardTrials=new WeakSet();
+function catGrade(roll=Math.random()){
+ return roll<.05?-1:roll<.70?0:roll<.90?1:roll<.98?2:5;
+}
+function rankAt(base,cards,prior=0){
+ let level=base;
+ while(level<titles.length){
+  const need=prior>0?1:cardGoals[level-1];
+  if(cards<need)return {level,need,cards};
+  cards-=need;prior--;level++;
+ }
+ return {level,need:0,cards:0};
+}
 const titles=['飼い主','お世話係','専属お世話係','使用人','見習い下僕','一人前の下僕','熟練下僕','筆頭下僕','終身名誉下僕'];
 function rankName(d,lv){
  if(lv===2&&d.role)return d.role==='mother'?'お母さん':'お父さん';
@@ -15,7 +39,7 @@ function rankName(d,lv){
 }
 const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
-const faceValue=(d,i)=>i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1];
+const faceValue=(d,i)=>d.grades?.[d.jobs[i]]?.value??(i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1]);
 const endings={
  napStill:'寝息のおすそわけ',napEar:'耳だけぴくっ',napTail:'しっぽだけご立腹',napPush:'肉球でお断り',napSwat:'寝起きの一発',
  idleClaws:'気まぐれにバリバリ',idleNap:'ぴったりの寝床',
@@ -32,6 +56,10 @@ const endings={
  checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦'
 };
 const albumSize=Object.keys(endings).length,discoverySeconds=2.8;
+const albumJob=count=>'album'+String.fromCharCode(97+count/5);
+for(let i=5;i<albumSize;i+=5)extras[albumJob(i)]=['図鑑 '+i+'件',i%10?2:3,'図鑑が'+i+'件に！'];
+extras.collection=['図鑑完成',5,'全種類を発見！'];
+Object.assign(chores,extras);
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 const doorPhases=['toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
@@ -39,7 +67,7 @@ const housePhases=[...doorPhases,...boxPhases,'silent'];
 const smells=['bliss','zen','escape'];
 const saveLimit=524288;
 function newDiary(day=1){
- return {mornings:day-1,legacy:0,role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
+ return {grades:{},mornings:day-1,legacy:0,role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
 }
 function furnishings(){
  return {sand:[],water:false,tray:false,scuffs:false,door:'shut',box:'sealed',doorPlan:'',boxPlan:'',looked:false};
@@ -54,31 +82,43 @@ function upgradeDiary(s){
   // Keep the value of every v0.12 serving and the title already granted.
   s.diary.legacy=s.diary.jobs.length;s.diary.mornings=s.day-1;
  }
+ if(!s.diary.grades){
+  s.diary.priorCards=Math.min(8,Math.floor(progress(s.diary).points/cardSize));
+  s.diary.grades={};
+  // Credit historical album milestones only on migration, without a long queue.
+  const d=s.diary;
+  if(d.stamp)d.stamp.index=stampIndex(d);
+  for(let i=5;i<=d.album.length&&i<albumSize;i+=5)d.jobs.push(s.day+albumJob(i));
+  if(d.album.length===albumSize)d.jobs.push(s.day+'collection');
+ }
  s.house={...furnishings(),...s.house};
 }
 function progress(d){
- let points=0,old=0;
+ let points=0,old=0,n=0,zeros=0;
  const totals=Object.create(null);
  for(let i=0;i<d.jobs.length;i++){
   const kind=jobKind(d.jobs[i]);
   points+=faceValue(d,i);
   if(i<d.legacy)old=points;
+  if(!faceValue(d,i))zeros++;
+  if(Object.hasOwn(extras,kind))continue;
+  n++;
   totals[kind]=(totals[kind]||0)+1;
  }
- const n=d.jobs.length;
+
  const earned=Math.min(Math.floor(n/2),n-Math.max(0,...Object.values(totals)));
  const base=old>=9?6:old>=6?5:old>=3?2:1;
- const level=Math.min(titles.length,base+Math.floor(points/cardSize));
+ const {level,cards,need}=rankAt(base,Math.floor(points/cardSize),d.priorCards);
  const filled=points%cardSize;
- return {level,title:rankName(d,level),next:rankName(d,level+1),points,filled,base,left:cardSize-filled,
+ return {level,title:rankName(d,level),next:rankName(d,level+1),points,filled,base,cards,need,zeros,left:need?(need-cards)*cardSize-filled:0,
   available:earned-d.attempts.length,happy:(d.catWins||0)+d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
 }
 // Queue only the presentation. Each job is credited and saved immediately.
 // The cursor is implicit for a single stamp, including pre-v0.18 saves.
 const stampIndex=d=>d.stamp.index??d.jobs.length-1;
-function stampBeat(a,i=0){return .65+i*(a.roll?2.45:1.1)}
+function stampBeat(a,i=0){return .65+i*(a.fast?.48:1.1)+(i>0&&a.roll&&i>=(a.cross||1)?1.35:0)}
 function rankBeat(d){
- return stampBeat(d.stamp,faceValue(d,stampIndex(d))-1)+2.65;
+ return stampBeat(d.stamp,Math.max(0,faceValue(d,stampIndex(d))-1))+2.65;
 }
 const rankHold=4.5,rankFade=.45;
 function stampDuration(d){
@@ -88,25 +128,46 @@ function stampDuration(d){
 function stampFrame(d,p){
  const a=d.stamp,i=stampIndex(d),n=faceValue(d,i),at=rankBeat(d);
  if(i!==d.jobs.length-1)p=progress({...d,jobs:d.jobs.slice(0,i+1)});
- const index=n===2&&a.t>=stampBeat(a,1)-.43?1:0;
+ let index=0;
+ while(index+1<n&&a.t>=stampBeat(a,index+1)-(a.fast?.19:.43))index++;
  const u=a.t-stampBeat(a,index),position=p.points-n+index;
- const level=Math.min(titles.length,p.base+Math.floor(position/cardSize));
- const slot=position%cardSize,filled=slot+(u>=0?1:0);
- return {at,n,u,slot,filled,title:rankName(d,level),next:rankName(d,level+1),
+ const {level,cards,need}=rankAt(p.base,Math.floor(position/cardSize),d.priorCards);
+ const slot=position%cardSize,filled=slot+(n&&u>=0?1:0);
+ return {at,n,u,slot,filled,left:(need-cards)*20-filled,title:rankName(d,level),next:rankName(d,level+1),
   finished:a.t>=at,rank:p};
 }
 function stampFor(d,index){
  const kind=jobKind(d.jobs[index]),jobs=d.jobs.slice(0,index);
- const old=progress({...d,jobs}),value=chores[kind][1];
+ const old=progress({...d,jobs}),value=faceValue(d,index),cross=cardSize-old.filled;
  const again=jobs.some(v=>jobKind(v)===kind);
- return {index,t:0,kind,roll:old.left===1&&value>1,up:old.level<titles.length&&old.left<=value,small:again&&old.left>value};
+ return {index,t:0,kind,cross,fast:value>2,roll:cross<value,up:!!old.next&&old.left<=value,
+  small:!value||again&&cross>value&&value===chores[kind][1]};
 }
-function complete(s,kind){
+function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
  if(d.stamp)d.stamp.index=stampIndex(d);
+ const fixed=kind.startsWith('album')||['collection','mercy','improve'].includes(kind);
+ const bonus=grade??(fixed||standardTrials.has(s)?0:catGrade());
+ const value=bonus<0?0:chores[kind][1]+bonus;
+ (d.grades??={})[id]={value,appeal:!value&&Math.random()<.2?'open':''};
  d.jobs.push(id);
  d.stamp??=stampFor(d,d.jobs.length-1);
+ if(['tray','sand'].includes(kind)&&d.jobs.includes(s.day+'tray')&&d.jobs.includes(s.day+'sand'))complete(s,'clean');
+ if(['toy','champ','dojo','improve'].includes(kind)&&d.jobs.includes(s.day+'toy')&&
+    ['champ','dojo'].some(k=>d.jobs.includes(s.day+k)))complete(s,'playday');
+ return true;
+}
+function dojoCredit(s,cat){
+ const has=k=>s.diary.jobs.includes(s.day+k);
+ if(has('champ')||has('improve')||has('dojo')&&!cat)return;
+ complete(s,has('dojo')?'improve':cat?'champ':'dojo');
+}
+function appealGrade(s,id,roll=Math.random()){
+ const g=s.diary.grades?.[id];
+ if(!g||g.appeal!=='open'||s.diary.jobs.includes(s.day+'mercy'))return false;
+ g.appeal=roll<.1?'yes':'no';
+ if(g.appeal==='yes')complete(s,'mercy');
  return true;
 }
 function freeRoom(s){return s.scene==='room'&&!s.flow&&['empty','done'].includes(s.meal)}
@@ -240,6 +301,7 @@ function tickSniff(s,dt){
  if(a.nap){
   if(a.tried&&a.t>=3.4&&a.t-dt<3.4){
    note(s,diaryLines.touch[a.nap]);
+   if(a.nap==='still')complete(s,'sleep');
    witness(s,'nap'+a.nap[0].toUpperCase()+a.nap.slice(1));
   }
   return;
@@ -349,6 +411,9 @@ function witness(s,id){
  d.album.push({id,day:s.day,name:s.name,coatId:s.coatId??defaultCoat,frames});
  // Album entries are unique and ordered. Keep the first unannounced
  // entry as the cursor, so a second discovery cannot overwrite it.
+ const count=d.album.length;
+ if(count===albumSize)complete(s,'collection');
+ else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
 function canAnnounce(s){
@@ -431,6 +496,17 @@ function validDiary(s){
  });
  const legacy=d.mornings===undefined;
  if(legacy?s.day>2||d.legacy!==undefined:!Number.isSafeInteger(d.mornings)||d.mornings!==s.day-1)return false;
+ if(d.priorCards!==undefined&&(!Number.isSafeInteger(d.priorCards)||d.priorCards<0||d.priorCards>8))return false;
+ if(d.grades!==undefined){
+  if(!d.grades||typeof d.grades!=='object'||Array.isArray(d.grades)||!Array.isArray(d.jobs))return false;
+  const ids=new Set(d.jobs);
+  for(const [id,g] of Object.entries(d.grades)){
+   const k=jobKind(id);
+   if(!ids.has(id)||!Object.hasOwn(chores,k)||!g||!Number.isInteger(g.value)||
+    (g.value!==0&&![0,1,2,5].includes(g.value-chores[k][1]))||
+    !['','open','yes','no'].includes(g.appeal)||g.value&&g.appeal)return false;
+  }
+ }
  if(!['','father','mother'].includes(d.role)||!Array.isArray(d.jobs)||d.jobs.length>Object.keys(chores).length*s.day||
   (!legacy&&(!Number.isInteger(d.legacy)||d.legacy<0||d.legacy>Math.min(6,d.jobs.length)))||
   new Set(d.jobs).size!==d.jobs.length||!d.jobs.every((v,i)=>typeof v==='string'&&
@@ -453,7 +529,9 @@ function validDiary(s){
  }else if(a!==null||d.ticket&&!progress(d).available)return false;
  if(h.door==='shut'&&['inHall','turnAway'].includes(s.life?.phase))return false;
  if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;
- if(d.stamp!==null&&!(d.stamp&&(d.stamp.index===undefined||Number.isInteger(d.stamp.index)&&num(d.stamp.index,d.jobs.length-1))&&num(d.stamp.t,11.2)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs[stampIndex(d)]===s.day+d.stamp.kind))return false;
+ if(d.stamp&&((d.stamp.fast!==undefined&&typeof d.stamp.fast!=='boolean')||
+  (d.stamp.cross!==undefined&&(!Number.isInteger(d.stamp.cross)||d.stamp.cross<1||d.stamp.cross>20))))return false;
+ if(d.stamp!==null&&!(d.stamp&&(d.stamp.index===undefined||Number.isInteger(d.stamp.index)&&num(d.stamp.index,d.jobs.length-1))&&num(d.stamp.t,16)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs[stampIndex(d)]===s.day+d.stamp.kind))return false;
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||
@@ -481,7 +559,7 @@ function tickHug(s,dt){
  const at={duck:1.55,slipOut:3.05,cuddle:2.5}[a.result];
  if(a.t>=at&&a.t-dt<at){
   note(s,diaryLines.touch[a.result]);
-  witness(s,a.result);
+  witness(s,a.result);if(a.result==='cuddle')complete(s,'hold');
  }
 }
 function finishHug(s){

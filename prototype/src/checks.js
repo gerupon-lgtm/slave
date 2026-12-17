@@ -154,7 +154,7 @@ function registerChecks(){
  add('flehmen-groom','毛づくろいの途中で、ぴたっ','前足をなめたまま、ぴたっ。少し待って、拡大される顔に注目。',v=>roomPhase(v.life,'wash'),'','flehmen');
  add('flehmen-finger','指をすんすん、そのあと','指先をすんすん。動きが止まったら、口元に注目。',v=>{beginPet(v,'sated');offerFinger(v)},'','flehmen');
  add('flehmen-food','満腹なのに、いい匂い','完食後にもう一杯。すんすんしたあとの表情に注目。',v=>{
-  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');
+  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');v.diary.stamp=null;
   v.diary.discovery=null;v.scene='food';beginFlow(v,'pour');
  },'','flehmen');
  add('flehmen-tray','掃除前のトイレ','においを嗅いで、ぴたり。固まった砂はそのまますくえます。',v=>{
@@ -163,11 +163,19 @@ function registerChecks(){
  group='手帳・日記';
  add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
  group='スタンプ・昇格';
- add('promotion','19個から昇格','ごはんの１個で満タン。猫の前足と昇格音を確認。',v=>{seedPrints(v,99);checkMeal(v,'stamp')},'stampFood');
+ add('love','無償の愛','０個査定の10回目。スタンプカードから異議を申し立てられます。',v=>{
+  seedPrints(v,36);
+  for(let i=1;i<=9;i++)v.diary.grades[i+'toy']={value:0,appeal:''};
+  complete(v,'toy',-1);v.diary.grades[v.day+'toy'].appeal='open';
+ });
+ add('lucky','気まぐれで＋５','あと１マスで１枚目が満タン。次のカードにも押します。',v=>{
+  seedPrints(v,99);complete(v,'toy',5);
+ });
+ add('promotion','19個から昇格','ごはんの１個で満タン。猫の前足と昇格音を確認。',v=>{seedPrints(v,119);checkMeal(v,'stamp')},'stampFood');
  add('rollover','２個押して繰り越し','空き箱で満タン。次のカードに１個。',v=>{
-  seedPrints(v,99);v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
+  seedPrints(v,119);v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
  },'stampBox');
- add('card','昇格直前のカード','見習い下僕の19個目。カードを閉じて、ごはんを出せます。',v=>seedPrints(v,99));
+ add('card','昇格直前のカード','見習い下僕の19個目。カードを閉じて、ごはんを出せます。',v=>seedPrints(v,119));
  add('water','水を替えて初めての押印','器に着くとスタンプが１個。',null,'waterTest');
  add('quiet-stamp','いつものひと遊び','２回目の遊び。下のコメントと肉球の数だけが変わります。',v=>{seedPrints(v,4);complete(v,'toy')});
  group='台所・小麦粉';
@@ -300,7 +308,7 @@ function registerChecks(){
   checkMeal(v,'top-up');v.scene='food';
  });
  add('seconds','完食したのにもう一杯','「ごはん追加」で器に近づいて、もう一度入れてみよう。スタンプは１日１回です。',v=>{
-  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');
+  checkMeal(v,'stayed');prepareUntil(v,()=>v.meal==='done');v.diary.stamp=null;
   v.diary.discovery=null;v.life.pause=30;
  });
  add('avert','そばにいて、でも見ないで','食事が止まったら「目をそらす」を押す。',v=>checkMeal(v,'avert'));

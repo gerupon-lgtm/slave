@@ -44,7 +44,7 @@ const kitchenDirty=k=>!!(k.floor||k.extra?.length);
 const roomDirty=k=>!!k?.prints?.length;
 const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run);
 function enterKitchen(s){
- if(!freeRoom(s)||s.chore||inLap(s)||s.intro||s.diary.stamp)return false;
+ if(!freeRoom(s)||s.chore||inLap(s)||s.intro||s.diary.stamp&&!busyKitchen(s.kitchen))return false;
  stopActivity(s);s.target=null;s.action='';s.holding=0;
  s.scene='kitchen';s.kitchen??=newKitchen();
  // Separate temperament for water and moving air, retained with this cat.
@@ -59,7 +59,7 @@ function kitchenTool(k,mode){
 function pickUp(s){
  const k=s.kitchen;
  if(!k.run&&k.mode==='room'&&debris(k)){
-  k.collected=true;note(s,kitchenLines.pickup);finishKitchen(s);
+  k.collected=true;note(s,kitchenLines.pickup);complete(s,'pickup');finishKitchen(s);
  }
 }
 function leaveKitchen(s){
@@ -85,7 +85,7 @@ function putFlourAway(s){
  if(k.dirt){
   kitchenPhase(k,'floor');k.step=0;
  }else{
-  kitchenPhase(k,'safe');note(s,kitchenLines.safe);
+  kitchenPhase(k,'safe');note(s,kitchenLines.safe);complete(s,'safe');
  }
 }
 function knockFlour(s){
@@ -99,7 +99,7 @@ function finishKitchen(s){
  if(k.phase!=='floor'||k.dirt||k.wet||kitchenDirty(k)||roomDirty(k)||debris(k))return;
  k.closed=false;k.outside=false;kitchenPhase(k,'tidy');kitchenTool(k,'room');
  // One event, even if the floor needed a second pass.
- complete(s,'flour');
+ complete(s,'flour');if(k.washed)complete(s,'rescue');
 }
 function kitchenDoor(s){
  const k=s.kitchen;
@@ -167,7 +167,7 @@ function mopRoom(s,head,from){
  s.house.head=head;
  k.prints=k.prints.filter(p=>!sweepHit(from,head,p,20));
  if(!roomDirty(k)){
-  endChore(s);finishKitchen(s);
+  endChore(s);complete(s,'prints');finishKitchen(s);
  }
 }
 function scrubKitchen(s,pt,from=pt){
@@ -226,9 +226,9 @@ function catchDish(s,what){
  const n=s.kitchen.run;
  if(!n)return;
  if(what==='vase'&&n.vase==='shelf'&&n.t<3.6){
-  n.vase=s.kitchen.vase='saved';note(s,kitchenLines.vase);
+  n.vase=s.kitchen.vase='saved';note(s,kitchenLines.vase);complete(s,'vase');
  }else if(what==='plate'&&n.plate==='fall'){
-  n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);
+  n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);complete(s,'plate');
  }else if(['dodge','leap'].includes(what)&&n.t>=4.3&&n.t<6.4&&!n.jump)n.jump=what;
 }
 function tickRace(s,dt){
@@ -250,7 +250,10 @@ function tickRace(s,dt){
  if(t<8.4)return;
  if(n.lap<n.laps){
   n.lap++;n.t=0;n.jump='';n.plate=k.dishes.length<2?'shelf':'empty';note(s,kitchenLines.encore);
- }else delete k.run;
+ }else{
+  delete k.run;
+  if(k.vase==='saved'&&k.dishes.every(q=>q==='saved')&&k.phase==='safe')complete(s,'intact');
+ }
 }
 function tickKitchen(s,dt){
  const k=s.kitchen;

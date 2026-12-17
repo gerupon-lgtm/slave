@@ -14,7 +14,7 @@ function extraState(id){
  const v=fresh(s.name),h=v.house,l=v.life;
  v.p={x:234,y:212};v.cat={x:134,y:206};
  l.birdIn=-1;l.pause=25;
- if(id==='topLap'||id==='topBite')seedPrints(v,160);
+ if(id==='topLap'||id==='topBite')seedPrints(v,260);
  if(['lapTest','topLap','rollOver','lightKnees'].includes(id)){
   v.p={...fixtures.seat};v.cat={x:v.p.x+7,y:v.p.y-8};roomPhase(l,'onLap');
   if(id==='rollOver'||id==='lightKnees')lapReturn(v,3600,id==='rollOver'?.5:.1);

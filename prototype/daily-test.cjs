@@ -21,6 +21,7 @@ const env=vm.createContext({console,clearTimeout,assert,window,document,localSto
  navigator:{},location:{protocol:'file:'},performance:{now:()=>100},requestAnimationFrame(){}});
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function verify(){
+ catGrade=()=>0;
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
  settings.flehmen={finger:0,food:0,tray:0,groom:0};
  const copy=v=>JSON.parse(JSON.stringify(v));
@@ -172,7 +173,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  point(40,245);step(1.7);assert.equal(s.house.box,'unpacked');assert.equal(s.diary.jobs.length,1);
  restart();point(35,228);step(.26);assert.equal(s.house.box,'placed');
  assert.equal(progress(s.diary).available,1);assert(!s.diary.stamp.up);
- const houseBefore=s;s=fresh();seedPrints(s,99);complete(s,'food');assert(s.diary.stamp.up);
+ const houseBefore=s;s=fresh();seedPrints(s,119);complete(s,'food');assert(s.diary.stamp.up);
  currentStamp=null;starts.length=0;stampAudio();stampAudio();
  assert.equal(starts.filter(([len])=>Math.abs(len-2.85)<.01).length,1);s=houseBefore;
  restart();step(2);assert(!seen('nest'));assert.equal(s.house.box,'placed');
@@ -192,12 +193,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
  assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
- assert(tomorrow(s));assert.equal(progress(s.diary).points,4);assert.equal(s.house.box,'sealed');
+ assert(tomorrow(s));assert.equal(progress(s.diary).points,6);assert.equal(s.house.box,'sealed');
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
  activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,1);
  activate('box');step(2);activate('box');step(1.1);activate('desk');step(5);
  assert.equal(JSON.stringify(seen('nest')),first);assert.equal(s.diary.album.filter(e=>e.id==='nest').length,1);
- assert(!s.diary.discovery);restart();watchAll();
+ step(5);assert(!s.diary.discovery);restart();watchAll();
  const validSave=localStorage.getItem(key);
  for(const change of [d=>d.jobs.push(d.jobs[0]),d=>d.attempts.push('bad'),d=>d.album[0].frames[0][2]=-1,d=>d.album.push(d.album[0]),d=>d.stamp={t:0,up:true,kind:'bogus'}]){
   const broken=copy(s);change(broken.diary);assert(!valid(broken));
@@ -243,13 +244,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('back');activate('food');step(3);activate('serve');step(4.60);
  assert.equal($('badge').dataset.rankLabel,'見習い下僕 19/20');
  step(.28);assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
- let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,100);
+ let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,120);
  assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
- assert(!complete(s,'food'));assert.equal(progress(s.diary).points,100);
- activate('card');activate('sheet-4');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-5');
+ assert(!complete(s,'food'));assert.equal(progress(s.diary).points,120);
+ activate('card');activate('sheet-5');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-6');
  assert.match(popup.innerHTML,/0 \/ 20/);activate('back');step(3);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');done();
  open('stampBox');activate('back');point(42,249);step(1.91);
- assert.equal(progress(s.diary).points,101);assert.equal(progress(s.diary).filled,1);assert(s.diary.stamp.up);
+ assert.equal(progress(s.diary).points,121);assert.equal(progress(s.diary).filled,1);assert(s.diary.stamp.up);
  resumeCopy();step(4);assert.equal(progress(s.diary).level,6);done();
  for(const [jobs,expected,level] of [[['1food'],2,1],[['1food','1door'],3,2],[['1food','1door','1box','2door'],6,5],[['1food','1door','1box','2door','2food','2box'],10,6]]){
   const old=fresh();old.day=2;old.diary.jobs=jobs;
@@ -268,7 +269,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(s.day,day);s.p={...side};s.scene='food';assert(serve(s));step(15);assert.equal(s.meal,'done');
   if(day!==30)assert(tomorrow(s,true));
  }
- resumeCopy();assert(s.diary.jobs.includes('10food'));assert.equal(progress(s.diary).points,29);
+ resumeCopy();assert(s.diary.jobs.includes('10food'));assert.equal(progress(s.diary).points,87);
  activate('book');assert.match(popup.innerHTML,/30日目/);assert(!popup.innerHTML.includes('目　器にご飯'));activate('back');done();
  console.log('Legacy ranks, meal credit, 19/20, overflow across sheets, real day 3 and 30 days OK');
  open('lapTest');step(1.5);assert(seen('lap'));point(150,173);assert.equal(menu,'rise');
@@ -401,7 +402,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(268,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(q.x-29,q.y-96);
- assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,2);done();
+ assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,5);done();
  console.log('Water, scoop, interrupted rake, dash, clean wall, scattered sand, stepping, vacuum and no re-credit OK');
  open('quiet');activate('dojo');assert.equal(s.scene,'match');activate('speed-0');assert.equal(s.match.speed,0);
  activate('beginMatch');step(3.22);assert.equal(s.match.phase,'invite');
@@ -492,7 +493,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(1.2);assert.equal(say.textContent,'');assert.equal(sayPulse,null);assert(!pulses.length);
   step(1.1);assert.deepEqual(pulses,['しかし、まわりこまれてしまった！']);
   done();
-  const roll=fresh();seedPrints(roll,99);complete(roll,'box');roll.house.box='nest';
+  const roll=fresh();seedPrints(roll,119);complete(roll,'box');roll.house.box='nest';
   startTrial(roll);homeSave=localStorage.getItem(key);pulses.length=0;
   step(3.5);assert.deepEqual(pulses,['空き箱を置いた。　肉球 ＋2']);
   step(2.4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
@@ -502,7 +503,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  // Stamp times, the queue and the quiet version all use the same ledger.
  {
-  const v=fresh();seedPrints(v,99);complete(v,'food');complete(v,'toy');
+  const v=fresh();seedPrints(v,119);complete(v,'food');complete(v,'toy');
   startTrial(v);homeSave=localStorage.getItem(key);
   assert.equal(v.diary.stamp.kind,'food');step(2.65);
   assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
@@ -513,11 +514,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!$('albumToast').innerHTML);
   const savedPrint=g.fillText,labels=[];
   g.fillText=v=>labels.push(v);drawStamp(s);g.fillText=savedPrint;assert.equal(labels.length,0);
-  step(3);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,101);done();
+  step(3);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,121);done();
   const legacy=fresh();complete(legacy,'food');delete legacy.diary.stamp.index;
   assert(valid(legacy));complete(legacy,'toy');assert.equal(stampIndex(legacy.diary),0);
   legacy.diary.stamp.index=1;assert(!valid(legacy));
-  const roll=fresh();seedPrints(roll,99);complete(roll,'box');roll.house.box='nest';
+  const roll=fresh();seedPrints(roll,119);complete(roll,'box');roll.house.box='nest';
   roll.diary.stamp.t=2.65;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,20);
   roll.diary.stamp.t=3.2;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,1);
   roll.diary.stamp.t=stampDuration(roll.diary)-.05;assert(valid(roll));
@@ -532,7 +533,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const rub=spots=>{for(const p of spots)if(s.kitchen.mode==='sweep')point(p.x-29,p.y-96);else point(p.x,p.y)};
   kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
   step(2.6);point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
-  assert(!s.diary.jobs.length);activate('kit-back');assert.equal(s.scene,'room');done();
+  assert(s.diary.jobs.includes('1safe'));activate('kit-back');assert.equal(s.scene,'room');done();
   // The towel can follow the wrist, or start directly over a wet spot.
   kitchenTrial('paw');activate('kit-cat');point(170,287);
   assert.equal(s.kitchen.phase,'tidy');done();
@@ -561,13 +562,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!s.kitchen.floor);activate('kit-cat');point(118,257);resumeCopy();
   assert.equal(s.kitchen.dirt,30);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));
   assert.equal(s.kitchen.mode,'dry');s.diary.bath.air=true;activate('kit-fan');step(1.6);
-  assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,1);done();
+  assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,2);done();
   kitchenTrial('dryer');activate('kit-fan');step(1.6);assert.equal(s.kitchen.wet,31);rub(bathSpots);
   assert.equal(s.kitchen.floor,63);resumeCopy();assert(!s.kitchen.dirt&&!s.kitchen.wet);
   step(5.2);assert.equal(s.kitchen.dirt,1);assert(seen('whiteAgain'));
   activate('kit-cat');point(118,257);activate('kit-door');step(8);assert.equal(s.kitchen.dirt,0);
-  activate('kit-floor');rub(flourSpots);assert.equal(s.diary.jobs.length,1);
-  finishKitchen(s);assert.equal(s.diary.jobs.length,1);done();
+  activate('kit-floor');rub(flourSpots);assert.equal(s.diary.jobs.length,2);
+  finishKitchen(s);assert.equal(s.diary.jobs.length,2);done();
   kitchenTrial('bath');point(143,154);assert.equal(s.kitchen.dirt,23);assert.equal(s.kitchen.wet,8);
   point(277,136);assert.equal(s.kitchen.dirt,7);assert.equal(s.kitchen.wet,24);
   assert(!s.kitchen.hand);resumeCopy();rub(bathSpots.slice(0,3));assert.equal(s.kitchen.mode,'dry');
@@ -659,7 +660,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   rub([...flourSpots,...s.kitchen.extra]);assert(!kitchenDirty(s.kitchen));
   assert(!s.diary.jobs.length);activate('kit-mop');assert.equal(s.chore,'mop');
   for(const p of copy(s.kitchen.prints))if(s.chore==='mop')point(p.x-29,p.y-96);
-  assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,1);done();
+  assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,3);done();
   console.log('Door, persistent shards, renewed tracks, room mop and completion OK');
   console.log('Kitchen, paw, both cleaning orders, saved masks, T61 clock, night boundaries, dish ledger and isolation OK');
  }
@@ -919,6 +920,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  hud();const mealHint=$('say').textContent;assert.equal(mealHint.split('\n').length,2);
  for(const id of Object.keys(endings)){
   witness(s,id);hud();checkCaption();
+  if(s.diary.stamp){assert(!toast());for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(s,.04);hud();checkCaption()}
   assert.equal($('say').textContent,mealHint);
   assert(toast().includes(endings[id]));
   assert(toast().includes('>'+s.diary.album.length+' <small>/ '+albumSize+'</small>'));

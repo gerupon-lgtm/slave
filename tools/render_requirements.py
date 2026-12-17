@@ -178,7 +178,7 @@ for num,body in enumerate(pages,1):
     for idx,buf in enumerate(buffers):
         page.insert_font(fontname=('JR','JB')[idx],fontbuffer=buf)
     draw=False
-    for step in range(119,81,-1):
+    for step in range(119,65 if num==1 else 81,-1):
         base=step/10
         if layout(body,base)<=787:
             break

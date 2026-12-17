@@ -9,13 +9,19 @@ function card(page){
  const current=Math.floor(p.points/cardSize);
  page=Number.isInteger(page)?clamp(page,0,current):current;
  cardPage=page;
- const lv=Math.min(titles.length,p.base+page),past=page<current;
+ const lv=rankAt(p.base,page,d.priorCards).level,past=page<current;
  const sheetInfo={...p,level:lv,title:rankName(d,lv),next:rankName(d,lv+1),filled:past?cardSize:p.filled,left:past?0:p.left};
  let history='',at=0;
  for(let i=0;i<d.jobs.length;i++){
   const id=d.jobs[i],end=at+faceValue(d,i);
   const count=Math.min(end,(page+1)*cardSize)-Math.max(at,page*cardSize);
-  if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'</span><b>＋'+count+'</b></div>'+history;
+  const grade=d.grades?.[id];
+  if(at===end&&Math.floor(at/cardSize)===page){
+   const answer=grade?.appeal;
+   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'<br>気分を害したのでスタンプなし'+
+    (answer==='open'&&!d.jobs.includes(s.day+'mercy')?btn('appeal-'+id,'異議あり！'):answer==='yes'?'（再審査で１個）':answer==='no'?'（却下）':'')+'</span><b>０</b></div>'+history;
+  }
+  if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+(grade?.value>chores[jobKind(id)][1]?'（気まぐれ＋'+(grade.value-chores[jobKind(id)][1])+'）':'')+'</span><b>＋'+count+'</b></div>'+history;
   at=end;
  }
  const role=[['','お世話係'],['father','お父さん'],['mother','お母さん']].map(([id,label])=>'<option value="'+id+'" '+(d.role===id?'selected':'')+'>'+label+'</option>').join('');
@@ -24,10 +30,13 @@ function card(page){
   '<canvas id="certificate" width="720" height="1230" role="img" aria-label="'+info+'">'+info+'</canvas>'+
   journalNav('card')+btn('shootCard','カードを撮影','link')+
   (current?'<div class="row pages">'+(page?btn('sheet-'+(page-1),'◀ 前のカード'):'')+'<span>'+(page+1)+' / '+(current+1)+' 枚</span>'+(past?btn('sheet-'+(page+1),'次のカード ▶'):'')+'</div>':'')+
-  '<section class="records"><h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+
+  '<section class="records">'+
+  (!past&&p.next?'<p>次の昇格まであと '+p.left+' 個　満タン '+p.cards+' / '+p.need+' 枚</p>':'')+
+  (p.zeros?'<p>'+(p.zeros>=10?'特別称号「無償の愛」　':'')+'０個査定　累計 '+p.zeros+' 回</p>':'')+
+  '<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+
   '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p>'+
   (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
-  (history?'<h3>'+esc(s.name)+'が押した印</h3>'+history:'')+
+  (history?'<h3>'+esc(s.name)+'の査定記録</h3>'+history:'')+
   '<details><summary>最初の昇格での呼び名</summary><select aria-label="最初の昇格での呼び名" id="role">'+role+'</select></details>'+
   btn('back','閉じる','mint')+'</section>');
  withCatStyle(s.coatId,()=>certificate($('certificate').getContext('2d'),sheetInfo,s.name));
@@ -140,6 +149,7 @@ const dailyTrials={
  smellBliss:'あごを預ける',smellZen:'無の境地',smellEscape:'顔をそむける',silentName:'サイレントニャー',sky:'空中凝視',hugDuck:'抱く前に逃げる',hugSlip:'腕から抜ける',hugRest:'身を預ける'
 };
 function seedPrints(v,points){
+ standardTrials.add(v);
  // Exercise real food and parcel actions. No field in the normal save
  // can turn on a trial bonus. Each simulated day uses unique events.
 
@@ -148,7 +158,7 @@ function seedPrints(v,points){
  v.clock+=86400*(v.day-1);v.p={...side};v.life.birdIn=-1;v.life.pause=45;
 }
 function stampTrial(id){
- const v=fresh(s.name);seedPrints(v,99);
+ const v=fresh(s.name);seedPrints(v,119);
  if(id==='stampBox')v.house.box='unpacked';
  startTrial(v,true);
 }

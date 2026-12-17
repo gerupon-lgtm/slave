@@ -51,7 +51,7 @@ function judgeHand(s){
  }else if(a.me===3){
   d.myWins=(d.myWins||0)+1;note(s,diaryLines.dojo.dodge);
  }
- if(matchFinal(a))a.held=false;
+ if(matchFinal(a)){a.held=false;dojoCredit(s,a.cat===3)}
  matchPhase(a,'point');
 }
 function tickMatch(s,dt){
