@@ -51,10 +51,7 @@ function houseCat(s){
   shadow(c.x,c.y,25,5);
   g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
   cat(0,0,0,1);
-  if(jaw>.1){
-   oval(-31,-32,7,Math.round(2+6*jaw),'#932f40');
-   r(-34,-31+Math.round(3*jaw),7,3,'#ff9e99');
-  }
+  silentFace(jaw);
   g.restore();
   if(t>.45&&t<1.7)bubble('……',c.x,c.y-66);
   return;

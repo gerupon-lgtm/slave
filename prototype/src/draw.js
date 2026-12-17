@@ -11,7 +11,7 @@ function shadow(x,y,w,h){
 }
 function cat(x,y,f,scale,right=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
- g.drawImage(sheet,f%8*152,(f>>3)*136,152,136,-77,-127,152,136);g.restore();
+ g.drawImage(coatSheet(catStyle),f%8*152,(f>>3)*136,152,136,-77,-127,152,136);g.restore();
 }
 function noticeBox(x,y,w,h,fill,edge,alpha=.74){
  x=Math.round(x);y=Math.round(y);w=Math.round(w);
@@ -164,14 +164,14 @@ function standAtKnee(s){
  g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
  // The feet stay planted while the pelvis and shoulder blades rise.
  const curl=Math.round(6*Math.sin(u*5));
- limb(16,-17,48,-9,6);limb(48,-9,60,-21+curl,6);limb(60,-21+curl,57,-36+curl,6,stripe);
- oval(11,-23,21,22,fur);oval(6-x,-30-rise,20,24,fur);
- limb(11,-25,4-x,-29-rise,16,fur);
- oval(-6-x,-28-rise,10,19,sock,sock);
- for(const z of [-2,10])r(z,-32,4,10,stripe);
- oval(15,-15,14,14,fur);paw(9,-3);paw(24,-4);
+ limb(16,-17,48,-9,6);limb(48,-9,60,-21+curl,6);limb(60,-21+curl,57,-36+curl,6,catStyle.stripe);
+ oval(11,-23,21,22,catStyle.fur);oval(6-x,-30-rise,20,24,catStyle.fur);
+ limb(11,-25,4-x,-29-rise,16,catStyle.fur);
+ oval(-6-x,-28-rise,10,19,catStyle.bib,catStyle.bib);
+ markCat('standing');
+ oval(15,-15,14,14,catStyle.fur);paw(9,-3);paw(24,-4);
  const endX=-23-Math.round(23*reach),endY=-4-Math.round(39*reach);
- limb(-9-x,-26-rise,endX+3,endY-5,6,shade);paw(endX+2,endY-5);
+ limb(-9-x,-26-rise,endX+3,endY-5,6,catStyle.shade);paw(endX+2,endY-5);
  limb(-4-x,-29-rise,-13-x,-17-rise,7);
  limb(-13-x,-17-rise,endX,endY+4,6);paw(endX,endY+4);
  face(-16-x,-51-rise,u>.92&&u<1.18,.12+.22*reach);
@@ -404,7 +404,6 @@ function plume(b){
 }
 // Pixel-art poses for the tussle and wash. Keep the face and markings of the
 // standing frames, articulate the wrists, ankles and tail around the same tip.
-const fur='#ef9037',stripe='#7a3428',sock='#fff1d9',shade='#c45c2d';
 function oval(x,y,w,h,c,b=ink){
  for(let i=-h;i<=h;i++){
   const d=Math.round(w*Math.sqrt(1-(i/(h+.35))**2));
@@ -412,7 +411,7 @@ function oval(x,y,w,h,c,b=ink){
   if(Math.abs(i)<h-1&&d>2)r(x-d+2,y+i,2*d-3,1,c);
  }
 }
-function limb(x,y,u,v,w,c=fur){
+function limb(x,y,u,v,w,c=catStyle.fur){
  const count=Math.ceil(Math.hypot(u-x,v-y)/2)+1;
  for(let k=0;k<2;k++)for(let n=0;n<=count;n++){
   const t=n/count,d=w-2*k;
@@ -420,42 +419,8 @@ function limb(x,y,u,v,w,c=fur){
  }
 }
 function paw(x,y){
- oval(x,y,8,6,sock);
- for(const d of [-3,2])r(x+d,y+1,1,3,'#df916c');
-}
-function face(x,y,closed,angle,lick=0,jaw=0){
- g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
- g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
- g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
- g.drawImage(sheet,closed?5*152:0,0,152,136,-50,-83,152,136);
- if(jaw>.04)flehmenFace(jaw);
- g.restore();
- if(lick>0){
-  g.save();g.translate(x,y);g.rotate(angle);
-  oval(-3,10+lick,4,2+lick,'#ff7990','#962e4b');g.restore();
- }
-}
-function flehmenFace(jaw){
- // E3 keeps the round eyes and a shared, slightly elevated gaze.
- const lip='#fff5d6';
- if(jaw>.12){
-  const d=smooth(jaw,.12,.8),rim='#271c32',iris='#bcdc54';
-  for(const x of [-13,6]){
-   g.save();g.globalAlpha*=d;
-   r(x-4,-1,9,5,iris);r(x-3,-2,7,7,iris);r(x-2,-3,5,9,iris);
-   r(x-4,-2,7,5,rim);r(x-3,-3,5,7,rim);r(x-3,-4,4,9,rim);
-   r(x-3,-3,2,2,lip);
-   g.restore();
-  }
- }
- const h=Math.ceil(6*jaw);
- r(-8,9,11,3,lip);
- r(-3,8,1,2,ink);
- r(-5,9,4,h,ink);
- r(-6,10,6,Math.max(1,h-1),ink);
- if(h>1)r(-5,10,4,h-1,'#632338');
- if(h>=4)r(-5,8+h,4,1,'#eb868c');
- if(h>=5)r(-4,7+h,2,1,'#eb868c');
+ oval(x,y,8,6,catStyle.socks);
+ for(const d of [-3,2])r(x+d,y+1,1,3,catStyle.toes);
 }
 // Keep the original sniffing pose for a beat. Start opening the mouth
 // while the head settles, so the magnifier catches an expression in progress.
@@ -475,21 +440,18 @@ function clutch(a,b,t,hand=false){
  const lift=Math.round(7*Math.sin(t*(kicking?13:4)));
  for(let pass=0;pass<2;pass++)for(let i=22;i>=0;i--){
   const q=i/22,X=67+47*q,Y=1-21*Math.sin(q*2.5)-q*q*(22+lift);
-  const c=!pass?ink:i>18?stripe:Math.floor(i/4)%2?fur:shade;
+  const c=!pass?ink:tailColour(i);
   oval(X,Y,pass?5:7,pass?5:7,c,c);
  }
  // Far hind leg, flank, white belly and collar.
  const far=25+Math.round(15*swing);
- limb(58,3,far,13,8,shade);paw(far,13);
- oval(43,-6+bob,39,24,fur);
- oval(37,3+bob,27,12,sock,sock);
- for(let i=0;i<3;i++){
-  const x=40+i*10,y=-28+i+bob;
-  for(let j=0;j<9;j++)r(x+j*.33,y+j,6-Math.floor(j/2),1,stripe);
- }
+ limb(58,3,far,13,8,catStyle.shade);paw(far,13);
+ oval(43,-6+bob,39,24,catStyle.fur);
+ oval(37,3+bob,27,12,catStyle.bib,catStyle.bib);
+ markCat('kicking',bob);
  limb(19,-13,29,-21,4,red);
  // The far forepaw passes behind the feathers.
- limb(18,-9,-7,-4,6,shade);paw(-7,-4);
+ limb(18,-9,-7,-4,6,catStyle.shade);paw(-7,-4);
  g.restore();
  if(hand)sleeve(-5,-10,.76,1.07);
  else plume(b);
@@ -499,8 +461,8 @@ function clutch(a,b,t,hand=false){
  const push=kicking?(1+swing)/2:.12;
  const contact=clamp(sign*(b.h.x-b.x)*20/(b.h.y-b.y),2,21);
  const foot=Math.round(38+(contact-38)*push),heel=Math.round(60-18*push);
- oval(64,0+bob,18,18,fur);
- r(67,-8+bob,12,3,stripe);r(69,-2+bob,11,3,stripe);
+ oval(64,0+bob,18,18,catStyle.fur);
+ markCat('thigh',bob);
  limb(61,5,heel,10,9);limb(heel,10,foot,17+Math.round(3*push),7);
  paw(foot,17+Math.round(3*push));
  limb(25,0,14,9,7);limb(15,9,3,6,6);paw(2,6);
@@ -514,7 +476,7 @@ function clutch(a,b,t,hand=false){
 }
 // Paint opaque pixel rows at native resolution, then shrink the complete
 // pose once. Scaling individual rows would blend the orange fur with ink.
-let groomSheet=null,groomFrame=-1,groomLift=0,groomJaw=0;
+let groomStyle=null,groomSheet=null,groomFrame=-1,groomLift=0,groomJaw=0;
 function wash(x,y,t,right,scale=1,reaction=-1){
  // Freeze with the paw still up, then lower it while lifting the muzzle.
  const frame=Math.floor(t*30),{lift,jaw,zoom}=flehmenMotion(reaction);
@@ -522,12 +484,12 @@ function wash(x,y,t,right,scale=1,reaction=-1){
   groomSheet=document.createElement('canvas');
   groomSheet.width=152;groomSheet.height=136;
  }
- if(frame!==groomFrame||lift!==groomLift||jaw!==groomJaw){
+ if(catStyle!==groomStyle||frame!==groomFrame||lift!==groomLift||jaw!==groomJaw){
   const main=g;
   try{
    g=groomSheet.getContext('2d');g.imageSmoothingEnabled=false;
    g.clearRect(0,0,152,136);
-   paintGroom(frame/30,lift,jaw);groomFrame=frame;groomLift=lift;groomJaw=jaw;
+   paintGroom(frame/30,lift,jaw);groomStyle=catStyle;groomFrame=frame;groomLift=lift;groomJaw=jaw;
   }finally{g=main}
  }
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
@@ -554,9 +516,9 @@ function paintGroom(t,lift=0,jaw=0){
  const rub=t%2.2>1.34?Math.round(23*Math.sin((t%2.2-1.34)*Math.PI/.86)):0;
  // Use the same foot position as the standing frames.
  g.save();g.translate(77,123);
- limb(27,-8,51,-8,7);limb(51,-8,58,-14+Math.round(4*Math.sin(t*3)),6,stripe);
- oval(1,-32,24,34,fur);oval(-9,-34,12,25,sock,sock);
- oval(19,-18,18,19,fur);r(22,-29,10,3,stripe);r(25,-23,9,3,stripe);
+ limb(27,-8,51,-8,7);limb(51,-8,58,-14+Math.round(4*Math.sin(t*3)),6,catStyle.stripe);
+ oval(1,-32,24,34,catStyle.fur);oval(-9,-34,12,25,catStyle.bib,catStyle.bib);
+ oval(19,-18,18,19,catStyle.fur);markCat('groom');
  paw(14,-2);limb(-7,-24,-9,-5,7);paw(-9,-2);
  face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,jaw);
  const wrist=rub*(1-lift)-9*lift;
@@ -592,29 +554,25 @@ function pouncePose(x,y,right,t,duration){
  const lag=Math.round(6*Math.sin(cycle-.85)*load);
  const tip=hip-8-lag;
  const tail=[hip+6,back-15,hip+13,back-28,hip+11,back-39,tip+11,back-47,tip,back-49];
- shape(tail,null,ink,14);shape(tail,null,fur,10);
- shape(tail.slice(4,8),null,shade,10);shape(tail.slice(-4),null,stripe,10);
- r(hip+7,back-32,11,4,stripe);
+ shape(tail,null,ink,14);shape(tail,null,catStyle.fur,10);
+ shape(tail.slice(4,8),null,catStyle.tailBand,10);shape(tail.slice(-4),null,catStyle.stripe,10);
+ markCat('tailRing',hip,back);
  // The far leg is foreshortened. Keep the loaded paw planted as the other lifts.
  for(const side of [-1,1]){
   const lift=Math.round(6*Math.max(0,-sway*side));
   const ankle=25+side*14,foot=-15-lift-(side<0?6:0);
-  const knee=hip+side*12,coat=side<0?shade:fur;
+  const knee=hip+side*12,coat=side<0?catStyle.shade:catStyle.fur;
   limb(knee,back+8,ankle,foot,9,coat);paw(ankle,foot);
  }
  // Overlap the fills inside a continuous outline from the shoulders to the thigh.
  const shoulder=-31+low;
  limb(-16,shoulder,hip,back,21);
- oval(hip,back,25,24,fur);
- oval(hip+10,back+10,16,15,fur);
- oval(hip,back+2,22,19,fur,fur);
+ oval(hip,back,25,24,catStyle.fur);
+ oval(hip+10,back+10,16,15,catStyle.fur);
+ oval(hip,back+2,22,19,catStyle.fur,catStyle.fur);
  const mid=Math.round((hip-16)/2);
- oval(mid,Math.round((back+shoulder)/2),17,17,fur,fur);
- for(const f of [.36,.67,.93]){
-  const a=Math.round(-16+(hip+16)*f),b=Math.round(shoulder+(back-shoulder)*f)-13;
-  for(let j=0;j<17;j++)r(a-9+j,b+Math.round(j*.35),2,j>12?1:3,stripe);
- }
- r(hip+15,back-3,8,3,stripe);r(hip+17,back+2,6,2,stripe);
+ oval(mid,Math.round((back+shoulder)/2),17,17,catStyle.fur,catStyle.fur);
+ markCat('pounce',hip,back,shoulder);
  for(const side of [-1,1]){
   const toe=-25+side*14;
   limb(-18+side*7,-23+low*.5,toe,-4,7);
@@ -678,12 +636,12 @@ function sleeve(x,y,angle,scale){
 // paws, filling in the neck behind the moving cheek and collar.
 function standingCloseup(dx,dy,closed,angle,jaw=0){
  r(-19,-52,25,2,ink);
- r(-19,-50,25,34,fur);
+ r(-19,-50,25,34,catStyle.fur);
  r(-35,-30,19,14,ink);
- r(-33,-29,15,13,'#b34b24');
- g.drawImage(sheet,81,0,71,97,4,-127,71,97);
- g.drawImage(sheet,70,97,82,12,-7,-30,82,12);
- g.drawImage(sheet,0,109,152,27,-77,-18,152,27);
+ r(-33,-29,15,13,catStyle.neck);
+ g.drawImage(coatSheet(catStyle),81,0,71,97,4,-127,71,97);
+ g.drawImage(coatSheet(catStyle),70,97,82,12,-7,-30,82,12);
+ g.drawImage(coatSheet(catStyle),0,109,152,27,-77,-18,152,27);
  face(-27+dx,-44+dy,closed,angle,0,jaw);
 }
 // The nose on the cat sheet is just left of the middle of the muzzle.
@@ -768,8 +726,7 @@ function drawContact(s){
    sleeve(146-dx+208*retract,231+retract*113,.76,1.86);
   }else sleeve(151-dx-205*retract,243+retract*53,Math.PI-.22,1.84);
   if(m!=='free'){
-   oval(149-dx,226,9,gentle?3:6,ink);
-   r(142-dx,223,4,5,sock);r(153-dx,223,4,5,sock);
+   biteFace(dx,gentle);
    bubble(gentle?'かぷっ':'ガブッ！',135,111);
   }
  }else if(isPurring(s)){
@@ -793,7 +750,8 @@ function drawLens(s){
  }
  g.restore();
 }
-function draw(s){
+function draw(s){return withCatStyle(s.coatId,()=>drawScene(s))}
+function drawScene(s){
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
   drawRoom(s);

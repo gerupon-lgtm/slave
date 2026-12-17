@@ -22,7 +22,7 @@ function scuffMarks(){
   const bottom=y+depth;
   shape([x+1,y-1,x,y+5,x-4,bottom-3,x-8,bottom+1,x-5,bottom-5],ink,ink,1);
   shape([x,y,x-3,bottom-6,x-8,bottom],null,'#ffdd9e',1.8);
-  r(x-4,y+4,2,1,sock);r(x-3,bottom-4,3,1,sock);
+  r(x-4,y+4,2,1,'#fff1d9');r(x-3,bottom-4,3,1,'#fff1d9');
  }
 }
 function scuffDetail(){
@@ -47,11 +47,11 @@ function underCouch(t,exit=0){
  const clear=smooth(rise,.12,.8);
  g.beginPath();g.rect(15,97-32*clear,56+20*clear,35+32*clear);g.clip();
  g.translate(47+7*rise,y);
- oval(-5,-4,17,9+Math.round(3*rise),fur);
- for(let i=0;i<3;i++)r(-14+i*5,-11,3,6,stripe);
- oval(-13,-1,7,6,fur);
- oval(-10,4,4,2,sock,ink);
- oval(10,4,5,3,sock,ink);
+ oval(-5,-4,17,9+Math.round(3*rise),catStyle.fur);
+ markCat('sofa');
+ oval(-13,-1,7,6,catStyle.fur);
+ oval(-10,4,4,2,catStyle.socks,ink);
+ oval(10,4,5,3,catStyle.socks,ink);
  g.save();g.translate(12+4*rise,-7-4*rise);g.scale(-.51,.51);
  face(0,0,false,-.05);g.restore();
  if(clear<1){g.globalAlpha=1-clear;r(-32,97-y,56,8,'#23162d50')}
@@ -59,9 +59,9 @@ function underCouch(t,exit=0){
  const root=31+7*rise,mid=25+4*rise,end=14+12*rise;
  const lift=32*rise;
  shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,ink,8);
- shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,fur,5);
- shape([end+4,114-lift,end-5,111+tip-lift],null,stripe,5);
- r(mid-2,109-lift*.5,4,4,stripe);
+ shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,catStyle.fur,5);
+ shape([end+4,114-lift,end-5,111+tip-lift],null,catStyle.stripe,5);
+ r(mid-2,109-lift*.5,4,4,catStyle.stripe);
 }
 function scratchPose(t){
  const beat=scratchStroke(t),active=beat>=0,side=beat%2?-1:1;
@@ -77,17 +77,17 @@ function scratchPose(t){
  // The toes brace against the floor. Hips swing over them on each pull.
  for(const d of [-1,1]){
   const heel=49+d*11;
-  limb(hip+d*6,back,heel,129,6,d<0?shade:fur);
-  oval(heel,131,5,3,sock);
+  limb(hip+d*6,back,heel,129,6,d<0?catStyle.shade:catStyle.fur);
+  oval(heel,131,5,3,catStyle.socks);
  }
  // On each stroke one paw catches at the seam as the other reaches up.
  for(const d of [-1,1]){
   const k=active?(d===side?pull:1-pull):
    d<0?.9*smooth(pause,1.25,1.5):1-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
   const x=32+d*9-3*k,y=78+16*k;
-  limb(neck+d*7,chin+5,x+2,y+2,5,d<0?shade:fur);
-  oval(x,y,5,4,sock);
-  for(const i of [-2,1])r(x+i,y-3,1,3,'#d28c67');
+  limb(neck+d*7,chin+5,x+2,y+2,5,d<0?catStyle.shade:catStyle.fur);
+  oval(x,y,5,4,catStyle.socks);
+  for(const i of [-2,1])r(x+i,y-3,1,3,catStyle.claws);
   if(d===side&&active&&phase<.68){
    for(const i of [-3,0,3])r(x+i,y-8,1,5,cream);
    if(phase>.32)r(x-7,y-9,2,3,gold);
@@ -99,23 +99,22 @@ function scratchPose(t){
   g.translate(3,-2);g.scale(-.53,.53);face(0,0,false,-.13);
  }else{
   for(const d of [-1,1]){
-   shape([d*12,-4,d*11,-14,d*4,-8],fur,ink,2);
-   r(d*10-1,-10,2,3,shade);
+   shape([d*12,-4,d*11,-14,d*4,-8],catStyle.fur,ink,2);
+   r(d*10-1,-10,2,3,catStyle.shade);
   }
-  oval(0,-1,13,10,fur);
-  for(const i of [-1,0,1])r(i*5-1,-10,3,5+(i===0?2:0),stripe);
-  r(-13,0,5,2,stripe);r(8,0,5,2,stripe);
+  oval(0,-1,13,10,catStyle.fur);
+  markCat('nape');
   shape([-8,6,-2,9,8,7,12,4],null,ink,6);
   shape([-8,6,-2,9,8,7,12,4],null,red,3);
  }
  g.restore();
  limb(neck+5,chin+9,hip,back,10);
- oval(hip,back,14,12,fur);
- for(const i of [-1,1])for(const j of [0,1])r(hip+i*(10-j)-2,back-4+j*5,5,2,stripe);
+ oval(hip,back,14,12,catStyle.fur);
+ markCat('scratch',hip,back);
  const curl=5*Math.sin(t*4-.65);
  const tail=[hip+2,back+1,hip+14,back-3,hip+22,back-14,hip+22+curl,back-26,hip+17+curl,back-31];
- shape(tail,null,ink,9);shape(tail,null,fur,6);
- shape(tail.slice(-4),null,stripe,6);r(hip+18+curl*.3,back-17,7,4,stripe);
+ shape(tail,null,ink,9);shape(tail,null,catStyle.fur,6);
+ shape(tail.slice(-4),null,catStyle.stripe,6);r(hip+18+curl*.3,back-17,7,4,catStyle.stripe);
 }
 function scoopView(s){
  const h=s.house;
@@ -171,7 +170,7 @@ function seatedOwner(x,y,devoted){
  r(-15,-33,30,4,cream);
  for(const sign of [-1,1]){
   const a=sign*22;
-  oval(a,-13,12,14,'#775472');block(a-8,-4,17,9,sock);
+  oval(a,-13,12,14,'#775472');block(a-8,-4,17,9,'#fff1d9');
   // Hands rest on the knees. The thumbs point in towards the lap.
   g.save();g.scale(sign,1);
   limb(21,-41,29,-28,7,shirt.blue);
@@ -195,9 +194,9 @@ function seatedOwner(x,y,devoted){
  g.restore();
 }
 function toesUp(x,y,k=1){
- g.save();g.translate(x,y);g.scale(k,k);oval(0,0,8,9,sock);
- oval(0,2,3,3,'#f18f90','#f18f90');
- for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,'#ef8787');
+ g.save();g.translate(x,y);g.scale(k,k);oval(0,0,8,9,catStyle.socks);
+ oval(0,2,3,3,catStyle.pad,catStyle.pad);
+ for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,catStyle.toePad);
  g.restore();
 }
 function lapPose(s){
@@ -216,7 +215,7 @@ function lapPose(s){
  g.rotate((1-settle)*.23-.13*turn);
  // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
  const tailX=35+11*u,tailY=7+10*u+Math.round(2*Math.sin(t*2));
- limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,stripe);
+ limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,catStyle.stripe);
  if(u>.02){
   for(const sign of [-1,1]){
    const knee=sign*(8+11*u),ankle=sign*(10+15*u);
@@ -224,15 +223,15 @@ function lapPose(s){
    toesUp(36,ankle,.98);
   }
  }
- oval(4,1,33,18+Math.round(breath),fur);
- for(let i=0;i<3;i++)r(5+i*7,-14+i,4,9,stripe);
+ oval(4,1,33,18+Math.round(breath),catStyle.fur);
+ markCat('lap');
  const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
- oval(5,7-7*u,w,h,sock,sock);
- if(u>.6){r(13,-2,3,3,'#f3c5ab');r(15,-1,2,2,'#ebae94')}
+ oval(5,7-7*u,w,h,catStyle.bib,catStyle.bib);
+ if(u>.6){r(13,-2,3,3,catStyle.belly);r(15,-1,2,2,catStyle.navel)}
  if(u<1){
   const curl=smooth(u,0,1),tip=tailX+3;
   const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
-  limb(tip,tailY,bend,by,7);limb(bend,by,-8+(tip+8)*curl,by,7,stripe);
+  limb(tip,tailY,bend,by,7);limb(bend,by,-8+(tip+8)*curl,by,7,catStyle.stripe);
  }
  // Roll the ears out towards the left knee, with the chin on the chest side.
  const hx=-26-7*u+Math.sin(settle*Math.PI)*8;
@@ -259,14 +258,14 @@ function sideways(c,l,invited){
  g.save();g.translate(c.x,c.y-35*up);g.scale(l.right?-.55:.55,.55);
  const top=-38-17*arch,swing=Math.sin(u*Math.PI*2)*9;
  limb(27,top+14,43,top-4,7);limb(43,top-4,47,top-32,7);
- limb(47,top-32,39,top-41,7,stripe);r(38,top-20,14,6,stripe);
+ limb(47,top-32,39,top-41,7,catStyle.stripe);r(38,top-20,14,6,catStyle.stripe);
  for(const side of [-1,1])for(const near of [-1,1]){
   const a=side*27,b=a+near*9+side*up*12+swing;
-  limb(a,top+14,b,-7-up*6,7,near<0?shade:fur);paw(b,-5-up*6);
+  limb(a,top+14,b,-7-up*6,7,near<0?catStyle.shade:catStyle.fur);paw(b,-5-up*6);
  }
- shape([-32,top+19,-30,top-1,-19,top-13,-6,top-18,8,top-18,24,top-10,36,top+1,38,top+20,26,top+28,9,top+20,-6,top+18,-20,top+28,-33,top+26],fur,ink,3);
- shape([-17,top+22,-6,top+12,9,top+13,23,top+23,7,top+19,-6,top+17],sock,sock);
- for(const a of [-7,4,15])r(a,top-8,5,12,stripe);
+ shape([-32,top+19,-30,top-1,-19,top-13,-6,top-18,8,top-18,24,top-10,36,top+1,38,top+20,26,top+28,9,top+20,-6,top+18,-20,top+28,-33,top+26],catStyle.fur,ink,3);
+ shape([-17,top+22,-6,top+12,9,top+13,23,top+23,7,top+19,-6,top+17],catStyle.bib,catStyle.bib);
+ markCat('sideJump',top);
  limb(-23,top+9,-33,-35,9);
  face(-34,-40-5*arch,false,-.09);
  g.restore();
@@ -285,11 +284,11 @@ function drawDigging(s){
  // The hips stay in the tray. Both shoulders dip into the stroke.
  g.save();g.translate(323,252);g.scale(.55,.55);
  limb(29,-29,51,-49,8);limb(51,-49,47,-74+4*Math.sin(t*4),7);
- limb(47,-74+4*Math.sin(t*4),37,-79+4*Math.sin(t*4),7,stripe);
- r(42,-61,13,6,stripe);
- oval(12,-32,33,22,fur);
- for(const a of [3,15,27])r(a,-50,5,11,stripe);
- oval(26,-21,17,16,fur);paw(19,-5);
+ limb(47,-74+4*Math.sin(t*4),37,-79+4*Math.sin(t*4),7,catStyle.stripe);
+ r(42,-61,13,6,catStyle.stripe);
+ oval(12,-32,33,22,catStyle.fur);
+ markCat('dig');
+ oval(26,-21,17,16,catStyle.fur);paw(19,-5);
  for(let i=0;i<2;i++){
   const {reach,lift}=paws[i],x=-18+i*17;
   limb(x,-27+bob,x-reach*1.8,-7-lift*1.8,7);paw(x-reach*1.8,-6-lift*1.8);
@@ -299,9 +298,7 @@ function drawDigging(s){
  g.translate(-21-9*look,-47-22*look+bob);g.rotate(.18-.64*look);
  face(0,0,false,0);
  if(look>.5){
-  for(const x of [-9,10]){
-   oval(x,-1,6,6,'#ffe996');oval(x-2,-3,3,4,ink,ink);r(x-4,-6,2,2,'white');
-  }
+  upwardEyes();
  }
  g.restore();
  block(291,255,65,15,'#39929a');r(293,257,61,4,'#79e3ca');r(297,264,54,2,'#227379');
@@ -351,7 +348,7 @@ function momentArt(s){
   const q=smooth(t,.1,.31)*(1-smooth(t,.36,.55));
   const elbow=x+dir*(9+10*q),hand=x+dir*(10+22*q);
   limb(x+dir*7,y-16,elbow,y-9,4);
-  limb(elbow,y-9,hand,y-4,3);oval(hand,y-4,5,4,sock);
+  limb(elbow,y-9,hand,y-4,3);oval(hand,y-4,5,4,catStyle.socks);
   if(q>.88)for(let i=0;i<3;i++)r(hand+dir*7,y-17+i*5,4,2,gold);
  }
  if(m==='trackHome')powder(x+17*(l.right?1:-1),y-4,.26);

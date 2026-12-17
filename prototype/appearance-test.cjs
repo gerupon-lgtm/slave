@@ -1,0 +1,117 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {createCanvas,Image}=require('@napi-rs/canvas');
+function canvas(w,h){
+ const c=createCanvas(w,h),g=c.getContext('2d');
+ const font=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(g),'font');
+ Object.defineProperty(g,'font',{get(){return font.get.call(this)},set(value){
+  font.set.call(this,value.replace(/(\d+(?:\.\d+)?px).*/,'$1 "Noto Sans CJK JP"'))
+ }});
+ return c;
+}
+async function init(filename=__dirname+'/dist/index.html'){
+const html=fs.readFileSync(filename,'utf8');
+const nodes={},store=new Map(),clock={now:0},events={};
+const element=()=>({style:{},dataset:{},open:false,showModal(){this.open=true},close(){this.open=false},getBoundingClientRect:()=>({left:0,top:0,width:360,height:360}),setPointerCapture(){},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]}});
+const stage=nodes.stage=Object.assign(canvas(360,360),element());
+nodes.film=canvas(360,360);nodes.certificate=canvas(720,1230);
+const window={addEventListener(k,f){events[k]=f}};
+const document={...window,createElement:k=>k==='canvas'?Object.assign(canvas(360,360),element()):element(),getElementById:k=>nodes[k]??=element()};
+const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+const env=vm.createContext({console,atob,clearTimeout,Image,window,document,localStorage,clock,navigator:{},location:{protocol:'file:'},performance:{now:()=>clock.now},requestAnimationFrame(){}});
+vm.runInContext((html.split('<script>')[1].split('</script>')[0]),env);
+await vm.runInContext('Promise.all([sheet.decode(),home.decode(),hands.decode()])',env);
+const run=expr=>vm.runInContext(expr,env);
+return {canvas,stage,nodes,clock,run,version:html.match(/下僕の日常 <bdi>(v[\d.]+)<\/bdi>/)[1]};
+}
+// Optional real Canvas integration test. Supply the previous build as argv[2]
+// to compare the default cat against it at matching simulation times.
+const hash=c=>require('node:crypto').createHash('sha256').update(c.data()).digest('hex');
+async function exercise(path,baseline=false){
+ const {run,stage,nodes}=await init(path);
+ if(!baseline){
+  const home=run('JSON.stringify(s)');
+  for(const id of run('Object.keys(catCoats)')){
+   run('previewCoat='+JSON.stringify(id));
+   run("runCheck(checks.find(c=>c.id==='flehmen-groom'));prepareUntil(s,()=>s.house.flehmen?.t>=3.35);draw(s)");
+   assert.equal(run('groomStyle===catCoats[s.coatId]'),true);
+   assert.equal(hash(run('pictureOf(stage)')),hash(stage));
+   run('endTrial()');
+   assert.equal(run('JSON.stringify(s)'),home);
+  }
+ }
+ const sim=run('('+function(){
+  settings.sound=false;settings.vibe=false;
+  Math.random=()=>.42;
+  const ids=checks.map(c=>c.id);
+  function begin(id,coat){
+   const c=checks.find(x=>x.id===id);
+   if(coat){
+    checkMenu();
+    const select=$('checkCoat');select.value=coat;select.onchange();
+   }
+   runCheck(c);
+   if(currentCheck?.id!==id||coat&&s.coatId!==coat)throw Error('event '+id);
+  }
+  function advance(n){
+   for(let i=0;i<n;i++)tick(s,.04);
+   draw(s);
+   if(!valid(s))throw Error('save '+currentCheck.id);
+  }
+  function replay(coat,sample){
+   if(!currentCheck.entry)return [];
+   const index=s.diary.album.findIndex(e=>e.id===currentCheck.entry);
+   if(index<0)throw Error('missing album '+currentCheck.id);
+   const e=s.diary.album[index];
+   if(coat&&e.coatId!==coat)throw Error('wrong coat '+currentCheck.id);
+   if(coat)s.coatId=coat==='monaka'?'silver':'monaka';
+   viewEntry(index);
+
+   for(let j=0;j<e.frames.length;j++){
+    playEntry((j+1)*100);
+    sample();
+   }
+   return [e.id];
+  }
+  return {ids,begin,advance,replay,closeTrial:endTrial};
+ }.toString()+')()');
+ const coats=baseline?[null]:run('Object.keys(catCoats)');
+ const results=new Map();
+ for(const coat of coats){
+  const album=new Set(),record=new Map();
+  for(const id of sim.ids){
+   sim.begin(id,coat);
+   if(id==='card')record.set('certificate',hash(nodes.certificate));
+   for(const n of [0,10,25,30,42,43,50,60]){
+    sim.advance(n);
+    record.set(id+'-'+record.size,hash(stage));
+   }
+   const clip=require('node:crypto').createHash('sha256');
+   for(const name of sim.replay(coat,()=>clip.update(nodes.film.data()))){
+    album.add(name);record.set('album-'+id,clip.digest('hex'));
+   }
+  }
+  sim.closeTrial();
+  assert.equal(run('s.coatId??"monaka"'),'monaka');
+  assert.equal(album.size,run('albumSize'));
+  console.log(coat,sim.ids.length,'events',album.size,'entries',record.size,'samples');
+  results.set(coat,record);
+ }
+ return results;
+}
+(async()=>{
+ const all=await exercise();
+ const original=all.get('monaka');
+ for(const [id,results] of all)if(id!=='monaka'){
+  assert.notEqual(results.get('certificate'),original.get('certificate'));
+  const unchanged=[];
+  for(const [key,image] of results)if(key.startsWith('album-')&&image===original.get(key))unchanged.push(key);
+  assert.deepEqual(unchanged,[],id+' should affect every recorded clip: '+unchanged.join(','));
+ }
+ if(process.argv[2]){
+  const reference=(await exercise(process.argv[2],true)).get(null);
+  const different=[...reference.keys()].filter(k=>original.get(k)!==reference.get(k));
+  assert.deepEqual(different,[]);
+  console.log('Default pixels match previous build');
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});

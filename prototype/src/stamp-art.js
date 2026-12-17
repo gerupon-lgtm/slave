@@ -35,7 +35,7 @@ function pad(x,y,k,c,angle=0){
 }
 function pawTip(x,y,k){
  g.save();g.translate(x,y);g.scale(k,k);
- shape([-17,1,-15,-6,-10,-10,9,-10,15,-5,17,3,15,8,11,10,-11,10,-16,8],sock,midnight,2.6);
+ shape([-17,1,-15,-6,-10,-10,9,-10,15,-5,17,3,15,8,11,10,-11,10,-16,8],catStyle.socks,midnight,2.6);
  for(const a of [-6,6])shape([a,9,a,4,a+1,2],null,midnight,1.9);
  g.restore();
 }
@@ -43,34 +43,18 @@ function pawTip(x,y,k){
 // independently so the stamp touches the actual next cell.
 function clerk(x,y,k,smile=true,tilt=0){
  g.save();g.translate(x,y);g.rotate(tilt);g.scale(k,k);
- const orange='#ff9939',brown='#833a2c';
- shape([-46,-9,-45,-42,-41,-49,-35,-48,-15,-36,15,-36,34,-48,41,-49,45,-44,46,-9,50,0,49,13,43,22,34,28,17,33,-17,33,-35,28,-44,21,-50,11,-50,1],orange,midnight,3);
+ const base=catStyle.cardFur;
+ shape([-46,-9,-45,-42,-41,-49,-35,-48,-15,-36,15,-36,34,-48,41,-49,45,-44,46,-9,50,0,49,13,43,22,34,28,17,33,-17,33,-35,28,-44,21,-50,11,-50,1],base,midnight,3);
  for(const d of [-1,1]){
   g.save();g.scale(d,1);
-  shape([23,-33,37,-43,40,-42,42,-23,35,-28], '#ff8181',null);
+  shape([23,-33,37,-43,40,-42,42,-23,35,-28], catStyle.cardEar,null);
   shape([18,-35,29,-31,40,-20],null,midnight,2.5);
-  shape([9,-35,16,-35,11,-19,7,-18,6,-21],brown,null);
-  shape([47,-7,36,-7,32,-3,48,-2],brown,null);
-  shape([48,4,37,4,38,10,48,10],brown,null);
+  markCat('cardSide',d);
   g.restore();
  }
- shape([-3,-35,3,-35,3,-20,1,-16,-3,-18],brown,null);
- shape([-48,6,-39,3,-34,3,-27,-3,-14,-7,-7,-7,0,-5,7,-7,14,-7,27,-3,34,3,39,3,48,6,47,13,42,21,34,26,16,31,-16,31,-34,26,-43,19,-48,12],sock,null);
- for(const d of [-1,1]){
-  g.save();g.scale(d,1);
-  if(smile)shape([9,-1,14,-7,21,-9,27,-8,33,-2],null,midnight,3);
-  else{
-   shape([12,-12,24,-19],null,midnight,3);
-   shape([11,-5,16,-11,23,-12,29,-7,30,2,26,9,19,11,13,8,11,4],'white',midnight,2.3);
-   shape([12,-2,16,-5,21,-4,24,1,23,7,20,10,15,9,12,6],midnight,null);
-   r(17,-3,4,4,'white');
-  }
-  shape([32,9,41,7,51,9],null,midnight,2);shape([31,14,39,15,48,20],null,midnight,2);
-  g.restore();
- }
- if(!smile)shape([-6,11,7,11,5,18,1,21,-3,19], '#ed7776');
- shape([-11,7,-8,11,-4,11,0,8,5,11,9,10,11,7],null,midnight,2);
- r(-1,1,2,8,midnight);shape([-4,0,4,0,4,3,0,6,-4,3],'#e96460',null);
+ markCat('cardCentre');
+ shape([-48,6,-39,3,-34,3,-27,-3,-14,-7,-7,-7,0,-5,7,-7,14,-7,27,-3,34,3,39,3,48,6,47,13,42,21,34,26,16,31,-16,31,-34,26,-43,19,-48,12],catStyle.cardMuzzle,null);
+ clerkFace(smile);
  shape([-26,30,-11,33,11,33,26,30,24,36,0,41,-24,36],red);
  oval(0,38,7,7,gold,midnight);r(-2,36,4,4,midnight);r(-1,39,2,5,midnight);r(-3,33,4,2,'#fff');
  if(smile){pawTip(-27,34,1);pawTip(27,34,1)}
@@ -147,12 +131,12 @@ function stampPose(px,py,u){
 function stampClerk(px,py,u){
  const {x,y,ax,ay,high,press}=stampPose(px,py,u);
  g.save();g.translate(x,y);
- oval(0,30,29,18,fur);pawTip(20,42,.77);
+ oval(0,30,29,18,catStyle.fur);pawTip(20,42,.77);
  const sx=-20,sy=high?13:27;
  g.save();g.translate(sx,sy);g.rotate(Math.atan2(ay-sy,ax-sx));
  const len=Math.hypot(ay-sy,ax-sx);
- shape([-5,-9,0,-12,len-4,-10,len+5,-6,len+5,7,len-4,10,0,12,-5,9],fur,midnight,2.5);
- if(len>21)shape([len*.42-4,-10,len*.42+4,-10,len*.42,1],stripe,null);
+ shape([-5,-9,0,-12,len-4,-10,len+5,-6,len+5,7,len-4,10,0,12,-5,9],catStyle.fur,midnight,2.5);
+ markCat('cardArm',len);
  g.restore();
  clerk(0,0,.78,false,-.03-.08*press);
  pawTip(ax,ay,.84+.2*press);

@@ -538,7 +538,7 @@ function living(s,dt){
  return true;
 }
 function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false){
- return {schema:1,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
+ return {schema:1,coatId:defaultCoat,name,prior,range,gaze,sleepy,day:prior?2:1,scene:'room',
   house:furnishings(),diary:newDiary(prior?2:1),life:roomLife(),contact:contact(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
@@ -675,6 +675,7 @@ function note(s,msg){
 function tomorrow(s,continueHome=false){
  if((s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
+ n.coatId=s.coatId??defaultCoat;
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
@@ -1021,6 +1022,7 @@ function validPlay(a,num,point){
   (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
 }
 function valid(s){
+ if(!validCoat(s?.coatId))return false;
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
  const a=s?.toy,c=s?.touch,l=s?.life,f=s?.contact;

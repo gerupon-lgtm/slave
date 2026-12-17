@@ -1,0 +1,131 @@
+'use strict';
+// Stable IDs are saved, never colours, image data or display names.
+// The base atlas supplies the silhouette and poses. A coat can substitute
+// its own aligned atlas for markings that do not follow the base regions.
+const defaultCoat='monaka';
+const baseCoat={
+ label:'茶トラ',fur:'#ef9037',stripe:'#7a3428',shade:'#c45c2d',tailBand:'#c45c2d',neck:'#b34b24',
+ socks:'#fff1d9',bib:'#fff1d9',muzzle:'#fff5d6',iris:'#bcdc54',lookUp:'#ffe996',
+ toes:'#df916c',claws:'#d28c67',pad:'#f18f90',toePad:'#ef8787',
+ ear:'#ff927d',belly:'#f3c5ab',navel:'#ebae94',
+ atlasStripe:'#663334',atlasSocks:'#fff5d6',atlasShadow:'#ffdcae',atlasToes:'#d78053',
+ cardIris:'white',cardFur:'#ff9939',cardStripe:'#833a2c',cardEar:'#ff8181',cardNose:'#e96460',cardMuzzle:'#fff1d9'
+};
+function coatVariant(label,fur,stripe,shade,light,iris,extra={}){
+ return {...baseCoat,label,fur,stripe,shade,tailBand:stripe===fur?fur:shade,neck:shade,socks:light,bib:light,muzzle:light,
+  iris,lookUp:iris,atlasStripe:stripe,atlasSocks:light,atlasShadow:shade,
+  toes:shade,claws:shade,atlasToes:shade,cardIris:iris,cardFur:fur,cardStripe:stripe,cardMuzzle:light,...extra};
+}
+const catCoats={
+ monaka:baseCoat,
+ silver:coatVariant('サバトラ','#99a7ba','#455068','#63738c','#f6f4e9','#80dbc8'),
+ tuxedo:coatVariant('黒白','#444356','#444356','#343246','#fff8ec','#f6cb62',
+  {pad:'#b27886',toePad:'#a56776',cardNose:'#c87783'}),
+ snow:coatVariant('白猫','#fffaf0','#fffaf0','#d2cccb','#fffaf0','#80c9ed',
+  {atlasShadow:'#e5dfe0',toes:'#c8a9a8',claws:'#c8a9a8',atlasToes:'#c8a9a8'})
+};
+function knownCoat(id){return typeof id==='string'&&Object.hasOwn(catCoats,id)}
+function validCoat(id){return id===undefined||knownCoat(id)}
+function coatFor(id){return knownCoat(id)?catCoats[id]:baseCoat}
+
+// Recolour only the cat atlas, once per coat. Never tint the player,
+// collar, background, shadows on the floor, teeth, or effects.
+const coatSheets=new WeakMap();
+function coatSheet(style){
+ if(style===baseCoat)return sheet;
+ if(coatSheets.has(style))return coatSheets.get(style);
+ const layer=document.createElement('canvas');
+ layer.width=sheet.width;layer.height=sheet.height;
+ const ctx=layer.getContext('2d');
+ ctx.drawImage(sheet,0,0);
+ const pixels=ctx.getImageData(0,0,layer.width,layer.height),p=pixels.data;
+ const from=new Map([
+  [0xef9037,style.fur],[0x663334,style.atlasStripe],[0xb34b24,style.neck],
+  [0xffdcae,style.atlasShadow],[0xfff5d6,style.atlasSocks],[0xbcdc54,style.iris],
+  [0xd78053,style.atlasToes],[0xff927d,style.ear]
+ ].map(([key,hex])=>[key,parseInt(hex.slice(1),16)]));
+ for(let i=0;i<p.length;i+=4){
+  if(!p[i+3])continue;
+  const c=from.get((p[i]<<16)|(p[i+1]<<8)|p[i+2]);
+  if(c!==undefined){p[i]=c>>16;p[i+1]=(c>>8)&255;p[i+2]=c&255}
+ }
+ ctx.putImageData(pixels,0,0);
+ // Optional per-frame artwork for patches, masks or different markings.
+ style.paintAtlas?.(ctx,sheet);
+ coatSheets.set(style,layer);
+ return layer;
+}
+// As with the current Canvas context, scope the appearance to one synchronous
+// render. A diary entry may belong to a different coat from the live scene.
+let catStyle=baseCoat;
+function withCatStyle(id,paint){
+ const previous=catStyle;
+ try{catStyle=coatFor(id);return paint()}finally{catStyle=previous}
+}
+
+// The moving joints supply local coordinates. Different coats may paint
+// patches here, without branching on a coat ID in any animation.
+function markCat(part,...args){
+ const paint=catStyle.marks?.[part]??(catStyle.stripe!==catStyle.fur?tabbyMarks[part]:null);
+ if(paint)paint(...args);
+}
+function tailColour(i){
+ return i>18?catStyle.stripe:Math.floor(i/4)%2?catStyle.fur:catStyle.tailBand;
+}
+const tabbyMarks={
+ standing(){
+  for(const z of [-2,10])r(z,-32,4,10,catStyle.stripe);
+ },
+ kicking(bob){
+  for(let i=0;i<3;i++){
+   const x=40+i*10,y=-28+i+bob;
+   for(let j=0;j<9;j++)r(x+j*.33,y+j,6-Math.floor(j/2),1,catStyle.stripe);
+  }
+ },
+ thigh(bob){
+  r(67,-8+bob,12,3,catStyle.stripe);r(69,-2+bob,11,3,catStyle.stripe);
+ },
+ groom(){
+  r(22,-29,10,3,catStyle.stripe);r(25,-23,9,3,catStyle.stripe);
+ },
+ pounce(hip,back,shoulder){
+  for(const f of [.36,.67,.93]){
+   const a=Math.round(-16+(hip+16)*f),b=Math.round(shoulder+(back-shoulder)*f)-13;
+   for(let j=0;j<17;j++)r(a-9+j,b+Math.round(j*.35),2,j>12?1:3,catStyle.stripe);
+  }
+  r(hip+15,back-3,8,3,catStyle.stripe);r(hip+17,back+2,6,2,catStyle.stripe);
+ },
+ tailRing(hip,back){
+  r(hip+7,back-32,11,4,catStyle.stripe);
+ },
+ sofa(){
+  for(let i=0;i<3;i++)r(-14+i*5,-11,3,6,catStyle.stripe);
+ },
+ nape(){
+  for(const i of [-1,0,1])r(i*5-1,-10,3,5+(i===0?2:0),catStyle.stripe);
+  r(-13,0,5,2,catStyle.stripe);r(8,0,5,2,catStyle.stripe);
+ },
+ scratch(hip,back){
+  for(const i of [-1,1])for(const j of [0,1])r(hip+i*(10-j)-2,back-4+j*5,5,2,catStyle.stripe);
+ },
+ lap(){
+  for(let i=0;i<3;i++)r(5+i*7,-14+i,4,9,catStyle.stripe);
+ },
+ sideJump(top){
+  for(const a of [-7,4,15])r(a,top-8,5,12,catStyle.stripe);
+ },
+ dig(){
+  for(const a of [3,15,27])r(a,-50,5,11,catStyle.stripe);
+ },
+ cardSide(d){
+  shape([9,-35,16,-35,11,-19,7,-18,6,-21],catStyle.cardStripe,null);
+  shape([47,-7,36,-7,32,-3,48,-2],catStyle.cardStripe,null);
+  shape([48,4,37,4,38,10,48,10],catStyle.cardStripe,null);
+ },
+ cardCentre(){
+  shape([-3,-35,3,-35,3,-20,1,-16,-3,-18],catStyle.cardStripe,null);
+ },
+ cardArm(len){
+  if(len>21)shape([len*.42-4,-10,len*.42+4,-10,len*.42,1],catStyle.stripe,null);
+ }
+};

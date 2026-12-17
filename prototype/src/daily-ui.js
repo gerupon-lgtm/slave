@@ -30,7 +30,7 @@ function card(page){
   (history?'<h3>'+esc(s.name)+'が押した印</h3>'+history:'')+
   '<details><summary>最初の昇格での呼び名</summary><select aria-label="最初の昇格での呼び名" id="role">'+role+'</select></details>'+
   btn('back','閉じる','mint')+'</section>');
- certificate($('certificate').getContext('2d'),sheetInfo,s.name);
+ withCatStyle(s.coatId,()=>certificate($('certificate').getContext('2d'),sheetInfo,s.name));
  const input=$('role');
  if(input)input.onchange=()=>{if(['','father','mother'].includes(input.value)){const y=popup.scrollTop;s.diary.role=input.value;save();card(page);popup.scrollTop=y;hud()}};
 }
@@ -111,6 +111,10 @@ function playEntry(now){
  if(i===v.index)return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
+ copy.coatId=v.e.coatId??defaultCoat;
+ withCatStyle(copy.coatId,()=>paintAlbumFrame(v,f,copy,i));
+}
+function paintAlbumFrame(v,f,copy,i){
  const main=g;
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;

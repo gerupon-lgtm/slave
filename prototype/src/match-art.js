@@ -22,7 +22,7 @@ function sprite(idx,n,x,y,left,j=0){
  x=Math.round(x);y=Math.round(y);
  g.save();g.fillStyle='#173b4e80';g.beginPath();g.ellipse(x,y,44-j*.28,6,0,0,Math.PI*2);g.fill();
  g.translate(x,y-Math.round(j));g.scale(left?1:-1,1);
- g.drawImage(sheet,n%8*152,(idx*4+(n>>3))*136,152,136,-77,-127,152,136);g.restore()
+ g.drawImage(coatSheet(catStyle),n%8*152,(idx*4+(n>>3))*136,152,136,-77,-127,152,136);g.restore()
 }
 function bubble(t,x,y,c=cream,big=false){
  let w=Math.min(t.length*(big?19:14)+25,Math.min(x,360-x)*2-12);
@@ -40,14 +40,6 @@ function hand(x,y,p){
  const f=Math.round(cap(p)*8);g.save();
  g.fillStyle='#14394d62';g.beginPath();g.ellipse(Math.round(x+84),351,65,6,0,0,Math.PI*2);g.fill();
  g.drawImage(hands,f%3*180,Math.floor(f/3)*128,180,128,Math.round(x),Math.round(y),180,128);g.restore()
-}
-function mouth(x,y,open){
- x=Math.round(x);y=Math.round(y);
- if(open){
-  box(x-8,y-2,17,12,ink,3);box(x-5,y+3,11,5,'#e77476',2);rect(x-5,y-1,2,4,cream);rect(x+4,y-1,2,4,cream)
- }else{
-  rect(x-8,y,16,3,ink);rect(x-5,y+3,10,2,ink);rect(x-4,y+3,8,1,'#ff9a8c')
- }
 }
 function leavingStage(t){
  // A blink, a turn and a walk out to the right. The player's hand withdraws.
@@ -108,9 +100,9 @@ function arena(){
  if(touch){
   sprite(0,n,z,y,true,j);
   const mx=z-30,my=y-j-35;
-  mouth(mx,my,!closed);hand(hx,hy,d);
+  matchMouth(mx,my,!closed,box,rect);hand(hx,hy,d);
   if(closed){
-   box(Math.round(mx-1),Math.round(my-4),9,7,'#fff5d6',2); rect(Math.round(mx-6),Math.round(my-3),10,2,ink);
+   box(Math.round(mx-1),Math.round(my-4),9,7,catStyle.muzzle,2); rect(Math.round(mx-6),Math.round(my-3),10,2,ink);
    rect(Math.round(mx-4),Math.round(my-1),2,3,'#ffffff');rect(Math.round(mx-5),Math.round(my+4),8,2,ink)
   }
  }else{
@@ -158,23 +150,13 @@ function angryCat(x,y,turned,t){
  // Keep the paws planted. Pivot the striped tip at the bend in the tail.
  g.save();g.translate(Math.round(x),y);g.scale(turned?-1:1,1);
  g.fillStyle='#173b4e80';g.beginPath();g.ellipse(0,0,44,6,0,0,Math.PI*2);g.fill();
- g.drawImage(sheet,0,0,105,136,-77,-127,105,136);
- g.drawImage(sheet,105,71,47,65,28,-56,47,65);
+ g.drawImage(coatSheet(catStyle),0,0,105,136,-77,-127,105,136);
+ g.drawImage(coatSheet(catStyle),105,71,47,65,28,-56,47,65);
  g.save();g.translate(44,-56);
  const flick=t%1.35;
  g.rotate(flick<.75?.36*Math.sin(flick*Math.PI*4)*Math.sin(flick*Math.PI/.75):0);
- g.drawImage(sheet,105,0,47,74,-16,-71,47,74);g.restore();
- // Lower the eyelids toward the nose and turn down the corners of the mouth.
- for(const dir of [-1,1]){
-  const eye=-31+dir*11;
-  for(let k=-6;k<7;k++){
-   const edge=-42-Math.round(k*.45);
-   rect(eye+dir*k,-49,1,edge+49,'#ef9037');
-   rect(eye+dir*k,edge,1,2,ink);
-  }
- }
- rect(-40,-36,18,6,'#fff5d6');rect(-35,-36,8,2,ink);
- rect(-38,-34,4,2,ink);rect(-28,-34,4,2,ink);
+ g.drawImage(coatSheet(catStyle),105,0,47,74,-16,-71,47,74);g.restore();
+ angryFace(rect);
  g.restore();
 }
 function grump(x,y){

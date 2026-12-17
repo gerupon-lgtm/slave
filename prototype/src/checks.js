@@ -272,6 +272,23 @@ function registerChecks(){
 registerChecks();
 
 // Only allow known event IDs, never a serialized home or an arbitrary action.
+// Preview only. This choice never edits the cat in the saved home.
+let previewCoat='';
+function previewId(){
+ return previewCoat||normal?.coatId||s.coatId||defaultCoat;
+}
+function coatSelector(){
+ return '<label class="coatPreview">柄<select id="checkCoat" aria-label="検証用の猫の柄">'+
+ Object.entries(catCoats).map(([id,c])=>'<option value="'+id+'">'+esc(c.label)+'</option>').join('')+'</select></label>';
+}
+function bindCoatSelector(event){
+ const chooser=$('checkCoat');
+ chooser.value=previewId();
+ chooser.onchange=()=>{
+  if(knownCoat(chooser.value))previewCoat=chooser.value;
+  if(event&&$('checkUrl'))$('checkUrl').value=checkUrl(event);
+ };
+}
 let currentCheck=null,checkQuery='',checkGroup='',checkScroll=0,checkShown=checks;
 function normalizeCheck(text){
  return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
@@ -302,12 +319,13 @@ function renderCheckList(){
 function checkMenu(message=''){
  syncCheckLink('#events');
  display('checks','<section class="checkMenu"><div class="checkHeading"><h2 tabindex="-1">イベント確認</h2><small id="checkCount" role="status"></small>'+
- btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'名前を押すとすぐ開始。通しの記録には残りません。')+'</small>'+
+ btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'柄は検証用です。通しの記録には残りません。')+'</small>'+
  '<div class="checkFilter"><select id="checkGroup" aria-label="種類"><option value="">すべて</option>'+
  [...new Set(checks.map(c=>c.group))].map(g=>'<option>'+g+'</option>').join('')+
  '</select><input id="checkQuery" type="search" aria-label="イベントを検索" placeholder="名前・図鑑で検索" maxlength="64"></div>'+
- '<div id="checkList"></div><div class="checkFoot"><small>検証版 v@VER@</small>'+
+ '<div id="checkList"></div><div class="checkFoot">'+coatSelector()+'<small>v@VER@</small>'+
  (trial?btn('check-exit','検証を終了'):btn('lab','個別に検証へ'))+'</div></section>');
+ bindCoatSelector();
  const filter=$('checkGroup'),query=$('checkQuery');
  filter.value=checkGroup;query.value=checkQuery;
  filter.onchange=query.oninput=()=>{
@@ -317,17 +335,18 @@ function checkMenu(message=''){
  popup.querySelector?.('h2')?.focus({preventScroll:true});
 }
 function checkUrl(c){
- return location.origin+location.pathname+'?v=@VER@#event='+c.id;
+ return location.origin+location.pathname+'?v=@VER@'+(previewCoat?'&coat='+previewCoat:'')+'#event='+c.id;
 }
 function checkInfo(c){
  syncCheckLink('#event='+c.id);
  const web=/^https?:$/.test(location.protocol);
  display('checkInfo','<h3>'+c.group+'　／　検証版 v@VER@</h3>'+heading(c.name)+'<p>'+c.hint+'</p>'+
  (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
- btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
+ coatSelector()+btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
  '<p><small>確認中の記録は終了時に消えます。</small></p>'+
  (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
  btn('checks','一覧へ','mint')+btn('back',trial?'元の場面へ':'閉じる','link'));
+ bindCoatSelector(c);
 }
 async function copyCheck(c){
  const out=$('copyReport'),input=$('checkUrl');
@@ -338,6 +357,8 @@ function openCheckLink(){
  if(recording||popup.open&&!['title','checks','checkInfo'].includes(menu))return;
  const h=location.hash||'';
  if(h!=='#events'&&!h.startsWith('#event='))return;
+ const requested=/(?:^|[?&])coat=([a-z0-9-]+)(?:&|$)/.exec(location.search||'')?.[1];
+ if(knownCoat(requested))previewCoat=requested;
  checkQuery=checkGroup='';checkScroll=0;checkShown=checks;
  const c=checks.find(c=>h==='#event='+c.id);
  if(c)checkInfo(c);
@@ -363,7 +384,7 @@ function setCheck(c){
 function runCheck(c){
  let v;
  try{
-  v=checkState(c.base);c.setup?.(v);
+  v=checkState(c.base);v.coatId=previewId();c.setup?.(v);
   if(!valid(v))throw Error('Invalid event state');
  }catch(e){
   console.error(c.id,e);checkMenu('場面を準備できませんでした。別の項目を選んでください。');return;

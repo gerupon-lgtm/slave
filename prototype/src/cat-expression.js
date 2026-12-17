@@ -1,0 +1,94 @@
+// Expression overlays use local coordinates. Movement supplies the pose and timing.
+function face(x,y,closed,angle,lick=0,jaw=0){
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
+ g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
+ g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
+ g.drawImage(coatSheet(catStyle),closed?5*152:0,0,152,136,-50,-83,152,136);
+ if(jaw>.04)flehmenFace(jaw);
+ g.restore();
+ if(lick>0){
+  g.save();g.translate(x,y);g.rotate(angle);
+  oval(-3,10+lick,4,2+lick,'#ff7990','#962e4b');g.restore();
+ }
+}
+function flehmenFace(jaw){
+ // E3 keeps the round eyes and a shared, slightly elevated gaze.
+ const lip=catStyle.muzzle;
+ if(jaw>.12){
+  const d=smooth(jaw,.12,.8),rim='#271c32',iris=catStyle.iris;
+  for(const x of [-13,6]){
+   g.save();g.globalAlpha*=d;
+   r(x-4,-1,9,5,iris);r(x-3,-2,7,7,iris);r(x-2,-3,5,9,iris);
+   r(x-4,-2,7,5,rim);r(x-3,-3,5,7,rim);r(x-3,-4,4,9,rim);
+   r(x-3,-3,2,2,'#fff5d6');
+   g.restore();
+  }
+ }
+ const h=Math.ceil(6*jaw);
+ r(-8,9,11,3,lip);
+ r(-3,8,1,2,ink);
+ r(-5,9,4,h,ink);
+ r(-6,10,6,Math.max(1,h-1),ink);
+ if(h>1)r(-5,10,4,h-1,'#632338');
+ if(h>=4)r(-5,8+h,4,1,'#eb868c');
+ if(h>=5)r(-4,7+h,2,1,'#eb868c');
+}
+
+function biteFace(dx,gentle){
+   oval(149-dx,226,9,gentle?3:6,ink);
+   r(142-dx,223,4,5,'#fff1d9');r(153-dx,223,4,5,'#fff1d9');
+}
+
+function upwardEyes(){
+  for(const x of [-9,10]){
+   oval(x,-1,6,6,catStyle.lookUp);oval(x-2,-3,3,4,ink,ink);r(x-4,-6,2,2,'white');
+  }
+}
+
+function silentFace(jaw){
+  if(jaw>.1){
+   oval(-31,-32,7,Math.round(2+6*jaw),'#932f40');
+   r(-34,-31+Math.round(3*jaw),7,3,'#ff9e99');
+  }
+}
+
+function angryFace(rect){
+ // Lower the eyelids toward the nose and turn down the corners of the mouth.
+ for(const dir of [-1,1]){
+  const eye=-31+dir*11;
+  for(let k=-6;k<7;k++){
+   const edge=-42-Math.round(k*.45);
+   rect(eye+dir*k,-49,1,edge+49,catStyle.fur);
+   rect(eye+dir*k,edge,1,2,ink);
+  }
+ }
+ rect(-40,-36,18,6,catStyle.muzzle);rect(-35,-36,8,2,ink);
+ rect(-38,-34,4,2,ink);rect(-28,-34,4,2,ink);
+}
+
+function matchMouth(x,y,open,box,rect){
+ x=Math.round(x);y=Math.round(y);
+ if(open){
+  box(x-8,y-2,17,12,ink,3);box(x-5,y+3,11,5,'#e77476',2);rect(x-5,y-1,2,4,cream);rect(x+4,y-1,2,4,cream)
+ }else{
+  rect(x-8,y,16,3,ink);rect(x-5,y+3,10,2,ink);rect(x-4,y+3,8,1,'#ff9a8c')
+ }
+}
+
+function clerkFace(smile){
+ for(const d of [-1,1]){
+  g.save();g.scale(d,1);
+  if(smile)shape([9,-1,14,-7,21,-9,27,-8,33,-2],null,midnight,3);
+  else{
+   shape([12,-12,24,-19],null,midnight,3);
+   shape([11,-5,16,-11,23,-12,29,-7,30,2,26,9,19,11,13,8,11,4],catStyle.cardIris,midnight,2.3);
+   shape([12,-2,16,-5,21,-4,24,1,23,7,20,10,15,9,12,6],midnight,null);
+   r(17,-3,4,4,'white');
+  }
+  shape([32,9,41,7,51,9],null,midnight,2);shape([31,14,39,15,48,20],null,midnight,2);
+  g.restore();
+ }
+ if(!smile)shape([-6,11,7,11,5,18,1,21,-3,19], '#ed7776');
+ shape([-11,7,-8,11,-4,11,0,8,5,11,9,10,11,7],null,midnight,2);
+ r(-1,1,2,8,midnight);shape([-4,0,4,0,4,3,0,6,-4,3],catStyle.cardNose,null);
+}

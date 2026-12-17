@@ -1,6 +1,23 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
+const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // IDs are data only. Older homes and records had no coat ID.
+ {
+  const legacy=fresh();delete legacy.coatId;
+  assert(valid(legacy));assert.equal(coatFor(legacy.coatId),baseCoat);
+  for(const invalid of ['constructor','__proto__','unknown',{},null]){
+   assert(!valid({...legacy,coatId:invalid}));
+  }
+  for(const id of Object.keys(catCoats)){
+   const v=fresh();v.coatId=id;v.meal='done';v.outcome='stayed';
+   witness(v,'silent');
+   assert.equal(v.diary.album[0].coatId,id);
+   assert(tomorrow(v));assert.equal(v.coatId,id);
+   const restored=JSON.parse(JSON.stringify(v));assert(valid(restored));
+   restored.diary.album[0].coatId='__proto__';assert(!valid(restored));
+   delete restored.diary.album[0].coatId;assert(valid(restored));
+  }
+ }
  function run(s,n){for(let i=0;i<Math.round(n*50);i++)tick(s,.02);assert(valid(s));return s}
  function feed(s){
   move(s,side.x,side.y,'food');run(s,4.8);assert.equal(s.scene,'food');assert(!s.flow);

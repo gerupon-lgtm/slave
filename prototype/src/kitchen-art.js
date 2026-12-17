@@ -99,7 +99,7 @@ function stove(k){
    g.save();g.beginPath();g.rect(0,0,130,123);g.clip();
    // Redraw just the connected foreleg in front of the near seam.
    g.translate(cx,cy);g.scale(-.78,.78);
-   g.drawImage(sheet,6*152,2*136+86,43,27,-77,-41,43,27);
+   g.drawImage(coatSheet(catStyle),6*152,2*136+86,43,27,-77,-41,43,27);
    g.restore();
    if(k.dirt)powder(x,y,.39);
   }
@@ -316,7 +316,7 @@ function drawKitchen(s){
    cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76,true);return;
   }
   const y=247-smooth(t,.7,1.42)*47;
-  for(const x of [74,115])shape([x-9,y+14,x-7,y-9,x+10,y+14],fur);
+  for(const x of [74,115])shape([x-9,y+14,x-7,y-9,x+10,y+14],catStyle.fur);
   powder(97,236,2.5);
   if(t<1.38)for(let i=0;i<10;i++)powder(97+80*Math.cos(i*2.4)*(t-.68),235-92*Math.sin(4*(t-.68))*(i%5+1)/5,.28);
   return;

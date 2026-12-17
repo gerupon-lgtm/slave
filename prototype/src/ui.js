@@ -121,7 +121,7 @@ function sceneSoundButton(){
 function title(){
  fromTitle=true;
  const frame=document.createElement('canvas');frame.width=152;frame.height=136;
- frame.getContext('2d').drawImage(sheet,0,0,152,136,0,0,152,136);
+ frame.getContext('2d').drawImage(coatSheet(coatFor(s.coatId)),0,0,152,136,0,0,152,136);
  display('title','<div class="center"><small>シクミラボ　／　猫と暮らす日々</small><img src="'+frame.toDataURL()+'" alt="">'+
  '<h2 class="hero">下僕の日常</h2><p class="lead"><b>あなたは、この子の下僕です。</b><br>しぐさを見て、お望みを想像してみよう。<br>今日のお世話で、明日は何が変わるかな？</p>'+
  (started?'<p>'+esc(s.name)+'と暮らす、'+s.day+'日目。</p>'+kitchenResume()+
@@ -239,6 +239,9 @@ function endTrial(){
  close();
 }
 function startTrial(state,showCard=false,check=null){
+ if(!check){
+  state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
+ }
  if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
  if(check?.id==='nose')flehmenTrials.set(state,'');
  cardTrial=showCard;
