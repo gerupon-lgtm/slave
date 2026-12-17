@@ -53,10 +53,17 @@ function protestTail(curl,t){
   }
  }
 }
-function napVisitor(x,y,punch){
- g.save();g.translate(x,y);g.rotate(.33-punch*.37);g.scale(1.72,1.72);
+// Anchor the profile at the nose. The shoulders follow a shallower arc.
+function napVisitor(x,y,lean,punch){
+ g.save();g.translate(x,y);g.scale(-1,1);
  const skin='#ffbf89';
- block(-66,-90,57,79,shirt.blue);r(-60,-55,48,9,shirt.light);
+ g.save();g.translate(10,5);g.rotate(.14*(1-lean));
+ shape([-219,-172,-107,-154,-60,-118,-39,-90,-43,-58,-63,-42,-113,-44,-206,-83],shirt.blue,ink,3);
+ shape([-122,-51,-97,-51,-82,-59,-76,-74,-82,-89,-100,-96,-125,-93],shirt.light,shirt.shadow,3);
+ shape([-71,-56,-58,-83,-18,-78,-12,-36,-45,-32],skin,ink,3);
+ shape([-74,-57,-60,-86,-52,-80,-62,-49],shirt.shadow,ink,2);
+ g.restore();
+ g.rotate(.68+.43*lean-punch*.33);g.scale(1.36,1.36);g.translate(-3,15);
  oval(-30,-31,32,33,'#743932');
  shape([-41,-41,-8,-36,-3,-20,3,-15,0,-11,-4,-11,-5,-4,-10,0,-28,-3,-40,-16],skin,ink,2);
  shape([-57,-30,-49,-51,-15,-54,1,-40,2,-28,-5,-31,-5,-26,-14,-33,-19,-23,-30,-25,-37,-13,-48,-21], '#743932',ink,2);
@@ -89,19 +96,21 @@ function drawNapClose(s){
  g.save();
  if(right){g.translate(360,0);g.scale(-1,1)}
  if(a){
-  const retreat=kind==='swat'?smooth(t,1.08,1.37):kind==='push'?smooth(t,1.19,1.93):smooth(t,2.26,3.13);
+  const retreat=kind==='swat'?smooth(t,1.08,1.37):kind==='push'?(.13*smooth(t,1.19,1.51)+.87*smooth(t,1.65,2.1)):smooth(t,2.26,3.13);
   const lean=a.tried?smooth(t,.04,.91)*(1-retreat):0;
-  napVisitor(40+103*lean,-10+165*lean,kind==='swat'?retreat:0);
+  const nest=lean*Math.sin(Math.max(0,t-.91)*8);
+  const noseX=201+127*(1-lean),noseY=139-145*(1-lean)**2-27*(1-lean)+2*nest;
+  napVisitor(noseX,noseY,lean,kind==='swat'?retreat:0);
   if(lean>.7&&kind!=='swat'&&kind!=='push'){
    for(let j=0;j<3;j++){
     const u=(t*2+j/3)%1;
-    r(149+18*u+4*j,145-19*u,3,6,cream);
+    r(noseX-22+13*u-4*j,noseY-5-13*u,3,5,cream);
    }
   }
   if(lift){
-   const x=159-23*lift,y=199-56*lift;
-   limb(166,208,x,y,14);toesUp(x,y,1.94);
-   if(kind==='swat'&&t>=1.08&&t<1.31)spark(x-13,y-11,12);
+   const x=166+(Math.min(220,noseX+2)-166)*lift,y=208+(Math.max(128,noseY-5)-208)*lift;
+   limb(166+6*lift,208-16*lift,x,y,14);toesUp(x,y,1.94);
+   if(kind==='swat'&&t>=1.08&&t<1.31)spark(x+13,y-11,12);
   }
  }else if(p.active&&t<1.4){
   const bite=kind==='bite',withdraw=smooth(t,bite?.48:.66,1.34);
@@ -112,7 +121,7 @@ function drawNapClose(s){
  g.restore();
  if(kind==='tail'&&tailHits.some(at=>t>=at&&t<at+.34))
   printLabel('バタン！',right?74:286,300,25,ink,127,1.9);
- if(kind==='swat'&&t>=1.1&&t<1.65)bubble('ぺしっ！',180,69);
+ if(kind==='swat'&&t>=1.1&&t<1.65)bubble('ぺしっ！',right?245:115,69);
  if(!a&&isPurring(s))heart(right?87:273,108-18*t);
 }
 function bowlPose(l,response){
