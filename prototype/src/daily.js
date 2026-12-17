@@ -264,7 +264,7 @@ function pose(s){
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
-  +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packSpots(s.kitchen?.prints),h.extraFood||0];
+  +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packSpots(s.kitchen?.prints),h.extraFood||0,...(l.phase==='relief'?[+!!h.highSeat+2*!!h.afterSniff]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -321,7 +321,7 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  return {day,devoted:!!frame[30],kitchen:{prints:unpackSpots(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
-  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0},meal,remaining:remaining/100,
+  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
@@ -357,7 +357,8 @@ function watchDiary(s,dt,obscured=false){
  d.sample=(d.sample||0)-dt;
  if(d.sample<=0){
   d.sample=Math.max(0,d.sample+.1);d.reel.push(pose(s));
-  if(d.reel.length>frameMax)d.reel.shift();
+  const limit=s.life.phase==='relief'&&s.house.afterSniff?flehmenMax:frameMax;
+  if(d.reel.length>limit)d.reel.splice(0,d.reel.length-limit);
  }
  const l=s.life;
  if(f==='nose'&&!s.touch.flehmen&&noseTime(s)>2.57&&s.contact.tone!=='cross')witness(s,'nose');
@@ -405,7 +406,7 @@ function validDiary(s){
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
-  const current=(f.length===32||f.length===33&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]);
+  const current=(f.length===32||(f.length===33||f.length===34&&f[8]==='relief'&&Number.isInteger(f[33])&&num(f[33],3))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],8))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&

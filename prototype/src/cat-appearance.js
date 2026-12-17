@@ -114,6 +114,9 @@ const tabbyMarks={
  sideJump(top){
   for(const a of [-7,4,15])r(a,top-8,5,12,catStyle.stripe);
  },
+ relief(x,y,side){
+  for(const a of [-7,2,10])r(x+a*side-2,y-15,4,9,catStyle.stripe);
+ },
  dig(){
   for(const a of [3,15,27])r(a,-50,5,11,catStyle.stripe);
  },

@@ -270,15 +270,75 @@ function sideways(c,l,invited){
  face(-34,-40-5*arch,false,-.09);
  g.restore();
 }
+// The near rim hides the bottoms of the paws in every pose.
+function trayRim(){
+ block(291,255,65,15,'#39929a');r(293,257,61,4,'#79e3ca');r(297,264,54,2,'#227379');
+}
+function rainbowPatch(t,cover){
+ const colours=['#ff6a98','#ff9d4b','#ffed78','#57eab3','#62cfff','#9e88ff','#ef97fc'];
+ const x=306,y=246;
+ // Only coloured tiles are drawn, even on the first and last frames.
+ for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+  if(!j&&(i===0||i===4))continue;
+  const buried=i+j*2<cover*9;
+  r(x+i*3,y+j*3,3,3,buried?(j===0?cream:'#ebc181'):colours[(i+2*j+Math.floor(t*5))%7]);
+ }
+ if(cover<.95)for(let i=0;i<2;i++){
+  const a=1+Math.round(2*(.5+.5*Math.sin(t*8+i*3)));
+  const u=x-1+16*i,v=y+2-5*i;
+  r(u-a,v,2*a+1,1,'white');r(u,v-a,1,2*a+1,'white');
+ }
+}
+function drawRelief(s){
+ const t=s.life.time,h=s.house;
+ const turn=smooth(t,.88,settleAt)-smooth(t,turnBack,inspectAt);
+ const sit=smooth(t,1.36,2.04)*(1-smooth(t,turnBack,turnBack+.45));
+ const side=1-2*turn,high=h.highSeat;
+ const rake=t<.88?Math.sin(Math.PI*clamp((t-(t<.42?0:.42))/.42,0,1)):0;
+ const sniff=smooth(t,inspectAt-.35,inspectAt+.18)*(1-smooth(t,sniffStop-.14,sniffStop+.22));
+ const motion=flehmenMotion(h.afterSniff?t-sniffStop:0);
+ const hip=side*19,front=-side*15,top=-31+(high?-10:13)*sit;
+ const headY=-51-(high?25:8)*sit+15*sniff+sniff*2*Math.sin(t*19)-17*motion.lift+3*rake;
+ const tailY=top-28+sit*(high?22:7)+Math.sin(t*4)*2;
+ g.save();g.translate(323,253);g.scale(.58,.58);
+ limb(hip,top,side*38,top-10,8);
+ limb(side*38,top-10,side*49,tailY,7);
+ limb(side*49,tailY,side*54,tailY-3,6,catStyle.stripe);
+ // Hocks fold toward the chest while both front paws stay planted.
+ for(const k of [-1,1]){
+  const x=hip+k*9;
+  limb(x,top,x-side*5,-7,9);paw(x-side*5,-5);
+ }
+ oval(hip,top,19,19,catStyle.fur);
+ const shoulder=-34-(high?14:2)*sit;
+ limb(hip,top,front,shoulder,21);
+ markCat('relief',hip,top,side);
+ oval(front,shoulder+4,15,16,catStyle.bib);
+ for(const k of [-1,1]){
+  const x=front+k*9,step=k===(t<.42?-1:1)?rake:0;
+  const stride=7*Math.sin(turn*Math.PI)*k;
+  limb(x,shoulder+6,x-12*step+stride,-6-10*step,7);
+  paw(x-12*step+stride,-4-10*step);
+ }
+ const fx=-side*21;
+ limb(front,shoulder,fx,headY,14);
+ oval(front,headY+18,16,5,red);oval(front,headY+22,4,4,gold);
+ g.save();g.translate(fx,headY);g.scale(side<0?-1:1,1);
+ face(0,0,false,.16*(1-sit)+sniff*.15-.23*motion.lift,0,motion.jaw);
+ g.restore();g.restore();
+ if(t>4.52)rainbowPatch(t,0);
+ trayRim();
+}
 function drawDigging(s){
+ const sequence=coverStrokes(s.house),power=s.house.scatter?1:.52;
  const t=s.life.time;
  const look=smooth(t,lookAtSand,lookAtSand+.19)*(1-smooth(t,lookUntil-.16,lookUntil));
  const paws=[{reach:0,lift:0},{reach:0,lift:0}];
- for(const {at,side,beat} of strokes){
+ for(const {at,side,beat} of sequence){
   const p=(t-at)/beat;
   if(p<-.65||p>1.12)continue;
   const reach=smooth(p,-.65,0),rake=smooth(p,0,.58),back=smooth(p,.58,1.12);
-  paws[side>0?1:0]={reach:9*reach-16*rake+7*back,lift:9*Math.sin(Math.PI*reach)+4*Math.sin(Math.PI*back)};
+  paws[side>0?1:0]={reach:power*(9*reach-16*rake+7*back),lift:power*(9*Math.sin(Math.PI*reach)+4*Math.sin(Math.PI*back))};
  }
  const bob=Math.round((paws[0].lift+paws[1].lift)*.23);
  // The hips stay in the tray. Both shoulders dip into the stroke.
@@ -301,16 +361,17 @@ function drawDigging(s){
   upwardEyes();
  }
  g.restore();
- block(291,255,65,15,'#39929a');r(293,257,61,4,'#79e3ca');r(297,264,54,2,'#227379');
- for(const [i,{side,launch}] of strokes.entries()){
+ if(t<1.7)rainbowPatch(t,smooth(t,.15,1.65));
+ trayRim();
+ for(const [i,{side,launch}] of sequence.entries()){
   const age=t-launch;
   if(age<0||age>=sandFlight)continue;
   const u=age/sandFlight;
-  for(let j=0;j<3;j++){
+  for(let j=0;j<(s.house.scatter?5:1);j++){
    const f=clamp(u*1.48-j*.14,0,1);
    if(f<=0||f>=1)continue;
-   const x=314+side*5+(j-1)*3+f*(14+j*4);
-   const y=248-(8+j*3)*4*f*(1-f);
+   const x=314+side*5+(j-1)*3+f*(10+j*3)*power;
+   const y=248-(8+j*4)*power*4*f*(1-f);
    r(x,y,3,3,'#a86b34');r(x,y-1,3,2,cream);
   }
   // Only the five grains that will actually land may cross the tray lip.
@@ -337,6 +398,7 @@ function momentArt(s){
   cat(x,y,0,roomCatScale,l.right);bubble('ザリッ！',p.x,p.y-79);return;
  }
  if(m==='sideJump')return sideways(c,l,s.house.invited);
+ if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
  const still=m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
  const lift=still?0:2*Math.sin(t*24);

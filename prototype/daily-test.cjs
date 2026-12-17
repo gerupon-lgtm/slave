@@ -346,6 +346,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   stage.onpointerdown({clientX:55,clientY:179,pointerId:6,preventDefault(){}});
   stage.onpointermove({clientX:299,clientY:179,pointerId:6});
   assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
+  prepareUntil(s,()=>s.life.phase==='relief');step(3);resumeCopy();
+  assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
   prepareUntil(s,()=>s.life.phase==='digging');step(2.6);
   assert.equal(s.house.sand.length,0);resumeCopy();step(1.7);
   assert.equal(s.house.sand.length,id==='trayMess'?1:0);
@@ -752,7 +754,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.entry==='flehmen'?260:200);n++){
+  for(let n=0;n<(c.id.startsWith('tray-')?540:c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
@@ -787,7 +789,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   if(c.id==='search'){assert(s.searchMusic);assert(!isHidden(s));assert(!s.house.hiddenOnce)}
   if(c.id==='water')assert(s.house.water);
-  if(c.id.startsWith('tray-'))assert.equal(s.house.sand.length,c.id==='tray-dash'?5:0);
+  if(c.id.startsWith('tray-')){
+   assert.equal(s.house.sand.length,['tray-dash','tray-low'].includes(c.id)?5:0);
+   assert.equal(s.house.highSeat,['tray-high','tray-dash','tray-sniff'].includes(c.id));
+   assert.equal(s.diary.flehmenWait>0,c.id==='tray-sniff');
+   if(c.id==='tray-sniff'){
+    const clip=s.diary.album.find(e=>e.id==='flehmen');
+    assert(clip.frames.some(f=>f[8]==='relief'&&f[9]<inspectAt*100));
+    const end=frameState(clip.frames.at(-1),s.day);
+    assert(end.house.afterSniff&&end.house.highSeat&&end.life.time>=sniffStop+5);
+    draw(end);
+   }
+   for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
+  }
   if(c.id==='dojo-cat')assert.equal(s.diary.catWins,1);
   if(c.id==='dojo-dodge')assert.equal(s.diary.myWins,1);
   if(c.id==='dusk')assert.equal(s.day,2);

@@ -2,7 +2,7 @@
 // A trial chooses the initial situation. It never awards a separate result.
 const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
-const extraPhases=[...sitting,...hiddenCat,'toTray','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
+const extraPhases=[...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -14,6 +14,11 @@ const strokes=Array.from({length:16},(_,i)=>{
  const at=i<6?.24+i*beat:lookUntil+(.65+i-6)*beat;
  return {at,beat,side:i%2?1:-1,launch:at+.29*beat};
 });
+// The first two scoops make a hollow. Only the later cover strokes can spill.
+const settleAt=1.65,turnBack=5.1,inspectAt=5.95,sniffStop=inspectAt+1;
+const reliefEnd=h=>sniffStop+(h.afterSniff?flehmenBeat.end:.28);
+const coverStrokes=h=>h.scatter?strokes:quietStrokes;
+const quietStrokes=strokes.filter((_,i)=>[0,3,5,6,9,12,15].includes(i));
 const sandFlight=.43,digEnd=strokes.at(-1).launch+sandFlight+.22;
 function digTick(s,t,dt){
  const h=s.house;
@@ -182,7 +187,19 @@ function momentTick(s,dt){
   }
   if(m==='onLap'&&t>32)to('bellyUp');
  }else if(m==='toTray'){
-  if(t>2.66&&go({x:324,y:256},140))to('digging');
+  if(t>2.66&&go({x:324,y:256},140)){
+   h.highSeat??=Math.random()<.5;
+   h.afterSniff??=chooseFlehmen(s,'tray');
+   h.scatter??=Math.random()<(s.nature==='sensitive'?.45:.8);
+   to('relief');
+  }
+ }else if(m==='relief'){
+  const open=sniffStop+flehmenBeat.open;
+  if(h.afterSniff&&t>=open&&t-dt<open){
+   s.diary.flehmenWait=60;note(s,diaryLines.care.afterTray);
+  }
+  if(h.afterSniff&&t>=sniffStop+flehmenBeat.capture)witness(s,'flehmen');
+  if(t>=reliefEnd(h))to('digging');
  }else if(m==='digging'){
   digTick(s,t,dt);
  }else if(m==='dashOut'){
@@ -287,7 +304,7 @@ function validMoments(s){
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
- if(['toTray','digging','dashOut'].includes(p)&&!h.tray)return false;
+ if(['toTray','relief','digging','dashOut'].includes(p)&&!h.tray)return false;
  if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||s.scene!=='room'))return false;
- return ['hook','encore','scatter','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
+ return ['hook','encore','scatter','highSeat','afterSniff','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
 }

@@ -82,7 +82,7 @@ async function exercise(path,baseline=false){
   for(const id of sim.ids){
    sim.begin(id,coat);
    if(id==='card')record.set('certificate',hash(nodes.certificate));
-   for(const n of [0,10,25,30,42,43,50,60]){
+   for(const n of (id.startsWith('tray-')?[0,12,30,65,35,20,15,45,35,40,25,30,25,40,28,40,40]:[0,10,25,30,42,43,50,60])){
     sim.advance(n);
     record.set(id+'-'+record.size,hash(stage));
    }

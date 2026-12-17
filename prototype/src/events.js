@@ -239,9 +239,14 @@ function roomSounds(s){
  const chatter=m==='chatter'||m==='watchSky';
  const hit=m==='roomNip'||m==='ankle';
  const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;
+ if(m==='relief'){
+  const index=t<.17?-1:t<.59?0:t<inspectAt+.14?1:t<inspectAt+.54?2:3;
+  if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound(index>1?'sniff':'softBrush')}
+  return;
+ }
  if(m==='digging'){
-  const index=strokes.findLastIndex(v=>t>=v.at);
-  if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound('brush')}
+  const index=coverStrokes(s.house).findLastIndex(v=>t>=v.at);
+  if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound(s.house.scatter?'brush':'softBrush')}
   return;
  }
  const scraping=m==='scratch'||m==='watchFeet';

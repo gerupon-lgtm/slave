@@ -32,11 +32,12 @@ function checkJournal(v){
  }
  v.diary.mornings=v.day-1;v.clock+=86400*(v.day-1);
 }
-function checkTray(v){
+function checkTray(v,high=v.house.highSeat,sniff=false){
+ v.house.highSeat=high;v.house.afterSniff=sniff;
  prepareUntil(v,()=>v.chore==='scoop');
  for(const p of clumps)cleanAt(v,p);
  cleanAt(v,{x:299,y:179},{x:55,y:179});
- prepareUntil(v,()=>v.life.phase==='digging');
+ prepareUntil(v,()=>v.life.phase==='relief');
 }
 function checkToy(v,phase){
  v.scene='toy';v.sleepy=phase==='sleep';moveGrip(v,245,300);
@@ -168,8 +169,11 @@ function registerChecks(){
  group='家の操作';
  add('stick','床を長押しして移動','床を長押し。丸が出たら指を滑らせます。離すと停止。短く押すと目的地まで移動。',null);
  group='トイレ・掃除';
- add('tray-dash','砂をかけて猛ダッシュ','掃除直後。床に猫砂が５粒こぼれる。',checkTray,'trayMess','dashOut');
- add('tray-clean','こぼさずに猛ダッシュ','ふと上を見て、もうひと掘り。砂はトイレの中に収まります。',checkTray,'trayClean','dashOut');
+ add('tray-dash','砂をかけて猛ダッシュ','お尻を少し上げて、勢いよく砂を飛ばします。',checkTray,'trayMess','dashOut');
+ add('tray-clean','こぼさずに猛ダッシュ','腰を落として、そっと砂をかけます。',checkTray,'trayClean','dashOut');
+ add('tray-low','腰を落として、盛大に','じっと一点を見つめたあと、砂が床まで飛びます。',v=>checkTray(v,false),'trayMess','dashOut');
+ add('tray-high','お尻を上げて、そっと','すっと前足を伸ばし、静かに埋めます。',v=>checkTray(v,true),'trayClean','dashOut');
+ add('tray-sniff','自分のにおいでフレーメン','すんすん、ぴたり。口が開いてから、静かに埋めます。',v=>checkTray(v,true,true),'trayClean','dashOut');
  add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
  add('vacuum','掃除機で砂を吸う','柄を動かして、砂の上にヘッドを通します。',null,'vacuumTest');
  group='膝の上・足元';

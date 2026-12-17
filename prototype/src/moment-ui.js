@@ -20,7 +20,7 @@ function extraState(id){
   if(id==='rollOver'||id==='lightKnees')lapReturn(v,3600,id==='rollOver'?.5:.1);
  }else if(id==='topBite')beginPet(v,'bite');
  else if(id==='trayMess'||id==='trayClean'){
-  h.scatter=id==='trayMess';goToFixture(v,'tray');
+  h.scatter=id==='trayMess';h.highSeat=h.scatter;h.afterSniff=false;h.traySniffed=true;goToFixture(v,'tray');
  }else if(id==='stepSand'||id==='vacuumTest'){
   h.tray=true;v.diary.jobs.push('1tray');h.sand=grains.map(pt=>({...pt}));
   if(id==='stepSand')move(v,275,278);else beginVacuum(v);
@@ -43,6 +43,15 @@ function momentCaption(msg){
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
+ if(m==='relief'){
+  const t=s.life.time;
+  if(t<1)return 'ザッ、ザッ。';
+  if(t<settleAt)return 'くるり。';
+  if(t<turnBack)return '……。';
+  if(t<inspectAt)return 'ちらっ。';
+  return t<sniffStop?'すん、すん。':t<sniffStop+flehmenBeat.open?'……。':'下僕「自分のだよ？」';
+ }
+ if(m==='digging'&&!h.scatter)return s.life.time<lookAtSand?'さっ、さっ。':s.life.time<lookUntil?'……ん？':'そっ、そっ。';
  if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
  if(m==='sideJump'&&h.invited)return s.life.time<1.05?'行く手に、ぴょんっ！':'下僕「えっ、まだ遊ぶの？」';
  if(m==='reinvite')return '下僕「よし、そろそろおしまい。」';
