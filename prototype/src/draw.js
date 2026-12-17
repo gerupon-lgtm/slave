@@ -436,31 +436,26 @@ function face(x,y,closed,angle,lick=0,jaw=0){
  }
 }
 function flehmenFace(jaw){
- // The original eye rims are eleven pixels wide. Leave the tabby markings
- // intact as the pupils settle a little closer together and lose focus.
+ // E3 keeps the round eyes and a shared, slightly elevated gaze.
  const lip='#fff5d6';
  if(jaw>.12){
-  const d=smooth(jaw,.12,.8);
+  const d=smooth(jaw,.12,.8),rim='#271c32',iris='#bcdc54';
   for(const x of [-13,6]){
-   const cx=x+(x<0?1:-1),cy=2;
    g.save();g.globalAlpha*=d;
-   const rim='#271c32',iris='#d7e782';
    r(x-4,-1,9,5,iris);r(x-3,-2,7,7,iris);r(x-2,-3,5,9,iris);
-   r(cx-2,cy-1,5,3,rim);r(cx-1,cy-2,3,5,rim);
-   r(cx-1,cy-1,2,1,lip);
-   r(x-4,-4,9,2,fur);r(x-5,-2,11,1,rim);
+   r(x-4,-2,7,5,rim);r(x-3,-3,5,7,rim);r(x-3,-4,4,9,rim);
+   r(x-3,-3,2,2,lip);
    g.restore();
   }
  }
- // Replace just the smile. Let the small lower lip drop in pixel steps.
  const h=Math.ceil(6*jaw);
  r(-8,9,11,3,lip);
- r(-5,9,4,h+1,ink);r(-6,10,6,h-1,ink);
- if(h>1)r(-5,10,4,h-1,'#742941');
- if(h>3){
-  r(-5,8+h,4,1,'#fe9091');r(-4,7+h,3,1,'#fe9091');
-  r(-5,10,1,1,lip);r(-2,10,1,1,lip);
- }
+ r(-3,8,1,2,ink);
+ r(-5,9,4,h,ink);
+ r(-6,10,6,Math.max(1,h-1),ink);
+ if(h>1)r(-5,10,4,h-1,'#632338');
+ if(h>=4)r(-5,8+h,4,1,'#eb868c');
+ if(h>=5)r(-4,7+h,2,1,'#eb868c');
 }
 // Keep the original sniffing pose for a beat. Start opening the mouth
 // while the head settles, so the magnifier catches an expression in progress.

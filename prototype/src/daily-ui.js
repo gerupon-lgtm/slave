@@ -77,7 +77,22 @@ function album(){
 }
 let viewing=null;
 function viewEntry(i){
- const e=s.diary.album[i];if(!e)return;
+ let e=s.diary.album[i];if(!e)return;
+ // Older clips end before the new pose. Rebuild only the frozen part
+ // from the saved scene, leaving the original recording untouched.
+ if(e.id==='flehmen'){
+  const last=e.frames.at(-1);
+  if(last[0]==='flehmen'){
+   const start=flehmenStart(last[1])*100;
+   if(last[2]<start+flehmenBeat.open*100){
+    const frames=e.frames.filter(f=>f[0]!=='flehmen'||f[2]<start);
+    for(let t=0;t<=flehmenBeat.capture*100;t+=10){
+     const frame=last.slice();frame[2]=start+t;frames.push(frame);
+    }
+    e={...e,frames};
+   }
+  }
+ }
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+
   '<progress id="elapsed" max="'+e.frames.length+'" value="0"></progress>'+

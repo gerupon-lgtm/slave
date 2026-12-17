@@ -671,17 +671,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const gesture=()=>kind==='finger'?noseTime(v):kind==='food'?v.flow.t:kind==='groom'?groomTime(v):v.house.bits;
   const held=gesture();
   let restored=false;
-  for(let i=0;i<5*fps&&v.house.flehmen;i++){
+  for(let i=0;i<7*fps&&v.house.flehmen;i++){
    const a=v.house.flehmen,t=a.t-start;
    assert.equal(gesture(),held);
    const {lift,jaw,zoom,withdraw}=flehmenMotion(t);
-   if(t<.84)assert(!lift&&!withdraw&&!jaw&&!zoom);
-   if(t<1.06)assert.equal(jaw,0);
-   if(t<1.36)assert.equal(zoom,0);
-   if(t>1.38&&t<1.48)assert(jaw>zoom&&jaw<1);
-   if(t>=1.7&&t<2.9)assert(jaw===1&&zoom===1&&lift===1);
-   if(t<1.49)assert(!v.diary.flehmenWait);
-   if(t>1.51)assert(v.diary.flehmenWait>55);
+   if(t<1.85)assert(!lift&&!withdraw&&!jaw&&!zoom);
+   if(t<2.1)assert.equal(jaw,0);
+   if(t<2.64)assert.equal(zoom,0);
+   if(t>2.65&&t<2.8)assert(jaw>zoom&&jaw<1);
+   if(t>=3.1&&t<5.3)assert(jaw===1&&zoom===1&&lift===1);
+   if(t<2.84)assert(!v.diary.flehmenWait);
+   if(t>2.86)assert(v.diary.flehmenWait>55);
    if(!restored&&t>.7){v=copy(v);restored=true}
    assert(valid(v),kind+' '+t);
    tick(v,1/fps);
@@ -689,8 +689,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(restored&&!v.house.flehmen);
   const album=v.diary.album.find(e=>e.id==='flehmen');
   const reaction=album.frames.filter(f=>f[0]==='flehmen'&&f[2]>=100*start);
-  assert.equal(reaction.length,29,kind+' '+fps+'fps');
-  assert(reaction[8][2]-100*start<=84&&reaction[16][2]-100*start>=150);
+  assert.equal(reaction.length,53,kind+' '+fps+'fps');
+  assert(reaction[18][2]-100*start<=185&&reaction[29][2]-100*start>=285);
   assert(valid(copy(v)));
  }
  console.log('Flehmen: closed-mouth pause, jaw before zoom, restored play and album timing OK');
@@ -740,7 +740,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<200;n++){
+  for(let n=0;n<(c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);

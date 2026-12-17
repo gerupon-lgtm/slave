@@ -60,10 +60,12 @@ function upgradeToy(a){
 const flehmenDefaults={food:15,finger:10,groom:5,tray:20};
 // Seconds from the instant the cat stops, shared by live play and replay.
 // At the tray the first second is still part of the sniff.
-const flehmenBeat={still:.84,raised:1.24,part:1.06,open:1.5,zoom:1.36,enlarged:1.68,
- capture:2.78,relax:2.9,end:3.24};
+const flehmenBeat={still:1.85,raised:2.42,part:2.1,open:2.85,zoom:2.64,enlarged:3.1,
+ capture:5.16,relax:5.3,end:5.64};
 const flehmenStart=kind=>kind==='tray'?1:0;
 const flehmenDuration=kind=>flehmenStart(kind)+flehmenBeat.end;
+// Reserve 15 lead-in poses plus the sniff, pause and final still.
+const flehmenMax=16+Math.ceil(10*(flehmenStart('tray')+flehmenBeat.capture));
 const flehmenTrials=new WeakMap();
 function flehmenRate(kind){
  const value=typeof settings==='undefined'?undefined:settings.flehmen?.[kind];
