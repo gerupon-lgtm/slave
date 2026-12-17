@@ -249,6 +249,10 @@ function finishSniff(s){
 // Record poses, not screenshots or input. A replay has no random decisions,
 // no calls to tick(), no live timers, no audio and no writes to the home.
 const frameMax=46;
+function packSpots(list){return (list||[]).flatMap(p=>[Math.round(p.x),Math.round(p.y)])}
+function unpackSpots(points=[]){
+ return Array.from({length:points.length/2},(_,i)=>({x:points[i*2],y:points[i*2+1]}));
+}
 function pose(s){
  const l=s.life,d=s.diary,h=s.house;
  const n=Math.round;
@@ -258,7 +262,8 @@ function pose(s){
  if(s.scene==='pet'&&s.finger)return ['nose',n(s.finger*100),s.contact.tone];
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
-  s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,(h.sand||[]).flatMap(p=>[n(p.x),n(p.y)])];
+  s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
+  +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packSpots(s.kitchen?.prints)];
 }
 function frameState(frame,day){
  if(frame[0]==='kitchen')return {kitchen:replayKitchen(frame)};
@@ -266,8 +271,8 @@ function frameState(frame,day){
  if(frame[0]==='nose')return {finger:frame[1]/100,contact:{tone:frame[2]}};
  if(frame[0]==='sniff')return {diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
- return {day,catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
-  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:(frame[27]||[]).reduce((v,x,i,a)=>{if(i%2===0)v.push({x,y:a[i+1]});return v},[])},meal,remaining:remaining/100,
+ return {day,devoted:!!frame[30],kitchen:{prints:unpackSpots(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29]},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
@@ -321,13 +326,15 @@ function validDiary(s){
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const bit=v=>v===0||v===1;
+ const spots=(v,max=18)=>Array.isArray(v)&&v.length<=max*2&&v.length%2===0&&v.every(n=>num(n,360));
  const frames=arr=>Array.isArray(arr)&&arr.length<=frameMax&&arr.every(f=>{
   if(!Array.isArray(f))return false;
-  if(f[0]==='kitchen')return f.length===11&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
+  if(f[0]==='kitchen')return (f.length===11||f.length===17&&[11,13,15].every(i=>bit(f[i]))&&
+   Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return f.length===4&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
-  return (f.length===24||f.length===28&&[24,25,26].every(i=>bit(f[i]))&&Array.isArray(f[27])&&f[27].length<=16&&f[27].length%2===0&&f[27].every(n=>num(n,360)))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
+  return (f.length===24||(f.length===28||f.length===32&&[28,29,30].every(i=>bit(f[i]))&&spots(f[31]))&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],8))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&

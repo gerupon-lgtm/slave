@@ -159,8 +159,7 @@ function stampClerk(px,py,u){
  }
  pawTip(ax,q,1.17+.13*reach);g.restore();
 }
-// Composite the overlapping paper, trim and empty squares *once*. Otherwise
-// translucent fills would stack into an opaque panel. The book stays solid.
+// Cache the opaque paper separately from the animated paw and stamps.
 let fieldPaper;
 function makeFieldPaper(){
  const main=g,layer=document.createElement('canvas');
@@ -187,10 +186,8 @@ function drawStamp(s){
   }
   g.restore();return;
  }
- // One quiet fade. No simultaneous task banner or sliding layers.
- g.globalAlpha=smooth(t,0,.32)*(1-smooth(t,at-.5,at));
- g.save();g.globalAlpha*=.76;
- g.drawImage(fieldPaper??=makeFieldPaper(),0,0);g.restore();
+ // Keep the whole sheet opaque, including its arrival and departure.
+ g.drawImage(fieldPaper??=makeFieldPaper(),0,0);
  printLabel('下僕認定スタンプカード',141,126,15,vellum,224);
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);

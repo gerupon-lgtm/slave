@@ -40,13 +40,19 @@ function extraTrial(id){
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
  if(s.chore==='scoop')return h.bits?'固まった砂をタップ。残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'砂の上を横になぞって、平らにならそう。';
- if(s.chore==='vacuum')return '床をなぞって、砂の上にヘッドを通そう。\nあと'+h.sand.length+'粒';
+ if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
+ if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
- return ({sitDown:'ちょっと、ひと休み。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
-  toTray:'そわそわ……',digging:'ザッ、ザッ、ザッ。',dashOut:'下僕「さっき掃除したところ……」',
+ if(m==='sideJump'&&h.invited)return s.life.time<1.05?'行く手に、ぴょんっ！':'下僕「えっ、まだ遊ぶの？」';
+ if(m==='reinvite')return '下僕「よし、そろそろおしまい。」';
+ if(m==='bellyUp'&&s.life.time<1.42)return 'もぞもぞ……ころん。';
+ if(m==='onLap'&&s.life.time<1.16)return '膝の上で、くるっと。';
+ if(roomDirty(s.kitchen)&&m==='rest'&&freeRoom(s))return '白い足跡……。跡をタップして床拭き。';
+ return ({trackHome:'歩くたびに、白い肉球がぽん、ぽん。',sitDown:'ちょっと、ひと休み。',lapHop:'よいしょ。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
+  toTray:'そわそわ……',digging:s.life.time<lookAtSand?'ザッ、ザッ、ザッ。':s.life.time<lookUntil?'……ん？':'ザザザザザッ！',dashOut:'下僕「さっき掃除したところ……」',
   grit:'ザリッ！　下僕は猫砂を踏んだ！',underSofa:'……。',chaseStart:'トットットッ。',playTag:'タタタッ！',
   tagTurn:'ちらっ。',checkpoint:'ちょいっ。',scratch:'下僕「あっ！」',circle:'たたたっ……',
-  breakAway:'しかし まわりこまれてしまった！',reinvite:'……ん？',sideJump:'ぴょいっ！'})[m]||msg;
+  breakAway:'しかし まわりこまれてしまった！',sideJump:'ぴょいっ！'})[m]||msg;
 }
 function biteThought(lv){
  return lv===9?'ありがとうございます':lv>=7?'今日も元気でよろしい':lv>=5?'今日は機嫌が悪いのかな':lv>=2?'もう、しょうがないなぁ':'痛っ！　なんで！？';
@@ -102,11 +108,22 @@ function momentAction(id){
  }
  return false;
 }
+// Grip coordinates are the inverse of the shaft drawn by floorTool.
+// A new contact does not clean the gap from the previous stroke.
+function guideTool(pt,head){
+ if(!press.grip){
+  const grip={x:head.x-29,y:head.y-96};
+  press.grip=dist(grip,pt)<18?{x:head.x-pt.x,y:head.y-pt.y}:{x:29,y:96};
+ }
+ return {x:clamp(pt.x+press.grip.x,25,337),y:clamp(pt.y+press.grip.y,108,348)};
+}
 function toolInput(pt){
  if(!press||!s.chore)return;
- const count=s.house.sand.length,mask=s.house.bits,sum=s.house.raked;
+ const mop=s.chore==='mop';
+ if(mop||s.chore==='vacuum')pt=guideTool(pt,s.house.head);
+ const count=mop?s.kitchen.prints.length:s.house.sand.length,mask=s.house.bits,sum=s.house.raked;
  cleanAt(s,pt,press.tool);press.tool=pt;
- if(count!==s.house.sand.length||mask!==s.house.bits||sum!==s.house.raked){
+ if(count!==(mop?s.kitchen.prints.length:s.house.sand.length)||mask!==s.house.bits||sum!==s.house.raked){
   touchSound('brush');save();
  }
  if(!s.chore){

@@ -263,13 +263,14 @@ function drawRoom(s){
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
  roomBase();hallway(s.house);parcel(s.house);
  fixturesArt(s.house);kitchenCorner(s);
+ for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,i,.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13);
  const l=s.life;
  sparrow(l,t);
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
  if(s.intro)floorHint(t);
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
- if(inLap(s))return lapPose(s);
+ if(sitting.includes(l.phase))return lapPose(s);
  if(p.y<c.y)human(s);
  if(l.phase!=='rest'){
   drawLivingCat(s);
@@ -658,7 +659,7 @@ function draw(s){
  if(s.scene==='room'){
   drawRoom(s);
   if(s.chore==='scoop')scoopView(s);
-  else if(s.chore==='vacuum')cleaner(s);
+  else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}
  }
  else{

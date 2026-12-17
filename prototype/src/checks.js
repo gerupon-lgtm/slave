@@ -86,6 +86,15 @@ function kitchenCheck(v,id){
  enterKitchen(v);cook(v);
  const k=v.kitchen;
  prepareUntil(v,()=>k.phase==='reach');
+ if(id==='night'||id==='encore'||id==='shards')v.clock=3600;
+ if(id==='shards'){
+  beginRace(k,2);putFlourAway(v);
+  prepareUntil(v,()=>!k.run);return;
+ }
+ if(id==='powder-door'){
+  knockFlour(v);prepareUntil(v,()=>k.phase==='floor'&&k.step===2);
+  v.diary.discovery=null;kitchenDoor(v);return;
+ }
  if(id==='night'){beginRace(k,1);return}
  if(id==='encore'){
   beginRace(k,3);prepareUntil(v,()=>k.run.plate==='fall');
@@ -104,6 +113,10 @@ function kitchenCheck(v,id){
  if(id==='dryer'){v.diary.bath.air=false;return}
  for(const spot of bathSpots)scrubKitchen(v,spot);
  k.t=1.2;
+ if(id==='room-prints'){
+  prepareUntil(v,()=>k.dirt===1&&k.step===2);
+  v.diary.discovery=null;leaveKitchen(v);
+ }
 }
 const checks=[];
 function registerChecks(){
@@ -129,10 +142,13 @@ function registerChecks(){
  for(const [id,name,hint,entry] of [
   ['flour','小麦粉の袋がずれる','見守ると粉の山から耳が出ます。やり直して、袋をしまうこともできます。','whiteCat'],
   ['paw','白い前足','前足だけ拭いてみる。しばらく待つと袋が落ちます。'],
-  ['floor','先に床を拭く','粉と足跡をなぞる。扉を開けたままだと……。'],
+  ['floor','先に床を拭く','柄を動かし、ぞうきんで粉と足跡を拭く。扉を開けたままだと……。'],
   ['bath','白猫を洗う','前足、胸、背中、額、しっぽの白いところをなぞって洗い、乾かします。'],
   ['dryer','風が苦手な猫','風を当てたあと、タオルで水滴を拭き取ります。'],
   ['white-again','洗ったばかりなのに','扉を閉めないと、また粉の山に。','whiteAgain'],
+  ['powder-door','台所の中で扉を閉める','扉を閉めた直後から。猫は台所の中にいます。開けるとまた歩きます。'],
+  ['room-prints','部屋まで続く足跡','白い前足で台所から部屋へ。跡をタップして、柄を動かして拭きます。'],
+  ['shards','運動会のあとの片づけ','皿が２枚割れて花瓶も倒れたあと。部屋を往復してから「片づける」を試せます。'],
   ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
   ['encore','大運動会・追加公演','１枚目を救ったあと。２枚目はどうする？　割れたら試算で300円。']
  ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);
@@ -140,17 +156,17 @@ function registerChecks(){
  add('stick','床を長押しして移動','床を長押し。丸が出たら指を滑らせます。離すと停止。短く押すと目的地まで移動。',null);
  group='トイレ・掃除';
  add('tray-dash','砂をかけて猛ダッシュ','掃除直後。床に猫砂が５粒こぼれる。',checkTray,'trayMess','dashOut');
- add('tray-clean','こぼさずに猛ダッシュ','壁をかいて走る。床はきれいなまま。',checkTray,'trayClean','dashOut');
+ add('tray-clean','こぼさずに猛ダッシュ','ふと上を見て、もうひと掘り。砂はトイレの中に収まります。',checkTray,'trayClean','dashOut');
  add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
- add('vacuum','掃除機で砂を吸う','床の砂を指でなぞって、猫の逃げ方も確認。',null,'vacuumTest');
+ add('vacuum','掃除機で砂を吸う','柄を動かして、砂の上にヘッドを通します。',null,'vacuumTest');
  group='膝の上・足元';
- add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',null,'lapTest','lap');
+ add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');
  add('belly','へそ天で再会','留守から戻ると、おなかを見せてぐっすり。',null,'rollOver','belly');
  add('gone','膝から降りたあと','留守から戻ると膝が軽い。手帳にも記録。',null,'lightKnees');
  add('left','関所・左から','歩き出した下僕の足を前足で引っかける。',null,'leftPaw','checkpoint');
  add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
- add('again','延長戦・横っ跳び','もう一度遊びに誘う猫。図鑑の連続登録も確認できます。',v=>move(v,195,262),'againTest','again');
+ add('again','延長戦・横っ跳び','遊びを切り上げた下僕の前へ横っ跳び。振り向いて待ち、じゃらしを取りに行きます。',v=>{v.cat={x:112,y:207};v.p={x:174,y:209};v.life.wand={x:100,y:219};v.greeting=20;move(v,243,258)},'againTest','again');
  group='ソファ・追いかけっこ';
  add('search','捜索BGMで歩く','部屋で捜索の曲を確認。音全体とBGMをオンに。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');

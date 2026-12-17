@@ -232,6 +232,7 @@ function stopActivity(s){
  const l=s.life;
  if(!l)return;
  if(l.phase==='carry')l.wand=carriedWand(s);
+ if(l.phase==='sideJump')s.house.invited=false;
  restCat(s,5.5);
 }
 function carriedWand(s){
@@ -545,7 +546,8 @@ const diaryLines={
   rake:'トイレの砂をならした。',
   vacuum:'床の砂を全部吸い取った。',
   spill:'勢いよく砂をかけた。床にも、ぱらぱら。',
-  clean:'壁をかいた。砂はこぼれなかった。',
+  wall:'壁をかいた。砂はこぼれなかった。',
+  clean:'夢中で砂をかいた。ひと粒もこぼれていない。',
   dash:'掃除が終わったとたんに使って、猛ダッシュ。',
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
@@ -591,11 +593,13 @@ function tomorrow(s,continueHome=false){
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
+ else if(!s.kitchen.run)s.kitchen.night=false;
+ if(s.house.sand.length)n.house.sand=s.house.sand;
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
  enterRoom(s);
- if(action||['sitDown','circle','breakAway'].includes(s.life.phase))stopActivity(s);
+ if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
  s.target={x:clamp(x,26,335),y:clamp(y,132,298)};s.action=action;
 }
 function serve(s){
@@ -848,6 +852,7 @@ function resume(s,now){
 function tick(s,dt,obscured=false){
  const prior=s.flow,previous=s.outcome;
  advanceHome(s,dt);
+ if(!prior)roomTracks(s);
  if(!previous&&s.outcome)witness(s,s.outcome);
  if(!prior)watchDiary(s,dt,obscured);
 }
@@ -864,7 +869,7 @@ function advanceHome(s,dt){
  if(s.scene!=='room')return;
  if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
- if(s.chore==='scoop')return;
+ if(s.chore==='scoop'||s.chore==='mop')return;
  if(s.chore==='vacuum'){momentTick(s,dt);return}
  incidental(s);
  if(['checkpoint','grit'].includes(s.life.phase)){momentTick(s,dt);return}

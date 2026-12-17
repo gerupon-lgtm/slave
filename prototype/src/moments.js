@@ -1,11 +1,32 @@
 // One-room activities use the existing cat clock and walking routes.
 // A trial chooses the initial situation. It never awards a separate result.
-const sitting=['sitDown','onLap','bellyUp'];
+const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
-const extraPhases=[...sitting,...hiddenCat,'toTray','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit'];
-const fixtures={seat:{x:75,y:295},water:{x:194,y:153},tray:{x:276,y:262}};
+const extraPhases=[...sitting,...hiddenCat,'toTray','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
+const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
+// Timing follows the eager cat in shot/src/catwalk.js. Contact, sound,
+// flight and landing share one clock, including the quiet upward glance.
+const lookAtSand=.24+5*.34+1.12*.34,lookUntil=lookAtSand+.76;
+const strokes=Array.from({length:16},(_,i)=>{
+ const beat=i<6?.34:.235;
+ const at=i<6?.24+i*beat:lookUntil+(.65+i-6)*beat;
+ return {at,beat,side:i%2?1:-1,launch:at+.29*beat};
+});
+const sandFlight=.43,digEnd=strokes.at(-1).launch+sandFlight+.22;
+function digTick(s,t,dt){
+ const h=s.house;
+ h.scatter??=Math.random()<(s.nature==='sensitive'?.45:.8);
+ if(h.scatter)for(let i=0;i<grains.length;i++){
+  const land=strokes[7+2*i].launch+sandFlight;
+  if(t>=land&&t-dt<land&&!h.sand.some(p=>dist(p,grains[i])<1))h.sand.push({...grains[i]});
+ }
+ if(t>=digEnd){
+  note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);
+  roomPhase(s.life,'dashOut');
+ }
+}
 const inLap=s=>['onLap','bellyUp'].includes(s.life.phase);
 const isHidden=s=>hiddenCat.includes(s.life.phase);
 function goToFixture(s,id){
@@ -43,6 +64,8 @@ function cleanAt(s,pt,old=pt){
     note(s,diaryLines.care.rake);complete(s,'tray');roomPhase(s.life,'toTray');
    }
   }
+ }else if(s.chore==='mop'){
+  mopRoom(s,pt,old);
  }else if(s.chore==='vacuum'){
   const head={x:clamp(pt.x,10,350),y:clamp(pt.y,20,350)};
   h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
@@ -85,6 +108,8 @@ function incidental(s){
   h.hook=false;roomPhase(l,'checkpoint');return true;
  }
  if(h.encore&&s.target){
+  const sign=s.target.x>180?1:-1;
+  l.goal={x:clamp(s.target.x-sign*117,42,315),y:clamp(s.target.y-7,160,280)};
   h.encore=false;roomPhase(l,'reinvite');return true;
  }
  if(s.target&&!h.blockedOnce&&s.age>15&&dist(s.p,s.cat)<55&&Math.abs(s.p.x-s.cat.x)>32&&Math.abs(s.p.y-s.cat.y)<16){
@@ -108,10 +133,15 @@ function momentTick(s,dt){
   return walk(c,at,speed,dt);
  };
  const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
- if(m==='sitDown'){
-  if(t>.6&&go({x:p.x+7,y:p.y-8},108))to('onLap');
+ if(m==='trackHome'){
+  if(go({x:245,y:179},89))restCat(s,3);
+ }else if(m==='sitDown'){
+  if(t>.48&&go({x:p.x+59,y:p.y-3},108))to('lapHop');
+ }else if(m==='lapHop'){
+  l.right=false;
+  if(t>.18&&go({x:p.x+5,y:p.y-8},98))to('onLap');
  }else if(inLap(s)){
-  if(t>.48){
+  if(t>(m==='bellyUp'?1.9:1.32)){
    if(m==='onLap'){note(s,diaryLines.rest.lap);witness(s,'lap')}
    else{note(s,diaryLines.rest.belly);witness(s,'belly')}
   }
@@ -119,11 +149,7 @@ function momentTick(s,dt){
  }else if(m==='toTray'){
   if(t>2.66&&go({x:324,y:256},140))to('digging');
  }else if(m==='digging'){
-  if(t>1.34&&t-dt<=1.34){
-   if(h.scatter??(Math.random()<(s.nature==='sensitive'?.45:.8)))h.sand=grains.map(p=>({...p}));
-   note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);
-  }
-  if(t>1.95)to('dashOut');
+  digTick(s,t,dt);
  }else if(m==='dashOut'){
   if(go({x:74,y:191},305)){
    note(s,diaryLines.care.dash);witness(s,'dashOut');restCat(s,5);
@@ -156,14 +182,18 @@ function momentTick(s,dt){
    }
   }
  }else if(m==='reinvite'){
-  if(go(foot(s),153)){
-   h.invited=true;to('sideJump');note(s,diaryLines.play.again);witness(s,'again');
+  if(t>.48&&go(l.goal,184)){
+   h.invited=true;l.right=p.x>c.x;
+   l.goal={x:clamp(c.x+(l.right?70:-70),38,322),y:c.y};
+   to('sideJump');note(s,diaryLines.play.again);
   }
  }else if(m==='chaseStart'){
   if(go({x:55,y:117},162))startHide(s,Math.random()<.55);
  }else if(m==='underSofa'){
   if(t>.88)witness(s,'tail');
-  if(dist(p,c)<100||t>7)to('sideJump');
+  if(dist(p,c)<100||t>7){
+    l.right=true;l.goal={x:147,y:163};to('sideJump');
+   }
  }else if(m==='watchFeet'){
   if(dist(p,c)<104)to('scratch');
   else if(t>5.4){
@@ -175,11 +205,20 @@ function momentTick(s,dt){
   }
   if(t>2.25)out();
  }else if(m==='sideJump'){
-  if(t<.5)go({x:clamp(p.x+(p.x>180?-39:39),40,312),y:clamp(p.y,141,291)},310);
-  if(t>.54&&t-dt<=.54)witness(s,'sideJump');
-  if(t>.8){
-   if(h.invited){h.invited=false;to('offer')}
-   else out();
+  if(t>.33&&t<=.96){
+   const u=clamp((t-.33)/.63,0,1),v=clamp((t-dt-.33)/.63,0,1);
+   const f=(u-v)/(1-v||1);
+   c.x+=(l.goal.x-c.x)*f;c.y+=(l.goal.y-c.y)*f;
+  }
+  if(t>.96&&t-dt<=.96){
+   Object.assign(c,l.goal);l.right=p.x>c.x;
+   if(h.invited)witness(s,'again');
+  }
+  if(t>1.34&&t-dt<=1.34)witness(s,'sideJump');
+  if(t>(h.invited?2.45:1.57)){
+   if(h.invited){
+    h.invited=false;l.previous='fetch';s.greeting=20;to('fetch');
+   }else out();
   }
  }else if(m==='playTag'){
   if(go(l.goal,210)){
@@ -205,8 +244,10 @@ function checkFloor(s){
 function validMoments(s){
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
- if(s.chore!==undefined&&(!['scoop','vacuum'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;
- if(s.chore==='vacuum'?p!=='scoot'||!spot(h.head)||!h.sand?.length:h.head!==undefined||p==='scoot')return false;
+ if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;
+ if((s.chore==='vacuum')!==(p==='scoot')||s.chore==='vacuum'&&!h.sand?.length)return false;
+ if(s.chore==='mop'&&!roomDirty(s.kitchen))return false;
+ if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
  if(['toTray','digging','dashOut'].includes(p)&&!h.tray)return false;

@@ -17,13 +17,15 @@ function kitchenHint(k){
   const hint=raceHint(k.run);
   return currentCheck?.id==='encore'?hint+'\n試算　残り '+testBalance(k)+' 円':hint;
  }
- if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'タオルにもぐってしまった。';
- if(k.mode==='sweep')return '粉と足跡をなぞって拭こう。\nあと '+k.floor.toString(2).replaceAll('0','').length+' か所';
+ if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'風は苦手。タオルの下へ、もぞもぞ。';
+ if(k.mode==='sweep')return '柄を動かして、粉と足跡を拭こう。\nあと '+(k.floor.toString(2).replaceAll('0','').length+(k.extra?.length||0))+' か所';
  if(k.mode==='rinse')return !s.diary.bath.water&&k.tool<1.3?'……イヤそうな顔。':'白くなったところをなぞって洗おう。';
  if(k.mode==='dry')return '水滴のところをタオルで拭こう。';
  if(k.mode==='wipe')return '白い前足をタオルで拭こう。';
+ if(debris(k))return '床に落ちたものを片づけよう。';
  if(k.phase==='floor'){
-  if(k.closed)return '扉の向こうから、トットットッ。';
+  if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
+  if(k.closed)return k.outside?'扉の向こうから、トットットッ。':'扉を閉めた。まだ台所にいる。';
   if(k.wet)return 'まだ、毛がぺったんこ。';
   if(k.dirt===1)return '前足に、白い粉。';
   if(!k.dirt)return '下僕「もうそこには行かないでね……」';
@@ -39,13 +41,13 @@ function kitchenPanel(k){
   row(...['dodge','leap'].map((a,i)=>action(a,i?'受け止める':'かわす',!n.jump&&n.t>=4.3&&n.t<6.4,'mint')))+row(back);
  if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワー':m==='sweep'?'ぞうきん':'タオル',false))+row(back);
  const floor=phase==='floor',paw=phase==='paw';
- return row(action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
-  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),action('floor','床を拭く',floor&&k.floor,'mint'))+row(back);
+ return row(debris(k)?action('pick','片づける',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
+  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
 }
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,k.closed,k.dirt,k.wet,!!k.floor,!!k.fan,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -61,10 +63,12 @@ function kitchenAction(id){
   else leaveKitchen(s);
  }else if(op==='bag')putFlourAway(s);
  else if(k.run)catchDish(s,op);
+ else if(op==='pick')pickUp(s);
+ else if(op==='mop'&&roomDirty(k)){leaveKitchen(s);beginMop(s)}
  else if(op==='cook')cook(s);
  else if(op==='door')kitchenDoor(s);
  else if(op==='cat')careForCat(s);
- else if(op==='floor'&&k.floor&&k.phase==='floor')kitchenTool(k,'sweep');
+ else if(op==='floor'&&kitchenDirty(k)&&k.phase==='floor')kitchenTool(k,'sweep');
  else if(op==='fan')kitchenFan(s);
  save();return true;
 }
@@ -72,6 +76,7 @@ function kitchenPress(pt){
  const k=s.kitchen;
  if(k.mode!=='room'){
   const mode=k.mode;
+  if(mode==='sweep')pt=guideTool(pt,k.hand||{x:179,y:242});
   if(scrubKitchen(s,pt,press.tool)){
    touchSound(mode==='rinse'?'nuzzle':'brush',.05);
    if(k.mode!==mode)press=null;
@@ -86,7 +91,8 @@ function kitchenPress(pt){
  else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
  else if(k.phase==='idle'&&pt.y<206)activate('kit-cook');
- else if(!k.run&&k.phase==='floor'&&flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<21))activate('kit-floor');
+ else if(!k.run&&debris(k)&&debrisHit(k,pt))activate('kit-pick');
+ else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<21)||k.extra?.some(p=>dist(pt,p)<21)))activate('kit-floor');
  else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
- else if(!k.run&&!k.closed&&['paw','floor'].includes(k.phase))activate('kit-cat');
+ else if(!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase))activate('kit-cat');
 }

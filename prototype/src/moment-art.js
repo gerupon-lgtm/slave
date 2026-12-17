@@ -51,32 +51,168 @@ function scoopView(s){
   g.restore();
  }
 }
-function cleaner(s){
- const head=s.house.head;
- if(!head)return;
+function floorTool(head,mop){
  const {x,y}=head;
- shape([x,y,x-29,y-96],null,midnight,7);
- shape([x,y,x-29,y-96],null,'#a2a7b8',3);
- block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');r(x-17,y+5,33,2,midnight);
- block(x-9,y-15,16,13,'#b93340');
+ shape([x,y,x-29,y-96],null,midnight,8);
+ shape([x,y,x-29,y-96],null,'#a2a7b8',4);
+ if(mop){
+  block(x-25,y-11,50,23,'#9ff6df');r(x-19,y-9,3,19,aqua);r(x+16,y-9,3,19,aqua);
+  r(x-12,y+5,25,3,'#4ab9ae');
+ }else{
+  block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');r(x-17,y+5,33,2,midnight);
+ }
+ block(x-9,y-15,16,13,mop?aqua:'#b93340');
+ g.save();g.translate(x-29,y-96);g.rotate(-.29);
+ block(-8,-12,17,30,gold);r(-5,-9,5,20,'#fff2bc');r(-6,10,13,4,'#dd7f36');
+ g.restore();
+}
+// Sitting front-on leaves a visible lap, even in the small room view.
+function seatedOwner(x,y,devoted){
+ g.save();g.translate(x,y);shadow(0,0,35,6);
+ block(-19,-48,38,42,shirt.shadow);r(-15,-43,30,31,shirt.blue);
+ r(-15,-33,30,4,cream);
+ for(const sign of [-1,1]){
+  const a=sign*22;
+  oval(a,-13,12,14,'#775472');block(a-8,-4,17,9,sock);
+  limb(a,-41,sign*28,-25,7,shirt.blue);oval(sign*27,-21,5,6,'#ffbc89');
+ }
+ block(-18,-73,36,31,'#743932');block(-15,-64,30,23,'#ffbf86');
+ r(-15,-66,30,7,'#743932');r(-13,-70,20,3,'#b65f3b');r(-7,-62,6,6,'#743932');
+ for(const a of [-8,7]){
+  r(a-4,-49,7,3,'#fa8668');
+  if(devoted)shape([a-3,-53,a,-56,a+3,-53],null,ink,2);
+  else r(a-1,-55,3,5,ink);
+ }
+ shape([-3,-48,0,-46,3,-48],null,ink,1.5);
+ if(devoted){
+  shape([19,-61,15,-65,16,-68,19,-67,22,-68,23,-65],'#f45064',ink,1);
+ }
+ g.restore();
+}
+function toesUp(x,y,k=1){
+ g.save();g.translate(x,y);g.scale(k,k);oval(0,0,8,9,sock);
+ oval(0,2,3,3,'#f18f90','#f18f90');
+ for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,'#ef8787');
+ g.restore();
 }
 function lapPose(s){
- const {p,life:l}=s;
- const x=p.x,y=p.y-6,b=l.phase==='bellyUp';
- human({...s,target:null});
- for(const dir of [-1,1]){
-  block(x+dir*10-10,y-16,19,21,'#805574');
-  block(x+dir*12-9,y+1,18,8,sock);
+ const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
+ seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
+ if(m==='sitDown'||m==='lapHop'){
+  const jump=m==='lapHop'?clamp((t-.18)/.55,0,1):0;
+  shadow(s.cat.x,s.cat.y,23,4);
+  cat(s.cat.x,s.cat.y-24*jump-33*Math.sin(jump*Math.PI),jump?10:m==='lapHop'?19:8+Math.floor(t*9)%4,roomCatScale,l.right);
+  return;
  }
- g.save();g.translate(x+2,Math.round(y-17+Math.sin(l.time*2.8)));
- g.scale(.77,.77);
- oval(0,1,30,14,fur);oval(2,1,22,11,sock,sock);
- for(let i=0;i<3;i++)r(5+i*7,-12+i,3,6,stripe);
- limb(24,-1,34,2,5);limb(34,2,32,10,5,stripe);
- if(b){for(let a of [-5,11,23]){limb(a,0,a-1,-13,5);paw(a-1,-15)}}
- else{limb(26,9,12,12,5);limb(12,12,-8,12,5,stripe)}
- face(-19,b?1:-5,true,b?.37:-.1);paw(-22,11);
- g.restore();if(l.time%3>1)printLabel('Z z',x+41,y-42-Math.floor(l.time%3*3),13,ink);
+ const belly=m==='bellyUp',u=belly?smooth(t,.42,1.66):0;
+ const settle=belly?1:smooth(t,.07,1.03);
+ const turn=Math.sin(Math.PI*u),breath=Math.sin(t*2.62);
+ g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69,.69);
+ g.rotate((1-settle)*.23-.13*turn);
+ // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
+ const tailX=35+11*u,tailY=7+10*u+Math.round(2*Math.sin(t*2));
+ limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,stripe);
+ if(u>.02){
+  for(const sign of [-1,1]){
+   const knee=sign*(8+11*u),ankle=sign*(10+15*u);
+   limb(13,sign*6,25,knee,8);limb(25,knee,34,ankle,7);
+   toesUp(36,ankle,.98);
+  }
+ }
+ oval(4,1,33,18+Math.round(breath),fur);
+ for(let i=0;i<3;i++)r(5+i*7,-14+i,4,9,stripe);
+ const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
+ oval(5,7-7*u,w,h,sock,sock);
+ if(u>.6){r(13,-2,3,3,'#f3c5ab');r(15,-1,2,2,'#ebae94')}
+ if(u<.87){
+  limb(tailX+3,tailY,18,17+5*u,7);limb(18,17+5*u,-8+27*u,17,7,stripe);
+ }
+ const hx=-25-6*u+Math.sin(settle*Math.PI)*8;
+ g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
+ face(0,0,settle>.69,-.19+u*.84-.52*Math.sin(settle*Math.PI));g.restore();
+ for(const sign of [-1,1]){
+  const a=-9+sign*3,b=5+sign*(6+10*u)-5*u;
+  limb(-16,sign*8,a,b,6);
+  if(u<.5)paw(a,b);else toesUp(a,b,.84);
+ }
+ g.restore();
+ if(t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
+}
+function sideways(c,l,invited){
+ const u=clamp((l.time-.33)/.63,0,1),up=Math.sin(Math.PI*u);
+ const arch=smooth(l.time,0,.32)*(1-smooth(l.time,.91,1.26));
+ if(l.time>1.28){
+  shadow(c.x,c.y,24,4);cat(c.x,c.y,0,roomCatScale,l.right);
+  if(invited&&l.time>1.53)bubble('にゃっ？',c.x,c.y-73);
+  return;
+ }
+ shadow(c.x,c.y,24-6*up,4);
+ g.save();g.translate(c.x,c.y-35*up);g.scale(l.right?-.55:.55,.55);
+ const top=-38-17*arch,swing=Math.sin(u*Math.PI*2)*9;
+ limb(27,top+14,43,top-4,7);limb(43,top-4,47,top-32,7);
+ limb(47,top-32,39,top-41,7,stripe);r(38,top-20,14,6,stripe);
+ for(const side of [-1,1])for(const near of [-1,1]){
+  const a=side*27,b=a+near*9+side*up*12+swing;
+  limb(a,top+14,b,-7-up*6,7,near<0?shade:fur);paw(b,-5-up*6);
+ }
+ shape([-32,top+19,-30,top-1,-19,top-13,-6,top-18,8,top-18,24,top-10,36,top+1,38,top+20,26,top+28,9,top+20,-6,top+18,-20,top+28,-33,top+26],fur,ink,3);
+ shape([-17,top+22,-6,top+12,9,top+13,23,top+23,7,top+19,-6,top+17],sock,sock);
+ for(const a of [-7,4,15])r(a,top-8,5,12,stripe);
+ limb(-23,top+9,-33,-35,9);
+ face(-34,-40-5*arch,false,-.09);
+ g.restore();
+}
+function drawDigging(s){
+ const t=s.life.time;
+ const look=smooth(t,lookAtSand,lookAtSand+.19)*(1-smooth(t,lookUntil-.16,lookUntil));
+ const paws=[{reach:0,lift:0},{reach:0,lift:0}];
+ for(const {at,side,beat} of strokes){
+  const p=(t-at)/beat;
+  if(p<-.65||p>1.12)continue;
+  const reach=smooth(p,-.65,0),rake=smooth(p,0,.58),back=smooth(p,.58,1.12);
+  paws[side>0?1:0]={reach:9*reach-16*rake+7*back,lift:9*Math.sin(Math.PI*reach)+4*Math.sin(Math.PI*back)};
+ }
+ const bob=Math.round((paws[0].lift+paws[1].lift)*.23);
+ // The hips stay in the tray. Both shoulders dip into the stroke.
+ g.save();g.translate(323,252);g.scale(.55,.55);
+ limb(29,-29,51,-49,8);limb(51,-49,47,-74+4*Math.sin(t*4),7);
+ limb(47,-74+4*Math.sin(t*4),37,-79+4*Math.sin(t*4),7,stripe);
+ r(42,-61,13,6,stripe);
+ oval(12,-32,33,22,fur);
+ for(const a of [3,15,27])r(a,-50,5,11,stripe);
+ oval(26,-21,17,16,fur);paw(19,-5);
+ for(let i=0;i<2;i++){
+  const {reach,lift}=paws[i],x=-18+i*17;
+  limb(x,-27+bob,x-reach*1.8,-7-lift*1.8,7);paw(x-reach*1.8,-6-lift*1.8);
+ }
+ limb(-10,-32,-20-8*look,-47-15*look,14);
+ oval(-15,-28-11*look,8,6,red);oval(-15,-25-11*look,4,4,gold);
+ g.translate(-21-9*look,-47-22*look+bob);g.rotate(.18-.64*look);
+ face(0,0,false,0);
+ if(look>.5){
+  for(const x of [-9,10]){
+   oval(x,-1,6,6,'#ffe996');oval(x-2,-3,3,4,ink,ink);r(x-4,-6,2,2,'white');
+  }
+ }
+ g.restore();
+ block(291,255,65,15,'#39929a');r(293,257,61,4,'#79e3ca');r(297,264,54,2,'#227379');
+ for(const [i,{side,launch}] of strokes.entries()){
+  const age=t-launch;
+  if(age<0||age>=sandFlight)continue;
+  const u=age/sandFlight;
+  for(let j=0;j<3;j++){
+   const f=clamp(u*1.48-j*.14,0,1);
+   if(f<=0||f>=1)continue;
+   const x=314+side*5+(j-1)*3+f*(14+j*4);
+   const y=248-(8+j*3)*4*f*(1-f);
+   r(x,y,3,3,'#a86b34');r(x,y-1,3,2,cream);
+  }
+  // Only the five grains that will actually land may cross the tray lip.
+  if(s.house.scatter&&i>=7&&i%2){
+   const q=grains[(i-7)/2],x=317+(q.x-317)*u,y=247+(q.y-247)*u-98*u*(1-u);
+   oval(Math.round(x),Math.round(y),3,3,cream,'#9b5b35');
+  }
+ }
 }
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
@@ -101,18 +237,13 @@ function momentArt(s){
  if(m==='grit'){
   cat(x,y,0,roomCatScale,l.right);bubble('ザリッ！',p.x,p.y-79);return;
  }
- const dig=m==='digging',jump=m==='sideJump',still=m==='tagTurn'||m==='breakAway'&&t<.91||m==='checkpoint'||m==='toTray'&&t<2.66;
- const lift=jump?Math.round(18*Math.abs(Math.sin(Math.PI*clamp(t/.75,0,1)))):still?0:2*Math.sin(t*24);
- const frame=dig?18+Math.floor(t*7)%4:jump?20:still?0:8+Math.floor(t*11)%4;
+ if(m==='sideJump')return sideways(c,l,s.house.invited);
+ if(m==='digging')return drawDigging(s);
+ const still=m==='tagTurn'||m==='breakAway'&&t<.91||m==='checkpoint'||m==='toTray'&&t<2.66;
+ const lift=still?0:2*Math.sin(t*24);
+ const frame=still?0:8+Math.floor(t*11)%4;
  shadow(x,y+1,25,4);
  cat(x,y-lift,frame,roomCatScale,l.right);
- if(dig){
-  block(291,255,65,15,'#39929a');r(293,257,61,4,'#79e3ca');
-  for(let i=0;i<7;i++){
-   const f=(t*1.9+i*.16)%1;
-   r(319-f*44,247-Math.sin(f*Math.PI)*18+f*19,3,3,cream);
-  }
- }
  if(m==='checkpoint'&&t<.58){
   const dir=l.right?1:-1;
   const q=smooth(t,.1,.31)*(1-smooth(t,.36,.55));
@@ -121,7 +252,8 @@ function momentArt(s){
   limb(elbow,y-9,hand,y-4,3);oval(hand,y-4,5,4,sock);
   if(q>.88)for(let i=0;i<3;i++)r(hand+dir*7,y-17+i*5,4,2,gold);
  }
+ if(m==='trackHome')powder(x+17*(l.right?1:-1),y-4,.26);
  if(m==='dashOut')bubble('ダダダッ！',x,y-71);
  if(m==='tagTurn'&&t<1.3)bubble('ちらっ',x,y-69);
- if(m==='sideJump')bubble('ぴょいっ',x,y-78);
+
 }

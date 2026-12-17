@@ -147,7 +147,7 @@ function purpose(){
 function help(){
  const here=s.match?'ねこぱんち道場。合図のあとで画面か下のボタンを長押し。猫が飛び出して「！」が見えたときに離します。手を出さずに10秒経つと、猫が飽きて立ち去ります。PCはスペースキーでも遊べます。':s.scene==='hug'?'両腕でそっと抱き上げます。下ろすタイミングは自由です。':s.scene==='sniff'?'猫の顔を見て、近づくか選びます。手を引いたら、また後で。顔を寄せると、結果にかかわらず１回使います。':s.scene==='toy'?'画面下の黄色い持ち手をドラッグ。棒の先の羽が動きます。捕まっても、そのまま横に引けます。「片づける」でいつでも部屋に戻れます。':
   s.scene==='pet'?'頭や背中を指でなぞります。手を止めたとき、なで続けたときの反応を見てみよう。いつでも部屋に戻れます。':
-  s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。タオルやシャワーは汚れや水滴を指でなぞって使います。「あとで続ける」でひと休みできます。':
+  s.scene==='kitchen'?'台所では料理ができます。袋や猫に触れたり、下のボタンで動けます。床は黄色い柄を動かして拭きます。タオルとシャワーは汚れや水滴をなぞります。「あとで続ける」でひと休みできます。':
   s.scene==='food'?'器をタップするか「器に出す」を押せます。部屋に戻ってからも歩けます。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら、もう一度トイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+'<p>'+here+'</p>'+
@@ -359,7 +359,7 @@ function care(id,text){
 }
 function roomActions(){
  const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+'</div>';
- if(s.chore)return row(btn('putAway',s.chore==='scoop'?'あとで続ける':'掃除機をしまう','mint'));
+ if(s.chore)return row(btn('putAway',s.chore==='scoop'?'あとで続ける':s.chore==='mop'?'床拭きをやめる':'掃除機をしまう','mint'));
  if(inLap(s))return row(btn('standUp','立ち上がる','mint'),btn('book','手帳を読む'));
  if(s.intro)return '<div class="welcome"><b>床をタップで歩けます</b><span>青い服の人があなたです。眺めていても大丈夫。</span>'+btn('skip','操作案内をとばす','link')+'</div>'+signals;
  const empty=s.meal==='empty',done=s.meal==='done';
@@ -382,6 +382,7 @@ function greetingCaption(s){
  if(t<2.44)return 'ちょん。';
  return s.name+'が、目を細めた。';
 }
+let sayPulse;
 function hud(){
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  const rank=progress(s.diary);
@@ -399,7 +400,7 @@ function hud(){
  badge.disabled=!!s.flow;
  $('name').disabled=!room||!!s.flow;
  $('name').textContent=(trial?'検証・':'')+s.name;
- const time=s.day+'日目 '+[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
  if($('time').textContent!==time)$('time').title=$('time').textContent=time;
  $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'捜索の検証・保存なし':'お試し中・保存なし'):problem||(s.scene==='kitchen'?'台所':'ワンルーム');
  let msg=empty?'猫にも触れてみよう。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。',eat:'カリカリ、カリカリ。'})[s.meal];
@@ -458,7 +459,16 @@ function hud(){
  $('topControls').style.opacity=String(light);
  $('camera').disabled=!!mode&&!recording;
  $('stage').style.cursor=mode?'default':'pointer';
- if($('say').textContent!==message)$('say').textContent=message;
+ const say=$('say');
+ if(say.textContent!==message){
+  say.textContent=message;
+  if(!mode&&!popup.open&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   // A single highlight in the reserved space. Never move the field or buttons.
+   sayPulse?.cancel();
+   sayPulse=say.animate?.([{backgroundColor:'#ffdd9629',color:'#fff8dc'},{backgroundColor:'transparent',color:'#ffdd96'}],
+    {duration:470,easing:'ease-out'});
+  }
+ }
  const sniff=s.diary.sniff;
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;

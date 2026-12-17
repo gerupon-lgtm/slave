@@ -101,6 +101,9 @@ stage.onpointerdown=e=>{
  if(s.chore){toolInput(coord(e));return}
  if(s.scene==='room'&&!s.intro){
   if(press.y>=306&&press.x>=122&&press.x<=198){press=null;activate('kitchen');return}
+  if(freeRoom(s)&&s.kitchen?.prints?.some(q=>dist(press,q)<16)&&!catHit(press)){
+   press=null;beginMop(s);save();return;
+  }
   const obj=fixtureAt(press);
   if(obj&&!hitsWand(s,press)&&!catHit(press)){
    press=null;activate(obj);return;
@@ -141,7 +144,7 @@ stage.onpointermove=e=>{
 // Clear the already painted frame as well, even if the next frame is paused.
 function releasePointer(){
  const end=press;
- if(end?.scene==='kitchen'&&s.kitchen)delete s.kitchen.hand;
+ if(end?.scene==='kitchen'&&s.kitchen&&s.kitchen.mode!=='sweep')delete s.kitchen.hand;
  press=null;
  if(end?.stick&&s.scene==='room'&&!s.action)s.target=null;
  if((end?.catTap||end?.stick)&&s.scene==='room')draw(s);
@@ -236,7 +239,12 @@ function roomSounds(s){
  const chatter=m==='chatter'||m==='watchSky';
  const hit=m==='roomNip'||m==='ankle';
  const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;
- const scraping=m==='scratch'||m==='watchFeet'||m==='digging';
+ if(m==='digging'){
+  const index=strokes.findLastIndex(v=>t>=v.at);
+  if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound('brush')}
+  return;
+ }
+ const scraping=m==='scratch'||m==='watchFeet';
  const id=m+(scraping?Math.floor(t*4):k);
  if(roomCue===id)return;
  roomCue=id;
