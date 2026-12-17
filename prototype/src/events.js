@@ -249,7 +249,8 @@ function roomSounds(s){
   if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound(s.house.scatter?'brush':'softBrush')}
   return;
  }
- const scraping=m==='scratch'||m==='watchFeet';
+ if(m==='bowlScratch'&&t>=3.5)return;
+ const scraping=m==='scratch'||m==='watchFeet'||m==='bowlScratch';
  const id=m+(scraping?scratchStroke(t):k);
  if(roomCue===id)return;
  roomCue=id;

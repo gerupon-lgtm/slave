@@ -118,6 +118,10 @@ const tabbyMarks={
   for(const i of [-1,0,1])r(i*5-1,-10,3,5+(i===0?2:0),catStyle.stripe);
   r(-13,0,5,2,catStyle.stripe);r(8,0,5,2,catStyle.stripe);
  },
+ bowl(hip,top){
+  for(const i of [-1,0,1])r(hip-8+i*9,top-17,4,10,catStyle.stripe);
+  for(const j of [5,11])r(hip+6,top+j,11,3,catStyle.stripe);
+ },
  scratch(hip,back){
   for(const i of [-1,1])for(const j of [0,1])r(hip+i*(10-j)-2,back-4+j*5,5,2,catStyle.stripe);
  },

@@ -17,7 +17,7 @@ const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
 const faceValue=(d,i)=>i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1];
 const endings={
- flehmen:'フレーメン反応',
+ flehmen:'フレーメン反応',bowlClaws:'トイレのあとにバリバリ',bowlNap:'そのまま、おやすみ',
  whiteCat:'白猫になりました',whiteAgain:'洗ったばかりなのに',
  early:'呼ぶ前に戻ってきた',called:'ご飯の付き添い',stayed:'そこにいてね',
  selfReturn:'ひとりで戻れます',alone:'離れて見守る食卓',

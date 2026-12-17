@@ -2,7 +2,13 @@
 // A trial chooses the initial situation. It never awards a separate result.
 const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
-const extraPhases=[...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
+const scratchBowl={x:122,y:250};
+const bowlPhases=['toScratchBowl','bowlScratch','bowlSleep','leaveBowl'];
+const trayRoutes=['dash','direct','viaDash','wash'];
+function afterTrayRoute(roll){
+ return roll<.35?'dash':roll<.65?'direct':roll<.85?'viaDash':'wash';
+}
+const extraPhases=[...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -43,7 +49,9 @@ function digTick(s,t,dt){
  }
  if(t>=digEnd){
   note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);
-  roomPhase(s.life,'dashOut');
+  const route=h.trayRoute??=afterTrayRoute(Math.random());
+  if(route==='direct'||route==='viaDash')h.bowlNap??=Math.random()<.4;
+  roomPhase(s.life,route==='wash'?'toGroom':route==='direct'?'toScratchBowl':'dashOut');
  }
 }
 const inLap=s=>['onLap','bellyUp'].includes(s.life.phase);
@@ -218,7 +226,26 @@ function momentTick(s,dt){
   digTick(s,t,dt);
  }else if(m==='dashOut'){
   if(go({x:74,y:191},305)){
-   note(s,diaryLines.care.dash);witness(s,'dashOut');restCat(s,5);
+   note(s,diaryLines.care.dash);witness(s,'dashOut');
+   if(h.trayRoute==='viaDash')to('toScratchBowl');else restCat(s,5);
+  }
+ }else if(m==='toScratchBowl'){
+  if(go(scratchBowl,148))to('bowlScratch');
+ }else if(m==='bowlScratch'){
+  if(t>=3.42&&t-dt<3.42){
+   note(s,diaryLines.care.bowlScratch);witness(s,'bowlClaws');
+  }
+  if(t>=3.8)to(h.bowlNap?'bowlSleep':'leaveBowl');
+ }else if(m==='bowlSleep'){
+  if(t>=3.7&&t-dt<3.7){
+   note(s,diaryLines.rest.bowlSleep);witness(s,'bowlNap');
+  }
+  if(t>=10)to('leaveBowl');
+ }else if(m==='leaveBowl'){
+  if(go({x:185,y:243},93))restCat(s,4);
+ }else if(m==='toGroom'){
+  if(go({x:188,y:234},107)){
+   note(s,diaryLines.care.trayGroom);to('wash');
   }
  }else if(m==='grit'){
   if(t>.17)witness(s,'grit');
@@ -318,7 +345,9 @@ function validMoments(s){
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
- if(['toTray','relief','digging','dashOut'].includes(p)&&!h.tray)return false;
+ if(['toTray','relief','digging','dashOut','toGroom',...bowlPhases].includes(p)&&!h.tray)return false;
+ if(h.trayRoute!==undefined&&!trayRoutes.includes(h.trayRoute))return false;
+ if(h.bowlNap!==undefined&&typeof h.bowlNap!=='boolean')return false;
  if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||s.scene!=='room'))return false;
  return ['hook','encore','scatter','highSeat','afterSniff','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
 }

@@ -363,6 +363,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   done();
  }
+ // Route thresholds, both approaches, and interrupted sleep are independent
+ // of the tray posture and the presence of scattered sand.
+ assert.deepEqual([.1,.35,.65,.85].map(afterTrayRoute),trayRoutes);
+ for(const route of ['direct','viaDash']){
+  let v=extraState('trayClean');
+  checkTray(v);v.house.trayRoute=route;v.house.bowlNap=true;
+  prepareUntil(v,()=>v.life.phase==='bowlScratch');
+  v=JSON.parse(JSON.stringify(v));assert(valid(v));
+  prepareUntil(v,()=>v.life.phase==='bowlSleep'&&v.life.time>4);
+  assert(valid(v)&&v.diary.album.some(e=>e.id==='bowlNap'));
+  v=JSON.parse(JSON.stringify(v));resume(v,Date.now());
+  prepareUntil(v,()=>v.life.phase==='rest');
+  assert(valid(v)&&dist(v.cat,scratchBowl)>45);
+ }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(268,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(q.x-29,q.y-96);
@@ -764,7 +778,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.id.startsWith('tray-')?540:c.entry==='flehmen'?260:200);n++){
+  for(let n=0;n<(c.id.startsWith('tray-')?540:c.id.startsWith('bowl-')?330:c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
@@ -812,6 +826,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
   }
+  if(c.id.startsWith('bowl-')){
+   assert(track.has('toScratchBowl')&&track.has('bowlScratch'));
+   assert.equal(track.has('dashOut'),c.id==='bowl-dash');
+   assert.equal(track.has('bowlSleep'),c.id==='bowl-nap');
+   assert.equal(!!seen('bowlNap'),c.id==='bowl-nap');
+   assert.equal(s.house.sand.length,c.id==='bowl-dash'?30:0);
+   assert.equal(progress(s.diary).points,2);
+   assert(!s.house.scuffs);
+  }
+  if(c.id==='after-tray-groom')assert(track.has('wash')&&!track.has('dashOut'));
   if(c.id==='dojo-cat')assert.equal(s.diary.catWins,1);
   if(c.id==='dojo-dodge')assert.equal(s.diary.myWins,1);
   if(c.id==='dusk')assert.equal(s.day,2);
@@ -862,9 +886,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
  $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
  $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);
- $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,4);
+ $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,5);
  activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
  activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'flehmen-groom');
+ activate('check-next');assert.equal(currentCheck.id,'after-tray-groom');
  activate('check-next');assert.equal(currentCheck.id,'groom');
  activate('checks');$('checkQuery').value='すたんぷ';$('checkQuery').oninput();assert(checkShown.some(c=>c.id==='promotion'));
  $('checkGroup').value='膝の上・足元';$('checkGroup').onchange();assert(!checkShown.length);

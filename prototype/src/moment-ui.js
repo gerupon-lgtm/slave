@@ -20,7 +20,7 @@ function extraState(id){
   if(id==='rollOver'||id==='lightKnees')lapReturn(v,3600,id==='rollOver'?.5:.1);
  }else if(id==='topBite')beginPet(v,'bite');
  else if(id==='trayMess'||id==='trayClean'){
-  h.scatter=id==='trayMess';h.highSeat=h.scatter;h.afterSniff=false;h.traySniffed=true;goToFixture(v,'tray');
+  h.trayRoute='dash';h.scatter=id==='trayMess';h.highSeat=h.scatter;h.afterSniff=false;h.traySniffed=true;goToFixture(v,'tray');
  }else if(id==='stepSand'||id==='vacuumTest'){
   h.tray=true;v.diary.jobs.push('1tray');h.sand=grains.map(pt=>({...pt}));
   if(id==='stepSand')move(v,275,278);else beginVacuum(v);
@@ -43,6 +43,11 @@ function momentCaption(msg){
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
+ if(m==='toScratchBowl')return 'バリバリボウルへ、まっしぐら。';
+ if(m==='bowlScratch')return s.life.time>=3.5||scratchStroke(s.life.time)<0?'ふぅ。':'バリッ、バリッ、バリッ！';
+ if(m==='bowlSleep')return s.life.time<1.2?'くるり。':'下僕「そこで寝るの？」';
+ if(m==='leaveBowl')return 'すたすた。';
+ if(m==='toGroom')return '何事もなかったように……';
  if(m==='relief'){
   const t=s.life.time;
   if(t<1)return 'ザッ、ザッ。';

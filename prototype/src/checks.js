@@ -39,6 +39,13 @@ function checkTray(v,high=v.house.highSeat,sniff=false){
  cleanAt(v,{x:299,y:179},{x:55,y:179});
  prepareUntil(v,()=>v.life.phase==='relief');
 }
+function checkAfterTray(route,nap=false){
+ return v=>{
+  checkTray(v);
+  v.house.trayRoute=route;v.house.bowlNap=nap;
+  prepareUntil(v,()=>v.life.phase==='digging'&&v.life.time>=digEnd-.85);
+ };
+}
 function checkToy(v,phase){
  v.scene='toy';v.sleepy=phase==='sleep';moveGrip(v,245,300);
  const wait=k=>prepareUntil(v,()=>v.toy.phase===k);
@@ -174,6 +181,10 @@ function registerChecks(){
  add('tray-low','腰を落として、盛大に','じっと一点を見つめたあと、砂が床まで飛びます。',v=>checkTray(v,false),'trayMess','dashOut');
  add('tray-high','お尻を上げて、そっと','すっと前足を伸ばし、静かに埋めます。',v=>checkTray(v,true),'trayClean','dashOut');
  add('tray-sniff','自分のにおいでフレーメン','すんすん、ぴたり。口が開いてから、静かに埋めます。',v=>checkTray(v,true,true),'trayClean','dashOut');
+ add('bowl-direct','トイレから爪とぎに直行','ラグの左へ。前足を交互に動かし、お尻もふりふり。',checkAfterTray('direct'),'trayClean','bowlClaws');
+ add('bowl-dash','猛ダッシュからの爪とぎ','砂を飛ばして駆け抜け、戻ってきたらバリバリ。',checkAfterTray('viaDash'),'trayMess','bowlClaws');
+ add('bowl-nap','爪をといで、そのまま寝る','バリバリボウルの中で前足をしまい、しっぽを巻いて眠ります。',checkAfterTray('direct',true),'trayClean','bowlNap');
+ add('after-tray-groom','トイレのあとに毛づくろい','ラグへ歩いていき、すました顔で前足をぺろぺろ。',checkAfterTray('wash'),'trayClean');
  add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
  add('vacuum','掃除機で砂を吸う','柄を動かして、砂の上にヘッドを通します。',null,'vacuumTest');
  group='膝の上・足元';

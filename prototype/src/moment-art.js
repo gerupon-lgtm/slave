@@ -1,4 +1,71 @@
+// The cardboard rings and the front wall share one centre with the cat's landing.
+function cardboardBowl(){
+ const {x,y}=scratchBowl;
+ shadow(x,y+9,37,7);
+ oval(x,y,34,13,'#a86037');
+ oval(x,y-4,37,14,'#d88645');
+ oval(x,y-10,38,16,'#ffdda0');
+ oval(x,y-10,33,12,'#e7ac69','#ad6839');
+ for(let i=0;i<4;i++){
+  g.beginPath();g.ellipse(x,y-10,28-i*6,9-i*2,0,0,Math.PI*2);
+  g.strokeStyle='#b57240';g.lineWidth=1;g.stroke();
+ }
+ for(let i=-29;i<=29;i+=3){
+  const dy=Math.round(14*Math.sqrt(1-i*i/1300));
+  r(x+i,y-10+dy,1,2,'#94512f');
+ }
+ r(x-17,y+5,34,2,'#f9b154');
+ r(x-5,y+5,11,6,'#713e31');
+ r(x-3,y+6,7,3,cream);
+}
+function bowlPose(l){
+ const nap=l.phase==='bowlSleep',t=l.time;
+ const tuck=nap?smooth(t,.04,1.16):0;
+ const breath=tuck*Math.sin(t*2.8);
+ const active=!nap&&scratchStroke(t)>=0&&t<3.5;
+ const beat=(t%scratchCycle)/scratchBeat,cycle=beat*Math.PI;
+ const sway=active?Math.sin(cycle):0;
+ const hip=20+6*sway-7*tuck,top=-35+3*sway+9*tuck+breath;
+ const headX=-23+4*tuck,headY=-45+Math.abs(sway)*4+17*tuck+breath;
+ g.save();g.translate(scratchBowl.x,scratchBowl.y-4);g.scale(l.right?-.56:.56,.56);
+ // A raised tail follows the hips, then folds around the resting paws.
+ const tip=54-79*tuck,tipY=-73+66*tuck+3*Math.sin(5*t)*(1-tuck);
+ const curl=[hip+11,top,40,top+4,46,-40+27*tuck,46-7*tuck,-49+45*tuck,
+  44-16*tuck,-58+59*tuck,46-37*tuck,-66+68*tuck,49-59*tuck,-72+72*tuck,tip,tipY];
+ function tail(){
+  shape(curl,null,ink,14);shape(curl,null,catStyle.fur,10);
+  shape(curl.slice(-4),null,catStyle.stripe,9);
+ }
+ if(tuck<.7)tail();
+ oval(hip,top,24,23,catStyle.fur);
+ limb(hip,top,-11,-30+7*tuck,21);
+ oval(hip+4,top+11,16,13,catStyle.fur);
+ markCat('bowl',hip,top);
+ paw(hip-2,-7);
+ oval(-12,-25+4*tuck,15,14,catStyle.bib);
+ for(const d of [-1,1]){
+  const p=(beat+(d===1?1:0))%2;
+  const pull=active?Math.sin((p-.5)*Math.PI):0;
+  const x=-23+d*11+13*pull+10*tuck;
+  const y=-4+d*4+4*pull-(active&&p>1?8*Math.sin((p-1)*Math.PI):0);
+  limb(-12+d*8,-26+7*tuck,x,y,7);paw(x,y);
+  if(active&&p<.68){
+   for(const k of [-1,1])r(x-11,y+3*k,7,2,'#fff2cd');
+   r(x-15,y-5,3,3,gold);
+  }
+ }
+ oval(-15,headY+18,15,5,red);oval(-14,headY+21,4,4,gold);
+ face(headX,headY,nap&&t>.57,.17+.14*tuck);
+ if(tuck>=.7)tail();
+ g.restore();
+ if(nap&&t>1.3){
+  const u=(t-1.3)%2;
+  printLabel('z',scratchBowl.x+15+Math.round(3*u),scratchBowl.y-37-Math.round(u*6),11,cream,16,.75);
+  if(u>.7)printLabel('Z',scratchBowl.x+27,scratchBowl.y-49-Math.round(u*4),14,cream,18,.75);
+ }
+}
 function fixturesArt(h){
+ cardboardBowl();
  // Bowl and the tray stay clear of the room's route to the dish.
  shadow(163,145,18,5);block(146,134,35,13,'#3687ba');
  block(145,129,37,12,cream);r(149,132,29,6,h.water?'#4fd6ec':'#428eae');
@@ -401,6 +468,7 @@ function momentArt(s){
   cat(x,y,0,roomCatScale,l.right);bubble('ザリッ！',p.x,p.y-79);return;
  }
  if(m==='sideJump')return sideways(c,l,s.house.invited);
+ if(m==='bowlScratch'||m==='bowlSleep')return bowlPose(l);
  if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
  const still=m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
