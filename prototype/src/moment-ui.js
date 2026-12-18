@@ -43,6 +43,7 @@ function momentCaption(msg){
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
+ if(m==='wormRoll')return s.life.time<.7?'ころん。':'ごろん……ごろん……。';
  if(m==='toScratchBowl')return s.life.bowlVisit?'てくてく……。':'バリバリボウルへ、まっしぐら。';
  if(m==='bowlScratch')return s.life.time>=3.5||scratchStroke(s.life.time)<0?'ふぅ。':'バリッ、バリッ、バリッ！';
  if(m==='bowlSleep'&&s.life.time>1.5)return 'すぅ……。タップでそっと近づく。';
@@ -123,6 +124,79 @@ function momentAction(id){
  }
  return false;
 }
+// Remember the user's reach independently for a mouse and each touch orientation.
+const gripModes={auto:'自動',bottom:'下',side:'左右',left:'左',right:'右',top:'上',direct:'直接'};
+let lastPointer='';
+function inputLayout(){
+ const touch=lastPointer?lastPointer==='touch':window.matchMedia?.('(pointer: coarse)')?.matches;
+ return !touch?'mouse':window.matchMedia?.('(orientation: landscape)')?.matches?'wide':'tall';
+}
+function gripMode(){
+ const layout=inputLayout(),choice=settings.grips?.[layout];
+ return choice&&Object.hasOwn(gripModes,choice)&&choice!=='auto'?choice:
+  ({mouse:'classic',tall:'bottom',wide:'side'})[layout];
+}
+// Keep the feather in the original play field regardless of the grip.
+function wandMode(){
+ const mode=gripMode();
+ return mode==='bottom'?'classic':mode;
+}
+function wandPoint(p,mode,inverse=false){
+ if(mode==='direct')return p;
+ if(mode==='top')return {x:p.x,y:p.y+(inverse?106:-106)};
+ const y=p.y+(inverse?-1:1)*(mode==='side'?72:48);
+ if(mode==='side')return {x:(inverse?toolX:handleX)(p.x,63),y};
+ const origin=mode==='left'?26:117;
+ return {x:inverse?35+(p.x-origin)*290/217:origin+(p.x-35)*217/290,y};
+}
+function guideWand(pt,placing=false){
+ const mode=wandMode(),h=mode==='classic'?pt:gripFor(wandPoint(pt,mode,true));
+ moveGrip(s,h.x,h.y,placing);
+}
+function gripButton(){
+ const mode=gripMode();
+ return btn('gripMenu','持ち方　'+(gripModes[mode]||'自動'));
+}
+function gripMenu(){
+ const layout=inputLayout(),current=settings.grips?.[layout]||'auto';
+ const select=key=>btn('grip-'+key,(current===key?'✓ ':'')+gripModes[key],current===key?'mint':'');
+ display('gripMenu',heading('道具の持ち方')+'<p>'+({mouse:'マウス・ペン',tall:'タッチ・縦画面',wide:'タッチ・横画面'})[layout]+
+  'の設定です。指やマウスを置く側を選びます。「直接」は触れた位置で掃除します。</p>'+
+  row(select('auto'),select('direct'))+row(select('left'),select('right'),select('side'))+
+  row(select('bottom'),select('top'))+'<small>自動では縦画面は下、横画面は左右、マウスは道具ごとの標準位置です。</small>'+btn('back','戻る','link'));
+}
+function chooseGrip(key){
+ if(!Object.hasOwn(gripModes,key))return;
+ settings.grips={...settings.grips,[inputLayout()]:key};
+ close();
+ try{localStorage.setItem(config,JSON.stringify(settings))}catch{flash('今回はこの持ち方で遊べます。')}
+}
+// Shorten the offset toward a boundary. The inverse uses the same bend,
+// so even a speck at the edge can be reached without leaving the canvas.
+function shiftAxis(v,sign,span,inverse){
+ const gap=sign>0?360-v:v;
+ const amount=inverse?Math.min(span,Math.max(0,2*(gap-10))):Math.min(span,Math.max(0,(gap-10)*2/3));
+ return v+(inverse?-1:1)*sign*amount;
+}
+function gripPoint(p,mode=gripMode(),inverse=false){
+ const vertical=mode==='top'||mode==='bottom',fixed=mode==='left'||mode==='right';
+ const reach=vertical?34:69;
+ const x=fixed?shiftAxis(p.x,mode==='left'?-1:1,79,inverse):(inverse?toolX:handleX)(p.x,reach);
+ const y=shiftAxis(p.y,mode==='top'?-1:1,vertical?82:36,inverse);
+ return {x,y};
+}
+function shiftedGrip(){return !['classic','direct'].includes(gripMode())}
+function guideGrip(pt,head){
+ const mode=press.mode??=gripMode();
+ if(mode==='direct')return pt;
+ const handle=gripPoint(head,mode);
+ if(!press.grip){
+  const grab=dist(pt,handle)<20;
+  press.grip=grab?{x:handle.x-pt.x,y:handle.y-pt.y}:{x:0,y:0};
+ }
+ const p=gripPoint({x:pt.x+press.grip.x,y:pt.y+press.grip.y},mode,true);
+ return {x:clamp(p.x,0,360),y:clamp(p.y,0,360)};
+}
 // A continuous change of angle across the centre keeps the tool head
 // under control. Near the edges leave space for the end of the handle.
 function handleX(x,reach){
@@ -132,11 +206,16 @@ function handleX(x,reach){
 function toolX(grip,reach){
  const x=clamp(grip,0,360),d=Math.abs(x-180);
  const fromCentre=d<=40+reach?d*40/(40+reach):d-reach;
+ if(d>=166)return x;
  const fromEdge=180-(Math.min(x,360-x)-11.2)*5;
  return 180+Math.sign(x-180)*Math.max(fromCentre,fromEdge);
 }
-const floorHandle=p=>({x:handleX(p.x,29),y:p.y-96});
+const floorHandle=p=>shiftedGrip()?gripPoint(p):({x:handleX(p.x,29),y:p.y-96});
 function guideTool(pt,head){
+ if(gripMode()!=='classic'){
+  const p=guideGrip(pt,head);
+  return {x:clamp(p.x,23,337),y:clamp(p.y,14,348)};
+ }
  if(!press.grip){
   const grip=floorHandle(head);
   press.grip=dist(grip,pt)<18?{x:grip.x-pt.x,y:grip.y-pt.y}:{x:0,y:0};
@@ -144,9 +223,18 @@ function guideTool(pt,head){
  return {x:clamp(toolX(pt.x+press.grip.x,29),25,337),y:clamp(pt.y+press.grip.y+96,108,348)};
 }
 const scoopHeads=new WeakMap(),scoopRest={x:57,y:222};
-const scoopHandle=head=>({x:handleX(head.x,35),y:head.y+81});
+const scoopHandle=head=>shiftedGrip()?gripPoint(head):({x:handleX(head.x,35),y:head.y+81});
 function guideScoop(pt){
  const head=scoopHeads.get(s.house)??scoopRest;
+ if(gripMode()==='direct'){scoopHeads.set(s.house,pt);return pt}
+ if(shiftedGrip()){
+  if(!press.tool&&!press.grip&&dist(pt,scoopHandle(head))>25)press.direct=true;
+  const p=press.direct?pt:guideGrip(pt,head);
+  const next={x:clamp(p.x,40,315),y:clamp(p.y,70,258)};
+  scoopHeads.set(s.house,next);
+  if(!press.tool&&!press.direct){press.tool=next;return null}
+  return next;
+ }
  if(!press.tool){
   const grip=scoopHandle(head);
   // Grab anywhere on the yellow handle without jumping to its centre.

@@ -40,7 +40,20 @@ const utensils=[
  {bit:loose.ladle,lap:3,at:.16,hook:18,x:94,y:326,angle:-1.13},
  {bit:loose.spoon,lap:2,at:.32,hook:45,x:45,y:295,angle:1.03}
 ];
-const debris=k=>!!k&&!k.collected&&(!!k.fallen||(Array.isArray(k.dishes)&&k.dishes.includes('broken'))||k.vase==='tipped');
+// Stable bits: 9 shards per plate, vase, 3 flowers, then the four loose objects.
+// Picking up shards never changes the dish ledger or the cost of breakage.
+const vaseBit=1<<18,flowerBit=1<<19,looseBit=1<<22;
+function droppedMask(k){
+ const plates=Array.isArray(k.dishes)?k.dishes.filter(x=>x==='broken').length:0;
+ return ((1<<(9*plates))-1)|(k.vase==='tipped'?15*vaseBit:0)|((k.fallen||0)*looseBit);
+}
+const remainingDrops=k=>!k||k.collected?0:droppedMask(k)&~(k.picked||0);
+const debris=k=>!!remainingDrops(k);
+function dropCount(k){
+ let count=0;
+ for(let bits=remainingDrops(k);bits;bits&=bits-1)count++;
+ return count;
+}
 const kitchenDirty=k=>!!(k.floor||k.extra?.length);
 const roomDirty=k=>!!k?.prints?.length;
 const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run);
@@ -57,11 +70,16 @@ function kitchenTool(k,mode){
  k.mode=mode;k.tool=0;delete k.hand;
  if(mode==='sweep')k.hand={x:179,y:242};
 }
-function pickUp(s){
+function pickUp(s,bit){
  const k=s.kitchen;
- if(!k.run&&k.mode==='room'&&debris(k)){
-  k.collected=true;note(s,kitchenLines.pickup);complete(s,'pickup');finishKitchen(s);
+ if(s.scene!=='kitchen'||k.run||k.mode!=='room'||!Number.isInteger(bit)||bit<=0||bit>1<<25||
+    (bit&(bit-1))||!(remainingDrops(k)&bit))return false;
+ k.picked=(k.picked||0)|bit;
+ if(!debris(k)){
+  k.collected=true;delete k.picked;
+  note(s,kitchenLines.pickup);complete(s,'pickup');finishKitchen(s);
  }
+ return true;
 }
 function leaveKitchen(s){
  if(s.scene!=='kitchen')return;
@@ -305,11 +323,11 @@ function tickKitchen(s,dt){
 // Snapshots use only visual state. No wall clock, random draw or input on replay.
 function kitchenPose(k){
  return ['kitchen',k.phase,Math.round(k.t*100),k.dirt,k.wet,k.floor,k.step,+k.closed,+k.washed,k.dishes?.length||0,k.vase||'',
-  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0];
+  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0,...(k.picked?[k.picked]:[])];
 }
 function replayKitchen(f){
  return {...newKitchen(),phase:f[1],t:f[2]/100,dirt:f[3],wet:f[4],floor:f[5],step:f[6],closed:!!f[7],washed:!!f[8],dishes:Array.from({length:f[9]},(_,i)=>i<f[14]?'broken':'saved'),vase:f[10],
-  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0};
+  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0,...(f[18]?{picked:f[18]}:{})};
 }
 function validKitchen(s){
  const k=s.kitchen,d=s.diary;
@@ -339,6 +357,7 @@ function validKitchen(s){
  if(k.dishes!==undefined&&(!Array.isArray(k.dishes)||k.dishes.length>2||k.dishes.some(x=>!['saved','broken'].includes(x))))return false;
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;
  if(k.fallen!==undefined&&!num(k.fallen,15))return false;
+ if(k.picked!==undefined&&(!num(k.picked,(1<<26)-1)||!k.picked||k.run||!debris(k)||(k.picked&~droppedMask(k))))return false;
  const n=k.run;
  return n===undefined||!!(n&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
   (n.plate==='empty')===(n.lap===3)&&n.vase===(k.vase??'shelf')&&k.mode==='room'&&['reach','fall','safe'].includes(k.phase)&&time(n.t)&&n.t<8.4&&

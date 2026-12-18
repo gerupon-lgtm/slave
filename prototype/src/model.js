@@ -461,6 +461,10 @@ function living(s,dt){
    return true;
   }
   if(!offer&&!bird&&tryIdleBowl(s))return true;
+  if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='wormRoll'&&
+     c.x>57&&c.x<303&&c.y>155&&c.y<300&&dist(c,s.p)>60&&Math.random()<.16){
+   l.previous='wormRoll';l.round++;next('wormRoll');return true;
+  }
   const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
   if(act==='notice')l.birdIn=laterBird();
   l.previous=act;l.round++;next(act);
@@ -651,6 +655,7 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  wormRoll:'おなかを上にして、右に左にごろごろ。',
   idleClaws:'ふらっとバリバリボウルに行って、爪をといだ。',
   caught:'ソファの端で、爪を立てるところを見てしまった。',
   clue:'ソファの傷と、そのそばにいる猫。現場は見ていない。',
@@ -1123,7 +1128,7 @@ function valid(s){
  if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
-  choice(l.previous,'','notice','zoom','rub','wash','fetch')))return false;
+  choice(l.previous,'','wormRoll','notice','zoom','rub','wash','fetch')))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&

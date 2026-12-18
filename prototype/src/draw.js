@@ -352,7 +352,8 @@ function drawRoom(s){
  if(label&&!s.flow&&!eatingUnderNotice)bubble(label,c.x,c.y-74);
 }
 function shaft(a){
- const h=gripFor(a),p=heldTip(a);
+ const mode=wandMode(),offset=mode!=='classic'&&mode!=='direct';
+ const h=offset?wandPoint(a,mode):gripFor(a),p=heldTip(a);
  let x=p.x,y=p.y;
  if(a.phase==='slip'){
   const f=(1-clamp(a.timer/.23,0,1))**2;
@@ -360,7 +361,10 @@ function shaft(a){
  }
  // The grip yields against the paws, then springs back under the finger.
  let dx=h.x-x,dy=h.y-y;
- if(a.pin||a.phase==='slip'){
+ if(offset&&(a.pin||a.phase==='slip')){
+  const scale=Math.min(1,127/Math.max(1,Math.hypot(dx,dy)));
+  dx*=scale;dy*=scale;
+ }else if(a.pin||a.phase==='slip'){
   dx=clamp(dx,-72,72);
   dy=clamp(dy,Math.max(261-y,59),Math.max(261-y,Math.sqrt(wand.length**2-dx*dx)));
   dx=clamp(dx,-Math.sqrt(Math.max(0,125**2-dy*dy)),Math.sqrt(Math.max(0,125**2-dy*dy)));
@@ -369,10 +373,12 @@ function shaft(a){
 }
 function wandBase(a,t,b){
  const {h,angle,len}=b;
+ if(wandMode()==='classic'){
  r(0,wand.strip,360,108,'#133744ba');
  r(0,wand.strip,360,2,'#badac0');
  for(let x=15;x<355;x+=12)r(x,wand.strip+5,5,2,'#a8d9c47a');
- if(a.phase==='wait'||a.phase==='hold'&&a.timer>.6&&a.catches===1&&!a.tugs){
+ }
+ if(wandMode()!=='direct'&&(a.phase==='wait'||a.phase==='hold'&&a.timer>.6&&a.catches===1&&!a.tugs)){
   const pulse=Math.round(Math.sin(t*4)*4);
   for(const sign of [-1,1]){
    const x=h.x+sign*(41+pulse);
@@ -392,7 +398,7 @@ function wandBase(a,t,b){
  g.restore();
  if(a.phase==='wait'){
   g.strokeStyle=cream;g.lineWidth=2;g.beginPath();
-  g.arc(h.x,h.y,25+2*Math.cos(t*5),0,Math.PI*2);g.stroke();
+  g.arc(wandMode()==='direct'?b.x:h.x,wandMode()==='direct'?b.y:h.y,25+2*Math.cos(t*5),0,Math.PI*2);g.stroke();
  }
 }
 function plume(b){

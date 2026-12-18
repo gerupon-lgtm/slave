@@ -126,6 +126,7 @@ function dustyCat(k,x,y,scale,frame=0,right=false){
  if(k.dirt&1)powder(-34,-10,.42);
  g.restore();
 }
+const brushRest={x:179,y:237};
 function towel(p,shower){
  if(!p)return;
  const {x,y}=p;
@@ -133,8 +134,15 @@ function towel(p,shower){
   // Angle the shower brush outwards, keeping the water over the contact.
   const tilt=clamp((x-180)/48,-1,1);
   g.save();g.translate(x,y);
+  if(shiftedGrip()){
+   const grip=gripPoint(p);
+   g.rotate(Math.atan2(grip.x-x,y-grip.y));
+   const length=dist(p,grip);
+   limb(0,-27,0,-length,6,'#a8cdd9');
+   block(-8,-length-11,16,24,gold);
+  }
   const dx=handleX(x,53)-x;
-  limb(0,-29,dx,-69+18*Math.abs(tilt),6,'#a8cdd9');
+  if(!shiftedGrip())limb(0,-29,dx,-69+18*Math.abs(tilt),6,'#a8cdd9');
   for(let i=-2;i<=2;i++){
    shape([i*6,-22,i*7,-2],null,'#2d95b9',3);
    shape([i*6,-22,i*7,-2],null,'#b8faff',1.5);
@@ -147,9 +155,11 @@ function towel(p,shower){
   block(-25,-12,52,29,'#4bb9ae');block(-25,-16,52,28,'#91ecdc');
   r(-19,-14,4,24,aqua);r(14,-14,4,24,aqua);r(-12,-13,22,3,'#ecfff7');
   // Rotate the wrist around the towel without flipping the contact patch.
-  const dx=towelHandle(p).x-x;
+  const hand=towelHandle(p),dx=hand.x-x;
   if(dx<0)g.scale(-1,1);
-  g.rotate(Math.atan2(towelReach(x),Math.abs(dx))-Math.atan2(towelGrip.y,towelGrip.x));
+  g.rotate(Math.atan2(hand.y-y,Math.abs(dx))-Math.atan2(towelGrip.y,towelGrip.x));
+  const ratio=dist(hand,p)/Math.hypot(towelGrip.x,towelGrip.y);
+  g.scale(ratio,ratio);
   shape([19,5,26,4,37,8,48,16,39,33,23,21,18,16,19,10,12,6,13,1,17,1,23,4],'#ffbc8e');
   shape([20,10,25,12,29,16],null,'#cf754f');
   g.translate(towelGrip.x,towelGrip.y);g.rotate(.55);
@@ -204,7 +214,7 @@ function bathView(s){
   const x=k.wiping.x+(p.x-k.wiping.x)*reach+13*rub-80*away;
   const y=k.wiping.y+(p.y-k.wiping.y)*reach-4*rub+140*away;
   towel({x,y},false);
- }else towel(k.hand||(!rinse&&!shy?towelRest:null),rinse);
+ }else towel(k.hand||(rinse&&shiftedGrip()?brushRest:!rinse&&!shy?towelRest:null),rinse);
 }
 function fallingDish(n){
  const u=clamp((n.t-1.8)/1.75,0,1);
@@ -214,26 +224,43 @@ function brokenPlates(k){return k.dishes?.filter(v=>v==='broken').length||0}
 // Shards land on both sides of the landing spot and across the foreground.
 // The same landing points drive drawing and the pickup hit test.
 const shardSpots=[
- [[125,224,-.5,1],[159,237,.2,.72],[222,222,1.4,1.12],[239,244,.6,.62],
-  [116,268,1.9,.67],[145,324,-.45,1.1],[185,338,2.5,.92],[231,321,1.2,.84],[269,341,.3,.55]],
- [[100,215,.2,.6],[149,216,-.9,.87],[187,224,.55,1.03],[206,243,2,.65],
-  [91,285,.4,.72],[120,305,1.8,.66],[165,309,2.3,.73],[208,320,.44,1.1],[248,344,-.2,.86]]
+ [[125,224,-.5,1],[159,237,.2,.72],[212,206,1.4,1.12],[234,258,.6,.62],
+  [110,276,1.9,.67],[145,324,-.45,1.1],[185,338,2.5,.92],[231,321,1.2,.84],[269,341,.3,.55]],
+ [[100,215,.2,.6],[149,207,-.9,.87],[187,224,.55,1.03],[196,250,2,.65],
+  [73,275,.4,.72],[120,305,1.8,.66],[157,300,2.3,.73],[205,344,.44,1.1],[247,337,-.2,.86]]
 ];
 const bouquet=[[238,226,-.91],[329,270,.73],[306,315,-.65]];
-const lidRest={x:46,y:290};
-function debrisHit(k,p){
- if(!debris(k))return false;
- if((k.fallen&loose.lid)&&dist(p,lidRest)<21)return true;
- for(let i=0;i<brokenPlates(k);i++){
-  if(shardSpots[i].some(([x,y])=>dist({x,y},p)<20))return true;
- }
- if(k.vase==='tipped'&&(dist(p,{x:287,y:233})<28||bouquet.some(([x,y])=>dist(p,{x,y})<17)||
-  p.x>245&&p.x<342&&p.y>244&&p.y<270))return true;
- if((k.fallen&loose.bag)&&dist(p,{x:52,y:238})<34)return true;
- return utensils.some(q=>(k.fallen&q.bit)&&dist(p,q)<35);
+const lidRest={x:43,y:332};
+const pickupHints=new WeakSet(),pickupTimes=new WeakMap();
+function dropTargets(k){
+ const targets=[],mask=remainingDrops(k);
+ const add=(bit,x,y,r)=>{if(mask&bit)targets.push({bit,x,y,r})};
+ shardSpots.forEach((plate,i)=>plate.forEach(([x,y],j)=>add(1<<(9*i+j),x,y,19)));
+ add(vaseBit,287,231,26);
+ bouquet.forEach(([x,y],i)=>add(flowerBit<<i,x,y,20));
+ add(looseBit*loose.bag,52,238,32);
+ add(looseBit*loose.lid,lidRest.x,lidRest.y,20);
+ for(const q of utensils)add(looseBit*q.bit,q.x,q.y,26);
+ return targets;
 }
-function scatterPlate(i,age){
+function debrisHit(k,p){
+ let best=null,d=Infinity;
+ for(const target of dropTargets(k)){
+  const gap=dist(p,target);
+  if(gap<=target.r&&gap<d){best=target;d=gap}
+ }
+ return best;
+}
+function markDrops(k){
+ if(!pickupHints.has(k)||k.mode!=='room'||k.run)return;
+ for(const p of dropTargets(k)){
+  g.beginPath();g.arc(p.x,p.y,11,0,2*Math.PI);
+  g.lineWidth=4;g.strokeStyle=ink;g.stroke();g.lineWidth=2;g.strokeStyle=gold;g.stroke();
+ }
+}
+function scatterPlate(i,age,mask){
  for(const [j,[tx,ty,tilt,size]] of shardSpots[i].entries()){
+  if(!(mask&1<<(9*i+j)))continue;
   const f=clamp(age/(.32+j%3*.095),0,1),travel=1-(1-f)**2;
   const x=182+(tx-182)*travel,y=257+(ty-257)*travel;
   const hop=4*f*(1-f)*(23+j%4*9);
@@ -251,10 +278,10 @@ function scatterPlate(i,age){
   if(f===1){r(tx+12,ty+4,4,4,ink);r(tx+12,ty+4,3,2,cream)}
  }
 }
-function tippedVase(age){
+function tippedVase(age,mask){
  const u=clamp(age/.49,0,1),spill=smooth(age,.33,.86);
  const x=294-7*u,y=90+141*u*u;
- if(spill>0){
+ if(spill>0&&(mask&vaseBit)){
   oval(293,254,Math.round(47*spill),Math.round(13*spill),'#72ccd3','#41799f');
   oval(272,265,Math.round(13*spill),Math.round(5*spill),'#72ccd3','#41799f');
   if(spill>.6){
@@ -263,6 +290,7 @@ function tippedVase(age){
   }
  }
  for(const [i,[tx,ty,tilt]] of bouquet.entries()){
+  if(!(mask&flowerBit<<i))continue;
   const f=smooth(age,.16,.82),a=x+(i-1)*12;
   g.save();g.translate(a+(tx-a)*f,59-i%2*14+(ty-59+i%2*14)*f*f);
   g.rotate(tilt*f);
@@ -272,33 +300,35 @@ function tippedVase(age){
   oval(0,0,4,4,cream,'#ce5936');g.restore();
   if(f===1)for(const [dx,dy] of [[-18,6],[14,-12]])oval(tx+dx,ty+dy,4,3,i===1?gold:'#fa5c52','#963644');
  }
+ if(!(mask&vaseBit))return;
  shadow(287,244,23,5);
  g.save();g.translate(x,y-8*Math.sin(Math.PI*spill));g.rotate(1.98*u);
  oval(0,0,15,14,aqua);block(-9,-17,18,13,'#46c8bc');block(-11,-21,22,8,'#67ecd2');
  r(-9,-5,5,10,'#a7f4e6');g.restore();
 }
-const pickupTimes=new WeakMap();
 function drawDebris(k){
- if(!debris(k)){
-  const start=pickupTimes.get(k);
-  if(start===undefined||k.mode!=='room')return;
-  const u=smooth(performance.now()-start,0,490);
-  if(u>=1){pickupTimes.delete(k);return}
-  g.save();g.translate(0,-24*u);g.globalAlpha*=1-u;
-  drawDebris({...k,collected:false});
-  g.restore();return;
+ if(debris(k))paintDrops(k,remainingDrops(k));
+ const fading=pickupTimes.get(k);
+ if(!fading||k.mode!=='room')return;
+ for(const [bit,start] of fading){
+  const u=smooth(performance.now()-start,0,260);
+  if(u>=1){fading.delete(bit);continue}
+  g.save();g.translate(0,-18*u);g.globalAlpha*=1-u;
+  paintDrops(k,bit);g.restore();
  }
+}
+function paintDrops(k,mask){
  const n=k.run,count=brokenPlates(k);
- if(k.fallen&loose.lid)looseLid(6.4,4);
+ if(mask&looseBit*loose.lid)looseLid(6.4,4);
  for(let i=0;i<count;i++){
   const fresh=n?.plate==='broken'&&i===count-1;
-  scatterPlate(i,fresh?n.t-3.55:1);
+  scatterPlate(i,fresh?n.t-3.55:1,mask);
  }
- if(k.vase==='tipped')tippedVase(n?.lap===1?n.t-3.6:1);
- if((k.fallen&loose.bag)&&(k.phase!=='fall'||k.t>=.68)){
+ if(k.vase==='tipped')tippedVase(n?.lap===1?n.t-3.6:1,mask);
+ if((mask&looseBit*loose.bag)&&(k.phase!=='fall'||k.t>=.68)){
   shadow(51,260,28,5);flourBag(30,232,1.83);
  }
- for(const q of utensils)if(k.fallen&q.bit){
+ for(const q of utensils)if(mask&looseBit*q.bit){
   const u=n?.lap===q.lap?clamp((n.t-q.at)/.75,0,1):1;
   const x=q.hook+(q.x-q.hook)*u,y=46+(q.y-46)*u*u;
   if(u>.8)shadow(x,q.y+8,25,5);
@@ -343,6 +373,24 @@ function flourPrint(p,i,z=.5){
  const angle=i%2?.76:1.39;
  pad(p.x+1,p.y+1,z+.06,'#ba754a',angle);pad(p.x,p.y,z,'#fffaf3',angle);
 }
+function kitchenCatPose(k){
+ const t=k.t,floor=k.phase==='floor'||k.phase==='fall';
+ if(k.outside)return {x:296,y:204};
+  let x=debris(k)?72:200,y=274,moving=false,right=false;
+  if(floor){
+   const i=k.step,from=trackSpot(k,i);
+   if(k.dirt&1){
+    const to=trackSpot(k,Math.min(5,i+1));
+    const f=smooth(t,.82,1.55);
+    x=Math.min(308,from.x+(to.x-from.x)*f+20);y=from.y+(to.y-from.y)*f-7;
+    moving=!k.closed&&f>0&&f<1&&i<5;right=true;
+   }else{
+    const f=(k.floor&1)?smooth(t,1.4,5):0;
+    x=296-176*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
+   }
+  }
+ return {x,y,moving,right};
+}
 function drawKitchen(s){
  const k=s.kitchen,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
@@ -362,7 +410,6 @@ function drawKitchen(s){
  if(k.floor&1)powder(97,244,1.48);
  for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i],i);
  for(const [i,p] of (k.extra||[]).entries())flourPrint(p,i);
- const floor=k.phase==='floor'||k.phase==='fall';
  if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.
@@ -371,20 +418,9 @@ function drawKitchen(s){
   }else dustyCat(k,296,204,.62,0);
  }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87,flehmenTime(s,'groom'));
  else if(k.phase!=='paw'&&k.phase!=='reach'){
-  let x=debris(k)?72:200,y=274,moving=false,right=false;
-  if(floor){
-   const i=k.step,from=trackSpot(k,i);
-   if(k.dirt&1){
-    const to=trackSpot(k,Math.min(5,i+1));
-    const f=smooth(t,.82,1.55);
-    x=Math.min(308,from.x+(to.x-from.x)*f+20);y=from.y+(to.y-from.y)*f-7;
-    moving=!k.closed&&f>0&&f<1&&i<5;right=true;
-   }else{
-    const f=(k.floor&1)?smooth(t,1.4,5):0;
-    x=296-176*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
-   }
-  }
+  const {x,y,moving,right}=kitchenCatPose(k);
   shadow(x,y,39,6);dustyCat(k,x,y,.82,moving?8+Math.floor(t*9)%4:0,right);
  }
+ markDrops(k);
  if(k.mode==='sweep')floorTool(k.hand||{x:179,y:242},true);
 }

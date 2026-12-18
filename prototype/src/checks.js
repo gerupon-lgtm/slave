@@ -201,7 +201,7 @@ function registerChecks(){
   ['white-again','洗ったばかりなのに','扉を閉めないと、また粉の山に。','whiteAgain'],
   ['powder-door','台所の中で扉を閉める','扉を閉めた直後から。猫は台所の中にいます。開けるとまた歩きます。'],
   ['room-prints','部屋まで続く足跡','白い前足で台所から部屋へ。跡をタップして、柄を動かして拭きます。'],
-  ['shards','運動会のあとの片づけ','皿が２枚割れて花瓶も倒れたあと。部屋を往復してから「落とし物を拾う」を試せます。'],
+  ['shards','運動会のあとの片づけ','落ちた物を１つずつタップ。小さな破片は「目印」で探せます。'],
   ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
   ['encore','大運動会・追加公演','守れたのはお皿１枚。花瓶と小麦粉は床に……。２枚目が割れると試算で300円です。']
  ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);
@@ -238,6 +238,9 @@ function registerChecks(){
   },'',entry);
  }
  group='膝の上・足元';
+ add('worm-roll','いもむしごろごろ','おなかを上にして、ただただ、ごろごろ。',v=>{
+  v.cat={x:180,y:234};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
+ },'','wormRoll');
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');
  add('belly','へそ天で再会','留守から戻ると、おなかを見せてぐっすり。',null,'rollOver','belly');
@@ -299,6 +302,7 @@ function registerChecks(){
   },base,id);
  }
  group='猫じゃらし';
+ add('toy-grip','じゃらしの持ち方','「持ち方」を選んで羽を振ってみよう。',v=>{v.scene='toy';v.sleepy=false},'awake');
  for(const [id,name,hint] of [
   ['wiggle','おしりフリフリ','前足を踏ん張り、お尻を左右に２往復。ぐっと伏せて、羽に飛びつきます。'],
   ['miss','飛びついて空振り','ジャンプの直後に羽を引いたところから。'],

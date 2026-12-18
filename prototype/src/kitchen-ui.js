@@ -23,7 +23,7 @@ function kitchenHint(k){
  if(k.wiping)return k.tool<.85?'きゅっ、きゅっ。':'前足、きれいになった。';
  if(k.mode==='dry')return '手を動かして、タオルで水滴を拭こう。';
  if(k.mode==='wipe')return '手を動かして、白い前足を拭こう。';
- if(debris(k))return '落ちた物をタップしてまとめて回収。'+(kitchenDirty(k)?'\n粉と足跡は「床を拭く」で。':'');
+ if(debris(k))return '落ちた物を１つずつタップ。あと'+dropCount(k)+'個\n'+(pickupHints.has(k)?'黄色い丸が目印。':'見つからないときは「目印」。');
  if(k.phase==='floor'){
   if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
   if(k.closed)return k.outside?'扉の向こうから、トットットッ。':'扉を閉めた。まだ台所にいる。';
@@ -41,15 +41,15 @@ function kitchenPanel(k){
  if(n)return row(action('plate','皿を受ける',n.plate==='fall','sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
   row(...['dodge','leap'].map((a,i)=>action(a,i?'受け止める':'かわす',!n.jump&&n.t>=4.3&&n.t<6.4,'mint')))+row(back);
  if(k.wiping)return row(action('tool','前足を拭いています',false));
- if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(back);
+ if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
  const floor=phase==='floor',paw=phase==='paw';
- return row(debris(k)?action('pick','落とし物を拾う',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
+ return row(debris(k)?action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
   row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
 }
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),dropCount(k),pickupHints.has(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -66,7 +66,9 @@ function kitchenAction(id){
   else leaveKitchen(s);
  }else if(op==='bag')putFlourAway(s);
  else if(k.run)catchDish(s,op);
- else if(op==='pick'&&debris(k)){pickupTimes.set(k,performance.now());pickUp(s);flash(kitchenDirty(k)?'落ちた物を回収した。\n粉と足跡は「床を拭く」で。':'落ちた物を回収した。')}
+ else if(op==='pick'&&debris(k)){
+  if(pickupHints.has(k))pickupHints.delete(k);else pickupHints.add(k);
+ }
  else if(op==='mop'&&roomDirty(k)){leaveKitchen(s);beginMop(s)}
  else if(op==='cook')cook(s);
  else if(op==='door')kitchenDoor(s);
@@ -79,8 +81,17 @@ function towelReach(x){
  const dx=handleX(x,towelGrip.x)-x;
  return Math.sqrt(towelGrip.x**2+towelGrip.y**2-dx**2);
 }
-function towelHandle(p){return {x:handleX(p.x,towelGrip.x),y:p.y+towelReach(p.x)}}
+function towelHandle(p){return shiftedGrip()?gripPoint(p):{x:handleX(p.x,towelGrip.x),y:p.y+towelReach(p.x)}}
 function guideTowel(pt,k){
+ if(gripMode()!=='classic'){
+  if(!press.grip){
+   const mask=k.mode==='dry'?k.wet:k.dirt;
+   const near=p=>Math.min(...bathSpots.map((q,i)=>mask&1<<i?dist(q,p):Infinity));
+   press.direct=dist(pt,towelHandle(k.hand||towelRest))>20&&near(pt)<=bathRadius&&near(pt)<near(gripPoint(pt,gripMode(),true));
+   if(press.direct)press.grip={x:0,y:0};
+  }
+  return press.direct?pt:guideGrip(pt,k.hand||towelRest);
+ }
  // Direct strokes and dragging the visible wrist both work.
  if(!press.grip){
   const mask=k.mode==='dry'?k.wet:k.dirt;
@@ -96,11 +107,27 @@ function guideTowel(pt,k){
  const grip=press.grip,px=pt.x+grip.x,x=clamp(grip.direct?px:toolX(px,towelGrip.x),25,335);
  return {x,y:clamp(pt.y+grip.y-(grip.direct?0:towelReach(x)),16,344)};
 }
+function collectDrop(bit){
+ const k=s.kitchen;
+ if(!pickUp(s,bit))return;
+ if(!pickupTimes.has(k))pickupTimes.set(k,new Map());
+ pickupTimes.get(k).set(bit,performance.now());
+ touchSound('touch',0);until=0;
+ if(!debris(k))flash(kitchenDirty(k)?'全部拾った。粉と足跡は「床を拭く」で。':'全部拾った。');
+ save();hud();
+}
 function kitchenPress(pt){
  const k=s.kitchen;
  if(k.wiping){press=null;return}
  if(k.mode!=='room'){
   const mode=k.mode;
+  if(mode==='rinse'&&shiftedGrip()){
+   if(!press.grip){
+    press.direct=dist(pt,gripPoint(k.hand||brushRest))>20&&bathSpots.some((p,i)=>k.dirt&1<<i&&dist(p,pt)<25);
+    if(press.direct)press.grip={x:0,y:0};
+   }
+   if(!press.direct)pt=guideGrip(pt,k.hand||brushRest);
+  }
   if(mode==='sweep')pt=guideTool(pt,k.hand||{x:179,y:242});
   if(mode==='dry'||mode==='wipe')pt=guideTowel(pt,k);
   if(scrubKitchen(s,pt,press.tool)){
@@ -114,13 +141,18 @@ function kitchenPress(pt){
  if(press.moved)return;
  press.moved=true;
  const pickup=!k.run&&debrisHit(k,pt),radius=pickup?15:21;
+ if(pickup&&(pickupHints.has(k)||dist(pt,pickup)<=12)){press.drop=pickup.bit;return}
+ if(!k.run&&debris(k)&&pickupHints.has(k))return;
  if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
  else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
  else if(k.phase==='idle'&&pt.y<206)activate('kit-cook');
  // White tracks are painted on top of the debris and remain a separate job.
  else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<(i?radius:21))||k.extra?.some(p=>dist(pt,p)<radius)))activate('kit-floor');
- else if(pickup)activate('kit-pick');
+ else if(pickup)press.drop=pickup.bit;
  else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
- else if(!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase))activate('kit-cat');
+ else if(!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase)){
+  const {x,y}=kitchenCatPose(k);
+  if(!debris(k)||dist(pt,{x,y:y-32})<38)activate('kit-cat');
+ }
 }

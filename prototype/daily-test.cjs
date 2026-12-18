@@ -399,6 +399,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  {
   const random=Math.random;
   try{
+   {
+    const v=fresh();v.life.birdIn=-1;v.life.pause=0;
+    v.cat={x:180,y:234};v.p={x:278,y:282};
+    const rolls=[.7,.05];Math.random=()=>rolls.shift()??.5;
+    tick(v,.02);assert.equal(v.life.phase,'wormRoll');
+    prepareUntil(v,()=>v.life.phase==='rest');
+    assert(valid(v)&&v.diary.album.some(e=>e.id==='wormRoll')&&!v.diary.jobs.length);
+   }
    for(const [roll,visit] of [[.1,'claws'],[.6,'curl'],[.9,'nap']]){
     let v=fresh();v.life.birdIn=-1;v.life.pause=0;
     if(visit==='claws'){v.house.tray=true;v.house.bowlNap=true;v.diary.jobs.push('1tray')}
@@ -560,11 +568,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.equal(Math.sign(grip-x),Math.sign(x-180));prev=grip;
    }
   }
+  function pickupAll(){
+   const drops=dropTargets(s.kitchen);
+   assert.equal(drops.length,dropCount(s.kitchen));
+   assert(drops.length>0);
+   for(const item of drops){
+    const count=dropCount(s.kitchen);
+    assert(!s.diary.jobs.includes(s.day+'pickup'));
+    point(item.x,item.y);
+    assert.equal(dropCount(s.kitchen),count-1,'one tap for '+item.bit);
+    assert(!(remainingDrops(s.kitchen)&item.bit));assert(valid(s));
+   }
+   assert.equal(s.diary.jobs.filter(x=>x===s.day+'pickup').length,1);
+  }
+  for(const mode of ['top','bottom','side','left','right']){
+   for(let x=24;x<340;x+=5)for(let y=30;y<350;y+=7){
+    const p={x,y},h=gripPoint(p,mode);
+    assert(dist(gripPoint(h,mode,true),p)<.001,mode+' grip');
+    assert(h.x>=10&&h.x<=350&&h.y>=10&&h.y<=350);
+   }
+  }
+  for(const mode of ['top','side','left','right','direct']){
+   for(const x of [75,107,180,245,285])for(const y of [266,306,333]){
+    const tip=tipFor(x,y),handle=wandPoint(tip,mode);
+    assert(dist(tip,wandPoint(handle,mode,true))<.001);
+   }
+  }
   kitchenTrial('night');thrillRaces.add(s.kitchen.run);
   prepareUntil(s,()=>!!s.thrill);prepareUntil(s,()=>!s.thrill);
   assert(s.kitchen.fallen&loose.lid);assert(debrisHit(s.kitchen,lidRest));
   resumeCopy();assert(replayKitchen(kitchenPose(s.kitchen)).fallen&loose.lid);
-  point(lidRest.x,lidRest.y);assert(!debris(s.kitchen));assert(kitchenDirty(s.kitchen));done();
+  point(lidRest.x,lidRest.y);assert(debris(s.kitchen));assert(!debrisHit(s.kitchen,lidRest));
+  assert.equal(s.kitchen.picked,looseBit*loose.lid);
+  pickupAll();assert(!debris(s.kitchen));assert(kitchenDirty(s.kitchen));done();
   // The towel can follow the wrist, or start directly over a wet spot.
   kitchenTrial('paw');activate('kit-cat');point(66,287);assert(s.kitchen.wiping);step(.72);resumeCopy();step(.9);
   assert.equal(s.kitchen.phase,'tidy');done();
@@ -665,7 +701,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const bad=copy(s);bad.kitchen.fallen=16;assert(!valid(bad));
    activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
    assert.equal(s.kitchen.fallen,7);assert(debris(s.kitchen));
+   const beforePick=dropCount(s.kitchen);
    if(caught)point(94,326);else point(145,324);
+   assert.equal(dropCount(s.kitchen),beforePick-1);
+   resumeCopy();assert.equal(dropCount(replayKitchen(kitchenPose(s.kitchen))),beforePick-1);
+   pickupAll();
    assert(!debris(s.kitchen));assert.equal(s.kitchen.floor,63);
    assert.equal(testBalance(s.kitchen),balance);resumeCopy();assert(!debris(s.kitchen));done();
   }
@@ -679,7 +719,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('kit-door');step(2);assert.equal(s.kitchen.step,3);done();
   kitchenTrial('shards');assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
   activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
-  assert(debris(s.kitchen));activate('kit-pick');assert(!debris(s.kitchen));
+  assert(debris(s.kitchen));activate('kit-pick');assert.equal(dropCount(s.kitchen),23);
+  stage.onpointerdown({clientX:125,clientY:224,pointerId:9,preventDefault(){}});
+  drag(145,324);stage.onpointerup({pointerId:9});assert.equal(dropCount(s.kitchen),23);
+  point(125,224);assert.equal(dropCount(s.kitchen),22);
+  assert(!pickUp(s,1));assert(!pickUp(s,6));
+  const partialDrops=remainingDrops(s.kitchen);
+  activate('kit-back');resumeCopy();activate('kitchen');
+  assert.equal(remainingDrops(s.kitchen),partialDrops);pickupAll();assert(!debris(s.kitchen));
   assert.equal(brokenPlates(s.kitchen),2);done();
   kitchenTrial('room-prints');step(1.7);resumeCopy();
   assert(s.kitchen.extra.length>=2&&s.kitchen.prints.length>=4);

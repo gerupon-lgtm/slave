@@ -327,7 +327,7 @@ function scoopView(s){
  const grip=scoopHandle({x,y}),scoopLength=Math.hypot(grip.x-x,grip.y-y);
  g.save();g.translate(x,y);g.rotate(Math.atan2(x-grip.x,grip.y-y));
  block(-6,14,13,scoopLength,shirt.blue);
- r(-3,24,3,50,'#9cd3ed');
+ r(-3,24,3,Math.max(1,scoopLength-36),'#9cd3ed');
  block(-22,-15,44,41,'#d25b49');
  for(let i=-12;i<16;i+=8)r(i,-10,3,27,'#ffb573');
  g.translate(0,scoopLength);
@@ -347,7 +347,7 @@ function floorTool(head,mop){
   block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');r(x-17,y+5,33,2,midnight);
  }
  block(x-9,y-15,16,13,mop?aqua:'#b93340');
- g.save();g.translate(grip.x,grip.y);g.rotate(Math.atan2(grip.x-x,96));
+ g.save();g.translate(grip.x,grip.y);g.rotate(Math.atan2(grip.x-x,y-grip.y));
  block(-8,-12,17,30,gold);r(-5,-9,5,20,'#fff2bc');r(-6,10,13,4,'#dd7f36');
  g.restore();
 }
@@ -388,34 +388,41 @@ function toesUp(x,y,k=1){
  g.restore();
 }
 function lapPose(s){
- const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
- seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
+ const {p,life:l}=s,t=l.time,m=l.phase,floor=m==='wormRoll';
+ const {x,y}=floor?s.cat:p;
+ if(floor)shadow(x,y-5,32,7);
+ else seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
  if(m==='sitDown'||m==='lapHop'){
   const jump=m==='lapHop'?clamp((t-.18)/.55,0,1):0;
   shadow(s.cat.x,s.cat.y,23,4);
   cat(s.cat.x,s.cat.y-24*jump-33*Math.sin(jump*Math.PI),jump?10:m==='lapHop'?19:8+Math.floor(t*9)%4,roomCatScale,l.right);
   return;
  }
- const belly=m==='bellyUp',u=belly?smooth(t,.42,1.66):0;
+ // The shoulders lead each roll. The hips follow a little later, then the tail.
+ const curlUp=floor?smooth(t,.05,.74)*(1-smooth(t,3.67,4.38)):0;
+ const beat=(t-.6)*4.92+.38*Math.sin(t*4);
+ const roll=curlUp*Math.sin(beat),hip=curlUp*Math.sin(beat-.92);
+ const belly=m==='bellyUp'||floor,u=floor?curlUp:belly?smooth(t,.42,1.66):0;
  const settle=belly?1:smooth(t,.07,1.03);
  const turn=Math.sin(Math.PI*u),breath=Math.sin(t*2.62);
- g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69,.69);
+ g.save();g.translate(x+2,y-20-6*turn+Math.round(breath)+7*roll);g.scale(floor&&l.right?-.69:.69,.69);
+ if(floor)g.rotate(.21*hip-.23*roll);
  g.rotate((1-settle)*.23-.13*turn);
  // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
- const tailX=35+11*u,tailY=7+10*u+Math.round(2*Math.sin(t*2));
+ const tailX=35+11*u,tailY=7+10*u+15*curlUp*Math.sin(beat-1.63)+Math.round(2*Math.sin(t*2));
  limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,catStyle.stripe);
  if(u>.02){
   for(const sign of [-1,1]){
-   const knee=sign*(8+11*u),ankle=sign*(10+15*u);
-   limb(13,sign*6,25,knee,8);limb(25,knee,34,ankle,7);
-   toesUp(36,ankle,.98);
+   const knee=sign*(8+11*u)+7*hip,ankle=sign*(10+15*u)+12*hip;
+   limb(13,sign*6,25,knee,8);limb(25,knee,34+sign*6*hip,ankle,7);
+   toesUp(36+sign*6*hip,ankle,.98);
   }
  }
  oval(4,1,33,18+Math.round(breath),catStyle.fur);
  markCat('lap');
  const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
- oval(5,7-7*u,w,h,catStyle.bib,catStyle.bib);
- if(u>.6){r(13,-2,3,3,catStyle.belly);r(15,-1,2,2,catStyle.navel)}
+ oval(5,7-7*u+6*roll,w,h-Math.round(4*Math.abs(roll)),catStyle.bib,catStyle.bib);
+ if(u>.6){r(13,6*roll-2,3,3,catStyle.belly);r(15,6*roll-1,2,2,catStyle.navel)}
  if(u<1){
   const curl=smooth(u,0,1),tip=tailX+3;
   const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
@@ -423,15 +430,15 @@ function lapPose(s){
  }
  // Roll the ears out towards the left knee, with the chin on the chest side.
  const hx=-26-7*u+Math.sin(settle*Math.PI)*8;
- g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
+ g.save();g.translate(hx+4*Math.abs(roll),2-9*(1-settle)-3*turn+9*roll);g.rotate(.39*roll);g.scale(.77,.77);
  face(0,0,settle>.69,-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI));g.restore();
  for(const sign of [-1,1]){
-  const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
+  const a=-6+sign*2-6*Math.abs(roll),b=5+sign*(6+10*u)-5*u+12*roll;
   limb(-16,sign*8,a,b,6);
   if(u<.5)paw(a,b);else toesUp(a,b,.84);
  }
  g.restore();
- if(t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
+ if(!floor&&t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
 }
 function sideways(c,l,invited){
  if(!invited&&l.time<.32)return underCouch(0,l.time);
@@ -575,6 +582,7 @@ function drawDigging(s){
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
+ if(m==='wormRoll')return lapPose(s);
  if(m==='underSofa')return underCouch(t);
  if(m==='watchFeet'||m==='scratch'){
   if(m==='scratch')scratchPose(t);

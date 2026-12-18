@@ -48,19 +48,19 @@ function interact(pt,down){
  }
  if(s.scene==='toy'){
   if(down){
-   if(pt.y<wand.strip){
+   if(wandMode()==='classic'&&pt.y<wand.strip){
     press=null;flash('画面下の黄色い持ち手を動かしてね。');return;
    }
    // A re-grab close to the grip must not kick the feather away.
-   const h=shaft(s.toy).h,onGrip=dist(h,pt)<29;
+   const h=wandMode()==='direct'?heldTip(s.toy):shaft(s.toy).h,onGrip=dist(h,pt)<29;
    press.dx=onGrip?h.x-pt.x:0;press.dy=onGrip?h.y-pt.y:0;
    press.dragged=false;
    press.trail=onGrip?[{x:s.toy.x,y:s.toy.y,at:performance.now()}]:[];
-   if(!onGrip&&s.toy.phase==='wait')moveGrip(s,pt.x,pt.y,true);
+   if(!onGrip&&s.toy.phase==='wait')guideWand(pt,true);
    until=0;
   }else{
    const now=performance.now(),trail=press.trail;
-   press.dragged=true;moveGrip(s,pt.x+press.dx,pt.y+press.dy);
+   press.dragged=true;guideWand({x:pt.x+press.dx,y:pt.y+press.dy});
    while(trail.length&&now-trail[0].at>100)trail.shift();
    if(trail.some(p=>fastFeather(s,p,now-p.at,Math.random,trail.at(-1)))){releasePointer();save();return}
    trail.push({x:s.toy.x,y:s.toy.y,at:now});
@@ -130,6 +130,7 @@ stage.onpointerdown=e=>{
 stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
+ if(press.drop){if(dist(pt,press)>14)press.dragged=true;return}
  if(s.scene==='kitchen'){kitchenPress(pt);return}
  if(s.chore){toolInput(pt);return}
  if(press.catTap){
@@ -161,12 +162,16 @@ stage.onpointerup=e=>{
  if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
  // Some touchscreens deliver the last part of a quick sweep only on release.
- if(s.chore==='scoop'&&press.grip&&e.clientX!=null&&e.clientY!=null){
+ if(s.chore==='scoop'&&press.grip&&press.tool&&e.clientX!=null&&e.clientY!=null){
   const pt=coord(e);
   if(dist(pt,press)>1&&dist(scoopHandle(press.tool),{x:pt.x+press.grip.x,y:pt.y+press.grip.y})>1)toolInput(pt);
   if(!press)return;
  }
  const end=releasePointer();
+ if(end.drop){
+  if(!end.dragged&&!popup.open&&(e.clientX==null||dist(end,coord(e))<=14))collectDrop(end.drop);
+  return;
+ }
  if(end.floorAt!==undefined&&!end.stick&&s.scene==='room'&&!s.flow&&!s.chore&&!inLap(s)&&!popup.open)move(s,end.x,end.y);
  if(!end.catTap||s.scene!=='room'||s.flow||popup.open)return;
  if(end.dragged||(e.clientX!=null&&dist(end,coord(e))>=11)){
@@ -186,6 +191,9 @@ function startSignal(e){
  const id=e.target.closest?.('[data-act]')?.dataset.act;
  if(!e.repeat&&['call','hey'].includes(id))signalDown={id,at:e.timeStamp};
 }
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType&&!press&&menu!=='gripMenu')lastPointer=e.pointerType;
+},true);
 document.addEventListener('pointerdown',startSignal);
 document.addEventListener('pointercancel',()=>{signalDown=signalLast=null});
 document.addEventListener('click',e=>{
@@ -228,6 +236,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' ')handUp('space')});
 window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=>{
  keys.clear();pendingTap=null;releasePointer();
+ if(menu==='gripMenu')gripMenu();
  if(handSource!=null)handUp(handSource,true);
 });
 window.addEventListener('blur',()=>{signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
