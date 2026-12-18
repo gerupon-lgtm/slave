@@ -308,7 +308,7 @@ function drawRace(k,thrill){
  const u=clamp((t-5.7)/.7,0,1),dodged=n.jump==='dodge';
  const x=171+(dodged?117*smooth(t,5.35,6.2):0);
  shadow(x,306,77,10);block(x-68,267,60,38,'#3f486c');block(x-21,254,81,51,shirt.blue);r(x+6,256,8,46,cream);block(x+47,254,42,44,'#753f34');block(x+44,247,40,40,'#ffbc84');r(x+50,255,4,10,ink);
- if(thrill&&thrill.t>=thrillImpact){thrillerPose(thrill.t,192,292,.78,false);return}
+ if(thrill&&thrill.t>=thrillImpact){thrillerPose(thrill.t,192,292,.78,false,{...raceRest(k),scale:.82},k.dirt);return}
  raceCat(161+10*u,101+(dodged?191:153)*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
 function flourPrint(p,i,z=.5){

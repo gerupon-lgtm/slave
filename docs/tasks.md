@@ -1,8 +1,10 @@
 # 作業と確認の対応　基本設計 0.2
 
-## 本編 v0.28.0　猫スリラーの出現率と音のタイミング
+## 本編 v0.28.1　運動会の猫スリラー
 
-[昼寝](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=thriller-nap) ／ [じゃらし](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=thriller-toy) ／ [運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=thriller-race) の「確認を始める」で、抽選を待たずに試せます。柄は茶トラ・サバトラ・黒白・白から選べます。検証中は通常の記録を変更しません。
+粉をかぶった猫は、驚いて立ち上がっても額・胸・背中・前足・しっぽに粉が残ります。図鑑では初回の記録に残っている粉を再現します。３場面とも画面内で立ち止まり、前足を下ろします。運動会ではそのまま足跡を付け始める位置まで歩き、昼寝ではラグの上で立ち止まります。じゃらしでは着地を見せてから部屋に戻ります。
+
+[昼寝](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=thriller-nap) ／ [じゃらし](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=thriller-toy) ／ [運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=thriller-race) の「確認を始める」で、抽選を待たずに試せます。柄は茶トラ・サバトラ・黒白・白から選べます。検証中は通常の記録を変更しません。
 
 「設定と保存」→「猫スリラーの出現率」で、次の３条件を個別に１％刻みで設定できます。初期値は各５％。変更はこの端末に自動保存されます。０％はオフ、１〜99％ではゲーム内で各条件１日１回の抽選、出現後はその日お休み。100％は回数制限を受けず、条件を満たすたびに出ます。スタンプ演出待ちの間は抽選しません。
 
@@ -14,7 +16,7 @@
 
 ## 本編 v0.26.1　柄を持ってトイレ掃除
 
-[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
+[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
 
 ## 本編 v0.26.0　F-059・T72〜74
 
@@ -22,9 +24,9 @@ node stamp-test.cjs で査定境界、昇格、再審査、旧記録、道場の
 
 ## 本編 v0.25.2　眠ったままのふれあい
 
-[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
+[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
 
-猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.0#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
+猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.28.1#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
 
 ## 本編 v0.24.0　バリバリボウル
 

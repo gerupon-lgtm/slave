@@ -1024,15 +1024,26 @@ function validThrill(a){
   (a.kind==='nap'||a.kind==='race'||a.kind==='toy'&&typeof a.right==='boolean'&&
    [a.x,a.y,a.tx,a.ty].every(v=>Number.isFinite(v)&&v>=0&&v<=360));
 }
+// Finish at the same point that the ordinary room or kitchen draws next.
+const thrillRest={x:245,y:274};
+function raceRest(k){
+ if(!(k.dirt&1))return {x:72,y:274,right:false};
+ const p=trackSpot(k,0);
+ return {x:p.x+20,y:p.y-7,right:true};
+}
 function tickThrill(s,dt){
  const a=s.thrill;
  a.t+=dt;
  if(a.t>=1.78&&a.t-dt<1.78)witness(s,'thriller');
  if(a.t<thrillDuration)return;
  delete s.thrill;
- if(a.kind==='race'){delete s.kitchen.run;return}
+ if(a.kind==='race'){
+  delete s.kitchen.run;
+  if(s.kitchen.phase==='fall')kitchenPhase(s.kitchen,'floor');
+  return;
+ }
  if(a.kind==='toy'){s.scene='room';s.toy=toy();s.afterToy=2.5}
- else {s.cat={x:325,y:283};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
+ else {s.cat={...thrillRest};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
 }
 function tick(s,dt,obscured=false){
  if(s.thrill)return tickThrill(s,dt);
