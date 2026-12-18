@@ -151,7 +151,7 @@ function registerChecks(){
  add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
  },'','thriller');
- add('thriller-step','猫スリラー・別曲「Smooth Steps」','昼寝の場面で新しい曲を試します。音とBGMをオンにしてください。',v=>{
+ add('thriller-step','Smooth Steps・96 BPM','昼寝の場面で新しい曲を試します。音とBGMをオンにしてください。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
  },'','thriller');
  add('thriller-toy','猫スリラー・じゃらし','着地した猫に羽が当たった瞬間から。',v=>{

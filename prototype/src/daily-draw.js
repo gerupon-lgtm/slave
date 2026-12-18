@@ -188,9 +188,10 @@ function drawScent(s){
  const recoil=hit?smooth(t,scentHit,1.26)-smooth(t,1.48,2.2):0;
  const shove=k==='push'?react*34:swat?recoil*55:0;
  const near=right?273:159;
+ const hook=k==='claw'?smooth(t,.64,1.04)-smooth(t,1.58,2.02):0;
  g.save();g.translate(right?-88*lean:0,0);
- const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*recoil);
- const y=(nose?145:239)+22*(1-lean)+5*recoil+2*Math.sin(17*t)*lean;
+ const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*recoil+23*hook);
+ const y=(nose?145:239)-15*hook+22*(1-lean)+5*recoil+2*Math.sin(17*t)*lean;
  const turn=k==='turn'?react:0,bite=k==='chomp'?react:0;
  const snuffle=k==='sniffBack'?react*(1+.32*Math.sin(t*24)):0;
  shadow(222,307,108,13);
@@ -217,10 +218,23 @@ function drawScent(s){
   const u=px+(active?-side*shove:0)+37*reach+29*tuck;
   const v=py+42*tuck-94*reach*(nose?1:0)-12*reach;
   limb(px+(px<200?29:-29),209,u,v,22);
-  toesUp(u,v,3.55-.82*tuck);
-  if(active&&k==='claw'&&react>.2){
-   for(const d of [-1,0,1])shape([u-side*17,v+d*12-5,u-side*(18+13*react),v+d*12,u-side*16,v+d*12+3],cream,ink,2);
-  }
+  if(active&&hook){
+   // Turn the toes and their claws together toward the nose, in either view.
+   const angle=Math.atan2(x-u,v-y)*hook;
+   g.save();g.translate(u,v);g.rotate(angle);
+   const size=3.55-.48*hook;
+   g.scale(size,size);
+   toesUp(0,0);
+   const extend=react*(1-smooth(t,1.39,1.57));
+   if(extend>0){
+    for(const d of [-1,0,1]){
+     const root=4*d,tip=root-.85*d,base=d?-6:-7;
+     const end=base-(d?4:5.8)*extend;
+     shape([root-1.25,base,root-.7,end+1,tip,end,root+1.25,base],cream,ink,.65);
+    }
+   }
+   g.restore();
+  }else toesUp(u,v,3.55-.82*tuck);
  }
  if(bite>.65)shape([x-9,y-7,x-2,y-6,x-6,y+1],cream,ink,2);
  if(hit&&t>=scentHit&&t<1.45){
