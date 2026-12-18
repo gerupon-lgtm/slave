@@ -1042,6 +1042,7 @@ function tickThrill(s,dt){
  if(a.t<thrillDuration)return;
  delete s.thrill;
  if(a.kind==='race'){
+  s.kitchen.fallen=(s.kitchen.fallen||0)|loose.lid;
   delete s.kitchen.run;
   if(s.kitchen.phase==='fall')kitchenPhase(s.kitchen,'floor');
   return;

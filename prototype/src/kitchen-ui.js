@@ -2,7 +2,7 @@ function kitchenResume(){
  if(s.scene!=='kitchen')return btn('continue','つづきから','sun');
  const k=s.kitchen,when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(x=>String(x).padStart(2,'0')).join(':');
  const where=k.run?'大運動会の途中':({sweep:'床を掃除中',wipe:'前足を拭いているところ',dry:'乾かしているところ',rinse:'お風呂の途中',room:'台所にいるところ'})[k.mode];
- return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(!s.thrill&&busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
+ return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(!s.thrill&&!k.wiping&&busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
 }
 function raceHint(n){
  if(n.plate==='empty'&&n.t<4.3)return 'まだ走るの……？';
@@ -20,9 +20,10 @@ function kitchenHint(k){
  if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'風は苦手。タオルの下へ、もぞもぞ。';
  if(k.mode==='sweep')return '柄を動かして、粉と足跡を拭こう。\nあと '+(k.floor.toString(2).replaceAll('0','').length+(k.extra?.length||0))+' か所';
  if(k.mode==='rinse')return !s.diary.bath.water&&k.tool<1.3?'……イヤそうな顔。':'白くなったところをなぞって洗おう。';
- if(k.mode==='dry')return '右下の手を動かして、タオルで水滴を拭こう。';
- if(k.mode==='wipe')return '右下の手を動かして、白い前足を拭こう。';
- if(debris(k))return '床に落ちたものを片づけよう。';
+ if(k.wiping)return k.tool<.85?'きゅっ、きゅっ。':'前足、きれいになった。';
+ if(k.mode==='dry')return '手を動かして、タオルで水滴を拭こう。';
+ if(k.mode==='wipe')return '手を動かして、白い前足を拭こう。';
+ if(debris(k))return '落ちた物をタップしてまとめて回収。'+(kitchenDirty(k)?'\n粉と足跡は「床を拭く」で。':'');
  if(k.phase==='floor'){
   if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
   if(k.closed)return k.outside?'扉の向こうから、トットットッ。':'扉を閉めた。まだ台所にいる。';
@@ -39,15 +40,16 @@ function kitchenPanel(k){
  const back=action('back',room?'部屋に戻る':'あとで続ける');
  if(n)return row(action('plate','皿を受ける',n.plate==='fall','sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
   row(...['dodge','leap'].map((a,i)=>action(a,i?'受け止める':'かわす',!n.jump&&n.t>=4.3&&n.t<6.4,'mint')))+row(back);
- if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワー':m==='sweep'?'ぞうきん':'タオル',false))+row(back);
+ if(k.wiping)return row(action('tool','前足を拭いています',false));
+ if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(back);
  const floor=phase==='floor',paw=phase==='paw';
- return row(debris(k)?action('pick','片づける',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
+ return row(debris(k)?action('pick','落とし物を拾う',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
   row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
 }
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),!!debris(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -57,13 +59,14 @@ function kitchenAction(id){
  if(s.scene!=='kitchen'||popup.open)return false;
  if(!id.startsWith('kit-')&&id!=='leave')return false;
  const k=s.kitchen,op=id.slice(4);
+ if(k.wiping)return true;
  press=null;until=0;
  if(op==='back'||id==='leave'){
   if(k.mode!=='room'){k.fan=0;kitchenTool(k,'room')}
   else leaveKitchen(s);
  }else if(op==='bag')putFlourAway(s);
  else if(k.run)catchDish(s,op);
- else if(op==='pick')pickUp(s);
+ else if(op==='pick'&&debris(k)){pickupTimes.set(k,performance.now());pickUp(s);flash(kitchenDirty(k)?'落ちた物を回収した。\n粉と足跡は「床を拭く」で。':'落ちた物を回収した。')}
  else if(op==='mop'&&roomDirty(k)){leaveKitchen(s);beginMop(s)}
  else if(op==='cook')cook(s);
  else if(op==='door')kitchenDoor(s);
@@ -72,29 +75,37 @@ function kitchenAction(id){
  else if(op==='fan')kitchenFan(s);
  save();return true;
 }
+function towelReach(x){
+ const dx=handleX(x,towelGrip.x)-x;
+ return Math.sqrt(towelGrip.x**2+towelGrip.y**2-dx**2);
+}
+function towelHandle(p){return {x:handleX(p.x,towelGrip.x),y:p.y+towelReach(p.x)}}
 function guideTowel(pt,k){
- // Choose the grip once, so crossing another drop never shifts the cloth.
+ // Direct strokes and dragging the visible wrist both work.
  if(!press.grip){
   const mask=k.mode==='dry'?k.wet:k.dirt;
   const nearest=at=>Math.min(...bathSpots.map((p,i)=>mask&1<<i?dist(at,p):Infinity));
-  const direct=nearest(pt),held=nearest({x:pt.x-towelGrip.x,y:pt.y-towelGrip.y});
-  const grab={x:pt.x-towelRest.x,y:pt.y-towelRest.y};
-  const onCloth=Math.abs(grab.x)<=27&&Math.abs(grab.y)<=18;
-  const onHand=sweepHit({x:0,y:0},towelGrip,grab,20);
-  if(direct<=bathRadius&&direct<held)press.grip={x:0,y:0};
-  else press.grip=onCloth||onHand?grab:towelGrip;
+  const target=toolX(pt.x,towelGrip.x),held=nearest({x:target,y:pt.y-towelReach(target)});
+  const hand=towelHandle(towelRest),direct=nearest(pt);
+  const onCloth=Math.abs(pt.x-towelRest.x)<=27&&Math.abs(pt.y-towelRest.y)<=18;
+  if(direct<=bathRadius&&direct<held)press.grip={x:0,y:0,direct:true};
+  else if(onCloth)press.grip={x:towelRest.x-pt.x,y:towelRest.y-pt.y,direct:true};
+  else if(sweepHit(towelRest,hand,pt,20))press.grip={x:hand.x-pt.x,y:hand.y-pt.y};
+  else press.grip={x:0,y:0};
  }
- return {x:clamp(pt.x-press.grip.x,25,335),y:clamp(pt.y-press.grip.y,16,344)};
+ const grip=press.grip,px=pt.x+grip.x,x=clamp(grip.direct?px:toolX(px,towelGrip.x),25,335);
+ return {x,y:clamp(pt.y+grip.y-(grip.direct?0:towelReach(x)),16,344)};
 }
 function kitchenPress(pt){
  const k=s.kitchen;
+ if(k.wiping){press=null;return}
  if(k.mode!=='room'){
   const mode=k.mode;
   if(mode==='sweep')pt=guideTool(pt,k.hand||{x:179,y:242});
   if(mode==='dry'||mode==='wipe')pt=guideTowel(pt,k);
   if(scrubKitchen(s,pt,press.tool)){
    touchSound(mode==='rinse'?'nuzzle':'brush',.05);
-   if(k.mode!==mode)press=null;
+   if(k.mode!==mode||k.wiping)press=null;
    save();
   }
   if(press)press.tool=pt;

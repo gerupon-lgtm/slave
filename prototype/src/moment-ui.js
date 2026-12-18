@@ -123,32 +123,41 @@ function momentAction(id){
  }
  return false;
 }
-// Grip coordinates are the inverse of the shaft drawn by floorTool.
-// A new contact does not clean the gap from the previous stroke.
+// A continuous change of angle across the centre keeps the tool head
+// under control. Near the edges leave space for the end of the handle.
+function handleX(x,reach){
+ const offset=clamp((x-180)/40,-1,1)*reach;
+ return x+Math.sign(offset)*Math.min(Math.abs(offset),Math.max(0,(Math.min(x,360-x)-14)*.8));
+}
+function toolX(grip,reach){
+ const x=clamp(grip,0,360),d=Math.abs(x-180);
+ const fromCentre=d<=40+reach?d*40/(40+reach):d-reach;
+ const fromEdge=180-(Math.min(x,360-x)-11.2)*5;
+ return 180+Math.sign(x-180)*Math.max(fromCentre,fromEdge);
+}
+const floorHandle=p=>({x:handleX(p.x,29),y:p.y-96});
 function guideTool(pt,head){
  if(!press.grip){
-  const grip={x:head.x-29,y:head.y-96};
-  press.grip=dist(grip,pt)<18?{x:head.x-pt.x,y:head.y-pt.y}:{x:29,y:96};
+  const grip=floorHandle(head);
+  press.grip=dist(grip,pt)<18?{x:grip.x-pt.x,y:grip.y-pt.y}:{x:0,y:0};
  }
- return {x:clamp(pt.x+press.grip.x,25,337),y:clamp(pt.y+press.grip.y,108,348)};
+ return {x:clamp(toolX(pt.x+press.grip.x,29),25,337),y:clamp(pt.y+press.grip.y+96,108,348)};
 }
-// Keep the resting scoop out of the save and the album replay.
 const scoopHeads=new WeakMap(),scoopRest={x:57,y:222};
-const scoopAngle=-.41,scoopLength=88;
-const scoopHandle=head=>({x:head.x-Math.sin(scoopAngle)*scoopLength,y:head.y+Math.cos(scoopAngle)*scoopLength});
+const scoopHandle=head=>({x:handleX(head.x,35),y:head.y+81});
 function guideScoop(pt){
  const head=scoopHeads.get(s.house)??scoopRest;
  if(!press.tool){
   const grip=scoopHandle(head);
   // Grab anywhere on the yellow handle without jumping to its centre.
   if(dist(pt,grip)<=29){
-   press.grip={x:head.x-pt.x,y:head.y-pt.y};
+   press.grip={x:grip.x-pt.x,y:grip.y-pt.y};
    press.tool=head;
    return null;
   }
  }
  if(!press.grip)return pt;
- const next={x:clamp(pt.x+press.grip.x,48,295),y:clamp(pt.y+press.grip.y,82,244)};
+ const next={x:clamp(toolX(pt.x+press.grip.x,35),48,295),y:clamp(pt.y+press.grip.y-81,82,244)};
  scoopHeads.set(s.house,next);
  return next;
 }

@@ -4,6 +4,7 @@ const flourSpots=[{x:97,y:248},{x:136,y:277},{x:171,y:291},{x:213,y:308},{x:255,
 const bathSpots=[{x:118,y:257},{x:158,y:211},{x:237,y:202},{x:143,y:154},{x:277,y:136}];
 const bathRadius=36;
 // The cloth touches the coat at its centre. The hand holds its lower right corner.
+const wipeDuration=1.55;
 const towelRest={x:234,y:292},towelGrip={x:52,y:30};
 const fullCoat=(1<<bathSpots.length)-1;
 const kitchenPhases=['idle','mix','reach','paw','fall','floor','safe','tidy'];
@@ -34,7 +35,7 @@ function newKitchen(){
  return {phase:'idle',mode:'room',t:0,tool:0,dirt:0,wet:0,floor:0,step:0,closed:false,washed:false};
 }
 // Loose objects stay on the floor across laps. Collection never changes the dish ledger.
-const loose={spoon:1,ladle:2,bag:4};
+const loose={spoon:1,ladle:2,bag:4,lid:8};
 const utensils=[
  {bit:loose.ladle,lap:3,at:.16,hook:18,x:94,y:326,angle:-1.13},
  {bit:loose.spoon,lap:2,at:.32,hook:45,x:45,y:295,angle:1.03}
@@ -172,7 +173,7 @@ function mopRoom(s,head,from){
 }
 function scrubKitchen(s,pt,from=pt){
  const k=s.kitchen,m=k.mode;
- if(m==='room'||k.run)return false;
+ if(m==='room'||k.run||k.wiping)return false;
  const mask=m==='sweep'?'floor':m==='dry'?'wet':'dirt';
  const before=k[mask],count=k.extra?.length||0,spots=m==='sweep'?flourSpots:bathSpots;
  k.hand={x:clamp(pt.x,0,360),y:clamp(pt.y,0,360)};
@@ -182,8 +183,17 @@ function scrubKitchen(s,pt,from=pt){
  }
  if(m==='sweep'&&count)k.extra=k.extra.filter(p=>!sweepHit(from,pt,p,20));
  if(before===k[mask]&&count===(k.extra?.length||0))return false;
+ if(m==='wipe'){
+  // Keep the paw dirty until the cloth has completed the stroke.
+  k.dirt=before;k.wiping={...pt};k.tool=0;return true;
+ }
  if(m==='rinse')k.wet|=before&~k.dirt;
  if(k[mask]||m==='sweep'&&k.extra?.length)return true;
+ finishScrub(s,m);
+ return true;
+}
+function finishScrub(s,m){
+ const k=s.kitchen;
  note(s,kitchenLines[({sweep:'floor',rinse:'wash',dry:'dry',wipe:'wipe'})[m]]);
  if(m==='dry')k.washed=true;
  if(m==='dry'||m==='wipe')k.outside=true;
@@ -192,7 +202,6 @@ function scrubKitchen(s,pt,from=pt){
   k.step=0;k.outside=false;
  }
  finishKitchen(s);
- return true;
 }
 function kitchenFan(s){
  const k=s.kitchen;
@@ -269,6 +278,12 @@ function tickKitchen(s,dt){
   return;
  }
  k.tool+=dt;
+ if(k.wiping){
+  if(k.tool>=wipeDuration){
+   delete k.wiping;k.dirt=0;finishScrub(s,'wipe');
+  }
+  return;
+ }
  if(k.fan>0){
   k.fan=Math.max(0,k.fan-dt);
   if(!k.fan&&s.diary.bath.air&&k.mode==='dry'){
@@ -310,6 +325,7 @@ function validKitchen(s){
   (k.hand!==undefined&&(!k.hand||!time(k.hand.x)||!time(k.hand.y)||k.hand.x>360||k.hand.y>360)))return false;
  if(s.scene==='kitchen'&&(s.action||s.target||s.flow||s.chore||!['empty','done'].includes(s.meal)))return false;
  const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=360&&p.y>=0&&p.y<=360;
+ if(k.wiping!==undefined&&(k.mode!=='wipe'||!point(k.wiping)||k.tool>=wipeDuration))return false;
  if(['outside','night','collected'].some(key=>k[key]!==undefined&&!bit(k[key]))||
   (k.lane!==undefined&&!num(k.lane,3))||(k.lastPrint!==undefined&&!point(k.lastPrint))||
   ['extra','prints'].some(key=>k[key]!==undefined&&(!Array.isArray(k[key])||k[key].length>18||!k[key].every(point))))return false;
@@ -322,7 +338,7 @@ function validKitchen(s){
  if(['idle','safe','tidy','mix','reach'].includes(k.phase)&&(k.floor||k.dirt||k.wet))return false;
  if(k.dishes!==undefined&&(!Array.isArray(k.dishes)||k.dishes.length>2||k.dishes.some(x=>!['saved','broken'].includes(x))))return false;
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;
- if(k.fallen!==undefined&&!num(k.fallen,7))return false;
+ if(k.fallen!==undefined&&!num(k.fallen,15))return false;
  const n=k.run;
  return n===undefined||!!(n&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
   (n.plate==='empty')===(n.lap===3)&&n.vase===(k.vase??'shelf')&&k.mode==='room'&&['reach','fall','safe'].includes(k.phase)&&time(n.t)&&n.t<8.4&&

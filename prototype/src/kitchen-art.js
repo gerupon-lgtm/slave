@@ -130,17 +130,26 @@ function towel(p,shower){
  if(!p)return;
  const {x,y}=p;
  if(shower){
-  limb(x+18,y-44,x+68,y-18,6,'#a8cdd9');
-  oval(x+14,y-43,19,10,'#65abc9');r(x+4,y-46,16,3,cream);
-  for(let i=-1;i<3;i++){
-   const jet=[x+12+i*7,y-30,x+i*9,y-4];
-   shape(jet,null,'#2d95b9',3);shape(jet,null,'#b8faff',1.5);
+  // Angle the shower brush outwards, keeping the water over the contact.
+  const tilt=clamp((x-180)/48,-1,1);
+  g.save();g.translate(x,y);
+  const dx=handleX(x,53)-x;
+  limb(0,-29,dx,-69+18*Math.abs(tilt),6,'#a8cdd9');
+  for(let i=-2;i<=2;i++){
+   shape([i*6,-22,i*7,-2],null,'#2d95b9',3);
+   shape([i*6,-22,i*7,-2],null,'#b8faff',1.5);
+   r(i*6-2,-25,4,9,'#fff1bd');
   }
+  oval(0,-30,19,10,'#65abc9');r(-9,-34,16,3,cream);
+  g.restore();
  }else{
   g.save();g.translate(Math.round(x),Math.round(y));
   block(-25,-12,52,29,'#4bb9ae');block(-25,-16,52,28,'#91ecdc');
   r(-19,-14,4,24,aqua);r(14,-14,4,24,aqua);r(-12,-13,22,3,'#ecfff7');
-  // A folded corner leads to the hand. The wrist sits under the finger.
+  // Rotate the wrist around the towel without flipping the contact patch.
+  const dx=towelHandle(p).x-x;
+  if(dx<0)g.scale(-1,1);
+  g.rotate(Math.atan2(towelReach(x),Math.abs(dx))-Math.atan2(towelGrip.y,towelGrip.x));
   shape([19,5,26,4,37,8,48,16,39,33,23,21,18,16,19,10,12,6,13,1,17,1,23,4],'#ffbc8e');
   shape([20,10,25,12,29,16],null,'#cf754f');
   g.translate(towelGrip.x,towelGrip.y);g.rotate(.55);
@@ -170,7 +179,8 @@ function bathView(s){
   shape([x+25,y-2,x+11,y,x,y-3],null,'#efffff',3);
  }
  g.save();g.translate(195+10*duck,272);g.scale(1,1-.19*duck);
- dustyCat(k,0,0,2,shy||rinse&&likes.water?5:0);g.restore();
+ const clean=k.wiping&&t>=.68;
+ dustyCat(clean?{...k,dirt:0}:k,0,0,2,shy||rinse&&likes.water||k.wiping&&t>.79&&t<1.06?5:0);g.restore();
  if(shy){
   // Folds arch over the ears, leaving the tucked muzzle and paws visible.
   g.save();g.translate(148+10*duck,181-78*(1-duck));g.globalAlpha=clamp(duck*3,0,1);
@@ -183,12 +193,18 @@ function bathView(s){
  for(const [i,{x,y}] of bathSpots.entries()){
   if(shy&&(i===1||i===3))continue;
   if(k.wet&1<<i)waterDrop(x,y,t);
-  else if(k.dirt&1<<i)spark(x+14,y-10,5,bronze);
+  else if(!clean&&k.dirt&1<<i)spark(x+14,y-10,5,bronze);
  }
  block(6,294,348,34,'#eaffff');r(11,318,338,7,'#80d1d7');
  for(let j=0;j<7;j++){const x=20+j*46;oval(x,285+4*Math.sin(t+j),10,9,'#bff6ee','white');r(x-4,280,5,3,'white')}
  if(rinse&&t<1.3)bubble(likes.water?'ほわ……':'みゃっ！',112,90);
- towel(k.hand||(!rinse&&!shy?towelRest:null),rinse);
+ if(k.wiping){
+  const p=bathSpots[0],reach=smooth(t,0,.16),away=smooth(t,.76,1.23);
+  const rub=Math.sin(2*Math.PI*3*t)*reach*(1-away);
+  const x=k.wiping.x+(p.x-k.wiping.x)*reach+13*rub-80*away;
+  const y=k.wiping.y+(p.y-k.wiping.y)*reach-4*rub+140*away;
+  towel({x,y},false);
+ }else towel(k.hand||(!rinse&&!shy?towelRest:null),rinse);
 }
 function fallingDish(n){
  const u=clamp((n.t-1.8)/1.75,0,1);
@@ -204,8 +220,10 @@ const shardSpots=[
   [91,285,.4,.72],[120,305,1.8,.66],[165,309,2.3,.73],[208,320,.44,1.1],[248,344,-.2,.86]]
 ];
 const bouquet=[[238,226,-.91],[329,270,.73],[306,315,-.65]];
+const lidRest={x:46,y:290};
 function debrisHit(k,p){
  if(!debris(k))return false;
+ if((k.fallen&loose.lid)&&dist(p,lidRest)<21)return true;
  for(let i=0;i<brokenPlates(k);i++){
   if(shardSpots[i].some(([x,y])=>dist({x,y},p)<20))return true;
  }
@@ -259,9 +277,19 @@ function tippedVase(age){
  oval(0,0,15,14,aqua);block(-9,-17,18,13,'#46c8bc');block(-11,-21,22,8,'#67ecd2');
  r(-9,-5,5,10,'#a7f4e6');g.restore();
 }
+const pickupTimes=new WeakMap();
 function drawDebris(k){
- if(!debris(k))return;
+ if(!debris(k)){
+  const start=pickupTimes.get(k);
+  if(start===undefined||k.mode!=='room')return;
+  const u=smooth(performance.now()-start,0,490);
+  if(u>=1){pickupTimes.delete(k);return}
+  g.save();g.translate(0,-24*u);g.globalAlpha*=1-u;
+  drawDebris({...k,collected:false});
+  g.restore();return;
+ }
  const n=k.run,count=brokenPlates(k);
+ if(k.fallen&loose.lid)looseLid(6.4,4);
  for(let i=0;i<count;i++){
   const fresh=n?.plate==='broken'&&i===count-1;
   scatterPlate(i,fresh?n.t-3.55:1);
@@ -280,7 +308,7 @@ function drawDebris(k){
 function looseLid(t,elapsed){
  const u=clamp((elapsed-thrillImpact+1),0,1),bounce=Math.max(0,elapsed-thrillImpact);
  g.save();
- g.translate(158-96*u-16*smooth(bounce,0,.65),109+181*u*u-11*Math.abs(Math.sin(14*bounce))*Math.exp(-4*bounce));
+ g.translate(lidRest.x+96*(1-u)+16*(1-smooth(bounce,0,.65)),109+(lidRest.y-109)*u*u-11*Math.abs(Math.sin(14*bounce))*Math.exp(-4*bounce));
  g.rotate((t>3.76?.27*Math.sin((t-3.76+elapsed)*16)*(1-smooth(t,6.4,6.9)):0)*(1-u)+Math.PI*2*u);
  oval(0,0,17,6,ink);oval(0,-2,15,5,'#a6c7cd');oval(-2,-4,10,2,cream);oval(0,-8,5,4,ink);
  g.restore();

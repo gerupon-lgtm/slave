@@ -126,6 +126,7 @@ function kitchenCheck(v,id){
  if(id==='flour'){k.t=2.8;return}
  prepareUntil(v,()=>k.phase==='paw');
  if(id==='paw')return;
+ if(id==='wipe'){careForCat(v);return}
  knockFlour(v);prepareUntil(v,()=>k.phase==='floor'&&k.step===5);
  v.diary.discovery=null;
  if(id==='floor'){kitchenTool(k,'sweep');return}
@@ -193,13 +194,14 @@ function registerChecks(){
  for(const [id,name,hint,entry] of [
   ['flour','小麦粉の袋がずれる','見守ると粉の山から耳が出ます。やり直して、袋をしまうこともできます。','whiteCat'],
   ['paw','白い前足','前足だけ拭いてみる。しばらく待つと袋が落ちます。'],
+  ['wipe','前足を拭く','白い前足にタオルを当てると、きゅっきゅっと拭いて手を引きます。'],
   ['floor','先に床を拭く','柄を動かし、ぞうきんで粉と足跡を拭く。扉を開けたままだと……。'],
   ['bath','白猫を洗う','前足、胸、背中、額、しっぽの白いところをなぞって洗い、乾かします。'],
   ['dryer','風が苦手な猫','風を当てたあと、タオルで水滴を拭き取ります。'],
   ['white-again','洗ったばかりなのに','扉を閉めないと、また粉の山に。','whiteAgain'],
   ['powder-door','台所の中で扉を閉める','扉を閉めた直後から。猫は台所の中にいます。開けるとまた歩きます。'],
   ['room-prints','部屋まで続く足跡','白い前足で台所から部屋へ。跡をタップして、柄を動かして拭きます。'],
-  ['shards','運動会のあとの片づけ','皿が２枚割れて花瓶も倒れたあと。部屋を往復してから「片づける」を試せます。'],
+  ['shards','運動会のあとの片づけ','皿が２枚割れて花瓶も倒れたあと。部屋を往復してから「落とし物を拾う」を試せます。'],
   ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
   ['encore','大運動会・追加公演','守れたのはお皿１枚。花瓶と小麦粉は床に……。２枚目が割れると試算で300円です。']
  ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);

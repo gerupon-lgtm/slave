@@ -324,7 +324,8 @@ function scoopView(s){
  block(104,304,152,8,'#9ee2c6');
  bubble(h.bits?'固まった砂をすくう':'砂を左右にならす',180,31);
  const {x,y}=press?.tool??scoopHeads.get(h)??scoopRest;
- g.save();g.translate(x,y);g.rotate(scoopAngle);
+ const grip=scoopHandle({x,y}),scoopLength=Math.hypot(grip.x-x,grip.y-y);
+ g.save();g.translate(x,y);g.rotate(Math.atan2(x-grip.x,grip.y-y));
  block(-6,14,13,scoopLength,shirt.blue);
  r(-3,24,3,50,'#9cd3ed');
  block(-22,-15,44,41,'#d25b49');
@@ -336,9 +337,9 @@ function scoopView(s){
  g.restore();
 }
 function floorTool(head,mop){
- const {x,y}=head;
- shape([x,y,x-29,y-96],null,midnight,8);
- shape([x,y,x-29,y-96],null,'#a2a7b8',4);
+ const {x,y}=head,grip=floorHandle(head);
+ shape([x,y,grip.x,grip.y],null,midnight,8);
+ shape([x,y,grip.x,grip.y],null,'#a2a7b8',4);
  if(mop){
   block(x-25,y-11,50,23,'#9ff6df');r(x-19,y-9,3,19,aqua);r(x+16,y-9,3,19,aqua);
   r(x-12,y+5,25,3,'#4ab9ae');
@@ -346,7 +347,7 @@ function floorTool(head,mop){
   block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');r(x-17,y+5,33,2,midnight);
  }
  block(x-9,y-15,16,13,mop?aqua:'#b93340');
- g.save();g.translate(x-29,y-96);g.rotate(-.29);
+ g.save();g.translate(grip.x,grip.y);g.rotate(Math.atan2(grip.x-x,96));
  block(-8,-12,17,30,gold);r(-5,-9,5,20,'#fff2bc');r(-6,10,13,4,'#dd7f36');
  g.restore();
 }

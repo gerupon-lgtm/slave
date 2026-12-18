@@ -156,8 +156,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(let i=0;i<s.diary.album.length;i++){
    activate('view-'+i);
    assert.equal(menu,'view');
-   for(let t=100;t<=5000;t+=100)playEntry(t);
-   assert.equal(viewing.index,s.diary.album[i].frames.length-1);
+   for(let t=100;t<=Math.max(5000,viewing.e.frames.length*100+100);t+=100)playEntry(t);
+   assert.equal(viewing.index,viewing.e.frames.length-1);
    activate('album');
   }
   if(s.diary.album.length){
@@ -376,7 +376,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(new Set(s.house.sand.map(p=>p.x+','+p.y)).size,30);
    assert.equal(frameState(pose(s),s.day).house.sand.length,30);
    beginVacuum(s);
-   for(const q of spray)if(s.chore)point(q.x-29,q.y-96);
+   for(const q of spray)if(s.chore)point(floorHandle(q).x,q.y-96);
    assert(!s.chore);assert.equal(s.house.sand.length,0);
   }
   done();
@@ -417,8 +417,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }finally{Math.random=random}
  }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
- open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(268,177);resumeCopy();assert.equal(s.house.sand.length,3);
- for(const q of grains)if(s.chore)point(q.x-29,q.y-96);
+ open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
+ for(const q of grains)if(s.chore)point(floorHandle(q).x,q.y-96);
  assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,5);done();
  console.log('Water, scoop, interrupted rake, dash, clean wall, scattered sand, stepping, vacuum and no re-credit OK');
  open('quiet');activate('dojo');assert.equal(s.scene,'match');activate('speed-0');assert.equal(s.match.speed,0);
@@ -547,35 +547,49 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(id)kitchenCheck(v,id);
    startTrial(v);homeSave=localStorage.getItem(key);hud();assert(valid(s));
   };
-  const rub=spots=>{for(const p of spots)if(s.kitchen.mode==='sweep')point(p.x-29,p.y-96);else point(p.x,p.y)};
+  const rub=spots=>{for(const p of spots)if(s.kitchen.mode==='sweep')point(floorHandle(p).x,p.y-96);else point(p.x,p.y)};
   kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
   step(2.6);point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
   assert(s.diary.jobs.includes('1safe'));activate('kit-back');assert.equal(s.scene,'room');done();
+  for(const reach of [29,35,52]){
+   let prev=0;
+   for(let x=25;x<=337;x++){
+    const grip=handleX(x,reach);
+    assert(grip>prev&&grip>=14&&grip<=346);
+    assert(Math.abs(toolX(grip,reach)-x)<.001);
+    assert.equal(Math.sign(grip-x),Math.sign(x-180));prev=grip;
+   }
+  }
+  kitchenTrial('night');thrillRaces.add(s.kitchen.run);
+  prepareUntil(s,()=>!!s.thrill);prepareUntil(s,()=>!s.thrill);
+  assert(s.kitchen.fallen&loose.lid);assert(debrisHit(s.kitchen,lidRest));
+  resumeCopy();assert(replayKitchen(kitchenPose(s.kitchen)).fallen&loose.lid);
+  point(lidRest.x,lidRest.y);assert(!debris(s.kitchen));assert(kitchenDirty(s.kitchen));done();
   // The towel can follow the wrist, or start directly over a wet spot.
-  kitchenTrial('paw');activate('kit-cat');point(170,287);
+  kitchenTrial('paw');activate('kit-cat');point(66,287);assert(s.kitchen.wiping);step(.72);resumeCopy();step(.9);
   assert.equal(s.kitchen.phase,'tidy');done();
   kitchenTrial('dryer');
   const drag=(x,y)=>stage.onpointermove({clientX:x,clientY:y,pointerId:9});
   stage.onpointerdown({clientX:286,clientY:322,pointerId:9,preventDefault(){}});
   assert.deepEqual(s.kitchen.hand,towelRest);assert.equal(s.kitchen.wet,31);
   for(const [i,wet] of [[0,30],[1,28],[3,20],[2,16],[4,0]]){
-   const q=bathSpots[i];drag(q.x+52,q.y+30);assert.equal(s.kitchen.wet,wet);
+   const q=bathSpots[i];drag(towelHandle(q).x,towelHandle(q).y);assert.equal(s.kitchen.wet,wet);
    if(wet)assert.deepEqual(s.kitchen.hand,q);
   }
   assert.equal(s.kitchen.mode,'room');assert(!press);done();
   kitchenTrial('dryer');
   stage.onpointerdown({clientX:286,clientY:322,pointerId:9,preventDefault(){}});
-  drag(170,287);stage.onpointercancel({pointerId:9});
-  assert(!s.kitchen.hand&&!press);point(195,184);assert.equal(s.kitchen.wet,22);
+  drag(66,287);stage.onpointercancel({pointerId:9});
+  assert(!s.kitchen.hand&&!press);point(towelHandle(bathSpots[3]).x,towelHandle(bathSpots[3]).y);assert.equal(s.kitchen.wet,22);
   rub(bathSpots);assert.equal(s.kitchen.mode,'room');done();
   kitchenTrial('paw');activate('kit-cat');assert.equal(s.kitchen.mode,'wipe');
-  point(118,257);assert.equal(s.kitchen.phase,'tidy');assert(!s.kitchen.floor);
+  point(118,257);assert(s.kitchen.wiping);step(.85);assert.equal(s.kitchen.mode,'wipe');step(.75);assert.equal(s.kitchen.phase,'tidy');assert(!s.kitchen.floor);
   activate('kit-back');step(4);assert.equal(progress(s.diary).points,1);done();
   kitchenTrial('flour');step(9);assert(seen('whiteCat'));step(8);
   assert.equal(s.kitchen.floor,63);activate('kit-floor');point(68,152);assert.equal(s.kitchen.floor,62);
   activate('kit-back');activate('kit-back');assert(tomorrow(s));resumeCopy();point(159,317);
   assert.equal(s.kitchen.floor,62);activate('kit-floor');rub(flourSpots.slice(1));assert(!s.kitchen.floor);
-  step(1.8);assert.equal(s.kitchen.floor,2);activate('kit-door');activate('kit-floor');point(107,181);step(3);
+  step(1.8);assert.equal(s.kitchen.floor,2);activate('kit-door');activate('kit-floor');point(floorHandle(flourSpots[1]).x,181);step(3);
   assert(!s.kitchen.floor);activate('kit-cat');point(118,257);resumeCopy();
   assert.equal(s.kitchen.dirt,30);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));
   assert.equal(s.kitchen.mode,'dry');s.diary.bath.air=true;activate('kit-fan');step(1.6);
@@ -583,7 +597,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('dryer');activate('kit-fan');step(1.6);assert.equal(s.kitchen.wet,31);rub(bathSpots);
   assert.equal(s.kitchen.floor,63);resumeCopy();assert(!s.kitchen.dirt&&!s.kitchen.wet);
   step(5.2);assert.equal(s.kitchen.dirt,1);assert(seen('whiteAgain'));
-  activate('kit-cat');point(118,257);activate('kit-door');step(8);assert.equal(s.kitchen.dirt,0);
+  activate('kit-cat');point(118,257);step(1.6);activate('kit-door');step(8);assert.equal(s.kitchen.dirt,0);
   activate('kit-floor');rub(flourSpots);assert.equal(s.diary.jobs.length,2);
   finishKitchen(s);assert.equal(s.diary.jobs.length,2);done();
   kitchenTrial('bath');point(143,154);assert.equal(s.kitchen.dirt,23);assert.equal(s.kitchen.wet,8);
@@ -648,7 +662,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const frame=kitchenPose(s.kitchen);
    assert.equal(replayKitchen(frame).fallen,7);
    assert.equal(replayKitchen(frame.slice(0,17)).fallen,0);
-   const bad=copy(s);bad.kitchen.fallen=8;assert(!valid(bad));
+   const bad=copy(s);bad.kitchen.fallen=16;assert(!valid(bad));
    activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
    assert.equal(s.kitchen.fallen,7);assert(debris(s.kitchen));
    if(caught)point(94,326);else point(145,324);
@@ -671,12 +685,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(s.kitchen.extra.length>=2&&s.kitchen.prints.length>=4);
   const home=copy(s.kitchen.prints),first=home[0];
   point(first.x,first.y);assert.equal(s.chore,'mop');
-  point(first.x-29,first.y-96);resumeCopy();assert(s.kitchen.prints.length>0&&s.kitchen.prints.length<home.length);assert(!s.kitchen.prints.some(p=>dist(first,p)<20));
+  point(floorHandle(first).x,first.y-96);resumeCopy();assert(s.kitchen.prints.length>0&&s.kitchen.prints.length<home.length);assert(!s.kitchen.prints.some(p=>dist(first,p)<20));
   activate('putAway');activate('kitchen');assert.equal(s.kitchen.floor,63);
-  activate('kit-cat');point(118,257);activate('kit-door');activate('kit-floor');
+  activate('kit-cat');point(118,257);step(1.6);activate('kit-door');activate('kit-floor');
   rub([...flourSpots,...s.kitchen.extra]);assert(!kitchenDirty(s.kitchen));
   assert(!s.diary.jobs.length);activate('kit-mop');assert.equal(s.chore,'mop');
-  for(const p of copy(s.kitchen.prints))if(s.chore==='mop')point(p.x-29,p.y-96);
+  for(const p of copy(s.kitchen.prints))if(s.chore==='mop')point(floorHandle(p).x,p.y-96);
   assert.equal(s.kitchen.phase,'tidy');assert.equal(s.diary.jobs.length,3);done();
   console.log('Door, persistent shards, renewed tracks, room mop and completion OK');
   console.log('Kitchen, paw, both cleaning orders, saved masks, T61 clock, night boundaries, dish ledger and isolation OK');

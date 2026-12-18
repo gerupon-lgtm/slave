@@ -163,7 +163,7 @@ stage.onpointerup=e=>{
  // Some touchscreens deliver the last part of a quick sweep only on release.
  if(s.chore==='scoop'&&press.grip&&e.clientX!=null&&e.clientY!=null){
   const pt=coord(e);
-  if(dist(pt,press)>1&&dist(press.tool,{x:pt.x+press.grip.x,y:pt.y+press.grip.y})>1)toolInput(pt);
+  if(dist(pt,press)>1&&dist(scoopHandle(press.tool),{x:pt.x+press.grip.x,y:pt.y+press.grip.y})>1)toolInput(pt);
   if(!press)return;
  }
  const end=releasePointer();
