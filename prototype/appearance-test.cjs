@@ -33,6 +33,18 @@ async function exercise(path,baseline=false){
   const home=run('JSON.stringify(s)');
   for(const id of run('Object.keys(catCoats)')){
    run('previewCoat='+JSON.stringify(id));
+   // At a fixed breathing phase neither blinking nor a paw reaction
+   // should move the ear tips or cut a strip out of the forehead.
+   const crown=(result,time)=>{
+    run(`withCatStyle(previewCoat,()=>{g.clearRect(0,0,360,360);
+     drawScent({catTime:0,scent:{part:'left',result:'${result}',t:${time}}})})`);
+    return Buffer.from(stage.getContext('2d').getImageData(150,30,166,72).data);
+   };
+   const rest=crown('pads',0);
+   for(const k of ['pads','claw','tuck','push','slap']){
+    for(const t of [.84,1,1.08,1.3,1.65,1.9])
+     assert(rest.equals(crown(k,t)),id+' crown moved in '+k+' at '+t);
+   }
    const style=run('catCoats[previewCoat]');
    const rgb=hex=>parseInt(hex.slice(1),16);
    if(['monaka','tuxedo'].includes(id))assert.equal(style.socks,'#ffffff');

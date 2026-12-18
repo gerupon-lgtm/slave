@@ -211,6 +211,16 @@ function scentPaw(tuck,turn){
  }
  g.restore();
 }
+// Keep the ears, forehead and collar on the same frame. The closed-eye
+// atlas cell shifts the silhouette by a pixel, so borrow only its eyes.
+function scentHead(closed){
+ face(0,0,false,0);
+ if(!closed)return;
+ g.save();g.beginPath();
+ g.rect(-19,-5,13,11);g.rect(0,-5,13,11);g.clip();
+ face(0,0,true,0);
+ g.restore();
+}
 function drawScent(s){
  const {part,result:k,t}=s.scent,c=catStyle;
  const right=part==='right',side=right?-1:1,nose=part==='nose',swat=k==='slap';
@@ -226,8 +236,8 @@ function drawScent(s){
  g.save();g.translate(right?-88*lean:0,0);
  const x=(nose?216-(k==='chomp'?0:swat?33:13):near)-side*((right?241:245)*(1-lean)+shove+12*flinch+(claw?30:0));
  const y=(nose?145:claw?170:239)+22*(1-lean)+5*flinch+2*Math.sin(17*t)*lean;
- const turn=k==='turn'?react:0,bite=k==='chomp'?react:0;
- const snuffle=k==='sniffBack'?react*(1+.32*Math.sin(t*24)):0;
+ const turn=k==='turn'?smooth(t,.84,1.16)-smooth(t,1.52,2.02):0,bite=k==='chomp'?react:0;
+ const snuffle=k==='sniffBack'?(smooth(t,.76,1.08)-smooth(t,1.49,1.91))*(1+.12*Math.sin(t*17)):0;
  shadow(222,307,108,13);
  shape([272,273,314,288,333,275,335,253],null,ink,30);
  shape([272,273,314,288,333,275,335,253],null,c.fur,23);
@@ -248,9 +258,10 @@ function drawScent(s){
   shape(path,null,ink,42);shape(path,null,c.fur,36);
   arms.push({u,v,angle,tuck,roll,elbowX,elbowY,wristX,wristY});
  }
- const hx=226+37*turn-14*bite-12*snuffle,hy=125-11*bite+3*snuffle+2*Math.sin(s.catTime*3);
+ const hx=226+26*turn-14*bite-12*snuffle,hy=125-11*bite+3*snuffle+2*Math.sin(s.catTime*3);
  g.save();g.translate(hx,hy);g.scale(3.26,3.26);
- face(0,0,bite>.6||k==='pads'&&lean>.8,.21*turn-.1*bite,0,0,react*.45);
+ g.rotate(.16*turn-.1*bite);
+ scentHead(bite>.6||k==='pads'&&lean>.8);
  if(bite>.1){
   oval(-3,11,7,Math.round(2+4*bite),ink);r(-7,10,9,4,'#ae4450');
   for(const dx of [-8,1])r(dx,8,2,4,cream);
