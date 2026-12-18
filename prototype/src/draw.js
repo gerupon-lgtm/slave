@@ -780,24 +780,23 @@ function drawThriller(a,s){
  const wand={...toy(),phase:'miss',x:a.tx+(180-a.tx)*away,y:a.ty+(226-a.ty)*away};
  const b=shaft(wand);
  wandBase(wand,t,b);plume(b);
- const goal={x:clamp(a.x+(a.right?90:-90),80,280),y:clamp(a.y+20,182,245),right:a.right};
+ const goal={x:a.right?235:125,y:clamp(a.y+20,182,245)};
  const hipX=clamp(a.x+(a.right?-35:35),a.right?70:111,a.right?249:290);
  thrillerPose(t,hipX,a.y,.96,a.right,goal);
 
 }
 // The neck and hips move on separate beats. Mirror the entire skeleton,
-// including the atlas face. Shorten the stride near a screen edge.
+// including the atlas face. Turn offscreen, then enter from the same edge.
 function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
- const dir=right?1:-1,turn=!!goal.right!==right;
- const stopX=goal.x+(turn?dir*21:0);
- if(seconds>=6.18){
-  // Plant the front paws, then take two normal steps into the next scene.
-  const u=turn?smooth(seconds,6.34,7.14):1;
-  const x=stopX+(goal.x-stopX)*u,walking=u>0&&u<1;
-  const frame=walking?8+Math.floor((seconds-6.34)*10)%4:seconds<6.37?17:0;
-  const scale=size+((goal.scale??size)-size)*u;
+ const dir=right?1:-1,edge=right?360:0;
+ if(seconds>=5.55){
+  if(seconds<5.89)return;
+  const scale=goal.scale??size,start=edge+dir*78*scale;
+  const u=smooth(seconds,5.89,7.18),x=start+(goal.x-start)*u;
+  const distance=Math.abs(x-start);
+  const frame=u<1?8+Math.floor(distance/(13*scale))%4:0;
   shadow(x,goal.y,50*scale,8*scale);
-  dustyCat({dirt},x,goal.y,scale,frame,seconds<6.34?right:!!goal.right);
+  dustyCat({dirt},x,goal.y,scale,frame,u===1&&goal.right!==undefined?goal.right:!right);
   return;
  }
  const style=catStyle,cat=coatSheet(style),id=Object.keys(catCoats).find(key=>catCoats[key]===style);
@@ -844,27 +843,23 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 
   // A small reflex at contact, before the first downbeat.
   const reflex=sin(pi*sat((clock-thrillImpact)/.21));
-  const land=smooth(clock,5.54,6.18)
-  const lift=ease((t-.77)/.71),arch=ease((t-1.07)/.85)*(1-land),up=ease((t-2.02)/.68)*(1-land)
+  const lift=ease((t-.77)/.71),arch=ease((t-1.07)/.85),up=ease((t-2.02)/.68)
   const awake=ease((t-.6)/.16),twitch=sin(sat((t-.69)/.21)*pi)
   const [travel]=pose(t,[[0,0],[1.18,0],[1.62,5],[1.96,9],[2.22,17],[2.43,32],[2.68,61],[2.97,105],[3.3,160],[3.9,249],[4.6,362],[5.12,468]])
-  const walk=smooth(travel,0,320),phase=Math.max(0,travel-7)/56,beat=phase*2,step=ease((travel-6)/24)*(1-smooth(clock,5.4,5.94)),sway=sin(phase*2*pi)*step,hop=step*(1-cos(beat*2*pi))*3
+  const walk=sat(travel/230),phase=Math.max(0,travel-7)/56,beat=phase*2,step=ease((travel-6)/24),sway=sin(phase*2*pi)*step,hop=step*(1-cos(beat*2*pi))*3
   let [hy,sx,sy,nx,ny]=pose(t,[
   [-1,18,-56,18,-81,32],[.6,18,-56,18,-81,32],[.8,20,-56,19,-81,37],[.94,23,-57,21,-83,32],
   [1.08,39,-59,32,-86,37],[1.24,53,-59,40,-86,41],[1.45,55,-57,44,-85,41],[1.74,56,-54,50,-83,43],
   [1.98,54,-50,55,-81,44],[2.14,50,-47,64,-77,49],[2.28,47,-43,79,-73,59],[2.46,45,-37,94,-67,70],[2.7,51,-31,107,-62,85],[2.99,56,-24,113,-58,91],[3.35,54,-21,112,-56,92],[4.7,55,-22,111,-55,89]])
-  hy=lerp(hy,34,land);sx=lerp(sx,-35,land);sy=lerp(sy,34,land)
-  nx=lerp(nx,-49,land);ny=lerp(ny,48,land)
   let breath=sin(clock*3.5)*(1-lift)
   let hip=[0,-hy-hop-3*reflex];let sh=[sx+2*sway,-sy-hop+2.4*sway-breath-7*reflex]
   const head=[nx+2*sway+4*reflex,-ny-11*reflex-up*6-hop+2*sway-1.6*breath-twitch*2]
 
-  const hipX=lerp(baseX,stopX-dir*22*size,walk)
+  const hipX=lerp(baseX,edge+dir*85*size,walk)
   g.save();g.translate(hipX,lerp(baseY,goal.y,walk));g.scale(right?-size:size,size)
   oval(-22+9*up,0,67-36*up,7,'#15203369')
   let tailLift=ease((t-.8)/.45),tw=sin(clock*3.8)
   let tailPts=[[10,hip[1]],[49,hip[1]+5+tw*3],[32+27*up,-7-12*up],[66-34*tailLift+tw*5+10*up,-9-tailLift*6+3*tw-7*up]]
-  tailPts=tailPts.map(([x,y],i)=>[lerp(x,[10,44,53,17][i],land),lerp(y,[-34,-35,-90,-88][i],land)])
   curve(tailPts,16+5*arch,ink);curve(tailPts,13+5*arch,fur)
   if(dark!==fur)for(let i of [.42,.65,.89,.96]){
    let [x,y]=[0,1].map(k=>tailPts.reduce((a,p,j)=>a+[1,3,3,1][j]*p[k]*i**j*(1-i)**(3-j),0))
@@ -891,7 +886,6 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
    const shoulder=[sh[0]+(far?-10:9),sh[1]+4]
    const swing=sin(phase*2*pi-1.1)*step
    const end=[lerp(px,shoulder[0]-(far?24:14)+j*swing*6,float),lerp(-5,shoulder[1]+51+3*j*swing,float)]
-   end[0]=lerp(end[0],far?-55:-35,land);end[1]=lerp(end[1],-5,land)
    const elbow=[lerp(shoulder[0],end[0],.46)+6,lerp(shoulder[1],end[1],.53)-3]
    const wrist=[end[0]+3,end[1]-5],c=far?style.shade:fur
    limb([shoulder,elbow,wrist],13,c)

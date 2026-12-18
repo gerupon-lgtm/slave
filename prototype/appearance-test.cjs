@@ -64,12 +64,13 @@ async function exercise(path,baseline=false){
    // must use the recorded coat even if the current cat has been washed.
    run("previewCoat="+JSON.stringify(id)+";runCheck(checks.find(c=>c.id==='thriller-race'));prepareUntil(s,()=>s.thrill?.t>=1.9)");
    assert.equal(run('s.kitchen.dirt'),31);
-   for(const t of [1.9,3.2,4.4,5.85,6.6,7.36]){
+   for(const t of [1.9,3.2,4.4,5.7,6.85,7.36]){
     run('s.thrill.t='+t+';draw(s)');
     const dusty=hash(stage);
     for(const mask of [0,1,2,4,8,16]){
      run('draw({...s,kitchen:{...s.kitchen,dirt:fullCoat^'+(mask||31)+'}})');
-     assert.notEqual(hash(stage),dusty,id+' flour zone '+mask+' at '+t);
+     if(t===5.7)assert.equal(hash(stage),dusty,id+' completely offscreen');
+     else assert.notEqual(hash(stage),dusty,id+' flour zone '+mask+' at '+t);
     }
     run("viewEntry(s.diary.album.findIndex(e=>e.id==='thriller'));s.kitchen.dirt=0;viewing.elapsed="+t*1000+";playEntry(100);s.kitchen.dirt=fullCoat;close()");
     assert.equal(hash(nodes.film),dusty,id+' flour replay at '+t);
