@@ -38,9 +38,14 @@ function touchSamples(id,hz=24000){
  }
  switch(id){
  case 'lid':
-  soft(0,.032,.48,460,8100);
-  for(const [hz,amp] of [[625,.19],[1087,.13],[1713,.092],[2980,.05]]){
-   tap(0,hz,amp,.31);tap(.113,hz,amp*.36,.16);
+  // Thin steel rim, floor thud and the smaller rebound at pi/14.
+  for(const [at,level] of [[0,1],[.027,.49],[Math.PI/14,.55],[.257,.23]]){
+   soft(at,.016,.84*level,650,9400);
+   tap(at,153,.29*level,.068);
+   for(const [f,a,decay] of [[379,.18,15],[586,.22,13],[937,.18,16],[1381,.15,19],[2052,.13,24],[2896,.095,23],[4137,.08,37],[6120,.065,52]]){
+    add(at,.308,(t,u)=>level*a*Math.exp(-decay*t)*
+     (Math.sin(tau*f*t)+.48*Math.sin(tau*(f*1.013+5)*t)));
+   }
   }
   break;
  case 'thump':
@@ -66,13 +71,13 @@ function touchSamples(id,hz=24000){
  case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
  }
  // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
- const gain={lid:1.25,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
+ const gain={lid:.786,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
  for(let i=0;i<data.length;i++)data[i]*=gain;
  return data;
 }
 let lastTouchState=null;
 const touchTimes=new Map();
-function touchSound(id,cooldown=.12,replay=false){
+function touchSound(id,cooldown=.12,replay=false,when){
  if(!effectsEnabled()||!audio||document.hidden||(popup.open&&!replay)||audio.state==='suspended')return;
  if(lastTouchState!==s){touchTimes.clear();lastTouchState=s}
  const dt=s.catTime-(touchTimes.get(id)??-Infinity);
@@ -83,7 +88,7 @@ function touchSound(id,cooldown=.12,replay=false){
    buffer.copyToChannel(samples,0);touchBuffers.set(id,buffer);
   }
   const src=audio.createBufferSource();src.buffer=touchBuffers.get(id);
-  src.connect(gameOutput());playShort(src,audio.currentTime,src.buffer.duration);
+  src.connect(gameOutput());playShort(src,when??audio.currentTime,src.buffer.duration);
   if(!replay)touchTimes.set(id,s.catTime);
   return src;
  }catch{}

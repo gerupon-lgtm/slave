@@ -61,7 +61,7 @@ async function sync(id){
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
  env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
- const hits=[];env.touchSound=id=>{hits.push(id)};
+ const hits=[];let hitTime;env.touchSound=(id,cd,replay,when)=>{hits.push(id);hitTime=when};
  env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');
  assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));
  env.s.thrill.t=1.77;await sync('');assert.deepEqual(hits,['lid']);
@@ -140,6 +140,8 @@ async function sync(id){
   const tail=tracks.at(-1);
   env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('');assert(!tail.stopped);
   env.s.thrill.t=1.77;await sync('');assert(tail.stopped);assert.equal(hits.at(-1),'lid');
+  assert.equal(tail.end,audio.currentTime);assert.equal(hitTime,tail.end);
+  await sync('');assert.deepEqual(hits.slice(prior),['pistol','lid']);
   delete env.s.thrill;
  }
  for(const track of ['A','B'])assert(fetches.some(x=>x.includes('race-'+track+'.mp3')));

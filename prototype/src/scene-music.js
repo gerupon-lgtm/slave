@@ -9,14 +9,14 @@ function stopThriller(){
  thrillCue?.source?.stop();thrillCue=null;
  impactSource?.stop();impactSource=null;
 }
-function syncThriller(owner){
+function syncThriller(owner,when=audio?.currentTime??0){
  const at=owner.t-thrillImpact;
  if(at<0)return;
  if(!heardImpact.has(owner)){
   heardImpact.add(owner);
   music.stop();
   const kind=owner.e?.thrill?.kind||owner.kind;
-  if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e);
+  if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e,when);
  }
  if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillMusicEnd){
   thrillCue?.source?.stop();thrillCue=null;return;
@@ -42,10 +42,10 @@ const raceTiming=()=>[0,1,2].includes(settings.raceTiming)?settings.raceTiming:1
 const raceTime=n=>(n.lap-1)*8.4+n.t;
 const raceStarts=new WeakSet();
 let raceCue=null;
-function stopRaceMusic(){
+function stopRaceMusic(when=0){
  const cue=raceCue;
  raceCue=null;
- for(const source of cue?.sources||[])source.stop();
+ for(const source of cue?.sources||[])source.stop(when);
 }
 function syncRaceMusic(n){
  const enabled=settings.sound&&settings.bgm!==false&&!document.hidden&&!popup.open&&audio?.decodeAudioData;
@@ -93,8 +93,12 @@ function syncRaceMusic(n){
  return true;
 }
 function syncMusic(){
- if(s.thrill?.t>=thrillImpact)stopRaceMusic();
- if(s.thrill?.t>=thrillImpact&&!popup.open)return syncThriller(s.thrill);
+ if(s.thrill?.t>=thrillImpact){
+  // Cut every lap segment on the same audio clock tick as the impact.
+  const when=audio?.currentTime??0;
+  stopRaceMusic(when);
+  if(!popup.open)return syncThriller(s.thrill,when);
+ }
  stopThriller();
  if(syncRaceMusic(s.scene==='kitchen'?s.kitchen?.run:null))return;
  if(!settings.sound||settings.bgm===false||document.hidden||popup.open||!audio){
