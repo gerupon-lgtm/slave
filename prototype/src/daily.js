@@ -593,7 +593,11 @@ function finishHug(s){
 }
 
 // A short sniff is part of petting. It never reserves a full sniff ticket.
-const scentSpots={left:[159,239],right:[273,239],nose:[216,145]};
+// Model coordinates stay fixed for saved replays and articulated paws.
+const scentModel={left:[159,239],right:[273,239],nose:[216,145]};
+const scentScale=.64,scentX=78,scentY=92;
+const scentSpots=Object.fromEntries(Object.entries(scentModel).map(([part,[x,y]])=>
+ [part,[scentX+x*scentScale,scentY+y*scentScale]]));
 const scentHit=1.08,scentEnd=2.65;
 function scentChoice(part,count,roll){
  const slap=Math.min(.8,.2*count);

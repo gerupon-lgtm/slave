@@ -101,7 +101,7 @@ stage.onpointerdown=e=>{
  if(s.scent){
   const pt=coord(e);
   for(const [part,[x,y]] of Object.entries(scentSpots)){
-   if(Math.hypot(pt.x-x,pt.y-y)<43&&tryScent(s,part)){until=0;save();hud();break}
+   if(Math.hypot(pt.x-x,pt.y-y)<34&&tryScent(s,part)){until=0;save();hud();break}
   }
   return;
  }

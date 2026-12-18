@@ -234,7 +234,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('pet');step(2);assert.match($('panel').innerHTML,/猫吸い/);
  {
   activate('scent');assert(s.scent);point(10,10);assert(!s.scent.part);
-  point(273,239);assert.equal(s.scent.part,'right');point(216,145);assert.equal(s.scent.part,'right');
+  for(const [part,x,y] of [['left',180,245],['right',253,245],['nose',216,185]]){
+   const [cx,cy]=scentSpots[part];assert(Math.hypot(x-cx,y-cy)<1);
+   for(const [other,[ox,oy]] of Object.entries(scentSpots))if(other!==part)assert(Math.hypot(cx-ox,cy-oy)>68);
+  }
+  point(253,245);assert.equal(s.scent.part,'right');point(216,185);assert.equal(s.scent.part,'right');
   step(3);assert.equal(progress(s.diary).available,1);assert.equal(progress(s.diary).happy,1);
   activate('scent-back');assert(!s.scent);restart();hud();
  }

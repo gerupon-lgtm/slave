@@ -38,7 +38,7 @@ async function exercise(path,baseline=false){
    const crown=(result,time)=>{
     run(`withCatStyle(previewCoat,()=>{g.clearRect(0,0,360,360);
      drawScent({catTime:0,scent:{part:'left',result:'${result}',t:${time}}})})`);
-    return Buffer.from(stage.getContext('2d').getImageData(150,30,166,72).data);
+    return Buffer.from(stage.getContext('2d').getImageData(178,110,104,48).data);
    };
    const rest=crown('pads',0);
    for(const k of ['pads','claw','tuck','push','slap']){

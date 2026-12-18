@@ -233,8 +233,9 @@ function drawScent(s){
  const claw=k==='claw';
  const flinch=claw?smooth(t,scentHit,1.28):recoil;
  const hook=k==='claw'?smooth(t,.64,1.04)-smooth(t,1.58,2.02):0;
- g.save();g.translate(right?-88*lean:0,0);
- const x=(nose?216-(k==='chomp'?0:swat?33:13):near)-side*((right?241:245)*(1-lean)+shove+12*flinch+(claw?30:0));
+ g.save();g.translate(scentX-(right?72*lean:0),scentY);
+ g.scale(scentScale,scentScale);
+ const x=(nose?216-(k==='chomp'?0:swat?33:13):near)-side*(245*(1-lean)/scentScale+shove+12*flinch+(claw?30:0));
  const y=(nose?145:claw?170:239)+22*(1-lean)+5*flinch+2*Math.sin(17*t)*lean;
  const turn=k==='turn'?smooth(t,.84,1.16)-smooth(t,1.52,2.02):0,bite=k==='chomp'?react:0;
  const snuffle=k==='sniffBack'?(smooth(t,.76,1.08)-smooth(t,1.49,1.91))*(1+.12*Math.sin(t*17)):0;
@@ -247,7 +248,7 @@ function drawScent(s){
  for(const d of [-1,1])oval(220+d*56,291,31,17,c.socks);
  // Paint the upper legs behind the chin and the forearms in front.
  const arms=[];
- for(const [key,[px,py]] of Object.entries(scentSpots)){
+ for(const [key,[px,py]] of Object.entries(scentModel)){
   if(key==='nose')continue;
   const active=key===(right?'right':'left'),inward=key==='left'?1:-1;
   const tuck=active&&k==='tuck'?react:0;
@@ -267,7 +268,11 @@ function drawScent(s){
   for(const dx of [-8,1])r(dx,8,2,4,cream);
  }
  g.restore();
- if(part&&lean>0)scentProfile(x,y,side,recoil);
+ if(part&&lean>0){
+  // Keep the human full size, anchored at the nose in the cat's coordinates.
+  g.save();g.translate(x,y);g.scale(1/scentScale,1/scentScale);
+  scentProfile(0,0,side,recoil);g.restore();
+ }
  for(const {u,v,angle,tuck,roll,elbowX,elbowY,wristX,wristY} of arms){
   // The forearm passes in front of the chin as the cat lifts the paw.
   const forearm=[elbowX,elbowY,wristX,wristY];
