@@ -16,6 +16,7 @@ function stopShortSounds(){
  shortSounds.clear();
 }
 function stopBuzz(){
+ stopRaceMusic();
  stopThriller();
  currentStamp=null;handSource=null;pauseHand(s.match);
  stopShortSounds();
@@ -183,6 +184,7 @@ function settingsPage(){
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  btn('flehmenRates','フレーメン反応の出現率')+btn('thrillerRates','猫スリラーの出現率')+
+ btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
  btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
  '<p><small>おまかせは Smooth Steps 90％、従来曲 10％。図鑑では初めて聞いた曲を再生します。</small></p>'+
  (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
@@ -338,6 +340,11 @@ function activate(id,style=''){
   const state=fresh(s.name);state.p={...side};beginPet(state,id);return startTrial(state);
  }
  if(outcomes.includes(id)){const state=fresh(s.name,id);beginFlow(state,'dawn');return startTrial(state)}
+ if(id==='raceTiming'){
+  settings.raceTiming=(raceTiming()+1)%3;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  return settingsPage();
+ }
  if(id==='catStep'){
   settings.thrillMusic=settings.thrillMusic==='step'?'classic':settings.thrillMusic==='classic'?'auto':'step';
   delete settings.catStep;

@@ -425,11 +425,14 @@ function checkMenu(message=''){
 function checkUrl(c){
  return location.origin+location.pathname+'?v=@VER@'+(previewCoat?'&coat='+previewCoat:'')+'#event='+c.id;
 }
+let racePreview='',previewDelay;
 function checkInfo(c){
  syncCheckLink('#event='+c.id);
  const web=/^https?:$/.test(location.protocol);
  display('checkInfo','<h3>'+c.group+'　／　検証版 v@VER@</h3>'+heading(c.name)+'<p>'+c.hint+'</p>'+
  (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
+ (c.id==='night'?btn('check-race-track','曲　'+(racePreview||'ランダム')+'　⇄')+
+  btn('check-race-delay','号砲から曲まで　'+raceLabels[previewDelay??raceTiming()]+'　⇄'):'')+
  coatSelector()+btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
  '<p><small>確認中の記録は終了時に消えます。</small></p>'+
  (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
@@ -473,6 +476,10 @@ function runCheck(c){
  let v;
  try{
   v=checkState(c.base);v.coatId=previewId();c.setup?.(v);
+  if(c.id==='night'){
+   if(racePreview)v.kitchen.run.track=racePreview;
+   v.kitchen.run.delay=previewDelay??raceTiming();
+  }
   if(!valid(v))throw Error('Invalid event state');
  }catch(e){
   console.error(c.id,e);checkMenu('場面を準備できませんでした。別の項目を選んでください。');return;
@@ -480,6 +487,11 @@ function runCheck(c){
  startTrial(v,c.id==='card',c);
 }
 function checkAction(id){
+ if(id==='check-race-track'||id==='check-race-delay'){
+  if(id==='check-race-track')racePreview=racePreview==='A'?'B':racePreview==='B'?'':'A';
+  else previewDelay=((previewDelay??raceTiming())+1)%3;
+  checkInfo(checks.find(c=>c.id==='night'));return true;
+ }
  if(id==='lab'&&menu==='checks'&&!currentCheck)syncCheckLink();
  if(id==='back'&&['checks','checkInfo'].includes(menu)){
   if(currentCheck)setCheck(currentCheck);else syncCheckLink();
@@ -491,7 +503,10 @@ function checkAction(id){
  if(menu==='checks')checkScroll=$('checkList').scrollTop;
  if(id==='checks')checkMenu();
  else if(id==='check-clear'){checkQuery=checkGroup='';checkScroll=0;checkMenu()}
- else if(id==='check-retry'&&currentCheck)startTrial(JSON.parse(trial),cardTrial,currentCheck);
+ else if(id==='check-retry'&&currentCheck){
+  if(currentCheck.id==='night')runCheck(currentCheck);
+  else startTrial(JSON.parse(trial),cardTrial,currentCheck);
+ }
  else if(id==='check-next'&&currentCheck&&nextCheck())runCheck(nextCheck());
  else if(id==='check-exit')endTrial();
  else{

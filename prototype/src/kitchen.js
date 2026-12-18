@@ -247,7 +247,7 @@ function tryNight(s,now,draw=Math.random){
 function testBalance(k){return 1000-300*(k.dishes||[]).filter(x=>x==='broken').length}
 function beginRace(k,laps){
  k.dishes=[];k.night=true;
- k.run={t:0,lap:1,laps,plate:'shelf',vase:'shelf',jump:''};
+ k.run={t:0,lap:1,laps,track:Math.random()<.5?'A':'B',plate:'shelf',vase:'shelf',jump:''};
 }
 function catchDish(s,what){
  const n=s.kitchen.run;
@@ -359,7 +359,8 @@ function validKitchen(s){
  if(k.fallen!==undefined&&!num(k.fallen,15))return false;
  if(k.picked!==undefined&&(!num(k.picked,(1<<26)-1)||!k.picked||k.run||!debris(k)||(k.picked&~droppedMask(k))))return false;
  const n=k.run;
- return n===undefined||!!(n&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
+ return n===undefined||!!(n&&(n.track===undefined||['A','B'].includes(n.track))&&
+  (n.delay===undefined||[0,1,2].includes(n.delay))&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
   (n.plate==='empty')===(n.lap===3)&&n.vase===(k.vase??'shelf')&&k.mode==='room'&&['reach','fall','safe'].includes(k.phase)&&time(n.t)&&n.t<8.4&&
   num(n.laps,3)&&n.lap>=1&&num(n.lap,n.laps)&&['shelf','fall','broken','saved','empty'].includes(n.plate)&&
   ['shelf','tipped','saved'].includes(n.vase)&&['','dodge','leap'].includes(n.jump));

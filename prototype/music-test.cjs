@@ -6,7 +6,7 @@ const ver=JSON.parse(fs.readFileSync(root+'manifest.webmanifest')).start_url.spl
 const script=html.slice(html.indexOf('function makePlayer('),html.indexOf('const cueRate'));
 const tracks=[],fetches=[];
 const param=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v}});
-const audio={currentTime:2,decodeAudioData:async()=>({duration:60}),
+const audio={currentTime:2,decodeAudioData:async()=>({duration:fetches.at(-1)?.includes("race-")?18.46:60}),
  createGain:()=>({connect(){},gain:param()}),
  createBufferSource(){
   const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.stopped=true;this.end=t}};
@@ -121,6 +121,35 @@ async function sync(id){
  assert.equal(Math.round((tracks.at(-1).begin-tracks.at(-2).begin)*44100),59365);
  env.s.match.phase='invite';await cues();
  assert.equal(tracks.length,first+4);
+ // A new run draws once. Repeating a lap or resuming must not fire a second shot.
+ env.s={scene:'kitchen',kitchen:{}};
+ env.settings={sound:true};env.popup.open=false;
+ for(const track of ['A','B'])for(const delay of [0,1,2]){
+  const lapCount=delay+1,run=env.s.kitchen.run={track,delay,lap:1,laps:lapCount,t:0};
+  const before=tracks.length,prior=hits.length;
+  await sync('');await sync('');
+  const group=tracks.slice(before);
+  assert.equal(group.length,lapCount===2?1:2);
+  assert(Math.abs(group[0].begin-audio.currentTime-[0,.16,.36][delay])<.001);
+  if(lapCount!==2)assert(Math.abs(group[1].begin-group[0].begin-group[1].offset-(lapCount-2)*8.4)<.001);
+  run.lap=lapCount;run.t=1;await sync('');
+  assert.equal(tracks.length,before+group.length);
+  env.popup.open=true;await sync('');assert(group.every(t=>t.stopped));
+  env.popup.open=false;await sync('');
+  assert.deepEqual(hits.slice(prior),['pistol']);
+  const tail=tracks.at(-1);
+  env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('');assert(!tail.stopped);
+  env.s.thrill.t=1.77;await sync('');assert(tail.stopped);assert.equal(hits.at(-1),'lid');
+  delete env.s.thrill;
+ }
+ for(const track of ['A','B'])assert(fetches.some(x=>x.includes('race-'+track+'.mp3')));
+ env.s.kitchen.run={track:'B',t:0,lap:1,laps:1};
+ env.settings.bgm=false;const shotCount=hits.length;await sync('');assert.equal(hits.length,shotCount+1);
+ env.settings.bgm=true;env.settings.effects=false;
+ env.s.kitchen.run={track:'A',t:0,lap:1,laps:1};
+ await sync('');delete env.s.kitchen.run;await sync('');
+ audio.currentTime+=11;await sync('room');
+ console.log('Race music, timing, pause, encore, impact and final chord OK');
  console.log('Home match Ready B, Fight, independent effects and music settings OK');
  console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

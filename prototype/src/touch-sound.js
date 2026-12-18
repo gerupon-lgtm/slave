@@ -3,8 +3,8 @@
 const touchBuffers=new Map();
 function touchSamples(id,hz=24000){
  // Approved hug cues, 24 kHz mono, without the previews' silent lead-ins.
- if(id==='escapeA'||id==='toroC'){
-  const bytes=Uint8Array.from(atob(id==='escapeA'?'@ESCAPE_A@':'@TORO_C@'),c=>c.charCodeAt(0));
+ if(id==='escapeA'||id==='toroC'||id==='pistol'){
+  const bytes=Uint8Array.from(atob(id==='pistol'?'@PISTOL@':id==='escapeA'?'@ESCAPE_A@':'@TORO_C@'),c=>c.charCodeAt(0));
   const pcm=new DataView(bytes.buffer),samples=new Float32Array(bytes.length/2);
   for(let i=0;i<samples.length;i++)samples[i]=pcm.getInt16(2*i,true)/32768;
   return samples;

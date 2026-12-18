@@ -35,9 +35,68 @@ function syncThriller(owner){
   src.start(0,offset);
  }).catch(()=>{});
 }
+// Both scores cover two 8.4 s laps. Remove or repeat a whole phrase
+// at bar lines, keeping the opening and the approved ending intact.
+const raceDelays=[0,.16,.36],raceLabels=['ほぼ同時','約0.2秒後','約0.4秒後'];
+const raceTiming=()=>[0,1,2].includes(settings.raceTiming)?settings.raceTiming:1;
+const raceTime=n=>(n.lap-1)*8.4+n.t;
+const raceStarts=new WeakSet();
+let raceCue=null;
+function stopRaceMusic(){
+ const cue=raceCue;
+ raceCue=null;
+ for(const source of cue?.sources||[])source.stop();
+}
+function syncRaceMusic(n){
+ const enabled=settings.sound&&settings.bgm!==false&&!document.hidden&&!popup.open&&audio?.decodeAudioData;
+ if(!n||raceCue?.run!==n||!enabled){
+  // The last chord lands just after the final lap.
+  if(!n&&enabled&&raceCue?.state===s&&s.scene==='kitchen'&&raceCue.until>audio.currentTime)return true;
+  stopRaceMusic();
+ }
+ if(!n)return false;
+ const fresh=!raceStarts.has(n);
+ if(fresh){
+  raceStarts.add(n);
+  n.track??=Math.random()<.5?'A':'B';
+  n.delay??=raceTiming();
+  music.stop();
+  if(effectsEnabled()&&raceTime(n)<.18)touchSound('pistol',0);
+ }
+ if(!enabled)return false;
+ if(raceCue)return !raceCue.failed;
+ music.stop();
+ const cue=raceCue={state:s,run:n,sources:[]};
+ const start=audio.currentTime+raceDelays[n.delay]-(fresh&&raceTime(n)<.18?0:raceTime(n));
+ music.voice('race-'+n.track).then(buffer=>{
+  if(cue!==raceCue||s!==cue.state||s.kitchen?.run!==n||document.hidden||popup.open)return;
+  const cut=n.track==='A'?2.8:3.36;
+  const shift=(n.laps-2)*8.4;
+  const join=cut+Math.max(0,shift);
+  const parts=shift?[[0,0,join],[join,join-shift,buffer.duration]]:[[0,0,buffer.duration]];
+  for(const [at,offset,end] of parts){
+   const when=Math.max(audio.currentTime,start+at);
+   const pos=offset+when-(start+at);
+   if(pos>=end)continue;
+   const source=audio.createBufferSource(),gain=audio.createGain();
+   source.buffer=buffer;source.connect(gain);gain.connect(gameOutput());
+   const finish=when+end-pos,fade=Math.min(.006,(finish-when)/2);
+   gain.gain.setValueAtTime(0,when);
+   gain.gain.linearRampToValueAtTime(.59,when+fade);
+   gain.gain.setValueAtTime(.59,finish-fade);
+   gain.gain.linearRampToValueAtTime(0,finish);
+   source.start(when,pos,end-pos);
+   cue.sources.push(source);
+   cue.until=finish;
+  }
+ }).catch(()=>{if(cue===raceCue)cue.failed=true});
+ return true;
+}
 function syncMusic(){
+ if(s.thrill?.t>=thrillImpact)stopRaceMusic();
  if(s.thrill?.t>=thrillImpact&&!popup.open)return syncThriller(s.thrill);
  stopThriller();
+ if(syncRaceMusic(s.scene==='kitchen'?s.kitchen?.run:null))return;
  if(!settings.sound||settings.bgm===false||document.hidden||popup.open||!audio){
   music.stop();return;
  }
