@@ -29,6 +29,9 @@ async function sync(id){
  if(id){const t=tracks.at(-1);if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
 }
 (async()=>{
+ const model=fs.readFileSync(__dirname+'/src/model.js','utf8');
+ vm.runInNewContext(model.slice(model.indexOf('const thrillDuration='),model.indexOf('const thrillDefaults=')),env);
+
  env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
  await sync('room');env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
  env.s.meal='done';env.s.scene='toy';await sync('toy');
@@ -58,15 +61,24 @@ async function sync(id){
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
  env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
- env.thrillDuration=7.4;
- env.s.thrill={t:.23};await sync('');
- const cue=tracks.at(-1);assert.equal(cue.offset,.23);assert(!cue.loop);
+ const hits=[];env.touchSound=id=>{hits.push(id)};
+ env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75};await sync('room');
+ assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));
+ env.s.thrill.t=1.77;await sync('');assert.deepEqual(hits,['lid']);
+ const count=tracks.length;env.s.thrill.t=2.07;await sync('');assert.equal(tracks.length,count);
+ env.s.thrill.t=2.09;await sync('');
+ const cue=tracks.at(-1);assert(Math.abs(cue.offset-1.77)<.001);assert(!cue.loop);
  await sync('');assert.equal(tracks.at(-1),cue);
  env.settings.bgm=false;await sync('');assert(cue.stopped);
  env.settings.bgm=true;delete env.s.thrill;
- const film={elapsed:360};env.syncThriller(film);await new Promise(r=>setImmediate(r));
- const replay=tracks.at(-1);assert.equal(replay.offset,.36);
- film.elapsed=7400;env.syncThriller(film);assert(replay.stopped);
+ for(const kind of ['nap','toy','race']){
+  const film={e:{thrill:{kind}},t:1.76},n=tracks.length;
+  env.syncThriller(film);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
+  film.t=2.1;env.syncThriller(film);await new Promise(r=>setImmediate(r));
+  const replay=tracks.at(-1);assert(Math.abs(replay.offset-1.78)<.001);
+  film.t=7.4;env.syncThriller(film);assert(replay.stopped);
+ }
+ assert.deepEqual(hits,['lid','touch','swat','lid']);
  assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
  // Test the two preloaded voice buffers with the same output as the game.
  const ui=fs.readFileSync(__dirname+'/src/match-ui.js','utf8');

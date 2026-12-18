@@ -3,25 +3,39 @@ let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
 // The album and live scene share one non-looping cue. A late fetch
 // must never start a second copy or leak into the next screen.
-let thrillCue=null;
+let thrillCue=null,impactSource=null;
+const heardImpact=new WeakSet();
 function stopThriller(){
  thrillCue?.source?.stop();thrillCue=null;
+ impactSource?.stop();impactSource=null;
 }
 function syncThriller(owner){
- const time=()=>owner.elapsed===undefined?owner.t:owner.elapsed/1000;
- if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||time()>=thrillDuration)return stopThriller();
+ const at=owner.t-thrillImpact;
+ if(at<0)return;
+ if(!heardImpact.has(owner)){
+  heardImpact.add(owner);
+  music.stop();
+  const kind=owner.e?.thrill?.kind||owner.kind;
+  if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e);
+ }
+ if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillDuration){
+  thrillCue?.source?.stop();thrillCue=null;return;
+ }
+ // Decode in the gap but never start the cue before the reflex is visible.
+ if(at<thrillPause){music.voice('thriller').catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
- stopThriller();music.stop();
+ thrillCue?.source?.stop();
  const cue=thrillCue={owner};
  music.voice('thriller').then(buffer=>{
-  if(thrillCue!==cue||time()>=buffer.duration)return;
+  const offset=owner.t-thrillPause;
+  if(thrillCue!==cue||offset>=buffer.duration)return;
   const src=cue.source=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
-  src.start(0,time());
+  src.start(0,offset);
  }).catch(()=>{});
 }
 function syncMusic(){
- if(s.thrill&&!popup.open)return syncThriller(s.thrill);
+ if(s.thrill?.t>=thrillImpact&&!popup.open)return syncThriller(s.thrill);
  stopThriller();
  if(!settings.sound||settings.bgm===false||document.hidden||popup.open||!audio){
   music.stop();return;

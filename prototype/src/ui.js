@@ -181,25 +181,28 @@ function settingsPage(){
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
- btn('flehmenRates','フレーメン反応の出現率')+
+ btn('flehmenRates','フレーメン反応の出現率')+btn('thrillerRates','猫スリラーの出現率')+
  (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
  (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
  (blocked?btn('reload','再読み込み'):'') )+btn('back','戻る','mint'))
 }
-function flehmenSettings(reset=false){
- const labels={food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
- const kinds=Object.keys(flehmenDefaults);
+function rateSettings(key,reset=false){
+ const thriller=key==='thriller';
+ const labels=thriller?{nap:'昼寝中のタップ',toy:'じゃらしの強い接触',race:'運動会の落とし物'}:{food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
+ const kinds=Object.keys(labels);
  const controls=kinds.map(kind=>{
-  const id='rate-'+kind,rate=flehmenRate(kind);
+  const id='rate-'+kind,rate=thriller?thrillRate(kind):flehmenRate(kind);
   return '<div class="row"><label for="'+id+'">'+labels[kind]+'</label><b style="flex:none" id="'+id+'-value">'+rate+'％</b></div>'+
    '<input type="range" id="'+id+'" min="0" max="100" step="1" value="'+rate+'" aria-valuetext="'+rate+'％" style="accent-color:#ffda83;height:40px;margin:0;padding:0">';
  }).join('');
- display('flehmenRates',heading('フレーメン反応の出現率')+
+ display(key+'Rates',heading(thriller?'猫スリラーの出現率':'フレーメン反応の出現率')+
+  (thriller?'<p>驚くきっかけごとに設定できます。0％でオフ、100％で条件を満たすたびに出ます。</p>'+controls+
+   '<p><small>1〜99％では各条件で１日１回抽選し、どれかが出たらその日はお休みです。100％の場面と「イベント確認」は回数制限なしです。</small></p>':
   '<p>においを嗅いで、口を半開きにする確率です。0％でオフ、100％で毎回です。</p>'+controls+
-  '<p><small>一度出ると、次の60秒間はどの場面でもお休みです。100％の場面と「イベント確認」のフレーメン反応４件は、待たずに出ます。</small></p>'+
+  '<p><small>一度出ると、次の60秒間はどの場面でもお休みです。100％の場面と「イベント確認」のフレーメン反応４件は、待たずに出ます。</small></p>')+
   '<small id="rateStatus" role="status">変更はこの端末に自動保存します。</small>'+
-  row(btn('flehmenReset','初期値に戻す'),btn('back','設定に戻る','mint')));
+  row(btn(key+'Reset','初期値に戻す'),btn('back','設定に戻る','mint')));
  function storeRates(message){
   try{localStorage.setItem(config,JSON.stringify(settings));$('rateStatus').textContent=message}
   catch{$('rateStatus').textContent='保存できないため、今回はこの設定で遊べます。'}
@@ -208,7 +211,7 @@ function flehmenSettings(reset=false){
   const input=$('rate-'+kind);
   input.oninput=()=>{
    const rate=Number(input.value);
-   settings.flehmen={...settings.flehmen,[kind]:rate};
+   settings[key]={...settings[key],[kind]:rate};
    $('rate-'+kind+'-value').textContent=rate+'％';
    input.setAttribute('aria-valuetext',rate+'％');
    storeRates('変更を保存しました。');
@@ -290,10 +293,11 @@ function activate(id,style=''){
  pendingTap=null;
  if(checkAction(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
- if(id==='flehmenRates')return flehmenSettings();
- if(menu==='flehmenRates'&&id==='back')return settingsPage();
- if(menu==='flehmenRates'&&id==='flehmenReset'){
-  delete settings.flehmen;return flehmenSettings(true);
+ for(const key of ['flehmen','thriller']){
+  if(id===key+'Rates')return rateSettings(key);
+  if(menu!==key+'Rates')continue;
+  if(id==='back')return settingsPage();
+  if(id===key+'Reset'){delete settings[key];return rateSettings(key,true)}
  }
  if((s.flow||s.thrill)&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
@@ -546,9 +550,9 @@ function hud(){
    '気分を害したのでスタンプなし。'+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
  }
  const reaction=s.house?.flehmen;
- const message=s.thrill?'……':reaction?flehmenCaption(reaction):
+ const message=s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
- const mode=s.flow?.kind||s.thrill?.kind||'';
+ const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
  $('panel').inert=!!mode;$('topControls').inert=!!mode;

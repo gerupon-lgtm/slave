@@ -122,7 +122,7 @@ stage.onpointerdown=e=>{
  if(s.scene==='room'&&(repeat||catHit(press))){
   press.catTap=true;press.twice=!!again;
   press.fur={x:press.x,y:press.y};press.since=s.catTime;
-  if(!repeat)touchSound('touch',.24);
+  if(!repeat&&s.life.phase!=='bowlSleep')touchSound('touch',.24);
   return;
  }
  interact(press,true)
@@ -173,7 +173,7 @@ stage.onpointerup=e=>{
   if(end.dragged)countCatTouch();
   return;
  }
- if(s.life.phase==='bowlSleep'){tapSeries=null;if(tryThrill(s,'nap')){pendingTap=null;save()}else activate('pet');return}
+ if(s.life.phase==='bowlSleep'){tapSeries=null;if(tryThrill(s,'nap')){pendingTap=null;save()}else {touchSound('touch',.24);activate('pet')}return}
  if(end.twice){tapSeries=null;activate('pet');return}
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
@@ -290,7 +290,7 @@ function roomSounds(s){
  }catch{}
 }
 function loop(now){
- let dt=last?Math.min((now-last)/1000,s.flow?1.5:.5):0;last=now;
+ let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillPause ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
  if(!popup.open&&!document.hidden){
   steer();

@@ -2,7 +2,7 @@
 // a private noise seed so sound settings never change the cat's choices.
 const touchBuffers=new Map();
 function touchSamples(id,hz=24000){
- const duration={thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
+ const duration={lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;
  let seed=71459;
@@ -30,6 +30,12 @@ function touchSamples(id,hz=24000){
   });
  }
  switch(id){
+ case 'lid':
+  soft(0,.032,.48,460,8100);
+  for(const [hz,amp] of [[625,.19],[1087,.13],[1713,.092],[2980,.05]]){
+   tap(0,hz,amp,.31);tap(.113,hz,amp*.36,.16);
+  }
+  break;
  case 'thump':
   tap(0,135,.28,.2);tap(.014,248,.13,.15);soft(0,.047,.39,410,5500);soft(.023,.11,.14,170,1700);break;
  case 'stamp':tap(0,321,.17,.18);tap(.018,645,.085,.21);soft(0,.045,.12,500,2400);break;
@@ -53,14 +59,14 @@ function touchSamples(id,hz=24000){
  case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
  }
  // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
- const gain={thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
+ const gain={lid:1.25,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
  for(let i=0;i<data.length;i++)data[i]*=gain;
  return data;
 }
 let lastTouchState=null;
 const touchTimes=new Map();
-function touchSound(id,cooldown=.12){
- if(!effectsEnabled()||!audio||document.hidden||popup.open||audio.state==='suspended')return;
+function touchSound(id,cooldown=.12,replay=false){
+ if(!effectsEnabled()||!audio||document.hidden||(popup.open&&!replay)||audio.state==='suspended')return;
  if(lastTouchState!==s){touchTimes.clear();lastTouchState=s}
  const dt=s.catTime-(touchTimes.get(id)??-Infinity);
  if(dt>=0&&dt<cooldown)return;
@@ -71,7 +77,8 @@ function touchSound(id,cooldown=.12){
   }
   const src=audio.createBufferSource();src.buffer=touchBuffers.get(id);
   src.connect(gameOutput());playShort(src,audio.currentTime,src.buffer.duration);
-  touchTimes.set(id,s.catTime);
+  if(!replay)touchTimes.set(id,s.catTime);
+  return src;
  }catch{}
 }
 // Trigger only at the physical contact, never on pressing the command button.

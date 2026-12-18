@@ -2,7 +2,7 @@ function kitchenResume(){
  if(s.scene!=='kitchen')return btn('continue','つづきから','sun');
  const k=s.kitchen,when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(x=>String(x).padStart(2,'0')).join(':');
  const where=k.run?'大運動会の途中':({sweep:'床を掃除中',wipe:'前足を拭いているところ',dry:'乾かしているところ',rinse:'お風呂の途中',room:'台所にいるところ'})[k.mode];
- return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
+ return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(!s.thrill&&busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
 }
 function raceHint(n){
  if(n.plate==='empty'&&n.t<4.3)return 'まだ走るの……？';

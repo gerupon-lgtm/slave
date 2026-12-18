@@ -249,7 +249,7 @@ function tickRace(s,dt){
  if(t>=6.4&&t-dt<6.4){
   n.jump||='leap';note(s,kitchenLines[n.jump]);
  }
- if(t>=6.4&&t-dt<6.4&&debris(k)&&tryThrill(s,'race',thrillRaces.has(n)?()=>0:Math.random))return;
+ if(t>=6.4&&t-dt<6.4&&debris(k)&&tryThrill(s,'race',Math.random,thrillRaces.has(n)))return;
  if(t<8.4)return;
  if(n.lap<n.laps){
   n.lap++;n.t=0;n.jump='';n.plate=k.dishes.length<2?'shelf':'empty';note(s,kitchenLines.encore);

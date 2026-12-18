@@ -702,6 +702,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('checks');assert.equal(menu,'checks');
  assert.equal(checkShown.length,checks.length);
  assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
+ {
+  const v=checkState('');napCheck(v);v.life.time=4;
+  settings.thriller={nap:0,toy:32,race:100};
+  assert.deepEqual(Object.keys(thrillDefaults).map(thrillRate),[0,32,100]);
+  assert(!tryThrill(v,'nap',()=>0));assert(!v.house.thrillTried);
+  settings.thriller.nap=37;
+  assert(!tryThrill(v,'nap',()=>.37));
+  settings.thriller.nap=100;v.house.thrillSeen=true;assert(tryThrill(v,'nap'));
+  settings.thriller={nap:0,toy:0,race:0};
+  for(const c of checks.filter(c=>c.entry==='thriller'&&c.id!=='thriller-race')){
+   const x=checkState(c.base);c.setup(x);assert(x.thrill);
+  }
+  delete settings.thriller;
+ }
  // No idle, shallow sleep, slow feather, near miss or repeat rolls.
  {
   const v=checkState('');napCheck(v);

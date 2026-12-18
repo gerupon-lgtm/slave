@@ -985,19 +985,31 @@ function resume(s,now){
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 // Each cause gets one draw per game day, shared across saves and re-entries.
-const thrillDuration=7.4;
-function tryThrill(s,kind,roll=Math.random){
+// The falling lid leads into the same contact frame as a tap or a feather.
+const thrillDuration=7.4,thrillImpact=1.76,thrillPause=.32;
+const thrillStart=kind=>kind==='race'?0:thrillImpact;
+const thrillDefaults={nap:5,toy:5,race:5};
+function thrillRate(kind){
+ const value=typeof settings==='undefined'?undefined:settings.thriller?.[kind];
+ return Number.isInteger(value)&&value>=0&&value<=100?value:thrillDefaults[kind];
+}
+function tryThrill(s,kind,roll=Math.random,preview=false){
  const h=s.house,a=s.toy,n=s.kitchen?.run;
- if(s.flow||s.thrill||h.flehmen||h.thrillSeen||s.diary.stamp)return false;
+ if(s.flow||s.thrill||h.flehmen||s.diary.stamp)return false;
  if(kind==='nap'&&(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.life.time<3.7||s.chore))return false;
  if(kind==='toy'&&(s.scene!=='toy'||!a.misses||a.pin||!['watch','wiggle','miss'].includes(a.phase)))return false;
  if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.jump!=='dodge'||n.t<6.4))return false;
  const bit={nap:1,toy:2,race:4}[kind];
- if(!bit||h.thrillTried&bit)return false;
- h.thrillTried=(h.thrillTried||0)|bit;
- if(roll()>=.05)return false;
+ if(!bit)return false;
+ const rate=preview?100:thrillRate(kind);
+ if(!rate)return false;
+ if(rate<100){
+  if(h.thrillSeen||h.thrillTried&bit)return false;
+  h.thrillTried=(h.thrillTried||0)|bit;
+  if(roll()*100>=rate)return false;
+ }
  h.thrillSeen=true;s.target=null;
- s.thrill={kind,t:0};
+ s.thrill={kind,t:thrillStart(kind)};
  if(kind==='toy')Object.assign(s.thrill,{x:a.origin.x,y:a.origin.y,tx:a.x,ty:a.y,right:a.phase==='miss'?a.right:aimRight(a)});
  return true;
 }

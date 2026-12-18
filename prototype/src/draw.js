@@ -302,7 +302,7 @@ function drawRoom(s){
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(l.phase!=='rest'){
-  if(s.thrill&&s.thrill.t>=1.78)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true);
+  if(s.thrill&&s.thrill.t>=thrillImpact)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true);
   else drawLivingCat(s);
   if(!catInFront)human(s);
   if(touchNotes[l.phase])roomHand(s);
@@ -776,7 +776,7 @@ function drawThriller(a,s){
   return;
  }
  g.drawImage(home,0,0,360,360);
- const away=smooth(t,.14,.62);
+ const away=smooth(t-thrillImpact,.04,.44);
  const wand={...toy(),phase:'miss',x:a.tx+(180-a.tx)*away,y:a.ty+(226-a.ty)*away};
  const b=shaft(wand);
  wandBase(wand,t,b);plume(b);
@@ -827,6 +827,8 @@ function thrillerPose(seconds,baseX,baseY,size,right){
   const clock=frame/30,t=(clock-1.08)/1.16
   g.imageSmoothingEnabled=false;g.lineCap='round';g.lineJoin='round'
 
+  // A small reflex at contact, before the first downbeat.
+  const reflex=sin(pi*sat((clock-thrillImpact)/.21));
   const lift=ease((t-.77)/.71),arch=ease((t-1.07)/.85),up=ease((t-2.02)/.68)
   const awake=ease((t-.6)/.16),twitch=sin(sat((t-.69)/.21)*pi)
   const [travel]=pose(t,[[0,0],[1.18,0],[1.62,5],[1.96,9],[2.22,17],[2.43,32],[2.68,61],[2.97,105],[3.3,160],[3.9,249],[4.6,362],[5.12,468]])
@@ -836,8 +838,8 @@ function thrillerPose(seconds,baseX,baseY,size,right){
   [1.08,39,-59,32,-86,37],[1.24,53,-59,40,-86,41],[1.45,55,-57,44,-85,41],[1.74,56,-54,50,-83,43],
   [1.98,54,-50,55,-81,44],[2.14,50,-47,64,-77,49],[2.28,47,-43,79,-73,59],[2.46,45,-37,94,-67,70],[2.7,51,-31,107,-62,85],[2.99,56,-24,113,-58,91],[3.35,54,-21,112,-56,92],[4.7,55,-22,111,-55,89]])
   let breath=sin(clock*3.5)*(1-lift)
-  let hip=[0,-hy-hop];let sh=[sx+2*sway,-sy-hop+2.4*sway-breath]
-  const head=[nx+2*sway,-ny-up*6-hop+2*sway-1.6*breath-twitch*2]
+  let hip=[0,-hy-hop-3*reflex];let sh=[sx+2*sway,-sy-hop+2.4*sway-breath-7*reflex]
+  const head=[nx+2*sway+4*reflex,-ny-11*reflex-up*6-hop+2*sway-1.6*breath-twitch*2]
 
   g.save();g.translate(baseX+(right?1:-1)*travel*size*1.45,baseY+19*ease((t-2)/1.65));g.scale(right?-size:size,size)
   oval(-22+9*up,0,67-36*up,7,'#15203369')

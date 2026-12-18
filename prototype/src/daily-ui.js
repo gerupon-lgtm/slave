@@ -102,7 +102,7 @@ function viewEntry(i){
    }
   }
  }
- if(e.thrill)e={...e,frames:Array(Math.round(thrillDuration*10)).fill(e.frames[0])};
+ if(e.thrill)e={...e,frames:Array(Math.ceil((thrillDuration-thrillStart(e.thrill.kind))*10)).fill(e.frames[0])};
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+
   '<progress id="elapsed" max="'+e.frames.length+'" value="0"></progress>'+
@@ -119,9 +119,10 @@ function playEntry(now){
  const i=Math.min(v.e.frames.length-1,Math.floor(v.elapsed/100));
  if(recording?.replay&&v.elapsed>=v.e.frames.length*100)finishClip();
  if(v.e.thrill){
+  v.t=thrillStart(v.e.thrill.kind)+v.elapsed/1000;
   syncThriller(v);
-  if(v.rendered&&v.elapsed>=thrillDuration*1000)return;
-  v.rendered=v.elapsed>=thrillDuration*1000;
+  if(v.rendered&&v.t>=thrillDuration)return;
+  v.rendered=v.t>=thrillDuration;
  }else if(i===v.index)return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
@@ -132,7 +133,7 @@ function paintAlbumFrame(v,f,copy,i){
  const main=g;
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
-  if(v.e.thrill)drawThriller({...v.e.thrill,t:v.elapsed/1000},copy);
+  if(v.e.thrill)drawThriller({...v.e.thrill,t:v.t},copy);
   else if(f[0]==='flehmen')draw(copy);
   else if(f[0]==='room'){
    drawRoom(copy);
