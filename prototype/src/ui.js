@@ -1,4 +1,4 @@
-const soundedEscapes=new WeakSet();
+const soundedHugs=new WeakSet();
 const $=id=>document.getElementById(id),stage=$('stage'),popup=$('popup');
 let g=stage.getContext('2d');
 const key='sikumilab.cat-days.run.1',config=key+'.options',backup=key+'.previous';
@@ -586,9 +586,10 @@ function hud(){
   say.textContent=message;
   // Wait for the actual caption, including when another notice took priority.
   const hug=s.diary.hug;
-  if(s.scene==='hug'&&hug?.result==='duck'&&message===escapeLine(s.name)&&!soundedEscapes.has(hug)){
-   soundedEscapes.add(hug);
-   touchSound('escapeA',0);
+  if(s.scene==='hug'&&hug&&!soundedHugs.has(hug)){
+   const cue=hug.result==='duck'&&message===escapeLine(s.name)?'escapeA':
+    hug.result==='slipOut'&&message===liquidLine(s.name)?'toroC':null;
+   if(cue){soundedHugs.add(hug);touchSound(cue,0)}
   }
   // A pause between lines leaves the caption area completely still.
   sayPulse?.cancel();

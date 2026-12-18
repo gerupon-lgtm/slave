@@ -286,13 +286,14 @@ function stampAudio(){
   src.start(audio.currentTime+Math.max(beat-a.t,0),Math.max(0,a.t-beat));
  }catch{}
 }
+const liquidLine=name=>name+'は えきたいになった！';
 function hugCaption(){
  const {t,result}=s.diary.hug;
  if(t<.56)return 'そっと両手を伸ばした。';
  if(result==='duck')return escapeLine(s.name);
  if(t<1.64)return 'よいしょ。';
  if(result==='cuddle')return '……ぽすん。腕に重みが伝わってくる。';
- return t<2.12?'……ん？':s.name+'は えきたいになった！';
+ return t<2.12?'……ん？':liquidLine(s.name);
 }
 function hugPanel(){
  const {t,result}=s.diary.hug;

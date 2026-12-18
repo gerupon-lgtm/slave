@@ -361,6 +361,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
    hud();step(.65);activate('round');hud();assert.equal(starts.filter(([duration])=>duration===.6).length,+enabled);
    done();
+   open('hugSlip');starts.length=0;
+   s.diary.hug.t=2.119;hud();assert.equal($('say').textContent,'……ん？');
+   assert.equal(starts.length,0);
+   s.diary.hug.t=2.12;hud();assert.equal($('say').textContent,s.name+'は えきたいになった！');
+   assert.equal(starts.length,+enabled);
+   if(enabled){
+    const data=touchBuffers.get('toroC').samples;
+    assert.equal(data.length,44400);
+    assert(data.slice(0,480).some(v=>Math.abs(v)>.05));
+    assert.equal(starts[0][0],1.85);
+   }
+   hud();step(1.9);assert.equal(starts.filter(([duration])=>duration===1.85).length,+enabled);
+   done();
   }
   settings.effects=savedEffects;
  }
