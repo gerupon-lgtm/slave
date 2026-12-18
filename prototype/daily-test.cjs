@@ -886,7 +886,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.id==='thriller-race'?440:c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
+  for(let n=0;n<(c.id==='thriller-race'?490:c.entry==='thriller'?230:c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);

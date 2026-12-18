@@ -986,7 +986,11 @@ function resume(s,now){
 }
 // Each cause gets one draw per game day, shared across saves and re-entries.
 // The falling lid leads into the same contact frame as a tap or a feather.
-const thrillDuration=7.4,thrillImpact=1.76,thrillPause=.32;
+// The cue starts at offset t - thrillPause. Keep the same silence on mute
+// and in the album, even when the audio device is unavailable.
+const thrillImpact=1.76,thrillPause=.32;
+const thrillMusicEnd=7.4+thrillPause,thrillReturn=thrillMusicEnd+.4;
+const thrillArrival=thrillReturn+1.29,thrillDuration=thrillArrival+.22;
 const thrillStart=kind=>kind==='race'?0:thrillImpact;
 const thrillDefaults={nap:5,toy:5,race:5};
 function thrillRate(kind){

@@ -18,7 +18,7 @@ function syncThriller(owner){
   const kind=owner.e?.thrill?.kind||owner.kind;
   if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e);
  }
- if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillDuration){
+ if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillMusicEnd){
   thrillCue?.source?.stop();thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.

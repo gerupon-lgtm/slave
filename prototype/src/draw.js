@@ -790,9 +790,9 @@ function drawThriller(a,s){
 function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
  const dir=right?1:-1,edge=right?360:0;
  if(seconds>=5.55){
-  if(seconds<5.89)return;
+  if(seconds<thrillReturn)return;
   const scale=goal.scale??size,start=edge+dir*78*scale;
-  const u=smooth(seconds,5.89,7.18),x=start+(goal.x-start)*u;
+  const u=smooth(seconds,thrillReturn,thrillArrival),x=start+(goal.x-start)*u;
   const distance=Math.abs(x-start);
   const frame=u<1?8+Math.floor(distance/(13*scale))%4:0;
   shadow(x,goal.y,50*scale,8*scale);

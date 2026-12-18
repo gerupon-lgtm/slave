@@ -30,7 +30,7 @@ async function sync(id){
 }
 (async()=>{
  const model=fs.readFileSync(__dirname+'/src/model.js','utf8');
- vm.runInNewContext(model.slice(model.indexOf('const thrillDuration='),model.indexOf('const thrillDefaults=')),env);
+ vm.runInNewContext(model.slice(model.indexOf('const thrillImpact='),model.indexOf('const thrillDefaults=')),env);
 
  env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
  await sync('room');env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
@@ -76,7 +76,9 @@ async function sync(id){
   env.syncThriller(film);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
   film.t=2.1;env.syncThriller(film);await new Promise(r=>setImmediate(r));
   const replay=tracks.at(-1);assert(Math.abs(replay.offset-1.78)<.001);
-  film.t=7.4;env.syncThriller(film);assert(replay.stopped);
+  film.t=7.4;env.syncThriller(film);assert(!replay.stopped);
+  film.t=7.73;env.syncThriller(film);assert(replay.stopped);
+  film.t=8.8;env.syncThriller(film);assert.equal(tracks.at(-1),replay);
  }
  assert.deepEqual(hits,['lid','touch','swat','lid']);
  assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
