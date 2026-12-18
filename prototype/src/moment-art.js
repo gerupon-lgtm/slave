@@ -392,10 +392,48 @@ function wormTurn(t){
  const pass=center=>(smooth(t,center-.81,center-.1)+smooth(t,center+.1,center+.81))*.5;
  return 1-2*pass(1.9)+2*pass(3.7)-2*pass(5.6);
 }
+function drawTrapClose(s){
+ const {x,y}=s.cat,clock=s.life.time;
+ // Keep the floor directly under the cat when cutting to the close camera.
+ const kick=clock>=trapKick&&clock<trapKick+1.2?Math.sin((clock-trapKick)*Math.PI*5):0;
+ const bite=smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5));
+ const scale=3.95+.14*bite;
+ r(0,0,360,360,'#f5ac63');
+ g.save();g.translate(180,174);g.scale(scale,scale);g.translate(-x-2,-y+20);
+ roomBase();
+ g.translate(0,kick*.55);wormPose(s);
+ g.restore();
+ if(clock<trapKick)bubble('がしっ！',180,48);
+ else if(clock<trapBite-.08)bubble('ケリケリッ！',180,48);
+ else if(clock>=trapBite&&clock<trapRelease)bubble('ガブッ！',180,48);
+}
+function trapArm(s,bite){
+ const t=s.life.time,close=trapClose(s);
+ const withdraw=smooth(t,2.46,2.94);
+ const handX=-16-4*bite+106*withdraw,handY=2+64*withdraw;
+ const angle=.27+.23*withdraw;
+ if(close){
+  // Draw the sleeve through the frame edge, even as the hand pulls free.
+  sleeve(handX,handY,angle,1);
+  return;
+ }
+ // Coordinates in the same mirrored space as the gripping paws.
+ const sign=s.life.right?-1:1,facing=s.cat.x<s.p.x?-1:1;
+ const shoulderX=(s.p.x+9*facing-s.cat.x-2)/(.69*sign);
+ const shoulderY=(s.p.y-27-s.cat.y+20)/.69;
+ const reach=smooth(t,0,.23);
+ const cuffX=shoulderX+(handX+32*Math.cos(angle)-shoulderX)*reach;
+ const cuffY=shoulderY+((handY+32*Math.sin(angle))-shoulderY)*reach;
+ limb(shoulderX,shoulderY,cuffX,cuffY,8,shirt.blue);
+ g.save();g.translate(cuffX,cuffY);g.rotate(angle+Math.atan2(shoulderY-handY,shoulderX-handX)*(1-reach));
+ block(-25,-8,28,17,'#ffbd88');oval(-23,0,9,8,'#ffbd88');
+ block(-4,-10,10,21,shirt.blue);r(-2,-8,2,17,shirt.stripe);
+ g.restore();
+}
 function wormPose(s){
  const {time:clock,right,phase}=s.life,{x,y}=s.cat;
  const trap=phase==='wormTrap',t=trap?1.9:clock;
- const grip=trap?smooth(clock,.1,.33)*(1-smooth(clock,trapRelease,2.59)):0;
+ const grip=trap?smooth(clock,.1,trapGrab)*(1-smooth(clock,trapRelease,2.59)):0;
  const bite=trap?smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5)):0;
  const chest=wormTurn(t+.1),hip=wormTurn(t-.1),tail=wormTurn(t-.35);
  const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
@@ -423,7 +461,7 @@ function wormPose(s){
   let py=spine(q)+side*(front?15:22)*w+(front?26:29)*v+side*3*fold;
   const kick=trap&&clock>=trapKick&&clock<trapKick+1.2?
    .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
-  px+=grip*((front?1+side*3:30-12*kick)-px);
+  px+=grip*((front?2+side*3:34-17*kick)-px);
   py+=grip*((front?side*5:9+side*(17-12*kick))-py);
   const color=catStyle.fur;
   const mx=front?-9:28,my=ay+(py-ay)*.52+side*grip*(front?3:6);
@@ -467,18 +505,7 @@ function wormPose(s){
   const n=spine(.22)+14*Math.sin(angle(.22));
   r(9,n-2,3,3,catStyle.belly);r(11,n-1,2,2,catStyle.navel);
  }
- if(trap){
-  const away=1-smooth(clock,0,.23)+smooth(clock,2.48,2.94);
-  g.save();g.globalAlpha*=1-away;
-  g.translate(-16+38*away-4*bite,2+39*away);
-  g.rotate(.27+.56*away);
-  // The cuff crosses the belly, leaving the paws free to close over it.
-  block(27,-8,64,16,shirt.blue);r(31,4,60,3,shirt.shadow);
-  r(31,-7,3,13,shirt.stripe);
-  oval(15,0,16,10,'#ffbd88');limb(14,-6,21,-9,4,'#ffbd88');
-  for(const y of [-4,0,4])r(3,y,7,1,'#da7853');
-  g.restore();
- }
+ if(trap)trapArm(s,bite);
  for(const front of [false,true])for(const side of [-1,1]){
   const alpha=visibility(front,side);
   if(alpha>0){g.save();g.globalAlpha*=alpha;leg(front,side);g.restore()}

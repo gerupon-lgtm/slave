@@ -446,10 +446,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(1.9);
   assert(!catchBelly(s,{x:s.cat.x-24,y:s.cat.y-20}));
   point(s.cat.x,s.cat.y-20);assert.equal(s.life.phase,'wormTrap');
-  step(.45);assert(s.log.at(-1).includes(diaryLines.touch.grab));
-  step(.5);assert(s.log.at(-1).includes(diaryLines.touch.handKick));resumeCopy();
-  step(1);assert(s.log.at(-1).includes(diaryLines.touch.bite));
-  step(1.2);assert(seen('wormTrap'));done();
+  assert(!trapClose(s));step(.3);assert(!trapClose(s));step(.15);assert(trapClose(s));assert(s.log.at(-1).includes(diaryLines.touch.grab));
+  step(.5);assert(s.log.at(-1).includes(diaryLines.touch.handKick));resumeCopy();assert(trapClose(s));
+  step(1);assert(s.log.at(-1).includes(diaryLines.touch.bite));assert(trapClose(s));
+  step(1.2);assert(seen('wormTrap'));assert(!trapClose(s));assert(seen('wormTrap').frames.some(f=>f[0]==='room'&&trapClose(frameState(f,s.day))));done();
  }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);

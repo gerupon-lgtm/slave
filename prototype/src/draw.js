@@ -58,10 +58,10 @@ function dish(x,y,s,food,extra=0){
 function human(s){
  const {p,look,target,life:l}=s;
  const facing=s.cat.x<p.x?-1:1;
- const reaching=!!touchNotes[l.phase];
+ const reaching=!!touchNotes[l.phase]||l.phase==='wormTrap';
  const rounding=l.phase==='circle'&&l.time>detour.run;
  const passing=rounding&&(p.x-180)*(l.right?1:-1)<detour.span;
- const dir=reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
+ const dir=l.phase==='wormTrap'?facing:reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
   target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):showClue(s)?-1:look?facing:-facing;
  const stride=target||rounding?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
@@ -286,7 +286,12 @@ function drawLivingCat(s){
  if(phase==='carry')littleWand(carriedWand(s),d,.42+Math.sin(t*13)*.1);
  if(label)bubble(label,phase==='chatter'?83:c.x,c.y-73+Math.min(up,0));
 }
+function trapClose(s){
+ return s.life.phase==='wormTrap'&&s.life.time>=trapGrab;
+}
 function drawRoom(s){
+ // Live play, saved clips and the camera all cut on the same frame.
+ if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
  roomBase();hallway(s.house);parcel(s.house);
  fixturesArt(s.house);kitchenCorner(s);
@@ -297,6 +302,7 @@ function drawRoom(s){
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
  if(s.intro)floorHint(t);
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
+ if(l.phase==='wormTrap'){human(s);wormPose(s);return}
  if(sitting.includes(l.phase))return lapPose(s);
  if(flehmenTime(s,'tray')>=0){human(s);return}
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
@@ -955,6 +961,7 @@ function drawScene(s){
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
   drawRoom(s);
+  if(s.life.phase==='wormTrap')return;
   if(showClue(s))scuffDetail();
   if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}
   else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');

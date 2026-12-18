@@ -259,7 +259,7 @@ function wormTravel(t){
  };
  return 5*step(1.38)+4*step(3.12)+6*step(5.04);
 }
-const trapKick=.54,trapBite=1.82,trapRelease=2.32,trapEnd=2.98;
+const trapGrab=.33,trapKick=.54,trapBite=1.82,trapRelease=2.32,trapEnd=2.98;
 function catchBelly(s,pt){
  const l=s.life;
  if(l.phase!=='wormRoll'||s.scene!=='room'||s.action||s.chore)return false;
@@ -280,7 +280,7 @@ function momentTick(s,dt){
  };
  const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
  if(m==='wormTrap'){
-  if(t>=.32&&t-dt<.32)note(s,diaryLines.touch.grab);
+  if(t>=trapGrab&&t-dt<trapGrab)note(s,diaryLines.touch.grab);
   if(t>=trapKick&&t-dt<trapKick)note(s,diaryLines.touch.handKick);
   if(t>=trapBite&&t-dt<trapBite)note(s,diaryLines.touch.bite);
   if(t>=trapEnd){witness(s,'wormTrap');restCat(s,3)}

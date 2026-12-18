@@ -45,7 +45,7 @@ function momentCaption(msg){
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
  if(m==='wormTrap'){
   const t=s.life.time;
-  return t<.27?'そっ……':t<trapKick?'がしっ！':t<trapBite?'ケリケリケリッ！':t<trapRelease?'ガブッ！':'下僕「痛っ……」';
+  return t<trapGrab?'そっ……':t<trapKick?'がしっ！':t<trapBite?'ケリケリケリッ！':t<trapRelease?'ガブッ！':'下僕「痛っ……」';
  }
  if(m==='wormRoll')return s.life.time<.7?'ころん。':'ごろん……ごろん……。';
  if(m==='toScratchBowl')return s.life.bowlVisit?'てくてく……。':'バリバリボウルへ、まっしぐら。';
