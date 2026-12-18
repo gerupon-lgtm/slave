@@ -151,6 +151,9 @@ function registerChecks(){
  add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
  },'','thriller');
+ add('thriller-step','猫スリラー・別曲「Smooth Steps」','昼寝の場面で新しい曲を試します。音とBGMをオンにしてください。',v=>{
+  napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
+ },'','thriller');
  add('thriller-toy','猫スリラー・じゃらし','着地した猫に羽が当たった瞬間から。',v=>{
   checkToy(v,'miss');prepareUntil(v,()=>v.toy.phase==='miss');
   moveGrip(v,245,274);tryThrill(v,'toy',Math.random,true);
@@ -302,10 +305,13 @@ function registerChecks(){
  },'hugRound','around');
  group='猫吸い';
  add('scent','猫吸い入門編','「匂いをかぐ」を選んで、肉球か鼻先にタップ。猫吸い０回から試せます。',v=>beginPet(v,'quiet'));
- for(const [part,id,title] of [['left','claw','肉球に鼻を寄せたら爪が…'],['nose','chomp','鼻先にガブッ']]){
-  add('scent-'+id,title,'下僕の鼻に注目。続けて嗅ぐと、猫パンチも。',v=>{
-   beginPet(v,'quiet');startScent(v);tryScent(v,part,0);
-  });
+ for(const [part,id,roll] of [['left','claw',0],['nose','chomp',0],['right','push',.4],['left','pads',.8],
+  ['left','tuck',.6],['nose','sniffBack',.8],['nose','turn',.95],['right','slap',0]]){
+  add(scentId(id),scentEntries[id],'下僕の鼻に注目。反応が終わると図鑑に登録されます。',v=>{
+   beginPet(v,'quiet');startScent(v);
+   if(id==='slap'){v.scentCount=1;v.scentUntil=v.catTime+10}
+   tryScent(v,part,roll);
+  },'',scentId(id));
  }
  for(const [id,base] of [['bliss','smellBliss'],['zen','smellZen'],['escape','smellEscape']]){
   add(id,dailyTrials[base],'お世話２つを終えて、顔を寄せたところから。',v=>{

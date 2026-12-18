@@ -159,7 +159,7 @@ function paintAlbumFrame(v,f,copy,i){
   else if(f[0]==='kitchen')drawKitchen(copy);
   else{
    g.drawImage(home,0,0,360,360);
-   if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
+   if(f[0]==='scent')drawScent(copy);else if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
   }
   $('elapsed').value=i+1;
  }finally{g=main}

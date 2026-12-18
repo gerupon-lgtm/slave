@@ -40,7 +40,13 @@ function rankName(d,lv){
 const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
 const faceValue=(d,i)=>d.grades?.[d.jobs[i]]?.value??(i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1]);
+const scentEntries={
+ pads:'肉球の香り',tuck:'嗅ぐ寸前にすっ',push:'肉球で鼻ぺちゃ',claw:'鼻に爪、ちくっ',
+ sniffBack:'お互いにすんすん',turn:'鼻先でぷいっ',chomp:'鼻にガブッ！',slap:'嗅ぎすぎ注意'
+};
+const scentId=k=>'scent-'+k;
 const endings={
+ ...Object.fromEntries(Object.entries(scentEntries).map(([k,name])=>[scentId(k),name])),
  wormTrap:'おなかは罠',wormRoll:'いもむしごろごろ',thriller:'猫スリラー',
  napStill:'寝息のおすそわけ',napEar:'耳だけぴくっ',napTail:'しっぽだけご立腹',napPush:'肉球でお断り',napSwat:'寝起きの一発',
  idleClaws:'気まぐれにバリバリ',idleNap:'ぴったりの寝床',
@@ -393,6 +399,7 @@ function replayFlehmen(f,day){
  return v;
 }
 function frameState(frame,day){
+ if(frame[0]==='scent')return {scent:{part:frame[1],result:frame[2],t:frame[3]/100},catTime:frame[4]/100};
  if(frame[0]==='flehmen')return replayFlehmen(frame,day);
  if(frame[0]==='kitchen')return {kitchen:replayKitchen(frame)};
  if(frame[0]==='hug')return {diary:{hug:{t:frame[1]/100,result:frame[2]}}};
@@ -406,9 +413,17 @@ function frameState(frame,day){
 function witness(s,id){
  const d=s.diary;
  if(!id||d.album.some(e=>e.id===id))return;
- const end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
+ let end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
  const maxFrames=id==='wormRoll'?wormFrames:id==='flehmen'?flehmenMax:frameMax;
  const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-maxFrames);
+ if(id.startsWith('scent-')&&s.scent){
+  // Rebuild this short deterministic take, without a previous attempt or idle frames.
+  const {part,result,t}=s.scent;
+  frames.length=0;
+  const sample=ms=>['scent',part,result,ms,Math.max(0,Math.round((s.catTime-t)*100)+ms)];
+  for(let i=0;i<scentEnd*100;i+=10)frames.push(sample(i));
+  end=sample(scentEnd*100);
+ }
  if(id==='thriller')frames.length=0;
  frames.push(end);
  d.album.push({id,day:s.day,name:s.name,coatId:s.coatId??defaultCoat,frames});
@@ -488,6 +503,7 @@ function validDiary(s){
   }
   if(f[0]==='kitchen')return (f.length===11||(f.length===17||(f.length===18||f.length===19&&Number.isInteger(f[18])&&num(f[18],(1<<26)-1))&&Number.isInteger(f[17])&&num(f[17],15))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],5)&&bit(f[7])&&bit(f[8]);
+  if(f[0]==='scent')return f.length===5&&validScentResult(f[1],f[2])&&Number.isInteger(f[3])&&num(f[3],265)&&num(f[4],1e14);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return (f.length===4||f.length===6&&Object.hasOwn(napSniffs,f[4])&&bit(f[5]))&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
@@ -607,6 +623,11 @@ function tickScent(v,dt){
   v.diary.scentJoy=(v.diary.scentJoy||0)+1;
   note(v,scentResponses[a.result][2]);
  }
+ if(before<scentEnd&&a.t===scentEnd)witness(v,scentId(a.result));
+}
+function validScentResult(part,k){
+ return typeof part==='string'&&Object.hasOwn(scentSpots,part)&&
+  (k==='slap'||(part==='nose'?['chomp','sniffBack','turn']:['claw','push','tuck','pads']).includes(k));
 }
 function validScent(v){
  const a=v.scent,j=v.diary?.scentJoy;
@@ -617,6 +638,5 @@ function validScent(v){
  if(a===undefined)return true;
  if(!a||v.scene!=='pet'||v.napTouch||v.finger||petLocked(v.touch))return false;
  if(a.part==='')return a.result===''&&a.t===0;
- return Object.hasOwn(scentSpots,a.part)&&typeof a.part==='string'&&Number.isFinite(a.t)&&a.t>=0&&a.t<=scentEnd&&
-  (a.result==='slap'||(a.part==='nose'?['chomp','sniffBack','turn']:['claw','push','tuck','pads']).includes(a.result));
+ return validScentResult(a.part,a.result)&&Number.isFinite(a.t)&&a.t>=0&&a.t<=scentEnd;
 }

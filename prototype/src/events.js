@@ -338,6 +338,7 @@ function loop(now){
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
   if(s.scent){
    const {t,result}=s.scent;
+   if(beforeScent<scentEnd&&t===scentEnd)save();
    if(beforeScent<.58&&t>=.58)touchSound('sniff');
    if(beforeScent<scentHit&&t>=scentHit){
     touchSound(({slap:'swat',claw:'nip',chomp:'nip',push:'thump',sniffBack:'sniff'})[result]||'fur');

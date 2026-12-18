@@ -160,11 +160,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(!tryScent(s,part,p));tickScent(s,.9);s=JSON.parse(JSON.stringify(s));assert(valid(s));
    tickScent(s,.24);draw(s);assert.equal(topicFor(scentResponses[result][2]),'touch');assert.equal(progress(s.diary).happy,1);
    s=JSON.parse(JSON.stringify(s));tickScent(s,2);assert(valid(s));assert.equal(progress(s.diary).happy,1);
+   assert.equal(s.diary.album.length,1);
+   const first=s.diary.album[0];assert.equal(first.id,scentId(result));assert.equal(first.frames.length,28);
+   assert.equal(frameState(first.frames[11],s.day).scent.part,part);
    assert(tryScent(s,part,.1));assert.equal(s.scent.result,'slap');
    tickScent(s,3);assert.equal(progress(s.diary).happy,2);assert.equal(s.diary.attempts.length,0);
    s.catTime+=11;assert(tryScent(s,part,p));assert.equal(s.scent.result,result);
+   tickScent(s,3);assert.equal(s.diary.album.length,2);assert.equal(s.diary.album[0],first);
    s.scent.result='bad';assert(!valid(s));
   }
+  s=fresh('もなか');beginPet(s,'quiet');startScent(s);
+  tryScent(s,'right',0);tickScent(s,3);s.catTime+=12;tryScent(s,'nose',0);tickScent(s,3);
+  assert.deepEqual(s.diary.album.map(e=>e.id),['scent-claw','scent-chomp']);
+  assert(valid(JSON.parse(JSON.stringify(s))));
   s=home;
  }
  const seen=id=>s.diary.album.find(e=>e.id===id);
@@ -217,7 +225,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
  assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
- assert(tomorrow(s));assert.equal(progress(s.diary).points,6);assert.equal(s.house.box,'sealed');
+ assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
  activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,1);
  activate('box');step(2);activate('box');step(1.1);activate('desk');step(5);

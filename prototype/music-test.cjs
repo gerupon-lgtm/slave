@@ -82,6 +82,18 @@ async function sync(id){
  }
  assert.deepEqual(hits,['lid','touch','swat','lid']);
  assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
+ // The alternate cue has no silence prefix. Both replay and live start after the reflex.
+ env.settings.catStep=true;
+ for(const owner of [{kind:'race'},{e:{thrill:{kind:'nap'}}}]){
+  const n=tracks.length;
+  owner.t=1.75;env.syncThriller(owner);assert.equal(tracks.length,n);
+  owner.t=2.07;env.syncThriller(owner);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
+  owner.t=2.09;env.syncThriller(owner);await new Promise(r=>setImmediate(r));
+  assert.equal(tracks.length,n+1);assert(Math.abs(tracks.at(-1).offset-.01)<.001);
+  owner.t=7.73;env.syncThriller(owner);assert(tracks.at(-1).stopped);
+ }
+ assert.equal(fetches.filter(x=>x.includes('Smooth-Steps')).length,1);
+ delete env.settings.catStep;
  // Test the two preloaded voice buffers with the same output as the game.
  const ui=fs.readFileSync(__dirname+'/src/match-ui.js','utf8');
  assert(html.includes(ui));

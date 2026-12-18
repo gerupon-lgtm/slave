@@ -22,12 +22,14 @@ function syncThriller(owner){
   thrillCue?.source?.stop();thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.
- if(at<thrillPause){music.voice('thriller').catch(()=>{});return}
+ const preview=typeof currentCheck!=='undefined'&&currentCheck?.id==='thriller-step';
+ const track=preview||settings.catStep?'Smooth-Steps':'thriller';
+ if(at<thrillPause){music.voice(track).catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
  thrillCue?.source?.stop();
  const cue=thrillCue={owner};
- music.voice('thriller').then(buffer=>{
-  const offset=owner.t-thrillPause;
+ music.voice(track).then(buffer=>{
+  const offset=owner.t-thrillPause-(track==="Smooth-Steps"?thrillImpact:0);
   if(thrillCue!==cue||offset>=buffer.duration)return;
   const src=cue.source=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());

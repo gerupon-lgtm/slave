@@ -91,7 +91,7 @@ function drawNapClose(s){
  }
  g.save();g.translate(180,250);g.scale(4.12,4.12);g.translate(-scratchBowl.x,-scratchBowl.y);
  cardboardBowl();
- bowlPose({phase:'bowlSleep',time:2+elapsed,right},{kind,t,belly,peek,wake});
+ bowlPose({phase:'bowlSleep',time:2+elapsed,right},{kind,t,belly,peek,wake,lift});
  g.restore();
  g.save();
  if(right){g.translate(360,0);g.scale(-1,1)}
@@ -108,8 +108,18 @@ function drawNapClose(s){
    }
   }
   if(lift){
-   const x=166+(Math.min(220,noseX+2)-166)*lift,y=208+(Math.max(128,noseY-5)-208)*lift;
-   limb(166+6*lift,208-16*lift,x,y,14);toesUp(x,y,1.94);
+   // Move the near paw from its actual resting point in bowlPose.
+   const x=175+(Math.min(219,noseX-3)-175)*lift+14*Math.sin(Math.PI*lift);
+   const y=234+(Math.max(132,noseY)-234)*lift;
+   const elbowX=183+19*lift,elbowY=221-46*lift;
+   shape([181,201,elbowX,elbowY,x,y],null,ink,32);
+   shape([181,201,elbowX,elbowY,x,y],null,catStyle.fur,25);
+   // The shoulder sits under the chin. Keep the face in front of the joint.
+   g.save();g.translate(180,250-4.12*4);g.scale(4.12*.56,4.12*.56);
+   face(-19,-28+Math.sin((2+elapsed)*2.8),!wake,.31);
+   g.restore();
+   if(lift<.16){g.save();g.translate(x,y);g.scale(2.3,2.3);paw(0,0);g.restore()}
+   else toesUp(x,y,1.94);
    if(kind==='swat'&&t>=1.08&&t<1.31)spark(x+13,y-11,12);
   }
  }else if(p.active&&t<1.4){
@@ -150,6 +160,7 @@ function bowlPose(l,response){
  paw(hip-2,-7);
  oval(-12,-25+4*tuck,15,14,catStyle.bib);
  for(const d of [-1,1]){
+  if(d===1&&response?.lift>0)continue;
   const p=(beat+(d===1?1:0))%2;
   const pull=active?Math.sin((p-.5)*Math.PI):0;
   const x=-23+d*11+13*pull+10*tuck;
