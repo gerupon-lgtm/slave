@@ -201,6 +201,26 @@ function drawScent(s){
  oval(220,235,82,72,c.fur);
  oval(218,230,59,66,c.bib,c.bib);
  for(const d of [-1,1])oval(220+d*56,291,31,17,c.socks);
+ // Keep each upper leg rooted under the shoulder. The elbow folds
+ // inward as the wrist rolls, so the pads face away from the forearm.
+ const arms=[];
+ for(const [key,[px,py]] of Object.entries(scentSpots)){
+  if(key==='nose')continue;
+  const active=key===(right?'right':'left'),inward=key==='left'?1:-1;
+  const tuck=active&&k==='tuck'?react:0;
+  const reach=active&&swat?react:0;
+  const u=px+(active?-side*shove:0)+37*reach+29*tuck;
+  const v=py+42*tuck-94*reach*(nose?1:0)-12*reach;
+  const roll=active?hook:0;
+  const angle=roll*Math.atan2(x-u,v-y);
+  const wristX=u-20*Math.sin(angle),wristY=v+(10+10*roll)*Math.cos(angle);
+  const elbowX=px+inward*(12+23*roll)+(u-px)*.46;
+  const elbowY=247+7*roll-41*reach+7*tuck;
+  const shoulder=px+inward*20;
+  const path=[shoulder,183,px+inward*10,211,elbowX,elbowY];
+  shape(path,null,ink,42);shape(path,null,c.fur,36);
+  arms.push({u,v,angle,tuck,roll,elbowX,elbowY,wristX,wristY});
+ }
  const hx=226+37*turn-14*bite-12*snuffle,hy=125-11*bite+3*snuffle+2*Math.sin(s.catTime*3);
  g.save();g.translate(hx,hy);g.scale(3.26,3.26);
  face(0,0,bite>.6||k==='pads'&&lean>.8,.21*turn-.1*bite,0,0,react*.45);
@@ -210,19 +230,13 @@ function drawScent(s){
  }
  g.restore();
  if(part&&lean>0)scentProfile(x,y,side,recoil);
- for(const [key,[px,py]] of Object.entries(scentSpots)){
-  if(key==='nose')continue;
-  const active=key===(right?'right':'left');
-  const tuck=active&&k==='tuck'?react:0;
-  const reach=active&&swat?react:0;
-  const u=px+(active?-side*shove:0)+37*reach+29*tuck;
-  const v=py+42*tuck-94*reach*(nose?1:0)-12*reach;
-  limb(px+(px<200?29:-29),209,u,v,22);
-  if(active&&hook){
-   // Turn the toes and their claws together toward the nose, in either view.
-   const angle=Math.atan2(x-u,v-y)*hook;
+ for(const {u,v,angle,tuck,roll,elbowX,elbowY,wristX,wristY} of arms){
+  // The forearm passes in front of the chin as the cat lifts the paw.
+  const forearm=[elbowX,elbowY,wristX,wristY];
+  shape(forearm,null,ink,39);shape(forearm,null,c.fur,33);
+  if(roll){
    g.save();g.translate(u,v);g.rotate(angle);
-   const size=3.55-.48*hook;
+   const size=3.55-.48*roll;
    g.scale(size,size);
    toesUp(0,0);
    const extend=react*(1-smooth(t,1.39,1.57));
