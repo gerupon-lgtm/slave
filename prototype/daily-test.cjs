@@ -1182,7 +1182,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(c.id==='dojo-cat')assert.equal(s.diary.catWins,1);
   if(c.id==='dojo-dodge')assert.equal(s.diary.myWins,1);
   if(c.id==='dusk')assert.equal(s.day,2);
-  save();activate('check-retry');assert.equal(JSON.stringify(s),initial,c.id);
+  save();activate('check-retry');
+  if(c.id==='night'){
+   // A new random audition may change only the selected song.
+   const prior=JSON.parse(initial);
+   assert(['A','B'].includes(prior.kitchen.run.track));
+   assert(['A','B'].includes(s.kitchen.run.track));
+   prior.kitchen.run.track=s.kitchen.run.track;
+   assert.equal(JSON.stringify(s),JSON.stringify(prior),c.id);
+  }else assert.equal(JSON.stringify(s),initial,c.id);
   if(c.id==='card'||c.id==='diary')activate('back');
   activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
   assert.equal(localStorage.getItem(key),homeSave);
