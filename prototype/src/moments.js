@@ -261,9 +261,26 @@ function wormTravel(t){
  return 5*step(1.38)+4*step(3.12)+6*step(5.04);
 }
 const trapGrab=.33,trapKick=.54,trapBite=1.82,trapRelease=2.32,trapEnd=2.98;
+// Room coordinates: measure shoulder to belly, not player feet to tap.
+const bellyReach=46;
+function bellyOffset(s){
+ const facing=s.cat.x<s.p.x?-1:1;
+ return {x:s.p.x+9*facing-(s.cat.x+2),y:s.p.y-27-(s.cat.y-20)};
+}
+function canReachBelly(s){
+ const {x,y}=bellyOffset(s);
+ return Math.hypot(x,y)<=bellyReach+1e-8;
+}
+function approachRoll(s){
+ const {cat:c,life:l}=s;
+ const side=c.x<68?1:c.x>293?-1:s.p.x<c.x?-1:1;
+ // Leave room for the cat to keep rolling after we arrive.
+ const drift=(wormTravel(wormEnd)-wormTravel(l.time))*(l.right?.5:-.5);
+ move(s,c.x+2+side*41+drift,c.y+12);
+}
 function catchBelly(s,pt){
  const l=s.life;
- if(l.phase!=='wormRoll'||s.scene!=='room'||s.action||s.chore)return false;
+ if(l.phase!=='wormRoll'||s.scene!=='room'||s.action||s.chore||!canReachBelly(s))return false;
  const bend=(wormTurn(l.time+.1)+wormTurn(l.time-.1))/2;
  if(Math.abs(bend)>.58)return false;
  const dx=(pt.x-s.cat.x-2)*(l.right?-1:1)-3;

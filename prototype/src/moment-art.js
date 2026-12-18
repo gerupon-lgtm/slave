@@ -429,14 +429,15 @@ function trapArm(s,bite){
   return;
  }
  // Coordinates in the same mirrored space as the gripping paws.
- const sign=s.life.right?-1:1,facing=s.cat.x<s.p.x?-1:1;
- const shoulderX=(s.p.x+9*facing-s.cat.x-2)/(.69*sign);
- const shoulderY=(s.p.y-27-s.cat.y+20)/.69;
+ if(!canReachBelly(s))return; // Earlier recordings could start across the room.
+ const offset=bellyOffset(s),sign=s.life.right?-1:1;
+ const shoulderX=offset.x/(.69*sign),shoulderY=offset.y/.69;
  const reach=smooth(t,0,.23);
- const cuffX=shoulderX+(handX+32*Math.cos(angle)-shoulderX)*reach;
- const cuffY=shoulderY+((handY+32*Math.sin(angle))-shoulderY)*reach;
+ const direction=Math.atan2(shoulderY,shoulderX);
+ const arm=Math.max(0,Math.hypot(shoulderX,shoulderY)-23)*reach;
+ const cuffX=shoulderX-arm*Math.cos(direction),cuffY=shoulderY-arm*Math.sin(direction);
  limb(shoulderX,shoulderY,cuffX,cuffY,8,shirt.blue);
- g.save();g.translate(cuffX,cuffY);g.rotate(angle+Math.atan2(shoulderY-handY,shoulderX-handX)*(1-reach));
+ g.save();g.translate(cuffX,cuffY);g.rotate(direction);
  block(-25,-8,28,17,'#ffbd88');oval(-23,0,9,8,'#ffbd88');
  block(-4,-10,10,21,shirt.blue);r(-2,-8,2,17,shirt.stripe);
  g.restore();

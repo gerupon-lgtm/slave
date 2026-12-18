@@ -243,11 +243,11 @@ function registerChecks(){
   },'',entry);
  }
  group='膝の上・足元';
- add('worm-roll','いもむしごろごろ','おなかを上にして、くねくね。いつの間にか少し移動しています。',v=>{
+ add('worm-roll','いもむしごろごろ','仰向けの間におなかをタップ。遠いときは猫のそばまで歩くので、近づいてからもう一度タップ。',v=>{
   v.cat={x:209,y:232};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
  },'','wormRoll');
  add('worm-trap','おなかは罠','前足で手をつかまれると、接写でケリケリ、最後にガブッ。',v=>{
-  v.cat={x:209,y:232};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
+  v.cat={x:209,y:232};v.p={x:252,y:244};roomPhase(v.life,'wormRoll');
   prepareUntil(v,()=>v.life.time>=1.9);
   catchBelly(v,{x:v.cat.x,y:v.cat.y-20});
  },'','wormTrap');

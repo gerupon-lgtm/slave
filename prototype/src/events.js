@@ -111,6 +111,11 @@ stage.onpointerdown=e=>{
  const now=e.timeStamp??last;
  tapDeadline(now);
  press={id:e.pointerId,scene:s.scene,...coord(e)};
+ if(s.scene==='room'&&s.life.phase==='wormRoll'&&!s.action&&!s.chore&&
+    !canReachBelly(s)&&(catHit(press)||dist(press,roomCatCenter())<20)){
+  pendingTap=tapSeries=press=null;
+  approachRoll(s);save();hud();return;
+ }
  if(catchBelly(s,press)){
   pendingTap=tapSeries=press=null;save();hud();return;
  }
@@ -144,6 +149,7 @@ stage.onpointermove=e=>{
  if(s.scene==='kitchen'){kitchenPress(pt);return}
  if(s.chore){toolInput(pt);return}
  if(press.catTap){
+  if(s.life.phase==='wormRoll'&&!canReachBelly(s)){releasePointer();return}
   if(catchBelly(s,pt)){pendingTap=tapSeries=null;releasePointer();save();hud();return}
   if(!keepCatContact(pt)){releasePointer();return}
   const moved=dist(press.fur,pt);press.fur=pt;

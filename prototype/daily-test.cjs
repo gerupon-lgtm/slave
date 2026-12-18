@@ -524,9 +524,23 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  {
   activate('lab');
   runCheck(checks.find(c=>c.id==='worm-roll'));homeSave=localStorage.getItem(key);
+  const startPos=s.p;s.p={x:252,y:244};
   assert(!catchBelly(s,{x:s.cat.x,y:s.cat.y-20}));
   step(1.9);
+  s.p=startPos;assert(!canReachBelly(s));s.p={x:252,y:244};
   assert(!catchBelly(s,{x:s.cat.x-24,y:s.cat.y-20}));
+  for(const side of [-1,1])for(const [dx,dy] of [[46,0],[0,46],[33,32]]){
+   const v=copy(s);
+   v.p={x:v.cat.x+2+side*(dx+9),y:v.cat.y+7+dy};
+   assert.equal(canReachBelly(v),Math.hypot(dx,dy)<=46);
+   v.p.x+=side;v.p.y++;
+   assert(!catchBelly(v,{x:v.cat.x,y:v.cat.y-20}));
+  }
+  s.p={x:38,y:151};
+  assert(!catchBelly(s,{x:s.cat.x,y:s.cat.y-20}));
+  point(s.cat.x,s.cat.y-20);assert(s.target&&!pendingTap&&!press);
+  step(1.8);assert.equal(s.life.phase,'wormRoll');assert(!s.target&&canReachBelly(s));
+  assert(!seen('wormTrap'));
   point(s.cat.x,s.cat.y-20);assert.equal(s.life.phase,'wormTrap');
   assert(!trapClose(s));step(.3);assert(!trapClose(s));step(.15);assert(trapClose(s));assert(s.log.at(-1).includes(diaryLines.touch.grab));
   step(.5);assert(s.log.at(-1).includes(diaryLines.touch.handKick));resumeCopy();assert(trapClose(s));
