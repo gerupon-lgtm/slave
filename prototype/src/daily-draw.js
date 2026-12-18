@@ -179,6 +179,14 @@ function scentProfile(x,y,side,flinch){
  r(-15,1,7,4,'#cf704c');
  g.restore();
 }
+// The elbow stays by the ribs. The forearm lifts toward the viewer,
+// then the toes open above the wrist. The nose follows, never drives the elbow.
+function clawPose(px,py,side,lift){
+ const u=px-side*16*lift,v=py-36*lift;
+ const angle=-side*.36*lift;
+ return {u,v,angle,elbowX:px+side*(12-19*lift),elbowY:247+3*lift,
+  wristX:u-18*Math.sin(angle),wristY:v+(7+11*lift)*Math.cos(angle)};
+}
 function drawScent(s){
  const {part,result:k,t}=s.scent,c=catStyle;
  const right=part==='right',side=right?-1:1,nose=part==='nose',swat=k==='slap';
@@ -188,10 +196,12 @@ function drawScent(s){
  const recoil=hit?smooth(t,scentHit,1.26)-smooth(t,1.48,2.2):0;
  const shove=k==='push'?react*34:swat?recoil*55:0;
  const near=right?273:159;
+ const claw=k==='claw';
+ const flinch=claw?smooth(t,scentHit,1.28):recoil;
  const hook=k==='claw'?smooth(t,.64,1.04)-smooth(t,1.58,2.02):0;
  g.save();g.translate(right?-88*lean:0,0);
- const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*recoil+23*hook);
- const y=(nose?145:239)-15*hook+22*(1-lean)+5*recoil+2*Math.sin(17*t)*lean;
+ const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*flinch+(claw?30:0));
+ const y=(nose?145:claw?170:239)+22*(1-lean)+5*flinch+2*Math.sin(17*t)*lean;
  const turn=k==='turn'?react:0,bite=k==='chomp'?react:0;
  const snuffle=k==='sniffBack'?react*(1+.32*Math.sin(t*24)):0;
  shadow(222,307,108,13);
@@ -201,21 +211,20 @@ function drawScent(s){
  oval(220,235,82,72,c.fur);
  oval(218,230,59,66,c.bib,c.bib);
  for(const d of [-1,1])oval(220+d*56,291,31,17,c.socks);
- // Keep each upper leg rooted under the shoulder. The elbow folds
- // inward as the wrist rolls, so the pads face away from the forearm.
+ // Paint the upper legs behind the chin and the forearms in front.
  const arms=[];
  for(const [key,[px,py]] of Object.entries(scentSpots)){
   if(key==='nose')continue;
   const active=key===(right?'right':'left'),inward=key==='left'?1:-1;
   const tuck=active&&k==='tuck'?react:0;
   const reach=active&&swat?react:0;
-  const u=px+(active?-side*shove:0)+37*reach+29*tuck;
-  const v=py+42*tuck-94*reach*(nose?1:0)-12*reach;
   const roll=active?hook:0;
-  const angle=roll*Math.atan2(x-u,v-y);
-  const wristX=u-20*Math.sin(angle),wristY=v+(10+10*roll)*Math.cos(angle);
-  const elbowX=px+inward*(12+23*roll)+(u-px)*.46;
-  const elbowY=247+7*roll-41*reach+7*tuck;
+  const u0=px+(active?-side*shove:0)+37*reach+29*tuck;
+  const v0=py+42*tuck-94*reach*(nose?1:0)-12*reach;
+  const {u,v,angle,wristX,wristY,elbowX,elbowY}=active&&claw?clawPose(px,py,inward,roll):{
+   u:u0,v:v0,angle:0,wristX:u0,wristY:v0+10,
+   elbowX:px+inward*12+(u0-px)*.46,elbowY:247-41*reach+7*tuck
+  };
   const shoulder=px+inward*20;
   const path=[shoulder,183,px+inward*10,211,elbowX,elbowY];
   shape(path,null,ink,42);shape(path,null,c.fur,36);

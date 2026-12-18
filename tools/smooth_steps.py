@@ -86,6 +86,11 @@ for b in [1,3,5]:
 for b in [.5,3.5,4.5]:
     t=np.arange(int(.12*sr))/sr
     put(b+.007,noise(t,6600,15000)*np.exp(-t*90)*.031,-.29)
+# Keep the existing drum and wah samples unchanged. Add a soft pickup
+# into the second bar and one closed hat just after the second wah.
+tone(3.75,30,.12,.265)
+t=np.arange(int(.09*sr))/sr
+put(6.507,noise(t,6600,15000)*np.exp(-t*96)*.024,-.29)
 for delay,gain in [(.049,.044),(.092,.033)]:
     m=round(sr*delay)
     mix[m:]+=mix[:-m,::-1]*gain

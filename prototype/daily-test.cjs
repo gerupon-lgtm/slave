@@ -149,6 +149,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const current=JSON.parse(localStorage.getItem(key));assert(valid(current));s=current;resume(s,s.saved+8000);
   draw(s);hud();assert(valid(s));
  };
+ // The paw rises above the wrist, while the elbow stays beside the ribs.
+ for(let frame=0;frame<=60;frame++){
+  const lift=frame/60;
+  const left=clawPose(159,239,1,lift),right=clawPose(273,239,-1,lift);
+  for(const key of ['u','wristX','elbowX'])assert(Math.abs(left[key]+right[key]-432)<1e-6);
+  for(const a of [left,right]){
+   assert(a.elbowY>=a.wristY&&a.wristY>a.v);
+   assert(Math.abs(a.elbowX-216)>44);
+   if(lift>.9)assert(a.elbowY-a.v>40);
+  }
+  assert(left.elbowX<=171&&right.elbowX>=261);
+ }
  // Free sniff, including repeat taps and saved reactions, with and without a ticket.
  {
   const home=s;
