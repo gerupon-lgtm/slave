@@ -299,9 +299,12 @@ setImmediate(()=>vm.runInContext('('+function check(){
  tap();run(5);assert(pendingTap);run(3);assert.equal(s.scene,'room');
  assert(['hop','flee','approachKnee','stand',...Object.keys(touchRoutes),...Object.keys(touchNotes)].includes(s.life.phase));
  assert(!press);noLens();
- run(80);stage.onpointerdown(point(s.cat.x,s.cat.y-19));drag(170,240);drop();run(10);assert(!pendingTap);
+ // The preceding single tap can lead into a roll, which has its own
+ // approach gesture. Start the drag and double tap with a resting cat.
+ stopActivity(s);restCat(s,12);s.cat={x:174,y:218};s.target=null;
+ run(80);assert.equal(s.life.phase,'rest');stage.onpointerdown(point(s.cat.x,s.cat.y-19));drag(170,240);drop();run(10);assert(!pendingTap);
  stage.onpointerdown(point(s.cat.x,s.cat.y-19));stage.onpointercancel({pointerId:1});assert(!pendingTap);
- tap();run(3);tap();run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!press);noLens();assert(!panelButtonsHaveSound());
+ tap();assert(pendingTap);run(3);tap();assert.equal(s.action,'pet');run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!press);noLens();assert(!panelButtonsHaveSound());
  activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
  assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');

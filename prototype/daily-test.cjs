@@ -556,7 +556,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   s.p={x:38,y:151};
   assert(!catchBelly(s,{x:s.cat.x,y:s.cat.y-20}));
   point(s.cat.x,s.cat.y-20);assert(s.target&&!pendingTap&&!press);
-  step(1.8);assert.equal(s.life.phase,'wormRoll');assert(!s.target&&canReachBelly(s));
+  step(.14);point(s.cat.x,s.cat.y-20);
+  assert.equal(s.scene,'room');assert(s.target&&!pendingTap&&!press);
+  step(1.66);assert.equal(s.life.phase,'wormRoll');assert(!s.target&&canReachBelly(s));
   assert(!seen('wormTrap'));
   point(s.cat.x,s.cat.y-20);assert.equal(s.life.phase,'wormTrap');
   assert(!trapClose(s));step(.3);assert(!trapClose(s));step(.15);assert(trapClose(s));assert(s.log.at(-1).includes(diaryLines.touch.grab));
@@ -697,7 +699,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   };
   const rub=spots=>{for(const p of spots)if(s.kitchen.mode==='sweep')point(floorHandle(p).x,p.y-96);else point(p.x,p.y)};
   kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
-  step(2.6);point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
+  step(2.6);assert.equal(s.kitchen.phase,'mix');resumeCopy();
+  step(bake.done-2.7);assert.equal(s.kitchen.phase,'mix');assert(!s.kitchen.run);
+  step(.3);assert.equal(s.kitchen.phase,'reach');point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
   assert(s.diary.jobs.includes('1safe'));activate('kit-back');assert.equal(s.scene,'room');done();
   for(const reach of [29,35,52]){
    let prev=0;

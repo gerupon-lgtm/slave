@@ -432,7 +432,7 @@ function checkInfo(c){
  display('checkInfo','<h3>'+c.group+'　／　検証版 v@VER@</h3>'+heading(c.name)+'<p>'+c.hint+'</p>'+
  (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
  (c.id==='night'?btn('check-race-track','曲　'+(racePreview||'ランダム')+'　⇄')+
-  btn('check-race-delay','号砲から曲まで　'+raceLabels[previewDelay??raceTiming()]+'　⇄'):'')+
+  btn('check-race-delay','号砲から曲まで　'+raceLabels[previewDelay??raceTiming()]+'　⇄')+btn('check-bake','ホットケーキを焼くところから','mint'):'')+
  coatSelector()+btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
  '<p><small>確認中の記録は終了時に消えます。</small></p>'+
  (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
@@ -501,11 +501,16 @@ function checkAction(id){
  if(recording){flash('録画を停止してから切り替えてください。');return true}
  unlockScore();
  if(menu==='checks')checkScroll=$('checkList').scrollTop;
+ if(id==='check-bake'){
+  const v=checkState();v.coatId=previewId();v.clock=3600;
+  enterKitchen(v);startTrial(v,false,checks.find(c=>c.id==='night'));
+  return true;
+ }
  if(id==='checks')checkMenu();
  else if(id==='check-clear'){checkQuery=checkGroup='';checkScroll=0;checkMenu()}
  else if(id==='check-retry'&&currentCheck){
   const v=JSON.parse(trial);
-  if(currentCheck.id==='night'){
+  if(currentCheck.id==='night'&&v.kitchen.run){
    v.kitchen.run.track=racePreview||(Math.random()<.5?'A':'B');
    v.kitchen.run.delay=previewDelay??raceTiming();
   }

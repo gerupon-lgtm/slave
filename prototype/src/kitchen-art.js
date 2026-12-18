@@ -28,8 +28,82 @@ function flourBag(x,y,angle){
  block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
  printLabel('小麦粉',0,-22,12,teal,38);g.restore();
 }
+// All timing uses the saved kitchen clock. No cookware remains on the race route.
+function pancakeScene(k){
+ const t=k.phase==='idle'?0:k.t;
+ if(k.phase!=='idle'&&k.phase!=='mix')return;
+ const hot=t>0&&t<bake.off;
+ const lift=smooth(t,bake.off,bake.off+.38);
+ const away=smooth(t,bake.off+.34,bake.plate);
+ const serve=smooth(t,bake.serve,bake.serve+.72);
+ const flip=smooth(t,bake.flip,bake.flip+.87);
+ const toss=Math.sin(Math.PI*flip);
+ if(away<1){
+  g.save();g.translate(0,15*away);g.globalAlpha=1-away;
+  block(122,118,100,16,'#435163');r(129,123,10,4,hot?red:'#29263a');r(147,123,10,4,cream);
+  if(hot)for(let i=0;i<5;i++)oval(140+16*i,117,5,4+Math.sin(19*t+i),'#60dcfd','#3877b7');
+  g.restore();
+ }
+ if(t<bake.plate){
+  g.save();g.translate(172+250*away,108-20*lift-4*toss);
+  g.rotate(.09*toss+.14*away);
+  block(35,-4,47,10,'#44334a');r(49,-2,29,3,'#ae7150');
+  oval(0,3,44,15,'#514859');oval(0,-2,44,14,'#9690a0');oval(0,-2,41,12,ink);
+  g.restore();
+ }
+ // Slide the blue-rimmed dish under the cake as the pan lifts away.
+ if(lift>0&&serve<1){
+  const x=172-244*(1-smooth(t,bake.off+.16,bake.plate))+250*serve;
+  oval(x,116,49,15,'#7aa4bd');oval(x,112,50,15,'#fff9df');oval(x,112,42,11,'#c3ebec','#3989a8');
+ }
+ if(t>.28&&serve<1){
+  const spread=smooth(t,.28,1.24),slide=smooth(t,bake.off+.31,bake.plate);
+  const x=172+250*serve-13*Math.sin(Math.PI*slide);
+  const y=105-4*spread-53*toss-20*lift-11*Math.sin(Math.PI*slide)+26*slide;
+  // Support the cake while the pan moves out and the dish slides in.
+  if(t>bake.off-.35&&t<bake.plate+.38){
+   const reach=smooth(t,bake.off-.35,bake.off)-smooth(t,bake.plate,bake.plate+.38);
+   g.save();g.translate(x-254*(1-reach),y+6);g.rotate(.16);
+   block(-102,-4,93,8,'#965031');r(-92,-2,44,2,'#f6b065');
+   oval(-3,0,29,5,'#b9ced8');g.restore();
+  }
+  const browned=flip>.5;
+  g.save();g.translate(x,y);g.scale(.16+.84*spread,(.3+.7*spread)*Math.max(.1,Math.abs(Math.cos(Math.PI*flip))));
+  oval(0,3,34,12,browned?'#b55d29':'#ffdc91','#854025');
+  oval(0,0,34,12,browned?'#ffcf70':'#fff2bf','#af592c');
+  if(browned){
+   oval(0,-1,30,10,'#e59338','#e59338');
+   oval(-2,-2,25,7,'#f6ad44','#f6ad44');
+   r(-20,-4,6,2,'#ffda83');r(9,3,4,2,'#dc792d');
+  }else{
+   for(let i=0;i<10;i++){
+    const age=t-1.05-i*.112;
+    if(age>0)oval((i*17)%45-22,(i*5)%11-5,age<.19?3:2,age<.19?2:1,cream,'#d2994a');
+   }
+  }
+  if(t>=bake.butter){
+   const f=smooth(t,bake.butter,bake.butter+.38);
+   g.save();g.translate(10*(1-f),-5-106*(1-f));g.rotate(-.2);
+   block(-9,-6,18,12,'#ffc936','#9e571b');r(-7,-5,14,6,'#fff5a6');r(-6,-5,10,2,'#fffdf1');g.restore();
+   if(t>bake.butter+.38&&t<bake.serve){spark(29,-17,4,cream);spark(-26,-12,3,gold)}
+  }
+  g.restore();
+ }
+ // The spout and batter stream meet at the same point.
+ if(t<1.55){
+  const f=smooth(t,0,.28)-smooth(t,1.15,1.55);
+  g.save();g.translate(172,51-93*(1-f));
+  if(t>.28&&t<1.15)r(-3,0,6,53,'#fff0b7');
+  g.rotate(f*.72);
+  oval(-48,-10,12,13,'#87bfc6');oval(-48,-10,7,8,'#456880');
+  block(-44,-28,38,40,'#caeff0');r(-41,-16,32,24,'#ffe6a4');
+  block(-46,-30,42,7,'#fff9e9');r(-11,-25,5,25,'#fff0b7');r(-7,-4,9,6,'#fff0b7');
+  for(let j=0;j<3;j++)r(-38,-13+6*j,9,2,'#ad6543');
+  g.restore();
+ }
+}
 function stove(k,afterMidnight=false){
- const n=k.run,mix=k.phase==='mix',t=k.t,night=k.night||n||afterMidnight;
+ const n=k.run,t=k.t,night=k.night||n||afterMidnight;
  r(0,0,360,360,'#e89d60');
  for(let i=0;i<8;i++){
   const y=204+21*i;
@@ -67,17 +141,6 @@ function stove(k,afterMidnight=false){
   r(x+7,171,55,23,'#f6ad60');r(x+9,172,51,3,'#ffcf83');
  }
  block(-8,122,243,23,'#cd794c');r(0,125,232,7,cream);
- block(130,119,91,14,'#435163');r(137,124,10,4,mix?red:'#29263a');r(155,124,10,4,cream);
- if(mix)for(let i=0;i<4;i++)oval(150+14*i,117,5,4,'#60dcfd','#3877b7');
- block(186,106,46,9,ink);oval(172,111,34,13,'#53485b');oval(172,108,31,9,ink);
- const cooling=!night&&k.phase==='reach'&&t<1.7;
- if(mix||cooling){
-  oval(172,mix?105-24*Math.sin(Math.PI*t/2.4):105,24,7,'#ffcb69','#b76539');
-  if(!mix)block(166,98,12,8,cream,'#d28636');
-  g.save();if(cooling)g.globalAlpha=1-smooth(t,.5,1.7);
-  for(let i=0;i<3;i++)r(160+i*10+3*Math.cos(i+t*3),88-((t*15+i*13)%23),3,8,'#fff9e8d9');
-  g.restore();
- }
  // Narrow pantry door at the right.
  block(254,13,98,197,'#9a5036');block(261,21,84,187,k.closed?'#e59652':'#493b57');
  if(k.closed){block(266,27,74,82,'#6ba6ac');block(269,135,11,13,gold)}
@@ -104,6 +167,7 @@ function stove(k,afterMidnight=false){
    if(k.dirt)powder(x,y,.39);
   }
  }
+ pancakeScene(k);
 }
 function powder(x,y,size=1){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(size,size);

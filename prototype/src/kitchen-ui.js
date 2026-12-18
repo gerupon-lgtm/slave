@@ -32,7 +32,16 @@ function kitchenHint(k){
   if(!k.dirt)return '下僕「もうそこには行かないでね……」';
   return '下僕「うちの子、こんなに白かった？」';
  }
- return ({idle:'いい匂いがしそうな台所。',mix:'じゅわっ、ふつふつ……',reach:k.t<1.8?'ホットケーキが焼けた。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！',safe:'下僕「危ない、危ない。」',tidy:k.washed?'ふわふわ。さっそく毛づくろい。':'猫も床も、きれいになった。'})[k.phase];
+ if(k.phase==='mix'){
+  const t=k.t;
+  if(t<1.36)return 'ホットケーキの生地を、とろ〜り。';
+  if(t<bake.flip)return 'ふつふつ……。';
+  if(t<bake.off)return 'くるっ！　いい焼き色。';
+  if(t<bake.butter)return '火を消して、フライパンを片付けよう。';
+  if(t<bake.serve)return 'バターをのせて、できあがり！';
+  return '下僕「よし、焼けた！」';
+ }
+ return ({idle:'ホットケーキを焼こう。',reach:k.t<1.8?'あっ、小麦粉の袋が開いたまま。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！',safe:'下僕「危ない、危ない。」',tidy:k.washed?'ふわふわ。さっそく毛づくろい。':'猫も床も、きれいになった。'})[k.phase];
 }
 function kitchenPanel(k){
  const action=(id,label,enabled=true,style='')=>'<button data-act="kit-'+id+'" class="'+style+'"'+(enabled?'':' disabled')+'>'+label+'</button>';
@@ -43,7 +52,7 @@ function kitchenPanel(k){
  if(k.wiping)return row(action('tool','前足を拭いています',false));
  if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
  const floor=phase==='floor',paw=phase==='paw';
- return row(debris(k)?action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'):action('cook','料理する',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
+ return row(debris(k)?action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'):action('cook',phase==='idle'?'ホットケーキを焼く':phase==='mix'?'調理中':'調理済み',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
   row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
 }
 function kitchenPanelKey(k){
@@ -146,7 +155,7 @@ function kitchenPress(pt){
  if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
  else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
- else if(k.phase==='idle'&&pt.y<206)activate('kit-cook');
+ else if(k.phase==='idle'&&pt.x>=119&&pt.x<=257&&pt.y>=78&&pt.y<=144)activate('kit-cook');
  // White tracks are painted on top of the debris and remain a separate job.
  else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<(i?radius:21))||k.extra?.some(p=>dist(pt,p)<radius)))activate('kit-floor');
  else if(pickup)press.drop=pickup.bit;

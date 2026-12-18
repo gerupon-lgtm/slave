@@ -351,7 +351,14 @@ function loop(now){
     save();
    }
   }
-  if(kitchenBefore==='mix'&&s.kitchen.phase==='reach'&&!trial)tryNight(s,Date.now());
+  if(kitchenBefore==='mix'&&s.kitchen.phase==='reach'){
+   if(!trial)tryNight(s,Date.now());
+   else if(currentCheck?.id==='night'){
+    beginRace(s.kitchen,1);
+    if(racePreview)s.kitchen.run.track=racePreview;
+    s.kitchen.run.delay=previewDelay??raceTiming();
+   }
+  }
   if(kitchenBefore&&kitchenBefore!==s.kitchen.phase){
    save();
    if(s.kitchen.phase==='fall')touchSound('land');

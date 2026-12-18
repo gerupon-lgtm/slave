@@ -93,10 +93,11 @@ function leaveKitchen(s){
  if(k.phase==='tidy'&&k.washed)roomPhase(s.life,'afterPetWash');
  settle(s);
 }
+const bake={flip:2.35,off:3.95,plate:5.05,butter:5.15,serve:6.64,done:8.16};
 function cook(s){
  const k=s.kitchen;
  if(k.phase!=='idle'||k.run)return;
- kitchenPhase(k,'mix');note(s,kitchenLines.mix);
+ kitchenPhase(k,'mix');
 }
 function putFlourAway(s){
  const k=s.kitchen;
@@ -311,7 +312,9 @@ function tickKitchen(s,dt){
  }
  if(k.mode!=='room'||k.closed&&k.phase==='floor')return;
  k.t+=dt;
- if(k.phase==='mix'&&k.t>=2.4)kitchenPhase(k,'reach');
+ if(k.phase==='mix'&&k.t>=bake.done){
+  note(s,kitchenLines.mix);kitchenPhase(k,'reach');
+ }
  else if(k.phase==='reach'&&k.t>=4.8){
   kitchenPhase(k,'paw');k.dirt=1;note(s,kitchenLines.paw);
  }else if(k.phase==='paw'&&k.t>=3.2)knockFlour(s);
