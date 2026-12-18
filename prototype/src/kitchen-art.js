@@ -28,8 +28,8 @@ function flourBag(x,y,angle){
  block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
  printLabel('小麦粉',0,-22,12,teal,38);g.restore();
 }
-function stove(k){
- const n=k.run,mix=k.phase==='mix',t=k.t,night=k.night||n;
+function stove(k,afterMidnight=false){
+ const n=k.run,mix=k.phase==='mix',t=k.t,night=k.night||n||afterMidnight;
  r(0,0,360,360,'#e89d60');
  for(let i=0;i<8;i++){
   const y=204+21*i;
@@ -343,6 +343,20 @@ function looseLid(t,elapsed){
  oval(0,0,17,6,ink);oval(0,-2,15,5,'#a6c7cd');oval(-2,-4,10,2,cream);oval(0,-8,5,4,ink);
  g.restore();
 }
+// Walk off the landing spot before handing the cat back to the floor scene.
+// Another lap instead starts on the left end of the counter.
+function raceExitPose(k){
+ const n=k.run,t=n.t,again=n.lap<n.laps;
+ const goal=again?{x:18,y:100,right:true}:kitchenCatPose(k);
+ const u=smooth(t,6.82,again?8.39:8.18);
+ const startY=n.jump==='dodge'?292:254;
+ if(u===1)return {...goal,frame:0,z:again ? .73 : .82};
+ const hop=again?86:n.jump==='dodge'?0:34;
+ const x=171+(goal.x-171)*u,y=startY+(goal.y-startY)*u-hop*Math.sin(Math.PI*u);
+ const right=goal.x>171;
+ const frame=u===0?0:hop?10:8+Math.floor(t*10)%4;
+ return {x,y,right,frame,z:.78+((again ? .73 : .82)-.78)*u};
+}
 function drawRace(k,thrill){
  const n=k.run,t=n.t;
  if(thrill||n.lap===n.laps)looseLid(t,thrill?.t||0);
@@ -358,8 +372,13 @@ function drawRace(k,thrill){
    for(let j=0;j<6;j++)powder(97+(j*15-15)*f,96-50*Math.sin(f*Math.PI)+j*3,.38*(1-f));
   }
  };
+ if(n.lap===1&&t<.76){
+  const u=smooth(t,.06,.76);
+  raceCat(200-171*u,274-174*u-78*Math.sin(Math.PI*u),u?10:0,.82-.09*u);
+  return;
+ }
  if(t<4.3){
-  const x=t<1.8?18+t*131:t<3.4?253+20*(t-1.8):
+  const x=t<1.8?(n.lap===1?29+224*(t-.76)/1.04:18+t*131):t<3.4?253+20*(t-1.8):
    t<3.85?285-348*(t-3.4):128+33*smooth(t,3.85,4.3);
   raceCat(x,100+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
  }
@@ -367,6 +386,10 @@ function drawRace(k,thrill){
  const x=171+(dodged?117*smooth(t,5.35,6.2):0);
  shadow(x,306,77,10);block(x-68,267,60,38,'#3f486c');block(x-21,254,81,51,shirt.blue);r(x+6,256,8,46,cream);block(x+47,254,42,44,'#753f34');block(x+44,247,40,40,'#ffbc84');r(x+50,255,4,10,ink);
  if(thrill&&thrill.t>=thrillImpact){thrillerPose(thrill.t,192,292,.78,false,{...raceRest(k),scale:.82},k.dirt);return}
+ if(!thrill&&t>6.82){
+  const p=raceExitPose(k);
+  shadow(p.x,p.y,39,6);raceCat(p.x,p.y,p.frame,p.z,p.right);return;
+ }
  raceCat(161+10*u,101+(dodged?191:153)*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
 function flourPrint(p,i,z=.5){
@@ -374,7 +397,7 @@ function flourPrint(p,i,z=.5){
  pad(p.x+1,p.y+1,z+.06,'#ba754a',angle);pad(p.x,p.y,z,'#fffaf3',angle);
 }
 function kitchenCatPose(k){
- const t=k.t,floor=k.phase==='floor'||k.phase==='fall';
+ const t=k.night&&k.phase==='fall'?0:k.t,floor=k.phase==='floor'||k.phase==='fall';
  if(k.outside)return {x:296,y:204};
   let x=debris(k)?72:200,y=274,moving=false,right=false;
   if(floor){
@@ -394,7 +417,7 @@ function kitchenCatPose(k){
 function drawKitchen(s){
  const k=s.kitchen,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
- stove(k);drawDebris(k);
+ stove(k,s.clock<4*3600);drawDebris(k);
  if(k.run)return drawRace(k);
  if(k.phase==='fall'&&(!k.night||t<2.45)){
   if(t<.68){

@@ -1,26 +1,30 @@
 # 作業と確認の対応　基本設計 0.2
 
+## 本編 v0.35.1　大運動会の着地
+
+号砲から演奏までは約0.2秒を採用。台所の床から棚に飛び乗り、ふたが落ちない場合は着地した場所から片付け開始位置まで移動します。追加公演では棚に戻ります。
+
 ## 本編 v0.35.0　大運動会の号砲と専用曲
 
-[夜中の大運動会を確認](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=night)で、曲をランダム・A・B、号砲から演奏までをほぼ同時・約0.2秒後・約0.4秒後から選べます。確認画面の指定は本編の設定に影響しません。
+[夜中の大運動会を確認](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=night)で、曲をランダム・A・B、号砲から演奏までをほぼ同時・約0.2秒後・約0.4秒後から選べます。確認画面の指定は本編の設定に影響しません。
 
 本編では開始ごとにA案 v4①とB案 v12を等確率で選択。号砲は効果音で最初の1回のみ。通常は約0.2秒後に演奏が始まり、設定で変更できます。1周は中盤を省略、2周は全曲、3周は中盤を反復。猫スリラーではふたの落下で演奏を止め、落下音と反応の後に専用曲に切り替えます。
 
 ## 本編 v0.34.7　猫は液体
 
-[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=slipOut)で腰から先にすり抜け、前足、胸、あごの順に床へ。体を低く伸ばして去ります。以前の図鑑の記録も、再生時に最後の動きまで補います。
+[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=slipOut)で腰から先にすり抜け、前足、胸、あごの順に床へ。体を低く伸ばして去ります。以前の図鑑の記録も、再生時に最後の動きまで補います。
 
 ## 本編 v0.34.6　腕からすり抜ける音
 
-[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=slipOut)で「もなかは えきたいになった！」の表示と同時に、低く滑り落ちる効果音Ｃが一度だけ鳴ります。抱く前に逃げたときは従来の４歩の足音Ａです。
+[腕から抜ける](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=slipOut)で「もなかは えきたいになった！」の表示と同時に、低く滑り落ちる効果音Ｃが一度だけ鳴ります。抱く前に逃げたときは従来の４歩の足音Ａです。
 
 ## 本編 v0.34.5　いもむしごろごろの距離判定
 
-[いもむしごろごろ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=worm-roll)で遠くの猫をタップすると、下僕が猫のそばまで歩きます。肩からおなかまでが46以内（部屋の幅は360）のときに、仰向けのおなかをタップすると手をつかまれます。
+[いもむしごろごろ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=worm-roll)で遠くの猫をタップすると、下僕が猫のそばまで歩きます。肩からおなかまでが46以内（部屋の幅は360）のときに、仰向けのおなかをタップすると手をつかまれます。
 
 ## 本編 v0.34.4　抱っこの逃走音
 
-[抱く前に逃げる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=duck)で「もなかは にげだした！」の表示に合わせ、４歩の足音（Ａ）を一度だけ鳴らします。名前は選んだ猫に合わせて変わります。
+[抱く前に逃げる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=duck)で「もなかは にげだした！」の表示に合わせ、４歩の足音（Ａ）を一度だけ鳴らします。名前は選んだ猫に合わせて変わります。
 
 ## 本編 v0.34.3　猫吸い入門編の大きさ
 
@@ -36,13 +40,13 @@
 
 ## 本編 v0.34.0　匂いの図鑑と猫スリラーの選曲
 
-猫吸い入門編の８反応を図鑑に追加し、全57種類に。初めて嗅いだ部位・左右・柄・反応を再生します。「鼻に爪、ちくっ」と「鼻にガブッ！」は別々です。左右とも肘を脇に残して前足を持ち上げ、鼻先に爪が当たります。バリバリボウルの[肉球でお断り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=nap-push)は寝ている前足を上げて押し返します。
+猫吸い入門編の８反応を図鑑に追加し、全57種類に。初めて嗅いだ部位・左右・柄・反応を再生します。「鼻に爪、ちくっ」と「鼻にガブッ！」は別々です。左右とも肘を脇に残して前足を持ち上げ、鼻先に爪が当たります。バリバリボウルの[肉球でお断り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=nap-push)は寝ている前足を上げて押し返します。
 
-猫スリラーが発生したときに[メイン曲「Smooth Steps」](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=thriller-step)を90％、[従来のレア曲](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=thriller-classic)を10％で選びます。更新時は「おまかせ」から始まり、「設定」→「猫スリラーの曲」で各曲に固定できます。図鑑では初回の曲を再生します。選曲記録のない旧データは Smooth Steps です。改訂版は96 BPM。ミュートベースの合間に短いワウを入れ、オーケストラヒットは冒頭と最後の２回。最後の１拍は音を休ませてから締めます。効果音と身震いの0.32秒後から鳴り始めます。
+猫スリラーが発生したときに[メイン曲「Smooth Steps」](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=thriller-step)を90％、[従来のレア曲](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=thriller-classic)を10％で選びます。更新時は「おまかせ」から始まり、「設定」→「猫スリラーの曲」で各曲に固定できます。図鑑では初回の曲を再生します。選曲記録のない旧データは Smooth Steps です。改訂版は96 BPM。ミュートベースの合間に短いワウを入れ、オーケストラヒットは冒頭と最後の２回。最後の１拍は音を休ませてから締めます。効果音と身震いの0.32秒後から鳴り始めます。
 
 ### 猫吸い入門編
 
-[匂いをかぐ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=scent) ／ [鼻に爪](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=scent-claw) ／ [鼻先にガブッ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=scent-chomp)
+[匂いをかぐ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=scent) ／ [鼻に爪](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=scent-claw) ／ [鼻先にガブッ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=scent-chomp)
 
 起きている猫の「なでる」→「匂いをかぐ」で左右の肉球か鼻先をタップ。猫吸いの権利が０回でも試せて、残り回数は減りません。どの反応でも下僕の幸福度が１上がります。
 
@@ -50,11 +54,11 @@
 
 ### いもむしごろごろ・運動会の片づけ・道具の持ち方
 
-[いもむしごろごろ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=worm-roll) ／ [おなかは罠](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=worm-trap) ／ [猫じゃらしの持ち方](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=toy-grip)
+[いもむしごろごろ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=worm-roll) ／ [おなかは罠](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=worm-trap) ／ [猫じゃらしの持ち方](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=toy-grip)
 
 部屋でくつろいでいる猫が、横向きから仰向けになり、反対側へころんと寝返ります。肩に続いて腰が回り、約７秒かけて頭の方へ少しずつ進みます。膝の上で眠る「ヘソ天」とは別に図鑑に記録します。仰向けのときにおなかを触ると、前足で手をつかんだところで接写に切り替わります。後ろ足でケリケリ、最後にガブッ。手を引いたら部屋に戻ります。「おなかは罠」として別に記録します。
 
-[落とし物の回収](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=shards) ／ [前足を拭く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=wipe) ／ [シャワーブラシ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=bath) ／ [掃除機](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=vacuum) ／ [モップ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=floor) ／ [スコップ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=scoop)
+[落とし物の回収](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=shards) ／ [前足を拭く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=wipe) ／ [シャワーブラシ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=bath) ／ [掃除機](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=vacuum) ／ [モップ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=floor) ／ [スコップ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=scoop)
 
 床の物を１つずつタップして拾います。割れた皿は破片ごと、花は１輪ずつです。残りの数を表示し、「目印」で残っている物に黄色い丸を付けます。途中で部屋を離れても拾った物は戻りません。粉と足跡は「床を拭く」で拭きます。前足にタオルを当てると約1.55秒かけて拭き、手を引いてから台所に戻ります。
 
@@ -64,7 +68,7 @@
 
 粉をかぶった猫は、驚いて立ち上がっても額・胸・背中・前足・しっぽに粉が残ります。図鑑では初回の記録に残っている粉を再現します。３場面とも小刻みに歩いて画面外に消え、専用曲が終わってから約0.4秒待ち、同じ側の端から四つ足で戻ってきます。運動会ではそのまま足跡を付け始める位置まで歩き、昼寝ではラグの上で立ち止まります。じゃらしでは歩いて戻った猫が静止してから部屋の表示に戻ります。
 
-[昼寝](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=thriller-nap) ／ [じゃらし](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=thriller-toy) ／ [運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=thriller-race) の「確認を始める」で、抽選を待たずに試せます。柄は茶トラ・サバトラ・黒白・白から選べます。検証中は通常の記録を変更しません。
+[昼寝](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=thriller-nap) ／ [じゃらし](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=thriller-toy) ／ [運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=thriller-race) の「確認を始める」で、抽選を待たずに試せます。柄は茶トラ・サバトラ・黒白・白から選べます。検証中は通常の記録を変更しません。
 
 「設定と保存」→「猫スリラーの出現率」で、次の３条件を個別に１％刻みで設定できます。初期値は各５％。変更はこの端末に自動保存されます。０％はオフ、１〜99％ではゲーム内で各条件１日１回の抽選、出現後はその日お休み。100％は回数制限を受けず、条件を満たすたびに出ます。スタンプ演出待ちの間は抽選しません。
 
@@ -76,7 +80,7 @@
 
 ## 本編 v0.26.1　柄を持ってトイレ掃除
 
-[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
+[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
 
 ## 本編 v0.26.0　F-059・T72〜74
 
@@ -84,9 +88,9 @@ node stamp-test.cjs で査定境界、昇格、再審査、旧記録、道場の
 
 ## 本編 v0.25.2　眠ったままのふれあい
 
-[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
+[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
 
-猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.0#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
+猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.35.1#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
 
 ## 本編 v0.24.0　バリバリボウル
 

@@ -813,6 +813,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(!!v.kitchen.run,ok);assert(valid(v));
    if(ok){delete v.kitchen.run;tryNight(v,now,()=>0);assert(!v.kitchen.run)}
   }
+  // Check both landings, with and without flour, and the next-lap handoff.
+  for(const jump of ['leap','dodge'])for(const dirty of [false,true])for(const encore of [false,true]){
+   const k=newKitchen();beginRace(k,encore?2:1);
+   Object.assign(k,{night:true,phase:dirty?'fall':'safe',t:dirty?2.45:0,dirt:dirty?31:0,floor:dirty?1:0});
+   Object.assign(k.run,{t:6.82,jump});
+   let prev=raceExitPose(k);
+   assert.equal(prev.x,171);assert.equal(prev.y,jump==='leap'?254:292);
+   for(let i=683;i<=840;i++){
+    k.run.t=i/100;
+    const next=raceExitPose(k);
+    assert(Math.hypot(next.x-prev.x,next.y-prev.y)<5);
+    prev=next;
+   }
+   delete k.run;
+   const target=encore?{x:18,y:100}:kitchenCatPose(k);
+   assert.equal(prev.x,target.x);assert.equal(prev.y,target.y);
+   if(dirty&&!encore){
+    kitchenPhase(k,'floor');
+    assert.equal(prev.x,kitchenCatPose(k).x);assert.equal(prev.y,kitchenCatPose(k).y);
+   }
+  }
   kitchenTrial('night');const time=s.clock;activate('kit-vase');step(2);
   const dish=fallingDish(s.kitchen.run);point(dish.x,dish.y);step(2.5);activate('kit-dodge');resumeCopy();step(3.9);
   assert.equal(s.clock,time);assert.equal(s.kitchen.phase,'fall');step(3);

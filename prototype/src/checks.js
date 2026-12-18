@@ -504,8 +504,12 @@ function checkAction(id){
  if(id==='checks')checkMenu();
  else if(id==='check-clear'){checkQuery=checkGroup='';checkScroll=0;checkMenu()}
  else if(id==='check-retry'&&currentCheck){
-  if(currentCheck.id==='night')runCheck(currentCheck);
-  else startTrial(JSON.parse(trial),cardTrial,currentCheck);
+  const v=JSON.parse(trial);
+  if(currentCheck.id==='night'){
+   v.kitchen.run.track=racePreview||(Math.random()<.5?'A':'B');
+   v.kitchen.run.delay=previewDelay??raceTiming();
+  }
+  startTrial(v,cardTrial,currentCheck);
  }
  else if(id==='check-next'&&currentCheck&&nextCheck())runCheck(nextCheck());
  else if(id==='check-exit')endTrial();
