@@ -96,7 +96,7 @@ function steer(){
  move(s,s.p.x+stick.x,s.p.y+stick.y);
 }
 stage.onpointerdown=e=>{
- if(s.thrill)return;
+ if(s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow)return;e.preventDefault();
  if(s.match){stage.setPointerCapture(e.pointerId);handDown(e.pointerId);return}
  if(s.scene==='room'&&inLap(s)){askToRise(coord(e));return}
@@ -104,6 +104,9 @@ stage.onpointerdown=e=>{
  const now=e.timeStamp??last;
  tapDeadline(now);
  press={id:e.pointerId,scene:s.scene,...coord(e)};
+ if(catchBelly(s,press)){
+  pendingTap=tapSeries=press=null;save();hud();return;
+ }
  if(s.scene==='kitchen'){kitchenPress(press);return}
  if(s.chore){toolInput(coord(e));return}
  if(s.scene==='room'&&!s.intro){
@@ -134,6 +137,7 @@ stage.onpointermove=e=>{
  if(s.scene==='kitchen'){kitchenPress(pt);return}
  if(s.chore){toolInput(pt);return}
  if(press.catTap){
+  if(catchBelly(s,pt)){pendingTap=tapSeries=null;releasePointer();save();hud();return}
   if(!keepCatContact(pt)){releasePointer();return}
   const moved=dist(press.fur,pt);press.fur=pt;
   if(dist(pt,press)>=11)press.dragged=true;
@@ -260,6 +264,15 @@ let roomCue='';
 function roomSounds(s){
  const {phase:m,time:t}=s.life;
  reactionSounds(m,t);
+ if(m==='wormTrap'){
+  const beat=t>=trapBite?7:t>=trapKick?Math.min(6,1+Math.floor((t-trapKick)/.2)):t>=.3?0:-1;
+  if(beat>=0&&roomCue!==m+beat){
+   roomCue=m+beat;
+   touchSound(beat===7?'nip':beat?'paws':'touch',.08);
+   if(settings.vibe)navigator.vibrate?.(beat===7?55:16);
+  }
+  return;
+ }
  const chatter=m==='chatter'||m==='watchSky';
  const hit=m==='roomNip'||m==='ankle';
  const k=chatter?Math.floor(t*6):hit?(t>=.32?1:0):m==='protest'?Math.floor(t*2):0;

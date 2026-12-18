@@ -72,7 +72,7 @@ const trayRoutes=['dash','direct','viaDash','wash'];
 function afterTrayRoute(roll){
  return roll<.35?'dash':roll<.65?'direct':roll<.85?'viaDash':'wash';
 }
-const extraPhases=['wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
+const extraPhases=['wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -259,6 +259,17 @@ function wormTravel(t){
  };
  return 5*step(1.38)+4*step(3.12)+6*step(5.04);
 }
+const trapKick=.54,trapBite=1.82,trapRelease=2.32,trapEnd=2.98;
+function catchBelly(s,pt){
+ const l=s.life;
+ if(l.phase!=='wormRoll'||s.scene!=='room'||s.action||s.chore)return false;
+ const bend=(wormTurn(l.time+.1)+wormTurn(l.time-.1))/2;
+ if(Math.abs(bend)>.58)return false;
+ const dx=(pt.x-s.cat.x-2)*(l.right?-1:1)-3;
+ const dy=pt.y-s.cat.y+20+2*bend;
+ if(Math.hypot(dx/16,dy/10)>1)return false;
+ s.target=null;roomPhase(l,'wormTrap');return true;
+}
 function momentTick(s,dt){
  const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
  if(!extraPhases.includes(m))return false;
@@ -268,7 +279,12 @@ function momentTick(s,dt){
   return walk(c,at,speed,dt);
  };
  const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
- if(m==='wormRoll'){
+ if(m==='wormTrap'){
+  if(t>=.32&&t-dt<.32)note(s,diaryLines.touch.grab);
+  if(t>=trapKick&&t-dt<trapKick)note(s,diaryLines.touch.handKick);
+  if(t>=trapBite&&t-dt<trapBite)note(s,diaryLines.touch.bite);
+  if(t>=trapEnd){witness(s,'wormTrap');restCat(s,3)}
+ }else if(m==='wormRoll'){
   const dx=wormTravel(t)-wormTravel(t-dt);
   c.x=clamp(c.x+(l.right?dx:-dx),43,317);
   if(t>=wormEnd&&t-dt<wormEnd){note(s,diaryLines.room.wormRoll);witness(s,'wormRoll')}

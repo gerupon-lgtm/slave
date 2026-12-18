@@ -241,6 +241,11 @@ function registerChecks(){
  add('worm-roll','いもむしごろごろ','おなかを上にして、くねくね。いつの間にか少し移動しています。',v=>{
   v.cat={x:209,y:232};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
  },'','wormRoll');
+ add('worm-trap','おなかは罠','仰向けのおなかに手を出した瞬間から。',v=>{
+  v.cat={x:209,y:232};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
+  prepareUntil(v,()=>v.life.time>=1.9);
+  catchBelly(v,{x:v.cat.x,y:v.cat.y-20});
+ },'','wormTrap');
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');
  add('belly','へそ天で再会','留守から戻ると、おなかを見せてぐっすり。',null,'rollOver','belly');

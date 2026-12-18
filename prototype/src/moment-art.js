@@ -387,58 +387,107 @@ function toesUp(x,y,k=1){
  for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,catStyle.toePad);
  g.restore();
 }
+// Project the flanks, belly and paws from the same roll about the spine.
+function wormTurn(t){
+ const pass=center=>(smooth(t,center-.81,center-.1)+smooth(t,center+.1,center+.81))*.5;
+ return 1-2*pass(1.9)+2*pass(3.7)-2*pass(5.6);
+}
 function wormPose(s){
- const {time:t,right}=s.life,{x,y}=s.cat;
- const up=smooth(t,0,.85)*(1-smooth(t,wormEnd-.85,wormEnd));
- // Rest on one flank before unwinding. The pelvis and tail turn last.
- const turn=at=>up*(smooth(at,.14,1.1)-2*smooth(at,1.37,2.48)+
-  2*smooth(at,3.02,4.28)-2*smooth(at,4.97,6.03));
- const chest=turn(t),hip=turn(t-.38),tail=turn(t-.69);
- const bend=.5*(chest+hip),curl=Math.abs(bend);
- const stretch=up*(1-curl),breath=Math.sin(t*2.6);
- // Keep the rib cage and pelvis full even at the deepest bend.
- const length=33+2*stretch-2*curl;
+ const {time:clock,right,phase}=s.life,{x,y}=s.cat;
+ const trap=phase==='wormTrap',t=trap?1.9:clock;
+ const grip=trap?smooth(clock,.1,.33)*(1-smooth(clock,trapRelease,2.59)):0;
+ const bite=trap?smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5)):0;
+ const chest=wormTurn(t+.1),hip=wormTurn(t-.1),tail=wormTurn(t-.35);
+ const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
+ const length=35-4*curl,depth=18+breath-2*curl;
  const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2;
- shadow(x,y-6,33,6);
- g.save();g.translate(x+2,y-20+breath+2*bend);
+ const angle=q=>1.49*(bend+.5*(hip-chest)*q);
+ // As the rib cage rolls, the back travels across the floor opposite the paws.
+ const cy=y-20-8*bend;
+ shadow(x,cy+9,34,8);
+ g.save();g.translate(x+2,cy);
  g.scale(right?-.69:.69,.69);g.rotate(.09*(hip-chest)-.07*bend);
  const tailPath=[];
  for(let i=0;i<=15;i++){
   const f=i/15;
   tailPath.push(22+31*f+5*Math.sin(f*Math.PI),
-   spine(.8)+f*f*(10-22*tail)-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2));
+   spine(.8)-f*f*22*tail-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2));
  }
  shape(tailPath,null,ink,12);shape(tailPath,null,catStyle.fur,8);
  shape(tailPath.slice(-8),null,catStyle.stripe,8);
- for(const side of [-1,1]){
-  const knee=side*13+6*hip,ankle=side*(22-2*curl)+7*hip;
-  const foot=33+4*stretch-2*curl-side*2*hip;
-  limb(14,side*6,25,knee,8);
-  limb(25,knee,foot,ankle,7);toesUp(foot,ankle,.91);
- }
- function contour(span,h,shift,fill,edge){
-  const points=[];
-  for(let i=0;i<48;i++){
-   const a=i*Math.PI/24,q=span*Math.cos(a);
-   points.push(3+length*q,spine(q)+shift+h*Math.sin(a));
+ function leg(front,side){
+  const q=front?-.47:.54,a=angle(q),v=Math.sin(a),w=Math.cos(a);
+  const near=-side*v,fold=Math.abs(v);
+  const ax=front?-14:19,ay=spine(q)+side*8*w+5*v;
+  let px=front?-8+side*2+fold*4+near*6:36-fold*13-near*6;
+  let py=spine(q)+side*(front?15:22)*w+(front?26:29)*v+side*3*fold;
+  const kick=trap&&clock>=trapKick&&clock<trapKick+1.2?
+   .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
+  px+=grip*((front?1+side*3:30-12*kick)-px);
+  py+=grip*((front?side*5:9+side*(17-12*kick))-py);
+  const color=catStyle.fur;
+  const mx=front?-9:28,my=ay+(py-ay)*.52+side*grip*(front?3:6);
+  limb(ax,ay,mx,my,front?7:9,color);
+  limb(mx,my,px,py,front?6:7,color);
+  const k=front?.83:.93;
+  g.save();g.translate(px,py);g.scale(k,k);
+  oval(0,0,8,8,catStyle.socks);
+  if(w>.3){
+   const d=4*v;
+   oval(0,d+1,3,3*w,catStyle.pad,catStyle.pad);
+   for(const toe of [-4,0,4])oval(toe,d-3,1.5,1.5*w,catStyle.toePad,catStyle.toePad);
   }
-  shape(points,fill,edge,2.5);
+  g.restore();
  }
- contour(1,18+breath,0,catStyle.fur,ink);
+ // Hide the far pair behind the flank and bring both pairs forward on the back.
+ const visibility=(front,side)=>1-smooth(side*Math.sin(angle(front?-.47:.54)),.08,.58);
+ for(const front of [false,true])for(const side of [-1,1]){
+  if(visibility(front,side)<1)leg(front,side);
+ }
+ const body=[],bib=[];
+ // The edge of the white patch disappears around the side of the torso.
+ for(const side of [-1,1])for(let j=-22;j<=22;j++){
+  const q=j*side/22,h=depth*Math.sqrt(1-q*q);
+  body.push(3+length*q,spine(q)+side*h);
+  const u=q*.81,r=depth*Math.sqrt(1-u*u)-1;
+  const phi=clamp(angle(u)+side*.94*Math.sqrt(1-q*q),-Math.PI/2,Math.PI/2);
+  bib.push(3+length*u,spine(u)+r*Math.sin(phi));
+ }
+ shape(body,catStyle.fur,ink,2.5);
  for(const q of [.06,.29,.52]){
-  const y=spine(q)-chest*13*Math.sqrt(1-q*q);
-  shape([3+length*q,y,1+length*q,spine(q)],null,catStyle.stripe,4);
+  const h=(depth-2)*Math.sqrt(1-q*q),px=3+length*q;
+  for(const side of [-1,1]){
+   const project=a=>spine(q)+h*Math.sin(clamp(angle(q)+side*a,-Math.PI/2,Math.PI/2));
+   const base=project(2.25),end=project(1.04);
+   if(Math.abs(base-end)>1)shape([px,base,px-2,end],null,catStyle.stripe,4);
+  }
  }
- contour(.79,14-4*curl,5*bend,catStyle.bib,null);
- const belly=spine(.22)+5*bend;
- r(9,belly-2,3,3,catStyle.belly);r(11,belly-1,2,2,catStyle.navel);
- // The paws fold toward the sternum. Keep the face in front of the shoulders.
- for(const side of [-1,1]){
-  const px=-6+side*2-5*stretch+4*curl,py=side*(14-3*curl)+9*chest;
-  limb(-15,side*7+3*chest,px,py,6);toesUp(px,py,.82);
+ shape(bib,catStyle.bib,null);
+ if(curl<.54){
+  const n=spine(.22)+14*Math.sin(angle(.22));
+  r(9,n-2,3,3,catStyle.belly);r(11,n-1,2,2,catStyle.navel);
  }
- g.save();g.translate(-length,spine(-1)+5*chest);
- g.scale(.80,.80);face(0,0,true,-Math.PI/2+.36*chest);g.restore();
+ if(trap){
+  const away=1-smooth(clock,0,.23)+smooth(clock,2.48,2.94);
+  g.save();g.globalAlpha*=1-away;
+  g.translate(-16+38*away-4*bite,2+39*away);
+  g.rotate(.27+.56*away);
+  // The cuff crosses the belly, leaving the paws free to close over it.
+  block(27,-8,64,16,shirt.blue);r(31,4,60,3,shirt.shadow);
+  r(31,-7,3,13,shirt.stripe);
+  oval(15,0,16,10,'#ffbd88');limb(14,-6,21,-9,4,'#ffbd88');
+  for(const y of [-4,0,4])r(3,y,7,1,'#da7853');
+  g.restore();
+ }
+ for(const front of [false,true])for(const side of [-1,1]){
+  const alpha=visibility(front,side);
+  if(alpha>0){g.save();g.globalAlpha*=alpha;leg(front,side);g.restore()}
+ }
+ g.save();g.translate(-length+10*bite,spine(-1)+4*chest+2*bite);
+ g.scale(.80,.80);face(0,0,!trap||clock<.21||bite>.6,-Math.PI/2+1.12*chest+.16*bite);g.restore();
+ if(bite>.75&&clock<trapBite+.23){
+  for(const sign of [-1,1])shape([-17,sign*10,-14,sign*16,-10,sign*13,-7,sign*20],null,gold,3);
+ }
  g.restore();
 }
 function lapPose(s){
@@ -629,7 +678,7 @@ function drawDigging(s){
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
- if(m==='wormRoll')return wormPose(s);
+ if(m==='wormRoll'||m==='wormTrap')return wormPose(s);
  if(m==='underSofa')return underCouch(t);
  if(m==='watchFeet'||m==='scratch'){
   if(m==='scratch')scratchPose(t);

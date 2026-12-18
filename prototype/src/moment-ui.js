@@ -43,6 +43,10 @@ function momentCaption(msg){
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
+ if(m==='wormTrap'){
+  const t=s.life.time;
+  return t<.27?'そっ……':t<trapKick?'がしっ！':t<trapBite?'ケリケリケリッ！':t<trapRelease?'ガブッ！':'下僕「痛っ……」';
+ }
  if(m==='wormRoll')return s.life.time<.7?'ころん。':'ごろん……ごろん……。';
  if(m==='toScratchBowl')return s.life.bowlVisit?'てくてく……。':'バリバリボウルへ、まっしぐら。';
  if(m==='bowlScratch')return s.life.time>=3.5||scratchStroke(s.life.time)<0?'ふぅ。':'バリッ、バリッ、バリッ！';

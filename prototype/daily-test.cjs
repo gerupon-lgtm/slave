@@ -404,6 +404,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     v.cat={x:180,y:234};v.p={x:278,y:282};
     const rolls=[.7,.05];Math.random=()=>rolls.shift()??.5;
     tick(v,.02);assert.equal(v.life.phase,'wormRoll');
+    for(const [i,t] of [1.9,3.7,5.6].entries()){
+     const sign=i%2?-1:1;
+     assert.equal(wormTurn(t-.85),sign);
+     assert(Math.abs(wormTurn(t))<.001);
+     assert.equal(wormTurn(t+.85),-sign);
+    }
     const dir=v.life.right?1:-1;
     for(const [until,dx] of [[1,0],[2.7,5],[4.5,9],[6.4,15]]){
      prepareUntil(v,()=>v.life.time>=until||v.life.phase!=='wormRoll');
@@ -432,6 +438,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert(!v.life.bowlVisit&&valid(v));
    }
   }finally{Math.random=random}
+ }
+ {
+  activate('lab');
+  runCheck(checks.find(c=>c.id==='worm-roll'));homeSave=localStorage.getItem(key);
+  assert(!catchBelly(s,{x:s.cat.x,y:s.cat.y-20}));
+  step(1.9);
+  assert(!catchBelly(s,{x:s.cat.x-24,y:s.cat.y-20}));
+  point(s.cat.x,s.cat.y-20);assert.equal(s.life.phase,'wormTrap');
+  step(.45);assert(s.log.at(-1).includes(diaryLines.touch.grab));
+  step(.5);assert(s.log.at(-1).includes(diaryLines.touch.handKick));resumeCopy();
+  step(1);assert(s.log.at(-1).includes(diaryLines.touch.bite));
+  step(1.2);assert(seen('wormTrap'));done();
  }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
