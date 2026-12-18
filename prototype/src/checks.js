@@ -301,6 +301,12 @@ function registerChecks(){
   prepareUntil(v,()=>v.diary.hug.t>.8);finishHug(v);v.scene='room';startDetour(v);
  },'hugRound','around');
  group='猫吸い';
+ add('scent','猫吸い入門編','「匂いをかぐ」を選んで、肉球か鼻先にタップ。猫吸い０回から試せます。',v=>beginPet(v,'quiet'));
+ for(const [part,id,title] of [['left','claw','肉球に鼻を寄せたら爪が…'],['nose','chomp','鼻先にガブッ']]){
+  add('scent-'+id,title,'下僕の鼻に注目。続けて嗅ぐと、猫パンチも。',v=>{
+   beginPet(v,'quiet');startScent(v);tryScent(v,part,0);
+  });
+ }
  for(const [id,base] of [['bliss','smellBliss'],['zen','smellZen'],['escape','smellEscape']]){
   add(id,dailyTrials[base],'お世話２つを終えて、顔を寄せたところから。',v=>{
    prepareUntil(v,()=>v.diary.sniff.t>=1.25);leanIn(v);

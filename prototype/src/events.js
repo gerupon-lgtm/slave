@@ -98,6 +98,13 @@ function steer(){
 stage.onpointerdown=e=>{
  if(s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow)return;e.preventDefault();
+ if(s.scent){
+  const pt=coord(e);
+  for(const [part,[x,y]] of Object.entries(scentSpots)){
+   if(Math.hypot(pt.x-x,pt.y-y)<43&&tryScent(s,part)){until=0;save();hud();break}
+  }
+  return;
+ }
  if(s.match){stage.setPointerCapture(e.pointerId);handDown(e.pointerId);return}
  if(s.scene==='room'&&inLap(s)){askToRise(coord(e));return}
  stage.setPointerCapture(e.pointerId);
@@ -320,6 +327,7 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
+  const beforeScent=s.scent?.t;
   const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
   const was=s.match?.phase,matchTimer=s.match?.t||0;
   if(was==='intro'&&matchTimer===0&&settings.sound&&settings.bgm!==false&&audio?.decodeAudioData&&music.track!=='dojo'&&s.match.load<1.2){
@@ -328,6 +336,14 @@ function loop(now){
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(s.scent){
+   const {t,result}=s.scent;
+   if(beforeScent<.58&&t>=.58)touchSound('sniff');
+   if(beforeScent<scentHit&&t>=scentHit){
+    touchSound(({slap:'swat',claw:'nip',chomp:'nip',push:'thump',sniffBack:'sniff'})[result]||'fur');
+    save();
+   }
+  }
   if(kitchenBefore==='mix'&&s.kitchen.phase==='reach'&&!trial)tryNight(s,Date.now());
   if(kitchenBefore&&kitchenBefore!==s.kitchen.phase){
    save();

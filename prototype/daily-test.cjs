@@ -149,6 +149,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const current=JSON.parse(localStorage.getItem(key));assert(valid(current));s=current;resume(s,s.saved+8000);
   draw(s);hud();assert(valid(s));
  };
+ // Free sniff, including repeat taps and saved reactions, with and without a ticket.
+ {
+  const home=s;
+  for(const [part,p,result] of [['nose',.69,'chomp'],['nose',.7,'sniffBack'],['nose',.99,'turn'],
+   ['left',.1,'claw'],['right',.4,'push'],['left',.6,'tuck'],['left',.9,'pads']]){
+   s=fresh('もなか');beginPet(s,'quiet');assert(startScent(s));
+   assert.equal(progress(s.diary).available,0);
+   assert(tryScent(s,part,p));assert.equal(s.scent.result,result);
+   assert(!tryScent(s,part,p));tickScent(s,.9);s=JSON.parse(JSON.stringify(s));assert(valid(s));
+   tickScent(s,.24);draw(s);assert.equal(topicFor(scentResponses[result][2]),'touch');assert.equal(progress(s.diary).happy,1);
+   s=JSON.parse(JSON.stringify(s));tickScent(s,2);assert(valid(s));assert.equal(progress(s.diary).happy,1);
+   assert(tryScent(s,part,.1));assert.equal(s.scent.result,'slap');
+   tickScent(s,3);assert.equal(progress(s.diary).happy,2);assert.equal(s.diary.attempts.length,0);
+   s.catTime+=11;assert(tryScent(s,part,p));assert.equal(s.scent.result,result);
+   s.scent.result='bad';assert(!valid(s));
+  }
+  s=home;
+ }
  const seen=id=>s.diary.album.find(e=>e.id===id);
  function watchAll(){
   const before=JSON.stringify(s);
@@ -183,13 +201,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  $('role').value='mother';$('role').onchange();assert.match(popup.innerHTML,/お母さん/);
  activate('back');watchAll();
  activate('pet');step(2);assert.match($('panel').innerHTML,/猫吸い/);
+ {
+  activate('scent');assert(s.scent);point(10,10);assert(!s.scent.part);
+  point(273,239);assert.equal(s.scent.part,'right');point(216,145);assert.equal(s.scent.part,'right');
+  step(3);assert.equal(progress(s.diary).available,1);assert.equal(progress(s.diary).happy,1);
+  activate('scent-back');assert(!s.scent);restart();hud();
+ }
  s.diary.ticket='escape';activate('sniff');step(1.5);activate('leave');
  assert.equal(progress(s.diary).available,1);assert.equal(s.scene,'room');
  activate('pet');step(2);activate('sniff');activate('lean');assert(!s.diary.sniff.tried);
  step(1.4);activate('lean');activate('lean');activate('leave');
  assert.equal(s.scene,'sniff');assert.equal(progress(s.diary).available,0);
  restart();step(2.1);assert(seen('escape'));activate('leave');step(1.3);assert.equal(s.diary.attempts.length,1);
- assert.equal(progress(s.diary).happy,0);assert.equal(progress(s.diary).points,3);
+ assert.equal(progress(s.diary).happy,1);assert.equal(progress(s.diary).points,3);
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
  assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));

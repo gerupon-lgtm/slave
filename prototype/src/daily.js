@@ -112,7 +112,7 @@ function progress(d){
  const {level,cards,need}=rankAt(base,Math.floor(points/cardSize),d.priorCards);
  const filled=points%cardSize;
  return {level,title:rankName(d,level),next:rankName(d,level+1),points,filled,base,cards,need,zeros,left:need?(need-cards)*cardSize-filled:0,
-  available:earned-d.attempts.length,happy:(d.catWins||0)+d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
+  available:earned-d.attempts.length,happy:(d.scentJoy||0)+(d.catWins||0)+d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
 }
 // Queue only the presentation. Each job is credited and saved immediately.
 // The cursor is implicit for a single stamp, including pre-v0.18 saves.
@@ -574,4 +574,49 @@ function finishHug(s){
   s.life.right=s.cat.x<180;roomPhase(s.life,'flee');
  }else restCat(s,3);
  delete s.diary.hug;
+}
+
+// A short sniff is part of petting. It never reserves a full sniff ticket.
+const scentSpots={left:[159,239],right:[273,239],nose:[216,145]};
+const scentHit=1.08,scentEnd=2.65;
+function scentChoice(part,count,roll){
+ const slap=Math.min(.8,.2*count);
+ if(roll<slap)return 'slap';
+ const p=(roll-slap)/(1-slap);
+ return part==='nose'?(p<.7?'chomp':p<.9?'sniffBack':'turn'):
+  p<.25?'claw':p<.5?'push':p<.7?'tuck':'pads';
+}
+function startScent(v){
+ if(v.scene!=='pet'||v.napTouch||v.finger||v.scent||petLocked(v.touch))return false;
+ v.scent={part:'',result:'',t:0};return true;
+}
+function tryScent(v,part,roll=Math.random()){
+ const a=v.scent;
+ if(!a||a.part&&a.t<scentEnd||!Object.hasOwn(scentSpots,part))return false;
+ const count=v.catTime<v.scentUntil?v.scentCount:0;
+ a.part=part;a.result=scentChoice(part,count,roll);a.t=0;
+ v.scentUntil=v.catTime+10;v.scentCount=Math.min(4,count+1);
+ return true;
+}
+function tickScent(v,dt){
+ const a=v.scent;
+ if(!a.part)return;
+ const before=a.t;
+ a.t=Math.min(scentEnd,a.t+dt);
+ if(before<scentHit&&a.t>=scentHit){
+  v.diary.scentJoy=(v.diary.scentJoy||0)+1;
+  note(v,scentResponses[a.result][2]);
+ }
+}
+function validScent(v){
+ const a=v.scent,j=v.diary?.scentJoy;
+ if(j!==undefined&&(!Number.isSafeInteger(j)||j<0))return false;
+ if(v.scentUntil!==undefined||v.scentCount!==undefined){
+  if(!Number.isFinite(v.scentUntil)||![1,2,3,4].includes(v.scentCount))return false;
+ }
+ if(a===undefined)return true;
+ if(!a||v.scene!=='pet'||v.napTouch||v.finger||petLocked(v.touch))return false;
+ if(a.part==='')return a.result===''&&a.t===0;
+ return Object.hasOwn(scentSpots,a.part)&&typeof a.part==='string'&&Number.isFinite(a.t)&&a.t>=0&&a.t<=scentEnd&&
+  (a.result==='slap'||(a.part==='nose'?['chomp','sniffBack','turn']:['claw','push','tuck','pads']).includes(a.result));
 }

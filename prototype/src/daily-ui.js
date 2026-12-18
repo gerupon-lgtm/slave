@@ -314,3 +314,24 @@ function signal(id,style){
  }
  flash(line,long?1.9:1.28);sound((call?440:286)*(quick?1.28:long?.82:1));
 }
+function scentCaption(a){
+ if(!a.part)return '肉球か鼻先をタップ。猫吸いは減りません。';
+ if(a.t<.58)return '下僕「ちょっとだけ……」';
+ if(a.t<scentHit)return 'すん、すん……';
+ const [sound,reply]=scentResponses[a.result];
+ return a.t<1.54?sound:reply+'　♥＋1';
+}
+function scentPanel(a){
+ if(a.part&&a.t<scentEnd)return row('<button disabled>すんすん…</button>');
+ return row(btn('scent-back','戻る','mint'),btn('scent-paw','肉球'),btn('scent-nose','鼻先'));
+}
+function scentAction(id){
+ if(id==='scent'){
+  if(startScent(s)){stopBuzz();press=null;until=0;save()}
+ }else if(s.scent){
+  if(s.scent.part&&s.scent.t<scentEnd)return;
+  if(id==='scent-back')delete s.scent;
+  else tryScent(s,id==='scent-paw'?'left':'nose');
+  until=0;save();
+ }
+}

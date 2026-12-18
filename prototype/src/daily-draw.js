@@ -162,3 +162,71 @@ function drawHug(s){
  if(slip&&t>2.12&&t<3.36)bubble('するり',194,107);
  if(cozy&&t>1.95&&t<3.7)bubble('……♪',209,73);
 }
+
+// The origin is the tip of the player's nose. Mirror only the profile.
+function scentProfile(x,y,side,flinch){
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(side,1);g.rotate(-.13*flinch);
+ const skin='#ffbf87',hair='#733c35';
+ oval(-112,108,63,54,shirt.blue);r(-174,108,125,155,shirt.blue);r(-155,79,94,7,shirt.stripe);
+ block(-114,20,56,49,skin);
+ shape([-119,-71,-42,-75,-19,-56,-18,-22,-2,-5,0,2,-5,7,-19,8,-20,33,-34,45,-94,44,-126,9],skin,ink,4);
+ shape([-137,13,-147,-67,-116,-96,-53,-99,-17,-85,-10,-57,-42,-62,-51,-40,-66,-48,-76,3,-108,2,-115,20],hair,ink,4);
+ r(-108,-88,46,8,'#aa5b3d');r(-62,-83,21,7,'#aa5b3d');
+ oval(-84,0,14,17,skin);r(-90,-6,8,12,'#e88e62');
+ shape([-53,-25,-44,-21,-34,-25],null,ink,4);
+ shape([-46,17,-37,23,-27,20],null,ink,4);
+ for(let i=0;i<3;i++)r(-58+i*7,-6,4,8,'#fb806b');
+ r(-15,1,7,4,'#cf704c');
+ g.restore();
+}
+function drawScent(s){
+ const {part,result:k,t}=s.scent,c=catStyle;
+ const right=part==='right',side=right?-1:1,nose=part==='nose',swat=k==='slap';
+ const lean=smooth(t,.05,.85)-smooth(t,1.74,2.57);
+ const react=smooth(t,k==='chomp'?.9:.96,scentHit)-smooth(t,swat?1.21:1.52,1.91);
+ const hit=['claw','chomp','slap'].includes(k);
+ const recoil=hit?smooth(t,scentHit,1.26)-smooth(t,1.48,2.2):0;
+ const shove=k==='push'?react*34:swat?recoil*55:0;
+ const near=right?273:159;
+ g.save();g.translate(right?-88*lean:0,0);
+ const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*recoil);
+ const y=(nose?145:239)+22*(1-lean)+5*recoil+2*Math.sin(17*t)*lean;
+ const turn=k==='turn'?react:0,bite=k==='chomp'?react:0;
+ const snuffle=k==='sniffBack'?react*(1+.32*Math.sin(t*24)):0;
+ shadow(222,307,108,13);
+ shape([272,273,314,288,333,275,335,253],null,ink,30);
+ shape([272,273,314,288,333,275,335,253],null,c.fur,23);
+ shape([333,275,335,253],null,c.stripe,22);
+ oval(220,235,82,72,c.fur);
+ oval(218,230,59,66,c.bib,c.bib);
+ for(const d of [-1,1])oval(220+d*56,291,31,17,c.socks);
+ const hx=226+37*turn-14*bite-12*snuffle,hy=125-11*bite+3*snuffle+2*Math.sin(s.catTime*3);
+ g.save();g.translate(hx,hy);g.scale(3.26,3.26);
+ face(0,0,bite>.6||k==='pads'&&lean>.8,.21*turn-.1*bite,0,0,react*.45);
+ if(bite>.1){
+  oval(-3,11,7,Math.round(2+4*bite),ink);r(-7,10,9,4,'#ae4450');
+  for(const dx of [-8,1])r(dx,8,2,4,cream);
+ }
+ g.restore();
+ if(part&&lean>0)scentProfile(x,y,side,recoil);
+ for(const [key,[px,py]] of Object.entries(scentSpots)){
+  if(key==='nose')continue;
+  const active=key===(right?'right':'left');
+  const tuck=active&&k==='tuck'?react:0;
+  const reach=active&&swat?react:0;
+  const u=px+(active?-side*shove:0)+37*reach+29*tuck;
+  const v=py+42*tuck-94*reach*(nose?1:0)-12*reach;
+  limb(px+(px<200?29:-29),209,u,v,22);
+  toesUp(u,v,3.55-.82*tuck);
+  if(active&&k==='claw'&&react>.2){
+   for(const d of [-1,0,1])shape([u-side*17,v+d*12-5,u-side*(18+13*react),v+d*12,u-side*16,v+d*12+3],cream,ink,2);
+  }
+ }
+ if(bite>.65)shape([x-9,y-7,x-2,y-6,x-6,y+1],cream,ink,2);
+ if(hit&&t>=scentHit&&t<1.45){
+  for(const d of [-1,1])shape([x-30*side,y+d*29,x-39*side,y+d*40,x-31*side,y+d*39,x-37*side,y+d*51],null,gold,5);
+ }
+ g.restore();
+ if(part&&t>.52&&t<1.73)bubble(t<scentHit?'すん…':scentResponses[k][0],96,40);
+ if(t>1.58&&t<2.54)heart(right?319:71,101-30*(t-1.58));
+}

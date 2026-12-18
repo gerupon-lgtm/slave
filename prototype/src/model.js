@@ -225,6 +225,7 @@ function stroke(s,travel,point){
  return true;
 }
 function tickPet(s,dt){
+ if(s.scent)return tickScent(s,dt);
  if(s.napTouch)return tickNap(s,dt);
  const c=s.touch;
  if(s.finger>0){
@@ -567,6 +568,16 @@ function enterRoom(s){
 }
 // The save format uses the original sentences. Keep each observation and
 // its topic together, so old and new diaries share the same index.
+const scentResponses={
+ pads:['すぅ……','下僕「香ばしい……」','肉球の匂いを堪能した。'],
+ tuck:['すっ','下僕「あとちょっとだったのに」','鼻を近づけたら前足をしまわれた。'],
+ push:['むぎゅ','下僕「もう少し押して……」','肉球で鼻を押し返された。'],
+ claw:['チクッ！','下僕「爪、刺さってる……♥」','鼻に爪を立てられた。下僕は幸せ。'],
+ sniffBack:['すん、すん','下僕「そっちも気になる？」','鼻先を嗅いだら嗅ぎ返された。'],
+ turn:['ぷいっ','下僕「そ、そんな……」','鼻が触れる直前に、横を向かれた。'],
+ chomp:['ガブッ！','下僕「鼻は痛い……けど幸せ」','鼻を噛まれた。下僕は幸せ。'],
+ slap:['ぺしっ！','下僕「ご褒美です」','しつこく嗅いで猫パンチをもらった。']
+};
 const diaryLines={
  food:{
   ...records,
@@ -591,6 +602,7 @@ const diaryLines={
  },
  touch:{
   ...touchNotes,
+  ...Object.fromEntries(Object.entries(scentResponses).map(([k,v])=>['scent_'+k,v[2]])),
   content:'なでていると、満足そうに目を閉じた。',
   pullBack:'手を近づけると、すっと身を引いた。',
   nip:'指先を、かぷっと甘噛みした。',
@@ -705,6 +717,7 @@ function tomorrow(s,continueHome=false){
  if(!busyKitchen(s.kitchen))delete s.kitchen;
  else if(!s.kitchen.run)s.kitchen.night=false;
  if(s.house.sand.length)n.house.sand=s.house.sand;
+ delete s.scentCount;delete s.scentUntil;
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
@@ -1137,7 +1150,7 @@ function valid(s){
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  validScent(s)&&choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
