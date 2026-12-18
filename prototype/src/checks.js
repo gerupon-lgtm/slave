@@ -238,8 +238,8 @@ function registerChecks(){
   },'',entry);
  }
  group='膝の上・足元';
- add('worm-roll','いもむしごろごろ','おなかを上にして、ただただ、ごろごろ。',v=>{
-  v.cat={x:180,y:234};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
+ add('worm-roll','いもむしごろごろ','おなかを上にして、くねくね。いつの間にか少し移動しています。',v=>{
+  v.cat={x:209,y:232};v.p={x:278,y:282};roomPhase(v.life,'wormRoll');
  },'','wormRoll');
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');

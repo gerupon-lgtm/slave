@@ -102,6 +102,19 @@ function viewEntry(i){
    }
   }
  }
+ if(e.id==='wormRoll'&&e.frames.at(-1)[9]<wormEnd*100){
+  // v0.30.0 captured a stationary roll. Animate a copy at the original spot.
+  const start=e.frames.find(f=>f[0]==='room'&&f[8]==='wormRoll');
+  if(start){
+   const frames=Array.from({length:Math.round(wormEnd*10)+1},(_,i)=>{
+    const frame=start.slice();
+    frame[1]=start[1]-start[9]+i*10;frame[9]=i*10;
+    frame[2]=clamp(start[2]+(start[10]?1:-1)*wormTravel(i/10),43,317);
+    return frame;
+   });
+   e={...e,frames};
+  }
+ }
  if(e.thrill)e={...e,frames:Array(Math.ceil((thrillDuration-thrillStart(e.thrill.kind))*10)).fill(e.frames[0])};
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+

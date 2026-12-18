@@ -404,8 +404,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     v.cat={x:180,y:234};v.p={x:278,y:282};
     const rolls=[.7,.05];Math.random=()=>rolls.shift()??.5;
     tick(v,.02);assert.equal(v.life.phase,'wormRoll');
+    const dir=v.life.right?1:-1;
+    for(const [until,dx] of [[1,0],[2.7,5],[4.5,9],[6.4,15]]){
+     prepareUntil(v,()=>v.life.time>=until||v.life.phase!=='wormRoll');
+     assert(Math.abs(v.cat.x-180-dir*dx)<.001&&valid(v));
+    }
     prepareUntil(v,()=>v.life.phase==='rest');
-    assert(valid(v)&&v.diary.album.some(e=>e.id==='wormRoll')&&!v.diary.jobs.length);
+    assert(Math.abs(v.cat.x-180-dir*15)<.001);
+    const clip=v.diary.album.find(e=>e.id==='wormRoll');
+    assert(valid(v)&&clip&&!v.diary.jobs.length);
+    assert(clip.frames[0][9]<20&&clip.frames.at(-1)[9]>=720);
+    assert.equal(clip.frames.at(-1)[2]-clip.frames[0][2],dir*15);
    }
    for(const [roll,visit] of [[.1,'claws'],[.6,'curl'],[.9,'nap']]){
     let v=fresh();v.life.birdIn=-1;v.life.pause=0;
@@ -994,6 +1003,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     draw(end);
    }
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
+  }
+  if(c.id==='worm-roll'){
+   const i=s.diary.album.findIndex(e=>e.id==='wormRoll'),entry=s.diary.album[i];
+   const original=entry.frames,legacy=original.filter(f=>f[8]==='wormRoll'&&f[9]<440);
+   entry.frames=legacy;viewEntry(i);
+   assert.equal(viewing.e.frames.at(-1)[9],720);
+   assert.equal(Math.abs(viewing.e.frames.at(-1)[2]-viewing.e.frames[0][2]),15);
+   assert.equal(entry.frames,legacy);close();entry.frames=original;
   }
   if(c.id.startsWith('idle-')){
    assert(!s.house.tray&&!s.house.scuffs&&!s.diary.jobs.length);

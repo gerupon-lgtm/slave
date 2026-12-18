@@ -250,6 +250,15 @@ function detourLine(name,l){
  if(l.phase==='circle')return l.time<detour.line?name+'は逃げた！':'';
  if(l.phase==='breakAway')return 'しかし、まわりこまれてしまった！';
 }
+// Three slow gathers. The head reaches first, the hips catch up in short steps.
+const wormEnd=7.2,wormFrames=Math.ceil(wormEnd*10)+2;
+function wormTravel(t){
+ const step=start=>{
+  const f=clamp((t-start)/1.12,0,1);
+  return f*f*(3-2*f);
+ };
+ return 5*step(1.38)+4*step(3.12)+6*step(5.04);
+}
 function momentTick(s,dt){
  const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
  if(!extraPhases.includes(m))return false;
@@ -260,8 +269,10 @@ function momentTick(s,dt){
  };
  const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
  if(m==='wormRoll'){
-  if(t>=4.35&&t-dt<4.35){note(s,diaryLines.room.wormRoll);witness(s,'wormRoll')}
-  if(t>=4.6)restCat(s,3);
+  const dx=wormTravel(t)-wormTravel(t-dt);
+  c.x=clamp(c.x+(l.right?dx:-dx),43,317);
+  if(t>=wormEnd&&t-dt<wormEnd){note(s,diaryLines.room.wormRoll);witness(s,'wormRoll')}
+  if(t>=wormEnd+.18)restCat(s,3);
  }else if(m==='trackHome'){
   if(go({x:245,y:179},89))restCat(s,3);
  }else if(m==='sitDown'){

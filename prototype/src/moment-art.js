@@ -387,42 +387,86 @@ function toesUp(x,y,k=1){
  for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,catStyle.toePad);
  g.restore();
 }
+function wormPose(s){
+ const {time:t,right}=s.life,{x,y}=s.cat;
+ const up=smooth(t,0,.85)*(1-smooth(t,wormEnd-.85,wormEnd));
+ // Rest on one flank before unwinding. The pelvis and tail turn last.
+ const turn=at=>up*(smooth(at,.14,1.1)-2*smooth(at,1.37,2.48)+
+  2*smooth(at,3.02,4.28)-2*smooth(at,4.97,6.03));
+ const chest=turn(t),hip=turn(t-.38),tail=turn(t-.69);
+ const bend=.5*(chest+hip),curl=Math.abs(bend);
+ const stretch=up*(1-curl),breath=Math.sin(t*2.6);
+ const length=32+5*stretch-7*curl;
+ // A curved spine keeps the head, feet and coat on the same moving body.
+ const spine=q=>bend*(22*q*q-8)+(hip-chest)*q*6;
+ shadow(x,y-5,32-5*curl,7);
+ g.save();g.translate(x,y-20+breath+3*bend);
+ g.scale(right?-.69:.69,.69);g.rotate(.16*(hip-chest)-.11*bend);
+ const tx=length+12,ty=spine(.84)-16*tail;
+ limb(length*.6,spine(.6),tx,ty,6);
+ limb(tx,ty,tx+6,ty-17*tail+4*Math.sin(3*t),6,catStyle.stripe);
+ // Extend both hind paws when stretched, then fold them together to one side.
+ for(const side of [-1,1]){
+  const knee=spine(.64)+13*hip+side*(10-5*curl);
+  const ankle=spine(.72)+21*hip+side*(16-9*curl);
+  const foot=length+9*stretch-12*curl+side*4*hip;
+  limb(length*.46,spine(.46),length*.85,knee,8);
+  limb(length*.85,knee,foot,ankle,7);toesUp(foot,ankle,.91);
+ }
+ function contour(span,h,shift,fill,edge){
+  const points=[];
+  for(let i=0;i<48;i++){
+   const a=i*Math.PI/24,q=span*Math.cos(a);
+   points.push(length*q,spine(q)+shift+h*Math.sin(a));
+  }
+  shape(points,fill,edge,2.5);
+ }
+ contour(1,17+breath+curl,0,catStyle.fur,ink);
+ for(const q of [.06,.29,.52]){
+  const y=spine(q)-chest*13*Math.sqrt(1-q*q);
+  limb(length*q,y,length*q-2,spine(q),2,catStyle.stripe);
+ }
+ contour(.79,14-5*curl,6*bend,catStyle.bib,null);
+ const belly=spine(.22)+6*bend;
+ r(6,belly-2,3,3,catStyle.belly);r(8,belly,2,2,catStyle.navel);
+ g.save();g.translate(-length+2+5*curl,spine(-.96)+4*chest);
+ g.scale(.77,.77);face(0,0,true,-Math.PI/2+.93*chest);g.restore();
+ for(const side of [-1,1]){
+  const ax=-length*.48,ay=spine(-.48)+side*7;
+  const px=ax+7+side*4-25*stretch,py=ay+chest*18+side*(9-6*curl+8*stretch);
+  limb(ax,ay,px,py,6);toesUp(px,py,.85);
+ }
+ g.restore();
+}
 function lapPose(s){
- const {p,life:l}=s,t=l.time,m=l.phase,floor=m==='wormRoll';
- const {x,y}=floor?s.cat:p;
- if(floor)shadow(x,y-5,32,7);
- else seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
+ const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
+ seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
  if(m==='sitDown'||m==='lapHop'){
   const jump=m==='lapHop'?clamp((t-.18)/.55,0,1):0;
   shadow(s.cat.x,s.cat.y,23,4);
   cat(s.cat.x,s.cat.y-24*jump-33*Math.sin(jump*Math.PI),jump?10:m==='lapHop'?19:8+Math.floor(t*9)%4,roomCatScale,l.right);
   return;
  }
- // The shoulders lead each roll. The hips follow a little later, then the tail.
- const curlUp=floor?smooth(t,.05,.74)*(1-smooth(t,3.67,4.38)):0;
- const beat=(t-.6)*4.92+.38*Math.sin(t*4);
- const roll=curlUp*Math.sin(beat),hip=curlUp*Math.sin(beat-.92);
- const belly=m==='bellyUp'||floor,u=floor?curlUp:belly?smooth(t,.42,1.66):0;
+ const belly=m==='bellyUp',u=belly?smooth(t,.42,1.66):0;
  const settle=belly?1:smooth(t,.07,1.03);
  const turn=Math.sin(Math.PI*u),breath=Math.sin(t*2.62);
- g.save();g.translate(x+2,y-20-6*turn+Math.round(breath)+7*roll);g.scale(floor&&l.right?-.69:.69,.69);
- if(floor)g.rotate(.21*hip-.23*roll);
+ g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69,.69);
  g.rotate((1-settle)*.23-.13*turn);
  // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
- const tailX=35+11*u,tailY=7+10*u+15*curlUp*Math.sin(beat-1.63)+Math.round(2*Math.sin(t*2));
+ const tailX=35+11*u,tailY=7+10*u+Math.round(2*Math.sin(t*2));
  limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,catStyle.stripe);
  if(u>.02){
   for(const sign of [-1,1]){
-   const knee=sign*(8+11*u)+7*hip,ankle=sign*(10+15*u)+12*hip;
-   limb(13,sign*6,25,knee,8);limb(25,knee,34+sign*6*hip,ankle,7);
-   toesUp(36+sign*6*hip,ankle,.98);
+   const knee=sign*(8+11*u),ankle=sign*(10+15*u);
+   limb(13,sign*6,25,knee,8);limb(25,knee,34,ankle,7);
+   toesUp(36,ankle,.98);
   }
  }
  oval(4,1,33,18+Math.round(breath),catStyle.fur);
  markCat('lap');
  const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
- oval(5,7-7*u+6*roll,w,h-Math.round(4*Math.abs(roll)),catStyle.bib,catStyle.bib);
- if(u>.6){r(13,6*roll-2,3,3,catStyle.belly);r(15,6*roll-1,2,2,catStyle.navel)}
+ oval(5,7-7*u,w,h,catStyle.bib,catStyle.bib);
+ if(u>.6){r(13,-2,3,3,catStyle.belly);r(15,-1,2,2,catStyle.navel)}
  if(u<1){
   const curl=smooth(u,0,1),tip=tailX+3;
   const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
@@ -430,15 +474,15 @@ function lapPose(s){
  }
  // Roll the ears out towards the left knee, with the chin on the chest side.
  const hx=-26-7*u+Math.sin(settle*Math.PI)*8;
- g.save();g.translate(hx+4*Math.abs(roll),2-9*(1-settle)-3*turn+9*roll);g.rotate(.39*roll);g.scale(.77,.77);
+ g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
  face(0,0,settle>.69,-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI));g.restore();
  for(const sign of [-1,1]){
-  const a=-6+sign*2-6*Math.abs(roll),b=5+sign*(6+10*u)-5*u+12*roll;
+  const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
   limb(-16,sign*8,a,b,6);
   if(u<.5)paw(a,b);else toesUp(a,b,.84);
  }
  g.restore();
- if(!floor&&t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
+ if(t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
 }
 function sideways(c,l,invited){
  if(!invited&&l.time<.32)return underCouch(0,l.time);
@@ -582,7 +626,7 @@ function drawDigging(s){
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
- if(m==='wormRoll')return lapPose(s);
+ if(m==='wormRoll')return wormPose(s);
  if(m==='underSofa')return underCouch(t);
  if(m==='watchFeet'||m==='scratch'){
   if(m==='scratch')scratchPose(t);

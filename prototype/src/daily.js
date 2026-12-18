@@ -407,7 +407,8 @@ function witness(s,id){
  const d=s.diary;
  if(!id||d.album.some(e=>e.id===id))return;
  const end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
- const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-(id==='flehmen'?flehmenMax:frameMax));
+ const maxFrames=id==='wormRoll'?wormFrames:id==='flehmen'?flehmenMax:frameMax;
+ const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-maxFrames);
  if(id==='thriller')frames.length=0;
  frames.push(end);
  d.album.push({id,day:s.day,name:s.name,coatId:s.coatId??defaultCoat,frames});
@@ -441,7 +442,7 @@ function watchDiary(s,dt,obscured=false){
  d.sample=(d.sample||0)-dt;
  if(d.sample<=0){
   d.sample=Math.max(0,d.sample+.1);d.reel.push(pose(s));
-  const limit=s.life.phase==='relief'&&s.house.afterSniff?flehmenMax:frameMax;
+  const limit=s.life.phase==='wormRoll'?wormFrames:s.life.phase==='relief'&&s.house.afterSniff?flehmenMax:frameMax;
   if(d.reel.length>limit)d.reel.splice(0,d.reel.length-limit);
  }
  const l=s.life;
@@ -470,7 +471,7 @@ function validDiary(s){
  const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
  if(h.extraFood!==undefined&&(!scoops(h.extraFood)||h.extraFood&&s.meal==='empty'))return false;
  const spots=(v,max=18)=>Array.isArray(v)&&v.length<=max*2&&v.length%2===0&&v.every(n=>num(n,360));
- const frames=arr=>Array.isArray(arr)&&arr.length<=flehmenMax&&arr.every(f=>{
+ const frames=arr=>Array.isArray(arr)&&arr.length<=Math.max(flehmenMax,wormFrames)&&arr.every(f=>{
   if(!Array.isArray(f))return false;
   if(f[0]==='flehmen'){
    const [,kind,t,base,bits,raked]=f;
