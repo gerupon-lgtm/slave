@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.34.3'
+version = '0.34.4'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 
@@ -35,7 +35,7 @@ for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
 html = (read('index.html').replace('@MODEL@',read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')).replace('@DRAW@',read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('moment-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js'))
         .replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('ui.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js')+'\n'+read('checks.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('ui.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@ESCAPE_A@',data('escape-a.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = """if(location.protocol!=='file:' && 'serviceWorker' in navigator)
  navigator.serviceWorker.register('./sw.js?v=@VER@',{scope:'./',updateViaCache:'none'}).catch(()=>{});"""

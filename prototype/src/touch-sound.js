@@ -2,6 +2,13 @@
 // a private noise seed so sound settings never change the cat's choices.
 const touchBuffers=new Map();
 function touchSamples(id,hz=24000){
+ // Approved four-step A, 24 kHz mono, without the preview's silent lead-in.
+ if(id==='escapeA'){
+  const bytes=Uint8Array.from(atob('@ESCAPE_A@'),c=>c.charCodeAt(0));
+  const pcm=new DataView(bytes.buffer),samples=new Float32Array(bytes.length/2);
+  for(let i=0;i<samples.length;i++)samples[i]=pcm.getInt16(2*i,true)/32768;
+  return samples;
+ }
  const duration={lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;

@@ -341,9 +341,32 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('rollOver');step(2.1);assert(seen('belly'));done();
  open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
  open('topBite');assert.equal(biteThought(progress(s.diary).level),'ありがとうございます');done();
+ // The caption and the first footfall share a frame. Redraws do not replay it.
+ {
+  const savedEffects=settings.effects;
+  for(const enabled of [true,false]){
+   open('hugDuck');settings.effects=enabled;starts.length=0;
+   s.diary.hug.t=.559;hud();assert.equal($('say').textContent,'そっと両手を伸ばした。');
+   assert.equal(starts.length,0);
+   s.diary.hug.t=.56;hud();assert.equal($('say').textContent,s.name+'は にげだした！');
+   assert.equal(starts.length,+enabled);
+   if(enabled){
+    const data=touchBuffers.get('escapeA').samples;
+    assert.equal(data.length,14400);
+    for(const t of [0,.158,.316,.474]){
+     const i=Math.round(t*24000);
+     assert(data.slice(i,i+240).some(v=>Math.abs(v)>.1));
+     assert(data.slice(i+2880,i+3020).every(v=>Math.abs(v)<.01));
+    }
+   }
+   hud();step(.65);activate('round');hud();assert.equal(starts.filter(([duration])=>duration===.6).length,+enabled);
+   done();
+  }
+  settings.effects=savedEffects;
+ }
  for(const x of [26,335]){
   open('hugRound');s.p.x=x;s.look=false;step(1.25);activate('round');
-  step(.3);assert.equal($('say').textContent,s.name+'は逃げた！');
+  step(.3);assert.equal($('say').textContent,s.name+'は にげだした！');
   step(1.2);assert.equal($('say').textContent,'');assert(!seen('around'));
   step(1.1);assert.equal($('say').textContent,'しかし、まわりこまれてしまった！');
   assert.equal(s.life.right,s.p.x>s.cat.x);assert.equal(s.p.y,s.cat.y);

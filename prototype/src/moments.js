@@ -246,8 +246,9 @@ function startDetour(s){
  c.y=clamp(p.y+10,199,252);
  roomPhase(l,'circle');note(s,diaryLines.play.circle);
 }
+const escapeLine=name=>name+'は にげだした！';
 function detourLine(name,l){
- if(l.phase==='circle')return l.time<detour.line?name+'は逃げた！':'';
+ if(l.phase==='circle')return l.time<detour.line?escapeLine(name):'';
  if(l.phase==='breakAway')return 'しかし、まわりこまれてしまった！';
 }
 // Three slow gathers. The head reaches first, the hips catch up in short steps.

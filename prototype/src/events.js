@@ -359,8 +359,8 @@ function loop(now){
   if(s.diary.sniff?.nap==='swat'&&beforeNap>=0&&beforeNap<1.1&&s.diary.sniff.t>=1.1)touchSound('swat');
   greetingCues(previousFinger);
   const hug=s.diary.hug;
-  if(hug){
-   const at=hug.result==='duck'?.56:hug.result==='slipOut'?2.12:1.62;
+  if(hug&&hug.result!=='duck'){
+   const at=hug.result==='slipOut'?2.12:1.62;
    if(priorHug<at&&hug.t>=at)touchSound(hug.result==='cuddle'?'nuzzle':'swat');
   }
   tapDeadline(now);

@@ -289,7 +289,7 @@ function stampAudio(){
 function hugCaption(){
  const {t,result}=s.diary.hug;
  if(t<.56)return 'そっと両手を伸ばした。';
- if(result==='duck')return s.name+'は逃げた！';
+ if(result==='duck')return escapeLine(s.name);
  if(t<1.64)return 'よいしょ。';
  if(result==='cuddle')return '……ぽすん。腕に重みが伝わってくる。';
  return t<2.12?'……ん？':s.name+'は えきたいになった！';
