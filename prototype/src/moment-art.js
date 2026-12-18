@@ -396,46 +396,49 @@ function wormPose(s){
  const chest=turn(t),hip=turn(t-.38),tail=turn(t-.69);
  const bend=.5*(chest+hip),curl=Math.abs(bend);
  const stretch=up*(1-curl),breath=Math.sin(t*2.6);
- const length=32+5*stretch-7*curl;
- // A curved spine keeps the head, feet and coat on the same moving body.
- const spine=q=>bend*(22*q*q-8)+(hip-chest)*q*6;
- shadow(x,y-5,32-5*curl,7);
- g.save();g.translate(x,y-20+breath+3*bend);
- g.scale(right?-.69:.69,.69);g.rotate(.16*(hip-chest)-.11*bend);
- const tx=length+12,ty=spine(.84)-16*tail;
- limb(length*.6,spine(.6),tx,ty,6);
- limb(tx,ty,tx+6,ty-17*tail+4*Math.sin(3*t),6,catStyle.stripe);
- // Extend both hind paws when stretched, then fold them together to one side.
+ // Keep the rib cage and pelvis full even at the deepest bend.
+ const length=33+2*stretch-2*curl;
+ const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2;
+ shadow(x,y-6,33,6);
+ g.save();g.translate(x+2,y-20+breath+2*bend);
+ g.scale(right?-.69:.69,.69);g.rotate(.09*(hip-chest)-.07*bend);
+ const tailPath=[];
+ for(let i=0;i<=15;i++){
+  const f=i/15;
+  tailPath.push(22+31*f+5*Math.sin(f*Math.PI),
+   spine(.8)+f*f*(10-22*tail)-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2));
+ }
+ shape(tailPath,null,ink,12);shape(tailPath,null,catStyle.fur,8);
+ shape(tailPath.slice(-8),null,catStyle.stripe,8);
  for(const side of [-1,1]){
-  const knee=spine(.64)+13*hip+side*(10-5*curl);
-  const ankle=spine(.72)+21*hip+side*(16-9*curl);
-  const foot=length+9*stretch-12*curl+side*4*hip;
-  limb(length*.46,spine(.46),length*.85,knee,8);
-  limb(length*.85,knee,foot,ankle,7);toesUp(foot,ankle,.91);
+  const knee=side*13+6*hip,ankle=side*(22-2*curl)+7*hip;
+  const foot=33+4*stretch-2*curl-side*2*hip;
+  limb(14,side*6,25,knee,8);
+  limb(25,knee,foot,ankle,7);toesUp(foot,ankle,.91);
  }
  function contour(span,h,shift,fill,edge){
   const points=[];
   for(let i=0;i<48;i++){
    const a=i*Math.PI/24,q=span*Math.cos(a);
-   points.push(length*q,spine(q)+shift+h*Math.sin(a));
+   points.push(3+length*q,spine(q)+shift+h*Math.sin(a));
   }
   shape(points,fill,edge,2.5);
  }
- contour(1,17+breath+curl,0,catStyle.fur,ink);
+ contour(1,18+breath,0,catStyle.fur,ink);
  for(const q of [.06,.29,.52]){
   const y=spine(q)-chest*13*Math.sqrt(1-q*q);
-  limb(length*q,y,length*q-2,spine(q),2,catStyle.stripe);
+  shape([3+length*q,y,1+length*q,spine(q)],null,catStyle.stripe,4);
  }
- contour(.79,14-5*curl,6*bend,catStyle.bib,null);
- const belly=spine(.22)+6*bend;
- r(6,belly-2,3,3,catStyle.belly);r(8,belly,2,2,catStyle.navel);
- g.save();g.translate(-length+2+5*curl,spine(-.96)+4*chest);
- g.scale(.77,.77);face(0,0,true,-Math.PI/2+.93*chest);g.restore();
+ contour(.79,14-4*curl,5*bend,catStyle.bib,null);
+ const belly=spine(.22)+5*bend;
+ r(9,belly-2,3,3,catStyle.belly);r(11,belly-1,2,2,catStyle.navel);
+ // The paws fold toward the sternum. Keep the face in front of the shoulders.
  for(const side of [-1,1]){
-  const ax=-length*.48,ay=spine(-.48)+side*7;
-  const px=ax+7+side*4-25*stretch,py=ay+chest*18+side*(9-6*curl+8*stretch);
-  limb(ax,ay,px,py,6);toesUp(px,py,.85);
+  const px=-6+side*2-5*stretch+4*curl,py=side*(14-3*curl)+9*chest;
+  limb(-15,side*7+3*chest,px,py,6);toesUp(px,py,.82);
  }
+ g.save();g.translate(-length,spine(-1)+5*chest);
+ g.scale(.80,.80);face(0,0,true,-Math.PI/2+.36*chest);g.restore();
  g.restore();
 }
 function lapPose(s){
