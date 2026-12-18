@@ -187,6 +187,30 @@ function clawPose(px,py,side,lift){
  return {u,v,angle,elbowX:px+side*(12-19*lift),elbowY:247+3*lift,
   wristX:u-18*Math.sin(angle),wristY:v+(7+11*lift)*Math.cos(angle)};
 }
+// The swat has its own wind-up, contact and recovery, independent of the face.
+function scentArm(px,py,inward,k,t,nose,react,roll){
+ if(k==='claw')return clawPose(px,py,inward,roll);
+ const swat=k==='slap',tuck=k==='tuck'?react:0,push=k==='push'?react:0;
+ const wind=swat?smooth(t,.66,.94)-smooth(t,.94,scentHit):0;
+ const strike=swat?smooth(t,.94,scentHit)-smooth(t,1.12,1.38):0;
+ const lift=swat?smooth(t,.73,nose?1.07:.96)-smooth(t,1.17,1.56):0;
+ const u=px+inward*(22*tuck-34*push+12*wind+(nose?0:-22)*strike);
+ const v=py+27*tuck-9*push-(nose?87:26)*lift+(nose?0:22)*strike;
+ const angle=inward*(.52*tuck-.53*push+.28*wind+(nose?-.12:-.85)*strike);
+ return {u,v,angle,wristX:u-14*Math.sin(angle),wristY:v+(14-12*tuck)*Math.cos(angle),
+  elbowX:px+inward*(12+9*tuck-12*push-9*lift-8*strike),elbowY:247+14*tuck-(nose?29:2)*lift};
+}
+function scentPaw(tuck,turn){
+ const c=catStyle;
+ oval(0,0,8,9,c.socks);
+ // Roll the pads out of view when the paw folds. Keep a clear white cuff.
+ g.save();g.translate(0,-1);g.scale(1,1-.94*tuck-.25*turn);
+ if(tuck<.86){
+  oval(0,2,2,2,c.pad,c.pad);
+  for(const d of [-3,0,3])r(d-1,d?-3:-4,2,2,c.toePad);
+ }
+ g.restore();
+}
 function drawScent(s){
  const {part,result:k,t}=s.scent,c=catStyle;
  const right=part==='right',side=right?-1:1,nose=part==='nose',swat=k==='slap';
@@ -195,12 +219,12 @@ function drawScent(s){
  const hit=['claw','chomp','slap'].includes(k);
  const recoil=hit?smooth(t,scentHit,1.26)-smooth(t,1.48,2.2):0;
  const shove=k==='push'?react*34:swat?recoil*55:0;
- const near=right?273:159;
+ const near=(right?273:159)-side*(swat?20:k==='claw'?0:8);
  const claw=k==='claw';
  const flinch=claw?smooth(t,scentHit,1.28):recoil;
  const hook=k==='claw'?smooth(t,.64,1.04)-smooth(t,1.58,2.02):0;
  g.save();g.translate(right?-88*lean:0,0);
- const x=(nose?216-(k==='chomp'?0:13):near)-side*((right?241:245)*(1-lean)+shove+12*flinch+(claw?30:0));
+ const x=(nose?216-(k==='chomp'?0:swat?33:13):near)-side*((right?241:245)*(1-lean)+shove+12*flinch+(claw?30:0));
  const y=(nose?145:claw?170:239)+22*(1-lean)+5*flinch+2*Math.sin(17*t)*lean;
  const turn=k==='turn'?react:0,bite=k==='chomp'?react:0;
  const snuffle=k==='sniffBack'?react*(1+.32*Math.sin(t*24)):0;
@@ -217,14 +241,8 @@ function drawScent(s){
   if(key==='nose')continue;
   const active=key===(right?'right':'left'),inward=key==='left'?1:-1;
   const tuck=active&&k==='tuck'?react:0;
-  const reach=active&&swat?react:0;
   const roll=active?hook:0;
-  const u0=px+(active?-side*shove:0)+37*reach+29*tuck;
-  const v0=py+42*tuck-94*reach*(nose?1:0)-12*reach;
-  const {u,v,angle,wristX,wristY,elbowX,elbowY}=active&&claw?clawPose(px,py,inward,roll):{
-   u:u0,v:v0,angle:0,wristX:u0,wristY:v0+10,
-   elbowX:px+inward*12+(u0-px)*.46,elbowY:247-41*reach+7*tuck
-  };
+  const {u,v,angle,wristX,wristY,elbowX,elbowY}=scentArm(px,py,inward,active?k:'',t,nose,react,roll);
   const shoulder=px+inward*20;
   const path=[shoulder,183,px+inward*10,211,elbowX,elbowY];
   shape(path,null,ink,42);shape(path,null,c.fur,36);
@@ -243,13 +261,13 @@ function drawScent(s){
   // The forearm passes in front of the chin as the cat lifts the paw.
   const forearm=[elbowX,elbowY,wristX,wristY];
   shape(forearm,null,ink,39);shape(forearm,null,c.fur,33);
-  if(roll){
+  {
    g.save();g.translate(u,v);g.rotate(angle);
-   const size=3.55-.48*roll;
+   const size=3.55-.48*roll-.82*tuck;
    g.scale(size,size);
-   toesUp(0,0);
+   scentPaw(tuck,Math.abs(angle));
    const extend=react*(1-smooth(t,1.39,1.57));
-   if(extend>0){
+   if(roll&&extend>0){
     for(const d of [-1,0,1]){
      const root=4*d,tip=root-.85*d,base=d?-6:-7;
      const end=base-(d?4:5.8)*extend;
@@ -257,7 +275,7 @@ function drawScent(s){
     }
    }
    g.restore();
-  }else toesUp(u,v,3.55-.82*tuck);
+  }
  }
  if(bite>.65)shape([x-9,y-7,x-2,y-6,x-6,y+1],cream,ink,2);
  if(hit&&t>=scentHit&&t<1.45){

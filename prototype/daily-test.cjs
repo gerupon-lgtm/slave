@@ -161,6 +161,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   assert(left.elbowX<=171&&right.elbowX>=261);
  }
+ // Both paws swing outwards and return without following the recoiling player.
+ for(const k of ['push','tuck','slap'])for(let i=0;i<=160;i++){
+  const t=i/60,r=smooth(t,.96,scentHit)-smooth(t,1.52,1.91);
+  const left=scentArm(159,239,1,k,t,false,r,0),right=scentArm(273,239,-1,k,t,false,r,0);
+  for(const key of ['u','wristX','elbowX'])assert(Math.abs(left[key]+right[key]-432)<1e-6);
+  assert(left.angle===-right.angle);
+  if(t>=1.08&&t<1.12)assert(k==='tuck'?left.u>159:left.u<159);
+  if(t>=2)assert(left.u===159&&left.v===239);
+  const slap=scentArm(159,239,1,'slap',t,true,0,0);
+  assert(Math.hypot(slap.wristX-slap.elbowX,slap.wristY-slap.elbowY)<65);
+ }
  // Free sniff, including repeat taps and saved reactions, with and without a ticket.
  {
   const home=s;
