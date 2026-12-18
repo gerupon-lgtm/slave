@@ -15,6 +15,7 @@ function stopShortSounds(){
  shortSounds.clear();
 }
 function stopBuzz(){
+ stopThriller();
  currentStamp=null;handSource=null;pauseHand(s.match);
  stopShortSounds();
  stopScore();stopCrunch();
@@ -22,6 +23,7 @@ function stopBuzz(){
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'||s.scene==='match'))navigator.vibrate?.(0);
 }
 function display(k,html){
+ stopThriller();
  clearMedia(k);
  viewing=null;
  music.stop();
@@ -32,6 +34,7 @@ function display(k,html){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ stopThriller();
  journalView=null;
  clearMedia();
  viewing=null;menu='';popup.close();last=0;lastPanel='';until=0;
@@ -156,7 +159,7 @@ function help(){
   '<h3>台所へ</h3><p>ベッドと机の間の小さなコンロをタップ。ホットケーキを焼いたら、猫の前足に注目。拭くときは汚れの上で指を動かします。途中で部屋に戻っても続きから遊べます。</p>'+
   '<h3>猫が押すスタンプ</h3><p>左下の肉球でカードを確認。20個で次のカードへ。あふれた印も残ります。違うお世話を２つすると「なでる」から猫吸いを試せます。手帳の「あるある図鑑」で初めて見た動きを再生できます。</p>'+
   '<h3>日記を見返す</h3><p>手帳を開いて、日付や種類の見出しを押すと本文が読めます。「日別」で同じ種類の記録を見比べたり、「種類別」で昨日だけに絞ったりできます。</p>'+
-  '<h3>今の一枚を残す</h3><p>「撮影」で場面を止め、文字を添えて保存。録画できる端末では、開始後に「■ 停止」を押すと動画を見返せます。図鑑の動画には音が入りません。</p>'+
+  '<h3>今の一枚を残す</h3><p>「撮影」で場面を止め、文字を添えて保存。録画できる端末では、開始後に「■ 停止」を押すと動画を見返せます。図鑑の「猫スリラー」は専用曲付きです。図鑑から書き出した動画は無音です。</p>'+
   '<h3>そのあとの様子も見てみる</h3><p>自分が動いたとき、猫はどうした？　ゆっくり眺めて、気になることがあれば別の接し方も試せます。</p>'+
   (s.day===1?'<h3>もうひとつの朝へ</h3><p>食べ終わったら「翌日へ」。食事を見送るときは部屋の「設定」から。今朝と比べて気づいたことを、あとで手帳と見比べてみよう。</p>':
   '<h3>明日も一緒に</h3><p>「振り返る」で昨日との違いを思い出してみよう。食事が済んだら、そのまま次の朝にも進めます。</p>')+
@@ -244,6 +247,7 @@ function startTrial(state,showCard=false,check=null){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
  }
  if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
+ if(check?.id==='thriller-race')thrillRaces.add(state.kitchen.run);
  if(check?.id==='nose')flehmenTrials.set(state,'');
  cardTrial=showCard;
  if(!trial){if(!fromTitle)save();normal=s}
@@ -291,7 +295,7 @@ function activate(id,style=''){
  if(menu==='flehmenRates'&&id==='flehmenReset'){
   delete settings.flehmen;return flehmenSettings(true);
  }
- if(s.flow&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
+ if((s.flow||s.thrill)&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
  if(!popup.open&&id==='food'&&s.action==='food')return;
  if(id==='masterAudio'||id==='sound'||id==='sceneAudio'){
   toggleMaster();
@@ -542,9 +546,9 @@ function hud(){
    '気分を害したのでスタンプなし。'+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
  }
  const reaction=s.house?.flehmen;
- const message=reaction?flehmenCaption(reaction):
+ const message=s.thrill?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
- const mode=s.flow?.kind||'';
+ const mode=s.flow?.kind||s.thrill?.kind||'';
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
  $('panel').inert=!!mode;$('topControls').inert=!!mode;

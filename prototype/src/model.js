@@ -984,7 +984,46 @@ function resume(s,now){
  s.saved=Math.max(now,s.saved);
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
+// Each cause gets one draw per game day, shared across saves and re-entries.
+const thrillDuration=7.4;
+function tryThrill(s,kind,roll=Math.random){
+ const h=s.house,a=s.toy,n=s.kitchen?.run;
+ if(s.flow||s.thrill||h.flehmen||h.thrillSeen||s.diary.stamp)return false;
+ if(kind==='nap'&&(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.life.time<3.7||s.chore))return false;
+ if(kind==='toy'&&(s.scene!=='toy'||!a.misses||a.pin||!['watch','wiggle','miss'].includes(a.phase)))return false;
+ if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.jump!=='dodge'||n.t<6.4))return false;
+ const bit={nap:1,toy:2,race:4}[kind];
+ if(!bit||h.thrillTried&bit)return false;
+ h.thrillTried=(h.thrillTried||0)|bit;
+ if(roll()>=.05)return false;
+ h.thrillSeen=true;s.target=null;
+ s.thrill={kind,t:0};
+ if(kind==='toy')Object.assign(s.thrill,{x:a.origin.x,y:a.origin.y,tx:a.x,ty:a.y,right:a.phase==='miss'?a.right:aimRight(a)});
+ return true;
+}
+function fastFeather(s,p,ms,roll=Math.random,last=p){
+ const a=s.toy;
+ if(!a.misses||ms>100||dist(a,p)<Math.max(24,.78*ms))return false;
+ const right=a.phase==='miss'?a.right:aimRight(a);
+ return sweepHit(last,a,{x:a.origin.x+(right?28:-28),y:a.origin.y-43},20)&&tryThrill(s,'toy',roll);
+}
+function validThrill(a){
+ return a&&Number.isFinite(a.t)&&a.t>=0&&a.t<thrillDuration&&
+  (a.kind==='nap'||a.kind==='race'||a.kind==='toy'&&typeof a.right==='boolean'&&
+   [a.x,a.y,a.tx,a.ty].every(v=>Number.isFinite(v)&&v>=0&&v<=360));
+}
+function tickThrill(s,dt){
+ const a=s.thrill;
+ a.t+=dt;
+ if(a.t>=1.78&&a.t-dt<1.78)witness(s,'thriller');
+ if(a.t<thrillDuration)return;
+ delete s.thrill;
+ if(a.kind==='race'){delete s.kitchen.run;return}
+ if(a.kind==='toy'){s.scene='room';s.toy=toy();s.afterToy=2.5}
+ else {s.cat={x:325,y:283};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
+}
 function tick(s,dt,obscured=false){
+ if(s.thrill)return tickThrill(s,dt);
  if(s.diary?.flehmenWait)s.diary.flehmenWait=Math.max(0,s.diary.flehmenWait-dt);
  if(tickFlehmen(s,dt))return;
  const prior=s.flow,previous=s.outcome,groom=groomTime(s);
@@ -1046,6 +1085,8 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
+ if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||
+   s.thrill.kind==='race'&&!s.kitchen?.run))return false;
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const point=p=>p&&num(p.x,360)&&num(p.y,360);
  const a=s?.toy,c=s?.touch,l=s?.life,f=s?.contact;

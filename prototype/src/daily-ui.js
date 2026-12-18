@@ -102,6 +102,7 @@ function viewEntry(i){
    }
   }
  }
+ if(e.thrill)e={...e,frames:Array(Math.round(thrillDuration*10)).fill(e.frames[0])};
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+
   '<progress id="elapsed" max="'+e.frames.length+'" value="0"></progress>'+
@@ -112,12 +113,16 @@ function viewEntry(i){
 function playEntry(now){
  const v=viewing;
  if(!v||menu!=='view'||!popup.open)return;
- if(document.hidden){v.at=0;return}
+ if(document.hidden){v.at=0;stopThriller();return}
  if(v.at)v.elapsed+=Math.min(150,now-v.at);
  v.at=now;
  const i=Math.min(v.e.frames.length-1,Math.floor(v.elapsed/100));
  if(recording?.replay&&v.elapsed>=v.e.frames.length*100)finishClip();
- if(i===v.index)return;
+ if(v.e.thrill){
+  syncThriller(v);
+  if(v.rendered&&v.elapsed>=thrillDuration*1000)return;
+  v.rendered=v.elapsed>=thrillDuration*1000;
+ }else if(i===v.index)return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
  copy.coatId=v.e.coatId??defaultCoat;
@@ -127,7 +132,8 @@ function paintAlbumFrame(v,f,copy,i){
  const main=g;
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
-  if(f[0]==='flehmen')draw(copy);
+  if(v.e.thrill)drawThriller({...v.e.thrill,t:v.elapsed/1000},copy);
+  else if(f[0]==='flehmen')draw(copy);
   else if(f[0]==='room'){
    drawRoom(copy);
    if(v.e.id==='clue'&&i===v.e.frames.length-1&&copy.house.scuffs)scuffDetail();

@@ -55,10 +55,15 @@ function interact(pt,down){
    const h=shaft(s.toy).h,onGrip=dist(h,pt)<29;
    press.dx=onGrip?h.x-pt.x:0;press.dy=onGrip?h.y-pt.y:0;
    press.dragged=false;
+   press.trail=onGrip?[{x:s.toy.x,y:s.toy.y,at:performance.now()}]:[];
    if(!onGrip&&s.toy.phase==='wait')moveGrip(s,pt.x,pt.y,true);
    until=0;
   }else{
+   const now=performance.now(),trail=press.trail;
    press.dragged=true;moveGrip(s,pt.x+press.dx,pt.y+press.dy);
+   while(trail.length&&now-trail[0].at>100)trail.shift();
+   if(trail.some(p=>fastFeather(s,p,now-p.at,Math.random,trail.at(-1)))){releasePointer();save();return}
+   trail.push({x:s.toy.x,y:s.toy.y,at:now});
   }
  }else if(s.scene==='pet'){
   if(down)primePurr();
@@ -91,6 +96,7 @@ function steer(){
  move(s,s.p.x+stick.x,s.p.y+stick.y);
 }
 stage.onpointerdown=e=>{
+ if(s.thrill)return;
  if(press||popup.open||s.flow)return;e.preventDefault();
  if(s.match){stage.setPointerCapture(e.pointerId);handDown(e.pointerId);return}
  if(s.scene==='room'&&inLap(s)){askToRise(coord(e));return}
@@ -167,7 +173,7 @@ stage.onpointerup=e=>{
   if(end.dragged)countCatTouch();
   return;
  }
- if(s.life.phase==='bowlSleep'){tapSeries=null;activate('pet');return}
+ if(s.life.phase==='bowlSleep'){tapSeries=null;if(tryThrill(s,'nap')){pendingTap=null;save()}else activate('pet');return}
  if(end.twice){tapSeries=null;activate('pet');return}
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
@@ -199,7 +205,7 @@ document.addEventListener('keydown',e=>{
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
  }
- if(s.flow)return;
+ if(s.flow||s.thrill)return;
  if(s.match&&e.key===' '&&s.match.phase!=='ready'&&s.match.phase!=='end'){
   e.preventDefault();if(!e.repeat)handDown('space');return;
  }
@@ -231,6 +237,7 @@ $('file').onchange=async e=>{
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ stopThriller();
  if(recording)finishClip(false);
  if(viewing)viewing.at=0;
  music.stop();
@@ -287,7 +294,7 @@ function loop(now){
  if(popup.open&&menu==='view')playEntry(now);
  if(!popup.open&&!document.hidden){
   steer();
-  if(!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
+  if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
@@ -323,7 +330,7 @@ function loop(now){
   if(!s.flow&&s.scene==='room')roomSounds(s);
   if(inLap(s)||s.chore)keys.clear();
   if(voice&&!isPurring(s))stopPurr();
-  if(s.flow){keys.clear();press=null;until=0}
+  if(s.flow||s.thrill){keys.clear();press=null;pendingTap=null;until=0}
   stampAudio();
   if(s.scene==='room'&&s.diary.stamp&&!s.chore&&!s.flow){
    const a=s.diary.stamp;
@@ -338,7 +345,7 @@ function loop(now){
    }
   }
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

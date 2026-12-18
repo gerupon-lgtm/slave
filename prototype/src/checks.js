@@ -146,6 +146,17 @@ function registerChecks(){
  function add(id,name,hint,setup,base='',entry=''){
   checks.push({id,name,hint,group,entry,base,setup});
  }
+ group='猫スリラー';
+ add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
+  napCheck(v);v.life.time=4;tryThrill(v,'nap',()=>0);
+ },'','thriller');
+ add('thriller-toy','猫スリラー・じゃらし','着地した猫に羽が当たった瞬間から。',v=>{
+  checkToy(v,'miss');prepareUntil(v,()=>v.toy.phase==='miss');
+  moveGrip(v,245,274);tryThrill(v,'toy',()=>0);
+ },'awake','thriller');
+ add('thriller-race','猫スリラー・運動会','棚の上を駆け抜けて、着地した後に……。',v=>{
+  kitchenCheck(v,'night');prepareUntil(v,()=>v.kitchen.run.t>=3.25);
+ },'','thriller');
  group='毛づくろい';
  add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));

@@ -231,6 +231,7 @@ function catchDish(s,what){
   n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);complete(s,'plate');
  }else if(['dodge','leap'].includes(what)&&n.t>=4.3&&n.t<6.4&&!n.jump)n.jump=what;
 }
+const thrillRaces=new WeakSet();
 function tickRace(s,dt){
  const k=s.kitchen,n=k.run,t=n.t+=dt;
  // A clean run stays clean. Each extra pass can knock one more utensil
@@ -238,6 +239,7 @@ function tickRace(s,dt){
  for(const item of utensils){
   if(n.lap===item.lap&&t>=item.at&&t-dt<item.at&&debris(k))k.fallen|=item.bit;
  }
+ if(thrillRaces.has(n)&&t>=4.3&&!n.jump)catchDish(s,'dodge');
  if(t>=1.8&&n.plate==='shelf')n.plate='fall';
  if(t>=3.55&&n.plate==='fall'){n.plate='broken';k.dishes.push(n.plate);note(s,kitchenLines.broken)}
  if(t>=3.6&&n.vase==='shelf'){n.vase=k.vase='tipped';note(s,kitchenLines.tipped)}
@@ -247,6 +249,7 @@ function tickRace(s,dt){
  if(t>=6.4&&t-dt<6.4){
   n.jump||='leap';note(s,kitchenLines[n.jump]);
  }
+ if(t>=6.4&&t-dt<6.4&&debris(k)&&tryThrill(s,'race',thrillRaces.has(n)?()=>0:Math.random))return;
  if(t<8.4)return;
  if(n.lap<n.laps){
   n.lap++;n.t=0;n.jump='';n.plate=k.dishes.length<2?'shelf':'empty';note(s,kitchenLines.encore);

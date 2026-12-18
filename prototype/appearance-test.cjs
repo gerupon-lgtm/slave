@@ -89,7 +89,7 @@ async function exercise(path,baseline=false){
    if(coat)s.coatId=coat==='monaka'?'silver':'monaka';
    viewEntry(index);
 
-   for(let j=0;j<e.frames.length;j++){
+   for(let j=0;j<viewing.e.frames.length;j++){
     playEntry((j+1)*100);
     sample();
    }

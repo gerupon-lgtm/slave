@@ -1,8 +1,20 @@
 # 作業と確認の対応　基本設計 0.2
 
+## 本編 v0.27.0　猫スリラー
+
+[昼寝](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=thriller-nap) ／ [じゃらし](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=thriller-toy) ／ [運動会](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=thriller-race) の「確認を始める」で、抽選を待たずに試せます。柄は茶トラ・サバトラ・黒白・白から選べます。検証中は通常の記録を変更しません。
+
+通常プレイは次の各条件でゲーム内１日１回だけ５％の抽選。出現は３場面合わせて１日１回まで。スタンプ演出待ちの間は抽選を保留します。
+
+- ボウルで眠って3.7秒以上たった猫を部屋でタップする。
+- 羽を取り逃がして着地した猫が次に跳ぶ前に、素早く振った羽が顔に触れる。
+- 深夜の運動会で台所が散らかり、最後の飛び降りをかわす。猫が揺らしたふたが遅れて猫の手前に落ちる。
+
+首と腰をずらして曲げ、小刻みに歩いて画面外へ。専用曲は7.4秒。手帳の「あるある図鑑」には初回の柄と場面を１件だけ記録します。音とBGMをオンにすると再生のたびに曲が流れます。図鑑から書き出す動画は従来どおり無音です。旧版の図鑑完成報酬は維持し、二重加算しません。
+
 ## 本編 v0.26.1　柄を持ってトイレ掃除
 
-[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.26.1#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
+[スコップを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=scoop) で黄色い柄を動かし、赤い先端で固まった砂をすくいます。３か所すくったらそのまま左右にならします。途中で指を離して持ち直したり、砂を直接タップしたりできます。
 
 ## 本編 v0.26.0　F-059・T72〜74
 
@@ -10,9 +22,9 @@ node stamp-test.cjs で査定境界、昇格、再審査、旧記録、道場の
 
 ## 本編 v0.25.2　眠ったままのふれあい
 
-[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.26.1#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
+[寝ている猫に触れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=nap-touch) でボウルの猫をタップし、指を滑らせてなでます。ゴロゴロ、薄目、へそ天のほか、しつこくすると甘噛みしたり黙って出ていったりします。
 
-猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.26.1#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
+猫吸いは「顔を寄せる」で１回使います。寝続ける、耳だけ動かす、[しっぽで二度抗議する](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.27.0#event=nap-tail)、肉球で押す、起きてパンチする、の５通り。普段の昼寝とトイレ後の昼寝で共通です。
 
 ## 本編 v0.24.0　バリバリボウル
 

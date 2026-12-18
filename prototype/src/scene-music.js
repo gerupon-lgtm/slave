@@ -1,7 +1,28 @@
 const music=makePlayer({dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
+// The album and live scene share one non-looping cue. A late fetch
+// must never start a second copy or leak into the next screen.
+let thrillCue=null;
+function stopThriller(){
+ thrillCue?.source?.stop();thrillCue=null;
+}
+function syncThriller(owner){
+ const time=()=>owner.elapsed===undefined?owner.t:owner.elapsed/1000;
+ if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||time()>=thrillDuration)return stopThriller();
+ if(thrillCue?.owner===owner)return;
+ stopThriller();music.stop();
+ const cue=thrillCue={owner};
+ music.voice('thriller').then(buffer=>{
+  if(thrillCue!==cue||time()>=buffer.duration)return;
+  const src=cue.source=audio.createBufferSource(),gain=audio.createGain();
+  gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
+  src.start(0,time());
+ }).catch(()=>{});
+}
 function syncMusic(){
+ if(s.thrill&&!popup.open)return syncThriller(s.thrill);
+ stopThriller();
  if(!settings.sound||settings.bgm===false||document.hidden||popup.open||!audio){
   music.stop();return;
  }

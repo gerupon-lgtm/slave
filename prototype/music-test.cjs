@@ -9,7 +9,7 @@ const param=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRam
 const audio={currentTime:2,decodeAudioData:async()=>({duration:60}),
  createGain:()=>({connect(){},gain:param()}),
  createBufferSource(){
-  const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.end=t}};
+  const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.stopped=true;this.end=t}};
   tracks.push(node);return node;
  }};
 const env={audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
@@ -58,6 +58,16 @@ async function sync(id){
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
  env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
+ env.thrillDuration=7.4;
+ env.s.thrill={t:.23};await sync('');
+ const cue=tracks.at(-1);assert.equal(cue.offset,.23);assert(!cue.loop);
+ await sync('');assert.equal(tracks.at(-1),cue);
+ env.settings.bgm=false;await sync('');assert(cue.stopped);
+ env.settings.bgm=true;delete env.s.thrill;
+ const film={elapsed:360};env.syncThriller(film);await new Promise(r=>setImmediate(r));
+ const replay=tracks.at(-1);assert.equal(replay.offset,.36);
+ film.elapsed=7400;env.syncThriller(film);assert(replay.stopped);
+ assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
  // Test the two preloaded voice buffers with the same output as the game.
  const ui=fs.readFileSync(__dirname+'/src/match-ui.js','utf8');
  assert(html.includes(ui));

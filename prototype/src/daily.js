@@ -41,6 +41,7 @@ const jobKind=id=>id.replace(/^\d+/,'');
 const jobDay=id=>parseInt(id,10);
 const faceValue=(d,i)=>d.grades?.[d.jobs[i]]?.value??(i<d.legacy&&jobKind(d.jobs[i])==='food'?2:chores[jobKind(d.jobs[i])][1]);
 const endings={
+ thriller:'猫スリラー',
  napStill:'寝息のおすそわけ',napEar:'耳だけぴくっ',napTail:'しっぽだけご立腹',napPush:'肉球でお断り',napSwat:'寝起きの一発',
  idleClaws:'気まぐれにバリバリ',idleNap:'ぴったりの寝床',
  flehmen:'フレーメン反応',bowlClaws:'トイレのあとにバリバリ',bowlNap:'そのまま、おやすみ',
@@ -89,7 +90,7 @@ function upgradeDiary(s){
   const d=s.diary;
   if(d.stamp)d.stamp.index=stampIndex(d);
   for(let i=5;i<=d.album.length&&i<albumSize;i+=5)d.jobs.push(s.day+albumJob(i));
-  if(d.album.length===albumSize)d.jobs.push(s.day+'collection');
+  if(d.album.length>=albumSize-1)d.jobs.push(s.day+'collection');
  }
  s.house={...furnishings(),...s.house};
 }
@@ -407,17 +408,19 @@ function witness(s,id){
  if(!id||d.album.some(e=>e.id===id))return;
  const end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
  const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-(id==='flehmen'?flehmenMax:frameMax));
+ if(id==='thriller')frames.length=0;
  frames.push(end);
  d.album.push({id,day:s.day,name:s.name,coatId:s.coatId??defaultCoat,frames});
+ if(id==='thriller'&&s.thrill)d.album.at(-1).thrill={...s.thrill,t:0};
  // Album entries are unique and ordered. Keep the first unannounced
  // entry as the cursor, so a second discovery cannot overwrite it.
  const count=d.album.length;
- if(count===albumSize)complete(s,'collection');
+ if(count===albumSize&&!d.jobs.some(x=>jobKind(x)==='collection'))complete(s,'collection');
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
 function canAnnounce(s){
- return !s.flow&&!s.match&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
+ return !s.thrill&&!s.flow&&!s.match&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){
  const d=s.diary;
@@ -535,7 +538,7 @@ function validDiary(s){
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||
-  !d.album.every(e=>e&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
+  !d.album.every(e=>e&&(e.thrill===undefined||e.id==='thriller'&&validThrill(e.thrill)&&e.frames?.[0]?.[0]===(e.thrill.kind==='race'?'kitchen':'room'))&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
    typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
   new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
  return d.discovery===null||!!(d.discovery&&num(d.discovery.t,discoverySeconds)&&d.album.some(e=>e.id===d.discovery.id));

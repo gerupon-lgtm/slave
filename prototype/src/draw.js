@@ -302,7 +302,8 @@ function drawRoom(s){
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(l.phase!=='rest'){
-  drawLivingCat(s);
+  if(s.thrill&&s.thrill.t>=1.78)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true);
+  else drawLivingCat(s);
   if(!catInFront)human(s);
   if(touchNotes[l.phase])roomHand(s);
   if(l.phase==='offer')drawFloorWand(s);
@@ -766,7 +767,160 @@ function drawLens(s){
  g.restore();
 }
 function draw(s){return withCatStyle(s.coatId,()=>drawScene(s))}
+function drawThriller(a,s){
+ const t=a.t;
+ if(a.kind==='nap'){drawRoom({...s,thrill:a});return}
+ if(a.kind==='race'){
+  const k=s.kitchen;
+  stove(k);drawDebris(k);drawRace({...k,run:{t:6.4,jump:'dodge'}},a);
+  return;
+ }
+ g.drawImage(home,0,0,360,360);
+ const away=smooth(t,.14,.62);
+ const wand={...toy(),phase:'miss',x:a.tx+(180-a.tx)*away,y:a.ty+(226-a.ty)*away};
+ const b=shaft(wand);
+ wandBase(wand,t,b);plume(b);
+ thrillerPose(t,a.x+(a.right?-35:35),a.y,.96,a.right);
+
+}
+// The neck and hips move on separate beats. Mirror the entire skeleton,
+// including the atlas face, around the hips for the opposite exit.
+function thrillerPose(seconds,baseX,baseY,size,right){
+ const style=catStyle,cat=coatSheet(style),id=Object.keys(catCoats).find(key=>catCoats[key]===style);
+ const {sin,cos,PI:pi}=Math
+ const ink='#271c32',fur=style.fur,dark=style.atlasStripe,cream=style.bib,gold='#ffe056'
+
+ const sat=x=>Math.min(1,Math.max(0,x)),ease=x=>sat(x)**2*(3-2*sat(x)),lerp=(a,b,x)=>a+(b-a)*x
+ function oval(x,y,w,h,c,b=null,l=2){
+  g.beginPath();g.ellipse(x,y,w,h,0,0,2*pi);g.fillStyle=c;g.fill()
+  if(b){g.strokeStyle=b;g.lineWidth=l;g.stroke()}
+ }
+ function stroke(pts,c,w){
+  g.beginPath();g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.strokeStyle=c;g.lineWidth=w;g.stroke()
+ }
+ function limb(pts,w,c){stroke(pts,ink,w+3);stroke(pts,c,w)}
+ function paw(x,y,angle=0){
+  g.save();g.translate(x,y);g.rotate(angle)
+  oval(0,0,7,4.6,style.socks,ink,1.7)
+  for(const i of [-3,0])stroke([[i,2],[i,3.5]],style.atlasToes,1.2)
+  g.restore()
+ }
+ function face(x,y,a,blink,shock){
+  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(a)
+  g.beginPath();g.moveTo(-31,-28);g.lineTo(25,-28);g.lineTo(27,7);g.lineTo(18,15);g.lineTo(8,21);g.lineTo(-25,21);g.closePath();g.clip()
+  g.drawImage(cat,blink?5*152+20:20,54,58,50,-29,-27,58,50)
+  if(shock>.4&&!blink){
+   oval(-3,12,1.8,2.3,ink)
+  }
+  g.restore()
+ }
+ function pose(t,keys){
+  let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++
+  const a=keys[i],b=keys[i+1],u=sat((t-a[0])/(b[0]-a[0]))
+  return a.slice(1).map((v,k)=>lerp(v,b[k+1],u))
+ }
+ function curve(points,width,color){
+  g.beginPath();g.moveTo(...points[0]);g.bezierCurveTo(...points[1],...points[2],...points[3])
+  g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ function render(frame){
+  const clock=frame/30,t=(clock-1.08)/1.16
+  g.imageSmoothingEnabled=false;g.lineCap='round';g.lineJoin='round'
+
+  const lift=ease((t-.77)/.71),arch=ease((t-1.07)/.85),up=ease((t-2.02)/.68)
+  const awake=ease((t-.6)/.16),twitch=sin(sat((t-.69)/.21)*pi)
+  const [travel]=pose(t,[[0,0],[1.18,0],[1.62,5],[1.96,9],[2.22,17],[2.43,32],[2.68,61],[2.97,105],[3.3,160],[3.9,249],[4.6,362],[5.12,468]])
+  let phase=Math.max(0,travel-7)/56,beat=phase*2,step=ease((travel-6)/24),sway=sin(phase*2*pi)*step,hop=step*(1-cos(beat*2*pi))*3
+  let [hy,sx,sy,nx,ny]=pose(t,[
+  [-1,18,-56,18,-81,32],[.6,18,-56,18,-81,32],[.8,20,-56,19,-81,37],[.94,23,-57,21,-83,32],
+  [1.08,39,-59,32,-86,37],[1.24,53,-59,40,-86,41],[1.45,55,-57,44,-85,41],[1.74,56,-54,50,-83,43],
+  [1.98,54,-50,55,-81,44],[2.14,50,-47,64,-77,49],[2.28,47,-43,79,-73,59],[2.46,45,-37,94,-67,70],[2.7,51,-31,107,-62,85],[2.99,56,-24,113,-58,91],[3.35,54,-21,112,-56,92],[4.7,55,-22,111,-55,89]])
+  let breath=sin(clock*3.5)*(1-lift)
+  let hip=[0,-hy-hop];let sh=[sx+2*sway,-sy-hop+2.4*sway-breath]
+  const head=[nx+2*sway,-ny-up*6-hop+2*sway-1.6*breath-twitch*2]
+
+  g.save();g.translate(baseX+(right?1:-1)*travel*size*1.45,baseY+19*ease((t-2)/1.65));g.scale(right?-size:size,size)
+  oval(-22+9*up,0,67-36*up,7,'#15203369')
+  let tailLift=ease((t-.8)/.45),tw=sin(clock*3.8)
+  let tailPts=[[10,hip[1]],[49,hip[1]+5+tw*3],[32+27*up,-7-12*up],[66-34*tailLift+tw*5+10*up,-9-tailLift*6+3*tw-7*up]]
+  curve(tailPts,16+5*arch,ink);curve(tailPts,13+5*arch,fur)
+  if(dark!==fur)for(let i of [.42,.65,.89,.96]){
+   let [x,y]=[0,1].map(k=>tailPts.reduce((a,p,j)=>a+[1,3,3,1][j]*p[k]*i**j*(1-i)**(3-j),0))
+   oval(x,y,6+2*arch,4+1.4*arch,dark)
+  }
+  function hind(j){
+   let u=(phase+(j>0?.5:0))%1
+   let stance=u<.5?68*(u-.25):lerp(17,-17,ease((u-.5)*2))
+   let raised=u<.5?0:sin(pi*(u-.5)*2)
+   let x=lerp(10+j*6,6+j*10+stance*step,lift)
+   let y=-5-step*raised*18
+   let knee=[lerp(-13,-9+stance*.3*step,lift)+j*10,hip[1]+10-raised*step*5]
+   let ankle=[x+9,y-15+5*(1-lift)],col=j<0?style.shade:fur
+   limb([knee,ankle,[x,y]],12,col)
+   limb([[j*6,hip[1]],knee],24,col)
+   paw(x-2,y,-raised*step*.56)
+  }
+  function fore(j){
+   const far=j<0
+   let float=ease((t-(far?2.18:1.94))/(far?.38:.35))
+   let [px]=pose(t,[[0,far?-96:-76],[.8,far?-96:-76],[1.18,far?-101:-74],[1.76,far?-96:-72],[2.1,far?-91:-63],[2.5,far?-72:-43]])
+   const shoulder=[sh[0]+(far?-10:9),sh[1]+4]
+   const swing=sin(phase*2*pi-1.1)*step
+   const end=[lerp(px,shoulder[0]-(far?24:14)+j*swing*6,float),lerp(-5,shoulder[1]+51+3*j*swing,float)]
+   const elbow=[lerp(shoulder[0],end[0],.46)+6,lerp(shoulder[1],end[1],.53)-3]
+   const wrist=[end[0]+3,end[1]-5],c=far?style.shade:fur
+   limb([shoulder,elbow,wrist],13,c)
+   if(dark!==fur)for(const q of [.36,.59]){
+    const x=lerp(elbow[0],wrist[0],q),y=lerp(elbow[1],wrist[1],q)
+    stroke([[x-5,y-2],[x+3,y+1]],dark,3)
+   }
+   paw(end[0]-2,end[1],float*(-.5+j*.13))
+  }
+  hind(-1);fore(-1)
+  // Arched spine. Interpolate the dorsal and ventral outlines separately.
+  const H=hip[1],S=sh[1],X=sh[0],ridge=13+arch*16+up*3
+  g.save();g.beginPath()
+  g.moveTo(20,H+5)
+  g.bezierCurveTo(33,H-23-arch*4,X+20,S-ridge-13*arch,X-4,S-ridge)
+  g.bezierCurveTo(X-23,S-ridge+3,X-28,S-9,X-25,S+3)
+  g.bezierCurveTo(X-15,S+31,X+8,S+13,-13,H+15)
+  g.bezierCurveTo(-2,H+23,19,H+22,20,H+5)
+  g.fillStyle=fur;g.fill();g.strokeStyle=ink;g.lineWidth=2.5;g.stroke();g.clip()
+  curve([[X-27,S+6],[X-2,S+23],[X+6,S+15],[-7,H+18]],id==='tuxedo'?29:18,cream)
+  if(dark!==fur)for(let q of [.14,.33,.51,.71,.9]){
+   const x=X+(17-X)*q,y=lerp(S-ridge,H-17,q)-sin(pi*q)*11
+   g.fillStyle=dark;g.beginPath();g.moveTo(x-6,y-11);g.lineTo(x+7,y-10);g.lineTo(x-6-up*9,y+19);g.closePath();g.fill()
+  }
+  g.restore()
+  const col=fur
+  g.save()
+  g.translate(3,H+5);g.rotate(-.39*lift)
+  oval(0,0,19,14+lift*6,col)
+  for(let y of [-8,-1,6])stroke([[7,y],[16,y+2]],dark,3)
+  g.restore()
+  hind(1)
+  oval(2,H+5,17,14,fur)
+  for(let y of [-4,2,8])stroke([[8,H+y],[16,H+y+2]],dark,2.5)
+  fore(1)
+  // Neck dips forward from the shoulder instead of extending in line with the spine.
+  const neck=[[X+4,S-6],[X-10,S-14-arch*9],[head[0]+11,head[1]-17*arch],head]
+  g.save();g.beginPath();g.rect(X-62,S-54,60,54);g.clip();curve(neck,34,ink);g.restore();curve(neck,32,fur)
+  if(dark!==fur)for(let j of [0,1]){
+   const ax=X-7-j*8,ay=S-14-arch*6+j*2
+   stroke([[ax-4,ay-2],[ax-2,ay+5]],dark,3)
+  }
+  const [hx,hy2]=head
+  g.save();g.translate(hx+6,hy2+8);g.rotate(-.32*arch)
+  limb([[-17,1],[0,5],[12,1]],4,'#cc2035');oval(-3,7,4,4,gold,ink,1.5)
+  g.restore()
+  face(hx,hy2,-.038-.145*arch+.052*sway,clock<.61||clock>.82&&clock<1.04,awake)
+  g.restore()
+ }
+
+ g.save();render(seconds*30);g.restore();
+}
 function drawScene(s){
+ if(s.thrill)return drawThriller(s.thrill,s);
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
   drawRoom(s);

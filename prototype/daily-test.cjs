@@ -702,6 +702,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('checks');assert.equal(menu,'checks');
  assert.equal(checkShown.length,checks.length);
  assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
+ // No idle, shallow sleep, slow feather, near miss or repeat rolls.
+ {
+  const v=checkState('');napCheck(v);
+  assert(!tryThrill(v,'nap',()=>0));v.life.time=4;
+  assert(!tryThrill(v,'nap',()=>.05));assert(!tryThrill(copy(v),'nap',()=>0));
+  const w=checkState('awake');checkToy(w,'miss');prepareUntil(w,()=>w.toy.phase==='miss');
+  const a=w.toy,y=a.origin.y-43,x=a.origin.x+28;
+  a.x=x+22;a.y=y;
+  assert(!fastFeather(w,{x:x-22,y},95,()=>0));
+  assert(!fastFeather(w,{x:x+23,y:y+55},40,()=>0));
+  assert(fastFeather(w,{x:x-22,y},40,()=>.049));
+  prepareUntil(w,()=>!!w.diary.album.find(e=>e.id==='thriller'));
+  const saved=copy(w);assert(valid(saved));
+  prepareUntil(saved,()=>!saved.thrill);napCheck(saved);saved.life.time=5;
+  assert(!tryThrill(saved,'nap',()=>0));assert(valid(saved));
+  assert(tomorrow(saved,true));napCheck(saved);saved.life.time=5;
+  assert(tryThrill(saved,'nap',()=>0));
+  prepareUntil(saved,()=>!saved.thrill);
+  assert.equal(saved.diary.album.filter(e=>e.id==='thriller').length,1);
+  assert.equal(saved.diary.album.find(e=>e.id==='thriller').thrill.kind,'toy');
+ }
  // Normal play rolls once per opportunity. Trial overrides must never
  // change the saved rates or award additional points.
  {
@@ -851,7 +872,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
+  for(let n=0;n<(c.id==='thriller-race'?440:c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
