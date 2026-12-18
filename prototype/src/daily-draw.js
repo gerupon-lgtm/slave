@@ -132,34 +132,98 @@ function cradleHand(x,y,side,tilt,bend){
  r(5,-10,4,2,'#ffdfae');r(2,-6,3,2,'#ffdfae');
  g.restore();
 }
+// The pelvis sinks first. Front feet stay on the palms until the shoulders
+// fold through. Once grounded the cat can spread sideways, not through the rug.
+function slipPose(t){
+ const lift=smooth(t,.81,1.61),hang=smooth(t,1.51,2.12);
+ const hip=smooth(t,2.12,2.98),chest=smooth(t,2.53,3.56),head=smooth(t,2.78,3.75);
+ const spread=smooth(t,3.03,3.91),run=smooth(t,4.04,4.94);
+ const floor=282-80*lift,arch=hip-chest;
+ return {lift,hang,hip,chest,head,spread,run,floor,arch,
+  hx:144+22*hip-63*spread,hy:floor-78+10*hang+18*hip+96*head-6*smooth(t,3.74,4.02),
+  sx:166+12*hip-32*spread,sy:floor-53+5*hang+11*hip+91*chest,
+  px:224-31*hip+46*spread,py:floor-55+7*hang+102*hip+4*spread,
+  open:smooth(t,2.12,2.73),withdraw:smooth(t,3.16,4.06)};
+}
+function drawSlip(t){
+ const a=slipPose(t),c=catStyle;
+ const {hx,hy,sx,sy,py,hip,chest,spread,hang,run,arch}=a;
+ const px=a.px+20*Math.sin(run*Math.PI*2)*Math.sin(run*Math.PI);
+ const gap=154-143*smooth(t,0,.72)+21*a.open+9*chest+98*a.withdraw;
+ const handY=a.floor-9+65*(1-smooth(t,0,.72))+9*hip+111*a.withdraw;
+ const tilt=.73-.39*smooth(t,0,.72)+.18*chest;
+ const slide=379*run,step=slide/15;
+ const wave=Math.sin(step)*Math.min(1,run*9);
+ shadow(192-slide,286,96-30*a.lift+28*hip+33*spread,10);
+ for(const sign of [-1,1])cradleHand(188+sign*gap,handY,sign,tilt,.06+.4*a.lift-.29*a.withdraw);
+ g.save();g.translate(-slide,0);
+ // A lingering tail follows the hips and the tip is the last part to leave.
+ const tail=[],sink=smooth(t,2.64,3.96),tip=smooth(t,3.12,4.12);
+ for(let i=0;i<=28;i++){
+  const u=i/28,b=u*u;
+  tail.push(px+(99+6*sink)*u-(62+13*u)*b*(1-tip)+12*Math.sin(t*4+u*3)*b,
+   py-89*u+9*Math.sin(5*u)*(1-sink)+sink*78*u+tip*22*b+9*Math.sin(t*4-4*u)*b);
+ }
+ shape(tail,null,ink,23);shape(tail,null,c.fur,16);
+ for(const i of [6,14,22])shape(tail.slice(i*2,i*2+6),null,c.tailBand,15);
+ shape(tail.slice(-8),null,c.stripe,16);
+ const leg=(front,near)=>{
+  const down=front?smooth(t,near?2.99:2.8,near?3.64:3.43):smooth(t,near?2.15:2.24,near?2.8:2.9);
+  const x=front?sx:px,y=front?sy:py;
+  const stride=wave*(front?1:-1)*(near?1:-1);
+  const drape=a.open*(1-down);
+  const toeX=x+(front?(near?5:-30)-drape*(near?27:24)-spread*(near?71:82)
+   :(near?8:-21)+spread*18)+stride*14;
+  const toeY=Math.min(near?276:269,a.floor-(near?4:15)+hang*7+down*93)-Math.max(0,stride)*12;
+  const kneeX=front?x+(near?4:-16)-drape*16:x-10+9*spread;
+  const path=[x,y,kneeX,(y+toeY)*.5,toeX,toeY-7];
+  shape(path,null,ink,front?26:31);shape(path,null,near?c.fur:c.shade,front?20:25);
+  oval(toeX,toeY,14,10,c.socks);
+  for(const j of [-6,1])r(toeX+j,toeY+2,2,6,c.toes);
+ };
+ leg(false,false);leg(true,false);
+ // Sample the curved spine so the waist can narrow independently of the ribs.
+ const spine=[];
+ for(let i=0;i<=26;i++){
+  const u=i/26,m=Math.sin(Math.PI*u);
+  spine.push([sx+(px-sx)*u+arch*11*Math.sin(2*Math.PI*u),sy+(py-sy)*u+m*(-6+15*hang-15*spread)+wave*4*m,
+    30-5*spread-(5+7*arch)*m]);
+ }
+ for(const edge of [true,false])for(const [x,y,w] of spine){
+  g.beginPath();g.arc(x,y,w+(edge?3:0),0,2*Math.PI);g.fillStyle=edge?ink:c.fur;g.fill();
+ }
+ for(const i of [9,15,21]){
+  const [x,y,w]=spine[i];
+  const mark=1-smooth(arch,.16,.58);
+  if(mark>0)shape([x-6*mark,y-w+2,x+1,y-w+2+12*mark,x+4*mark,y-w+2],c.stripe,null);
+ }
+ leg(false,true);leg(true,true);
+ for(const [x,y,radius] of [[px,py,16],[sx,sy,13]]){
+  g.fillStyle=c.fur;g.beginPath();g.arc(x,y,radius,0,2*Math.PI);g.fill();
+ }
+ g.save();g.translate(hx,hy+wave*3);g.scale(1.78,1.78);
+ face(0,0,t>2.2&&t<3.87,-.12*hang-.24*arch+.1*spread);g.restore();
+ g.restore();
+}
 function drawHug(s){
  const {t,result}=s.diary.hug;
- const duck=result==='duck',slip=result==='slipOut',cozy=result==='cuddle';
+ if(result==='slipOut')return drawSlip(t);
+ const duck=result==='duck',cozy=result==='cuddle';
  const stretch=smooth(t,0,.72),lift=duck?0:smooth(t,.81,1.61);
- const drop=slip?smooth(t,2.12,2.59):0;
- const bolt=duck?smooth(t,.56,1.41):slip?smooth(t,2.47,3.14):0;
+ const bolt=duck?smooth(t,.56,1.41):0;
  const settle=cozy?smooth(t,1.51,2.24):0;
  const breathe=(5+3*Math.sin(t*4))*settle;
- const x=192-326*bolt,y=282-80*lift+80*drop+breathe;
- // Stop short on a dodge. On a slip the hands open first, leaving
- // a gap for the body instead of following it down through the floor.
- const open=slip?smooth(t,2.01,2.53):0;
- const withdraw=duck?smooth(t,1.24,1.96):slip?smooth(t,2.94,3.66):0;
+ const x=192-326*bolt,y=282-80*lift+breathe;
+ const withdraw=duck?smooth(t,1.24,1.96):0;
  const reach=stretch*(1-.64*withdraw);
- const gap=154-(duck?107:143)*reach+72*open*(1-withdraw);
- const handY=338-(duck?30:65)*reach-80*lift+12*open+withdraw*(duck?0:65)+breathe;
- const tilt=.73-.39*reach+.25*open,bend=.06+.4*lift-.23*withdraw;
+ const gap=154-(duck?107:143)*reach;
+ const handY=338-(duck?30:65)*reach-80*lift+breathe;
+ const tilt=.73-.39*reach,bend=.06+.4*lift-.23*withdraw;
  if(bolt<1)shadow(x,286,96-28*lift,11);
  for(const side of [-1,1])cradleHand(188+side*gap,handY,side,tilt,bend);
- if(!drop||bolt>0){
-  const frame=bolt?8+Math.floor(t*12)%4:duck&&t>.34?19:settle>.63?30:slip&&t>1.8?17:0;
-  cat(x,y,frame,1.78);
- }else{
-  g.save();g.translate(x,y-81);g.rotate(-.44*Math.sin(Math.PI*drop));cat(0,81,22,1.78);g.restore();
- }
+ cat(x,y,bolt?8+Math.floor(t*12)%4:duck&&t>.34?19:settle>.63?30:0,1.78);
  if(settle>.78)heart(107,56+3*Math.sin(t*5));
  if(duck&&t>.52&&t<1.8)bubble('サッ！',132,128);
- if(slip&&t>2.12&&t<3.36)bubble('するり',194,107);
  if(cozy&&t>1.95&&t<3.7)bubble('……♪',209,73);
 }
 

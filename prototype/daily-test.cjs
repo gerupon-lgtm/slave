@@ -120,6 +120,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   try{
    assert(gap('duck',.72)>gap('cuddle',.72));
+   const middle=slipPose(2.85),flat=slipPose(3.97);
+   assert(middle.hip>.9&&middle.chest<.3&&middle.head<.05);
+   assert(flat.hy>230&&flat.px-flat.hx>120&&flat.run===0);
+   assert(slipPose(4.95).run===1);
    assert(gap('slipOut',2.5)>gap('slipOut',1.8));
    assert.equal(gap('cuddle',2.5),gap('slipOut',1.8));
   }finally{g.scale=scale;cradleHand=paint}
@@ -1143,6 +1147,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     draw(end);
    }
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
+  }
+  if(c.id==='slipOut'){
+   const index=s.diary.album.findIndex(e=>e.id==='slipOut'),entry=s.diary.album[index];
+   const len=entry.frames.length;
+   viewEntry(index);assert.equal(viewing.e.frames.at(-1)[1],500);close();
+   assert.equal(entry.frames.length,len);
   }
   if(c.id==='worm-roll'){
    const i=s.diary.album.findIndex(e=>e.id==='wormRoll'),entry=s.diary.album[i];

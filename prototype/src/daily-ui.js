@@ -102,6 +102,13 @@ function viewEntry(i){
    }
   }
  }
+ // Earlier recordings end mid-slip. Extend the local replay only.
+ if(e.id==='slipOut'&&e.frames.at(-1)[0]==='hug'){
+  const frames=e.frames.slice();
+  for(let n=frames.at(-1)[1]+10;n<500;n+=10)frames.push(['hug',n,'slipOut']);
+  if(frames.at(-1)[1]<500)frames.push(['hug',500,'slipOut']);
+  e={...e,frames};
+ }
  if(e.id==='wormRoll'&&e.frames.at(-1)[9]<wormEnd*100){
   // v0.30.0 captured a stationary roll. Animate a copy at the original spot.
   const start=e.frames.find(f=>f[0]==='room'&&f[8]==='wormRoll');
@@ -136,9 +143,10 @@ function playEntry(now){
   syncThriller(v);
   if(v.rendered&&v.t>=thrillDuration)return;
   v.rendered=v.t>=thrillDuration;
- }else if(i===v.index)return;
+ }else if(i===v.index&&(v.e.id!=='slipOut'||v.elapsed>=v.e.frames.length*100))return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
+ if(v.e.id==='slipOut'&&copy.diary?.hug)copy.diary.hug.t=Math.min(5,copy.diary.hug.t+v.elapsed%100/1000);
  copy.coatId=v.e.coatId??defaultCoat;
  withCatStyle(copy.coatId,()=>paintAlbumFrame(v,f,copy,i));
 }
