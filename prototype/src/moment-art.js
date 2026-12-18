@@ -323,13 +323,17 @@ function scoopView(s){
  }
  block(104,304,152,8,'#9ee2c6');
  bubble(h.bits?'固まった砂をすくう':'砂を左右にならす',180,31);
- if(press?.tool){
-  const {x,y}=press.tool;
-  g.save();g.translate(x,y);g.rotate(-.41);
-  block(-5,14,11,83,shirt.blue);block(-22,-15,44,41,'#d25b49');
-  for(let i=-12;i<16;i+=8)r(i,-10,3,27,'#ffb573');
-  g.restore();
- }
+ const {x,y}=press?.tool??scoopHeads.get(h)??scoopRest;
+ g.save();g.translate(x,y);g.rotate(scoopAngle);
+ block(-6,14,13,scoopLength,shirt.blue);
+ r(-3,24,3,50,'#9cd3ed');
+ block(-22,-15,44,41,'#d25b49');
+ for(let i=-12;i<16;i+=8)r(i,-10,3,27,'#ffb573');
+ g.translate(0,scoopLength);
+ block(-11,-21,23,44,press?.grip?'#ffb449':gold);
+ r(-7,-17,5,33,'#fff2bc');
+ for(let i=-9;i<=9;i+=9)r(1,i,7,3,'#d18336');
+ g.restore();
 }
 function floorTool(head,mop){
  const {x,y}=head;

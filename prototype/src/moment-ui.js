@@ -39,7 +39,7 @@ function extraTrial(id){
 }
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
- if(s.chore==='scoop')return h.bits?'固まった砂をタップ。残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'砂の上を横になぞって、平らにならそう。';
+ if(s.chore==='scoop')return h.bits?'黄色い柄を動かしてすくおう。\n残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'黄色い柄を左右に動かして、\n砂を平らにならそう。';
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
@@ -132,8 +132,32 @@ function guideTool(pt,head){
  }
  return {x:clamp(pt.x+press.grip.x,25,337),y:clamp(pt.y+press.grip.y,108,348)};
 }
+// Keep the resting scoop out of the save and the album replay.
+const scoopHeads=new WeakMap(),scoopRest={x:57,y:222};
+const scoopAngle=-.41,scoopLength=88;
+const scoopHandle=head=>({x:head.x-Math.sin(scoopAngle)*scoopLength,y:head.y+Math.cos(scoopAngle)*scoopLength});
+function guideScoop(pt){
+ const head=scoopHeads.get(s.house)??scoopRest;
+ if(!press.tool){
+  const grip=scoopHandle(head);
+  // Grab anywhere on the yellow handle without jumping to its centre.
+  if(dist(pt,grip)<=29){
+   press.grip={x:head.x-pt.x,y:head.y-pt.y};
+   press.tool=head;
+   return null;
+  }
+ }
+ if(!press.grip)return pt;
+ const next={x:clamp(pt.x+press.grip.x,48,295),y:clamp(pt.y+press.grip.y,82,244)};
+ scoopHeads.set(s.house,next);
+ return next;
+}
 function toolInput(pt){
  if(!press||!s.chore)return;
+ if(s.chore==='scoop'){
+  pt=guideScoop(pt);
+  if(!pt)return;
+ }
  const mop=s.chore==='mop';
  if(mop||s.chore==='vacuum')pt=guideTool(pt,s.house.head);
  const count=mop?s.kitchen.prints.length:s.house.sand.length,mask=s.house.bits,sum=s.house.raked;

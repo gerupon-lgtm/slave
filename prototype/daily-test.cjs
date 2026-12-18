@@ -340,6 +340,23 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('scratchTest');step(5.65);assert(s.house.scuffs);assert(!seen('clue'));point(64,92);step(1.8);assert(seen('clue'));assert(!seen('caught'));done();
  console.log('Lap choice, away/roll, top rank, hugging, ankle on both sides, encore, seen vs inferred scratching OK');
  open('waterTest');step(3);assert(s.house.water);assert.equal(progress(s.diary).points,1);activate('water');step(.4);assert.equal(progress(s.diary).points,1);done();
+ {
+  open('trayClean');step(1.6);
+  const grip=(x,y)=>{const p=scoopHandle({x,y});return {clientX:p.x+8,clientY:p.y-5,pointerId:71,preventDefault(){}}};
+  stage.onpointerdown(grip(57,222));assert(press.grip);assert.equal(s.house.bits,7);
+  // Passing a clump with the finger alone must not collect it.
+  stage.onpointermove(grip(111,135));assert.equal(s.house.bits,6);
+  stage.onpointermove(grip(111,148));assert.equal(s.house.bits,6);
+  stage.onpointercancel({pointerId:71});assert(!press);
+  stage.onpointerdown(grip(111,148));assert(press.grip);
+  stage.onpointermove(grip(247,183));assert.equal(s.house.bits,4);
+  stage.onpointermove(grip(147,224));assert.equal(s.house.bits,0);
+  stage.onpointerup(grip(147,224));assert(!s.house.raked);
+  stage.onpointerdown(grip(147,224));assert(press.grip);
+  stage.onpointermove(grip(60,179));assert(!s.house.tray);
+  stage.onpointerup(grip(286,179));assert(s.house.tray);assert(!s.chore&&!press);
+  assert.equal(progress(s.diary).points,2);resumeCopy();done();
+ }
  for(const id of ['trayMess','trayClean']){
   open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);hud();assert.match(stage.getAttribute('aria-label'),/残り 2/);
   activate('putAway');resumeCopy();point(324,239);step(.3);assert.equal(s.chore,'scoop');

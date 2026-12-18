@@ -154,6 +154,12 @@ function releasePointer(){
 stage.onpointerup=e=>{
  if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
+ // Some touchscreens deliver the last part of a quick sweep only on release.
+ if(s.chore==='scoop'&&press.grip&&e.clientX!=null&&e.clientY!=null){
+  const pt=coord(e);
+  if(dist(pt,press)>1&&dist(press.tool,{x:pt.x+press.grip.x,y:pt.y+press.grip.y})>1)toolInput(pt);
+  if(!press)return;
+ }
  const end=releasePointer();
  if(end.floorAt!==undefined&&!end.stick&&s.scene==='room'&&!s.flow&&!s.chore&&!inLap(s)&&!popup.open)move(s,end.x,end.y);
  if(!end.catTap||s.scene!=='room'||s.flow||popup.open)return;

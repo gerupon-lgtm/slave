@@ -195,6 +195,7 @@ function registerChecks(){
  group='家の操作';
  add('stick','床を長押しして移動','床を長押し。丸が出たら指を滑らせます。離すと停止。短く押すと目的地まで移動。',null);
  group='トイレ・掃除';
+ add('scoop','柄を持ってトイレ掃除','黄色い柄を持ち、赤い先端で３か所の砂をすくいます。そのまま左右にならせます。砂を直接タップしても大丈夫です。',v=>prepareUntil(v,()=>v.chore==='scoop'),'trayClean');
  add('tray-dash','砂をかけて猛ダッシュ','お尻を少し上げて、勢いよく砂を飛ばします。',checkTray,'trayMess','dashOut');
  add('tray-clean','こぼさずに猛ダッシュ','腰を落として、そっと砂をかけます。',checkTray,'trayClean','dashOut');
  add('tray-low','腰を落として、盛大に','じっと一点を見つめたあと、砂が床まで飛びます。',v=>checkTray(v,false),'trayMess','dashOut');
