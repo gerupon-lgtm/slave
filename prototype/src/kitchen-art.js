@@ -102,7 +102,8 @@ function pancakeScene(k){
   g.restore();
  }
 }
-function stove(k,afterMidnight=false){
+const sillY=89,lidShelf={x:113,y:sillY-6};
+function stove(k,afterMidnight=false,thrill=null){
  const n=k.run,t=k.t,night=k.night||n||afterMidnight;
  r(0,0,360,360,'#e89d60');
  for(let i=0;i<8;i++){
@@ -122,7 +123,8 @@ function stove(k,afterMidnight=false){
   r(x,y,31,5,cream);r(x+8,y-4,17,5,cream);r(x+11,y-7,9,5,cream);
  }
  r(132,13,6,75,cream);r(79,48,112,5,cream);
- block(65,89,141,11,'#f29b51');
+ block(65,sillY,141,11,'#f29b51');
+ if(!thrill&&!(k.fallen&loose.lid))looseLid(n&&n.lap===n.laps?n.t:0,0);
  block(4,19,57,8,'#b46746');
  for(const item of utensils){
   if(!(k.fallen&item.bit))utensil(item,item.hook,46,0);
@@ -399,11 +401,21 @@ function paintDrops(k,mask){
   utensil(q,x,y,q.angle*u+4*Math.PI*u);
  }
 }
+// Keep the rim on the windowsill while rocking. The fall and the
+// settled pickup share the same endpoints, including during album replay.
+function lidPose(t,elapsed){
+ const u=clamp(elapsed-thrillImpact+1,0,1),bounce=Math.max(0,elapsed-thrillImpact);
+ const tilt=t>3.76?.27*Math.sin((t-3.76+elapsed)*16)*(1-smooth(t,6.4,6.9)):0;
+ const lift=Math.hypot(17*Math.sin(tilt),6*Math.cos(tilt))-6;
+ return {
+  x:lidShelf.x+(lidRest.x+16-lidShelf.x)*u-16*smooth(bounce,0,.65),
+  y:lidShelf.y+(lidRest.y-lidShelf.y)*u*u-lift*(1-u)-11*Math.abs(Math.sin(14*bounce))*Math.exp(-4*bounce),
+  angle:tilt*(1-u)+Math.PI*2*u
+ };
+}
 function looseLid(t,elapsed){
- const u=clamp((elapsed-thrillImpact+1),0,1),bounce=Math.max(0,elapsed-thrillImpact);
- g.save();
- g.translate(lidRest.x+96*(1-u)+16*(1-smooth(bounce,0,.65)),109+(lidRest.y-109)*u*u-11*Math.abs(Math.sin(14*bounce))*Math.exp(-4*bounce));
- g.rotate((t>3.76?.27*Math.sin((t-3.76+elapsed)*16)*(1-smooth(t,6.4,6.9)):0)*(1-u)+Math.PI*2*u);
+ const {x,y,angle}=lidPose(t,elapsed);
+ g.save();g.translate(x,y);g.rotate(angle);
  oval(0,0,17,6,ink);oval(0,-2,15,5,'#a6c7cd');oval(-2,-4,10,2,cream);oval(0,-8,5,4,ink);
  g.restore();
 }
@@ -423,7 +435,7 @@ function raceExitPose(k){
 }
 function drawRace(k,thrill){
  const n=k.run,t=n.t;
- if(thrill||n.lap===n.laps)looseLid(t,thrill?.t||0);
+ if(thrill)looseLid(t,thrill.t);
  if(n.plate==='fall'){
   const p=fallingDish(n);g.save();g.translate(p.x,p.y);g.rotate(t*5);oval(0,0,24,9,cream);g.restore();
  }

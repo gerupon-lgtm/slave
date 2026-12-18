@@ -784,7 +784,7 @@ function drawThriller(a,s){
  if(a.kind==='nap'){drawRoom({...s,thrill:a});return}
  if(a.kind==='race'){
   const k=s.kitchen;
-  stove(k);drawDebris(k);drawRace({...k,run:{t:6.4,jump:'dodge'}},a);
+  stove(k,true,a);drawDebris(k);drawRace({...k,run:{t:6.4,jump:'dodge'}},a);
   return;
  }
  g.drawImage(home,0,0,360,360);

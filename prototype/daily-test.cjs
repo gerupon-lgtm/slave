@@ -738,6 +738,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert(dist(tip,wandPoint(handle,mode,true))<.001);
    }
   }
+  for(let i=0;i<=840;i++){
+   const lid=lidPose(i/100,0);
+   const edge=Math.hypot(17*Math.sin(lid.angle),6*Math.cos(lid.angle));
+   assert(Math.abs(lid.y+edge-sillY)<.001);
+  }
+  assert.equal(lidPose(6.4,thrillImpact-1).x,lidShelf.x);
+  assert.equal(lidPose(6.4,thrillImpact).y,lidRest.y);
+  assert.equal(lidPose(6.4,4).x,lidRest.x);
   kitchenTrial('night');thrillRaces.add(s.kitchen.run);
   prepareUntil(s,()=>!!s.thrill);prepareUntil(s,()=>!s.thrill);
   assert(s.kitchen.fallen&loose.lid);assert(debrisHit(s.kitchen,lidRest));
