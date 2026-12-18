@@ -151,9 +151,11 @@ function registerChecks(){
  add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
  },'','thriller');
- add('thriller-step','Smooth Steps・96 BPM','昼寝の場面で新しい曲を試します。音とBGMをオンにしてください。',v=>{
-  napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
- },'','thriller');
+ for(const [id,track,title] of [['step','step','Smooth Steps・メイン曲'],['classic','classic','猫スリラー・レア曲']]){
+  add('thriller-'+id,title,'昼寝の場面でこの曲を試します。音とBGMをオンにしてください。',v=>{
+   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);v.thrill.track=track;
+  },'','thriller');
+ }
  add('thriller-toy','猫スリラー・じゃらし','着地した猫に羽が当たった瞬間から。',v=>{
   checkToy(v,'miss');prepareUntil(v,()=>v.toy.phase==='miss');
   moveGrip(v,245,274);tryThrill(v,'toy',Math.random,true);

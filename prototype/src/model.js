@@ -1015,6 +1015,11 @@ function thrillRate(kind){
  const value=typeof settings==='undefined'?undefined:settings.thriller?.[kind];
  return Number.isInteger(value)&&value>=0&&value<=100?value:thrillDefaults[kind];
 }
+// Pick once per event, independently of the trigger. Keep this choice on resume and replay.
+function thrillTrack(mode,random=Math.random){
+ if(mode==='classic'||mode==='step')return mode;
+ return random()<.1?'classic':'step';
+}
 function tryThrill(s,kind,roll=Math.random,preview=false){
  const h=s.house,a=s.toy,n=s.kitchen?.run;
  if(s.flow||s.thrill||h.flehmen||s.diary.stamp)return false;
@@ -1031,7 +1036,7 @@ function tryThrill(s,kind,roll=Math.random,preview=false){
   if(roll()*100>=rate)return false;
  }
  h.thrillSeen=true;s.target=null;
- s.thrill={kind,t:thrillStart(kind)};
+ s.thrill={kind,t:thrillStart(kind),track:thrillTrack(typeof settings==='undefined'?undefined:settings.thrillMusic)};
  if(kind==='toy')Object.assign(s.thrill,{x:a.origin.x,y:a.origin.y,tx:a.x,ty:a.y,right:a.phase==='miss'?a.right:aimRight(a)});
  return true;
 }
@@ -1042,7 +1047,7 @@ function fastFeather(s,p,ms,roll=Math.random,last=p){
  return sweepHit(last,a,{x:a.origin.x+(right?28:-28),y:a.origin.y-43},20)&&tryThrill(s,'toy',roll);
 }
 function validThrill(a){
- return a&&Number.isFinite(a.t)&&a.t>=0&&a.t<thrillDuration&&
+ return a&&[undefined,'step','classic'].includes(a.track)&&Number.isFinite(a.t)&&a.t>=0&&a.t<thrillDuration&&
   (a.kind==='nap'||a.kind==='race'||a.kind==='toy'&&typeof a.right==='boolean'&&
    [a.x,a.y,a.tx,a.ty].every(v=>Number.isFinite(v)&&v>=0&&v<=360));
 }

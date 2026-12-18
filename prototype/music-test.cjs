@@ -62,7 +62,7 @@ async function sync(id){
  env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
  const hits=[];env.touchSound=id=>{hits.push(id)};
- env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75};await sync('room');
+ env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');
  assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));
  env.s.thrill.t=1.77;await sync('');assert.deepEqual(hits,['lid']);
  const count=tracks.length;env.s.thrill.t=2.07;await sync('');assert.equal(tracks.length,count);
@@ -72,7 +72,7 @@ async function sync(id){
  env.settings.bgm=false;await sync('');assert(cue.stopped);
  env.settings.bgm=true;delete env.s.thrill;
  for(const kind of ['nap','toy','race']){
-  const film={e:{thrill:{kind}},t:1.76},n=tracks.length;
+  const film={e:{thrill:{kind,track:'classic'}},t:1.76},n=tracks.length;
   env.syncThriller(film);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
   film.t=2.1;env.syncThriller(film);await new Promise(r=>setImmediate(r));
   const replay=tracks.at(-1);assert(Math.abs(replay.offset-1.78)<.001);
@@ -82,9 +82,9 @@ async function sync(id){
  }
  assert.deepEqual(hits,['lid','touch','swat','lid']);
  assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
- // The alternate cue has no silence prefix. Both replay and live start after the reflex.
- env.settings.catStep=true;
- for(const owner of [{kind:'race'},{e:{thrill:{kind:'nap'}}}]){
+ // The main cue has no silence prefix. The recording wins over later settings.
+ env.settings.thrillMusic='classic';
+ for(const owner of [{kind:'race',track:'step'},{e:{thrill:{kind:'nap',track:'step'}}},{e:{thrill:{kind:'toy'}}}]){
   const n=tracks.length;
   owner.t=1.75;env.syncThriller(owner);assert.equal(tracks.length,n);
   owner.t=2.07;env.syncThriller(owner);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
@@ -93,7 +93,7 @@ async function sync(id){
   owner.t=7.73;env.syncThriller(owner);assert(tracks.at(-1).stopped);
  }
  assert.equal(fetches.filter(x=>x.includes('Smooth-Steps')).length,1);
- delete env.settings.catStep;
+ delete env.settings.thrillMusic;
  // Test the two preloaded voice buffers with the same output as the game.
  const ui=fs.readFileSync(__dirname+'/src/match-ui.js','utf8');
  assert(html.includes(ui));

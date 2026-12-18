@@ -22,8 +22,7 @@ function syncThriller(owner){
   thrillCue?.source?.stop();thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.
- const preview=typeof currentCheck!=='undefined'&&currentCheck?.id==='thriller-step';
- const track=preview||settings.catStep?'Smooth-Steps':'thriller';
+ const track=(owner.e?.thrill||owner).track==='classic'?'thriller':'Smooth-Steps';
  if(at<thrillPause){music.voice(track).catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
  thrillCue?.source?.stop();

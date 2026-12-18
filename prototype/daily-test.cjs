@@ -836,6 +836,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
  {
   const v=checkState('');napCheck(v);v.life.time=4;
+  const choices=Array.from({length:100},(_,i)=>thrillTrack(undefined,()=>i/100));
+  assert.equal(choices.filter(track=>track==='classic').length,10);
+  assert.equal(choices.filter(track=>track==='step').length,90);
+  for(const track of ['classic','step']){
+   assert.equal(thrillTrack(track,()=>{throw Error('fixed track rolled')}),track);
+   const test=copy(v);settings.thrillMusic=track;
+   assert(tryThrill(test,'nap',Math.random,true));assert.equal(test.thrill.track,track);
+   assert(validThrill({...test.thrill,track:undefined}));assert(!validThrill({...test.thrill,track:'bad'}));
+   delete settings.thrillMusic;
+   const back=JSON.parse(JSON.stringify(test));
+   prepareUntil(back,()=>back.diary.album.some(e=>e.id==='thriller'));
+   assert.equal(back.diary.album.find(e=>e.id==='thriller').thrill.track,track);
+  }
   settings.thriller={nap:0,toy:32,race:100};
   assert.deepEqual(Object.keys(thrillDefaults).map(thrillRate),[0,32,100]);
   assert(!tryThrill(v,'nap',()=>0));assert(!v.house.thrillTried);
