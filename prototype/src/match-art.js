@@ -52,6 +52,63 @@ function leavingStage(t){
  if(x<441)sprite(0,frame,x,347-Math.min(13,Math.round(travel*.065)),t<.31,2*Math.abs(Math.sin(2*Math.PI*step)));
  if(t<.74)bubble('ぷいっ',247,202,cream);
 }
+// All positions use the arena's floor coordinates. Time and the catch gate
+// share the very same travel fraction, including on a delayed return.
+function yarn(x,y,angle){
+ x=Math.round(x);y=Math.round(y);
+ g.save();g.translate(x,y);g.rotate(angle);
+ box(-13,-13,26,26,ink,5);box(-11,-11,22,22,'#bb3949',4);
+ box(-11,-11,20,18,'#ff7057',4);
+ rect(-8,-6,14,3,'#ffbe72');rect(-10,0,20,3,'#ffdf8c');
+ rect(-5,-9,6,3,'#fff6c3');rect(-4,7,9,2,'#922747');g.restore();
+}
+function ballArena(){
+ const t=elapsed,b=a.ball,flight=scene==='returnBall',hit=canCatch(a);
+ const caught=scene==='caught'||scene==='checkCatch'||scene==='point'&&miss;
+ const lost=scene==='fumble'||scene==='point'&&!miss;
+ const serving=scene==='serveBall'||scene==='menu',toss=scene==='toss';
+ const returning=flight?cap(t/returnTimeBall(a)):b.contact;
+ const from=198,to=61,edge=mix(from,to,catchStart),cx=(edge+to)/2;
+ const wind=scene==='aim'?cap(t/a.wait):0;
+ if(scene==='walkOff'||scene==='retired'){
+  leavingStage(scene==='retired'?3:t);yarn(205,331,1);return;
+ }
+ const zone=hit?gold:'#96eee0';
+ g.save();g.beginPath();g.arc(cx,326,(edge-to)/2,0,Math.PI*2);
+ g.fillStyle=hit?'#ffdc695f':'#83efda21';g.fill();
+ g.lineWidth=3;g.strokeStyle=zone;g.stroke();g.restore();
+ if(serving)printLabel('ここで捕る',cx,253,13,cream,108,2);
+ let x=from,y=326;
+ if(serving){x=90;y=288+3*Math.sin(clock*4)}
+ // A premature reach must not teleport an airborne ball to the cat.
+ if(toss||lost&&b.tossAt!==undefined){
+  const u=cap((toss?t:b.tossAt+t+(scene==='point'?.44:0))/tossTime),hop=u<.62?u/.62:(u-.62)/.38;
+  x=mix(90,from,u);y=326-38*Math.max(0,1-u/.62)-(u<.62?72:26)*4*hop*(1-hop);
+ }else if(flight||caught||lost){
+  x=mix(from,to,returning);
+  if(b.kind==='drive'){
+   const u=cap(returning/catchStart);
+   y-=Math.round(34*4*u*(1-u));
+  }
+  if(lost&&b.contact>0){x-=ease((scene==='point'?1:t)/.43)*155;y+=12}
+  if(caught){const u=scene==='point'?1:ease(t/.18);x=mix(x,100,u);y=mix(y,296,u)}
+ }
+ const reach=caught||lost&&scene==='fumble';
+ const extend=serving?1:toss?1-ease(t/.19):reach?ease(t/.1):0;
+ hand(mix(-102,-32,extend),251,mix(.2,caught?.4:.95,extend));
+ const n=toss?18:scene==='aim'?wind<.24?20:wind<.85?24:23:
+  flight?retract(t/.34):scene==='claim'?22:Math.floor(clock*3)%8;
+ if(scene==='passBall')wash(247,347,t,false);
+ else sprite(0,n,247,347,true);
+ if(scene==='claim'){x+=18*ease(t/.2);y=330}
+ g.fillStyle='#14293f80';g.beginPath();g.ellipse(x,334,12,4,0,0,Math.PI*2);g.fill();
+ yarn(x,y,(x-90)/14);
+ if(scene==='aim')bubble('……',245,202);
+ if(scene==='claim')bubble('わたしの。',245,202,gold);
+ if(scene==='passBall')bubble('ぺろぺろ',245,202);
+ if(hit)bubble('いま！',cx,223,gold,true);
+ if(caught)for(let i=0;i<5;i++)sparkle(66+17*i,257-12*Math.sin(i*.8),i%2?gold:cream,1);
+}
 function arena(){
  g.drawImage(room,0,116);
  rect(0,116,360,3,'#45213866');
@@ -59,12 +116,13 @@ function arena(){
  if(scene==='review'||scene==='verdict'||scene==='objection'||scene==='award'){
   const again=scene==='objection',back=scene==='review'?ease(elapsed/.36):1;
   hand(-47,262,progress);
-  if(back<1)sprite(0,retract(elapsed/.31),mix(kind==='bite'?176:209,247,back),347,true,16*Math.sin(Math.PI*back));
+  if(back<1&&!a.ball)sprite(0,retract(elapsed/.31),mix(kind==='bite'?176:209,247,back),347,true,16*Math.sin(Math.PI*back));
   else if(scene==='verdict'||scene==='award')sprite(0,30,247,347,true);
-  else wash(247,347,again?elapsed:elapsed-.36,false,1,-1,again);
+  else wash(247,347,again||a.ball?elapsed:elapsed-.36,false,1,-1,again);
   if(scene==='award')heart(247,216,2);
   return;
  }
+ if(a.ball&&scene!=='end'){ballArena();return}
  // Finish the recoil and the grumpy hop before the next exchange.
  const f=scene==='point',t=f&&miss?elapsed*normalReturn/returnTime():elapsed;
  const jump=scene==='hop',ready=scene==='stalk',menu=scene==='menu',end=scene==='end',pounce=scene==='pounce',bite=kind==='bite';
@@ -179,11 +237,12 @@ function grump(x,y){
   const x=side?327-40*i:33+40*i;
   box(x-18,32,36,25,'#493d5a');paw(x,45,2.2,i<(side?R:L)?(side?blue:red):'#756685');
  }
- label('VS',180,21,20,gold);label('３本先取',180,45,12,cream);
+ label('VS',180,21,20,gold);label(a.ball?'３点先取':'３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
  if(scene==='review'&&elapsed>.5)printLabel('審議中……',180,138,25,gold,300,3);
- if(scene==='verdict')bubble('爪、かすったにゃ。',226,202,gold);
+ if(scene==='verdict')bubble(a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
  if(scene==='objection')printLabel(elapsed<1.35?'異議あり！':'お手つき！',180,138,27,elapsed<1.35?gold:red,300,3);
+ if(a.ball&&scene==='menu')printLabel('バウンドキャッチボール',180,138,22,gold,328,3);
  if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
  if(scene==='invite'&&elapsed>=7)printLabel(String(Math.ceil(10-elapsed)),180,98,19,gold,40,2);
 }

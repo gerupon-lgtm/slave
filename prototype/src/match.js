@@ -5,6 +5,10 @@ const matchBeat=60/156,fightCue=matchBeat*6,firstServe=matchBeat*8,matchHop=.58;
 const reviewPhases=['reviewDive','review','verdict','objection'];
 const reviewChance=.005,verdictTime=5;
 function reviewing(a){return reviewPhases.includes(a.phase)}
+function requestReview(a,random=Math.random){
+ if(a.reviewed||a.plan!=='review'&&(a.plan||random()>=reviewChance))return false;
+ a.reviewed=true;return true;
+}
 const matchScenes=['ready','intro','invite','stalk','warn','fake','pounce','hop','point',...reviewPhases,'award','leave','end'];
 function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
@@ -44,7 +48,7 @@ function matchFinal(a){return a.me===3||a.cat===3}
 // The result can be certain before the score animation catches up.
 function nextHandPending(a){return a.phase==='point'||a.phase==='award'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
 function matchLocked(a){
- if(reviewing(a))return true;
+ if(reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
  if(a.phase==='hop')return a.cat===2;
  if(a.phase==='pounce'&&a.miss)return a.me===2;
  return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<3.45);
@@ -65,7 +69,7 @@ function serveHand(a){
  a.early=a.miss=false;matchPhase(a,'stalk');
 }
 function holdHand(a){
- if(a.held||!handAvailable(a))return false;
+ if(a.ball||a.held||!handAvailable(a))return false;
  a.held=true;if(a.phase==='invite')serveHand(a);return true;
 }
 function pullHand(a,random=Math.random){
@@ -76,8 +80,8 @@ function pullHand(a,random=Math.random){
  }else if(a.phase==='pounce'&&!a.miss&&a.t<matchTime(a)){
   a.miss=true;
   // Decide once, before accepting any hold for the next exchange.
-  if(!a.reviewed&&(a.plan==='review'||!a.plan&&random()<reviewChance)){
-   a.reviewed=true;a.phase='reviewDive'; // keep the current paw trajectory
+  if(requestReview(a,random)){
+   a.phase='reviewDive'; // keep the current paw trajectory
   }
  }
 }
@@ -91,21 +95,27 @@ function pauseHand(a){
 function judgeHand(s){
  const a=s.match,d=s.diary;
  const award=a.phase==='verdict'||a.phase==='objection';
- if(matchFinal(a)||!award&&!['hop','pounce'].includes(a.phase))return;
+ const scoring=a.ball?['caught','fumble']:['hop','pounce'];
+ if(matchFinal(a)||!award&&!scoring.includes(a.phase))return;
  if(award)a.miss=false;
- if(a.miss){a.me++;d.sulks=Math.min(3,(d.sulks||0)+1)}
- else a.cat++;
+ if(a.miss)a.me++;else a.cat++;
+ matchPhase(a,award?'award':'point');
+ if(a.ball){
+  if(matchFinal(a))recordBall(s,a.cat===3);
+  return;
+ }
+ if(a.miss)d.sulks=Math.min(3,(d.sulks||0)+1);
  if(a.cat===3){
   d.catWins=(d.catWins||0)+1;d.sulks=0;note(s,s.name+diaryLines.dojo.win);
  }else if(a.me===3){
   d.myWins=(d.myWins||0)+1;note(s,diaryLines.dojo.dodge);
  }
  if(matchFinal(a)){a.held=false;dojoCredit(s,a.cat===3)}
- matchPhase(a,award?'award':'point');
 }
 function tickMatch(s,dt){
  const a=s.match,m=a.phase;
  a.t+=dt;
+ if(a.ball&&!reviewing(a))return tickBall(s);
  const exposing=m==='pounce'||m==='hop'||m==='point'&&a.t<(a.miss?.26:.64);
  a.open=clamp(a.open+((exposing?!a.miss&&!a.early:a.held)?1:-1)*dt*7.5,0,1);
  if(m==='intro'&&a.t>=firstServe){if(a.held)serveHand(a);else matchPhase(a,'invite')}
@@ -130,20 +140,87 @@ function tickMatch(s,dt){
 function exitMatch(s){
  const a=s.match;if(!a||matchLocked(a))return;
  delete s.match;s.scene='room';restCat(s,4);
- if(a.me>0&&a.cat<3)offended(s);
+ if(!a.ball&&a.me>0&&a.cat<3)offended(s);
 }
 function validMatch(s){
  const a=s.match,d=s.diary;
- if(!['sulks','catWins','myWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
+ if(!['sulks','catWins','myWins','ballCatWins','ballWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
  if(s.scene!=='match')return a===undefined;
- if(!a||!matchScenes.includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
+ if(!a||!(a.ball?ballScenes:matchScenes).includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
   ![0,1,2].includes(a.speed)||!['tap','bite','double'].includes(a.kind)||
   !['t','load','wait','open','windup'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<1e9)||
   a.open>1||a.wait>2||a.windup>2||!['early','held','miss','feint'].every(k=>typeof a[k]==='boolean')||
   ![a.me,a.cat].every(n=>Number.isInteger(n)&&n>=0&&n<=3)||a.me+a.cat>5)return false;
  if(a.reviewed!==undefined&&typeof a.reviewed!=='boolean')return false;
+ if(a.ball!==undefined&&!validBall(a,d))return false;
  if(reviewing(a))return a.reviewed===true&&a.miss&&!a.early&&!a.held&&!matchFinal(a);
  if(a.phase==='award'&&(!a.reviewed||a.miss||a.early||!a.cat||a.me===3))return false;
- if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.me===3?'myWins':'catWins'];
+ if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
  return a.phase!=='end';
+}
+
+// Bounce catch. The selected return and contact time survive pause and restore.
+// Controls and scoring are independent of the dojo. Reviews use its clock.
+const ballScenes=['ready','serveBall','toss','aim','returnBall','caught','checkCatch','fumble','passBall','claim','walkOff','retired',
+ 'review','verdict','objection','award','point','end'];
+const ballKinds=['roll','drive','delay','skip','keep','leave'];
+function newBall(speed=1,plan=''){
+ return {...newMatch(speed,plan),ball:{kind:'roll',contact:0}};
+}
+function validBall(a,d){
+ const b=a.ball;
+ if(!b||!ballKinds.includes(b.kind)||!Number.isFinite(b.contact)||b.contact<0||b.contact>1||a.held||a.plan==='bored')return false;
+ if(b.tossAt!==undefined&&(!Number.isFinite(b.tossAt)||b.tossAt<0||b.tossAt>tossTime))return false;
+ if(['retired','walkOff'].includes(a.phase)&&b.kind!=='leave')return false;
+ if(a.phase==='retired'&&a.cat>a.me&&!d.ballCatWins)return false;
+ if(a.phase==='passBall'&&b.kind!=='skip'||a.phase==='claim'&&b.kind!=='keep')return false;
+ if(a.phase==='checkCatch'&&(!a.reviewed||!a.miss))return false;
+ if(a.phase==='caught'&&!a.miss||a.phase==='fumble'&&a.miss)return false;
+ if(['returnBall','caught','checkCatch','review','verdict','objection','award'].includes(a.phase)&&!['roll','drive','delay'].includes(b.kind))return false;
+ return true;
+}
+function recordBall(s,cat){
+ const key=cat?'ballCatWins':'ballWins';
+ s.diary[key]=(s.diary[key]||0)+1;
+ note(s,diaryLines.play[cat?'ballCat':'ballWin']);
+}
+const tossTime=.76,catchStart=.53;
+function returnTimeBall(a){return [1.32,1,.8][a.speed]*(a.ball.kind==='drive'?.68:1)}
+function canCatch(a){return a.phase==='returnBall'&&a.t>=catchStart*returnTimeBall(a)&&a.t<returnTimeBall(a)}
+function throwBall(a,forced=''){
+ if(a.phase!=='serveBall')return;
+ const roll=Math.random(),canLeave=a.me+a.cat>0;
+ a.ball.kind=forced||(roll<.32?'roll':roll<.59?'drive':roll<.77?'delay':roll<.91?'skip':
+  roll>=.97&&canLeave?'leave':'keep');
+ a.wait=.36+.48*Math.random()+(a.ball.kind==='delay'?.85:0);
+ delete a.ball.tossAt;
+ a.ball.contact=0;a.miss=a.early=false;
+ matchPhase(a,'toss');
+}
+function canReachBall(a){return ['toss','aim','returnBall','passBall','claim'].includes(a.phase)}
+function reachBall(a,random=Math.random){
+ if(!canReachBall(a))return;
+ a.miss=canCatch(a);a.early=!a.miss;
+ if(a.phase==='toss')a.ball.tossAt=a.t;
+ a.ball.contact=a.phase==='returnBall'?Math.min(1,a.t/returnTimeBall(a)):0;
+ matchPhase(a,!a.miss?'fumble':requestReview(a,random)?'checkCatch':'caught');
+}
+function tickBall(s){
+ const a=s.match,m=a.phase,b=a.ball;
+ if(m==='toss'&&a.t>=tossTime)matchPhase(a,'aim');
+ else if(m==='aim'&&a.t>=a.wait){
+  matchPhase(a,({skip:'passBall',keep:'claim',leave:'walkOff'})[b.kind]||'returnBall');
+ }else if(m==='returnBall'&&a.t>=returnTimeBall(a)){
+  b.contact=1;matchPhase(a,'fumble');
+ }else if((m==='caught'||m==='checkCatch')&&a.t>=.42){
+  if(m==='checkCatch')matchPhase(a,'review');
+  else judgeHand(s);
+ }else if(m==='fumble'&&a.t>=.44)judgeHand(s);
+ else if((m==='award'||m==='point')&&a.t>=1.35)matchPhase(a,matchFinal(a)?'end':'serveBall');
+ else if((m==='passBall'||m==='claim')&&a.t>=1.75)matchPhase(a,'serveBall');
+ else if(m==='walkOff'&&a.t>=2){
+  if(a.cat>a.me)recordBall(s,true);
+  else note(s,diaryLines.play.ballAway);
+  matchPhase(a,'retired');
+ }
 }

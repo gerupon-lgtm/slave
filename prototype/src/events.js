@@ -235,6 +235,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
  if(!popup.open&&(b.closest('header')||b.dataset.act==='card')&&b.dataset.act!=='masterAudio')save();
  const id=b.dataset.act;
+ // The ball uses the initial touch for timing. Keep keyboard/AT clicks.
+ if(id==='ballInput'&&e.detail>0)return;
  let style='';
  if(id==='call'||id==='hey'){
   if(signalDown?.id===id&&e.timeStamp-signalDown.at>=520)style='long';

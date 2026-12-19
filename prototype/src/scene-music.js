@@ -105,7 +105,7 @@ function syncMusic(){
   music.stop();return;
  }
  if(s.match){
-  if(['ready','end','leave'].includes(s.match.phase))music.stop(false);
+  if(['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
   else music.play('dojo',.42);
   return;
  }

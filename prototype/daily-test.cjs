@@ -780,6 +780,56 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   dodge(0);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,2);
  }
  console.log('Dojo review, objection, pass, timeout, restore, ordinary win and once per match OK');
+ // Ball timing, fake-outs, isolated scores, replay and review recovery.
+ open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
+ activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');
+ assert.equal(s.match.phase,'serveBall');assert.equal(s.match.speed,0);
+ handDown('space');assert.equal(s.match.phase,'toss');handUp('space');
+ activate('ballInput');assert(s.match.early);step(.5);assert.equal(s.match.cat,1);
+ step(1.4);assert.equal(s.match.phase,'serveBall');activate('leave');done();
+ for(const id of ['roll','drive','delay']){
+  activate('jump-ball-'+id);prepareUntil(s,()=>canCatch(s.match));resumeCopy();
+  assert(canCatch(s.match));assert.match($('ballPad').textContent,/いま/);
+  activate('ballInput');activate('ballInput');assert.equal(s.match.phase,'caught');
+  step(.5);assert.equal(s.match.me,1);assert.equal(s.match.cat,0);step(1.4);
+  for(let i=0;i<2;i++){
+   throwBall(s.match,'roll');prepareUntil(s,()=>canCatch(s.match));handDown('space');step(2);
+  }
+  resumeCopy();assert.equal(s.match.phase,'end');assert.equal(s.diary.ballWins,1);
+  assert(!s.diary.myWins&&!s.diary.catWins);step(3.6);activate('beginMatch');
+  assert(s.match.ball&&!s.match.reviewed&&!s.match.cat);activate('check-exit');
+ }
+ for(const kind of ['skip','keep']){
+  activate('jump-ball-'+kind);step(3.6);assert.equal(s.match.phase,'serveBall');
+  assert.equal(s.match.me+s.match.cat,0);throwBall(s.match,kind);
+  prepareUntil(s,()=>['passBall','claim'].includes(s.match.phase));
+  handDown(6);step(.5);assert.equal(s.match.cat,1);activate('check-exit');
+ }
+ for(const id of ['draw','leave']){
+  activate('jump-ball-'+id);step(4);resumeCopy();assert.equal(s.match.phase,'retired');
+  assert.equal(s.diary.ballCatWins||0,id==='leave'?1:0);activate('check-exit');
+ }
+ for(const action of ['acceptPoint','objectPoint','timeout']){
+  activate('jump-ball-review');resumeCopy();step(1);assert.equal(s.match.phase,'review');
+  step(2.2);resumeCopy();assert.equal(s.match.phase,'verdict');assert(!s.diary.ballCatWins);
+  handUp(8);assert.equal(s.match.phase,'verdict');
+  if(action==='timeout')step(5);else {activate(action);activate(action)}
+  resumeCopy();step(4);assert.equal(s.match.phase,'end');assert.equal(s.match.cat,3);
+  assert.equal(s.match.me,2);assert.equal(s.diary.ballCatWins,1);assert(!s.diary.catWins);
+  resumeCopy();assert.equal(s.diary.ballCatWins,1);activate('check-exit');
+ }
+ {
+  const v=fresh();beginPet(v,'quiet');enterMatch(v);const a=v.match=newBall();
+  const send=()=>{matchPhase(a,'serveBall');throwBall(a,'roll');prepareUntil(v,()=>canCatch(a))};
+  send();reachBall(a,()=>.005);assert.equal(a.phase,'caught');tickMatch(v,.5);
+  send();reachBall(a,()=>.00499);assert.equal(a.phase,'checkCatch');
+  tickMatch(v,.5);tickMatch(v,2.7);tickMatch(v,5.1);assert.equal(a.cat,1);
+  send();reachBall(a,()=>0);assert.equal(a.phase,'caught');tickMatch(v,.5);
+  send();tickMatch(v,1);assert(!a.early);tickMatch(v,.5);assert.equal(a.cat,2);
+  send();tickMatch(v,1);tickMatch(v,.5);assert.equal(v.diary.ballCatWins,1);
+  assert(valid(v));a.ball.contact=4;assert(!valid(v));
+ }
+ console.log('Bounce catch: entry, 3 returns, early/late, skip, claim, departure, all reviews, 0.5% and restore OK');
  open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
@@ -1639,10 +1689,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
  $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
  $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);
- $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,5);
+ $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,6);
  activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
  activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'flehmen-groom');
  activate('check-next');assert.equal(currentCheck.id,'after-tray-groom');
+ activate('check-next');assert.equal(currentCheck.id,'ball-skip');
  activate('check-next');assert.equal(currentCheck.id,'groom');
  activate('checks');$('checkQuery').value='すたんぷ';$('checkQuery').oninput();assert(checkShown.some(c=>c.id==='promotion'));
  $('checkGroup').value='膝の上・足元';$('checkGroup').onchange();assert(!checkShown.length);

@@ -65,7 +65,10 @@ function matchCues(phase){
  if(a.phase==='warn')sound(710);
  if(a.phase==='review')handEffect('swish');
  if(a.phase==='award')handEffect('caught');
- if(a.phase==='point'){
+ if(a.ball&&a.phase==='returnBall')handEffect('slap');
+ if(a.ball&&a.phase==='toss')handEffect('swish');
+ if(a.ball&&a.phase==='point')handEffect(a.miss?'safe':'early');
+ if(!a.ball&&a.phase==='point'){
   if(a.early)handEffect('early');
   else if(a.miss){handEffect('swish');handEffect('safe',.135)}
   else{
@@ -80,6 +83,7 @@ function matchCues(phase){
 }
 function handDown(source){
  if(!s.match||popup.open||handSource!==null)return;
+ if(s.match.ball){ballInput();return}
  if(holdHand(s.match)){handSource=source;updateHandPad(s.match);unlockScore();save()}
 }
 function handUp(source,cancel=false){
@@ -95,9 +99,10 @@ function prepareMatchVoice(){
 }
 function startHand(){
  const a=s.match;
- if(!a||matchLocked(a)||!['ready','end'].includes(a.phase))return;
+ if(!a||matchLocked(a)||!['ready','end','retired'].includes(a.phase))return;
  stopBuzz();music.stop(false);lastCare='';
  prepareMatchVoice();
+ if(a.ball){s.match=newBall(a.speed);matchPhase(s.match,'serveBall');save();return}
  s.match=newMatch(a.speed,a.plan==='review'?'':a.plan);matchPhase(s.match,'intro');save();
 }
 function challengeText(kind){
@@ -122,6 +127,12 @@ function matchAction(id){
  if(['trialMatch','trialBored'].includes(id)){
   const v=fresh(s.name);beginPet(v,'quiet');enterMatch(v,id==='trialBored'?'bored':'finish');startTrial(v);return true;
  }
+ if(id==='ballGame'){
+  if(s.scene==='pet'&&!dojoOffer(s)&&enterMatch(s)){
+   stopBuzz();press=null;until=0;s.match=newBall();save();
+  }
+  return true;
+ }
  if(id==='dojo'){
   if(enterMatch(s)){stopBuzz();press=null;until=0;save()}return true;
  }
@@ -134,6 +145,7 @@ function matchAction(id){
   }
   return true;
  }
+ if(id==='ballInput'){ballInput();return true}
  if(id==='beginMatch'){startHand();return true}
  if(id.startsWith('speed-')&&s.match.phase==='ready'){
   const n=Number(id.slice(-1));if(speeds[n])s.match.speed=n;save();return true;
@@ -152,14 +164,18 @@ function matchPanel(a){
  }
  if(a.phase==='ready')return row(...speeds.map((v,i)=>btn('speed-'+i,v,i===a.speed?'mint':'')))+
   row(btn('leave','もどる'),btn('beginMatch',esc(s.name)+'と遊ぶ','sun'));
+ if(a.phase==='retired')return row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
  if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！</div>':
   row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
  if(a.phase==='leave')return '<div class="welcome">……すたすた。</div>';
+ if(a.ball)return '<button id="ballPad" data-act="ballInput" class="holdPad"></button>'+
+  row(matchLocked(a)?'<button disabled>切り上げる</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
  return '<button id="handPad" data-act="handHold" class="holdPad" disabled></button>'+
   row(matchLocked(a)?'<button disabled>切り上げる</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
 }
 // Keep pointer capture across the countdown and the start of the next hand.
 function updateHandPad(a){
+ if(a.ball){updateBallPad(a);return}
  const pad=$('handPad');if(!pad)return;
  const disabled=!a.held&&!handAvailable(a);
  let label;
@@ -177,8 +193,11 @@ function updateHandPad(a){
  if(pad.textContent!==label)pad.textContent=label;
 }
 function matchCaption(a){
+ if(a.ball&&!reviewing(a)&&a.phase!=='award')return ballCaption(a);
+ if(a.ball&&a.phase==='verdict')return '捕る前に床に触れたそうです。\n'+s.name+'に１点！　あと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
+ if(a.ball&&a.phase==='award')return '判定確定　'+s.name+'に１点！';
  if(a.phase==='reviewDive')return 'かわした！';
- if(a.phase==='review')return a.t<.55?'かわした！':'審議中……\n'+s.name+'は前足をなめている。';
+ if(a.phase==='review')return a.t<.55?(a.ball?'キャッチ！':'かわした！'):'審議中……\n'+s.name+'は前足をなめている。';
  if(a.phase==='verdict')return '爪の先が触れていたそうです。\n'+s.name+'に１本！　あと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
  if(a.phase==='objection')return a.t<.8?'下僕は異議を申し立てた。':s.name+'は反対の前足をなめ始めた。';
  if(a.phase==='award')return '判定確定　'+s.name+'に１本！';
@@ -190,9 +209,50 @@ function matchCaption(a){
 }
 function isHandPad(e){return e.target.closest?.('[data-act]')?.dataset.act==='handHold'}
 document.addEventListener('pointerdown',e=>{
- if(!s.match||!isHandPad(e)||e.isPrimary===false)return;
+ if(!s.match||e.isPrimary===false)return;
+ if(e.target.id==='ballPad'){
+  e.preventDefault();ballInput();return;
+ }
+ if(!isHandPad(e))return;
  e.target.setPointerCapture?.(e.pointerId);handDown(e.pointerId);
 });
 document.addEventListener('pointerup',e=>handUp(e.pointerId));
 document.addEventListener('pointercancel',e=>handUp(e.pointerId,true));
 document.addEventListener('contextmenu',e=>{if(isHandPad(e))e.preventDefault()});
+
+const ballHelp='投げたら、返球が左の輪に入った瞬間にタップ。前足だけ動いたら待とう。画面・ボタン・スペースキーで遊べます。';
+function ballInput(){
+ const a=s.match;
+ if(!a?.ball||popup.open)return;
+ const before=a.phase;
+ if(before==='serveBall')throwBall(a);
+ else reachBall(a);
+ if(a.phase!==before){unlockScore();matchCues(before);hud()}
+}
+function updateBallPad(a){
+ const pad=$('ballPad');if(!pad)return;
+ const serve=a.phase==='serveBall',now=canCatch(a);
+ const disabled=!serve&&!canReachBall(a);
+ const label=serve?'ボールを投げる':now?'いま！　キャッチ！':disabled?matchFinal(a)?'勝負あり！':a.phase==='walkOff'?'お見送り中…':a.phase==='point'||a.phase==='award'?'次の球を準備中…':'判定中…':'手を出す\n輪に入ったらタップ';
+ const style='holdPad '+(now?'mint':serve?'sun':'');
+ if(pad.disabled!==disabled)pad.disabled=disabled;
+ if(pad.className!==style)pad.className=style;
+ if(pad.textContent!==label)pad.textContent=label;
+}
+function ballCaption(a){
+ switch(a.phase){
+ case 'ready':return 'バウンドキャッチボール　３点先取\n返球が左の輪に入ったらタップ！';
+ case 'serveBall':return 'ボールを投げよう。\n前足だけのフェイントに注意！';
+ case 'toss':return 'ぽーん。';
+ case 'aim':return s.name+'はボールを狙っている。';
+ case 'returnBall':return canCatch(a)?'いま！':a.ball.kind==='drive'?'速い！':'ころころ……';
+ case 'caught':case 'checkCatch':return 'キャッチ！';
+ case 'fumble':return a.early?'お手つき！　まだ早い。':'あっ、取り逃した！';
+ case 'point':return a.miss?'ナイスキャッチ！　下僕に１点。':(a.early?'お手つき！':'取り逃した！')+'　'+s.name+'に１点。';
+ case 'claim':return 'ぎゅっ。ボールは猫のもの。\n手を出さずに待とう。';
+ case 'passBall':return '返すと見せかけて、毛づくろい。\n手を出さずに待とう。';
+ case 'walkOff':return s.name+'はボールを置いて行ってしまった。';
+ case 'retired':return a.cat>a.me?'リードしたまま帰った。'+s.name+'の勝ち！':'猫が飽きて、勝負はおあずけ。';
+ case 'end':return a.cat===3?s.name+'の勝ち！　お見事。':'下僕の勝ち！　……大人げない。';
+ }
+}

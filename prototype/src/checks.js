@@ -419,6 +419,28 @@ function registerChecks(){
   ['bored','２本で飽きる','２本目を取った猫が立ち去る。'],
   ['idle','手を出さずに待つ','10秒のうち残り３秒。手を出さずにいると勝敗なし。']
  ])add('dojo-'+id,name,hint,v=>checkMatch(v,id),id==='bored'?'trialBored':'trialMatch');
+ group='バウンドキャッチボール';
+ for(const [kind,title,hint] of [
+  ['play','通常の対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],
+  ['roll','ころころ返球','転がってくる球を左の輪でキャッチ。'],
+  ['drive','強い返球','前足で弾く速い球。左の輪に注目。'],
+  ['delay','時間差の返球','振り上げた前足が止まります。返ってくるまで待とう。'],
+  ['skip','返すと見せかけて','毛づくろいを始めます。手を出すとお手つき。'],
+  ['keep','ボールを抱え込む','ボールは猫のもの。取り返さずに待とう。'],
+  ['leave','リードして帰る','猫が１点リード。飽きて帰ったら猫の勝ち。'],
+  ['draw','勝負はおあずけ','下僕がリード中に猫が立ち去るとノーゲーム。'],
+  ['review','２対２・捕球の審議','キャッチ成功直後から。「異議あり！」と見送りを試せます。']
+ ])add('ball-'+kind,title,hint,v=>{
+  beginPet(v,'quiet');enterMatch(v);
+  const a=v.match=newBall(1,kind==='review'?'review':kind==='play'?'':'finish');
+  matchPhase(a,'serveBall');
+  if(kind==='play')return;
+  if(kind==='leave')a.cat=1;
+  if(kind==='draw')a.me=1;
+  if(kind==='review')a.me=a.cat=2;
+  throwBall(a,kind==='draw'?'leave':kind==='review'?'roll':kind);
+  if(kind==='review'){prepareUntil(v,()=>canCatch(a));reachBall(a)}
+ });
  group='ごはん';
  add('pour','器にごはんを出す','ご飯を注ぐところから、押印とカリカリの音まで。',v=>checkMeal(v,'pour'));
  add('top-up','残っているのに足す','まだ半分ほど残っています。「器に足す」か、器をタップ。戻ると食事の続きです。',v=>{

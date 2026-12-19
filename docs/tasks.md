@@ -2,6 +2,12 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.51.0　バウンドキャッチボール
+
+食事前か食べ終わったあとに「なでる」→「ボール遊び」。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
+
+イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.51.0#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.51.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.51.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.51.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 
 最初の住まいは台所を扉で仕切るため、表記を1Kに統一。通常対戦の審議は回避成功ごとに8％から0.5％へ変更しました。イベント確認の「２対２・猫による審議」では必ず起こります。
@@ -367,6 +373,6 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-066|待ち伏せと追いかけっこ|続く|UI02・UI09|Scene・Cat・Player|D11|
 |F-067|隠れ場所と捜索|続く|UI02・UI08|Home・Scene・Clock|D14|
 |F-068|猫による審議・異議あり|同時|UI09|Scene・Cat・Player|D11・T82〜83|
-|F-069|バウンドキャッチボール|続く|UI09|Scene・Cat・Player|T84|
+|F-069|バウンドキャッチボール|同時|UI09|Scene・Cat・Player|T84|
 |F-070|もぐらたたき|続く|UI09|Scene・Cat・Player|T85|
 |F-071|カルタ|続く|UI09|Scene・Cat・Album|T86|

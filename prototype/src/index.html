@@ -93,7 +93,7 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 #panel>.reviewOptions,#panel>.welcome,#panel>.holdPad{grid-row:span 2}
 /* Keep the same hit areas when touching, sniffing or withdrawing. */
 #panel[data-scene=pet]>.row:first-child{grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
-#panel:is([data-scene=pet],[data-scene=hug],[data-scene=sniff])>.row:has(> :only-child)::after,
+#panel:is([data-scene=pet],[data-scene=hug],[data-scene=sniff])>.row:has(> :only-child):not(:has([data-act=ballGame]))::after,
 #panel>.row:has([data-act=dojo]):not(:has(.sniff))::after{content:""}
 footer{height:var(--foot);grid-template-columns:148px minmax(0,1fr) 114px;gap:4px;padding:3px 8px 5px;line-height:16px}
 footer>span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
