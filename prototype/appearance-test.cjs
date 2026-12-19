@@ -31,6 +31,22 @@ async function exercise(path,baseline=false){
  const {run,stage,nodes}=await init(path);
  if(!baseline){
   const home=run('JSON.stringify(s)');
+  await run('raceReactions.decode()');
+  // Compare the owner after the lid lands with an ordinary last lap at the same age.
+  const faces=new Set(),surprised=new Set();
+  for(const outcome of ['intact','partial','lost']){
+   run("runCheck(checks.find(c=>c.id==='kitchen-"+outcome+"'));prepareUntil(s,()=>!!s.thrill)");
+   const owner=(t,thriller)=>{
+    run('g.clearRect(0,0,360,360);s.thrill.t='+t+';s.kitchen.run.t=6.4+'+t+';drawRace(s.kitchen,'+(thriller?'s.thrill':'null')+')');
+    return Buffer.from(stage.getContext('2d').getImageData(272,137,84,125).data).toString('base64');
+   };
+   assert.equal(owner(1.75,true),owner(1.75,false));
+   const ordinary=owner(1.9,false),startled=owner(1.9,true);
+   assert.notEqual(startled,ordinary);
+   faces.add(ordinary);surprised.add(startled);
+   run('endTrial()');
+  }
+  assert.equal(faces.size,3);assert.equal(surprised.size,1);
   for(const id of run('Object.keys(catCoats)')){
    run('previewCoat='+JSON.stringify(id));
    // At a fixed breathing phase neither blinking nor a paw reaction

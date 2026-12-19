@@ -949,8 +949,25 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('room-prints');step(1.7);resumeCopy();
   assert(s.kitchen.extra.length>=2&&s.kitchen.prints.length>=4);
   const home=copy(s.kitchen.prints),first=home[0];
+  // Pad toes point up at zero rotation. Check the actual travel vector.
+  const aligned=(angle,dx,dy)=>assert(Math.abs(Math.sin(angle)*dx-Math.cos(angle)*dy-Math.hypot(dx,dy))<1e-7);
+  for(let lane=0;lane<=3;lane++)for(let i=1;i<=5;i++){
+   const a=trackSpot({lane},i-1),b=trackSpot({lane},i);
+   aligned(kitchenAngles.get(b.x+','+b.y),b.x-a.x,b.y-a.y);
+  }
+  for(const p of home)aligned(p.angle,69,-109);
+  const turn=copy(s);
+  turn.cat={x:160,y:180};roomTracks(turn,{x:165,y:180});
+  aligned(turn.kitchen.prints.at(-1).angle,-5,0);
+  const frame=pose(turn);
+  assert.deepEqual(frameState(copy(frame),turn.day).kitchen.prints,turn.kitchen.prints);
+  frame[31]=packSpots(home);
+  assert.deepEqual(frameState(frame,turn.day).kitchen.prints,home.map(({x,y})=>({x,y})));
+  const oldPrints=copy(s);for(const p of oldPrints.kitchen.prints)delete p.angle;
+  assert(valid(oldPrints));oldPrints.kitchen.prints[0].angle=4;assert(!valid(oldPrints));
   point(first.x,first.y);assert.equal(s.chore,'mop');
   point(floorHandle(first).x,first.y-96);resumeCopy();assert(s.kitchen.prints.length>0&&s.kitchen.prints.length<home.length);assert(!s.kitchen.prints.some(p=>dist(first,p)<20));
+  for(const p of s.kitchen.prints)assert(home.some(q=>q.x===p.x&&q.y===p.y&&q.angle===p.angle));
   activate('putAway');activate('kitchen');assert.equal(s.kitchen.floor,63);
   activate('kit-cat');point(118,257);step(1.6);activate('kit-door');activate('kit-floor');
   rub([...flourSpots,...s.kitchen.extra]);assert(!kitchenDirty(s.kitchen));

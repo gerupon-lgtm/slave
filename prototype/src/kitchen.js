@@ -87,7 +87,7 @@ function leaveKitchen(s){
  const k=s.kitchen;
  s.scene='room';restCat(s,4);s.p={x:159,y:292};
  if(k.phase==='floor'&&k.mode==='room'&&(!k.closed||k.outside)){
-  k.outside=true;k.t=0;s.cat={x:176,y:288};
+  k.outside=true;k.t=0;s.cat={...kitchenExit};
   if(k.dirt&1){k.lastPrint={...s.cat};roomPhase(s.life,'trackHome')}
  }
  if(k.phase==='tidy'&&k.washed)roomPhase(s.life,'afterPetWash');
@@ -144,6 +144,19 @@ function trackSpot(k,i){
  const dx=[0,7,-8,26][k.lane],dy=[0,-30,-55,-68][k.lane];
  return {x:Math.min(306,p.x+dx),y:Math.max(218,p.y+dy)};
 }
+// pad() points up at zero. Positive canvas angles turn clockwise.
+function printAngle(from,to){
+ return Math.atan2(to.x-from.x,from.y-to.y);
+}
+// Kitchen routes are fixed. Key by landing spot so cleaning or replaying
+// part of a route never changes the direction of the remaining prints.
+const kitchenAngles=new Map();
+for(let lane=0;lane<=3;lane++){
+ for(let i=1;i<flourSpots.length;i++){
+  const p=trackSpot({lane},i);
+  kitchenAngles.set(p.x+','+p.y,printAngle(trackSpot({lane},i-1),p));
+ }
+}
 function kitchenWalk(s,dt){
  const k=s.kitchen;
  if(k.closed)return;
@@ -168,13 +181,19 @@ function kitchenWalk(s,dt){
   k.dirt=1;k.step=0;k.t=0;note(s,kitchenLines.again);witness(s,'whiteAgain');
  }
 }
-function roomTracks(s){
+const kitchenExit={x:176,y:288};
+function roomPrintAngle(prints,i){
+ return prints[i].angle??printAngle(prints[i-1]||kitchenExit,prints[i]);
+}
+function roomTracks(s,previous){
  const k=s.kitchen;
  if(!k?.outside||!(k.dirt&1)||s.scene!=='room'||s.chore||k.mode!=='room'||isHidden(s))return;
  const c=s.cat,prints=k.prints??=[];
  if(prints.length>=18||k.lastPrint&&dist(k.lastPrint,c)<24)return;
+ // Measure before the alternating paw offset and the floor limits are applied.
+ const from=previous&&(previous.x!==c.x||previous.y!==c.y)?previous:k.lastPrint||kitchenExit;
  k.lastPrint={...c};
- const spot={x:Math.round(clamp(c.x,27,328)),y:Math.round(clamp(c.y+(prints.length%2?4:-4),140,297))};
+ const spot={angle:printAngle(from,c),x:Math.round(clamp(c.x,27,328)),y:Math.round(clamp(c.y+(prints.length%2?4:-4),140,297))};
  if(prints.some(p=>dist(p,spot)<17))return;
  prints.push(spot);note(s,kitchenLines.home);
 }
@@ -186,6 +205,8 @@ function beginMop(s){
 function mopRoom(s,head,from){
  const k=s.kitchen;
  s.house.head=head;
+ // Freeze inferred headings from old saves before removing their neighbours.
+ k.prints.forEach((p,i)=>{p.angle??=roomPrintAngle(k.prints,i)});
  k.prints=k.prints.filter(p=>!sweepHit(from,head,p,20));
  if(!roomDirty(k)){
   endChore(s);complete(s,'prints');finishKitchen(s);
@@ -383,6 +404,7 @@ function validKitchen(s){
  if(['outside','night','collected'].some(key=>k[key]!==undefined&&!bit(k[key]))||
   (k.lane!==undefined&&!num(k.lane,3))||(k.lastPrint!==undefined&&!point(k.lastPrint))||
   ['extra','prints'].some(key=>k[key]!==undefined&&(!Array.isArray(k[key])||k[key].length>18||!k[key].every(point))))return false;
+ if(k.prints?.some(p=>p.angle!==undefined&&(!Number.isFinite(p.angle)||Math.abs(p.angle)>Math.PI)))return false;
  if((k.extra?.length||roomDirty(k))&&k.phase!=='floor')return false;
  if(k.mode!=='room'&&(k.phase!=='floor'||!({sweep:kitchenDirty(k),wipe:k.dirt===1&&!k.wet,rinse:k.dirt,dry:k.wet&&!k.dirt})[k.mode]))return false;
  if(k.phase==='floor'&&!(k.dirt||k.wet||kitchenDirty(k)||roomDirty(k)||debris(k)))return false;

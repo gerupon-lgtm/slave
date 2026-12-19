@@ -432,14 +432,38 @@ function raceExitPose(k){
 }
 const raceReactions=new Image();
 raceReactions.src='data:image/png;base64,@REACTIONS@';
-function drawRaceReaction(k,elapsed){
+// Use the standing sprite as a base for the startled expression.
+function startledOwner(x,y,t){
+ g.save();g.translate(x,y);g.scale(117/94,158/126);
+ const dark='#291f35';
+ for(const eye of [25,44]){
+  r(eye-4,27,8,4,'#ffc999');
+  r(eye-4,25,8,2,'#834436');
+  r(eye-6,31,12,10,'#fff9de');r(eye-4,29,8,14,'#fff9de');
+  r(eye-3,33,4,6,dark);
+ }
+ r(29,43,12,6,'#ffc999');
+ r(30,44,10,6,dark);r(32,42,6,10,dark);r(32,48,6,2,'#ed8069');
+ if(t<.55){
+  for(const [dx,dy] of [[-4,10],[6,-4],[22,-10]]){
+   g.save();g.translate(dx,dy);g.rotate(-.85+dx*.03);
+   r(-4,-13,8,18,dark);r(-2,-11,4,14,gold);g.restore();
+  }
+ }
+ g.restore();
+}
+function drawRaceReaction(k,elapsed,thriller=false){
  if(!raceReactions.naturalWidth)return;
  const result=raceOutcome(k),j=Math.round(elapsed*30);
- const frame=result==='intact'?0:result==='partial'?(j>=127&&j<130?2:1):3+clamp(j-7,0,21);
+ const startled=thriller&&elapsed>=thrillImpact;
+ const since=elapsed-thrillImpact;
+ const frame=startled?1:result==='intact'?0:result==='partial'?(j>=127&&j<130?2:1):3+clamp(j-7,0,21);
  const x=271+92*(1-smooth(j,0,8));
- const y=151+1.25*Math.sin(j*.13)+(result==='lost'?26*smooth(j,7,22):result==='intact'?4*smooth(j,0,15):0);
+ const offset=result==='lost'?26*smooth(j,7,22):result==='intact'?4*smooth(j,0,15):0;
+ const y=151+1.25*Math.sin(j*.13)+(startled?offset*(1-smooth(since,0,.12))-10*Math.sin(Math.PI*clamp(since/.26,0,1)):offset);
  shadow(x+42,298,37,7);
  g.drawImage(raceReactions,frame%6*94,Math.floor(frame/6)*126,94,126,Math.round(x-16),Math.round(y),117,158);
+ if(startled)startledOwner(Math.round(x-16),Math.round(y),since);
 }
 function drawRaceHands(n){
  const t=n.t;
@@ -514,7 +538,7 @@ function drawRace(k,thrill){
   // Delay the first dance step without delaying the startle or the return walk.
   const clock=age>=thrillReturn+lidPause-thrillPause?age-lidPause+thrillPause:age-.16-clamp(age-2.02,0,.88);
   thrillerPose(clock,192,292,.78,false,{...raceRest(k),scale:.82,landing:age},k.dirt);
-  drawRaceReaction(k,age);return;
+  drawRaceReaction(k,age,thrill.kind==='race');return;
  }
  if(n.lap===n.laps&&t>=6.4)drawRaceReaction(k,t-6.4);
  if(!thrill&&t>6.82){
@@ -523,8 +547,7 @@ function drawRace(k,thrill){
  }
  raceCat(161+10*u,91+201*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
-function flourPrint(p,i,z=.5){
- const angle=i%2?.76:1.39;
+function flourPrint(p,angle=kitchenAngles.get(p.x+','+p.y)??0,z=.5){
  pad(p.x+1,p.y+1,z+.06,'#ba754a',angle);pad(p.x,p.y,z,'#fffaf3',angle);
 }
 function kitchenCatPose(k){
@@ -562,8 +585,8 @@ function drawKitchen(s){
   return;
  }
  if(k.floor&1)powder(97,244,1.48);
- for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i],i);
- for(const [i,p] of (k.extra||[]).entries())flourPrint(p,i);
+ for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i]);
+ for(const p of k.extra||[])flourPrint(p);
  if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.

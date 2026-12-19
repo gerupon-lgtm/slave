@@ -1082,6 +1082,7 @@ function tick(s,dt,obscured=false){
  if(s.diary?.flehmenWait)s.diary.flehmenWait=Math.max(0,s.diary.flehmenWait-dt);
  if(tickFlehmen(s,dt))return;
  const prior=s.flow,previous=s.outcome,groom=groomTime(s);
+ const previousCat=s.kitchen?.outside&&(s.kitchen.dirt&1)&&s.scene==='room'?{...s.cat}:null;
  advanceHome(s,dt);
  if(groom>=0&&groom<1.5&&groomTime(s)>=1.5&&chooseFlehmen(s,'groom')){
   if(s.scene==='toy')s.toy.timer=1.5;
@@ -1090,7 +1091,7 @@ function tick(s,dt,obscured=false){
   startFlehmen(s,'groom');
  }
  if(s.house?.flehmen)return;
- if(!prior)roomTracks(s);
+ if(!prior)roomTracks(s,previousCat);
  if(!previous&&s.outcome){
   witness(s,s.outcome);
   if(['stayed','alone'].includes(s.outcome))complete(s,'service');
