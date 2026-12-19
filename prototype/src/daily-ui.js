@@ -262,7 +262,6 @@ function dailyAction(id){
   return;
  }
  if(id==='door'||id==='box'){
-  if(!freeRoom(s))return flash('いまは食事中。');
   if(!inspect(s,id))return flash(id==='door'?'扉は開いている。':'空き箱が置いてある。');
   until=0;save();return;
  }
@@ -314,15 +313,16 @@ function signal(id,style){
  const line=call?(long?'おいで〜。':quick?'おいでおいでおいで！':s.name+'、おいで。'):
   (long?'こ〜ら〜。':quick?'こらこらこら！':'こらっ！');
  if(!call&&stopTease(s,'wait')){flash(line,1);sound(286);return}
- if(!call&&s.life.phase==='tatamiScratch'&&freeRoom(s)&&!s.action){
+ if(mealInProgress(s))mealReply(s,quick?'repeat':id);
+ else if(!call&&s.life.phase==='tatamiScratch'&&freeRoom(s)&&!s.action){
   roomPhase(s.life,'tatamiLook');
  }else if(freeRoom(s)&&!s.action){
   stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;
-  const roll=Math.random(),l=s.life;
-  if(quick&&roll<(s.nature==='sensitive'?.7:.32)){
+  const roll=Math.random(),l=s.life,interest=callInterest(s);
+  if(quick&&roll<(s.nature==='sensitive'?.7:.32)-interest){
    l.goal={x:s.cat.x>180?64:297,y:240};l.right=l.goal.x>s.cat.x;roomPhase(l,'flee');
-  }else if(call&&(long||roll>.22))s.holding=long?5.8:4;
-  else if(!call&&roll<.27)roomPhase(l,'hop');
+  }else if(call&&roll>(long?.04:.22)-interest)s.holding=long?5.8:4;
+  else if(!call&&roll<.27-interest)roomPhase(l,'hop');
   else{l.right=s.p.x>s.cat.x;roomPhase(l,'lookBack')}
  }
  flash(line,long?1.9:1.28);sound((call?440:286)*(quick?1.28:long?.82:1));

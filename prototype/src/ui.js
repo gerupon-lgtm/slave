@@ -524,7 +524,7 @@ function canTopUp(){
  return s.meal==='done'||s.meal!=='empty'&&!s.target&&dist(s.p,bowl)<73;
 }
 function offerVacuum(){
- return !!s.house.sand.length&&freeRoom(s)&&!s.chore&&!s.intro&&!inLap(s)&&s.life.phase!=='digging';
+ return !!s.house.sand.length&&ownerRoom(s)&&!s.chore&&!s.intro&&!inLap(s)&&s.life.phase!=='digging';
 }
 function roomActions(){
  if(s.relocation)return relocationPanel();
@@ -606,12 +606,13 @@ function hud(){
  previousScene=s.scene;
  if(room){
   if(s.intro)msg=s.name+'が、こっちを見ている。';
+  else if(s.house.reply)msg={approach:'こっちに来るかな？',look:'ふと、顔を上げた。',startle:'びっくりしたみたい。'}[s.house.reply.kind];
   else if(s.target)msg='てくてく……';
   else if(empty&&s.day>=2&&s.age<6)msg=s.day+'日目の朝。今日はどんな様子かな？';
   else if(empty&&s.day===1&&s.greeting<2.5)msg='あれ、どこへ行くのかな？';
   else if(empty)msg='床をタップで移動。猫にも触れてみよう。';
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
-  else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食事中も歩いたり、向きを変えたりできます。';
+  else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食事中も水替えや掃除ができます。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
   else if(end)msg=s.life.round?'……。':s.day===1?'「翌日へ」で、ひと晩過ごせます。':'「振り返る」から次の朝へ進めます。';
  }

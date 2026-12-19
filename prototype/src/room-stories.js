@@ -154,7 +154,7 @@ function storyControl(s){
  if(canCloseHall(s.life))return '扉を閉める';
  if(m==='hallClosed'&&t>=.45)return '扉を開け直す';
  if(m==='curtain-climb'&&t>1.8&&t<6.85&&!s.house.helping)return '猫を下ろす';
- if(s.house.paper&&s.residence==='garden'&&freeRoom(s)&&!s.chore&&!s.action&&!inLap(s)&&m==='rest')return '障子を補修';
+ if(s.house.paper&&s.residence==='garden'&&ownerRoom(s)&&!s.chore&&!s.action&&!inLap(s)&&m==='rest')return '障子を補修';
  return '';
 }
 function storyAction(s){
@@ -164,7 +164,7 @@ function storyAction(s){
   s.house.helping=true;s.target={...curtainCatch};
  }else if(s.life.phase==='rest'){
   delete s.house.paper;note(s,diaryLines.room.patch);
-  startStory(s,'shoji-poke');
+  if(mealInProgress(s))mealReply(s,'paper');else startStory(s,'shoji-poke');
  }else inspect(s,'door');
 }
 function storyCaption(s){

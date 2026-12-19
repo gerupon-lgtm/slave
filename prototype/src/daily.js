@@ -190,9 +190,39 @@ function appealGrade(s,id,roll=Math.random()){
  if(g.appeal==='yes')complete(s,'mercy');
  return true;
 }
-function freeRoom(s){return s.scene==='room'&&!s.flow&&['empty','done'].includes(s.meal)}
+// Owner actions may overlap a meal. Autonomous room events wait their turn.
+const ownerRoom=s=>s.scene==='room'&&!s.flow;
+function freeRoom(s){return ownerRoom(s)&&!mealInProgress(s)}
+function callInterest(s){
+ ensureNature(s);newFeeling(s);
+ return (s.nature==='playful'?.08:s.nature==='sensitive'?-.06:0)+
+  (s.contact.tone==='open'?.13:s.contact.tone==='cross'?-.17:0);
+}
+function mealReply(s,id,roll=Math.random()){
+ if(!ownerRoom(s)||!mealInProgress(s)||s.life.phase!=='rest')return;
+ ensureNature(s);newFeeling(s);
+ const loud=['hey','vacuum','repeat'].includes(id),friendly=['name','call','box','door'].includes(id);
+ const shy=s.nature==='sensitive',curious=s.nature==='playful';
+ const mood=s.contact.tone;
+ const interest=(friendly?.66:loud?.72:.36)+(curious?.15:shy&&loud?.2:0)
+  +(mood==='open'?.12:mood==='cross'&&!loud?-.22:0)-(s.hearty?.18:0);
+ if(roll>=interest)return;
+ const startled=loud&&roll<(shy?.68:mood==='cross'?.47:.18);
+ const approach=friendly&&roll<(curious?.36:.14)+(mood==='open'?.19:mood==='cross'?-.18:0);
+ const kind=startled?'startle':approach?'approach':'look';
+ s.house.reply={kind,left:startled?.72:approach?1.4:1};
+ s.meal='pause';
+}
+function tickReply(s,dt){
+ const a=s.house.reply;
+ if(!a)return false;
+ a.left-=dt;
+ if(a.left<=0){delete s.house.reply;return false}
+ if(a.kind==='approach'&&dist(s.cat,s.p)>48)walk(s.cat,s.p,67,dt);
+ return true;
+}
 function inspect(s,kind){
- if(!freeRoom(s))return false;
+ if(!ownerRoom(s)||s.chore)return false;
  const h=s.house,l=s.life;
  if(kind==='door'&&canCloseHall(l)){
   h.door='through';note(s,diaryLines.room.through);witness(s,'through');
@@ -221,6 +251,7 @@ function useObject(s,kind){
   h.boxPlan||=Math.random()<(s.nature==='sensitive'?.5:.76)?'nest':'ignore';
   note(s,diaryLines.room.put);complete(s,'box');
  }
+ if(mealInProgress(s))return mealReply(s,kind);
  if(kind==='box'&&h.box==='placed'){
   roomPhase(s.life,'toBox');
  }else if(kind==='door')roomPhase(s.life,'toDoor');
@@ -303,10 +334,12 @@ function checkRoom(s,dt){
  return true;
 }
 function nameCall(s,roll=Math.random()){
- if(!freeRoom(s)||s.action)return false;
+ if(!ownerRoom(s)||s.action||s.chore)return false;
+ if(mealInProgress(s)){mealReply(s,'name',roll);return true}
  enterRoom(s);stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;
- if(roll<.38){s.life.right=s.cat.x<s.p.x;roomPhase(s.life,'silent')}
- else if(roll<.79)s.holding=4;
+ const interest=callInterest(s);
+ if(roll<.38-interest){s.life.right=s.cat.x<s.p.x;roomPhase(s.life,'silent')}
+ else if(roll<.79+interest*.5)s.holding=4;
  else roomPhase(s.life,'lookBack');
  return true;
 }
@@ -454,6 +487,7 @@ function witness(s,id){
  const d=s.diary;
  if(!id||d.album.some(e=>e.id===id))return;
  let end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
+ if(s.kitchen?.alone&&['alone',...outcomes].includes(id))end=pose({...s,scene:'room'});
  const maxFrames=id==='wormRoll'?wormFrames:id==='flehmen'?flehmenMax:frameMax;
  const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-maxFrames);
  if(id.startsWith('scent-')&&s.scent){
@@ -477,10 +511,10 @@ function witness(s,id){
 }
 // Credit jobs immediately, but let the cat finish using the litter box first.
 function canStamp(s){
- return s.scene==='room'&&!s.chore&&!s.flow&&!traySequence(s);
+ return ownerRoom(s)&&!s.relocation&&!s.chore&&!traySequence(s);
 }
 function canAnnounce(s){
- return !s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
+ return !s.relocation&&!s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){
  const d=s.diary;
@@ -518,7 +552,7 @@ function validDiary(s){
  const d=s.diary,h=s.house;
  if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
  if(!d||!h||!validMoments(s)||!validMatch(s))return false;
- if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):freeRoom(s))||!s.target))return false;
+ if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):ownerRoom(s))||!s.target))return false;
  if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
@@ -549,7 +583,7 @@ function validDiary(s){
    if(base[0]==='toy')return base.length===5&&base.slice(1).every(n=>num(n,360));
    return ['room','kitchen'].includes(base[0])&&frames([base]);
   }
-  if(f[0]==='kitchen')return (f.length===11||(f.length===17||(f.length===18||(f.length===19||f.length===20&&f[19]&&validDodge(f[19]))&&Number.isInteger(f[18])&&num(f[18],(1<<26)-1))&&Number.isInteger(f[17])&&num(f[17],15))&&[11,13,15].every(i=>bit(f[i]))&&
+  if(f[0]==='kitchen')return (f.length===11||(f.length===17||(f.length===18||(f.length===19||f.length===20&&(f[19]==='alone'||f[19]&&validDodge(f[19])))&&Number.isInteger(f[18])&&num(f[18],(1<<26)-1))&&Number.isInteger(f[17])&&num(f[17],15))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],returnFromDoor)&&bit(f[7])&&bit(f[8]);
   if(f[0]==='scent')return f.length===5&&validScentResult(f[1],f[2])&&Number.isInteger(f[3])&&num(f[3],265)&&num(f[4],1e14);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);

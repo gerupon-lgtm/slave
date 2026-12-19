@@ -131,13 +131,19 @@ const isHidden=s=>hiddenCat.includes(s.life.phase);
 // Show the finished surface before pulling the camera back to the room.
 const trayHold=1.3,trayFade=.85;
 const mealInProgress=s=>!['empty','done'].includes(s.meal);
-// Only scooping is independent of the cat. Other fixtures retain their usual rules.
 const canScoop=s=>s.scene==='room'&&!s.flow&&!s.house.tray&&!s.house.sand?.length;
 const cleanTrayView=s=>s.scene==='room'&&(s.life.phase==='toTray'&&s.life.time<trayHold||
  s.house?.trayCleanedAt!==undefined&&s.catTime-s.house.trayCleanedAt<trayHold);
 const traySequence=s=>cleanTrayView(s)||s.scene==='room'&&['toTray','relief','digging','dashOut'].includes(s.life.phase);
+// If the owner is away or holding a tool, wait until the room is visible.
+function visitCleanTray(s){
+ if(s.house.trayCleanedAt===undefined||s.scene!=='room'||s.chore||s.meal!=='done')return;
+ roomPhase(s.life,'toTray');
+ s.life.time=Math.min(trayHold,s.catTime-s.house.trayCleanedAt);
+ delete s.house.trayCleanedAt;
+}
 function goToFixture(s,id){
- if(s.chore||!Object.hasOwn(fixtures,id)||!freeRoom(s)&&!(id==='tray'&&canScoop(s)))return false;
+ if(s.chore||!Object.hasOwn(fixtures,id)||!ownerRoom(s))return false;
  enterRoom(s);
  if(id==='tray'&&s.house.sand.length){beginVacuum(s);return true}
  if(s.house[id]===true)return false;
@@ -147,9 +153,11 @@ function goToFixture(s,id){
 function arrive(s,id){
  const h=s.house;
  if(id==='water'&&!h.water){
-  h.water=true;note(s,diaryLines.food.water);complete(s,'water');
+  mealReply(s,id);h.water=true;note(s,diaryLines.food.water);complete(s,'water');
  }else if(id==='seat'){
-  roomPhase(s.life,'sitDown');note(s,diaryLines.rest.seat);
+  if(mealInProgress(s)){h.seated=true;mealReply(s,id)}
+  else roomPhase(s.life,'sitDown');
+  note(s,diaryLines.rest.seat);
  }else if(id==='tray'&&canScoop(s)){
   s.chore='scoop';h.bits??=7;h.raked??=0;
   if(h.bits&&!h.traySniffed){
@@ -271,9 +279,10 @@ function cleanAt(s,pt,old){
  }
 }
 function beginVacuum(s){
- if(!s.house.sand.length||!freeRoom(s))return;
+ if(!s.house.sand.length||!ownerRoom(s))return;
  s.target=null;s.action='';s.holding=0;stopActivity(s);
- s.chore='vacuum';s.house.head={x:185,y:279};roomPhase(s.life,'scoot');
+ s.chore='vacuum';s.house.head={x:185,y:279};
+ if(mealInProgress(s))mealReply(s,'vacuum');else roomPhase(s.life,'scoot');
 }
 function endChore(s){
  cancelFlehmen(s);
@@ -608,9 +617,11 @@ function validMoments(s){
  if(!validNap(s)||!validDodge(s.house?.dodge))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
- if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!(s.chore==='scoop'?canScoop(s):freeRoom(s))||s.action||s.target||s.flow))return false;
- if(h.trayCleanedAt!==undefined&&(!h.tray||!mealInProgress(s)||!Number.isFinite(h.trayCleanedAt)||h.trayCleanedAt<0||h.trayCleanedAt>s.catTime))return false;
- if((s.chore==='vacuum')!==(p==='scoot')||s.chore==='vacuum'&&!h.sand?.length)return false;
+ if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!(s.chore==='scoop'?canScoop(s):ownerRoom(s))||s.action||s.target||s.flow))return false;
+ if(h.trayCleanedAt!==undefined&&(!h.tray||s.meal==='empty'||!Number.isFinite(h.trayCleanedAt)||h.trayCleanedAt<0||h.trayCleanedAt>s.catTime))return false;
+ if(h.reply!==undefined&&(!h.reply||!mealInProgress(s)||!['look','startle','approach'].includes(h.reply.kind)||!Number.isFinite(h.reply.left)||h.reply.left<=0||h.reply.left>1.4))return false;
+ if(h.seated!==undefined&&(h.seated!==true||!mealInProgress(s)||s.scene!=='room'))return false;
+ if((s.chore==='vacuum'&&!mealInProgress(s))!==(p==='scoot')||s.chore==='vacuum'&&!h.sand?.length)return false;
  if(s.chore==='mop'&&!roomDirty(s.kitchen))return false;
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;

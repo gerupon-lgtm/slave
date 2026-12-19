@@ -324,7 +324,7 @@ function restCat(s,seconds){
 }
 function stopActivity(s){
  cancelFlehmen(s);
- if(s.house)delete s.house.helping;
+ if(s.house){delete s.house.helping;delete s.house.seated;delete s.house.reply}
  const l=s.life;
  if(!l)return;
  if(l.phase==='carry')l.wand=carriedWand(s);
@@ -771,6 +771,7 @@ function tomorrow(s,continueHome=false){
 }
 function move(s,x,y,action=''){
  if(s.quiz)return;
+ if(s.house)delete s.house.seated;
  enterRoom(s);
  if(action==='door'&&s.life.phase==='doorWait'){
   // Lower the paws as the owner walks over, even halfway through the stretch.
@@ -964,6 +965,7 @@ function eating(s,dt){
   else living(s,dt);
   return;
  }
+ if(tickReply(s,dt))return;
  if(s.meal==='solo'){
   if(!walk(c,bowl,100,dt))return;
   s.meal='eat';
@@ -998,12 +1000,10 @@ function eating(s,dt){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
   s.contact.trust=Math.min(1,s.contact.trust+.12);
   s.meal='done';s.life.round=0;restCat(s,1.8);note(s,s.house.extraFood?diaryLines.food.left:diaryLines.food.empty);
-  if(s.house.trayCleanedAt!==undefined){
-   // Resume the normal walk after eating, without showing the clean tray twice.
-   roomPhase(s.life,'toTray');
-   s.life.time=Math.min(trayHold,s.catTime-s.house.trayCleanedAt);
-   delete s.house.trayCleanedAt;
-  }
+  if(s.chore==='vacuum')roomPhase(s.life,'scoot');
+  else if(s.house.seated&&s.house.trayCleanedAt===undefined)roomPhase(s.life,'sitDown');
+  delete s.house.seated;
+  visitCleanTray(s);
  }
 }
 // Scene changes use foreground time. The morning gesture and eating timers
@@ -1179,10 +1179,9 @@ function advanceHome(s,dt){
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
  if(s.life.phase==='lapDown'){momentTick(s,dt);return}
  if(roomDodge(s,dt))return;
- if(s.chore==='scoop'){
-  if(mealInProgress(s))eating(s,dt);
-  return;
- }
+ if(!s.action&&s.life.phase==='rest')visitCleanTray(s);
+ if(s.chore&&mealInProgress(s))return eating(s,dt);
+ if(s.chore==='scoop')return;
  if(s.chore==='mop')return;
  if(s.chore==='vacuum'){momentTick(s,dt);return}
  incidental(s);

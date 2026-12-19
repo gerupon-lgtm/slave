@@ -132,7 +132,7 @@ function stove(k,afterMidnight=false,thrill=null){
  }
  // The paw is part of the reaching sprite. Lift the whole cat behind
  // the worktop, keeping its wrist and shoulder in the same coordinate frame.
- const reaching=!n&&(k.phase==='paw'||k.phase==='reach');
+ const reaching=!k.alone&&!n&&(k.phase==='paw'||k.phase==='reach');
  const {x:cx,y:cy,reach}=reaching?kitchenCatPose(k):{};
  if(reaching)cat(cx,cy,reach<.4?0:22,.78,true);
  // Counter and cupboards.
@@ -554,7 +554,7 @@ function drawKitchen(s){
  if(!['room','sweep'].includes(k.mode))return bathView(s);
  stove(k,s.clock<4*3600);drawDebris(k);
  if(k.run)return drawRace(k);
- if(k.phase==='fall'&&(!k.night||t<2.45)){
+ if(!k.alone&&k.phase==='fall'&&(!k.night||t<2.45)){
   if(t<.68){
    const u=t/.68;
    cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76,true);return;
@@ -568,6 +568,11 @@ function drawKitchen(s){
  if(k.floor&1)powder(97,244,1.48);
  for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i]);
  for(const p of k.extra||[])flourPrint(p);
+ if(k.alone){
+  markDrops(k);
+  if(k.mode==='sweep')floorTool(k.hand||{x:179,y:242},true);
+  return;
+ }
  if(k.dodge){
   const d=k.dodge,{frame,lift}=dodgeFrame(d);
   if(!d.descend)shadow(d.x,d.y,39,6);

@@ -6,6 +6,7 @@ function kitchenResult(k){
  return k.dishes?'運動会はおしまい。台所も片付いた。':'ホットケーキが完成！\n小麦粉も無事に片付いた。';
 }
 function kitchenSummary(k){
+ if(k.alone)return s.name+'は部屋にいます。';
  if(k.run)return '大運動会の途中。'+k.run.lap+'周目、棚の上に注目！';
  if(k.wiping)return '前足を拭いているところ。';
  if(k.mode!=='room')return {dry:'タオルで水滴を拭こう。',rinse:'お風呂の途中。白いところをなぞって洗おう。',wipe:'白い前足を拭こう。',sweep:'床の粉や足跡を拭こう。'}[k.mode];
@@ -28,6 +29,11 @@ function raceHint(n,k=s.kitchen){
  return n.lap<n.laps?'……まだ、走るの？':'これにて、千秋楽。';
 }
 function kitchenHint(k){
+ if(k.alone&&k.mode==='room'){
+  if(finishedKitchen(k))return kitchenResult(k);
+  if(k.pausedRun)return '運動会はひと休み。食後にまた台所へ。';
+  return kitchenSummary(k)+(s.meal==='done'?'食べ終わったようです。':s.meal==='call'?'入口から鳴き声がする。':'ごはんの時間。');
+ }
  if(k.run){
   const hint=raceHint(k.run,k);
   return currentCheck?.id==='encore'?hint+'\n試算　残り '+testBalance(k)+' 円':hint;
@@ -68,14 +74,14 @@ function kitchenPanel(k){
  const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
  if(finishedKitchen(k))return row(action('back','部屋に戻る',true,'sun'));
  const back=action('back',room?'部屋に戻る':'あとで続ける');
- if(n&&raceTrials.has(n))return row(back);
+ if(k.pausedRun||n&&raceTrials.has(n))return row(back);
  if(n)return row(action('plate','皿を受ける',n.plate==='fall'||lateDish(n),'sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
   row(back);
  if(k.wiping)return row(action('tool','前足を拭いています',false));
  if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
  const floor=phase==='floor',paw=phase==='paw';
  return row(debris(k)?action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'):action('cook',phase==='idle'?'ホットケーキを焼く':phase==='mix'?'調理中':'調理済み',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
-  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',paw||floor&&(k.dirt||k.wet),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
+  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',!k.alone&&(paw||floor&&(k.dirt||k.wet)),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
 }
 function kitchenPanelKey(k){
  if(!k)return '';
@@ -149,7 +155,7 @@ function collectDrop(bit){
 }
 function kitchenPress(pt){
  const k=s.kitchen;
- if(k.wiping){press=null;return}
+ if(k.pausedRun||k.wiping){press=null;return}
  if(k.mode!=='room'){
   const mode=k.mode;
   if(mode==='rinse'&&shiftedGrip()){
@@ -186,7 +192,7 @@ function kitchenPress(pt){
  else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<(i?radius:21))||k.extra?.some(p=>dist(pt,p)<radius)))activate('kit-floor');
  else if(pickup)press.drop=pickup.bit;
  else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
- else if(!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase)){
+ else if(!k.alone&&!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase)){
   const {x,y}=kitchenCatPose(k);
   if(!debris(k)||dist(pt,{x,y:y-32})<38)activate('kit-cat');
  }

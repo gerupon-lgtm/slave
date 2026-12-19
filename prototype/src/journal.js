@@ -109,9 +109,10 @@ function book(byKind=false,filter=''){
   '<select aria-label="'+filterLabel+'で絞り込む" id="journalFilter"'+(choices.length?'':' disabled')+'>'+
   '<option value="">すべての'+filterLabel+'</option>'+options+'</select></div>';
  const total=groups.reduce((n,g)=>n+g.rows.length,0);
+ const stage=growth[s.previewAge??s.adoption?.stage]?.label;
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
   btn('back','閉じる')+'</div>'+tools+
-  '<div class="bookCount" role="status">日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
+  '<div class="bookCount" role="status">'+(stage?stage+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
   '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+
   (s.day>=2?btn('replay','記録を残して、最初から試す','link'):'')+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';

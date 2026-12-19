@@ -84,7 +84,6 @@ function properties(v,transfer){
 function housingBlock(v){
  if(v.relocation||!freeRoom(v)||v.thrill||v.chore||v.scent||v.intro||inLap(v)||v.action||v.house.flehmen||outside(v.life.phase)||v.life.phase==='inHall'||v.life.phase==='wormTrap')return 'お世話が終わって部屋に戻ったら、また開いてください。';
  if(busyKitchen(v.kitchen))return '台所の用事と小麦粉の片付けを済ませよう。';
- if(v.diary.stamp)return 'スタンプを押し終わるまで待ってね。';
  return '';
 }
 function declineTransfer(v){

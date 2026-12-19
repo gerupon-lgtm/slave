@@ -79,6 +79,7 @@ function ownerHair(gender,front=false){
  g.restore();
 }
 function human(s){
+ if(s.house?.seated)return seatedOwner(s.p.x,s.p.y,s.devoted??(progress(s.diary).level===titles.length),s.adoption?.gender);
  const {p,look,target,life:l}=s;
  const facing=s.cat.x<p.x?-1:1;
  const rescue=l.phase==='curtain-climb'&&s.house.helping&&l.time>=6.85;
@@ -426,6 +427,15 @@ function paintRoom(s){
   if(!catInFront)human(s);
   if(touchNotes[l.phase])roomHand(s);
   if(l.phase==='offer')drawFloorWand(s);
+  return;
+ }
+ if(s.house.reply){
+  const {kind,left}=s.house.reply;
+  const moving=kind==='approach'&&dist(c,p)>48,jump=kind==='startle'?9*Math.sin(Math.PI*left/.72):0;
+  shadow(c.x,c.y,28*lifeSize(s),5);
+  cat(c.x,c.y-jump,moving?8+Math.floor(t*9)%4:jump?10:0,roomCatScale,p.x>c.x);
+  if(!catInFront)human(s);
+  bubble({look:'ちらっ',startle:'びくっ',approach:'にゃ？'}[kind],c.x,c.y-74-jump);
   return;
  }
  const hello=s.greeting, opening=m==='empty'&&s.day===1&&!s.holding;

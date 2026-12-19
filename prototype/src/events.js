@@ -133,7 +133,7 @@ stage.onpointerdown=e=>{
  if(s.chore){toolInput(coord(e));return}
  if(s.scene==='room'&&!s.intro){
   if(press.y>=306&&press.x>=122&&press.x<=198){press=null;activate('kitchen');return}
-  if(freeRoom(s)&&s.kitchen?.prints?.some(q=>dist(press,q)<16)&&!catHit(press)){
+  if(ownerRoom(s)&&s.kitchen?.prints?.some(q=>dist(press,q)<16)&&!catHit(press)){
    press=null;beginMop(s);save();return;
   }
   const obj=fixtureAt(press);

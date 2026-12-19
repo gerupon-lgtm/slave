@@ -81,7 +81,7 @@ function momentCaption(msg){
  if(m==='bellyUp'&&s.life.time<1.42)return 'もぞもぞ……ころん。';
  if(m==='onLap'&&s.life.time<1.16)return '膝の上で、くるっと。';
  if(m==='circle'||m==='breakAway')return detourLine(s.name,s.life);
- if(roomDirty(s.kitchen)&&m==='rest'&&freeRoom(s))return '白い足跡……。跡をタップして床拭き。';
+ if(roomDirty(s.kitchen)&&m==='rest'&&ownerRoom(s))return '白い足跡……。跡をタップして床拭き。';
  return ({trackHome:'歩くたびに、白い肉球がぽん、ぽん。',sitDown:'ちょっと、ひと休み。',lapHop:'よいしょ。',onLap:s.name+'が ねている。',bellyUp:'おなかを見せて、ぐっすり。',
   toTray:'そわそわ……',digging:s.life.time<lookAtSand?'ザッ、ザッ、ザッ。':s.life.time<lookUntil?'……ん？':'ザザザザザッ！',dashOut:'下僕「さっき掃除したところ……」',
   grit:'ザリッ！　下僕は猫砂を踏んだ！',underSofa:'……。',chaseStart:'トットットッ。',playTag:'タタタッ！',
@@ -131,7 +131,7 @@ function momentAction(id){
   return true;
  }
  if(Object.hasOwn(fixtures,id)){
-  if(!goToFixture(s,id))flash(id==='tray'&&s.house.tray&&!s.house.sand.length?'砂はきれいになった。':!freeRoom(s)?'食事が終わるまで、そっとしておこう。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
+  if(!goToFixture(s,id))flash(id==='tray'&&s.house.tray&&!s.house.sand.length?'砂はきれいになった。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
   else{until=0;save()}
   return true;
  }

@@ -272,7 +272,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(progress(s.diary).happy,1);assert.equal(progress(s.diary).points,3);
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
- assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
+ assert.equal(s.house.door,'pass');assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
  assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
  activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,1);
@@ -510,12 +510,50 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(progress(s.diary).points,2);resumeCopy();done();
  }
  {
+  const fed=()=>{
+   const m=fresh('あん','','either');m.scene='food';m.p={...side};serve(m);tick(m,.02);
+   assert(m.diary.stamp&&m.meal==='eat');return m;
+  };
+  for(const id of ['door','box','seat','water']){
+   const m=fed();
+   assert(['box','door'].includes(id)?inspect(m,id):goToFixture(m,id));
+   assert(valid(copy(m)));prepareUntil(m,()=>!m.action);
+   if(id==='box'){assert(inspect(m,id));prepareUntil(m,()=>!m.action)}
+   assert.equal(m.house[id==='seat'?'seated':id],({door:'open',box:'placed'})[id]??true);
+   assert(valid(copy(m)));assert.equal(m.life.phase,'rest');
+   prepareUntil(m,()=>m.meal==='done');assert(valid(copy(m)));
+  }
+  const m=fed();m.nature='playful';newFeeling(m,'open');
+  assert(nameCall(m,.4));assert.equal(m.house.reply.kind,'approach');assert(valid(copy(m)));
+  tick(m,.1);assert(dist(m.cat,bowl)>0);prepareUntil(m,()=>m.meal==='eat');assert.deepEqual(m.cat,bowl);
+  newFeeling(m,'cross');nameCall(m,.4);assert.equal(m.house.reply.kind,'look');
+  m.nature='sensitive';mealReply(m,'hey',.4);assert.equal(m.house.reply.kind,'startle');
+  prepareUntil(m,()=>m.meal==='eat');nameCall(m,.98);assert(!m.house.reply);
+  const v=fed();v.house.sand=[{x:210,y:220}];assert(goToFixture(v,'tray'));
+  assert.equal(v.chore,'vacuum');assert(valid(copy(v)));
+  prepareUntil(v,()=>v.meal==='done');assert(valid(copy(v)));cleanAt(v,{x:210,y:220});assert(valid(copy(v)));
+  const k=fed(),stamp=k.diary.stamp.t;assert(enterKitchen(k));cook(k);
+  assert(k.kitchen.alone&&valid(copy(k)));assert(replayKitchen(kitchenPose(k.kitchen)).alone);
+  prepareUntil(k,()=>k.kitchen.phase==='safe');assert(k.remaining<7);assert(valid(copy(k)));
+  prepareUntil(k,()=>k.meal==='done');assert(valid(copy(k)));assert.equal(k.diary.stamp.t,stamp);
+  leaveKitchen(k);assert.deepEqual(k.cat,bowl);tick(k,.1);assert(k.diary.stamp.t>stamp);
+  assert(beginRelocation(k,homeId(k),'tour'));assert(!canStamp(k));assert(valid(copy(k)));
+  const race=fed();race.kitchen=newKitchen();race.kitchen.phase='reach';beginRace(race.kitchen,2);
+  assert(enterKitchen(race));tick(race,.1);assert(race.kitchen.pausedRun&&valid(copy(race)));
+  leaveKitchen(race);assert.equal(race.kitchen.run.t,0);assert(valid(copy(race)));
+  const a=fed();assert(enterKitchen(a));leaveKitchen(a);
+  Object.assign(a.kitchen,{phase:'floor',prints:[{x:169,y:210}]});beginMop(a);
+  assert.equal(a.chore,'mop');assert(valid(copy(a)));cleanAt(a,{x:169,y:210});assert(valid(copy(a)));
+  a.residence='garden';a.house.paper=true;storyAction(a);assert(!a.house.paper);assert.equal(a.life.phase,'rest');
+  console.log('Owner actions during meals, temperament, kitchen, delayed stamps and tour OK');
+ }
+ {
   settings.flehmen.tray=100;
   const v=fresh();v.cat={...bowl};v.meal='done';v.remaining=0;v.outcome='stayed';
   arrive(v,'tray');assert.equal(v.chore,'scoop');assert(!v.house.flehmen);assert.deepEqual(v.cat,bowl);
   for(const range of ['near','far','either']){
    const m=fresh('あん', '',range);m.scene='food';m.p={...side};serve(m);
-   assert(!goToFixture(m,'seat'));assert(goToFixture(m,'tray'));assert(valid(copy(m)));
+   assert(goToFixture(copy(m),'seat'));assert(goToFixture(m,'tray'));assert(valid(copy(m)));
    prepareUntil(m,()=>!!m.chore);assert.equal(m.chore,'scoop');assert(!m.house.flehmen);
    const left=m.remaining;
    for(let i=0;i<60;i++)tick(m,.02);

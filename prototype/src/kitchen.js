@@ -58,9 +58,15 @@ const kitchenDirty=k=>!!(k.floor||k.extra?.length);
 const roomDirty=k=>!!k?.prints?.length;
 const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run);
 function enterKitchen(s){
- if(!freeRoom(s)||s.chore||inLap(s)||s.intro||s.diary.stamp&&!busyKitchen(s.kitchen))return false;
+ if(!ownerRoom(s)||s.chore||inLap(s)||s.intro)return false;
  stopActivity(s);s.target=null;s.action='';s.holding=0;
  s.scene='kitchen';s.kitchen??=newKitchen();
+ // A visit that starts during a meal belongs to the owner alone.
+ if(mealInProgress(s)){
+  const k=s.kitchen;
+  k.alone=true;s.p={x:159,y:292};
+  if(k.run){k.pausedRun=k.run;delete k.run}
+ }
  // Separate temperament for water and moving air, retained with this cat.
  s.diary.bath??={water:Math.random()<.35,air:Math.random()<.45};
  return true;
@@ -80,7 +86,7 @@ function pickUp(s,bit){
  if(!debris(k)){
   k.collected=true;delete k.picked;
   note(s,kitchenLines.pickup);complete(s,'pickup');finishKitchen(s);
-  if(!k.dodge&&dist(before,kitchenCatPose(k))>1)holdKitchenPose(k,before);
+  if(!k.alone&&!k.dodge&&dist(before,kitchenCatPose(k))>1)holdKitchenPose(k,before);
  }
  return true;
 }
@@ -90,6 +96,12 @@ function leaveKitchen(s){
  const k=s.kitchen;
  delete k.dodge;
  s.scene='room';restCat(s,4);s.p={x:159,y:292};
+ if(k.alone){
+  if(k.pausedRun){k.run=k.pausedRun;delete k.pausedRun}
+  delete k.alone;
+  if(!mealInProgress(s)){settle(s);visitCleanTray(s)}
+  return;
+ }
  if(k.phase==='floor'&&k.mode==='room'&&(!k.closed||k.outside)){
   k.outside=true;k.t=0;s.cat={...kitchenExit};
   if(k.dirt&1){k.lastPrint={...s.cat};roomPhase(s.life,'trackHome')}
@@ -105,9 +117,9 @@ function cook(s){
 }
 function putFlourAway(s){
  const k=s.kitchen;
- if(k.phase!=='reach'&&k.phase!=='paw')return;
+ if(k.pausedRun||k.phase!=='reach'&&k.phase!=='paw')return;
  // A race has its own landing. In ordinary play start at the actual paw pose.
- if(!k.run){
+ if(!k.run&&!k.alone){
   holdKitchenPose(k,kitchenCatPose(k));
   k.dodge.descend=true;
  }
@@ -120,7 +132,7 @@ function putFlourAway(s){
 }
 function knockFlour(s){
  const k=s.kitchen;
- if(k.phase!=='reach'&&k.phase!=='paw')return;
+ if(k.pausedRun||k.phase!=='reach'&&k.phase!=='paw')return;
  kitchenPhase(k,'fall');k.dirt=fullCoat;k.floor=1;
  note(s,kitchenLines.fall);
 }
@@ -128,7 +140,7 @@ function finishKitchen(s,afterSweep=false){
  const k=s.kitchen;
  if(k.phase!=='floor'||k.dirt||k.wet||kitchenDirty(k)||roomDirty(k)||debris(k))return;
  // Walk to the grooming spot even if the last stain was far from the cat.
- if(afterSweep&&!k.dodge){
+ if(afterSweep&&!k.alone&&!k.dodge){
   holdKitchenPose(k,kitchenCatPose(k));
  }
  k.closed=false;k.outside=false;kitchenPhase(k,'tidy');kitchenTool(k,'room');
@@ -144,7 +156,7 @@ function kitchenDoor(s){
 }
 function careForCat(s){
  const k=s.kitchen;
- if(k.mode!=='room'||k.run)return;
+ if(k.alone||k.mode!=='room'||k.run)return;
  if(k.phase==='paw')putFlourAway(s);
  if(k.phase!=='floor')return;
  if(k.wet||k.dirt)kitchenTool(k,k.dirt?(k.dirt===1&&!k.wet?'wipe':'rinse'):'dry');
@@ -298,9 +310,9 @@ function roomTracks(s,previous){
  prints.push(spot);note(s,kitchenLines.home);
 }
 function beginMop(s){
- if(!freeRoom(s)||!roomDirty(s.kitchen)||s.chore||inLap(s))return;
+ if(!ownerRoom(s)||!roomDirty(s.kitchen)||s.chore||inLap(s))return;
  s.action='';s.target=null;s.holding=0;stopActivity(s);
- s.chore='mop';s.house.head={x:179,y:242};
+ mealReply(s,'mop');s.chore='mop';s.house.head={x:179,y:242};
 }
 function mopRoom(s,head,from){
  const k=s.kitchen;
@@ -315,7 +327,7 @@ function mopRoom(s,head,from){
 function scrubKitchen(s,pt,from){
  const k=s.kitchen,m=k.mode;
  if(m==='room'||k.run||k.wiping)return false;
- const beforeCat=m==='sweep'&&!k.outside?kitchenCatPose(k):null;
+ const beforeCat=m==='sweep'&&!k.alone&&!k.outside?kitchenCatPose(k):null;
  if(beforeCat)avoidTool(s,pt,from);
  from??=pt;
  const mask=m==='sweep'?'floor':m==='dry'?'wet':'dirt';
@@ -451,6 +463,7 @@ function tickRace(s,dt){
 }
 function tickKitchen(s,dt){
  const k=s.kitchen;
+ if(k.alone&&mealInProgress(s))eating(s,dt);
  if(k.run){
   tickRace(s,dt);
   if(k.phase==='fall'){
@@ -474,10 +487,11 @@ function tickKitchen(s,dt){
    kitchenTool(k,'room');k.t=0;finishKitchen(s);
   }
  }
- if(k.mode!=='room'||k.closed&&k.phase==='floor')return;
+ if(k.mode!=='room'||k.closed&&k.phase==='floor'||k.alone&&k.phase!=='mix')return;
  k.t+=dt;
  if(k.phase==='mix'&&k.t>=bake.done){
   note(s,kitchenLines.mix);kitchenPhase(k,'reach');
+  if(k.alone)putFlourAway(s);
  }
  else if(k.phase==='reach'&&k.t>=4.8){
   kitchenPhase(k,'paw');k.dirt=1;note(s,kitchenLines.paw);
@@ -490,11 +504,11 @@ function tickKitchen(s,dt){
 // Snapshots use only visual state. No wall clock, random draw or input on replay.
 function kitchenPose(k){
  return ['kitchen',k.phase,Math.round(k.t*100),k.dirt,k.wet,k.floor,k.step,+k.closed,+k.washed,k.dishes?.length||0,k.vase||'',
-  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0,...(k.dodge?[k.picked||0,{...k.dodge}]:k.picked?[k.picked]:[])];
+  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0,...(k.alone?[k.picked||0,'alone']:k.dodge?[k.picked||0,{...k.dodge}]:k.picked?[k.picked]:[])];
 }
 function replayKitchen(f){
  return {...newKitchen(),phase:f[1],t:f[2]/100,dirt:f[3],wet:f[4],floor:f[5],step:f[6],closed:!!f[7],washed:!!f[8],dishes:Array.from({length:f[9]},(_,i)=>i<f[14]?'broken':'saved'),vase:f[10],
-  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0,...(f[18]?{picked:f[18]}:{}),...(f[19]?{dodge:{...f[19]}}:{})};
+  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0,...(f[18]?{picked:f[18]}:{}),...(f[19]==='alone'?{alone:true}:f[19]?{dodge:{...f[19]}}:{})};
 }
 function validKitchen(s){
  const k=s.kitchen,d=s.diary;
@@ -508,7 +522,8 @@ function validKitchen(s){
   !num(k.dirt,fullCoat)||!num(k.wet,fullCoat)||!num(k.floor,63)||(k.dirt&k.wet)||
   (k.fan!==undefined&&(!time(k.fan)||k.fan>1.4))||
   (k.hand!==undefined&&(!k.hand||!time(k.hand.x)||!time(k.hand.y)||k.hand.x>360||k.hand.y>360)))return false;
- if(s.scene==='kitchen'&&(s.action||s.target||s.flow||s.chore||!['empty','done'].includes(s.meal)))return false;
+ if(s.scene==='kitchen'&&(s.action||s.target||s.flow||s.chore||mealInProgress(s)&&!k.alone))return false;
+ if(k.alone!==undefined&&(k.alone!==true||s.scene!=='kitchen'||k.run||!['room','sweep'].includes(k.mode)))return false;
  const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=360&&p.y>=0&&p.y<=360;
  if(k.wiping!==undefined&&(k.mode!=='wipe'||!point(k.wiping)||k.tool>=wipeDuration))return false;
  if(['outside','night','collected'].some(key=>k[key]!==undefined&&!bit(k[key]))||
@@ -526,7 +541,8 @@ function validKitchen(s){
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;
  if(k.fallen!==undefined&&!num(k.fallen,15))return false;
  if(k.picked!==undefined&&(!num(k.picked,(1<<26)-1)||!k.picked||k.run||!debris(k)||(k.picked&~droppedMask(k))))return false;
- const n=k.run;
+ if(k.pausedRun!==undefined&&(!k.alone||!k.pausedRun))return false;
+ const n=k.run??k.pausedRun;
  return n===undefined||!!(n&&(n.track===undefined||['A','B'].includes(n.track))&&
   (n.delay===undefined||[0,1,2].includes(n.delay))&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&
   (n.plate==='empty')===(n.lap===3)&&n.vase===(k.vase??'shelf')&&k.mode==='room'&&['reach','fall','safe'].includes(k.phase)&&time(n.t)&&n.t<8.4&&
