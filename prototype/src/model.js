@@ -1009,6 +1009,10 @@ function resume(s,now){
 const thrillImpact=1.76,thrillPause=.32;
 const thrillMusicEnd=7.4+thrillPause,thrillReturn=thrillMusicEnd+.4;
 const thrillArrival=thrillReturn+1.29,thrillDuration=thrillArrival+.22;
+// Only the kitchen lid has the longer pause. Room and toy cues keep their timing.
+const lidPause=1.4;
+const thrillDelay=kind=>kind==='race'?lidPause:thrillPause;
+const thrillEnd=kind=>thrillDuration+thrillDelay(kind)-thrillPause;
 const thrillStart=kind=>kind==='race'?0:thrillImpact;
 const thrillDefaults={nap:5,toy:5,race:5};
 function thrillRate(kind){
@@ -1022,10 +1026,10 @@ function thrillTrack(mode,random=Math.random){
 }
 function tryThrill(s,kind,roll=Math.random,preview=false){
  const h=s.house,a=s.toy,n=s.kitchen?.run;
- if(s.flow||s.thrill||h.flehmen||s.diary.stamp)return false;
+ if(s.flow||s.thrill||h.flehmen||(kind!=='race'&&s.diary.stamp))return false;
  if(kind==='nap'&&(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.life.time<3.7||s.chore))return false;
  if(kind==='toy'&&(s.scene!=='toy'||!a.misses||a.pin||!['watch','wiggle','miss'].includes(a.phase)))return false;
- if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.jump!=='dodge'||n.t<6.4))return false;
+ if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.t<6.4))return false;
  const bit={nap:1,toy:2,race:4}[kind];
  if(!bit)return false;
  const rate=preview?100:thrillRate(kind);
@@ -1047,7 +1051,7 @@ function fastFeather(s,p,ms,roll=Math.random,last=p){
  return sweepHit(last,a,{x:a.origin.x+(right?28:-28),y:a.origin.y-43},20)&&tryThrill(s,'toy',roll);
 }
 function validThrill(a){
- return a&&[undefined,'step','classic'].includes(a.track)&&Number.isFinite(a.t)&&a.t>=0&&a.t<thrillDuration&&
+ return a&&[undefined,'step','classic'].includes(a.track)&&Number.isFinite(a.t)&&a.t>=0&&a.t<thrillEnd(a.kind)&&
   (a.kind==='nap'||a.kind==='race'||a.kind==='toy'&&typeof a.right==='boolean'&&
    [a.x,a.y,a.tx,a.ty].every(v=>Number.isFinite(v)&&v>=0&&v<=360));
 }
@@ -1062,7 +1066,7 @@ function tickThrill(s,dt){
  const a=s.thrill;
  a.t+=dt;
  if(a.t>=1.78&&a.t-dt<1.78)witness(s,'thriller');
- if(a.t<thrillDuration)return;
+ if(a.t<thrillEnd(a.kind))return;
  delete s.thrill;
  if(a.kind==='race'){
   s.kitchen.fallen=(s.kitchen.fallen||0)|loose.lid;

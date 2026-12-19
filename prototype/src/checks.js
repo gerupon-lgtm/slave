@@ -163,6 +163,16 @@ function registerChecks(){
  add('thriller-race','猫スリラー・運動会','棚の上を駆け抜けて、着地した後に……。',v=>{
   kitchenCheck(v,'night');prepareUntil(v,()=>v.kitchen.run.t>=3.25);
  },'','thriller');
+ for(const [result,label,hint] of [
+  ['intact','被害ゼロ','花瓶もお皿も小麦粉も守って、ほっとひと息。'],
+  ['partial','一部破損','お皿だけを守った下僕が、呆然と立ち尽くす。'],
+  ['lost','全滅','間に合わず、下僕が膝から崩れ落ちる。']
+ ]){
+  add('kitchen-'+result,'台所・'+label,hint+' 救出から猫スリラーまで自動再生。',v=>{
+   kitchenCheck(v,'night');const n=v.kitchen.run;
+   n.track='B';
+  },'','thriller');
+ }
  group='毛づくろい';
  add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
@@ -207,7 +217,7 @@ function registerChecks(){
   ['powder-door','台所の中で扉を閉める','扉を閉めた直後から。猫は台所の中にいます。開けるとまた歩きます。'],
   ['room-prints','部屋まで続く足跡','白い前足で台所から部屋へ。跡をタップして、柄を動かして拭きます。'],
   ['shards','運動会のあとの片づけ','落ちた物を１つずつタップ。小さな破片は「目印」で探せます。'],
-  ['night','夜中の大運動会','皿、花瓶、粉の袋と下僕のおなか。どれを守る？'],
+  ['night','夜中の大運動会','お皿、花瓶、小麦粉。いくつ守れる？'],
   ['encore','大運動会・追加公演','守れたのはお皿１枚。花瓶と小麦粉は床に……。２枚目が割れると試算で300円です。']
  ])add(id,name,hint,v=>kitchenCheck(v,id),'',entry);
  group='家の操作';

@@ -4,17 +4,17 @@ function kitchenResume(){
  const where=k.run?'大運動会の途中':({sweep:'床を掃除中',wipe:'前足を拭いているところ',dry:'乾かしているところ',rinse:'お風呂の途中',room:'台所にいるところ'})[k.mode];
  return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(!s.thrill&&!k.wiping&&busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
 }
-function raceHint(n){
+function raceHint(n,k=s.kitchen){
  if(n.plate==='empty'&&n.t<4.3)return 'まだ走るの……？';
  if(n.t<1.8)return n.lap>1?'ご好評につき、追加公演決定！':'タタタタッ……！';
  if(n.t<4.3)return n.plate==='fall'?'あっ、お皿！':n.plate==='saved'?'セーフ……！':'ガシャーン！';
- if(n.t<6.4)return n.jump?'……っ！':'下僕「その目、まさか……」';
- if(n.t<7.4)return n.jump==='leap'?'下僕「ぐふっ！」':'ひらり。';
+ if(n.t<6.4)return '窓辺から、じーっ……';
+ if(n.lap===n.laps)return raceLines[raceOutcome(k)];
  return n.lap<n.laps?'……まだ、走るの？':'これにて、千秋楽。';
 }
 function kitchenHint(k){
  if(k.run){
-  const hint=raceHint(k.run);
+  const hint=raceHint(k.run,k);
   return currentCheck?.id==='encore'?hint+'\n試算　残り '+testBalance(k)+' 円':hint;
  }
  if(k.fan>0)return s.diary.bath.air?'ふわわわ……':'風は苦手。タオルの下へ、もぞもぞ。';
@@ -47,8 +47,9 @@ function kitchenPanel(k){
  const action=(id,label,enabled=true,style='')=>'<button data-act="kit-'+id+'" class="'+style+'"'+(enabled?'':' disabled')+'>'+label+'</button>';
  const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
  const back=action('back',room?'部屋に戻る':'あとで続ける');
+ if(n&&raceTrials.has(n))return row(back);
  if(n)return row(action('plate','皿を受ける',n.plate==='fall','sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
-  row(...['dodge','leap'].map((a,i)=>action(a,i?'受け止める':'かわす',!n.jump&&n.t>=4.3&&n.t<6.4,'mint')))+row(back);
+  row(back);
  if(k.wiping)return row(action('tool','前足を拭いています',false));
  if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
  const floor=phase==='floor',paw=phase==='paw';
@@ -152,6 +153,7 @@ function kitchenPress(pt){
  const pickup=!k.run&&debrisHit(k,pt),radius=pickup?15:21;
  if(pickup&&(pickupHints.has(k)||dist(pt,pickup)<=12)){press.drop=pickup.bit;return}
  if(!k.run&&debris(k)&&pickupHints.has(k))return;
+ if(k.run&&raceTrials.has(k.run))return;
  if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
  else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');

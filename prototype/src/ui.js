@@ -194,7 +194,7 @@ function settingsPage(){
 }
 function rateSettings(key,reset=false){
  const thriller=key==='thriller';
- const labels=thriller?{nap:'昼寝中のタップ',toy:'じゃらしの強い接触',race:'運動会の落とし物'}:{food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
+ const labels=thriller?{nap:'昼寝中のタップ',toy:'じゃらしの強い接触',race:'運動会の着地'}:{food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
  const kinds=Object.keys(labels);
  const controls=kinds.map(kind=>{
   const id='rate-'+kind,rate=thriller?thrillRate(kind):flehmenRate(kind);
@@ -255,6 +255,12 @@ function startTrial(state,showCard=false,check=null){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
  }
  if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
+ if(check?.id.startsWith('kitchen-')&&state.kitchen?.run){
+  const result=check.id.slice(8);
+  if(Object.hasOwn(raceLines,result)){
+   raceTrials.set(state.kitchen.run,result);thrillRaces.add(state.kitchen.run);
+  }
+ }
  if(check?.id==='thriller-race')thrillRaces.add(state.kitchen.run);
  if(check?.id==='nose')flehmenTrials.set(state,'');
  cardTrial=showCard;
@@ -578,7 +584,7 @@ function hud(){
    '気分を害したのでスタンプなし。'+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
  }
  const reaction=s.house?.flehmen;
- const message=s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
+ const message=s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';

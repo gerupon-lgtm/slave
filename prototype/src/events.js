@@ -325,7 +325,7 @@ function roomSounds(s){
  }catch{}
 }
 function loop(now){
- let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillPause ? .06 : s.flow?1.5:.5):0;last=now;
+ let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
  if(!popup.open&&!document.hidden){
   steer();
@@ -339,6 +339,7 @@ function loop(now){
   if(was==='intro'&&matchTimer===0&&settings.sound&&settings.bgm!==false&&audio?.decodeAudioData&&music.track!=='dojo'&&s.match.load<1.2){
    s.match.load+=dt;dt=0;
   }
+  const raceBefore=s.scene==='kitchen'&&s.kitchen?.run,priorRaceTime=raceBefore?.t;
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
@@ -349,6 +350,14 @@ function loop(now){
    if(beforeScent<scentHit&&t>=scentHit){
     touchSound(({slap:'swat',claw:'nip',chomp:'nip',push:'thump',sniffBack:'sniff'})[result]||'fur');
     save();
+   }
+  }
+  if(raceBefore){
+   const n=raceBefore;
+   if(priorRaceTime<3.55&&n.t>=3.55&&n.plate==='broken')sound(2300);
+   if(priorRaceTime<6.4&&n.t>=6.4&&n.lap===n.laps&&raceOutcome(s.kitchen)==='lost')touchSound('thump',.68);
+   for(const h of raceHands.get(n)||[])if(!h.heard){
+    h.heard=true;sound(({plate:998,vase:785,bag:1175})[h.kind]);
    }
   }
   if(kitchenBefore==='mix'&&s.kitchen.phase==='reach'){

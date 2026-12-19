@@ -784,7 +784,7 @@ function drawThriller(a,s){
  if(a.kind==='nap'){drawRoom({...s,thrill:a});return}
  if(a.kind==='race'){
   const k=s.kitchen;
-  stove(k,true,a);drawDebris(k);drawRace({...k,run:{t:6.4,jump:'dodge'}},a);
+  stove(k,true,a);drawDebris(k);drawRace({...k,run:{t:6.4}},a);
   return;
  }
  g.drawImage(home,0,0,360,360);
@@ -830,10 +830,18 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
   for(const i of [-3,0])stroke([[i,2],[i,3.5]],style.atlasToes,1.2)
   g.restore()
  }
- function face(x,y,a,blink,shock){
+ function face(x,y,a,blink,shock,smug){
   g.save();g.translate(Math.round(x),Math.round(y));g.rotate(a)
   g.beginPath();g.moveTo(-31,-28);g.lineTo(25,-28);g.lineTo(27,7);g.lineTo(18,15);g.lineTo(8,21);g.lineTo(-25,21);g.closePath();g.clip()
   g.drawImage(cat,blink?5*152+20:20,54,58,50,-29,-27,58,50)
+  if(smug){
+   for(const x of [-12,7]){
+    oval(x,3.5,5.2,2.5,x<0?fur:cream)
+    stroke([[x-4,4],[x-2,2],[x+2,2],[x+4,4]],ink,2.2)
+    oval(x,8,3.4,1.45,'#f4836099')
+   }
+   stroke([[-6,9],[-4,12],[-2,12],[-1,10],[1,12],[3,12],[5,9]],ink,1.55)
+  }
   if(dirt&8)powder(0,-15,.76)
   if(shock>.4&&!blink){
    oval(-3,12,1.8,2.3,ink)
@@ -854,7 +862,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
   g.imageSmoothingEnabled=false;g.lineCap='round';g.lineJoin='round'
 
   // A small reflex at contact, before the first downbeat.
-  const reflex=sin(pi*sat((clock-thrillImpact)/.21));
+  const reflex=goal.landing===undefined?sin(pi*sat((clock-thrillImpact)/.21)):0;
   const lift=ease((t-.77)/.71),arch=ease((t-1.07)/.85),up=ease((t-2.02)/.68)
   const awake=ease((t-.6)/.16),twitch=sin(sat((t-.69)/.21)*pi)
   const [travel]=pose(t,[[0,0],[1.18,0],[1.62,5],[1.96,9],[2.22,17],[2.43,32],[2.68,61],[2.97,105],[3.3,160],[3.9,249],[4.6,362],[5.12,468]])
@@ -863,15 +871,26 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
   [-1,18,-56,18,-81,32],[.6,18,-56,18,-81,32],[.8,20,-56,19,-81,37],[.94,23,-57,21,-83,32],
   [1.08,39,-59,32,-86,37],[1.24,53,-59,40,-86,41],[1.45,55,-57,44,-85,41],[1.74,56,-54,50,-83,43],
   [1.98,54,-50,55,-81,44],[2.14,50,-47,64,-77,49],[2.28,47,-43,79,-73,59],[2.46,45,-37,94,-67,70],[2.7,51,-31,107,-62,85],[2.99,56,-24,113,-58,91],[3.35,54,-21,112,-56,92],[4.7,55,-22,111,-55,89]])
-  let breath=sin(clock*3.5)*(1-lift)
+  let breath=sin((clock+(goal.landing===undefined?0:clamp(goal.landing-2.02,0,.88)))*3.5)*(1-lift)
   let hip=[0,-hy-hop-3*reflex];let sh=[sx+2*sway,-sy-hop+2.4*sway-breath-7*reflex]
   const head=[nx+2*sway+4*reflex,-ny-11*reflex-up*6-hop+2*sway-1.6*breath-twitch*2]
 
-  const hipX=lerp(baseX,edge+dir*85*size,walk)
+  const land=goal.landing,wait=land===undefined?0:1-smooth(land,2.16,2.34)
+  const jolt=land===undefined?0:smooth(land,1.92,2.005)*(1-smooth(land,2.04,2.23))
+  const feet=land===undefined?0:smooth(land,1.928,2.012)*(1-smooth(land,2.055,2.203))
+  if(wait){
+   const settle=7*Math.sin(Math.PI*sat(land/.23))
+   hip[1]=lerp(hip[1],-44+settle+breath-39*jolt,wait)
+   sh[1]=lerp(sh[1],-43+settle+breath-48*jolt,wait)
+   head[1]=lerp(head[1],-59+settle+breath*1.8-56*jolt,wait)
+   head[0]+=wait*(3+8*jolt)
+  }
+  const hipX=lerp(baseX+13*jolt,edge+dir*85*size,walk)
   g.save();g.translate(hipX,lerp(baseY,goal.y,walk));g.scale(right?-size:size,size)
-  oval(-22+9*up,0,67-36*up,7,'#15203369')
+  oval(-22+9*up,0,67-36*up-21*jolt,7-3*jolt,'#15203369')
   let tailLift=ease((t-.8)/.45),tw=sin(clock*3.8)
   let tailPts=[[10,hip[1]],[49,hip[1]+5+tw*3],[32+27*up,-7-12*up],[66-34*tailLift+tw*5+10*up,-9-tailLift*6+3*tw-7*up]]
+  tailPts[2][1]-=wait*24+34*jolt;tailPts[3][1]-=wait*(42+8*sin(clock*4)+56*jolt)
   curve(tailPts,16+5*arch,ink);curve(tailPts,13+5*arch,fur)
   if(dark!==fur)for(let i of [.42,.65,.89,.96]){
    let [x,y]=[0,1].map(k=>tailPts.reduce((a,p,j)=>a+[1,3,3,1][j]*p[k]*i**j*(1-i)**(3-j),0))
@@ -884,7 +903,8 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
    let stance=u<.5?68*(u-.25):lerp(17,-17,ease((u-.5)*2))
    let raised=u<.5?0:sin(pi*(u-.5)*2)
    let x=lerp(10+j*6,6+j*10+stance*step,lift)
-   let y=-5-step*raised*18
+   x-=wait*9;
+   let y=-5-step*raised*18-37*feet
    let knee=[lerp(-13,-9+stance*.3*step,lift)+j*10,hip[1]+10-raised*step*5]
    let ankle=[x+9,y-15+5*(1-lift)],col=j<0?style.shade:fur
    limb([knee,ankle,[x,y]],12,col)
@@ -895,9 +915,11 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
    const far=j<0
    let float=ease((t-(far?2.18:1.94))/(far?.38:.35))
    let [px]=pose(t,[[0,far?-96:-76],[.8,far?-96:-76],[1.18,far?-101:-74],[1.76,far?-96:-72],[2.1,far?-91:-63],[2.5,far?-72:-43]])
+   px=lerp(px,far?-67:-46,wait);
    const shoulder=[sh[0]+(far?-10:9),sh[1]+4]
    const swing=sin(phase*2*pi-1.1)*step
    const end=[lerp(px,shoulder[0]-(far?24:14)+j*swing*6,float),lerp(-5,shoulder[1]+51+3*j*swing,float)]
+   end[1]-=feet*(far?50:43);end[0]+=feet*12;
    const elbow=[lerp(shoulder[0],end[0],.46)+6,lerp(shoulder[1],end[1],.53)-3]
    const wrist=[end[0]+3,end[1]-5],c=far?style.shade:fur
    limb([shoulder,elbow,wrist],13,c)
@@ -950,12 +972,35 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
   g.save();g.translate(hx+6,hy2+8);g.rotate(-.32*arch)
   limb([[-17,1],[0,5],[12,1]],4,'#cc2035');oval(-3,7,4,4,gold,ink,1.5)
   g.restore()
-  face(hx,hy2,-.038-.145*arch+.052*sway,clock<.61||clock>.82&&clock<1.04,awake)
+  const smug=land>.33&&land<1.92
+  const chin=land===undefined?0:smooth(land,.18,.56)*(1-smooth(land,1.92,2.01))
+  face(hx,hy2-4*chin,.09*chin-.038-.145*arch+.052*sway+.17*jolt,land===undefined?(clock<.61||clock>.82&&clock<1.04):smug,land===undefined?awake:smooth(land,1.92,1.98),smug)
+  if(land>1.932&&land<2.22){
+   const a=land-1.932, pop=.78+.32*smooth(a,0,.055)-.1*smooth(a,.055,.125)
+   g.save();g.translate(-76,-149-9*smooth(a,0,.09));g.rotate(-.12);g.scale(pop,pop)
+   g.globalAlpha*=1-smooth(a,.212,.288)
+   g.lineJoin='round';g.lineCap='round'
+   function shape(points,fill,border,width){
+    g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath()
+    if(border){g.strokeStyle=border;g.lineWidth=width;g.stroke()}
+    g.fillStyle=fill;g.fill()
+   }
+   {
+    g.translate(-14,-2);g.rotate(-.2)
+    for(const [angle,len] of [[-.89,31],[-.14,43],[.65,28]]){
+     g.save();g.translate(0,18);g.rotate(angle)
+     shape([[-2,-9],[-7,-len-6],[6,-len-4],[2,-9]],'#ffcf38',ink,4)
+     stroke([[0,-len-1],[0,-len+7]],'#fff6bc',3);g.restore()
+    }
+   }
+   g.restore()
+  }
   g.restore()
  }
 
  g.save();render(seconds*30);g.restore();
 }
+
 function drawScene(s){
  if(s.thrill)return drawThriller(s.thrill,s);
  g.imageSmoothingEnabled=false;

@@ -102,6 +102,7 @@ function cook(s){
 function putFlourAway(s){
  const k=s.kitchen;
  if(k.phase!=='reach'&&k.phase!=='paw')return;
+ if(k.run)recordCatch(k.run,'bag',69+26*smoothBag(k.t),122+7*smoothBag(k.t));
  if(k.dirt){
   kitchenPhase(k,'floor');k.step=0;
  }else{
@@ -250,14 +251,28 @@ function beginRace(k,laps){
  k.dishes=[];k.night=true;
  k.run={t:0,lap:1,laps,track:Math.random()<.5?'A':'B',plate:'shelf',vase:'shelf',jump:''};
 }
+// The catch is settled on input. Only its short animation lives outside the save.
+const raceHands=new WeakMap(),raceTrials=new WeakMap();
+function smoothBag(t){const u=clamp((t-1)/3.8,0,1);return u*u*(3-2*u)}
+function recordCatch(n,kind,x,y){
+ const hands=raceHands.get(n)||[];
+ hands.push({kind,x,y,t:n.t});raceHands.set(n,hands);
+}
+function raceOutcome(k){
+ const saved=Number(k.vase==='saved')+Number(k.phase==='safe')+(k.dishes||[]).filter(v=>v==='saved').length;
+ return !saved?'lost':saved===2+(k.dishes||[]).length?'intact':'partial';
+}
+const raceLines={intact:'下僕「……助かったぁ」',partial:'下僕「…………」',lost:'下僕「……ああぁ……」'};
 function catchDish(s,what){
  const n=s.kitchen.run;
  if(!n)return;
  if(what==='vase'&&n.vase==='shelf'&&n.t<3.6){
+  recordCatch(n,'vase',294,93);
   n.vase=s.kitchen.vase='saved';note(s,kitchenLines.vase);complete(s,'vase');
  }else if(what==='plate'&&n.plate==='fall'){
+  const u=clamp((n.t-1.8)/1.75,0,1);recordCatch(n,'plate',248-66*u,98+159*u*u);
   n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);complete(s,'plate');
- }else if(['dodge','leap'].includes(what)&&n.t>=4.3&&n.t<6.4&&!n.jump)n.jump=what;
+ }
 }
 const thrillRaces=new WeakSet();
 function tickRace(s,dt){
@@ -267,23 +282,30 @@ function tickRace(s,dt){
  for(const item of utensils){
   if(n.lap===item.lap&&t>=item.at&&t-dt<item.at&&debris(k))k.fallen|=item.bit;
  }
- if(thrillRaces.has(n)&&t>=4.3&&!n.jump)catchDish(s,'dodge');
+ const trial=raceTrials.get(n);
+ if(trial==='intact'&&t>=1.25&&n.vase==='shelf')catchDish(s,'vase');
  if(t>=1.8&&n.plate==='shelf')n.plate='fall';
+ if(trial&&trial!=='lost'&&t>=2.66&&n.plate==='fall')catchDish(s,'plate');
+ if(trial==='intact'&&t>=3.52&&k.phase==='reach')putFlourAway(s);
  if(t>=3.55&&n.plate==='fall'){n.plate='broken';k.dishes.push(n.plate);note(s,kitchenLines.broken)}
  if(t>=3.6&&n.vase==='shelf'){n.vase=k.vase='tipped';note(s,kitchenLines.tipped)}
  if(t>=3.85&&t-dt<3.85&&k.phase==='reach'){
   k.fallen|=loose.bag;knockFlour(s);
  }
  if(t>=6.4&&t-dt<6.4){
-  n.jump||='leap';note(s,kitchenLines[n.jump]);
+  n.jump='dodge'; // Preserve the floor landing in existing saves.
+  if(n.lap===n.laps){
+   const result=raceOutcome(k);
+   if(result==='intact')complete(s,'intact');
+   if(tryThrill(s,'race',Math.random,thrillRaces.has(n)))return;
+  }
  }
- if(t>=6.4&&t-dt<6.4&&debris(k)&&tryThrill(s,'race',Math.random,thrillRaces.has(n)))return;
  if(t<8.4)return;
  if(n.lap<n.laps){
-  n.lap++;n.t=0;n.jump='';n.plate=k.dishes.length<2?'shelf':'empty';note(s,kitchenLines.encore);
+  raceHands.delete(n);n.lap++;n.t=0;n.jump='';n.plate=k.dishes.length<2?'shelf':'empty';note(s,kitchenLines.encore);
  }else{
   delete k.run;
-  if(k.vase==='saved'&&k.dishes.every(q=>q==='saved')&&k.phase==='safe')complete(s,'intact');
+
  }
 }
 function tickKitchen(s,dt){

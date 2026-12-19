@@ -425,13 +425,64 @@ function raceExitPose(k){
  const n=k.run,t=n.t,again=n.lap<n.laps;
  const goal=again?{x:18,y:100,right:true}:kitchenCatPose(k);
  const u=smooth(t,6.82,again?8.39:8.18);
- const startY=n.jump==='dodge'?292:254;
+ const startY=292;
  if(u===1)return {...goal,frame:0,z:again ? .73 : .82};
- const hop=again?86:n.jump==='dodge'?0:34;
+ const hop=again?86:0;
  const x=171+(goal.x-171)*u,y=startY+(goal.y-startY)*u-hop*Math.sin(Math.PI*u);
  const right=goal.x>171;
  const frame=u===0?0:hop?10:8+Math.floor(t*10)%4;
  return {x,y,right,frame,z:.78+((again ? .73 : .82)-.78)*u};
+}
+const raceReactions=new Image();
+raceReactions.src='data:image/png;base64,@REACTIONS@';
+function drawRaceReaction(k,elapsed){
+ if(!raceReactions.naturalWidth)return;
+ const result=raceOutcome(k),j=Math.round(elapsed*30);
+ const frame=result==='intact'?0:result==='partial'?(j>=127&&j<130?2:1):3+clamp(j-7,0,21);
+ const x=271+92*(1-smooth(j,0,8));
+ const y=151+1.25*Math.sin(j*.13)+(result==='lost'?26*smooth(j,7,22):result==='intact'?4*smooth(j,0,15):0);
+ shadow(x+42,298,37,7);
+ g.drawImage(raceReactions,frame%6*94,Math.floor(frame/6)*126,94,126,Math.round(x-16),Math.round(y),117,158);
+}
+function drawRaceHands(n){
+ const t=n.t;
+ function grab(time,x,y,side,kind,miss=false){
+  const a=t-time;if(a<-.29||a>.55)return;
+  const approach=miss||raceTrials.has(n)?smooth(a,-.29,0):smooth(a,0,.10),away=smooth(a,.09,.55),q=1-approach+away;
+  let X=x+side*(kind===1?220:156)*q,Y=y+100*q-9*Math.sin(Math.PI*smooth(a,0,.4))
+  if(miss){X+=42;Y+=3}
+  g.save();g.translate(X,Y);g.scale(side,1);
+  function stick(x,y,u,v,r,c){g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=r;g.stroke()}
+  for(const [w,c] of [[34,ink],[30,'#437299']])stick(42,24,255,142,w,c)
+  stick(47,13,34,35,5,cream)
+  for(const [w,c] of [[23,ink],[19,'#ffc58c']])stick(32,19,6,12,w,c)
+  for(const [w,c] of [[13,ink],[9,'#ffc58c']])for(let j=0;j<3;j++)stick(6,13+j*3,-17+j*3,7+j*5,w,c)
+  if(a>=0&&!miss){
+   // Keep the saved object at the contact point until the palm reaches it.
+   g.save();g.translate((x-X)*side*(1-approach), (y-Y)*(1-approach));
+   if(kind===1){g.save();g.rotate(.73*(1-smooth(a,0,.13)));oval(0,-2,24,9,cream);oval(0,-4,17,4,'#fffbeb','#e4b87c');g.restore()}
+   if(kind===2){
+    for(let i=0;i<3;i++){let x=(i-1)*12,y=-27-i%2*14;limb(0,-2,x,y,2,'#518446');oval(x,y,8,8,i%2?gold:'#ff8971');r(x-2,y-2,5,5,cream)}
+    oval(0,-3,14,14,aqua);block(-10,-21,20,8,'#63dbca');r(-8,-8,4,9,'#a7f4e6')
+   }
+   if(kind===3){g.save();g.scale(-1,1);flourBag(0,7,.09);g.restore()}
+   g.restore();
+  }
+  stick(21,12,9,3,13,ink);stick(21,12,9,3,9,'#ffc58c')
+  g.restore()
+  if(!miss&&a>=0&&a<.3){
+   for(let j=0;j<6;j++){let m=j*Math.PI/3,R=30+48*a;spark(X+Math.cos(m)*R,Y+Math.sin(m)*R,5-12*a,'#fffbc9')}
+  }
+ }
+
+ const trial=raceTrials.get(n);
+ if(trial==='intact'&&t<1.25)grab(1.25,294,93,1,2);
+ if(trial&&trial!=='lost'&&t<2.66)grab(2.66,216,136,1,1);
+ if(trial==='intact'&&t<3.52)grab(3.52,69,122,-1,3);
+ for(const h of raceHands.get(n)||[]){
+  grab(h.t,h.x,h.y,h.kind==='bag'?-1:1,{plate:1,vase:2,bag:3}[h.kind]);
+ }
+ if((n.plate==='broken'&&n.vase==='tipped')||(trial==='lost'&&t<3.61))grab(3.61,183,249,1,1,true);
 }
 function drawRace(k,thrill){
  const n=k.run,t=n.t;
@@ -448,6 +499,7 @@ function drawRace(k,thrill){
    for(let j=0;j<6;j++)powder(97+(j*15-15)*f,96-50*Math.sin(f*Math.PI)+j*3,.38*(1-f));
   }
  };
+ drawRaceHands(n);
  if(n.lap===1&&t<.76){
   const u=smooth(t,.06,.76);
   raceCat(200-171*u,274-174*u-78*Math.sin(Math.PI*u),u?10:0,.82-.09*u);
@@ -458,15 +510,20 @@ function drawRace(k,thrill){
    t<3.85?285-348*(t-3.4):128+33*smooth(t,3.85,4.3);
   raceCat(x,100+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
  }
- const u=clamp((t-5.7)/.7,0,1),dodged=n.jump==='dodge';
- const x=171+(dodged?117*smooth(t,5.35,6.2):0);
- shadow(x,306,77,10);block(x-68,267,60,38,'#3f486c');block(x-21,254,81,51,shirt.blue);r(x+6,256,8,46,cream);block(x+47,254,42,44,'#753f34');block(x+44,247,40,40,'#ffbc84');r(x+50,255,4,10,ink);
- if(thrill&&thrill.t>=thrillImpact){thrillerPose(thrill.t,192,292,.78,false,{...raceRest(k),scale:.82},k.dirt);return}
+ const u=clamp((t-5.7)/.7,0,1);
+ if(thrill){
+  const age=thrill.t;
+  // Delay the first dance step without delaying the startle or the return walk.
+  const clock=age>=thrillReturn+lidPause-thrillPause?age-lidPause+thrillPause:age-.16-clamp(age-2.02,0,.88);
+  thrillerPose(clock,192,292,.78,false,{...raceRest(k),scale:.82,landing:age},k.dirt);
+  drawRaceReaction(k,age);return;
+ }
+ if(n.lap===n.laps&&t>=6.4)drawRaceReaction(k,t-6.4);
  if(!thrill&&t>6.82){
   const p=raceExitPose(k);
   shadow(p.x,p.y,39,6);raceCat(p.x,p.y,p.frame,p.z,p.right);return;
  }
- raceCat(161+10*u,101+(dodged?191:153)*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
+ raceCat(161+10*u,101+191*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
 function flourPrint(p,i,z=.5){
  const angle=i%2?.76:1.39;

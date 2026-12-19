@@ -10,7 +10,7 @@ function stopThriller(){
  impactSource?.stop();impactSource=null;
 }
 function syncThriller(owner,when=audio?.currentTime??0){
- const at=owner.t-thrillImpact;
+ const at=owner.t-thrillImpact,pause=thrillDelay((owner.e?.thrill||owner).kind);
  if(at<0)return;
  if(!heardImpact.has(owner)){
   heardImpact.add(owner);
@@ -18,17 +18,17 @@ function syncThriller(owner,when=audio?.currentTime??0){
   const kind=owner.e?.thrill?.kind||owner.kind;
   if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e,when);
  }
- if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillMusicEnd){
+ if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillMusicEnd+pause-thrillPause){
   thrillCue?.source?.stop();thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.
  const track=(owner.e?.thrill||owner).track==='classic'?'thriller':'Smooth-Steps';
- if(at<thrillPause){music.voice(track).catch(()=>{});return}
+ if(at<pause){music.voice(track).catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
  thrillCue?.source?.stop();
  const cue=thrillCue={owner};
  music.voice(track).then(buffer=>{
-  const offset=owner.t-thrillPause-(track==="Smooth-Steps"?thrillImpact:0);
+  const offset=owner.t-pause-(track==="Smooth-Steps"?thrillImpact:0);
   if(thrillCue!==cue||offset>=buffer.duration)return;
   const src=cue.source=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
