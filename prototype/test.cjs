@@ -299,7 +299,12 @@ vm.runInNewContext(code+'\n('+function tests(){
     assert.equal(w.touch.phase,'handKick');
     const before=JSON.stringify(w.touch);w.saved=100;resume(w,1200100);assert.equal(JSON.stringify(w.touch),before);
    }
-   run(w,4);assert.equal(w.touch.phase,'idle');assert(stroke(w,50));
+   const invited=w.touch.challenge===true;
+   run(w,4);
+   if(invited){
+    assert.equal(w.touch.phase,'kickDuel');assert(!stroke(w,50));passDuel(w);
+   }
+   assert.equal(w.touch.phase,'idle');assert(stroke(w,50));
   }
   const nature=w.nature;w.scene='room';assert(tomorrow(w));assert.equal(w.nature,nature);
  }
@@ -381,26 +386,32 @@ vm.runInNewContext(code+'\n('+function tests(){
  const oldHome=fresh();delete oldHome.life;assert(valid(oldHome));resume(oldHome,123);
  assert.equal(oldHome.life.phase,'rest');oldHome.life.phase='broken';assert(!valid(oldHome));
  // Early, late and no visit must all coexist with ordinary invitations.
- for(const wait of [-1,38]){
-  let lifeTest=firstMorning();lifeTest.life.birdIn=wait;
-  // Scratching followed by a nap can delay the offer past 33 seconds.
-  // The invitation still has to precede the 38-second bird visit.
-  const delivered=()=>lifeTest.log.some(x=>x.includes('足元に置いた'));
-  run(lifeTest,33);
-  for(let i=0;i<40&&!delivered();i++)run(lifeTest,.1);
-  assert(delivered());
-  assert(!lifeTest.log.some(x=>x.includes('窓の鳥')));
-  const savedDelay=lifeTest.life.birdIn;
-  lifeTest=reopen(lifeTest);assert.equal(lifeTest.life.birdIn,savedDelay);
-  // The timer can expire during another action. The bird waits for rest,
-  // and the journal entry is written only after the walk to the window.
-  const visited=()=>lifeTest.log.some(x=>x.includes('窓の鳥'));
-  run(lifeTest,49);
-  if(wait>0){
-   assert(lifeTest.life.birdIn===0||lifeTest.life.previous==='notice'||visited());
-   for(let i=0;i<30&&!visited();i++)run(lifeTest,1);
-  }else assert.equal(lifeTest.life.birdIn,-1);
-  assert.equal(visited(),wait>0);
+ // Keep unrelated idle activities repeatable. Seed 115 includes a scratch and nap.
+ for(const seed of [1,115])for(const wait of [-1,38]){
+  const random=Math.random;
+  let state=seed;
+  try{
+   Math.random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+   let lifeTest=firstMorning();lifeTest.life.birdIn=wait;
+   // Scratching followed by a nap can delay the offer past 33 seconds.
+   // The invitation still has to precede the 38-second bird visit.
+   const delivered=()=>lifeTest.log.some(x=>x.includes('足元に置いた'));
+   run(lifeTest,33);
+   for(let i=0;i<40&&!delivered();i++)run(lifeTest,.1);
+   assert(delivered());
+   assert(!lifeTest.log.some(x=>x.includes('窓の鳥')));
+   const savedDelay=lifeTest.life.birdIn;
+   lifeTest=reopen(lifeTest);assert.equal(lifeTest.life.birdIn,savedDelay);
+   // The timer can expire during another action. The bird waits for rest,
+   // and the journal entry is written only after the walk to the window.
+   const visited=()=>lifeTest.log.some(x=>x.includes('窓の鳥'));
+   run(lifeTest,49);
+   if(wait>0){
+    assert(lifeTest.life.birdIn===0||lifeTest.life.previous==='notice'||visited());
+    for(let i=0;i<30&&!visited();i++)run(lifeTest,1);
+   }else assert.equal(lifeTest.life.birdIn,-1);
+   assert.equal(visited(),wait>0);
+  }finally{Math.random=random}
  }
  const distracted=fresh();distracted.life.birdIn=7;feed(distracted);
  const birdBefore=distracted.life.birdIn;run(distracted,3);
