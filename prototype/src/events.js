@@ -120,6 +120,11 @@ stage.onpointerdown=e=>{
   }
   return;
  }
+ if(s.match?.mole){
+  const pt=coord(e),i=moleX.findIndex(x=>Math.abs(x-pt.x)<=53);
+  if(e.isPrimary!==false&&i>=0&&pt.y>=164&&pt.y<=291)moleInput(i);
+  return;
+ }
  if(s.match){stage.setPointerCapture(e.pointerId);handDown(e.pointerId);return}
  if(s.scene==='room'&&inLap(s)){askToRise(coord(e));return}
  stage.setPointerCapture(e.pointerId);
@@ -253,7 +258,7 @@ document.addEventListener('click',e=>{
  if(!popup.open&&(b.closest('header')||b.dataset.act==='card')&&b.dataset.act!=='masterAudio')save();
  const id=b.dataset.act;
  // The ball uses the initial touch for timing. Keep keyboard/AT clicks.
- if(id==='ballInput'&&e.detail>0)return;
+ if((id==='ballInput'||id?.startsWith('hole-'))&&e.detail>0)return;
  let style='';
  if(id==='call'||id==='hey'){
   if(signalDown?.id===id&&e.timeStamp-signalDown.at>=520)style='long';
@@ -273,6 +278,12 @@ document.addEventListener('keydown',e=>{
  if(s.flow||s.thrill||s.quiz)return;
  if(s.relocation){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}
+  return;
+ }
+ if(s.match?.mole){
+  if(['1','2','3'].includes(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   e.preventDefault();if(!e.repeat)moleInput(Number(e.key)-1);
+  }
   return;
  }
  if(s.match&&e.key===' '&&s.match.phase!=='ready'&&s.match.phase!=='end'){

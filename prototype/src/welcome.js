@@ -27,7 +27,7 @@ function playContext(){
  if(s.flow?.kind==='dusk')return ['部屋','おやすみなさい。次の朝を迎えます。'];
  if(s.flow)return ['ごはん',flowCaption(s.flow)];
  if(s.scene==='kitchen')return ['台所',kitchenSummary(s.kitchen)];
- if(s.match)return [s.match.ball?'バウンドキャッチボール':'ねこぱんち道場',matchCaption(s.match)];
+ if(s.match)return [s.match.mole?'下僕、そこ！':s.match.ball?'バウンドキャッチボール':'ねこぱんち道場',matchCaption(s.match)];
  if(s.scent)return ['匂いをかぐ画面',scentCaption(s.scent)];
  if(s.scene==='toy')return ['猫じゃらし',s.toy.phase==='hold'?'捕まえた！　横に引いてみよう。':'羽を動かして猫の反応を見よう。'];
  if(s.scene==='food')return ['ごはん',s.meal==='empty'?'「器に出す」でごはんを用意しよう。':'器を見て、ごはんを足すか決めよう。'];

@@ -1,6 +1,7 @@
 // Adapted from our 0.9.1 dojo. Only the arena is shared. The room supplies
 // the cat, player, score, actions, menus, audio and persistence.
 function drawMatch(s){
+ if(s.match.mole&&!reviewing(s.match)&&s.match.phase!=='award')return drawMole(s);
  const a=s.match,catName=s.name,room=home,demo=false,scene=a.phase==='ready'?'menu':a.phase==='reviewDive'?'pounce':a.phase;
  const {me:L,cat:R,kind,t:elapsed,miss,early,open:progress}=a;
  const clock=s.catTime,deadline=matchTime(a),normalReturn=1.42,hopTime=matchHop,idleLimit=10,resultDuration=3.45;
@@ -116,9 +117,9 @@ function arena(){
  if(scene==='review'||scene==='verdict'||scene==='objection'||scene==='award'){
   const again=scene==='objection',back=scene==='review'?ease(elapsed/.36):1;
   hand(-47,262,progress);
-  if(back<1&&!a.ball)sprite(0,retract(elapsed/.31),mix(kind==='bite'?176:209,247,back),347,true,16*Math.sin(Math.PI*back));
+  if(back<1&&!a.ball&&!a.mole)sprite(0,retract(elapsed/.31),mix(kind==='bite'?176:209,247,back),347,true,16*Math.sin(Math.PI*back));
   else if(scene==='verdict'||scene==='award')sprite(0,30,247,347,true);
-  else wash(247,347,again||a.ball?elapsed:elapsed-.36,false,1,-1,again);
+  else wash(247,347,again||a.ball||a.mole?elapsed:elapsed-.36,false,1,-1,again);
   if(scene==='award')heart(247,216,2);
   return;
  }
@@ -232,17 +233,133 @@ function grump(x,y){
 }
 
  g.save();g.translate(0,-52);arena();g.restore();
- r(0,0,360,65,ink);label('下僕の手',73,16,15,cream);label(catName,287,16,15,cream,'center',800,132);
+ r(0,0,360,65,ink);label(a.mole?'下僕':'下僕の手',73,16,15,cream);label(catName,287,16,15,cream,'center',800,132);
  for(let i=0;i<3;i++)for(let side=0;side<=1;side++){
   const x=side?327-40*i:33+40*i;
   box(x-18,32,36,25,'#493d5a');paw(x,45,2.2,i<(side?R:L)?(side?blue:red):'#756685');
  }
- label('VS',180,21,20,gold);label(a.ball?'３点先取':'３本先取',180,45,12,cream);
+ label('VS',180,21,20,gold);label(a.ball||a.mole?'３点先取':'３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
  if(scene==='review'&&elapsed>.5)printLabel('審議中……',180,138,25,gold,300,3);
- if(scene==='verdict')bubble(a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
+ if(scene==='verdict')bubble(a.mole?'先にさわったにゃ。':a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
  if(scene==='objection')printLabel(elapsed<1.35?'異議あり！':'お手つき！',180,138,27,elapsed<1.35?gold:red,300,3);
  if(a.ball&&scene==='menu')printLabel('バウンドキャッチボール',180,138,22,gold,328,3);
  if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
  if(scene==='invite'&&elapsed>=7)printLabel(String(Math.ceil(10-elapsed)),180,98,19,gold,40,2);
+}
+
+// Cardboard arcade. The painted centres and pointer hit areas share moleX.
+function drawMole(s){
+ const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
+ const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
+ const contact=m==='moleHit'?t:m==='point'?t+.5:0;
+ const rise=live?smooth(t,0,.13):1,down=smooth(contact,1.47,2.04);
+ const active=!ready&&!watch&&!end,target=moleX[b.target];
+ const carry=b.result==='carry',faceUp=b.kind==='face'&&active;
+ const drift=Math.sin(clock*3);
+ function text(str,x,y,size,color=cream,width=330){
+  g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  g.font='bold '+size+'px sans-serif';g.fillText(str,x,y,width);
+ }
+ function mouse(x,y,z=1){
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(z,z);
+  limb(9,4,23,1,3,'#ff929f');limb(23,1,26,-6,3,'#ff929f');
+  oval(0,0,18,13,'#86dce7');oval(-9,-3,13,12,'#b4f2f3');
+  oval(-5,-14,8,8,'#ffafae');oval(-5,-14,4,4,'#e26473','#e26473');
+  oval(-20,0,4,4,'#fc7471');r(-15,-7,5,6,ink);r(-14,-7,2,2,cream);
+  for(let i=0;i<3;i++)r(3+i*4,-7+i*2,3,6,'#4183a9');
+  g.restore();
+ }
+ function forepaw(x,y,z){
+  g.save();g.translate(x,y);g.scale(z,z);
+  limb(0,3,0,17,11);oval(0,0,15,13,catStyle.socks);
+  for(const dx of [-9,0,9])oval(dx,-8+Math.abs(dx)/3,4,4,'#ff98a0');
+  oval(0,4,7,5,'#ee8596');g.restore();
+ }
+ function gaze(x,y,dir,z){
+  g.save();g.translate(x,y);g.scale(z,z);g.rotate(dir*.12);
+  face(0,0,false,0);
+  for(const dx of [-13,6]){
+   oval(dx,0,6,6,catStyle.iris);
+   oval(dx+dir*2,2,3,4,ink);r(dx+dir*2-1,0,2,2,cream);
+  }
+  g.restore();
+ }
+ r(0,0,360,360,'#185362');
+ for(let i=0;i<12;i++)r(i*32,0,15,174,'#21616a');
+ for(let x=10;x<360;x+=31){r(x,54,3,8,ink);oval(x+1,64,5,5,x%2?gold:'#ff9781')}
+ // Felt scoreboard and stitched ends.
+ r(0,0,360,56,ink);r(0,52,360,2,'#b77454');
+ text('下僕',54,15,14);text(s.name,306,15,14,cream,102);
+ for(const side of [0,1])for(let i=0;i<3;i++){
+  const x=side?277+i*29:25+i*29,lit=i<(side?a.cat:a.me);
+  const c=lit?(side?gold:'#8be3d1'):'#58506c';
+  oval(x,39,7,5,c,c);for(const u of [-6,0,6])oval(x+u,31+Math.abs(u)/3,2,2,c,c);
+ }
+ text('下僕、そこ！',180,19,18,gold,138);text('３点先取',180,40,12);
+ const reach=smooth(contact,0,.35),lift=smooth(contact,.35,.73);
+ const travel=smooth(contact,.8,2);
+ const dir=ready?0:b.reserved-1,homeX=180+dir*24;
+ const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:homeX;
+ const duck=watch&&b.kind==='face'?smooth(t,a.wait-.3,a.wait):0;
+ const headY=116+drift+duck*96+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
+ if(!faceUp&&!end){
+  oval(headX,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
+  if(!carry)gaze(headX,headY,dir,1.65);
+  const tuck=watch?smooth(t,a.wait-.26,a.wait):active?1:0;
+  for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
+ }
+ // Box lid, recessed holes and individual key labels.
+ block(2,156,356,202,'#a34f39');block(3,158,354,141,'#df9152');
+ r(6,161,348,6,'#ffd78d');r(6,291,348,5,'#b7633d');
+ for(let x=17;x<357;x+=22)r(x,305,11,2,'#f9af6a');
+ for(const i of moleSlots){
+  const x=moleX[i],reserved=!ready&&!end&&i===b.reserved;
+  oval(x,245,49,31,'#ffcb7c','#ac5936');oval(x,240,47,29,'#703944');
+  oval(x,235,44,22,ink,ink);
+  if(reserved){
+   block(x-34,169,68,23,gold);text('予約済み',x,181,13,ink);
+   for(let j=0;j<5;j++)r(x-9+2*j,193+2*j,18-j*4,2,gold);
+  }
+  text(['左','中央','右'][i],x,282,13,ink);
+  if(end)continue;
+  g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
+  const y=237+75*(1-rise+down+(carry&&i===b.reserved?reach:0));
+  if(ready&&i===1)mouse(x,223+3*drift,1.25);
+  if(active&&molePaw(b,i)&&(!carry||contact<.35))forepaw(x,y-9,1.38);
+  if(active&&i===b.target){
+   if(faceUp)gaze(x,y-17,0,1.45);
+   else if(!carry)mouse(x,y-10+2*drift,1.36);
+  }
+  g.restore();
+ }
+ if(end){
+  cat(180,245,Math.floor(clock*3)%8,1.16);
+  block(52,96,256,44,ink);
+  text((a.me===3?'下僕':s.name)+'の勝ち！',180,118,22,gold,238);
+  text(a.me+'  対  '+a.cat,180,329,19);return;
+ }
+ if(carry&&!end){
+  gaze(headX,headY,travel,1.65);
+  mouse(target+(450-target)*travel,227*(1-reach)+(headY+18)*reach,1.36-.52*reach);
+ }
+ const shoulder=headX+(target<headX?-36:36);
+ if(contact&&b.tap>=0){
+  const x=moleX[b.tap],y=227+116*(1-smooth(contact,0,.14)+smooth(contact,b.result==='pin'?1.22:.51,b.result==='pin'?1.68:.9));
+  sleeve(x,y,1.45,1.15);
+  if(b.result==='pin'&&contact<1.5){
+   const reachY=155+89*smooth(contact,.02,.15)*(1-smooth(contact,1.22,1.5));
+   limb(shoulder,150,x+4,reachY,12);paw(x+4,reachY);
+  }
+ }
+ if(active&&!faceUp&&!carry&&((b.kind==='pin'&&live&&t<.56)||['late','tie'].includes(b.result))){
+  const y=live?203+6*drift:164+64*smooth(contact,0,.12);
+  limb(shoulder,150,target,y,12);paw(target,y);
+ }
+ if(live){
+  const remaining=1-t/moleLimit(a);
+  r(22,314,316,7,ink);r(23,315,Math.max(0,314*remaining),5,remaining>.3?'#92ffe4':gold);
+ }
+ const result=b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
+ text(ready?'ネズミを先にタップ！':watch?'猫の視線に注目':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold);
 }

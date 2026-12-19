@@ -62,13 +62,15 @@ function matchCues(phase){
  }
  if(phase==='intro'&&a.phase!=='intro')stopIntroCalls();
  if(phase===a.phase)return;
+ if(a.mole&&a.phase==='pop')sound(710);
+ if(a.phase==='moleHit')handEffect(a.miss?'safe':'slap');
  if(a.phase==='warn')sound(710);
  if(a.phase==='review')handEffect('swish');
  if(a.phase==='award')handEffect('caught');
  if(a.ball&&a.phase==='returnBall')handEffect('slap');
  if(a.ball&&a.phase==='toss')handEffect('swish');
  if(a.ball&&a.phase==='point')handEffect(a.miss?'safe':'early');
- if(!a.ball&&a.phase==='point'){
+ if(!a.mole&&!a.ball&&a.phase==='point'){
   if(a.early)handEffect('early');
   else if(a.miss){handEffect('swish');handEffect('safe',.135)}
   else{
@@ -102,6 +104,7 @@ function startHand(){
  if(!a||matchLocked(a)||!['ready','end','retired'].includes(a.phase))return;
  stopBuzz();music.stop(false);lastCare='';
  prepareMatchVoice();
+ if(a.mole){s.match=newMole(a.speed);nextMole(s.match);save();return}
  if(a.ball){s.match=newBall(a.speed);matchPhase(s.match,'serveBall');save();return}
  s.match=newMatch(a.speed,a.plan==='review'?'':a.plan);matchPhase(s.match,'intro');save();
 }
@@ -127,9 +130,10 @@ function matchAction(id){
  if(['trialMatch','trialBored'].includes(id)){
   const v=fresh(s.name);beginPet(v,'quiet');enterMatch(v,id==='trialBored'?'bored':'finish');startTrial(v);return true;
  }
- if(id==='ballGame'){
+ if(/^hole-[012]$/.test(id)){moleInput(Number(id.at(-1)));return true}
+ if(id==='ballGame'||id==='moleGame'){
   if(s.scene==='pet'&&!dojoOffer(s)&&enterMatch(s)){
-   stopBuzz();press=null;until=0;s.match=newBall();save();
+   stopBuzz();press=null;until=0;s.match=id==='moleGame'?newMole():newBall();save();
   }
   return true;
  }
@@ -168,6 +172,12 @@ function matchPanel(a){
  if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！　結果を確認中…</div>':
   row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
  if(a.phase==='leave')return '<div class="welcome">……すたすた。</div>';
+ if(a.mole){
+  const live=a.phase==='pop';
+  return '<div class="row molePads">'+['左','中央','右'].map((name,i)=>
+   '<button data-act="hole-'+i+'" '+(live?'class="mint"':'disabled')+'>'+name+'</button>').join('')+'</div>'+
+   row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+ }
  if(a.ball)return '<button id="ballPad" data-act="ballInput" class="holdPad"></button>'+
   row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
  return '<button id="handPad" data-act="handHold" class="holdPad" disabled></button>'+
@@ -175,6 +185,7 @@ function matchPanel(a){
 }
 // Keep pointer capture across the countdown and the start of the next hand.
 function updateHandPad(a){
+ if(a.mole)return;
  if(a.ball){updateBallPad(a);return}
  const pad=$('handPad');if(!pad)return;
  const disabled=!a.held&&!handAvailable(a);
@@ -193,6 +204,12 @@ function updateHandPad(a){
  if(pad.textContent!==label)pad.textContent=label;
 }
 function matchCaption(a){
+ if(a.mole){
+  if(a.phase==='verdict')return '先に触ったのは猫だそうです。\nあと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
+  if(a.phase==='review')return '審議中……　前足を確認しています。';
+  if(a.phase==='award')return '判定確定　'+s.name+'に１点！';
+  if(!reviewing(a))return moleCaption(a);
+ }
  if(a.ball&&!reviewing(a)&&a.phase!=='award')return ballCaption(a);
  if(a.ball&&a.phase==='verdict')return '捕る前に床に触れたそうです。\n'+s.name+'に１点！　あと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
  if(a.ball&&a.phase==='award')return '判定確定　'+s.name+'に１点！';
@@ -210,6 +227,10 @@ function matchCaption(a){
 function isHandPad(e){return e.target.closest?.('[data-act]')?.dataset.act==='handHold'}
 document.addEventListener('pointerdown',e=>{
  if(!s.match||e.isPrimary===false)return;
+ const id=e.target.dataset?.act;
+ if(id?.startsWith('hole-')&&!e.target.disabled){
+  e.preventDefault();moleInput(Number(id.at(-1)));return;
+ }
  if(e.target.id==='ballPad'){
   e.preventDefault();ballInput();return;
  }
@@ -255,4 +276,26 @@ function ballCaption(a){
  case 'retired':return a.cat>a.me?'リードしたまま帰った。'+s.name+'の勝ち！':'猫が飽きて、勝負はおあずけ。';
  case 'end':return a.cat===3?s.name+'の勝ち！　お見事。':'下僕の勝ち！　……大人げない。';
  }
+}
+
+const moleX=[67,180,293];
+const moleHelp='３点先取。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
+function moleInput(i){
+ const a=s.match;
+ if(popup.open||!a?.mole||a.phase!=='pop')return;
+ const before=a.phase;
+ hitMole(a,i);
+ if(a.phase!==before){unlockScore();matchCues(before);hud()}
+}
+function moleCaption(a){
+ const b=a.mole;
+ if(a.phase==='ready')return '下僕、そこ！　３点先取\nネズミをタップ。前足を叩くと猫に２点。';
+ if(a.phase==='end')return (a.me===3?'下僕':s.name)+'の勝ち！';
+ if(a.phase==='watchHoles')return 'じーっ……　'+['左','中央','右'][b.reserved]+'は猫が予約中。';
+ if(a.phase==='pop'){
+  if(b.kind==='face')return '猫の顔！　手を出さずに待とう。';
+  if(b.kind==='pin'&&a.t<.56)return '手を狙っている！　待って……';
+  return b.kind==='block'?'両前足でふさいだ！　ネズミはどこ？':'ネズミをタップ！';
+ }
+ return {first:'下僕が先！　１点獲得。',tie:'同時！　猫に１点。',empty:'空振り！　猫に１点。',paw:'前足にタッチ！　猫に２点。',late:'猫が先！　猫に１点。',carry:'ネズミをくわえて、すたすた。猫に１点。',face:'それは猫の顔！　猫に１点。',pin:'手を押さえられた！　猫に１点。'}[b.result];
 }

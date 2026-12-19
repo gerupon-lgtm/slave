@@ -44,11 +44,11 @@ function enterMatch(s,plan=''){
 }
 function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
-function matchFinal(a){return a.me===3||a.cat===3}
+function matchFinal(a){return a.me===3||a.cat>=3}
 // The result can be certain before the score animation catches up.
 function nextHandPending(a){return a.phase==='point'||a.phase==='award'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
 function matchLocked(a){
- if(reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
+ if(a.phase==='moleHit'||reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
  if(a.phase==='hop')return a.cat===2;
  if(a.phase==='pounce'&&a.miss)return a.me===2;
  return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<3.45);
@@ -69,7 +69,7 @@ function serveHand(a){
  a.early=a.miss=false;matchPhase(a,'stalk');
 }
 function holdHand(a){
- if(a.ball||a.held||!handAvailable(a))return false;
+ if(a.mole||a.ball||a.held||!handAvailable(a))return false;
  a.held=true;if(a.phase==='invite')serveHand(a);return true;
 }
 function pullHand(a,random=Math.random){
@@ -95,11 +95,19 @@ function pauseHand(a){
 function judgeHand(s){
  const a=s.match,d=s.diary;
  const award=a.phase==='verdict'||a.phase==='objection';
- const scoring=a.ball?['caught','fumble']:['hop','pounce'];
+ const scoring=a.mole?['moleHit']:a.ball?['caught','fumble']:['hop','pounce'];
  if(matchFinal(a)||!award&&!scoring.includes(a.phase))return;
  if(award)a.miss=false;
- if(a.miss)a.me++;else a.cat++;
+ if(a.miss)a.me++;else a.cat+=a.mole?.result==='paw'?2:1;
  matchPhase(a,award?'award':'point');
+ if(a.mole){
+  if(matchFinal(a)){
+   const key=a.me===3?'moleWins':'moleCatWins';
+   d[key]=(d[key]||0)+1;
+   note(s,a.me===3?diaryLines.play.moleWin:diaryLines.play.moleCat);
+  }
+  return;
+ }
  if(a.ball){
   if(matchFinal(a))recordBall(s,a.cat===3);
   return;
@@ -115,6 +123,7 @@ function judgeHand(s){
 function tickMatch(s,dt){
  const a=s.match,m=a.phase;
  a.t+=dt;
+ if(a.mole&&!reviewing(a))return tickMole(s);
  if(a.ball&&!reviewing(a))return tickBall(s);
  const exposing=m==='pounce'||m==='hop'||m==='point'&&a.t<(a.miss?.26:.64);
  a.open=clamp(a.open+((exposing?!a.miss&&!a.early:a.held)?1:-1)*dt*7.5,0,1);
@@ -140,22 +149,23 @@ function tickMatch(s,dt){
 function exitMatch(s){
  const a=s.match;if(!a||matchLocked(a))return;
  delete s.match;s.scene='room';restCat(s,4);
- if(!a.ball&&a.me>0&&a.cat<3)offended(s);
+ if(!a.mole&&!a.ball&&a.me>0&&a.cat<3)offended(s);
 }
 function validMatch(s){
  const a=s.match,d=s.diary;
- if(!['sulks','catWins','myWins','ballCatWins','ballWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
+ if(!['sulks','catWins','myWins','ballCatWins','ballWins','moleWins','moleCatWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
  if(s.scene!=='match')return a===undefined;
- if(!a||!(a.ball?ballScenes:matchScenes).includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
+ if(!a||!(a.mole?moleScenes:a.ball?ballScenes:matchScenes).includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
   ![0,1,2].includes(a.speed)||!['tap','bite','double'].includes(a.kind)||
   !['t','load','wait','open','windup'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<1e9)||
   a.open>1||a.wait>2||a.windup>2||!['early','held','miss','feint'].every(k=>typeof a[k]==='boolean')||
-  ![a.me,a.cat].every(n=>Number.isInteger(n)&&n>=0&&n<=3)||a.me+a.cat>5)return false;
+  ![a.me,a.cat].every(n=>Number.isInteger(n)&&n>=0)||a.me>3||a.cat>(a.mole?4:3)||a.me===3&&a.cat>=3)return false;
  if(a.reviewed!==undefined&&typeof a.reviewed!=='boolean')return false;
+ if(a.mole!==undefined&&!validMole(a))return false;
  if(a.ball!==undefined&&!validBall(a,d))return false;
  if(reviewing(a))return a.reviewed===true&&a.miss&&!a.early&&!a.held&&!matchFinal(a);
  if(a.phase==='award'&&(!a.reviewed||a.miss||a.early||!a.cat||a.me===3))return false;
- if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
+ if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.mole?(a.me===3?'moleWins':'moleCatWins'):a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
  return a.phase!=='end';
 }
 
@@ -223,4 +233,63 @@ function tickBall(s){
   else note(s,diaryLines.play.ballAway);
   matchPhase(a,'retired');
  }
+}
+
+// 下僕、そこ！  Keep the layout and settled contact in the save. A tap is
+// accepted only in the open phase; a resumed hit never rolls for review again.
+const moleScenes=['ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
+const moleKinds=['mouse','block','carry','pin','face'];
+const moleSlots=[0,1,2];
+function newMole(speed=1,plan=''){
+ return {...newMatch(speed,plan),mole:{kind:'mouse',reserved:0,target:1,tap:-1,result:''}};
+}
+function nextMole(a,forced='',random=Math.random){
+ const u=random(),reserved=Math.floor(3*random());
+ const kind=forced||(u<.16?'block':u<.33?'carry':u<.46?'pin':u<.59?'face':'mouse');
+ a.mole={kind,reserved,target:(reserved+1+Math.floor(2*random()))%3,tap:-1,result:''};
+ a.wait=[1.38,1.1,.87][a.speed]+random()*.26;
+ a.miss=false;
+ matchPhase(a,'watchHoles');
+}
+function moleLimit(a){return [1.65,1.14,.83][a.speed]+(a.mole.kind==='pin'?.56:0)}
+function molePaw(b,i){return i===b.reserved||b.kind==='block'&&i!==b.target}
+function hitMole(a,i,random=Math.random){
+ if(a.phase!=='pop'||!moleSlots.includes(i))return;
+ const b=a.mole;
+ b.tap=i;
+ b.result=i===b.target&&b.kind!=='face'&&a.t>=moleLimit(a)-1/30?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
+  b.kind==='face'?'face':b.kind==='pin'&&a.t<.56?'pin':'first';
+ a.miss=b.result==='first';
+ matchPhase(a,a.miss&&requestReview(a,random)?'review':'moleHit');
+}
+function tickMole(s){
+ const a=s.match,b=a.mole;
+ if(a.phase==='watchHoles'&&a.t>=a.wait)matchPhase(a,'pop');
+ else if(a.phase==='pop'&&a.t>=moleLimit(a)){
+  if(b.kind==='face'){nextMole(a);return}
+  b.result=b.kind==='carry'?'carry':'late';
+  matchPhase(a,'moleHit');
+ }else if(a.phase==='moleHit'&&a.t>=.5)judgeHand(s);
+ else if(['point','award'].includes(a.phase)&&a.t>=1.55){
+  if(matchFinal(a))matchPhase(a,'end');else nextMole(a);
+ }
+}
+function validMole(a){
+ const b=a.mole;
+ if(!b||a.ball!==undefined||a.held||a.early||a.plan==='bored'||!moleKinds.includes(b.kind)||
+    !moleSlots.includes(b.reserved)||!moleSlots.includes(b.target)||b.reserved===b.target||
+    !(b.tap===-1||moleSlots.includes(b.tap)))return false;
+ if(['ready','watchHoles','pop'].includes(a.phase))return b.result===''&&b.tap===-1&&!a.miss&&
+   (a.phase!=='ready'||!a.me&&!a.cat&&!a.reviewed);
+ if(reviewing(a)||a.phase==='award'){
+  if(b.result!=='first')return false;
+ }
+ if(a.cat===4&&b.result!=='paw')return false;
+ if(b.result==='first')return b.tap===b.target&&b.kind!=='face'&&(a.miss||a.reviewed&&['award','end'].includes(a.phase));
+ if(a.miss)return false;
+ if(b.tap===-1)return b.kind!=='face'&&b.result===(b.kind==='carry'?'carry':'late');
+ if(b.result==='tie')return b.tap===b.target&&b.kind!=='face';
+ if(molePaw(b,b.tap))return b.result==='paw';
+ if(b.tap!==b.target)return b.result==='empty';
+ return ['face','pin'].includes(b.kind)&&b.result===b.kind;
 }

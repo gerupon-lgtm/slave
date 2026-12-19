@@ -470,6 +470,33 @@ function registerChecks(){
   throwBall(a,kind==='draw'?'leave':kind==='review'?'roll':kind);
   if(kind==='review'){prepareUntil(v,()=>canCatch(a));reachBall(a)}
  });
+ group='もぐらたたき「下僕、そこ！」';
+ for(const [kind,title,hint] of [
+  ['play','下僕、そこ！','速さを選んで３点先取の対戦。猫の視線がヒント。'],
+  ['mouse','ネズミを先取り','ネズミが出たら中央をタップ。'],
+  ['paw','予約した穴の前足','左の前足を叩くと、猫に２点。'],
+  ['tie','同時にタッチ','同時に叩いたら猫の１点です。'],
+  ['block','両前足で穴を塞ぐ','左右は猫の前足。真ん中のネズミを狙おう。'],
+  ['carry','ネズミを持ち去る','先に捕まえた猫がくわえていきます。'],
+  ['pin','下僕の手を押さえる','早く手を出しすぎました。猫の１点です。'],
+  ['wait','前足が引くまで待つ','「いま！」が出てから中央をタップ。'],
+  ['face','穴から猫の顔','猫の顔が出たら何もせずに見送ろう。'],
+  ['review','猫による審議','２対２でネズミを先取。猫が判定を始めます。'],
+  ['objection','異議あり！','５秒以内に異議を申し立ててみよう。']
+ ])add('mole-'+kind,title,hint,v=>{
+  beginPet(v,'quiet');enterMatch(v);
+  const review=kind==='review'||kind==='objection';
+  const a=v.match=newMole(0,kind==='play'?'':review?'review':'finish');
+  if(kind==='play')return;
+  nextMole(a,kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
+  if(!review&&!['tie','carry','pin'].includes(kind))return;
+  matchPhase(a,'pop');
+  if(kind==='carry'){tickMatch(v,moleLimit(a));return}
+  if(kind==='tie')a.t=moleLimit(a);
+  if(review)a.me=a.cat=2;
+  hitMole(a,a.mole.target);
+  if(kind==='objection')tickMatch(v,2.61);
+ });
  group='ごはん';
  add('pour','器にごはんを出す','ご飯を注ぐところから、押印とカリカリの音まで。',v=>checkMeal(v,'pour'));
  add('top-up','残っているのに足す','まだ半分ほど残っています。「器に足す」か、器をタップ。戻ると食事の続きです。',v=>{

@@ -1077,6 +1077,47 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(localStorage.getItem(key),savedHome);
   console.log('Per-cat understanding, ranks, manual, 10% boundary, affectionate return, restore and trial isolation OK');
  }
+ // Three holes, special encounters, review and one-time scoring.
+ open('quiet');hud();assert.match($('panel').innerHTML,/もぐらたたき/);
+ activate('moleGame');resumeCopy();activate('speed-0');activate('beginMatch');
+ assert.equal(s.match.phase,'watchHoles');activate('leave');done();
+ for(const kind of ['mouse','block','paw','face','wait','carry','pin','tie']){
+  activate('jump-mole-'+kind);resumeCopy();
+  if(s.match.phase==='watchHoles'){
+   prepareUntil(s,()=>s.match.phase==='pop');resumeCopy();
+   if(kind==='face'){
+    step(1.8);assert.equal(s.match.phase,'watchHoles');assert.equal(s.match.cat,0);
+    activate('check-exit');continue;
+   }
+   if(kind==='wait')step(.64);
+   if(kind==='paw'){s.match.cat=2;activate('hole-0')}
+   else point(180,225);
+   activate('hole-2');assert.equal(s.match.phase,'moleHit');resumeCopy();
+  }
+  step(.61);resumeCopy();
+  const win=['mouse','block','wait'].includes(kind);
+  assert.equal(s.match.me,win?1:0);assert.equal(s.match.cat,win?0:kind==='paw'?4:1);
+  if(kind==='paw')assert.equal(s.diary.moleCatWins,1);
+  activate('check-exit');
+ }
+ for(const kind of ['review','objection']){
+  activate('jump-mole-'+kind);resumeCopy();
+  if(kind==='review'){step(2.7);assert.equal(s.match.phase,'verdict');step(5)}
+  else {activate('objectPoint');assert.equal(s.match.phase,'objection');resumeCopy();step(2.3)}
+  assert.equal(s.match.phase,'award');resumeCopy();step(5.3);resumeCopy();
+  assert.equal(s.match.phase,'end');assert.equal(s.diary.moleCatWins,1);
+  assert(!s.diary.catWins&&!s.diary.ballCatWins);activate('beginMatch');
+  assert(s.match.mole&&!s.match.reviewed&&!s.match.cat);activate('check-exit');
+ }
+ {
+  const v=fresh();beginPet(v,'quiet');enterMatch(v);const a=v.match=newMole();
+  const hit=chance=>{nextMole(a,'mouse');matchPhase(a,'pop');hitMole(a,a.mole.target,()=>chance)};
+  hit(.005);assert.equal(a.phase,'moleHit');tickMatch(v,.51);
+  hit(.00499);assert.equal(a.phase,'review');tickMatch(v,2.61);tickMatch(v,5);
+  hit(0);assert.equal(a.phase,'moleHit');tickMatch(v,.51);hit(0);tickMatch(v,.51);
+  assert.equal(v.diary.moleWins,1);assert(validMatch(v));
+  a.mole.target=a.mole.reserved;assert(!validMatch(v));
+ }
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
  activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');
