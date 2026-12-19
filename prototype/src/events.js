@@ -290,7 +290,7 @@ function pause(){
  if(viewing)viewing.at=0;
  music.stop();
  keys.clear();releasePointer();last=0;
- if(!popup.open){save();display('resume',heading('ひとやすみ')+kitchenResume())}
+ if(!popup.open){save();display('resume',heading('ひとやすみ')+resumePanel())}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);

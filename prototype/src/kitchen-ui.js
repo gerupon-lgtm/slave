@@ -1,8 +1,23 @@
-function kitchenResume(){
- if(s.scene!=='kitchen')return btn('continue','つづきから','sun');
- const k=s.kitchen,when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(x=>String(x).padStart(2,'0')).join(':');
- const where=k.run?'大運動会の途中':({sweep:'床を掃除中',wipe:'前足を拭いているところ',dry:'乾かしているところ',rinse:'お風呂の途中',room:'台所にいるところ'})[k.mode];
- return '<p>'+when+'　'+where+'</p>'+btn('continue','つづきから','sun')+(!s.thrill&&!k.wiping&&busyKitchen(k)?btn('deferKitchen','あとで続ける・部屋へ'):'');
+function finishedKitchen(k){
+ return k.mode==='room'&&!busyKitchen(k)&&(k.phase==='safe'||k.phase==='tidy');
+}
+function kitchenResult(k){
+ if(k.phase==='tidy')return '猫も床もきれいに。片付け完了！';
+ return k.dishes?'運動会はおしまい。台所も片付いた。':'ホットケーキが完成！\n小麦粉も無事に片付いた。';
+}
+function kitchenSummary(k){
+ if(k.run)return '大運動会の途中。'+k.run.lap+'周目、棚の上に注目！';
+ if(k.wiping)return '前足を拭いているところ。';
+ if(k.mode!=='room')return {dry:'タオルで水滴を拭こう。',rinse:'お風呂の途中。白いところをなぞって洗おう。',wipe:'白い前足を拭こう。',sweep:'床の粉や足跡を拭こう。'}[k.mode];
+ if(debris(k))return '落ちた物があと'+dropCount(k)+'個。タップして拾おう。';
+ if(finishedKitchen(k))return kitchenResult(k);
+ if(k.wet)return '猫がまだ濡れているよ。「乾かす」で続きを。';
+ if(k.phase==='floor'){
+  if(k.dirt)return k.dirt===1?'前足に小麦粉が。拭いてあげよう。':'毛に小麦粉が。「お風呂」で洗おう。';
+  if(kitchenDirty(k))return '床に小麦粉が残っているよ。「床を拭く」で掃除しよう。';
+ }
+ if(roomDirty(k))return '部屋にも足跡が。「部屋を拭く」で掃除しよう。';
+ return ({idle:'ホットケーキを焼いてみよう。',mix:'ホットケーキを作っているところ。',reach:'小麦粉の袋が開いたまま。しまうなら今！',paw:'前足が袋の中に！　まだ袋をしまえるよ。',fall:'小麦粉がこぼれた！　猫の様子を見よう。'})[k.phase]||'猫の様子を見てみよう。';
 }
 function raceHint(n,k=s.kitchen){
  if(n.plate==='empty'&&n.t<4.3)return 'まだ走るの……？';
@@ -24,6 +39,11 @@ function kitchenHint(k){
  if(k.mode==='dry')return '手を動かして、タオルで水滴を拭こう。';
  if(k.mode==='wipe')return '手を動かして、白い前足を拭こう。';
  if(debris(k))return '落ちた物を１つずつタップ。あと'+dropCount(k)+'個\n'+(pickupHints.has(k)?'黄色い丸が目印。':'見つからないときは「目印」。');
+ if(finishedKitchen(k)){
+  if(k.phase==='safe'&&!k.dishes&&k.t<1.8)return '下僕「危ない、危ない。」';
+  if(k.phase==='tidy'&&k.washed&&k.t<4.1)return 'ふわふわ。さっそく毛づくろい。';
+  return kitchenResult(k);
+ }
  if(k.phase==='floor'){
   if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
   if(k.closed)return k.outside?'扉の向こうから、トットットッ。':'扉を閉めた。まだ台所にいる。';
@@ -41,11 +61,12 @@ function kitchenHint(k){
   if(t<bake.serve)return 'バターをのせて、できあがり！';
   return '下僕「よし、焼けた！」';
  }
- return ({idle:'ホットケーキを焼こう。',reach:k.t<1.8?'あっ、小麦粉の袋が開いたまま。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！',safe:'下僕「危ない、危ない。」',tidy:k.washed?'ふわふわ。さっそく毛づくろい。':'猫も床も、きれいになった。'})[k.phase];
+ return ({idle:'ホットケーキを焼こう。',reach:k.t<1.8?'あっ、小麦粉の袋が開いたまま。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！'})[k.phase]||kitchenSummary(k);
 }
 function kitchenPanel(k){
  const action=(id,label,enabled=true,style='')=>'<button data-act="kit-'+id+'" class="'+style+'"'+(enabled?'':' disabled')+'>'+label+'</button>';
  const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
+ if(finishedKitchen(k))return row(action('back','部屋に戻る',true,'sun'));
  const back=action('back',room?'部屋に戻る':'あとで続ける');
  if(n&&raceTrials.has(n))return row(back);
  if(n)return row(action('plate','皿を受ける',n.plate==='fall'||lateDish(n),'sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+

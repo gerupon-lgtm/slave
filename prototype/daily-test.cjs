@@ -875,6 +875,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(2.6);assert.equal(s.kitchen.phase,'mix');resumeCopy();
   step(bake.done-2.7);assert.equal(s.kitchen.phase,'mix');assert(!s.kitchen.run);
   step(.3);assert.equal(s.kitchen.phase,'reach');point(58,114);step(11);assert.equal(s.kitchen.phase,'safe');
+  resumeCopy();
+  assert.match(kitchenHint(s.kitchen),/ホットケーキが完成/);
+  assert.match(resumePanel(),/台所.*ホットケーキが完成！\n小麦粉も無事/);
+  assert.match(kitchenPanel(s.kitchen),/kit-back" class="sun"/);
+  assert(!kitchenPanel(s.kitchen).includes('disabled'));
+  const savedKitchen=JSON.stringify(s);
+  activate('help');activate('lesson');assert.match(popup.innerHTML,/スキップして台所に戻る/);
+  for(let page=1;page<4;page++)activate('lesson-next');
+  assert.match(popup.innerHTML,/>台所に戻る</);activate('lesson-end');
+  assert(!popup.open);assert.equal(JSON.stringify(s),savedKitchen);
   assert(s.diary.jobs.includes('1safe'));activate('kit-back');assert.equal(s.scene,'room');done();
   for(const reach of [29,35,52]){
    let prev=0;
@@ -1129,6 +1139,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('night');s.kitchen.run.laps=3;activate('kit-vase');activate('kit-bag');
   for(let i=0;i<2;i++){step(2);activate('kit-plate');step(6.44)}
   step(8.5);assert(!s.kitchen.run);assert(!debris(s.kitchen));assert.equal(s.kitchen.phase,'safe');
+  assert.match(kitchenHint(s.kitchen),/運動会/);
   assert.equal(testBalance(s.kitchen),1000);assert(!s.kitchen.floor);done();
   kitchenTrial('powder-door');resumeCopy();step(4);
   assert(!s.kitchen.outside&&s.kitchen.closed);assert.equal(s.kitchen.step,2);
@@ -1137,6 +1148,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!s.thrill&&!s.kitchen.run);assert(s.kitchen.fallen&loose.lid);
   assert.equal(brokenPlates(s.kitchen),2);done();
   settings.thriller={race:0};kitchenTrial('shards');delete settings.thriller;assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
+  assert.match(resumePanel(),/落ちた物/);assert.match(kitchenPanel(s.kitchen),/kit-pick/);
   activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
   assert(debris(s.kitchen));activate('kit-pick');assert.equal(dropCount(s.kitchen),23);
   stage.onpointerdown({clientX:125,clientY:224,pointerId:9,preventDefault(){}});
@@ -1363,6 +1375,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const c of checks){
   activate('info-'+c.id);assert.equal(menu,'checkInfo');
   activate('jump-'+c.id);assert.equal(currentCheck?.id,c.id,c.id);
+  const [place,hint]=playContext();assert(place&&hint,c.id);assert.match(resumePanel(),/つづきから/);
   if(c.id==='diary'){
    assert.equal(menu,'book');assert.match(popup.innerHTML,/30日目　今日/);
    assert.equal(s.log.length,150);assert.equal(journalView.groups.length,30);

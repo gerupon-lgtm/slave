@@ -88,6 +88,7 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 #panel[data-scene=kitchen] button{padding:0 1px;font-size:clamp(12px,3.65vw,16px)}
 #panel>.row:only-child{grid-row:2}
 #panel[data-scene=kitchen]>.row:last-child{grid-row:3}
+#panel[data-scene=kitchen]>.row:only-child:has([data-act="kit-back"].sun){grid-row:2;margin-inline:6%}
 #panel>.signals{grid-row:3}
 #panel>.welcome,#panel>.holdPad{grid-row:span 2}
 /* Keep the same hit areas when touching, sniffing or withdrawing. */
@@ -284,6 +285,8 @@ button.holdPad{touch-action:none;user-select:none;-webkit-touch-callout:none}
 .welcomeBody p{margin:3px 0 9px;text-wrap:balance}
 .welcomeBody .sun{font-size:18px;min-height:50px}
 .welcomeBody .row .link{min-height:38px}
+.resumeNote{text-wrap:balance;margin:8px 0;padding:9px 12px;background:#393452;border-radius:9px;font-size:15px;line-height:1.45;text-align:left;white-space:pre-line}
+.resumeNote b{display:block;color:#ffda95;margin-bottom:2px}
 .lesson canvas{display:block;width:min(100%,75dvh);margin:auto}
 .lesson h2{margin:6px 0 10px;font-size:clamp(18px,5vw,22px)}
 .lesson p{text-align:left;line-height:1.6}

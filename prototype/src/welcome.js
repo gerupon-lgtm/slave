@@ -16,9 +16,42 @@ function drawTitleRoom(v,time,occupied){
    });
 }
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
+// Use the same destination on the title, after an interruption and in the guide.
+function playContext(){
+ const j=s.relocation;
+ if(j)return [j.reason==='tour'?'散策':'引っ越し',relocationCaption(s)];
+ if(s.thrill)return ['猫スリラー','猫のダンスを見届けよう。'];
+ if(s.flow?.kind==='dawn')return ['部屋','もうすぐ朝。今日も一緒に過ごそう。'];
+ if(s.flow?.kind==='dusk')return ['部屋','おやすみなさい。次の朝を迎えます。'];
+ if(s.flow)return ['ごはん',flowCaption(s.flow)];
+ if(s.scene==='kitchen')return ['台所',kitchenSummary(s.kitchen)];
+ if(s.match)return ['ねこぱんち道場',matchCaption(s.match)];
+ if(s.scent)return ['匂いをかぐ画面',scentCaption(s.scent)];
+ if(s.scene==='toy')return ['猫じゃらし',s.toy.phase==='hold'?'捕まえた！　横に引いてみよう。':'羽を動かして猫の反応を見よう。'];
+ if(s.scene==='food')return ['ごはん',s.meal==='empty'?'「器に出す」でごはんを用意しよう。':'器を見て、ごはんを足すか決めよう。'];
+ if(s.scene==='pet')return ['なでる画面','頭や背中をやさしくなぞってみよう。'];
+ if(s.scene==='hug')return ['抱っこ',hugCaption()];
+ if(s.scene==='sniff')return ['猫吸い',sniffCaption()];
+ if(s.chore==='scoop')return ['トイレ掃除',s.house.bits?'砂の固まりをタップしてすくおう。':'砂を左右にならそう。'];
+ if(s.chore==='vacuum')return ['掃除','掃除機で床の砂を吸い取ろう。'];
+ if(s.chore==='mop')return ['掃除','モップで白い足跡を拭こう。'];
+ if(inLap(s))return ['部屋','膝の上でひと休み。床をタップすると立てます。'];
+ const story=storyCaption(s);
+ if(story)return ['部屋',story];
+ if(busyKitchen(s.kitchen))return ['部屋','台所の続きは、赤いお鍋をタップ。'];
+ if(s.meal==='done')return ['部屋','食事はおしまい。'+(s.day===1?'「翌日へ」':'「振り返る」')+'から次の朝へ。'];
+ return ['部屋',s.meal==='empty'?'床をタップして歩こう。猫にも触れます。':'ごはんの時間。そばにいてほしいかな？'];
+}
+function resumePanel(){
+ const [place,hint]=playContext();
+ const when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const defer=s.scene==='kitchen'&&!s.thrill&&!s.kitchen.wiping&&busyKitchen(s.kitchen);
+ return '<div class="resumeNote"><b>'+when+'　'+esc(place)+'</b>'+esc(hint||'')+'</div>'+
+  btn('continue','つづきから','sun')+(defer?btn('deferKitchen','あとで続ける・部屋へ'):'');
+}
 function title(){
  fromTitle=true;choiceId=draftName=playerGender='';
- const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p><small>'+dwelling(s).name+(s.relocation?'　'+(s.relocation.reason==='tour'?'散策中':'引っ越し中'):'')+'</small>'+kitchenResume()+
+ const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p><small>'+dwelling(s).name+'</small>'+resumePanel()+
   btn('meet','記録を残して、出会いから試す','link'):
   blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
@@ -156,12 +189,13 @@ const firstSteps=[
 let lesson=0;
 function tutorial(page=0){
  lesson=page;
+ const destination=s.flow?.kind==='dawn'?'朝を迎える':playContext()[0]+'に戻る';
  const [title,body,hint]=firstSteps[page],last=page===firstSteps.length-1;
  welcomeScreen('tutorial','<div class="lesson"><canvas id="welcomeArt" width="360" height="144" aria-hidden="true"></canvas>'+
   '<div class="welcomeBody"><small>'+esc(s.name)+'との暮らし　'+(page+1)+' / '+firstSteps.length+'</small>'+
   '<h2 tabindex="-1">'+title+'</h2><p>'+body+'</p><p class="tip">'+hint+'</p>'+
-  '<div class="row">'+(page?btn('lesson-prev','前へ'):'')+btn(last?'lesson-end':'lesson-next',last?(s.flow?'朝を迎える':'遊びに戻る'):'次へ','sun')+'</div>'+
-  (last?'<small>「遊び方」からいつでも読めます</small>':btn('lesson-end','スキップ','link'))+'</div></div>');
+  '<div class="row">'+(page?btn('lesson-prev','前へ'):'')+btn(last?'lesson-end':'lesson-next',last?destination:'次へ','sun')+'</div>'+
+  (last?'<small>「遊び方」からいつでも読めます</small>':btn('lesson-end','スキップして'+destination,'link'))+'</div></div>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
 }
 function drawLesson(t){
