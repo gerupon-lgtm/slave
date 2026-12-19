@@ -126,7 +126,7 @@
 
 ```mermaid
 flowchart LR
- subgraph room["ワンルーム　見下ろし"]
+ subgraph room["1K　見下ろし"]
  direction LR
  A["食卓・器"] --- B["器の脇　止まる／向きを変える"]
  B --- C["通路　引き返せる位置"]

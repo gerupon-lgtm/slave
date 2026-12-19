@@ -772,8 +772,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const v=fresh();beginPet(v,'quiet');enterMatch(v);
   const a=v.match;
   const dodge=roll=>{matchPhase(a,'pounce');a.held=true;a.miss=false;pullHand(a,()=>roll)};
-  dodge(reviewChance);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,1);
-  dodge(0);tickMatch(v,.4);tickMatch(v,2.7);judgeHand(v);assert.equal(a.cat,1);
+  assert.equal(dwelling({}).name,'1K');assert.equal(dwelling({residence:'studio'}).name,'1K');
+  assert.equal(reviewChance,.005);
+  dodge(.005);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,1);
+  dodge(.00499);tickMatch(v,.4);tickMatch(v,2.7);judgeHand(v);assert.equal(a.cat,1);
   assert(holdHand(a));tickMatch(v,1.5);assert.equal(a.phase,'stalk');
   dodge(0);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,2);
  }

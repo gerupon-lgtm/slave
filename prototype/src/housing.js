@@ -1,6 +1,6 @@
 // Amounts are game coins. Only the transition to a new game day pays income.
 const residences={
- studio:{name:'ワンルーム',rent:2,fee:4,rooms:['居間'],detail:'目の届く広さ。床を滑って遊べる。',wall:'#d97650'},
+ studio:{name:'1K',rent:2,fee:4,rooms:['居間'],detail:'台所は扉の向こう。居間の床で滑って遊べる。',wall:'#d97650'},
  one:{name:'1LDK',rent:3,fee:6,rooms:['居間','寝室'],detail:'扉の向こうに、静かな寝室。',wall:'#398783'},
  two:{name:'2LDK',rent:5,fee:9,rooms:['居間','書斎','寝室'],detail:'本棚の陰やベッドの下まで猫を探せる。',wall:'#536aa1'},
  garden:{name:'庭付き和室',rent:4,fee:7,rooms:['和室','縁側'],detail:'畳と障子、庭を眺める日だまり。',wall:'#57824e'},

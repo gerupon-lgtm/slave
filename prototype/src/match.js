@@ -3,7 +3,7 @@
 // are serialized together with the home that owns this particular match.
 const matchBeat=60/156,fightCue=matchBeat*6,firstServe=matchBeat*8,matchHop=.58;
 const reviewPhases=['reviewDive','review','verdict','objection'];
-const reviewChance=.08,verdictTime=5;
+const reviewChance=.005,verdictTime=5;
 function reviewing(a){return reviewPhases.includes(a.phase)}
 const matchScenes=['ready','intro','invite','stalk','warn','fake','pounce','hop','point',...reviewPhases,'award','leave','end'];
 function newMatch(speed=1,plan=''){
