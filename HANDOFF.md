@@ -37,7 +37,24 @@ git ls-remote origin refs/heads/main refs/heads/gh-pages
 
 ### 公開URLで動作を確認する
 
-このクラウド環境では、本編の `prototype/dist/` を対象版にそろえて `node /workspace/check-pages.cjs` を実行する。これは環境に用意した検証スクリプトで、リポジトリには含まれない。スクリプトがない環境では、新しいブラウザープロファイルで次を確認する。
+本編に同梱した [tools/check-pages.cjs](tools/check-pages.cjs) を使う。Python 3、Node.js 22 以上、npm、curl が必要。リポジトリ名や配置先は任意。本編のルートから実行する。
+
+```sh
+# 初回と tools/package-lock.json の更新時
+npm ci --prefix tools
+# Chromium が未導入の場合のみ
+(cd tools && npx playwright install chromium)
+
+# 公開のたびに、対象コミットで実行
+python3 prototype/build.py
+node tools/check-pages.cjs
+```
+
+ブラウザーは `CHROMIUM_PATH` で指定した実行ファイル、システムの `/usr/bin/chromium` または `/usr/bin/chromium-browser`、Playwright 付属ブラウザーの順で探す。Linux で共有ライブラリも必要なら、管理権限のある環境で `(cd tools && npx playwright install --with-deps chromium)` を使う。通信制限がある環境では npm とブラウザーの取得先、公開確認用の `gerupon-lgtm.github.io` への接続を確認する。
+
+公開前に試す場合は、別端末で検証室リポジトリ直下から `python3 -m http.server 3091 --bind 127.0.0.1` を起動し、本編で `node tools/check-pages.cjs --local` を実行する。公開確認には引数なしで再実行する。
+
+スクリプトは次の項目を確認し、失敗時は終了コードが０以外になる。手動で確認する場合も新しいブラウザープロファイルを使う。
 
 1. [検証室の入口](https://gerupon-lgtm.github.io/sikumilab-tests/)から「下僕の日常」を開き、リンクの `cat-days/?v=対象版` と画面の版を確認する。公開HTMLをダウンロードし、`prototype/dist/index.html` とバイト単位で比較する。
 2. 「一緒に暮らす」を押して操作案内が出ることを確認する。対象版の Service Worker がページを制御し、同じ版のキャッシュに HTML、アイコン、マニフェスト、全曲が入っていることを確認する。
