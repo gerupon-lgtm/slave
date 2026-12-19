@@ -49,8 +49,8 @@ function storyRoom(s){
   block(121,198,131,69,'#c0474b');block(131,189,113,41,'#df9856');
   for(let i=0;i<7;i++)r(128+i*17,231,4,32,'#f59962');
  }
- if(m==='new-boxes'||m==='new-protest'){
-  for(const x of m==='new-boxes'?[104,176,248]:[162]){
+ if(m==='new-boxes'||m==='moveMole'||m==='new-protest'){
+  for(const x of m!=='new-protest'?[104,176,248]:[162]){
    const y=236-(m==='new-protest'?13*smooth(t,1.5,2.2)*(1-smooth(t,3,4)):0);
    block(x-30,y-29,60,34,'#7b4333');block(x-30,y-9,60,21,'#e39950');r(x-4,y-7,8,17,'#ffda93');
   }

@@ -299,12 +299,16 @@ function drawMole(s){
  text('下僕、そこ！',180,19,18,gold,138);text('３点先取',180,40,12);
  const reach=smooth(contact,0,.35),lift=smooth(contact,.35,.73);
  const travel=smooth(contact,.8,2);
- const dir=ready?0:b.reserved-1,homeX=180+dir*24;
+ const race=live?t:(b.at??moleLimit(a))+contact;
+ const focus=active?smooth(race,0,.12):0;
+ const dir=ready?0:b.reserved-1+(b.target-b.reserved)*focus;
+ const wind=live&&!faceUp?Math.sin(race*39)*Math.sin(Math.PI*Math.min(1,race/moleStrike(a))):0;
+ const homeX=180+dir*24+4*wind;
  const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:homeX;
  const duck=watch&&b.kind==='face'?smooth(t,a.wait-.3,a.wait):0;
  const headY=116+drift+duck*96+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
  if(!faceUp&&!end){
-  oval(headX,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
+  oval(headX+7*wind,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
   if(!carry)gaze(headX,headY,dir,1.65);
   const tuck=watch?smooth(t,a.wait-.26,a.wait):active?1:0;
   for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
@@ -326,10 +330,14 @@ function drawMole(s){
   g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
   const y=237+75*(1-rise+down+(carry&&i===b.reserved?reach:0));
   if(ready&&i===1)mouse(x,223+3*drift,1.25);
-  if(active&&molePaw(b,i)&&(!carry||contact<.35))forepaw(x,y-9,1.38);
+  if(active&&molePaw(b,i)&&(!carry||contact<.35)){
+   const tuck=b.double?smooth(race,0,moleStrike(a)*.55):0;
+   if(tuck<1)forepaw(x,y-9+64*tuck,1.38);
+   else text('×２',x,231,15,gold);
+  }
   if(active&&i===b.target){
    if(faceUp)gaze(x,y-17,0,1.45);
-   else if(!carry)mouse(x,y-10+2*drift,1.36);
+   else if(!carry)mouse(x,y-10+2*drift+(b.result==='first'?56*smooth(contact,.08,.2):0),1.36);
   }
   g.restore();
  }
@@ -352,9 +360,28 @@ function drawMole(s){
    limb(shoulder,150,x+4,reachY,12);paw(x+4,reachY);
   }
  }
- if(active&&!faceUp&&!carry&&((b.kind==='pin'&&live&&t<.56)||['late','tie'].includes(b.result))){
-  const y=live?203+6*drift:164+64*smooth(contact,0,.12);
-  limb(shoulder,150,target,y,12);paw(target,y);
+ if(active&&!faceUp&&!carry&&b.result!=='pin'){
+  // The leading paw reaches the mouse on the scoring frame. After a
+  // successful tap finish the swing, even if the player was very early.
+  const deadline=moleStrike(a),span=Math.min(.36,deadline*.61);
+  const won=b.result==='first';
+  const elapsed=won?Math.max(race,(b.at||0)+contact*moleLimit(a)/.27):race;
+  const slip=b.fumble&&elapsed<deadline+.28;
+  const at=slip?deadline:moleLimit(a);
+  const swipe=smooth(elapsed,at-(b.fumble&&!slip?.24:span),at);
+  const back=slip?smooth(elapsed,at,at+.26):smooth(contact,won?.4:.21,.66);
+  const bait=b.kind==='pin'&&live?1-smooth(t,.38,.56):0;
+  const follow=won&&b.chase?smooth(contact,.26,.55)*(1-smooth(contact,.55,.92)):0;
+  const amount=Math.max(bait*.68,swipe*(1-back),follow);
+  if(amount>0&&b.kind==='block'){
+   const from=moleX[b.reserved],x=from+(target-from)*amount;
+   limb(from,235,x,225,11);paw(x,225);
+  }else if(amount>0)for(const side of b.double?[-1,1]:[target<headX?-1:1]){
+   const start=headX+side*36;
+   const end=target+(b.double?side*14:0)+(slip?(target>180?-50:50):0);
+   const x=start+(end-start)*Math.min(1,amount*1.4),y=149+78*amount+38*follow;
+   limb(start,150,x,y,11);paw(x,y);
+  }
  }
  if(live){
   const remaining=1-t/moleLimit(a);

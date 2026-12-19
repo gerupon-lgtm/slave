@@ -358,6 +358,7 @@ function checkRoom(s,dt){
   if(t>.87&&h.box==='placed'){
    h.box='nest';note(s,diaryLines.room.nest);witness(s,'nest');
   }
+  if(t>=2.2&&t-dt<2.2&&offerMole(s,'boxMole'))return true;
   if(t>5){l.goal={x:135,y:234};next('boxOut')}
  }else if(m==='boxOut'){
   if(go(l.goal,173))finish();

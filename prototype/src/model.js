@@ -869,6 +869,7 @@ function pinFeather(a){
  a.result='catch';changeToy(a,'hold');
 }
 function moveGrip(s,x,y,placing=false){
+ if(s.toy.offer)return;
  const a=s.toy,tip=tipFor(x,y),delta=dist(tip,a);
  if(a.phase==='wait'){
   if(placing)a.start=0;
@@ -892,7 +893,9 @@ function aimRight(a){
  if(a.x<70||a.x>290)return a.x>180;
  return a.x>a.origin.x;
 }
+function hiddenPlume(a){return (a.x<56||a.x>304)&&a.y<195}
 function playToy(s,dt){
+ if(s.toy.offer){if(s.toy.offer<=dt)passDuel(s,true);else s.toy.offer-=dt;return}
  const a=s.toy;
  a.timer+=dt;
  const m=a.phase,t=a.timer;
@@ -918,6 +921,7 @@ function playToy(s,dt){
    a.result='pass';s.played=true;changeToy(a,'sleep');
    note(s,diaryLines.play.ear);return;
   }
+  if(hiddenPlume(a)&&offerMole(s,'wandMole'))return;
   changeToy(a,'wiggle');
  }else if(m==='wiggle'&&t>=wiggleTime(a)){
   a.target=a.x;a.land=a.y;a.right=aimRight(a);
@@ -1140,7 +1144,7 @@ function tryThrill(s,kind,roll=Math.random,preview=false){
  const h=s.house,a=s.toy,n=s.kitchen?.run;
  if(s.flow||s.thrill||h.flehmen||(kind!=='race'&&s.diary.stamp))return false;
  if(kind==='nap'&&(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.life.time<3.7||s.chore))return false;
- if(kind==='toy'&&(s.scene!=='toy'||!a.misses||a.pin||!['watch','wiggle','miss'].includes(a.phase)))return false;
+ if(kind==='toy'&&(a.offer||s.scene!=='toy'||!a.misses||a.pin||!['watch','wiggle','miss'].includes(a.phase)))return false;
  if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.t<6.4))return false;
  const bit={nap:1,toy:2,race:4}[kind];
  if(!bit)return false;
@@ -1291,7 +1295,7 @@ function valid(s){
   validScent(s)&&choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
-  point(a)&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
+  point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&

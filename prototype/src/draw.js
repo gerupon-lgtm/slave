@@ -413,6 +413,10 @@ function paintRoom(s){
   cat(c.x,c.y-lapLift(l.time),l.time<.12?19:l.time<.39?10:20,roomCatScale,l.right);
   return;
  }
+ if(l.phase==='bedMole'){
+  seatedOwner(p.x,p.y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
+  momentArt(s);return;
+ }
  if(sitting.includes(l.phase))return lapPose(s);
  if(flehmenTime(s,'tray')>=0){human(s);return}
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
@@ -769,6 +773,13 @@ function drawToy(s){
  if(m==='wiggle')pouncePose(x,y,right,a.timer,wiggleTime(a));
  else cat(x,y-(a.catches+a.misses?36:53)*Math.sin(j*Math.PI),f,1,right);
  plume(b);
+ if(['watch','wait','wiggle'].includes(m)){
+  for(const edge of [0,307]){
+   block(edge,147,53,48,'#995331');block(edge,147,53,9,'#ffbd79');
+   block(edge+5,160,43,30,'#ce824b');r(edge+19,166,15,4,ink);
+  }
+  if(a.offer)bubble('にゃっ！',x,y-109);
+ }
  if(m==='sleep'||m==='miss'||m==='slip')bubble({sleep:'……すぴー',miss:'すかっ',slip:'すぽっ'}[m],x,y-116);
 }
 // Local axes run from fingertip to cuff. Draw beneath the gripping paws.

@@ -721,6 +721,29 @@ function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
  if(Object.hasOwn(roomStories,m))return storyCat(s);
+ if(m==='boxMole'||m==='moveMole'){
+  cat(x,y-8,16,roomCatScale,true);
+  if(m==='boxMole')parcel(s.house,true);
+  else for(const bx of [104,176,248])block(bx-30,227,60,21,'#e39950');
+  oval(x-6,y-5,10,8,ink);paw(x-6+7*Math.sin(t*6),y-3);
+  const finger=x+30-21*smooth(t,.35,1.2)+7*Math.sin(t*6);
+  limb(finger,y-3,finger+13,y-3,3,cream);block(finger+11,y-6,12,12,cream);
+  block(finger+20,y-4,6,9,shirt.blue);return;
+ }
+ if(m==='sofaMole'){
+  const u=108-61*smooth(t,0,1.25);
+  limb(u+8,108,u+16,103,2,'#ff929f');oval(u,107,10,6,'#86dce7');
+  oval(u-3,101,4,4,'#ffafae');r(u-8,105,2,2,ink);
+  cat(x,y,16,roomCatScale,false);bubble('！',x,y-66);return;
+ }
+ if(m==='bedMole'){
+  const foot=p.x+19+5*Math.sin(t*8);
+  block(p.x-32,p.y-4,72,24,'#38a59b');
+  oval(foot,p.y-3,14,9,'#60c7b6','#38a59b');
+  for(let i=0;i<5;i++)r(p.x-25+i*14,p.y+1,3,17,'#98e4cb');
+  r(p.x-31,p.y+7,70,3,'#98e4cb');
+  cat(x,y,16,roomCatScale,false);bubble('！',x,y-72);return;
+ }
  if(roomChallenges.includes(m)){
   shadow(x,y+1,25,4);cat(x,y,Math.floor(t*3)%8,roomCatScale,l.right);
   bubble(t<1?'！':'にゃっ',x,y-78);

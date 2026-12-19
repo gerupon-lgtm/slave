@@ -471,6 +471,29 @@ function registerChecks(){
   if(kind==='review'){prepareUntil(v,()=>canCatch(a));reachBall(a)}
  });
  group='もぐらたたき「下僕、そこ！」';
+ for(const [id,label] of [['move','荷解きの箱から勝負'],['box','箱の穴から前足'],['sofa','ソファの下のネズミ'],['bed','布団の下で動く足'],['wand','家具に隠した猫じゃらし']]){
+  add('mole-'+id,label,'「勝負を受ける」で対戦。８秒待つと元の遊びに戻ります。',v=>{
+   if(id==='box'){
+    v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
+    v.p={x:215,y:202};prepareUntil(v,()=>v.life.phase==='inBox'&&v.life.time>1);
+   }
+   if(id==='move'){v.p={x:94,y:269};v.cat={x:248,y:240}}
+   if(id==='bed'){v.p={...fixtures.seat};v.cat={x:v.p.x+59,y:v.p.y-3}}
+   if(id==='sofa')v.cat={x:147,y:163};
+   if(id==='wand'){v.scene='toy';v.sleepy=false;moveGrip(v,75,267)}
+   offerMole(v,id+'Mole',0);
+  });
+ }
+ for(const [id,label] of [['swing','先取りと猫の空振り'],['chase','下僕の手を追いかける'],['double','２連敗から両手で勝負'],['miss','猫の空振りと再挑戦'],['slow','ゆっくり'],['normal','ふつう'],['fast','すばやい']]){
+  add('mole-'+id,label,id==='miss'?'最初の空振りのあとに中央をタップ。':'中央に注目。前足が届く前にタップ！',v=>{
+   beginPet(v,'quiet');enterMatch(v);
+   const speed=['slow','normal','fast'].indexOf(id),a=v.match=newMole(Math.max(0,speed),'finish');
+   if(id==='double')a.me=a.streak=2;
+   nextMole(a,'mouse',()=>.1);
+   Object.assign(a.mole,{fumble:id==='miss',chase:id==='chase',delay:moleRanges[a.speed][1]});
+   if(id==='swing'||id==='chase'){matchPhase(a,'pop');a.t=.72;hitMole(a,1)}
+  });
+ }
  for(const [kind,title,hint] of [
   ['play','下僕、そこ！','速さを選んで３点先取の対戦。猫の視線がヒント。'],
   ['mouse','ネズミを先取り','ネズミが出たら中央をタップ。'],
@@ -489,6 +512,7 @@ function registerChecks(){
   const a=v.match=newMole(0,kind==='play'?'':review?'review':'finish');
   if(kind==='play')return;
   nextMole(a,kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
+  a.mole.chase=a.mole.fumble=false;
   if(!review&&!['tie','carry','pin'].includes(kind))return;
   matchPhase(a,'pop');
   if(kind==='carry'){tickMatch(v,moleLimit(a));return}

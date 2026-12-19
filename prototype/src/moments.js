@@ -79,7 +79,7 @@ function startFloorEvent(s){
  s.life.previous='floor';s.life.round++;
  roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
 }
-const roomChallenges=['gateDuel','againDuel','chaseDuel'];
+const roomChallenges=['moveMole','boxMole','sofaMole','bedMole','gateDuel','againDuel','chaseDuel'];
 const extraPhases=[...roomChallenges,...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
@@ -454,6 +454,7 @@ function momentTick(s,dt){
   if(go({x:245,y:179},89))restCat(s,3);
  }else if(m==='sitDown'){
   if(t>.48&&go({x:p.x+59,y:p.y-3},108)){
+   if(dist(p,fixtures.seat)<20&&offerMole(s,'bedMole'))return true;
    to('lapHop');
    if(ageOf(s)==='kitten'&&Math.random()<.28)l.retryLap=true;
   }
@@ -592,7 +593,7 @@ function momentTick(s,dt){
   if(t>(h.invited?2.45:1.57)){
    if(h.invited){
     h.invited=false;inviteDuel(s,'againDuel');
-   }else out();
+   }else if(s.target||h.unseen||!offerMole(s,'sofaMole'))out();
   }
  }else if(m==='playTag'){
   if(go(l.goal,210)){

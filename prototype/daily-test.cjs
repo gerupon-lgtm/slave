@@ -1118,6 +1118,43 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(v.diary.moleWins,1);assert(validMatch(v));
   a.mole.target=a.mole.reserved;assert(!validMatch(v));
  }
+ // Entry trials never replace the player's home. Passing also restores play.
+ for(const id of ['move','box','sofa','bed','wand']){
+  for(const choice of ['pass','timeout','accept']){
+   activate('jump-mole-'+id);resumeCopy();
+   assert.equal(dojoOffer(s),id+'Mole');assert.match($('panel').innerHTML,/下僕、そこ/);
+   if(choice==='timeout')step(8.1);
+   else activate(choice+'Duel');
+   assert(!dojoOffer(s));resumeCopy();
+   if(choice==='accept'){
+    assert(s.match.mole);activate('beginMatch');assert.equal(s.match.phase,'watchHoles');
+   }else if(id==='wand')assert.equal(s.toy.phase,'wiggle');
+   else if(id==='bed')assert.equal(s.life.phase,'lapHop');
+   else if(id==='box')assert.equal(s.life.phase,'boxOut');
+   activate('check-exit');
+  }
+ }
+ for(const id of ['swing','chase','double','miss','slow','normal','fast']){
+  activate('jump-mole-'+id);resumeCopy();
+  if(['swing','chase'].includes(id)){
+   assert.equal(s.match.mole.chase,id==='chase');step(.6);assert.equal(s.match.me,1);
+  }else{
+   prepareUntil(s,()=>s.match.phase==='pop');const a=s.match;
+   const limit=moleStrike(a);assert.equal(limit,moleRanges[a.speed][1]);
+   assert.equal(a.mole.double,id==='double');tickMatch(s,limit-.01);assert.equal(a.phase,'pop');
+   tickMatch(s,.011);assert.equal(a.phase,id==='miss'?'pop':'moleHit');
+   if(id==='miss'){hitMole(a,1);assert(a.miss)}
+   resumeCopy();
+  }
+  activate('check-exit');
+ }
+ for(let speed=0;speed<3;speed++){
+  const a=newMole(speed),b=newMole(speed);
+  nextMole(a,'mouse',()=>.15,'playful');nextMole(b,'mouse',()=>.15,'sensitive');
+  assert(a.mole.delay<b.mole.delay&&a.mole.fumble&&!b.mole.fumble);
+  a.me=a.streak=2;nextMole(a,'',()=>.32);assert(a.mole.double);
+ }
+ console.log('Mole races, personality, five invitations, timeout and restore OK');
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
  activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');

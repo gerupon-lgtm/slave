@@ -469,7 +469,7 @@ function loop(now){
    if(s.quiz?.phase==='result')sound(s.quiz.options[s.quiz.pick]===s.quiz.answer?990:410);
    save();
   }
-  if(!previousOffer&&s.scene==='room'&&dojoOffer(s)){
+  if(!previousOffer&&['room','toy'].includes(s.scene)&&dojoOffer(s)){
    // A held direction led to the encounter. Only a new gesture can walk past.
    if(keys.size||press?.stick)s.life.goal={...s.p};
    keys.clear();releasePointer();pendingTap=null;until=0;

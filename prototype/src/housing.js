@@ -243,7 +243,7 @@ function tickHousing(s,dt){
   delete s.relocation;
   if(home){
    s.cat={x:147,y:223};s.p={x:223,y:245};
-   startStory(s,(s.clock/3600%24>=21||s.clock/3600%24<5)?'new-race':'new-pillow');
+   startStory(s,(s.clock/3600%24>=21||s.clock/3600%24<5)?'new-race':Math.random()<.4?'new-boxes':'new-pillow');
   }else restCat(s,3);
  }
 }
