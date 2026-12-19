@@ -639,6 +639,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(frame>=22)assert(Math.hypot(x+ax-p.x,y+ay-p.y)>30,'covered print at '+i);
   }
  }
+ // Follow a moving cat without shifting the card on every frame.
+ {
+  const v=fresh();complete(v,'food');
+  for(const scale of [1,1/1.16]){
+   const top=Math.ceil((1-scale)*360*.59),view={top,scale};
+   for(const title of [false,true]){
+    for(const x of [35,180,325])for(let y=60;y<350;y+=5){
+     v.cat={x,y};
+     const b=stampPlace(v,view,title);
+     assert(b.x>=0&&b.x+b.w<=360&&b.y>=top&&b.y+b.h<=top+360*scale);
+     assert(b.x+b.w<=x-55||b.x>=x+55||b.y+b.h<=y-96||b.y>=y+12);
+     assert.equal(stampPlace(v,view,title),b);
+    }
+   }
+  }
+  const view={top:0,scale:1};
+  v.diary.stamp=copy(v.diary.stamp);v.cat={x:60,y:75};
+  const sheet=stampPlace(v,view);
+  assert(!sheet.compact);v.cat.x+=5;assert.equal(stampPlace(v,view),sheet);
+  v.cat.y=220;const strip=stampPlace(v,view);assert(strip.compact);
+  v.cat.y=305;assert(stampPlace(v,view).compact);
+  v.life.phase='hop';v.life.time=.39;
+  const jump=stampPlace(v,view);assert(jump.y+jump.h<=v.cat.y-hopHeight(.39)-96);
+  for(const phase of ['lapHop','boxJump','boxOut','sideJump']){
+   v.life.phase=phase;v.cat.y=238;
+   const b=stampPlace(v,{top:30,scale:1/1.16});
+   assert(b.y+b.h<=v.cat.y-35-96||b.y>=v.cat.y+12);
+  }
+  v.life.phase='hop';
+  const before=JSON.stringify(v);drawStamp(v);assert.equal(JSON.stringify(v),before);
+  const prior=s;s=v;hud();assert.match($('say').textContent,/肉球.*\nぴょんっ。/);s=prior;
+  console.log('Stamp placement, rotation, compact grid, jump and action caption OK');
+ }
  // The caption lights once per new line, including the promotion text.
  // Neither the two impacts nor a silent beat should flash the empty area.
  {

@@ -353,8 +353,7 @@ function drawRoom(s){
   if(age%5<2.6)bubble('にゃっ',c.x,c.y-69);
  }else if(glance&&hello>=1.05&&hello<1.76)label='ちらっ';
  else if(glance&&age%6.5>5.2)label='にゃ？';
- // The repeated eating sound would sit directly behind the award.
- const eatingUnderNotice=m==='eat'&&((s.diary?.stamp&&!s.diary.stamp.small)||s.diary?.discovery);
+ const eatingUnderNotice=m==='eat'&&s.diary?.discovery&&!s.diary.stamp;
  if(label&&!s.flow&&!eatingUnderNotice)bubble(label,c.x,c.y-74);
 }
 function shaft(a){
