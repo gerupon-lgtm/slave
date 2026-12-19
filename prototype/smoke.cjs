@@ -76,6 +76,13 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/もなか/);activate('begin');
  assert.equal(s.adoption.id,'lace');assert.equal(s.residence,'studio');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
+ function readResume(){
+  activate('continue');assert(readingResume(s));assert.match($('say').textContent,/つづきから/);
+  const saved=JSON.stringify(s),line=$('say').textContent;
+  run(60);assert(readingResume(s));assert.equal(JSON.stringify(s),saved);
+  assert.equal($('say').textContent,line);assert(!$('albumToast').innerHTML);
+  run(1);assert(!readingResume(s));
+ }
  assert.equal(menu,'tutorial');const atStart=JSON.stringify(s);run(10);
  assert.match(popup.innerHTML,/床をタップ/);activate('lesson-next');assert.match(popup.innerHTML,/器に出す/);
  activate('lesson-prev');assert.equal(lesson,0);
@@ -100,10 +107,10 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('serve');run(20);assert.equal(s.scene,'food');assert.equal(s.meal,'empty');
  const poured=s.flow.t;activate('serve');activate('leave');pause();run(30);
  assert.equal(s.flow.t,poured);assert.equal(JSON.parse(localStorage.getItem(key)).flow.t,poured);
- activate('continue');run(50);assert.equal(s.scene,'room');assert.equal(s.remaining,13);
+ readResume();run(49);assert.equal(s.scene,'room');assert.equal(s.remaining,13);
  run(24);assert.equal(s.meal,'eat');assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
- assert.equal(s.wait,val);activate('continue');activate('food');run(320);
+ assert.equal(s.wait,val);activate('continue');assert(readingResume(s));activate('food');assert(!readingResume(s));run(320);
  assert.equal(s.outcome,'called');assert.equal(s.meal,'done');
  activate('toy');run(1);activate('leave');hud();activate('day');assert(!popup.open);
  assert.match($('panel').innerHTML,/data-act="day" disabled/);
@@ -145,7 +152,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  stage.onpointerdown(point(h.x,h.y));drag(245,310);run(6);assert.equal(s.toy.phase,'kick');
  canLeave();run(56);assert.equal(s.toy.catches,2);assert.equal(press.id,1);
  drag(112,310);run(6);assert.equal(s.toy.phase,'kick');drop();
- pause();const t=s.toy.timer;run(33);assert.equal(s.toy.timer,t);activate('continue');run(56);
+ pause();const t=s.toy.timer;run(33);assert.equal(s.toy.timer,t);readResume();run(55);
  assert.equal(s.toy.catches,3);run(86);assert.equal(s.toy.phase,'walk');
  canLeave();run(80);assert.equal(s.scene,'room');assert.equal(localStorage.getItem(key),data);
  // Exercise the early exit in every phase and verify no delayed kicks or endings.
@@ -231,7 +238,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(noseCount(),noseBefore);assert(!s.log.some(x=>x.includes('鼻が')));
  assert.equal(countFx('sniff'),2);
  pause();const left=s.finger;run(35);assert.equal(s.finger,left);
- activate('continue');run(15);assert.match($('say').textContent,/ちょん/);
+ readResume();run(14);assert.match($('say').textContent,/ちょん/);
  assert.equal(noseCount(),noseBefore+1);assert.equal(countFx('nose'),1);
  assert(s.log.some(x=>x.includes('鼻が')));run(43);assert(!s.finger);
  activate('finger');run(22);activate('finger');run(30);
@@ -363,7 +370,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(flowCaption({kind:'dusk',t:4.79}),'');
  assert.equal(owl.buffer.data.length,122613);
  assert(owl.buffer.data.slice(hootAt+46293).every(v=>v===0));
- pause();assert(owl.stopped);activate('continue');run(3);
+ pause();assert(owl.stopped);readResume();run(2);
  assert(currentScore.src.offset>.8);run(97);
  assert.equal(s.flow.kind,'dawn');assert(currentScore.src!==owl);run(93);assert(!currentScore);assert(!s.flow);
  activate('food');run(41);assert.equal(currentScore.flow.kind,'focus');run(50);
@@ -377,7 +384,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  const whileWatching=voices.length;run(16);assert.equal(voices.length,whileWatching);
  activate('food');run(46);assert.equal(s.meal,'eat');assert(voices.length>atBowl);
  const bite=chewing.src;pause();assert(bite.stopped);assert(!chewing);
- activate('continue');run(24);assert(chewing);assert.notEqual(chewing.src,bite);
+ readResume();run(23);assert(chewing);assert.notEqual(chewing.src,bite);
  activate('menu');activate('sound');assert(!settings.sound);activate('back');
  const muted=voices.length;run(45);assert.equal(voices.length,muted);assert(!chewing);
  activate('menu');activate('sound');activate('back');run(25);assert(chewing);
@@ -428,13 +435,24 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(menu,'saveError');assert(!popup.innerHTML.includes('閉じて大丈夫'));
  assert.equal(localStorage.getItem(key),beforePause);
  localStorage.setItem=write;activate('suspend');
- assert.equal(menu,'suspended');assert.match(popup.innerHTML,/このまま閉じて大丈夫/);
+ assert.equal(menu,'suspended');assert.match(popup.innerHTML,/saveComplete/);assert.match(popup.innerHTML,/このまま閉じて大丈夫/);
  const snapshot=localStorage.getItem(key);
  assert.deepEqual(JSON.parse(snapshot),JSON.parse(JSON.stringify(s)));
  run(40);assert.equal(localStorage.getItem(key),snapshot);assert.equal(s.clock,JSON.parse(snapshot).clock);
  activate('back');assert(!popup.open);
  activate('menu');activate('suspend');assert.equal(menu,'suspended');
  activate('savedTitle');assert.equal(menu,'title');activate('continue');
+ {
+  const saved=s;
+  s=fresh('みけ');s.revision=saved.revision;witness(s,'stare');
+  roomPhase(s.life,'floorSlide');s.life.time=.4;
+  viewEntry(0);playEntry(now);assert(viewing);pause();
+  assert.equal(menu,'resume');assert(!viewing);assert.equal(s.life.phase,'floorSlide');
+  const stored=JSON.parse(localStorage.getItem(key));assert.equal(stored.life.time,.4);
+  readResume();assert.equal(s.life.time,.4);
+  run(2);assert(s.life.time>.4);assert($('albumToast').innerHTML);
+  saved.revision=s.revision;s=saved;
+ }
  const newer={...s,revision:s.revision+1};write(key,JSON.stringify(newer));
  activate('suspend');assert.equal(menu,'saveError');assert(blocked);
  assert.equal(localStorage.getItem(key),JSON.stringify(newer));assert(!popup.innerHTML.includes('もう一度保存'));

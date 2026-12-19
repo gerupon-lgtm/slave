@@ -192,7 +192,7 @@ function stampPlace(s,{top,scale},title=false){
 }
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
- if(!a||!canStamp(s)||press?.catTap||!fullStamp(d))return;
+ if(!a||readingResume(s)||!canStamp(s)||press?.catTap||!fullStamp(d))return;
  const t=a.t,{at,u,slot,filled:shown,next,finished,rank,left}=stampFrame(d,progress(d));
  const {x,y,k,compact}=stampPlace(s,roomInsets(),finished);
  g.save();g.translate(x,y);g.scale(k,k);

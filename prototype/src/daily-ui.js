@@ -61,7 +61,7 @@ function albumProgress(n,label,title){
 let visibleDiscovery=null;
 function updateAlbumToast(){
  const d=s.diary,a=d.discovery;
- const next=a&&a.t<discoverySeconds-noticeGap&&canAnnounce(s)&&!press?.catTap?a:null;
+ const next=!readingResume(s)&&a&&a.t<discoverySeconds-noticeGap&&canAnnounce(s)&&!press?.catTap?a:null;
  const el=$('albumToast');
  if(next!==visibleDiscovery){
   visibleDiscovery=next;

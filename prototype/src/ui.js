@@ -24,7 +24,22 @@ function stopBuzz(){
  stopPurr(true);
  if(settings.vibe&&(s.scene==='pet'||s.scene==='toy'||s.scene==='match'))navigator.vibrate?.(0);
 }
+// Presentation time is never saved or charged to a timed event.
+let resumeHold=null;
+const resumeSeconds=3;
+function resumeBoard(){
+ close();
+ blend=null;viewOwner=null;lastView='';
+ resumeHold={home:s,left:resumeSeconds};
+ drawLive(performance.now());hud();
+}
+function readingResume(v){return !!resumeHold&&resumeHold.home===v}
+function dismissResume(){
+ if(!resumeHold)return;
+ resumeHold=null;last=0;
+}
 function display(k,html){
+ dismissResume();
  $('pawFlight').hidden=true;
  stopThriller();
  clearMedia(k);
@@ -88,7 +103,7 @@ function suspendGame(){
    btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
  }
  const [place]=playContext();
- display('suspended',heading('保存して中断しました')+
+ display('suspended','<h2 class="saveComplete">保存して中断しました</h2>'+
   '<div class="resumeNote"><b>'+esc(s.name)+'と暮らす、'+s.day+'日目</b>'+esc(place)+'</div>'+
   '<p>このまま閉じて大丈夫です。</p><p>次も同じアプリかブラウザーで開いて、タイトルの「つづきから」を選んでください。</p>'+
   btn('continue','遊びを再開する','mint')+btn('savedTitle','タイトルへ戻る'));
@@ -114,7 +129,7 @@ function replace(){
   if(source)localStorage.setItem(backup,source);
   const next={...candidate,revision:Math.max(s.revision,candidate.revision)+1};
   resume(next,Date.now());localStorage.setItem(key,JSON.stringify(next));
-  s=next;fromTitle=false;problem='';blocked=false;started=true;candidate=null;close()
+  s=next;fromTitle=false;problem='';blocked=false;started=true;candidate=null;resumeBoard()
  }catch{errorPage('保存先の空き、または別画面の更新を確認してください。復元は中止しました。')}
 }
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
@@ -162,7 +177,7 @@ function help(){
   s.scene==='food'?'器をタップするか、黄色いボタンでカリカリを入れます。「戻る」なら入れずに部屋へ戻ります。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら「掃除機」かトイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。ボウルで眠っているときは猫をタップすると寝姿のままなでたり、猫吸いを試せます。普段は猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+btn('lesson','はじめての遊び方を見る','sun')+'<p>'+here+'</p>'+
-  (trial?'':'<h3>ひと休みするとき</h3><p>右下の「中断」を押すと、その場で保存します。「保存して中断しました」と出たら閉じて大丈夫です。次はタイトルの「つづきから」で再開できます。</p>')+
+  (trial?'':'<h3>ひと休みするとき</h3><p>右下の「中断」を押すと、その場で保存します。「保存して中断しました」と出たら閉じて大丈夫です。次はタイトルの「つづきから」で再開できます。再開時は３秒間、場面と案内が止まります。操作するとすぐに動き出します。</p>')+
   '<h3>'+esc(s.name)+'クイズ</h3><p>部屋でのんびりしていると、突然の三択。次の行動、隠れ場所、飛びつく物、お願い、鳴く回数、好きな食べ物を当てよう。昨日何かを壊した日は思い出の問題も。消音でも吹き出しで鳴いた回数が分かります。正解すると愛猫理解度が１上がり、たまに甘えに来ます。手帳の「取扱説明書」で発見と称号を確認できます。</p>'+
   '<h3>バウンドキャッチボール</h3><p>食事の前後に「なでる」→「ボール遊び」。'+ballHelp+'</p>'+
   '<h3>ねこぱんち道場</h3><p>足首にちょいっ。猫に勝負を挑まれたら「勝負を受ける」を選べます。ごはんを出す前や食べ終わったあとなら「なでる」→「ねこぱんち」からも遊べます。</p>'+
@@ -315,10 +330,12 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(!popup.open)dismissResume();
+ if(menu==='resume'&&id==='back')id='continue';
  if(id==='suspend')return suspendGame();
  if(menu==='suspended'){
   if(id==='savedTitle')title();
-  else if(id==='continue'||id==='back'){unlockScore();resume(s,Date.now());close()}
+  else if(id==='continue'||id==='back'){unlockScore();resume(s,Date.now());resumeBoard()}
   else return;
   screenLight.sync();
   return;
@@ -440,8 +457,8 @@ function activate(id,style=''){
  case 'deferKitchen':
   if(s.scene!=='kitchen'||!popup.open)return;
   if(!trial){fromTitle=false;resume(s,Date.now())}
-  leaveKitchen(s);close();save();break;
- case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}close();break;
+  leaveKitchen(s);resumeBoard();save();break;
+ case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}resumeBoard();break;
  case 'back':
   if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
@@ -587,7 +604,7 @@ function hud(){
  const rank=progress(s.diary);
  const badge=$('badge');
  const pending=room&&s.diary.stamp?stampFrame(s.diary,rank):null;
- const frame=pending&&canStamp(s)?pending:null;
+ const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
  const field=$('playfield'),wide=room&&!s.chore&&!cleanTrayView(s)&&!trapClose(s)?'yes':'no';
  if(field.dataset&&field.dataset.room!==wide)field.dataset.room=wide;
  const shown=pending?(pending.finished?pending.rank:pending):rank;
@@ -679,7 +696,7 @@ function hud(){
  if(actionLine&&actionLine.length<=20&&msg.length<=40&&!msg.includes('\n'))msg+='\n'+actionLine;
  const reaction=s.house?.flehmen;
  const challenge=dojoOffer(s);
- const message=s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
+ const message=readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';

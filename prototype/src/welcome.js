@@ -44,6 +44,25 @@ function playContext(){
  if(s.meal==='done')return ['部屋','食事はおしまい。'+(s.day===1?'「翌日へ」':'「振り返る」')+'から次の朝へ。'];
  return ['部屋',s.meal==='empty'?'床をタップして歩こう。猫にも触れます。':'ごはんの時間。そばにいてほしいかな？'];
 }
+function resumeCaption(current){
+ const [place,hint]=playContext();
+ const phase=s.life.phase;
+ let where=place,detail=hint;
+ if(s.house.flehmen){where='匂いをかいでいるところ';detail=flehmenCaption(s.house.flehmen)}
+ else if(s.scene==='room'&&!s.flow&&!s.quiz&&!s.thrill&&!s.relocation&&!s.chore&&!dojoOffer(s)){
+  const story=roomStories[phase];
+  const action={floorRun:'フローリングを疾走中',floorSlide:'スライディング中',
+   tatamiScratch:'畳で爪とぎ中',doorWait:'扉の前でお願い中',toDoor:'扉へ移動中',
+   toTray:'トイレへ移動中',digging:'砂かけ中',relief:'トイレの途中',
+   boxWait:'空き箱を調査中',inBox:'箱の中でひと休み',bowlSleep:'お昼寝中',
+   fetch:'猫じゃらしを取りに行くところ',carry:'猫じゃらしを運んでいるところ',
+   wash:'毛づくろい中',scratch:'ソファで爪とぎ中'}[phase];
+  where=story?.[0]||action||(mealInProgress(s)?'ごはんの途中':place);
+  if(phase!=='rest'||mealInProgress(s)||s.target)detail=current||hint;
+  if(story&&detail===where)detail=story[1];
+ }
+ return 'つづきから　'+where+(detail?'\n'+detail:'');
+}
 function resumePanel(){
  const [place,hint]=playContext();
  const when=[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':');

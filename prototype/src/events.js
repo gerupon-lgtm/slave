@@ -96,6 +96,7 @@ function steer(){
  move(s,s.p.x+stick.x,s.p.y+stick.y);
 }
 stage.onpointerdown=e=>{
+ if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
  if(s.relocation){
@@ -234,6 +235,7 @@ document.addEventListener('wheel',resetTitleIdle);
 document.addEventListener('pointerdown',e=>{
  screenLight.retry();
  resetTitleIdle();
+ if(!popup.open&&e.target.closest?.('[data-act]'))dismissResume();
  if(e.pointerType&&!press&&menu!=='gripMenu')lastPointer=e.pointerType;
 },true);
 document.addEventListener('pointerdown',startSignal);
@@ -257,6 +259,7 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
+ if(!popup.open&&(e.key.startsWith('Arrow')||e.key===' '||e.key==='Enter'))dismissResume();
  screenLight.retry();
  resetTitleIdle();
  if(popup.open){
@@ -308,7 +311,10 @@ function pause(){
  if(viewing)viewing.at=0;
  music.stop();
  keys.clear();releasePointer();last=0;
- if(!popup.open){save();display('resume',heading('ひとやすみ')+resumePanel())}
+ // A film is a separate canvas. Returning to the app must restore the live home.
+ if(!popup.open||menu==='view'&&!trial&&!fromTitle){
+  save();display('resume',heading('ひとやすみ')+resumePanel());
+ }
 }
 document.addEventListener('visibilitychange',()=>{
  resetTitleIdle();
@@ -412,6 +418,14 @@ function loop(now){
  if(popup.open&&welcoming(menu))syncMusic();
  if(popup.open&&!document.hidden&&['title','meet','naming','compare','tutorial'].includes(menu))drawWelcome(now);
  if(!popup.open&&!document.hidden){
+  if(readingResume(s)){
+   resumeHold.left-=dt;
+   if(resumeHold.left>1e-6){
+    if(!s.flow&&!s.match&&!s.thrill&&!(s.scene==='kitchen'&&s.kitchen.run))syncMusic();
+    requestAnimationFrame(loop);return;
+   }
+   resumeHold=null;dt=0;
+  }
   if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
      now>=until&&offerQuiz(s)){
    tapSeries=null;sound(830);save();
