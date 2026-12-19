@@ -1,7 +1,7 @@
 // The home match has no autonomous demo, and never reads standalone scores.
 // In-flight inputs are transient. Completed exchanges and the final result
 // are serialized together with the home that owns this particular match.
-const matchBeat=60/156,firstServe=matchBeat*8;
+const matchBeat=60/156,fightCue=matchBeat*6,firstServe=matchBeat*8,matchHop=.58;
 const matchScenes=['ready','intro','invite','stalk','warn','fake','pounce','hop','point','leave','end'];
 function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
@@ -38,7 +38,20 @@ function enterMatch(s,plan=''){
 function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
 function matchFinal(a){return a.me===3||a.cat===3}
-function matchLocked(a){return matchFinal(a)&&(a.phase==='point'||a.t<3.45)}
+// The result can be certain before the score animation catches up.
+function nextHandPending(a){return a.phase==='point'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
+function matchLocked(a){
+ if(a.phase==='hop')return a.cat===2;
+ if(a.phase==='pounce'&&a.miss)return a.me===2;
+ return matchFinal(a)&&(a.phase==='point'||a.t<3.45);
+}
+function handAvailable(a){
+ return !matchLocked(a)&&(a.phase==='intro'&&a.t>=fightCue||a.phase==='invite'||nextHandPending(a));
+}
+function nextHandSeconds(a){
+ const delay=a.phase==='hop'?matchHop:a.phase==='pounce'?matchTime(a):0;
+ return (Math.ceil(Math.max(0,delay+matchCool(a)-a.t)*10)/10).toFixed(1);
+}
 function matchCool(a){return a.miss&&!matchFinal(a)?.68:1.42}
 function serveHand(a){
  a.kind=['tap','bite','double'][a.me+a.cat]||(Math.random()<.44?'bite':'tap');
@@ -48,7 +61,7 @@ function serveHand(a){
  a.early=a.miss=false;matchPhase(a,'stalk');
 }
 function holdHand(a){
- if(a.held||matchFinal(a)||!['invite','point','hop'].includes(a.phase))return false;
+ if(a.held||!handAvailable(a))return false;
  a.held=true;if(a.phase==='invite')serveHand(a);return true;
 }
 function pullHand(a){
@@ -83,12 +96,12 @@ function tickMatch(s,dt){
  a.t+=dt;
  const exposing=m==='pounce'||m==='hop'||m==='point'&&a.t<(a.miss?.26:.64);
  a.open=clamp(a.open+((exposing?!a.miss&&!a.early:a.held)?1:-1)*dt*7.5,0,1);
- if(m==='intro'&&a.t>=firstServe)matchPhase(a,'invite');
+ if(m==='intro'&&a.t>=firstServe){if(a.held)serveHand(a);else matchPhase(a,'invite')}
  else if(m==='invite'&&a.t>=10)matchPhase(a,'leave');
  else if(m==='stalk'&&a.t>=a.wait)matchPhase(a,'warn');
  else if(m==='warn'&&a.t>=a.windup)matchPhase(a,a.feint?'fake':'pounce');
  else if(m==='fake'&&a.t>=.39){a.feint=false;a.windup=.24+.61*Math.random();matchPhase(a,'warn')}
- else if(m==='pounce'&&a.t>=matchTime(a)||m==='hop'&&a.t>=.58)judgeHand(s);
+ else if(m==='pounce'&&a.t>=matchTime(a)||m==='hop'&&a.t>=matchHop)judgeHand(s);
  else if(m==='point'&&a.t>=matchCool(a)){
   if(matchFinal(a))matchPhase(a,'end');
   else if(a.cat===2&&!a.miss&&(a.plan==='bored'||a.plan===''&&Math.random()<.14)){

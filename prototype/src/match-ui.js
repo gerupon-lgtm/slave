@@ -78,13 +78,14 @@ function matchCues(phase){
 }
 function handDown(source){
  if(!s.match||popup.open||handSource!==null)return;
- if(holdHand(s.match)){handSource=source;unlockScore();save()}
+ if(holdHand(s.match)){handSource=source;updateHandPad(s.match);unlockScore();save()}
 }
 function handUp(source,cancel=false){
  if(source!==handSource)return;
  handSource=null;
  if(!s.match)return;
  if(cancel)pauseHand(s.match);else pullHand(s.match);
+ updateHandPad(s.match);
  save();
 }
 function prepareMatchVoice(){
@@ -139,16 +140,32 @@ function matchPanel(a){
  if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！</div>':
   row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
  if(a.phase==='leave')return '<div class="welcome">……すたすた。</div>';
- const disabled=matchLocked(a)||a.phase==='intro';
- return '<button data-act="handHold" class="sun holdPad" '+(disabled?'disabled':'')+'>長押しで パー　／　離すと グー</button>'+
-  row(disabled&&a.phase!=='intro'?'<button disabled>勝負あり！</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+ return '<button id="handPad" data-act="handHold" class="holdPad" disabled></button>'+
+  row(matchLocked(a)?'<button disabled>切り上げる</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+}
+// Keep pointer capture across the countdown and the start of the next hand.
+function updateHandPad(a){
+ const pad=$('handPad');if(!pad)return;
+ const disabled=!a.held&&!handAvailable(a);
+ let label;
+ if(matchLocked(a))label='勝負あり！';
+ else if(disabled)label='準備中…';
+ else if(nextHandPending(a)){
+  label=(a.held?'次のパー　受付済み':'次のパーを押しておく')+
+   '\n次の一本まで '+nextHandSeconds(a)+' 秒　'+(a.held?'離すと取消':'長押しで待機');
+ }else if(a.phase==='intro'&&a.held)label='パー　受付済み\nそのまま長押し';
+ else label=a.held?'パー　手を開く\n離すと手を引く':'グー　手を閉じる\n押し続けて手を出す';
+ const style='holdPad '+(a.held?'mint':'sun');
+ if(pad.disabled!==disabled)pad.disabled=disabled;
+ if(pad.className!==style)pad.className=style;
+ if(pad.textContent!==label)pad.textContent=label;
 }
 function matchCaption(a){
  if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n手を開いて待つ。「！」で離すと、かわせる。';
  if(a.phase==='end')return a.cat===3?s.name+'の勝ち！\n満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
  if(a.phase==='leave')return s.name+'は あきた。　勝敗なし';
  if(a.phase==='point')return a.early?'グーが早かった！':a.miss?'かわした！　……むすっ。':a.kind==='double'?'ぺしぺしっ！　これでも１本。':a.kind==='bite'?'かぷっ！':'ぺしっ！';
- return ({intro:a.t<matchBeat*6?'いざ、勝負。':'Fight!',invite:'長押しで手を出そう。',stalk:'じーっ。',warn:'じり、じり……',fake:'ぴくっ。',pounce:a.miss?'スカッ！':'！',hop:'ぴょんっ！'})[a.phase];
+ return ({intro:a.t<fightCue?'いざ、勝負。':'Fight!',invite:'長押しで手を出そう。',stalk:'じーっ。',warn:'じり、じり……',fake:'ぴくっ。',pounce:a.miss?'スカッ！':'！',hop:'ぴょんっ！'})[a.phase];
 }
 function isHandPad(e){return e.target.closest?.('[data-act]')?.dataset.act==='handHold'}
 document.addEventListener('pointerdown',e=>{

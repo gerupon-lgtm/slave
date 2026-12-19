@@ -712,6 +712,25 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  stage.onpointerdown({clientX:180,clientY:120,pointerId:16,preventDefault(){}});
  assert(s.match.held);stage.onpointercancel({pointerId:16});assert(!s.match.held);assert.equal(s.match.phase,'invite');
  step(12.82);assert.equal(s.scene,'room');assert(!s.diary.catWins&&!s.diary.myWins);done();
+ open('trialMatch');activate('beginMatch');
+ const pad=$('handPad');
+ step(2.3);handDown(1);assert(pad.disabled&&!s.match.held);
+ step(.02);assert.equal(matchCaption(s.match),'Fight!');assert(!pad.disabled);
+ handDown(1);assert(s.match.held);step(.8);assert.equal(s.match.phase,'stalk');
+ while(s.match.phase!=='pounce')tick(s,.02);
+ handUp(1);assert(s.match.miss);handDown(2);assert(s.match.held);
+ assert.match(pad.textContent,/受付済み/);assert.match(pad.className,/mint/);
+ step(.4);assert.equal(s.match.me,1);assert.match(pad.textContent,/次の一本まで/);
+ step(.72);assert.equal(s.match.phase,'stalk');assert(s.match.held);
+ handUp(2);assert.equal(s.match.phase,'hop');handDown(3);assert(s.match.held);
+ handUp(3);assert(!s.match.held);step(2.1);assert.equal(s.match.phase,'invite');
+ for(const dodge of [false,true]){
+  const a=newMatch();a.phase=dodge?'pounce':'hop';a.miss=dodge;
+  a[dodge?'me':'cat']=2;updateHandPad(a);
+  assert(pad.disabled);assert(!holdHand(a));assert(matchLocked(a));
+ }
+ activate('leave');done();
+ console.log('Dojo Fight cue, immediate re-hold, carry, cancel and final lock OK');
  const exchange=(dodge=false)=>{
   assert.equal(s.match.phase,'invite');handDown(9);
   for(let i=0;i<250&&s.match.phase!=='pounce';i++)tick(s,.02);

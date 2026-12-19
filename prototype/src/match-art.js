@@ -3,7 +3,7 @@
 function drawMatch(s){
  const a=s.match,catName=s.name,room=home,demo=false,scene=a.phase==='ready'?'menu':a.phase;
  const {me:L,cat:R,kind,t:elapsed,miss,early,open:progress}=a;
- const clock=s.catTime,deadline=matchTime(a),normalReturn=1.42,hopTime=.58,idleLimit=10,resultDuration=3.45;
+ const clock=s.catTime,deadline=matchTime(a),normalReturn=1.42,hopTime=matchHop,idleLimit=10,resultDuration=3.45;
  const returnTime=()=>matchCool(a),showingResult=()=>matchLocked(a);
  const cap=x=>clamp(x,0,1),mix=(a,b,u)=>a+(b-a)*cap(u),ease=x=>1-(1-cap(x))**2;
  const blue='#78e6d7',navy='#302847',red='#ff8878';
@@ -172,9 +172,6 @@ function grump(x,y){
  }
  label('VS',180,21,20,gold);label('３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
- if(scene==='intro')printLabel(elapsed>=6*matchBeat?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
- if(scene==='point'&&!matchFinal(a)){
-  noticeBox(56,333,248,16,ink,navy);rect(60,337,Math.round(240*cap(elapsed/matchCool(a))),8,blue);
- }
+ if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
  if(scene==='invite'&&elapsed>=7)printLabel(String(Math.ceil(10-elapsed)),180,98,19,gold,40,2);
 }
