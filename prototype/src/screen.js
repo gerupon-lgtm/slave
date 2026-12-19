@@ -2,7 +2,7 @@
 const screenLight=(()=>{
  let active=null,pending=false,away=false,retryAt=0;
  const supported=()=>typeof navigator.wakeLock?.request==='function';
- const wanted=()=>settings.keepScreen&&!away&&!document.hidden&&supported();
+ const wanted=()=>settings.keepScreen&&menu!=='suspended'&&!away&&!document.hidden&&supported();
  function status(){
   if(!supported())return 'この環境では自動消灯を防げません。';
   if(!settings.keepScreen)return '端末の自動消灯設定に従います。';

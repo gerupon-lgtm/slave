@@ -59,7 +59,7 @@ function sound(pitch=450){
   tone.connect(volume).connect(gameOutput());playShort(tone,t,.18)
  }catch{}
 }
-function save(){
+function save(verify=false){
  if(trial||!started||blocked)return;
  s.saved=Math.max(s.saved,Date.now());
  try{
@@ -70,8 +70,28 @@ function save(){
   const next={...s,revision:s.revision+1};
   const raw=JSON.stringify(next);
   if(!valid(next)||raw.length>saveLimit){problem='保存できません';return}
-  localStorage.setItem(key,raw);s.revision=next.revision;problem='';return true;
+  localStorage.setItem(key,raw);
+  if(verify&&localStorage.getItem(key)!==raw){problem='保存した記録を確認できません';return}
+  s.revision=next.revision;problem='';return true;
  }catch{problem='端末保存不可・設定で書き出し'}
+}
+function suspendGame(){
+ if(trial||fromTitle||!started||popup.open&&!['menu','saveError'].includes(menu))return;
+ if(recording){flash('録画を停止してから中断できます。');return}
+ // Settle held controls before taking the same snapshot used for a cold launch.
+ keys.clear();pendingTap=null;releasePointer();pauseHand(s.match);
+ if(!save(true)){
+  return display('saveError',heading('中断できませんでした')+
+   '<p>'+esc(problem)+'</p><p>まだ画面を閉じずに、今の記録を書き出してください。</p>'+
+   (blocked?'':btn('suspend','もう一度保存する','mint'))+
+   btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
+ }
+ const [place]=playContext();
+ display('suspended',heading('保存して中断しました')+
+  '<div class="resumeNote"><b>'+esc(s.name)+'と暮らす、'+s.day+'日目</b>'+esc(place)+'</div>'+
+  '<p>このまま閉じて大丈夫です。</p><p>次も同じアプリかブラウザーで開いて、タイトルの「つづきから」を選んでください。</p>'+
+  btn('continue','遊びを再開する','mint')+btn('savedTitle','タイトルへ戻る'));
+ screenLight.sync();
 }
 function dump(){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));
@@ -141,6 +161,7 @@ function help(){
   s.scene==='food'?'器をタップするか、黄色いボタンでカリカリを入れます。「戻る」なら入れずに部屋へ戻ります。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら「掃除機」かトイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。ボウルで眠っているときは猫をタップすると寝姿のままなでたり、猫吸いを試せます。普段は猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+btn('lesson','はじめての遊び方を見る','sun')+'<p>'+here+'</p>'+
+  (trial?'':'<h3>ひと休みするとき</h3><p>右下の「中断」を押すと、その場で保存します。「保存して中断しました」と出たら閉じて大丈夫です。次はタイトルの「つづきから」で再開できます。</p>')+
   '<h3>'+esc(s.name)+'クイズ</h3><p>部屋でのんびりしていると、突然の三択。次の行動、隠れ場所、飛びつく物、お願い、鳴く回数、好きな食べ物を当てよう。昨日何かを壊した日は思い出の問題も。消音でも吹き出しで鳴いた回数が分かります。正解すると愛猫理解度が１上がり、たまに甘えに来ます。手帳の「取扱説明書」で発見と称号を確認できます。</p>'+
   '<h3>バウンドキャッチボール</h3><p>食事の前後に「なでる」→「ボール遊び」。'+ballHelp+'</p>'+
   '<h3>ねこぱんち道場</h3><p>足首にちょいっ。猫に勝負を挑まれたら「勝負を受ける」を選べます。ごはんを出す前や食べ終わったあとなら「なでる」→「ねこぱんち」からも遊べます。</p>'+
@@ -167,7 +188,7 @@ function reflection(){
 }
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
- (trial?btn('exit','検証を終了して戻る'):started&&!fromTitle?btn('saveTitle','保存してタイトルへ戻る','mint'):'')+
+ (trial?btn('exit','検証を終了して戻る'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
@@ -292,6 +313,14 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(id==='suspend')return suspendGame();
+ if(menu==='suspended'){
+  if(id==='savedTitle')title();
+  else if(id==='continue'||id==='back'){unlockScore();resume(s,Date.now());close()}
+  else return;
+  screenLight.sync();
+  return;
+ }
  if(menu==='tutorial'){
   if(id==='lesson-prev'&&lesson>0)return tutorial(lesson-1);
   if(id==='lesson-next'&&lesson+1<firstSteps.length)return tutorial(lesson+1);
@@ -570,6 +599,7 @@ function hud(){
  $('name').textContent=(trial?'検証・':'')+s.name;
  const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
  if($('time').textContent!==time)$('time').title=$('time').textContent=time;
+ $('suspend').hidden=!!trial||!started;
  $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'BGM試聴・保存なし':'お試し中・保存なし'):problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
  let msg=empty?'猫にも触れてみよう。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;

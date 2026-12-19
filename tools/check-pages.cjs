@@ -106,6 +106,17 @@ async function check(url) {
       await action(tab,'saveTitle');
       await tab.locator('#popup').getByText('うみ',{exact:true}).waitFor({timeout:10000});
     };
+    // Explicit save must survive reopening the site before any other action.
+    await page.locator('#suspend').tap({timeout:10000});
+    await page.locator('#popup').getByText('保存して中断しました',{exact:true}).waitFor({timeout:10000});
+    const paused=await page.evaluate(()=>localStorage.getItem('sikumilab.cat-days.run.1'));
+    if(JSON.parse(paused)?.name!=='うみ')throw Error('中断時の猫の記録が異なります');
+    await page.reload();
+    await page.locator('#popup').getByText('うみ',{exact:true}).waitFor({timeout:10000});
+    if(await page.evaluate(()=>localStorage.getItem('sikumilab.cat-days.run.1'))!==paused)throw Error('再起動時に中断した記録が変化しました');
+    await action(page,'continue');
+    await page.locator('#popup').waitFor({state:'hidden',timeout:10000});
+    console.log('中断の保存完了・再読み込み・つづきから OK');
     await toTitle(page);
     await action(page,'menu');
     const [download] = await Promise.all([page.waitForEvent('download',{timeout:10000}),action(page,'dump')]);

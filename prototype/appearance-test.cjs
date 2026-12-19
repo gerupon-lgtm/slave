@@ -22,7 +22,7 @@ const env=vm.createContext({console,atob,clearTimeout,Image,window,document,loca
 vm.runInContext((html.split('<script>')[1].split('</script>')[0]),env);
 await vm.runInContext('Promise.all([sheet.decode(),home.decode(),hands.decode()])',env);
 const run=expr=>vm.runInContext(expr,env);
-return {canvas,stage,nodes,clock,run,version:html.match(/下僕の日常 <bdi>(v[\d.]+)<\/bdi>/)[1]};
+return {canvas,stage,nodes,clock,run,version:html.match(/<footer>.*?<bdi>(v[\d.]+)<\/bdi>/)[1]};
 }
 // Optional real Canvas integration test. Supply the previous build as argv[2]
 // to compare the default cat against it at matching simulation times.
