@@ -581,7 +581,7 @@ function flehmenMotion(t){
  return {withdraw,lift:withdraw*hold,jaw:smooth(t,b.part,b.open)*hold,
   zoom:smooth(t,b.zoom,b.enlarged)*hold};
 }
-function clutch(a,b,t,hand=false){
+function clutch(a,b,t,hand=false,announce=true){
  const kicking=a.phase==='kick',sign=a.right?-1:1;
  const swing=kicking?Math.sin(a.timer*25):0;
  const bob=kicking?2*swing:Math.sin(t*4);
@@ -622,7 +622,7 @@ function clutch(a,b,t,hand=false){
   for(let i=0;i<3;i++)r(foot-16-i*2,14+i*5,7,2,cream);
  }
  g.restore();
- if(hand)return;
+ if(hand||!announce)return;
  if(kicking)bubble('ケリケリッ',x+46*sign,y-84);
  else if(a.timer<.63)bubble('がしっ！',x+43*sign,y-85);
 }

@@ -444,11 +444,19 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  {
   const before=JSON.stringify(s),hint={lastElementChild:{}},logo={},canvas={parentElement:{style:{}},getContext:()=>g};
   popup.querySelector=id=>({'#welcomeArt':canvas,'.demoHint':hint,'.homeLogo':logo})[id];
-  for(const t of [6,9,14,20,25]){
+  const samples=[[6,''],[9,'床をトン'],[13,'器をトン'],[15,'大きな器'],[20,'猫をトントン'],[24,'頭から背中'],[29,'猫じゃらし'],[34,'']];
+  for(const [t,text] of samples){
    drawWelcome(welcomeAt+t*1000);
-   const i=[9,14,20].indexOf(t);
-   assert.equal(logo.hidden,i>=0);assert.equal(hint.hidden,i<0);
-   if(i>=0)assert.equal(hint.lastElementChild.textContent,demoHints[i]);
+   assert.equal(logo.hidden,!!text);assert.equal(hint.hidden,!text);
+   if(text)assert(hint.lastElementChild.textContent.startsWith(text));
+  }
+  assert.equal(demoCycle,34);
+  for(let round=0;round<3;round++){
+   for(const t of [10.9,16.4,20.25,20.5,22.9,24.6,26.25,29,31.8]){
+    const at=demoCycle*round+t;
+    assert.equal(demoFrame(at).round,round);
+    drawWelcome(welcomeAt+at*1000);
+   }
   }
   window.matchMedia=()=>({matches:true});drawWelcome(welcomeAt+9000);assert(hint.hidden);
   delete window.matchMedia;delete popup.querySelector;
