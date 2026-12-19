@@ -363,7 +363,7 @@ function floorTool(head,mop){
  g.restore();
 }
 // Sitting front-on leaves a visible lap, even in the small room view.
-function seatedOwner(x,y,devoted){
+function seatedOwner(x,y,devoted,gender){
  g.save();g.translate(x,y);shadow(0,0,35,6);
  block(-19,-48,38,42,shirt.shadow);r(-15,-43,30,31,shirt.blue);
  r(-15,-33,30,4,cream);
@@ -381,6 +381,7 @@ function seatedOwner(x,y,devoted){
  }
  block(-18,-73,36,31,'#743932');block(-15,-64,30,23,'#ffbf86');
  r(-15,-66,30,7,'#743932');r(-13,-70,20,3,'#b65f3b');r(-7,-62,6,6,'#743932');
+ ownerHair(gender,true);
  for(const a of [-8,7]){
   r(a-4,-49,7,3,'#fa8668');
   if(devoted)shape([a-3,-53,a,-56,a+3,-53],null,ink,2);
@@ -531,7 +532,7 @@ function wormPose(s){
 }
 function lapPose(s){
  const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
- seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length));
+ seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
  if(m==='sitDown'||m==='lapHop'){
   const jump=m==='lapHop'?clamp((t-.18)/.55,0,1):0;
   shadow(s.cat.x,s.cat.y,23,4);

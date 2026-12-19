@@ -42,6 +42,7 @@ function nameKitten(id){
   '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
    '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
   '<div id="nameError" role="alert"></div>'+btn('begin',started?'保存せずにお迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
+ $('playerGender').onchange=e=>{playerGender=e.target.value;welcomeFrame=-1};
 }
 function drawWelcome(now){
  const canvas=popup.querySelector?.('#welcomeArt');
@@ -64,8 +65,9 @@ function drawWelcome(now){
   }else if(menu==='meet')drawLitter(time);
   else if(menu==='naming'){
    r(0,0,360,144,'#ffda95');r(0,109,360,35,'#e69a58');
-   shadow(180,126,68,10);
-   withCatStyle(kittens[choiceId].coat,()=>cat(180,126,Math.floor(time*3)%8,1.24));
+   human({p:{x:77,y:124},life:{phase:'rest'},look:true,cat:{x:221},adoption:{gender:playerGender}});
+   shadow(221,126,68,10);
+   withCatStyle(kittens[choiceId].coat,()=>cat(221,126,Math.floor(time*3)%8,1.24));
   }
  }finally{g=previous}
 }

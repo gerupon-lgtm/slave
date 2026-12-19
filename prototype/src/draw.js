@@ -55,6 +55,29 @@ function dish(x,y,s,food,extra=0){
  }
  g.restore();
 }
+// Shared silhouette details for the side and seated views. Keep the original
+// blue shirt, eyes and mouth so gestures and expressions remain legible.
+function ownerHair(gender,front=false){
+ if(!gender)return;
+ g.save();
+ if(front)g.translate(0,-12);
+ if(gender==='female'){
+  block(-23,-62,15,15,'#632f3a');r(-20,-60,8,4,'#ad5860');
+  block(-18,-57,5,10,gold);
+  for(const x of front?[-19,14]:[-16]){
+   block(x,-50,7,20,'#643036');r(x+2,-48,2,14,'#a65147');
+  }
+  r(-13,-59,18,6,'#71333b');r(-10,-58,10,2,'#de8361');
+  block(-14,-52,9,6,aqua);r(-11,-50,4,2,cream);
+ }else if(gender==='male'){
+  block(-14,-63,24,9,'#413048');block(-6,-66,10,8,'#413048');
+  r(-13,-58,22,7,'#413048');r(-9,-60,8,3,'#705066');
+  r(-13,-54,7,12,'#413048');r(-11,-49,4,4,'#705066');
+  if(front)r(10,-55,5,11,'#413048');
+  else r(6,-55,10,5,'#413048');
+ }
+ g.restore();
+}
 function human(s){
  const {p,look,target,life:l}=s;
  const facing=s.cat.x<p.x?-1:1;
@@ -77,6 +100,7 @@ function human(s){
  block(-16,-59,32,28,'#6c3932');block(-5,-52,22,21,'#ffbf84');
  r(-14,-54,18,18,'#743e32');r(-11,-62,21,7,ink);r(-10,-60,19,9,'#86412b');r(-6,-58,12,4,'#b85d36');
  r(2,-55,16,6,'#70342a');r(4,-50,5,6,'#70342a');r(-4,-42,6,7,'#e89160');r(11,-45,3,6,ink);r(9,-38,6,3,'#f68a75');r(15,-36,2,2,ink);
+ ownerHair(s.adoption?.gender);
  g.restore()
 }
 function roomBase(residence='studio'){
