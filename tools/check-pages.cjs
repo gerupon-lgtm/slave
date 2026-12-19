@@ -9,7 +9,8 @@ if (process.argv.length > 3 || (process.argv[2] && process.argv[2] !== '--local'
   process.exit(2);
 }
 const local = process.argv[2] === '--local';
-const root = local ? 'http://127.0.0.1:3091/' : 'https://gerupon-lgtm.github.io/sikumilab-tests/';
+const publicRoot = 'https://gerupon-lgtm.github.io/sikumilab-tests/';
+const root = local ? 'http://127.0.0.1:3091/' : publicRoot;
 const dist = path.join(__dirname, '../prototype/dist');
 const read = file => fs.readFileSync(path.join(dist, file));
 if (!fs.existsSync(path.join(dist, 'manifest.webmanifest'))) {
@@ -18,7 +19,15 @@ if (!fs.existsSync(path.join(dist, 'manifest.webmanifest'))) {
 }
 const version = new URL(JSON.parse(read('manifest.webmanifest')).start_url, root).searchParams.get('v');
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('先に prototype で python3 build.py を実行してください');
-const url = new URL('cat-days/?v=' + version, root).href;
+const entry = 'cat-days/?v=' + version;
+const url = new URL(entry, root).href;
+
+const guide = read('README.md').toString();
+if (guide !== fs.readFileSync(path.join(dist,'..','README.md'),'utf8') ||
+    !guide.split('\n')[0].endsWith('v'+version) ||
+    !guide.includes('[検証室で遊ぶ]('+new URL(entry,publicRoot).href+')')) {
+  throw Error('配布用 README の内容・版・入口を確認し、python3 prototype/build.py で再生成してください');
+}
 
 async function check() {
   let chromium;
@@ -37,7 +46,7 @@ async function check() {
     ['/usr/bin/chromium', '/usr/bin/chromium-browser'].find(file => fs.existsSync(file));
   const browser = await chromium.launch({executablePath});
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -102,6 +111,28 @@ async function check() {
     await action(page,'continue');
     await page.locator('#popup').waitFor({state:'hidden',timeout:10000});
     await page.locator('header #name').filter({hasText:'うみ'}).waitFor({timeout:10000});
+    if (local) {
+      // Wait for the player controls, including the end of the close-up transition.
+      const tap = id => page.locator('#panel [data-act="'+id+'"]:enabled').tap({timeout:30000});
+      await tap('skip');
+      await tap('food');
+      await page.locator('#panel [data-act="serve"]').waitFor({timeout:10000});
+      await page.locator('#badge:enabled').waitFor({timeout:10000});
+      await tap('serve');
+      await page.locator('#panel [data-act="day"]:enabled').waitFor({timeout:45000});
+      await tap('toy');
+      await tap('leave');
+      await tap('day');
+      await action(page,'next');
+      await page.locator('#time').filter({hasText:'2日目'}).waitFor({timeout:20000});
+      await page.locator('#name:enabled').waitFor({timeout:15000});
+      await toTitle(page);
+      await page.reload();
+      await page.locator('#popup').getByText(/うみと暮らす、2日目/).waitFor({timeout:10000});
+      await action(page,'continue');
+      await page.locator('#panel [data-act="reflect"]').waitFor({timeout:10000});
+      console.log('スマホ幅で食事・猫じゃらし・翌朝の保存と再開 OK');
+    }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
   } finally {

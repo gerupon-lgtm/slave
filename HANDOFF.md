@@ -52,7 +52,7 @@ node tools/check-pages.cjs
 
 ブラウザーは `CHROMIUM_PATH` で指定した実行ファイル、システムの `/usr/bin/chromium` または `/usr/bin/chromium-browser`、Playwright 付属ブラウザーの順で探す。Linux で共有ライブラリも必要なら、管理権限のある環境で `(cd tools && npx playwright install --with-deps chromium)` を使う。通信制限がある環境では npm とブラウザーの取得先、公開確認用の `gerupon-lgtm.github.io` への接続を確認する。
 
-公開前に試す場合は、別端末で検証室リポジトリ直下から `python3 -m http.server 3091 --bind 127.0.0.1` を起動し、本編で `node tools/check-pages.cjs --local` を実行する。公開確認には引数なしで再実行する。
+公開前に試す場合は、別端末で検証室リポジトリ直下から `python3 -m http.server 3091 --bind 127.0.0.1` を起動し、本編で `node tools/check-pages.cjs --local` を実行する。ローカルではスマホ幅で食事、猫じゃらし、翌朝の保存と再開まで試す。公開確認には引数なしで再実行する。どちらも配布用 README と原稿の一致、表題と入口の版を検査する。原稿を更新した場合も再ビルドしてから検証室にコピーする。
 
 スクリプトは次の項目を確認し、失敗時は終了コードが０以外になる。手動で確認する場合も新しいブラウザープロファイルを使う。
 
