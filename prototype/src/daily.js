@@ -518,7 +518,7 @@ function validDiary(s){
  const d=s.diary,h=s.house;
  if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
  if(!d||!h||!validMoments(s)||!validMatch(s))return false;
- if(['door','box','tray','water','seat'].includes(s.action)&&(!freeRoom(s)||!s.target))return false;
+ if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):freeRoom(s))||!s.target))return false;
  if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;

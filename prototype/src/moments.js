@@ -130,10 +130,14 @@ const inLap=s=>['onLap','bellyUp'].includes(s.life.phase);
 const isHidden=s=>hiddenCat.includes(s.life.phase);
 // Show the finished surface before pulling the camera back to the room.
 const trayHold=1.3,trayFade=.85;
-const cleanTrayView=s=>s.scene==='room'&&s.life.phase==='toTray'&&s.life.time<trayHold;
-const traySequence=s=>s.scene==='room'&&['toTray','relief','digging','dashOut'].includes(s.life.phase);
+const mealInProgress=s=>!['empty','done'].includes(s.meal);
+// Only scooping is independent of the cat. Other fixtures retain their usual rules.
+const canScoop=s=>s.scene==='room'&&!s.flow&&!s.house.tray&&!s.house.sand?.length;
+const cleanTrayView=s=>s.scene==='room'&&(s.life.phase==='toTray'&&s.life.time<trayHold||
+ s.house?.trayCleanedAt!==undefined&&s.catTime-s.house.trayCleanedAt<trayHold);
+const traySequence=s=>cleanTrayView(s)||s.scene==='room'&&['toTray','relief','digging','dashOut'].includes(s.life.phase);
 function goToFixture(s,id){
- if(!freeRoom(s)||s.chore||!Object.hasOwn(fixtures,id))return false;
+ if(s.chore||!Object.hasOwn(fixtures,id)||!freeRoom(s)&&!(id==='tray'&&canScoop(s)))return false;
  enterRoom(s);
  if(id==='tray'&&s.house.sand.length){beginVacuum(s);return true}
  if(s.house[id]===true)return false;
@@ -146,12 +150,12 @@ function arrive(s,id){
   h.water=true;note(s,diaryLines.food.water);complete(s,'water');
  }else if(id==='seat'){
   roomPhase(s.life,'sitDown');note(s,diaryLines.rest.seat);
- }else if(id==='tray'&&!h.tray&&freeRoom(s)){
+ }else if(id==='tray'&&canScoop(s)){
   s.chore='scoop';h.bits??=7;h.raked??=0;
   if(h.bits&&!h.traySniffed){
    h.traySniffed=true;
    // The close-up can only feature a cat already beside the tray.
-   if(s.life.phase==='rest'&&dist(s.cat,{x:324,y:256})<=94&&chooseFlehmen(s,'tray'))startFlehmen(s,'tray');
+   if(!mealInProgress(s)&&s.life.phase==='rest'&&dist(s.cat,{x:324,y:256})<=94&&chooseFlehmen(s,'tray'))startFlehmen(s,'tray');
   }
  }
 }
@@ -250,7 +254,9 @@ function cleanAt(s,pt,old){
    for(let i=0;i<3;i++)if(sweepHit(old,pt,{x:93+i*87,y:179},50))h.raked|=1<<i;
    if(h.raked===7){
     delete s.chore;delete h.bits;delete h.raked;h.tray=true;
-    note(s,diaryLines.care.rake);complete(s,'tray');roomPhase(s.life,'toTray');
+    note(s,diaryLines.care.rake);complete(s,'tray');
+    if(mealInProgress(s))h.trayCleanedAt=s.catTime;
+    else roomPhase(s.life,'toTray');
    }
   }
  }else if(s.chore==='mop'){
@@ -602,7 +608,8 @@ function validMoments(s){
  if(!validNap(s)||!validDodge(s.house?.dodge))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
- if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;
+ if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!(s.chore==='scoop'?canScoop(s):freeRoom(s))||s.action||s.target||s.flow))return false;
+ if(h.trayCleanedAt!==undefined&&(!h.tray||!mealInProgress(s)||!Number.isFinite(h.trayCleanedAt)||h.trayCleanedAt<0||h.trayCleanedAt>s.catTime))return false;
  if((s.chore==='vacuum')!==(p==='scoot')||s.chore==='vacuum'&&!h.sand?.length)return false;
  if(s.chore==='mop'&&!roomDirty(s.kitchen))return false;
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;

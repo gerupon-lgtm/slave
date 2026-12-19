@@ -511,10 +511,32 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  {
   settings.flehmen.tray=100;
-  const v=fresh();v.intro=false;v.cat={...bowl};v.meal='eat';
-  assert(!goToFixture(v,'tray'));arrive(v,'tray');assert(!v.chore&&!v.house.flehmen);
-  v.meal='done';v.remaining=0;v.outcome='stayed';
+  const v=fresh();v.cat={...bowl};v.meal='done';v.remaining=0;v.outcome='stayed';
   arrive(v,'tray');assert.equal(v.chore,'scoop');assert(!v.house.flehmen);assert.deepEqual(v.cat,bowl);
+  for(const range of ['near','far','either']){
+   const m=fresh('あん', '',range);m.scene='food';m.p={...side};serve(m);
+   assert(!goToFixture(m,'seat'));assert(goToFixture(m,'tray'));assert(valid(copy(m)));
+   prepareUntil(m,()=>!!m.chore);assert.equal(m.chore,'scoop');assert(!m.house.flehmen);
+   const left=m.remaining;
+   for(let i=0;i<60;i++)tick(m,.02);
+   if(range==='near')assert.equal(m.meal,'watch');else assert(m.remaining<left);
+   cleanAt(m,clumps[0]);assert(valid(copy(m)));
+   const w=copy(m);resume(w,w.saved||1);assert.equal(w.house.bits,6);
+   for(const q of clumps)cleanAt(w,q);
+   cleanAt(w,{x:299,y:179},{x:55,y:179});
+   assert(cleanTrayView(w)&&valid(copy(w)));assert(!w.house.flehmen);
+   for(let i=0;i<100;i++)tick(w,.02);
+   assert(!cleanTrayView(w));assert.notEqual(w.life.phase,'toTray');
+   assert(valid(copy(w)));
+   for(let i=0;i<1600&&w.meal!=='done';i++)tick(w,.02);
+   assert.equal(w.meal,'done',range);
+   assert.equal(w.life.phase,'toTray');assert(!cleanTrayView(w));assert.deepEqual(w.cat,bowl);
+   assert(valid(w));prepareUntil(w,()=>w.life.phase==='relief');
+   assert.equal(w.diary.jobs.filter(j=>j==='1tray').length,1);
+  }
+  const slow=fresh();slow.meal='eat';slow.remaining=.3;slow.range='either';slow.cat={x:301,y:245};
+  arrive(slow,'tray');assert(!slow.house.flehmen);
+  prepareUntil(slow,()=>slow.meal==='done');assert.equal(slow.chore,'scoop');assert(valid(slow));
   const near=fresh();near.intro=false;near.cat={x:308,y:230};
   arrive(near,'tray');assert.equal(near.house.flehmen.kind,'tray');
   settings.flehmen.tray=0;

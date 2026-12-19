@@ -131,7 +131,7 @@ function momentAction(id){
   return true;
  }
  if(Object.hasOwn(fixtures,id)){
-  if(!goToFixture(s,id))flash(!freeRoom(s)?'食事が終わるまで、そっとしておこう。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
+  if(!goToFixture(s,id))flash(id==='tray'&&s.house.tray&&!s.house.sand.length?'砂はきれいになった。':!freeRoom(s)?'食事が終わるまで、そっとしておこう。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
   else{until=0;save()}
   return true;
  }
