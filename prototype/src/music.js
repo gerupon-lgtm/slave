@@ -53,7 +53,7 @@ function makePlayer(lengths,version,embedded){
   if(id!==wanted){wanted=id;pending=false;retryAt=0}
   if(current?.id===id){
    if(current.level!==level){
-    current.gain.gain.setTargetAtTime(level,Math.max(now,current.begin+.21),.10);
+    current.gain.gain.setTargetAtTime(level,Math.max(now,current.attackEnd),.10);
     current.level=level;
    }
    return;
@@ -82,12 +82,15 @@ function makePlayer(lengths,version,embedded){
    }
    const pos=saved?.id===id?saved.pos:0;
    gain.gain.setValueAtTime(0,begin);
-   // Keep the first dojo beat intact while smoothing the start of the waveform.
-   const attack=id==='dojo' ? .01 : paired ? .095 : .2;
-   gain.gain.linearRampToValueAtTime(volume,begin+attack);
+   // Preserve the downbeat. Only a mid-phrase resume needs a long fade.
+   // Toy and pet have 45 ms before the first beat, including paired switches.
+   const attack=pos>0&&id!=='dojo' ? .2 : paired ? .045 : .01;
+   const attackEnd=begin+attack;
+   gain.gain.linearRampToValueAtTime(volume,attackEnd);
    source.start(begin,offset+pos);
-   retire(begin,paired ? .16 : .24);
-   current=Object.assign(track,{begin,origin:begin-pos,level:volume});
+   // Fade the previous track as the new one comes in.
+   retire(begin,Math.max(.045,attack));
+   current=Object.assign(track,{begin,attackEnd,origin:begin-pos,level:volume});
    pending=false;saved=null;
   }).catch(()=>{
    if(id===wanted){pending=false;retryAt=audio.currentTime+5;retire(audio.currentTime,.2)}
