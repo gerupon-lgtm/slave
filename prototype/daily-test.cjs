@@ -617,6 +617,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(new Set(s.house.sand.map(p=>p.x+','+p.y)).size,30);
    assert.equal(frameState(pose(s),s.day).house.sand.length,30);
    hud();assert.match($('panel').innerHTML,/data-act="tray"[^>]*>掃除機/);
+   assert.match($('panel').innerHTML,/data-act="estate-menu"/);
    activate('tray');assert.equal(s.chore,'vacuum');
    for(const q of spray)if(s.chore)point(floorHandle(q).x,q.y-96);
    assert(!s.chore);assert.equal(s.house.sand.length,0);

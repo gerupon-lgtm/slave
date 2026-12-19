@@ -186,7 +186,8 @@ async function check(url) {
       // Wait for the player controls, including the end of the close-up transition.
       const tap = id => page.locator('#panel [data-act="'+id+'"]:enabled').tap({timeout:30000});
       await tap('skip');
-      await tap('food');
+      await tap('day');
+      await action(page,'goFeed');
       await page.locator('#panel [data-act="serve"]').waitFor({timeout:10000});
       await page.locator('#badge:enabled').waitFor({timeout:10000});
       await tap('serve');
@@ -205,8 +206,12 @@ async function check(url) {
       await page.reload();
       await page.locator('#popup').getByText(/うみと暮らす、2日目/).waitFor({timeout:10000});
       await action(page,'continue');
-      await page.locator('#panel [data-act="day"]:disabled').filter({hasText:'翌日へ'}).waitFor({timeout:10000});
-      console.log('スマホ幅で食事・猫じゃらし・振り返り・翌朝の保存と再開 OK');
+      await page.locator('#panel [data-act="day"]:enabled').filter({hasText:'翌日へ'}).waitFor({timeout:10000});
+      await tap('day');
+      await action(page,'skipMeal');
+      await page.locator('#popup').getByText(/食事を見送って、3日目/).waitFor({timeout:5000});
+      await action(page,'back');
+      console.log('スマホ幅で食事・見送りの取消・猫じゃらし・振り返り・翌朝の保存と再開 OK');
     }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
