@@ -314,7 +314,7 @@ function registerChecks(){
   v.residence=id;beginRelocation(v,id,'tour');
  });
  group='部屋・窓辺';
- add('door-return','閉めたらすぐに戻ってくる','右上の扉を開け、廊下に出たら閉めよう。向こうから鳴いたらもう一度タップ。',v=>{
+ add('door-return','閉めたらすぐに戻ってくる','右上の扉を開け、廊下に出たら６秒の間に「扉を閉める」。向こうから鳴いたらもう一度タップ。',v=>{
   v.house.doorPlan='through';v.cat=doorStand(v);v.p={x:257,y:148};roomPhase(v.life,'doorWait');
  });
  for(const [id,[name,hint]] of Object.entries(roomStories)){
@@ -340,7 +340,7 @@ function registerChecks(){
  add('tatami-scratch','畳で爪とぎ','和室で畳をひと掻き。爪とぎ中に「こら！」と声をかけてみよう。',v=>{
   v.residence='garden';v.p={x:103,y:250};startFloorEvent(v);
  });
- add('door-ask','扉を開けてほしい','鳴いて立ち上がったら、右上の扉をタップ。通るかどうかは猫の気分。',v=>{
+ add('door-ask','扉を開けてほしい','鳴いて立ち上がったら、右上の取っ手か「扉を開ける」をタップ。通るかどうかは猫の気分。',v=>{
   v.cat={x:225,y:192};v.p={x:165,y:228};roomPhase(v.life,'toDoor');
  });
  add('silent','サイレントニャー','名前を呼ぶと、声を出さずにお返事。',null,'silentName','silent');

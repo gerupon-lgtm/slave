@@ -113,7 +113,7 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
- hallClosed:[[.48,'meow'],[3,'meow']], 'curtain-climb':[[2,'meow'],[4,'meow']], 'new-protest':[[1.7,'meow']], 'next-room':[[.4,'meow']],floorSlide:[[.04,'softBrush'],[.29,'softBrush']],doorWait:[[.27,'meow'],[1.76,'touch'],[2.45,'touch']],inHall:[[.1,'paws'],[1.48,'paws']],
+ hallClosed:[[.48,'meow'],[3,'meow']], 'curtain-climb':[[2,'meow'],[4,'meow']], 'new-protest':[[1.7,'meow']], 'next-room':[[.4,'meow']],floorSlide:[[.04,'softBrush'],[.29,'softBrush']],doorWait:[[.27,'meow'],[1.76,'touch'],[2.45,'touch']],inHall:[[.1,'paws'],[hallReturn,'paws']],
  boxWait:[[.22,'sniff'],[.66,'sniff']],boxJump:[[.12,'paws']],inBox:[[.02,'land']],
  turnAway:[[.06,'paws']],pastBox:[[.03,'paws']],
  softStroke:[[.34,'fur'],[1.03,'fur']],headRub:[[.36,'nuzzle'],[1.03,'fur']],

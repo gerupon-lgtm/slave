@@ -239,7 +239,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));
- point(315,58);step(.2);assert.equal(s.diary.jobs.length,1);
+ point(315,58);step(.2);assert.equal(s.house.door,'shut');assert.equal(s.diary.jobs.length,1);
  point(40,245);step(1.7);assert.equal(s.house.box,'unpacked');assert.equal(s.diary.jobs.length,1);
  restart();point(35,228);step(.26);assert.equal(s.house.box,'placed');
  assert.equal(progress(s.diary).available,1);assert(!s.diary.stamp.up);
@@ -272,10 +272,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(progress(s.diary).happy,1);assert.equal(progress(s.diary).points,3);
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
- assert.equal(s.house.door,'pass');assert(!inspect(s,'door'));step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
+ assert.equal(s.house.door,'shut');step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
  assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
- activate('door');step(7.6);assert(seen('through'));assert.equal(progress(s.diary).level,1);
+ activate('door');step(12);assert(seen('through'));assert.equal(progress(s.diary).level,1);
  activate('box');step(2);activate('box');step(1.1);activate('desk');step(5);
  assert.equal(JSON.stringify(seen('nest')),first);assert.equal(s.diary.album.filter(e=>e.id==='nest').length,1);
  step(5);assert(!s.diary.discovery);restart();watchAll();
@@ -292,7 +292,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('Two-day carry, first sighting immutable, alternate ending, corrupt imports and v0.11 migration OK');
  for(const id of Object.keys(dailyTrials)){
   activate('lab');activate(id);assert(trial);assert(valid(s));const checkpoint=localStorage.getItem(key);
-  if(id.startsWith('door')){point(310,53);step(8)}
+  if(id.startsWith('door')){point(310,53);step(12)}
   if(id.startsWith('box')){point(32,246);step(1.7);point(32,246);step(.7);activate('desk');step(6)}
   if(id.startsWith('smell')){step(1.4);activate('lean');step(.46);s=copy(s);step(2.1);activate('leave')}
   if(id.startsWith('hug')){step(1.05);s=copy(s);step(2.65);activate('leave')}
@@ -733,14 +733,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    check('door-ask');assert(!s.house.doorPlan);
    prepareUntil(s,()=>s.life.phase==='doorWait');step(1.9);resumeCopy();
    assert.equal(s.house.door,'shut');s.house.doorPlan=plan;
-   point(338,59);step(7);assert.equal(s.house.door,plan);done();
+   assert.equal(doorControl(s),'扉を開ける');
+   point(338,59);step(12);assert.equal(s.house.door,plan);
+   const count=s.diary.jobs.length;
+   activate('door');step(2);resumeCopy();assert.equal(s.house.door,'shut');
+   activate('door');step(2);assert.equal(s.house.door,'open');
+   assert.equal(s.diary.jobs.length,count);done();
   }
   check('door-return');point(338,59);
   prepareUntil(s,()=>storyControl(s)==='扉を閉める');
+  step(5);assert(canCloseHall(s.life));
+  assert(seen('through').frames.some(f=>f[8]==='doorWait'));
   const jobs=copy(s.diary.jobs);point(338,59);assert.equal(s.life.phase,'hallClosed');
   step(.65);resumeCopy();assert.equal(storyControl(s),'扉を開け直す');
   point(338,59);step(1);assert.equal(s.life.phase,'hallAgain');assert(s.cat.y<100);
   step(3);assert(s.cat.y>120);assert.deepEqual(s.diary.jobs,jobs);assert(seen('through'));done();
+  check('door-return');activate('door');
+  prepareUntil(s,()=>s.life.phase==='inHall');activate('story-action');resumeCopy();
+  step(.8);assert.equal(s.life.phase,'hallClosed');step(.5);
+  activate('story-action');step(.8);activate('story-action');
+  assert.equal(s.life.phase,'hallClosed');step(.6);point(338,59);step(3.2);
+  activate('story-action');step(.6);assert.equal(s.house.door,'shut');resumeCopy();done();
   for(const id of ['shoji-poke','sofa-tease']){
    check(id);prepareUntil(s,()=>s.life.time>1);assert(!s.house.paper&&!s.house.sofaThreads);
    activate('hey');assert.equal(s.house.invitation,'wait');step(1);resumeCopy();

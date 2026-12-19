@@ -358,6 +358,7 @@ function offended(s){
  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
 }
 function roomPhase(l,phase){
+ delete l.closeAfterCross;
  if(l.retryLap)delete l.retryLap;
  if(l.bowlVisit&&!bowlPhases.includes(phase))delete l.bowlVisit;
  l.phase=phase;l.time=0;
@@ -761,6 +762,8 @@ const diaryLines={
   caught:'ソファの端で、爪を立てるところを見てしまった。',
   clue:'ソファの傷と、そのそばにいる猫。現場は見ていない。',
   open:'廊下の扉を開けた。',
+  close:'廊下の扉を閉めた。',
+  out:'猫が廊下に出たので、扉を閉めた。',
   unpack:'通販の箱を開けた。中身は、猫用のクッション。',
   put:'中身を出して、空き箱を床に置いた。',
   through:'廊下に出た。すぐ戻ってきた。',
@@ -818,7 +821,7 @@ function move(s,x,y,action=''){
  if(s.quiz)return;
  if(s.house)delete s.house.seated;
  enterRoom(s);
- if(action==='door'&&s.life.phase==='doorWait'){
+ if(action==='door'&&s.house.door==='shut'&&s.life.phase==='doorWait'){
   // Lower the paws as the owner walks over, even halfway through the stretch.
   const t=s.life.time,{start,up,down,end}=doorReach;
   if(t>start&&t<down)s.life.time=end-(Math.min(up,t)-start);

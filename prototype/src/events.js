@@ -37,7 +37,7 @@ function tapDeadline(now){
 function interact(pt,down){
  if(s.scene==='sniff'||s.scene==='hug')return;
  if(s.scene==='room'&&down&&!s.intro&&!hitsWand(s,pt)){
-  const item=pt.x>=278&&pt.y<111?'door':pt.x<77&&pt.y>=211&&pt.y<273?'box':'';
+  const item=pt.x<77&&pt.y>=211&&pt.y<273?'box':'';
   if(item){press=null;activate(item);return}
  }
  if(s.scene==='room'&&down&&hitsWand(s,pt)){
@@ -104,7 +104,11 @@ stage.onpointerdown=e=>{
  }
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
-  if(control&&(m==='curtain-climb'?x>207&&x<275&&y<129:m==='rest'?x>83&&x<118&&y<104:x>=278&&y<111)){
+  // The handle overlaps the kitten's touch radius during the reach.
+  if(!s.intro&&!s.chore&&!s.scent&&!inLap(s)&&x>=278&&y<111){
+   activate('door');hud();return;
+  }
+  if(control&&(m==='curtain-climb'?x>207&&x<275&&y<129:m==='rest'&&x>83&&x<118&&y<104)){
    activate('story-action');return;
   }
   if(outside(m))return;

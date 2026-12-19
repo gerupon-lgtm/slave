@@ -239,21 +239,37 @@ function inspect(s,kind){
  if(!ownerRoom(s)||s.chore)return false;
  const h=s.house,l=s.life;
  if(kind==='door'&&canCloseHall(l)){
-  h.door='through';note(s,diaryLines.room.through);witness(s,'through');
+  if(l.phase==='inHall'){
+   h.door='through';note(s,diaryLines.room.out);witness(s,'through');
+  }
   roomPhase(l,'hallClosed');return true;
  }
  if(kind==='door'&&l.phase==='hallClosed'&&l.time>=.45){
   note(s,diaryLines.room.hesitate);roomPhase(l,'hallAgain');return true;
  }
- if(kind==='door'?h.door!=='shut':!['sealed','unpacked'].includes(h.box))return false;
+ if(kind==='door'&&l.phase==='hallClosed')return true;
+ if(kind==='door'&&['inHall','hallAgain'].includes(l.phase)){
+  // Finish crossing the threshold before shutting the door.
+  l.closeAfterCross=true;return true;
+ }
+ if(kind==='box'&&!['sealed','unpacked'].includes(h.box))return false;
  if(s.action===kind)return true;
  s.greeting=20;s.holding=0;s.cue=0;
  const destination=kind==='door'?{x:257,y:148}:{x:134,y:277};
  move(s,destination.x,destination.y,kind);
  return true;
 }
+function shutDoor(s){
+ s.house.door='shut';s.house.doorPlan='';
+ note(s,diaryLines.room.close);
+}
 function useObject(s,kind){
  const h=s.house;
+ if(kind==='door'&&h.door!=='shut'){
+  shutDoor(s);
+  if(mealInProgress(s))mealReply(s,kind);
+  return;
+ }
  if(kind==='door'&&h.door==='shut'){
   h.door='open';
   h.doorPlan||=Math.random()<(s.nature==='playful'?.68:.48)?'through':'pass';
@@ -312,15 +328,19 @@ function checkRoom(s,dt){
   else if(t>1.55)next(h.doorPlan==='through'?'inHall':'turnAway');
  }else if(m==='inHall'){
   if(t<.65)go({x:316,y:91},112);
-  else if(t>2.6)go(doorAt,103);
-  if(t>3.15){
-   h.door='through';note(s,diaryLines.room.through);witness(s,'through');finish();
+  // Capture the walk out before the six-second pause displaces it from the reel.
+  if(t>=hallArrival&&t-dt<hallArrival)witness(s,'through');
+  if(l.closeAfterCross&&canCloseHall(l)){inspect(s,'door');return true}
+  if(t>hallReturn&&go(doorAt,103)){
+   h.door='through';note(s,diaryLines.room.through);witness(s,'through');
+   if(l.closeAfterCross)shutDoor(s);
+   finish();
   }
  }else if(m==='hallClosed'){
   if(t>=.45&&t-dt<.45)note(s,diaryLines.room.again);
   if(t>9)next('hallAgain');
  }else if(m==='hallAgain'){
-  if(t>3.1&&go(doorAt,103))finish();
+  if(t>3.1&&go(doorAt,103)){if(l.closeAfterCross)shutDoor(s);finish()}
  }else if(m==='turnAway'){
   if(go({x:182,y:213},97)){
    h.door='pass';note(s,diaryLines.room.pass);witness(s,'pass');finish();
@@ -631,7 +651,7 @@ function validDiary(s){
  if(!legacy&&(!Array.isArray(h.sand)||h.sand.length>spray.length||h.sand.some(p=>!p||!num(p.x,360)||!num(p.y,360))||
   h.water!==d.jobs.includes(s.day+'water')||h.tray!==d.jobs.includes(s.day+'tray')||typeof h.scuffs!=='boolean'))return false;
  if(typeof h.looked!=='boolean'||!doors.includes(h.door)||!boxes.includes(h.box)||!['','through','pass'].includes(h.doorPlan)||!['','nest','ignore'].includes(h.boxPlan)||
-  (h.door!=='shut')!==d.jobs.includes(s.day+'door')||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||
+  (h.door!=='shut'&&!d.jobs.includes(s.day+'door'))||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||
   (h.door==='open'&&!h.doorPlan)||(h.box==='placed'&&!h.boxPlan))return false;
  if(s.scene==='hug'){
   if(!d.hug||!hugs.includes(d.hug.result)||!num(d.hug.t,5)||!['empty','done'].includes(s.meal))return false;
@@ -641,6 +661,7 @@ function validDiary(s){
   if(!d.ticket||!a||typeof a.tried!=='boolean'||!num(a.t,6)||!['empty','done'].includes(s.meal)||
    (a.tried?d.attempts.at(-1)!==d.ticket:!progress(d).available))return false;
  }else if(a!==null||d.ticket&&!progress(d).available)return false;
+ if(s.life?.closeAfterCross!==undefined&&(s.life.closeAfterCross!==true||!['inHall','hallAgain'].includes(s.life.phase)))return false;
  if(outside(s.life?.phase)&&(h.door!=='through'||!freeRoom(s)||s.action))return false;
  if(h.door==='shut'&&['inHall','turnAway'].includes(s.life?.phase))return false;
  if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;

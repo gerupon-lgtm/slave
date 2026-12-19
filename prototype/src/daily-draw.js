@@ -76,9 +76,8 @@ function houseCat(s){
   return;
  }
  if(m==='inHall'){
-  const u=t-Math.min(1.2,Math.max(0,t-1.35));
-  const size=roomCatScale-.17*smooth(t,.03,.52)+.17*smooth(u,1.43,1.88);
-  cat(c.x,c.y,t<.59||t>2.6?frame:0,size,t<.59);
+  const size=roomCatScale-.17*smooth(t,.03,.52)+.17*smooth(t-hallReturn,.03,.48);
+  cat(c.x,c.y,t<.59||t>hallReturn?frame:0,size,t<.59);
   if(t>.65&&t<1.4)bubble('…',274,51);
   return;
  }

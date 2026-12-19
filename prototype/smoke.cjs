@@ -112,9 +112,9 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
  assert.equal(s.wait,val);activate('continue');assert(readingResume(s));activate('food');assert(!readingResume(s));run(320);
  assert.equal(s.outcome,'called');assert.equal(s.meal,'done');
- activate('toy');run(1);activate('leave');hud();activate('day');assert(!popup.open);
+ activate('toy');run(1);activate('leave');hud();assert($('panel').inert);activate('day');assert(!popup.open);
  assert.match($('panel').innerHTML,/data-act="day" disabled/);
- run(8);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');activate('back');assert.equal(s.day,1);assert(!s.flow);
+ run(5);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');activate('back');assert.equal(s.day,1);assert(!s.flow);
  activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
  run(107);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
  run(101);assert(!s.flow);
@@ -338,7 +338,33 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   activate('exit');assert.equal(localStorage.getItem(key),keep);
  }
  console.log('Fixed lens, stroke retention, lift / departure / interruption, floor drag, isolation and hint OK');
- activate('replay');run(88);activate('skip');hud();assert.match($('panel').innerHTML,/data-act="day" disabled/);
+ activate('replay');run(88);activate('skip');hud();
+ // Exercise the same screen classification and timing used by the live HUD.
+ {
+  const room={scene:'room',life:{phase:'rest'}};
+  const views=['dialog',controlView(room,'gateDuel'),controlView({...room,relocation:{stage:'lure',other:true}}),...['room','pet','toy','food','sniff','hug'].map(scene=>controlView({...room,scene})),
+   ...['onLap','wormTrap','hallClosed','toTray'].map(phase=>controlView({...room,life:{phase,time:0}})),
+   ...['mop','vacuum','scoop'].map(chore=>controlView({...room,chore})),
+   ...[{quiz:{}},{intro:true},{flow:{}},{scene:'pet',napTouch:{}},{scene:'pet',finger:1},{scene:'pet',scent:{}}].map(x=>controlView({...room,...x})),
+   ...['ready','end','retired','pounce'].map(phase=>controlView({scene:'match',match:{phase}})),
+   ...kitchenModes.map(mode=>controlView({scene:'kitchen',kitchen:{mode}})),
+   ...relocationSteps.map(stage=>controlView({...room,relocation:{stage}}))];
+  assert.equal(new Set(views).size,views.length);
+  for(const view of ['room','toy','pet','lap','hall','tray','timed','move-lure-other'])assert(views.includes(view),view);
+  assert.equal(controlView({scene:'kitchen',kitchen:{run:{}}}),'timed');
+  assert.equal(controlView({scene:'match',match:{phase:'serveBall'}}),'timed');
+  for(const a of views)for(const b of views){
+   const owner={};assert(!guardPanel(owner,a,0));
+   const lock=a!==b&&b!=='timed';
+   assert.equal(guardPanel(owner,b,10),lock,a+' to '+b);
+   assert.equal(guardPanel(owner,b,309),lock);assert(!guardPanel(owner,b,310));
+  }
+  console.log(views.length**2,'panel pairs, identical views, timed controls and 300 ms boundary OK');
+ }
+ activate('toy');hud();s.toy.phase='groom';s.toy.timer=4.39;playToy(s,.02);hud();
+ assert.equal(s.scene,'room');assert($('panel').inert);run(6);assert(!$('panel').inert);
+ activate('help');activate('back');hud();assert($('panel').inert);run(6);assert(!$('panel').inert);
+ assert.match($('panel').innerHTML,/data-act="day" disabled/);
  activate('toy');run(1);activate('leave');hud();activate('day');activate('next');
  assert(!popup.open);assert(!s.flow);assert.equal(s.day,1);
  const tap=()=>{stage.onpointerdown(point(s.cat.x,s.cat.y-19));drop()};

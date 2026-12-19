@@ -148,11 +148,20 @@ function storyTick(s,dt){
  else restCat(s,3);
 }
 
-function canCloseHall(l){return l.phase==='inHall'&&l.time>=.6&&l.time<2.6}
+const hallArrival=.6,hallReturn=hallArrival+6;
+function canCloseHall(l){
+ return l.phase==='inHall'&&l.time>=hallArrival&&l.time<hallReturn||
+        l.phase==='hallAgain'&&l.time<3.1;
+}
+function doorControl(s){
+ const m=s.life.phase;
+ if(m==='hallClosed')return s.life.time>=.45?'扉を開け直す':'';
+ if(s.house.door!=='shut')return '扉を閉める';
+ return m==='doorWait'||s.diary.jobs.includes(s.day+'door')?'扉を開ける':'';
+}
 function storyControl(s){
  const {phase:m,time:t}=s.life;
- if(canCloseHall(s.life))return '扉を閉める';
- if(m==='hallClosed'&&t>=.45)return '扉を開け直す';
+ if(outside(m)||m==='inHall')return doorControl(s);
  if(m==='curtain-climb'&&t>1.8&&t<6.85&&!s.house.helping)return '猫を下ろす';
  if(s.house.paper&&s.residence==='garden'&&ownerRoom(s)&&!s.chore&&!s.action&&!inLap(s)&&m==='rest')return '障子を補修';
  return '';
@@ -171,7 +180,7 @@ function storyCaption(s){
  const {phase:m,time:t}=s.life;
  if(outside(m))return m==='hallAgain'?(t<3.1?'下僕「……入らないの？」':'やっと帰ってきた。'):t<.45?'ぱたん。':'にゃあ〜！　扉の向こうから声がする。';
  if(m==='curtain-climb'&&s.house.helping)return '下僕「はい、つかまって。」';
- if(m==='inHall'&&storyControl(s))return '廊下へ出た。扉を閉めてみる？';
+ if(m==='inHall'&&canCloseHall(s.life))return '廊下へ出た。扉を閉めてみる？';
  if(!Object.hasOwn(roomStories,m))return '';
  if(!t)return 'とことこ。';
  if(tease(m))return t<teaseAt(s)?'ちらっ。前足が止まった。':m==='shoji-poke'?'ぷすっ。……目が合った。':'バリバリッ！';
