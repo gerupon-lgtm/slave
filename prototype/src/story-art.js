@@ -14,7 +14,7 @@ function storyRoom(s){
   r(218,5,55,3,gold);
  }
  if(m==='fusuma'){
-  const shift=38*smooth(t,.8,3.6);
+  const shift=fusumaShift(t);
   block(114,4,91,100,'#46334c');
   block(116-shift,6,87,96,'#fbe3b4','#8f5435');block(183-shift,56,10,15,'#584039');
   for(let i=0;i<4;i++)r(122-shift+i*9,76-i*5,11,9,'#ca9760');
@@ -39,6 +39,7 @@ function storyRoom(s){
    for(const x of [140,154]){r(x-3,y-3,6,5,gold);r(x,y-3,2,5,ink)}
    r(146,y+2,3,2,'#ee9174');
   }else for(let i=0;i<19;i++)r(121+i*6,9+(i*37+t*35)%78,2,6,'#c7f2ff');
+  if(m==='rain-drop')oval(158,rainY(t),2,3,cream,'#a6dded');
   g.restore();
  }
  if(m==='cushion'||m==='new-pillow'){
@@ -66,14 +67,50 @@ function storyRoom(s){
  }
  if(m==='next-room')hallway({door:'open'});
 }
+// One articulated pose replaces the whole cat. Coordinates below are in
+// adult floor pixels, with the working paw on the left before mirroring.
+function reachPose(x,y,t,right,dx,dy,effort,glance=false,step=0){
+ const size=roomCatScale/.54,high=clamp((-dy/size-9)/29,0,1);
+ const rise=effort*high,lean=effort*(1-high);
+ const hip=10-7*rise,back=-16-3*rise+2*lean;
+ const sx=-10-5*lean,sy=-16-19*rise+5*lean;
+ const tx=-12+effort*(12-dx/size),ty=-3+effort*(dy/size+3);
+ const length=Math.hypot(tx-sx,ty-sy);
+ const ratio=Math.min(1,23/Math.max(1,length));
+ const px=sx+(tx-sx)*ratio,py=sy+(ty-sy)*ratio;
+ shadow(x,y,23*size,4*size);
+ g.save();g.translate(x,y);g.scale(right?-size:size,size);
+ const flick=4*Math.sin(t*5);
+ const tail=[hip,back,hip+12,back+2,hip+20,back-5,hip+21+flick,back-16,hip+17+flick,back-20];
+ shape(tail,null,ink,8);shape(tail,null,catStyle.fur,5);shape(tail.slice(-4),null,catStyle.stripe,5);
+ function foot(a,b){
+  g.save();g.translate(a,b);g.scale(.54,.54);paw(0,0);g.restore();
+ }
+ for(const d of [-1,1]){
+  const hx=hip+d*6+step*d*4,hy=-3-3*Math.max(0,d*step);
+  limb(hip+d*4,back,hx,hy,5,d<0?catStyle.shade:catStyle.fur);foot(hx,hy);
+ }
+ const braceX=sx-6,braceY=-3-26*rise;
+ limb(sx,sy,braceX,braceY,4,catStyle.shade);foot(braceX,braceY);
+ limb(hip,back,sx,sy,10);
+ oval(hip,back,10,10,catStyle.fur);
+ g.save();g.scale(.5,.5);markCat('bowl',hip*2,back*2);g.restore();
+ oval(sx,sy,8,8,catStyle.bib);oval(sx,sy-5,8,3,red);
+ // Fold at the elbow as the paw comes back under the chest.
+ const bend=Math.min(6,Math.max(0,23-length)*.45);
+ const ex=(sx+px)/2+bend,ey=(sy+py)/2+3;
+ limb(sx+2,sy,ex,ey,4);limb(ex,ey,px,py,4);foot(px,py);
+ g.save();g.translate(sx-3+10*rise,sy-10+lean*2);
+ g.scale(glance?-.54:.54,.54);
+ face(0,0,false,glance?.08:.24*rise-.15*lean);
+ g.restore();g.restore();
+}
+function rainY(t){return 10+(44+t*35)%76}
 function storyCat(s){
  const {phase:m,time:t,right}=s.life,{x,y}=s.cat,z=roomCatScale;
  const stride=8+Math.floor(s.catTime*13)%4;
  const base=(frame=0,up=0,facing=right)=>{
   shadow(x,y,23,4);cat(x,y-up,frame,z,facing);
- };
- const reach=(px,py)=>{
-  limb(x-6,y-18,px,py,4);g.save();g.translate(px,py);g.scale(z,z);paw(0,0);g.restore();
  };
  if(!t)return base(stride);
  if(m==='dish-ask'){
@@ -96,18 +133,19 @@ function storyCat(s){
   return;
  }
  if(m==='shoji-poke'||m==='shoji-head'){
-  const at=m==='shoji-head'?2.25:teaseAt(s);
-  const u=smooth(t,.25,.9)-smooth(t,at+.2,at+.7),px=100;
-  const peek=smooth(t,at+.4,at+1.1)-smooth(t,at+1.7,at+2.4);
-  g.save();g.globalAlpha=1-peek;
-  base(0,6*u,t<at-.28?s.p.x>x:false);
-  if(t>at-.19&&t<at+.14)for(let i=0;i<3;i++)r(px-8+i*6,62-Math.abs(i-1)*3,2,5,gold);
-  if(u>0)reach(x-9+(px-x+9)*u,y-8-39*u);
+  const head=m==='shoji-head',at=head?2.25:teaseAt(s);
+  const glance=!head&&t>.75&&t<at-.28;
+  const lift=smooth(t,.25,.9)-smooth(t,at+.35,at+.94);
+  const peek=smooth(t,at+.32,at+.81)-smooth(t,at+1.63,at+2.18);
+  const tap=smooth(t,at-.28,at)-smooth(t,at+.08,at+.3);
+  g.save();g.globalAlpha*=1-peek;
+  reachPose(x,y,t,false,x-100-5*(1-tap),72-y+5*(1-tap),lift,glance);
   g.restore();
-  if(t<at-.28&&t>.75)bubble('ちらっ',x+34,y-62);
+  if(glance)bubble('ちらっ',x+34,y-62);
+  if(t>at-.08&&t<at+.14)for(let i=0;i<3;i++)r(92+i*6,62-Math.abs(i-1)*3,2,5,gold);
   if(peek>0){
-   g.save();g.globalAlpha=peek;g.translate(100,72);
-   if(m==='shoji-head'){g.scale(z,z);face(0,0,false,.18*Math.sin(t*5))}
+   g.save();g.globalAlpha*=peek;g.translate(100,72);
+   if(head){g.scale(z,z);face(0,0,false,.18*Math.sin(t*5))}
    else{oval(0,0,4,4,catStyle.iris);r(-1,-3,2,6,ink);r(-2,-2,2,2,cream)}
    g.restore();
   }
@@ -118,12 +156,19 @@ function storyCat(s){
   for(let i=0;i<3;i++)r(bx+4*i,183-8*Math.abs(Math.sin(t*6+i))*(1-smooth(t,2,3)),4,3,'#977044');
   base(t>1&&x>129?stride:19,18*Math.sin(Math.PI*smooth(t,1,1.64)),false);return;
  }
- if(m==='tatami-edge'||m==='fusuma'||m==='rain-drop'){
-  base(0,0,false);
-  if(m==='rain-drop')reach(158,56+(t*35)%38);
-  else if(m==='fusuma')reach(190-38*smooth(t,.8,3.6),100);
-  else reach(179,193+4*Math.sin(9*t));
-  return;
+ if(m==='tatami-edge'){
+  const probe=smooth(t,.35,.96)-smooth(t,3.44,3.95);
+  return reachPose(x,y,t,false,x-173+3*Math.sin(9*t),-4+Math.sin(9*t),probe);
+ }
+ if(m==='fusuma'){
+  const pull=smooth(t,.16,.8)-smooth(t,3.6,4);
+  const step=Math.sin(t*15)*smooth(t,.8,1.1)*(1-smooth(t,3.3,3.6));
+  return reachPose(x,y,t,false,x-188+fusumaShift(t),98-y,pull,false,step);
+ }
+ if(m==='rain-drop'){
+  const drop=rainY(t),bat=smooth(drop,55,75)-smooth(drop,79,86);
+  const reach=bat*smooth(t,0,.35)*(1-smooth(t,4.68,5));
+  return reachPose(x,y,t,false,x-158,drop-y,reach);
  }
  if(m==='cool-floor'||m==='new-explore'){
   g.save();g.translate(x,y);g.scale(1.12,m==='cool-floor'?.64:.78);
@@ -153,7 +198,6 @@ function storyCat(s){
  if(m==='curtain-climb'){
   cat(x,y,t>1.85&&t<6.85?0:stride,z,true);
   if(t>1.9&&t<6.85)bubble('にゃぁ…',185,43);
-  if(t>6.85&&s.house.helping)limb(s.p.x,s.p.y-36,x,y-9,5);
   return;
  }
  if(m==='night-glass'||m==='window-cat'){

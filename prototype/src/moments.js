@@ -304,7 +304,7 @@ function startHide(s,tail){
 }
 function sideOfFoot(s){
  const sign=s.life.right?-1:1;
- return {x:s.p.x+sign*39,y:s.p.y-1};
+ return {x:s.p.x+sign*(10+29*lifeSize(s)),y:s.p.y-1};
 }
 function incidental(s){
  if(s.chore||!freeRoom(s)||s.holding||s.action||s.intro||s.life.phase!=='rest')return false;

@@ -214,7 +214,7 @@ function dailyState(id){
   const door=id.startsWith('door');
   if(door)v.house.doorPlan=id==='doorPass'?'pass':'through';
   else v.house.boxPlan=id==='boxNest'?'nest':'ignore';
-  v.cat=door?{...doorAt}:{x:92,y:241};
+  v.cat=door?doorStand(v):{x:92,y:241};
   roomPhase(v.life,door?'doorWait':'boxWait');
  }
  return v;

@@ -312,7 +312,7 @@ function registerChecks(){
  });
  group='部屋・窓辺';
  add('door-return','閉めたらすぐに戻ってくる','右上の扉を開け、廊下に出たら閉めよう。向こうから鳴いたらもう一度タップ。',v=>{
-  v.house.doorPlan='through';v.cat={...doorAt};v.p={x:257,y:148};roomPhase(v.life,'doorWait');
+  v.house.doorPlan='through';v.cat=doorStand(v);v.p={x:257,y:148};roomPhase(v.life,'doorWait');
  });
  for(const [id,[name,hint]] of Object.entries(roomStories)){
   group=futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';

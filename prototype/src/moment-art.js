@@ -764,16 +764,16 @@ function momentArt(s){
  const stride=m==='floorRun'?11*t+6*t*t:11*t;
  const lift=still?0:2*Math.sin(m==='floorRun'?stride*2:t*24);
  const frame=still?0:8+Math.floor(stride)%4;
+ if(m==='checkpoint'){
+  const q=smooth(t,.1,.31)*(1-smooth(t,.36,.55));
+  const dir=l.right?1:-1;
+  const span=30*roomCatScale/.54;
+  reachPose(x,y,t,l.right,span,-4,q);
+  if(q>.88)for(let i=0;i<3;i++)r(x+dir*(span+7),y-17+i*5,4,2,gold);
+  return;
+ }
  shadow(x,y+1,25,4);
  cat(x,y-lift,frame,roomCatScale,l.right);
- if(m==='checkpoint'&&t<.58){
-  const dir=l.right?1:-1;
-  const q=smooth(t,.1,.31)*(1-smooth(t,.36,.55));
-  const elbow=x+dir*(9+10*q),hand=x+dir*(10+22*q);
-  limb(x+dir*7,y-16,elbow,y-9,4);
-  limb(elbow,y-9,hand,y-4,3);oval(hand,y-4,5,4,catStyle.socks);
-  if(q>.88)for(let i=0;i<3;i++)r(hand+dir*7,y-17+i*5,4,2,gold);
- }
  if(m==='trackHome')powder(x+17*(l.right?1:-1),y-4,.26);
  if(m==='dashOut')bubble('ダダダッ！',x,y-71);
  if(m==='tagTurn'&&t<1.3)bubble('ちらっ',x,y-69);

@@ -65,6 +65,8 @@ function startStory(s,m){
  l.round++;l.previous='floor';s.house.lastStory=m;
  roomPhase(l,m);
 }
+const curtainCatch={x:215,y:135};
+function fusumaShift(t){return 38*smooth(t,.8,3.6)}
 function teaseAt(s){return s.house.invitation==='wait'?3.6:2.35}
 // Both the brush sound and the paws start on contact, after the glance.
 function sofaStrokeTime(s){
@@ -78,7 +80,13 @@ function stopTease(s,how){
 }
 function storyTick(s,dt){
  const l=s.life,m=l.phase,c=s.cat,h=s.house;
- const [,,x,y,end,line]=roomStories[m];
+ let [,,x,y,end,line]=roomStories[m];
+ // Approach the paper/window within reach before starting the gesture.
+ if(m==='shoji-poke'||m==='shoji-head'){
+  x=100+25*lifeSize(s);y=72+46*lifeSize(s);
+ }else if(m==='rain-drop'){
+  x=158+23*lifeSize(s);y=77+43*lifeSize(s);
+ }else if(m==='fusuma')x=188+25*lifeSize(s);
  const go=(x,y,speed)=>{
   if(Math.abs(c.x-x)>1)l.right=c.x<x;
   return walk(c,{x,y},speed,dt);
@@ -95,6 +103,7 @@ function storyTick(s,dt){
   }
  }
  if(m==='shoji-head'&&t>=2.25&&t-dt<2.25){h.paper=2;note(s,line)}
+ if(m==='fusuma')go(x-fusumaShift(t),y,100);
  if(m==='tatami-bits'&&t>1)go(128,181,150);
  if(m==='rug-hide'&&t>.5&&t<1.5)go(237,242,64);
  if(m==='rug-hide'&&t>4)go(x,y,67);
@@ -120,13 +129,15 @@ function storyTick(s,dt){
  }
  if(m==='cushion'&&t>.35)go(174,235,206);
  if(m==='curtain-climb'){
-  // Keep hit testing and interruptions at the visible height on the curtain.
-  c.y=y-64*(smooth(t,.1,1.85)-smooth(t,6.85,7.96));
- }
- if(m==='curtain-climb'&&h.helping&&t<6.85){
-  if(dist(s.p,{x:219,y:145})<3)l.time=6.85;
-  else if(s.target)l.time=Math.min(6.7,t);
-  else delete h.helping;
+  if(h.helping){
+   if(t-dt<6.85){
+    if(dist(s.p,curtainCatch)<3)l.time=6.85;
+    else if(s.target&&dist(s.target,curtainCatch)<1)l.time=Math.min(6.7,t);
+    else delete h.helping;
+   }else if(dist(s.p,curtainCatch)>5)delete h.helping;
+  }
+  // Keep hit testing at the visible height even on a last-second rescue.
+  c.y=y-64*(smooth(l.time,.1,1.85)-smooth(l.time,6.85,7.96));
  }
  if(t<end||m==='sofa-tease'&&t<teaseAt(s)+1.95)return;
  if(m==='curtain-climb'&&h.helping){
@@ -150,7 +161,7 @@ function storyAction(s){
  const label=storyControl(s);
  if(!label)return;
  if(s.life.phase==='curtain-climb'){
-  s.house.helping=true;s.target={x:219,y:145};
+  s.house.helping=true;s.target={...curtainCatch};
  }else if(s.life.phase==='rest'){
   delete s.house.paper;note(s,diaryLines.room.patch);
   startStory(s,'shoji-poke');

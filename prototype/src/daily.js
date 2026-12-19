@@ -74,6 +74,10 @@ function doorHeight(t){
  return smooth(t,start,up)-smooth(t,down,end);
 }
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
+function doorStand(s){
+ const size=lifeSize(s);
+ return {x:338-20*size,y:59+73*size};
+}
 const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
 const housePhases=[...doorPhases,...boxPhases,'silent'];
@@ -252,7 +256,8 @@ function checkRoom(s,dt){
   if(t>1.25&&t-dt<=1.25){note(s,diaryLines.gesture.silent);witness(s,'silent')}
   if(t>2.3)finish();
  }else if(m==='toDoor'){
-  if(go(doorAt,124))next('doorWait');
+  // Shorter cats walk closer to the door before standing up.
+  if(go(doorStand(s),124))next('doorWait');
  }else if(m==='doorWait'){
   l.right=h.door==='shut'||t<.74||t>1.45;
   if(h.door==='shut'){if(t>4.1)finish()}

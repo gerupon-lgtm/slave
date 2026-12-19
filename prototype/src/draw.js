@@ -1,11 +1,5 @@
 const ink='#251e37', cream='#fff1c9', red='#cd384c', aqua='#2d9890', gold='#ffd86d';
 // All floor poses share a world scale. Close-ups have their own camera.
-const growth={
- kitten:{label:'子猫',size:.81},
- young:{label:'若猫',size:.91},
- adult:{label:'成猫',size:1}
-};
-function lifeSize(v){return growth[v.previewAge]?.size??growth[v.adoption?.stage]?.size??1}
 let roomCatScale=.54;
 const shirt={blue:'#498ac5',shadow:'#345b9d',light:'#538ecc',stripe:cream};
 function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -87,10 +81,11 @@ function ownerHair(gender,front=false){
 function human(s){
  const {p,look,target,life:l}=s;
  const facing=s.cat.x<p.x?-1:1;
- const reaching=!!touchNotes[l.phase]||l.phase==='wormTrap';
+ const rescue=l.phase==='curtain-climb'&&s.house.helping&&l.time>=6.85;
+ const reaching=rescue||!!touchNotes[l.phase]||l.phase==='wormTrap';
  const rounding=l.phase==='circle'&&l.time>detour.run;
  const passing=rounding&&(p.x-180)*(l.right?1:-1)<detour.span;
- const dir=l.phase==='wormTrap'?facing:reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
+ const dir=rescue?1:l.phase==='wormTrap'?facing:reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
   target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):showClue(s)?-1:look?facing:-facing;
  const stride=target||rounding?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
@@ -107,6 +102,14 @@ function human(s){
  r(-14,-54,18,18,'#743e32');r(-11,-62,21,7,ink);r(-10,-60,19,9,'#86412b');r(-6,-58,12,4,'#b85d36');
  r(2,-55,16,6,'#70342a');r(4,-50,5,6,'#70342a');r(-4,-42,6,7,'#e89160');r(11,-45,3,6,ink);r(9,-38,6,3,'#f68a75');r(15,-36,2,2,ink);
  ownerHair(s.adoption?.gender);
+ if(rescue){
+  // Raise the sleeve from the shoulder, then support the descending cat.
+  const reach=smooth(l.time,6.85,7.14)-smooth(l.time,7.79,8);
+  const hx=6+(s.cat.x-p.x-10)*reach,hy=-16+Math.max(-42,s.cat.y-p.y+14)*reach;
+  const ex=6+13*reach,ey=-23+Math.max(-17,(hy+27)*.55)*reach;
+  limb(4,-30,ex,ey,5,shirt.blue);
+  limb(ex,ey,hx,hy,4,'#ffbf84');oval(hx,hy,5,4,'#ffbf84');
+ }
  g.restore()
 }
 function studioRoom(rug=0){

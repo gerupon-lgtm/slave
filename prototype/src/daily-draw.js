@@ -383,10 +383,9 @@ function drawScent(s){
 function askDoor(c,t){
  const z=roomCatScale,rise=doorHeight(t);
  const reach=rise*(1-.24*(smooth(t,2,2.24)-smooth(t,2.24,2.46)));
- const lift=Math.max(0,78-148*z)*rise;
  const jaw=smooth(t,.24,.41)-smooth(t,.61,.82);
  shadow(c.x,c.y,21,4);
- g.save();g.translate(c.x,c.y-lift);g.scale(-z,z);
+ g.save();g.translate(c.x,c.y);g.scale(-z,z);
  const hip=-20-12*rise,shoulder=-34-59*rise;
  const tail=[11,hip,27,hip+7,37,-9,49,-7,57,-12+5*Math.sin(6*t)];
  shape(tail,null,ink,13);shape(tail,null,catStyle.fur,9);shape(tail.slice(-4),null,catStyle.stripe,8);
@@ -400,7 +399,7 @@ function askDoor(c,t){
  for(const d of [-1,1]){
   const u=d===1?reach:rise*.68;
   const x=(-20+8*d)*(1-u)+(c.x-338)*u/z;
-  const y=-6*(1-u)+(59-c.y+lift)*u/z;
+  const y=-6*(1-u)+(59-c.y)*u/z;
   limb(-16+d*6,shoulder+5,x,y,6);paw(x,y);
  }
  face(-14+18*rise,shoulder-21,false,.32,0,jaw);

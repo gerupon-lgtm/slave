@@ -135,9 +135,17 @@ function drawHousing(v){
    const atBox=m==='pack'&&Math.abs(x-141)<3,step=8+Math.floor(v.catTime*13)%4;
    const climb=floorLift(h,j.cat);
    const running=['search','explore','tour','carry','hide'].includes(m)||m==='pack'&&!atBox;
-   shadow(x,y-climb,22,4);cat(x,y-climb,atBox?0:running?step:m==='settled'?5:19,roomCatScale,j.right);
-   if(atBox)block(110,221,62,28,'#ed9951');
-   if(m==='tape'){r(123,200,59,6,cream);limb(x,y-11,161,204+7*Math.sin(11*t),5)}
+   if(m==='tape'){
+    r(123,200,59,6,cream);
+    if(x<183){shadow(x,y-climb,22,4);cat(x,y-climb,step,roomCatScale,true)}
+    else{
+     const bat=.5+.5*Math.sin(10*t);
+     reachPose(x,y-climb,t,false,x-163,204-y+climb+6*bat,smooth(t,.28,.62)*(1-.32*bat));
+    }
+   }else{
+    shadow(x,y-climb,22,4);cat(x,y-climb,atBox?0:running?step:m==='settled'?5:19,roomCatScale,j.right);
+    if(atBox)block(110,221,62,28,'#ed9951');
+   }
   }
  }
  const owner={x:j.owner.x,y:j.owner.y-floorLift(h,j.owner)};

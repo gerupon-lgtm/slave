@@ -1,6 +1,14 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // The approach point is part of the simulation, including without Canvas.
+ for(const age of ['kitten','young','adult']){
+  const v=fresh();v.previewAge=age;
+  roomPhase(v.life,'toDoor');
+  for(let i=0;i<200&&v.life.phase==='toDoor';i++)tick(v,.02);
+  assert.equal(v.life.phase,'doorWait');
+  assert(dist(v.cat,doorStand(v))<.01);
+ }
  // One roll at the start of the kick. A saved hand release cannot roll again.
  for(const roll of [.099,.1]){
   const v=fresh();beginPet(v,'wrestle');stroke(v,v.touch.limit);tickPet(v,.47);

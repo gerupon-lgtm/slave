@@ -612,6 +612,40 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }finally{Math.random=random}
   const meow=touchSamples('meow');
   assert(meow.every(Number.isFinite)&&meow.some(n=>n>.05));
+  // Check contact in both sizes, including the mirrored checkpoint pose.
+  for(const age of ['kitten','adult']){
+   check('door-ask');s.previewAge=age;
+   prepareUntil(s,()=>s.life.phase==='doorWait');step(1.86);
+   assert(dist(s.cat,doorStand(s))<.01);
+   assert(Math.abs((s.cat.y-59)/lifeSize(s)-73)<.01);done();
+   for(const id of ['shoji-poke','shoji-head','rain-drop','tatami-edge','fusuma','moving-start','left','right']){
+    check(id);s.previewAge=age;
+    const gate=id==='left'||id==='right',tape=id==='moving-start';
+    if(tape){step(1.5);activate('estate-pack');step(.8);assert.equal(s.relocation.stage,'tape')}
+    else if(gate){prepareUntil(s,()=>s.life.phase==='checkpoint');step(.32)}
+    else prepareUntil(s,()=>s.life.time>=({'rain-drop':.62,'shoji-poke':2.35,'shoji-head':2.25,fusuma:3.6}[id]||1.1));
+    const paint=reachPose,line=limb,arms=[];
+    let pose;
+    reachPose=(...args)=>{
+     pose=args;
+     limb=(a,b,c,d,w,...rest)=>{
+      arms.push([c,d,Math.hypot(c-a,d-b)]);
+      line(a,b,c,d,w,...rest);
+     };
+     try{paint(...args)}finally{limb=line}
+    };
+    try{draw(s)}finally{reachPose=paint}
+    assert(pose&&arms.length>=2,id);
+    assert(arms.slice(-2).every(a=>a[2]<16),id);
+    const [x,y,,right]=pose,[px,py]=arms.at(-1);
+    const tip={x:x+(right?-1:1)*px*lifeSize(s),y:y+py*lifeSize(s)};
+    if(id.startsWith('shoji'))assert(dist(tip,{x:100,y:72})<2,id);
+    if(id==='fusuma')assert(dist(tip,{x:150,y:98})<2);
+    if(gate){assert.equal(right,id==='left');assert(Math.abs(tip.x-s.p.x)<12)}
+    done();
+   }
+  }
+  console.log('Kitten and adult reach, door stance, paper, sliding panel and both checkpoints OK');
   check('floor-slide');prepareUntil(s,()=>s.life.phase==='floorSlide');
   const x=s.cat.x;followCat(25,5.2);const mid=s.cat.x;
   followCat(25,2.6);assert(mid-x>s.cat.x-mid);assert.equal(Math.round(s.cat.x),296);
@@ -664,6 +698,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(1.55);assert.equal(s.house.paper,1);step(3.6);assert.equal(storyControl(s),'障子を補修');
   point(100,72);assert(!s.house.paper);assert.equal(s.life.phase,'shoji-poke');done();
   check('shoji-head');step(4);assert.equal(s.house.paper,2);done();
+  check('curtain-climb');prepareUntil(s,()=>storyControl(s)==='猫を下ろす');
+  s.life.time=6.84;activate('story-action');step(.04);
+  assert(s.life.time<6.85&&s.house.helping);
+  prepareUntil(s,()=>s.life.time>7.18);assert(dist(s.p,curtainCatch)<3);
+  move(s,80,265);step(.4);assert(!s.house.helping);done();
   check('curtain-climb');prepareUntil(s,()=>storyControl(s)==='猫を下ろす');
   point(241,50);step(.3);resumeCopy();step(2.7);assert(s.log.some(line=>line.includes(diaryLines.room.rescue)));done();
   check('tatami-scratch');prepareUntil(s,()=>s.life.phase==='tatamiScratch');

@@ -1,4 +1,11 @@
 'use strict';
+// World-space reach and drawing use the same growth scale.
+const growth={
+ kitten:{label:'子猫',size:.81},
+ young:{label:'若猫',size:.91},
+ adult:{label:'成猫',size:1}
+};
+function lifeSize(v){return growth[v.previewAge]?.size??growth[v.adoption?.stage]?.size??1}
 const outcomes = ['early','called','stayed','selfReturn'];
 const records = {
  early:'呼ばれる前に戻ると、また食べ始めた。',
