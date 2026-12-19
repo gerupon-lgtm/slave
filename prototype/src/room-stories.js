@@ -3,7 +3,7 @@ const roomStories={
  'dish-ask':['ごはんを催促','器のそばで振り返ります。',87,159,3.6,'空の器の前で、こちらを見て鳴いた。'],
  'shoji-poke':['障子に爪先で穴','下僕をちらり。前足を止めた間に「こら！」で先回り。',127,119,6,'障子を爪先でぷすっ。小さな穴から目が合った。'],
  'shoji-head':['障子からこんにちは','小さな穴に鼻を入れて、ずぼっ。破れた障子はタップで補修。',127,119,5,'障子の小さな穴から、顔がまるごと出てきた。'],
- 'sofa-tease':['ソファで反応待ち','前足を掛けたところで、声をかけるか、近くまで歩いてみよう。',94,116,5,'こちらを見ながらソファで爪を研いだ。'],
+ 'sofa-tease':['ソファで反応待ち','前足を掛けたところで、声をかけるか、近くまで歩いてみよう。',86,119,5,'こちらを見ながらソファで爪を研いだ。'],
  'tatami-bits':['畳くずを追いかける','爪とぎで飛び出した畳くずを追って、もうひと跳び。',226,185,4,'自分で出した畳くずに飛びついた。'],
  'tatami-edge':['畳の隙間','畳の縁を嗅いで、前足を差し込む。',195,197,4,'畳の隙間を前足で探っていた。'],
  'fusuma':['ふすまを開ける','隙間に前足をかけて、じりじり横へ。',202,119,4,'ふすまを自分で開けてしまった。'],
@@ -66,6 +66,10 @@ function startStory(s,m){
  roomPhase(l,m);
 }
 function teaseAt(s){return s.house.invitation==='wait'?3.6:2.35}
+// Both the brush sound and the paws start on contact, after the glance.
+function sofaStrokeTime(s){
+ return Math.max(0,Math.min(5*scratchBeat,s.life.time-teaseAt(s)));
+}
 function stopTease(s,how){
  if(!tease(s.life.phase)||s.life.time>=teaseAt(s))return false;
  s.house.invitation=how;restCat(s,2);
@@ -83,6 +87,7 @@ function storyTick(s,dt){
  const t=l.time+=dt;
  if(tease(m)){
   const at=teaseAt(s);
+  if(m==='sofa-tease')l.right=false;
   if(t<at&&s.target&&dist(s.p,c)<74){stopTease(s,'wait');return}
   if(t>=at&&t-dt<at){
    if(m==='shoji-poke')h.paper=1;else h.sofaThreads=true;
@@ -123,7 +128,7 @@ function storyTick(s,dt){
   else if(s.target)l.time=Math.min(6.7,t);
   else delete h.helping;
  }
- if(t<end)return;
+ if(t<end||m==='sofa-tease'&&t<teaseAt(s)+1.95)return;
  if(m==='curtain-climb'&&h.helping){
   delete h.helping;note(s,diaryLines.room.rescue);restCat(s,3);return;
  }

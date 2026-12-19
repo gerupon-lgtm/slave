@@ -326,6 +326,11 @@ function roomSounds(s){
   if(index>=0&&roomCue!==m+index){roomCue=m+index;touchSound(s.house.scatter?'brush':'softBrush')}
   return;
  }
+ if(m==='sofa-tease'){
+  const beat=t<teaseAt(s)?-1:scratchStroke(sofaStrokeTime(s));
+  if(beat>=0&&roomCue!==m+beat)touchSound('brush');
+  roomCue=m+beat;return;
+ }
  if(m==='bowlScratch'&&t>=3.5)return;
  const scraping=m==='tatamiScratch'||m==='scratch'||m==='watchFeet'||m==='bowlScratch';
  const id=m+(scraping?scratchStroke(t):k);

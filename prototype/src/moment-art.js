@@ -257,7 +257,7 @@ function underCouch(t,exit=0){
  shape([end+4,114-lift,end-5,111+tip-lift],null,catStyle.stripe,5);
  r(mid-2,109-lift*.5,4,4,catStyle.stripe);
 }
-function scratchPose(t){
+function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
  const beat=scratchStroke(t),active=beat>=0,side=beat%2?-1:1;
  const phase=(t%scratchBeat)/scratchBeat;
  const pull=smooth(phase,0,.72);
@@ -266,7 +266,7 @@ function scratchPose(t){
   1-smooth(pause,1.25,1.5)-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
  const bend=active?Math.sin(phase*Math.PI):0;
  const hip=49+Math.round(7*sway),back=116+Math.round(2*bend);
- const neck=34+Math.round(sway*2),chin=103+Math.round(3*bend);
+ const neck=34+Math.round(sway*2),chin=103+Math.round(3*bend+9*(1-lift));
  shadow(48,132,24,4);
  // The toes brace against the floor. Hips swing over them on each pull.
  for(const d of [-1,1]){
@@ -276,20 +276,20 @@ function scratchPose(t){
  }
  // On each stroke one paw catches at the seam as the other reaches up.
  for(const d of [-1,1]){
-  const k=active?(d===side?pull:1-pull):
+  const k=waiting?(d===1?0:.35):active?(d===side?pull:1-pull):
    d<0?.9*smooth(pause,1.25,1.5):1-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
-  const x=32+d*9-3*k,y=78+16*k;
+  const x=32+d*9-3*k,y=128-(50-16*k)*lift;
   limb(neck+d*7,chin+5,x+2,y+2,5,d<0?catStyle.shade:catStyle.fur);
   oval(x,y,5,4,catStyle.socks);
   for(const i of [-2,1])r(x+i,y-3,1,3,catStyle.claws);
-  if(d===side&&active&&phase<.68){
+  if(!waiting&&d===side&&active&&phase<.68){
    for(const i of [-3,0,3])r(x+i,y-8,1,5,cream);
    if(phase>.32)r(x-7,y-9,2,3,gold);
   }
  }
  // Raked shoulders, tabby nape, collar and rounded haunches, seen from behind.
  g.save();g.translate(neck,chin);
- if(t>scratchCycle+1.28){
+ if(glance){
   g.translate(3,-2);g.scale(-.53,.53);face(0,0,false,-.13);
  }else{
   for(const d of [-1,1]){

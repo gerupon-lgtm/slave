@@ -639,6 +639,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    startStory(s,id);step(2.6);assert(!s.house.paper&&!s.house.sofaThreads);
    activate('toy');assert.equal(s.house.invitation,'play');done();
   }
+  // A single rear-facing pose with two fixed heels and alternating forepaws.
+  check('sofa-tease');s.house.invitation='wait';
+  prepareUntil(s,()=>s.life.time>1);
+  {
+   const feet=copy(s.cat),original=limb;
+   const limbsAt=t=>{
+    const legs=[];s.life.time=t;
+    limb=(x,y,u,v,w,...args)=>{legs.push([u,v,w]);original(x,y,u,v,w,...args)};
+    try{storyCat(s)}finally{limb=original}
+    assert.equal(legs.length,5); // four legs and the spine
+    return legs;
+   };
+   const at=teaseAt(s),hold=limbsAt(1),left=limbsAt(at+.16),right=limbsAt(at+.41);
+   assert.deepEqual(hold.slice(0,2),left.slice(0,2));
+   assert.deepEqual(left.slice(0,2),right.slice(0,2));
+   assert(left[2][1]<right[2][1]&&left[3][1]>right[3][1]);
+   s.life.time=at-.01;step(1.5);assert(s.house.sofaThreads);
+   assert.equal(s.life.phase,'sofa-tease');assert.deepEqual(s.cat,feet);
+   step(.6);assert.equal(s.life.phase,'rest');
+  }
+  done();
   check('shoji-poke');prepareUntil(s,()=>s.life.time>1);resumeCopy();
   step(1.55);assert.equal(s.house.paper,1);step(3.6);assert.equal(storyControl(s),'障子を補修');
   point(100,72);assert(!s.house.paper);assert.equal(s.life.phase,'shoji-poke');done();

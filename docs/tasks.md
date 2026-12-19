@@ -2,17 +2,21 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.52.1　ソファでの爪とぎ
+
+[反応待ち](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=sofa-tease)と[クイズ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=quiz-scratch)で、後ろ足を床に置いたまま振り返り、左右の前足を交互に引くように修正。爪の音と糸のほつれる位置も前足に合わせました。
+
 ## 本編 v0.52.0　〈猫の名前〉クイズ
 
 部屋で手が空いたときに「もなかクイズ」のように飼い猫の名前で出題。住まいと時間帯に合う三択から、性格や食欲などで次の行動が決まります。回答後は「せいかいは……！」に続いて猫が動きます。正解しても爪とぎは止められません。正解の特典は未定です。
 
-イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=quiz-hide)を試せます。
+イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=quiz-hide)を試せます。
 
 ## 本編 v0.51.0　バウンドキャッチボール
 
 食事前か食べ終わったあとに「なでる」→「ボール遊び」。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
 
-イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.52.1#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
 
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 

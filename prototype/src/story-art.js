@@ -1,7 +1,7 @@
 // Scenery below the cat, then foreground folds, paws and reflections.
 function storyRoom(s){
  const {phase:m,time:t}=s.life,h=s.house;
- if(h.sofaThreads)for(let i=0;i<3;i++)r(64+i*4,67,2,12,cream);
+ if(h.sofaThreads)for(let i=0;i<3;i++)r(62+i*7,69+i%2*2,2,13,cream);
  if(h.paper){
   const size=h.paper===2?14:5;
   block(100-size,72-size,2*size,2*size,'#42354a','#ddaa75');
@@ -82,10 +82,23 @@ function storyCat(s){
   if(call)bubble('にゃ〜！',x+18,y-62);
   return;
  }
- if(tease(m)||m==='shoji-head'){
+ if(m==='sofa-tease'){
+  const at=teaseAt(s),elapsed=t-at;
+  const glance=t>.75&&elapsed<-.28;
+  const lift=smooth(t,.14,.68)*(1-smooth(elapsed,1.32,1.82));
+  if(lift===0)return base(0,0,false);
+  // Keep the hind paws at the cat's actual floor position, even for kittens.
+  const size=lifeSize(s);
+  g.save();g.translate(x,y);g.scale(size,size);g.translate(-49,-132);
+  scratchPose(sofaStrokeTime(s),lift,glance,elapsed<0);
+  g.restore();
+  if(glance)bubble('ちらっ',x+34,y-62);
+  return;
+ }
+ if(m==='shoji-poke'||m==='shoji-head'){
   const at=m==='shoji-head'?2.25:teaseAt(s);
-  const u=smooth(t,.25,.9)-smooth(t,at+.2,at+.7),px=m==='sofa-tease'?68:100;
-  const peek=m!=='sofa-tease'?smooth(t,at+.4,at+1.1)-smooth(t,at+1.7,at+2.4):0;
+  const u=smooth(t,.25,.9)-smooth(t,at+.2,at+.7),px=100;
+  const peek=smooth(t,at+.4,at+1.1)-smooth(t,at+1.7,at+2.4);
   g.save();g.globalAlpha=1-peek;
   base(0,6*u,t<at-.28?s.p.x>x:false);
   if(t>at-.19&&t<at+.14)for(let i=0;i<3;i++)r(px-8+i*6,62-Math.abs(i-1)*3,2,5,gold);
