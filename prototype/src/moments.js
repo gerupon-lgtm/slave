@@ -128,6 +128,10 @@ function digTick(s,t,dt){
 }
 const inLap=s=>['onLap','bellyUp'].includes(s.life.phase);
 const isHidden=s=>hiddenCat.includes(s.life.phase);
+// Show the finished surface before pulling the camera back to the room.
+const trayHold=1.3,trayFade=.85;
+const cleanTrayView=s=>s.scene==='room'&&s.life.phase==='toTray'&&s.life.time<trayHold;
+const traySequence=s=>s.scene==='room'&&['toTray','relief','digging','dashOut'].includes(s.life.phase);
 function goToFixture(s,id){
  if(!freeRoom(s)||s.chore||!Object.hasOwn(fixtures,id))return false;
  enterRoom(s);
@@ -142,11 +146,12 @@ function arrive(s,id){
   h.water=true;note(s,diaryLines.food.water);complete(s,'water');
  }else if(id==='seat'){
   roomPhase(s.life,'sitDown');note(s,diaryLines.rest.seat);
- }else if(id==='tray'&&!h.tray){
+ }else if(id==='tray'&&!h.tray&&freeRoom(s)){
   s.chore='scoop';h.bits??=7;h.raked??=0;
   if(h.bits&&!h.traySniffed){
    h.traySniffed=true;
-   if(chooseFlehmen(s,'tray'))startFlehmen(s,'tray');
+   // The close-up can only feature a cat already beside the tray.
+   if(s.life.phase==='rest'&&dist(s.cat,{x:324,y:256})<=94&&chooseFlehmen(s,'tray'))startFlehmen(s,'tray');
   }
  }
 }

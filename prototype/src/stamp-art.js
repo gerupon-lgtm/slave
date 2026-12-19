@@ -192,7 +192,7 @@ function stampPlace(s,{top,scale},title=false){
 }
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
- if(!a||a.small||s.flow||press?.catTap)return;
+ if(!a||a.small||!canStamp(s)||press?.catTap)return;
  const t=a.t,{at,u,slot,filled:shown,next,finished,rank,left}=stampFrame(d,progress(d));
  const {x,y,k,compact}=stampPlace(s,roomInsets(),finished);
  g.save();g.translate(x,y);g.scale(k,k);
@@ -206,6 +206,7 @@ function drawStamp(s){
   }
   g.restore();return;
  }
+ g.globalAlpha=cardOpacity(t,at);
  const caption=shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):next?'あと'+left+'個で昇格！':'最高位に到達！';
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);

@@ -1124,6 +1124,7 @@ function drawScene(s){
   if(s.quiz)return drawQuiz(s);
   if(s.life.phase==='wormTrap')return;
   if(showClue(s))scuffDetail();
+  if(cleanTrayView(s))return scoopView(s,true);
   if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}
   else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}

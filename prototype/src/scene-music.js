@@ -133,7 +133,7 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={room:.42,search:.54,toy:.39,pet:.42}[id];
- if(flow||s.diary?.stamp?.up||s.meal==='eat'||isPurring(s))level*=.42;
+ if(flow||s.diary?.stamp?.up&&canStamp(s)||s.meal==='eat'||isPurring(s))level*=.42;
  // A quick Continue can unlock both tracks on the same tap.
  if(id==='room'&&openingSource&&!openingDownbeat)return;
  music.play(id,level,id==='room'&&openingSource?openingDownbeat:0);

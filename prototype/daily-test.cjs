@@ -333,7 +333,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.match(popup.innerHTML,/あと 1 個で 一人前の下僕/);
  activate('back');activate('food');step(3);activate('serve');step(4.60);
  assert.equal($('badge').dataset.rankLabel,'見習い下僕 19/20');
- step(.28);assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
+ step(.84);assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
  let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,120);
  assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
  assert(!complete(s,'food'));assert.equal(progress(s.diary).points,120);
@@ -482,7 +482,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   point(32,85);step(1.12);assert(showClue(s));assert(s.p.y>190);
   assert.match($('say').textContent,/ソファに爪の跡/);
   assert(seen('clue')&&!seen('caught'));watchAll();
-  step(3);assert(!showClue(s)&&s.house.scuffs);done();
+  step(discoverySeconds);assert(!showClue(s)&&s.house.scuffs);done();
   open('tailTest');step(6.96);followCat(6,2);assert.equal(s.life.phase,'sideJump');
   assert(!isHidden(s));assert(s.cat.y>99&&s.cat.y<120);followCat(12,2);assert.equal(s.cat.y,124);
   watchAll();done();
@@ -509,6 +509,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   stage.onpointerup(grip(286,179));assert(s.house.tray);assert(!s.chore&&!press);
   assert.equal(progress(s.diary).points,2);resumeCopy();done();
  }
+ {
+  settings.flehmen.tray=100;
+  const v=fresh();v.intro=false;v.cat={...bowl};v.meal='eat';
+  assert(!goToFixture(v,'tray'));arrive(v,'tray');assert(!v.chore&&!v.house.flehmen);
+  v.meal='done';v.remaining=0;v.outcome='stayed';
+  arrive(v,'tray');assert.equal(v.chore,'scoop');assert(!v.house.flehmen);assert.deepEqual(v.cat,bowl);
+  const near=fresh();near.intro=false;near.cat={x:308,y:230};
+  arrive(near,'tray');assert.equal(near.house.flehmen.kind,'tray');
+  settings.flehmen.tray=0;
+ }
  for(const id of ['trayMess','trayClean']){
   open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);hud();assert.match(stage.getAttribute('aria-label'),/残り 2/);
   activate('putAway');resumeCopy();point(324,239);step(.3);assert.equal(s.chore,'scoop');
@@ -517,11 +527,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   stage.onpointerdown({clientX:55,clientY:179,pointerId:6,preventDefault(){}});
   stage.onpointermove({clientX:299,clientY:179,pointerId:6});
   assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
-  drawLive(120);assert.equal(lastView,'room');assert.equal(blend.start,120);
-  drawLive(310);assert(blend);drawLive(510);assert(!blend);
+  drawLive(120);assert.equal(lastView,'tray');assert.equal(s.diary.stamp.t,0);
+  step(1.2);assert(cleanTrayView(s));assert.match($('say').textContent,/ならした/);
+  stage.onpointerdown({clientX:55,clientY:179,pointerId:7,preventDefault(){}});assert(!press);
+  step(.16);drawLive(1480);assert.equal(lastView,'room');assert.equal(blend.start,1480);
+  drawLive(2100);assert(blend);drawLive(2350);assert(!blend);
+  assert.equal(s.diary.stamp.t,0);assert.equal(progress(s.diary).points,2);
   prepareUntil(s,()=>s.life.phase==='relief');step(3);resumeCopy();
   assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
-  prepareUntil(s,()=>s.life.phase==='digging');step(2.6);
+  prepareUntil(s,()=>s.life.phase==='digging');assert.equal(s.diary.stamp.t,0);step(2.6);
   assert.equal(s.house.sand.length,0);resumeCopy();step(1.7);
   assert.equal(s.house.sand.length,id==='trayMess'?spray.filter(q=>q.land<=s.life.time).length:0);
   resumeCopy();
@@ -1116,31 +1130,36 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const roll=fresh();seedPrints(roll,119);complete(roll,'box');roll.house.box='nest';
   startTrial(roll);homeSave=localStorage.getItem(key);pulses.length=0;
   step(3.5);assert.deepEqual(pulses,['空き箱を置いた。　肉球 ＋2']);
-  step(2.4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
+  step(4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
   reduced=true;step(6);assert.equal(pulses.length,2);assert.equal(sayPulse,null);
   done();delete say.animate;delete globalThis.matchMedia;
   console.log('Caption pulse, quiet pause, rollover, promotion and reduced motion OK');
  }
  // Stamp times, the queue and the quiet version all use the same ledger.
  {
+  const pair=fresh();complete(pair,'sand',0);complete(pair,'clean',0);
+  const at=rankBeat(pair.diary);
+  assert.equal(cardOpacity(0,at),0);assert(cardOpacity(.3,at)>.1&&cardOpacity(.3,at)<.9);
+  assert.equal(cardOpacity(1,at),1);assert.equal(cardOpacity(at-.3,at),0);
+  watchDiary(pair,stampDuration(pair.diary)+.01);assert(pair.diary.stamp.small);
   const v=fresh();seedPrints(v,119);complete(v,'food');complete(v,'toy');
   startTrial(v);homeSave=localStorage.getItem(key);
   assert.equal(v.diary.stamp.kind,'food');step(2.65);
   assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
-  resumeCopy();step(1.3);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
+  resumeCopy();step(2.2);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
   step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
-  step(.65);assert(s.diary.stamp.small);assert.equal(s.diary.stamp.kind,'toy');
+  step(1.45);assert(s.diary.stamp.small);assert.equal(s.diary.stamp.kind,'toy');
   assert.equal($('say').textContent,'ひと遊びした。　肉球 ＋1');
   assert(!$('albumToast').innerHTML);
   const savedPrint=g.fillText,labels=[];
   g.fillText=v=>labels.push(v);drawStamp(s);g.fillText=savedPrint;assert.equal(labels.length,0);
-  step(3);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,121);done();
+  step(4);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,121);done();
   const legacy=fresh();complete(legacy,'food');delete legacy.diary.stamp.index;
   assert(valid(legacy));complete(legacy,'toy');assert.equal(stampIndex(legacy.diary),0);
   legacy.diary.stamp.index=1;assert(!valid(legacy));
   const roll=fresh();seedPrints(roll,119);complete(roll,'box');roll.house.box='nest';
-  roll.diary.stamp.t=2.65;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,20);
-  roll.diary.stamp.t=3.2;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,1);
+  roll.diary.stamp.t=stampBeat(roll.diary.stamp,1)-.55;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,20);
+  roll.diary.stamp.t=stampBeat(roll.diary.stamp,1)+.05;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,1);
   roll.diary.stamp.t=stampDuration(roll.diary)-.05;assert(valid(roll));
   console.log('Quiet repeat, queued stamps, full card, rollover, title hold and legacy save OK');
  }
@@ -1715,9 +1734,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  // The white cat notification can precede the thriller by 2.8 s after the dance.
+  // The white cat notification can precede the thriller by one notification interval after the dance.
   const frames=c.entry==='thriller'?(s.kitchen?.run?550:230):
-   c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200;
+   c.id.startsWith('tray-')?850:c.id.startsWith('bowl-')?650:c.id.startsWith('idle-')?330:c.entry==='flehmen'?260:200;
   for(let n=0;n<frames;n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
@@ -1730,6 +1749,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(const line of s.log){
    assert(!line.includes('undefined'),c.id);
    assert.notEqual(topicFor(line.slice(line.indexOf('　')+1)),'other',line);
+  }
+  if(c.id==='flehmen-tray'){
+   assert(!notified&&s.diary.discovery?.id==='flehmen');
+   activate('putAway');hud();notified=$('albumToast').innerHTML.includes(endings.flehmen);
+  }
+  // A longer stamp or an earlier discovery may still be ahead of this notice.
+  for(let n=0;c.entry&&seen(c.entry)&&!notified&&s.diary.discovery&&n<500;n++){
+   tick(s,.04);hud();notified=$('albumToast').innerHTML.includes(endings[c.entry]);
   }
   if(c.entry){assert(seen(c.entry),c.id+' did not produce '+c.entry);assert(notified,c.id+' missing toast')}
   if(c.entry==='flehmen'){
@@ -1831,7 +1858,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(toast().includes(endings[id]));
   assert(toast().includes('>'+s.diary.album.length+' <small>/ '+albumSize+'</small>'));
   assert.equal(toast().includes('完成！'),s.diary.album.length===albumSize);
-  for(let n=0;n<71;n++)watchDiary(s,.04);
+  for(let n=0;n<=discoverySeconds/.04;n++)watchDiary(s,.04);
   hud();assert(!toast());witness(s,id);hud();assert(!toast(),'duplicate '+id);
  }
  assert.equal(s.diary.album.length,albumSize);assert(valid(s));
@@ -1842,9 +1869,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert(toast().includes('>1 <small>/ '+albumSize));
  resumeCopy();const firstNotice=s.diary.discovery.t;
  press={catTap:true};tick(s,.2,true);hud();assert(!toast());assert.equal(s.diary.discovery.t,firstNotice);
- press=null;step(1.8);assert(toast().includes(endings.sideJump));assert(toast().includes('>2 <small>/ '+albumSize));
+ press=null;step(3.8-firstNotice);assert(!toast());assert.equal(s.diary.discovery.id,'again');
+ step(.5);assert(toast().includes(endings.sideJump));assert(toast().includes('>2 <small>/ '+albumSize));
  activate('book');activate('album');assert(popup.innerHTML.includes('あと '+(albumSize-2)+' 種類'));activate('back');
- step(3.2);assert(!toast());assert(!s.diary.discovery);
+ step(4.3);assert(!toast());assert(!s.diary.discovery);
  activate('check-retry');hud();assert(!toast());assert.equal(s.diary.album.length,0);
  // Stamps and the level-up card have priority. A notice never costs an entry.
  activate('jump-promotion');witness(s,'silent');step(2.5);assert(!toast());assert.equal(s.diary.discovery.t,0);

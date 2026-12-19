@@ -61,7 +61,7 @@ function albumProgress(n,label,title){
 let visibleDiscovery=null;
 function updateAlbumToast(){
  const d=s.diary,a=d.discovery;
- const next=a&&canAnnounce(s)&&!press?.catTap?a:null;
+ const next=a&&a.t<discoverySeconds-noticeGap&&canAnnounce(s)&&!press?.catTap?a:null;
  const el=$('albumToast');
  if(next!==visibleDiscovery){
   visibleDiscovery=next;
@@ -72,7 +72,7 @@ function updateAlbumToast(){
   el.innerHTML=albumProgress(count,count===albumSize?'あるある図鑑　完成！':'あるある図鑑に登録！',endings[next.id]);
  }
  if(next){
-  const cls=next.t>=discoverySeconds-.18?'leaving':'';
+  const cls=next.t>=discoverySeconds-noticeGap-.45?'leaving':'';
   if(el.className!==cls)el.className=cls;
  }
 }
@@ -273,7 +273,7 @@ function dailyAction(id){
 let currentStamp=null,rankBuffer=null;
 function stampAudio(){
  const a=s.diary.stamp;
- if(!a||s.scene!=='room'||s.flow||s.chore||press?.catTap){
+ if(!a||!canStamp(s)||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
   currentStamp=null;return;
  }

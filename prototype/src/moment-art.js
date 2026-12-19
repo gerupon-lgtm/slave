@@ -310,8 +310,8 @@ function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
  shape(tail,null,ink,9);shape(tail,null,catStyle.fur,6);
  shape(tail.slice(-4),null,catStyle.stripe,6);r(hip+18+curl*.3,back-17,7,4,catStyle.stripe);
 }
-function scoopView(s){
- const h=s.house;
+function scoopView(s,finished=false){
+ const h=finished?{bits:0,raked:7}:s.house;
  g.fillStyle='#141224b3';g.fillRect(0,0,360,360);
  block(17,47,326,271,'#377689');block(14,33,332,269,'#69cfc6');
  block(24,44,312,246,'#307485');block(31,54,298,228,'#df9c63');
@@ -333,6 +333,7 @@ function scoopView(s){
   for(let j=0;j<14;j++)r(x-16+j*7%31,y-11+j*5%19,4,3,j%2?'#de9657':'#f5b675');
  }
  block(104,304,152,8,'#9ee2c6');
+ if(finished){bubble('きれいになった。',180,31);return}
  bubble(h.bits?'固まった砂をすくう':'砂を左右にならす',180,31);
  const {x,y}=press?.tool??scoopHeads.get(h)??scoopRest;
  const grip=scoopHandle({x,y}),scoopLength=Math.hypot(grip.x-x,grip.y-y);

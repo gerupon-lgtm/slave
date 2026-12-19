@@ -97,7 +97,7 @@ function steer(){
 }
 stage.onpointerdown=e=>{
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
- if(press||popup.open||s.flow)return;e.preventDefault();
+ if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
  if(s.relocation){
   const pt=coord(e);moveOwner(s,pt.x+cameraLeft(s),pt.y);return;
  }
@@ -377,7 +377,7 @@ function roomSounds(s){
 // of the frame rate. Existing meal and overnight fades own their transitions.
 function cameraView(v){
  if(v.scene==='room'){
-  if(v.chore==='scoop')return 'tray';
+  if(v.chore==='scoop'||cleanTrayView(v))return 'tray';
   if(trapClose(v))return 'trap';
   if(sitting.includes(v.life.phase)||v.life.phase==='lapDown')return 'lap';
   return 'room';
@@ -396,12 +396,13 @@ function drawLive(now){
  const view=cameraView(s);
  if(viewOwner!==s||s.flow)blend=null;
  else if(lastView&&view!==lastView){
-  blend={image:pictureOf(stage),start:now};
+  const duration=lastView==='tray'?trayFade*1000:view==='tray'?650:560;
+  blend={image:pictureOf(stage),start:now,duration};
  }
  viewOwner=s;lastView=s.flow?'':view;
  draw(s);
  if(!blend)return;
- const alpha=1-smooth(now-blend.start,0,380);
+ const alpha=1-smooth(now-blend.start,0,blend.duration);
  if(alpha<=0){blend=null;return}
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
@@ -416,7 +417,7 @@ function loop(now){
    tapSeries=null;sound(830);save();
   }
   steer();
-  if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
+  if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!cleanTrayView(s)&&!inLap(s)&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
@@ -494,7 +495,7 @@ function loop(now){
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow||s.thrill){keys.clear();press=null;pendingTap=null;until=0}
   stampAudio();
-  if(s.scene==='room'&&s.diary.stamp&&!s.chore&&!s.flow){
+  if(s.diary.stamp&&canStamp(s)){
    const a=s.diary.stamp;
    const prev=a===priorStamp?priorTime:0;
    for(let i=0;i<faceValue(s.diary,stampIndex(s.diary));i++){

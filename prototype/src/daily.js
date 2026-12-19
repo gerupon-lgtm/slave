@@ -62,7 +62,7 @@ const endings={
  lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
  checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦'
 };
-const albumSize=Object.keys(endings).length,discoverySeconds=2.8;
+const albumSize=Object.keys(endings).length,discoverySeconds=4.2,noticeGap=.6;
 const albumJob=count=>'album'+String.fromCharCode(97+count/5);
 for(let i=5;i<albumSize;i+=5)extras[albumJob(i)]=['図鑑 '+i+'件',i%10?2:3,'図鑑が'+i+'件に！'];
 extras.collection=['図鑑完成',5,'全種類を発見！'];
@@ -133,11 +133,14 @@ function progress(d){
 // Queue only the presentation. Each job is credited and saved immediately.
 // The cursor is implicit for a single stamp, including pre-v0.18 saves.
 const stampIndex=d=>d.stamp.index??d.jobs.length-1;
-function stampBeat(a,i=0){return .65+i*(a.fast?.48:1.1)+(i>0&&a.roll&&i>=(a.cross||1)?1.35:0)}
+function stampBeat(a,i=0){return 1.2+i*(a.fast?.64:1.35)+(i>0&&a.roll&&i>=(a.cross||1)?1.35:0)}
 function rankBeat(d){
- return stampBeat(d.stamp,Math.max(0,faceValue(d,stampIndex(d))-1))+2.65;
+ return stampBeat(d.stamp,Math.max(0,faceValue(d,stampIndex(d))-1))+3.4;
 }
-const rankHold=4.5,rankFade=.45;
+const rankHold=4.5,rankFade=.65;
+function cardOpacity(t,at){
+ return smooth(t,0,.6)*(1-smooth(t,at-noticeGap-.65,at-noticeGap));
+}
 function stampDuration(d){
  if(d.stamp.small)return rankBeat(d)-.7;
  return rankBeat(d)+(d.stamp.up?rankHold+2*rankFade:0);
@@ -472,15 +475,21 @@ function witness(s,id){
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
+// Credit jobs immediately, but let the cat finish using the litter box first.
+function canStamp(s){
+ return s.scene==='room'&&!s.chore&&!s.flow&&!traySequence(s);
+}
 function canAnnounce(s){
- return !s.thrill&&!s.flow&&!s.match&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
+ return !s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){
  const d=s.diary;
  if(s.flow)return;
- if(d.stamp&&s.scene==='room'&&!s.chore&&!obscured&&(d.stamp.t+=dt)>stampDuration(d)){
+ if(d.stamp&&canStamp(s)&&!obscured&&(d.stamp.t+=dt)>stampDuration(d)){
   const next=stampIndex(d)+1;
   d.stamp=next<d.jobs.length?stampFor(d,next):null;
+  // Avoid opening another full sheet for an ordinary follow-up award.
+  if(d.stamp&&!d.stamp.up&&faceValue(d,next)<d.stamp.cross&&faceValue(d,next)===chores[d.stamp.kind][1])d.stamp.small=true;
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);
@@ -591,7 +600,7 @@ function validDiary(s){
  if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;
  if(d.stamp&&((d.stamp.fast!==undefined&&typeof d.stamp.fast!=='boolean')||
   (d.stamp.cross!==undefined&&(!Number.isInteger(d.stamp.cross)||d.stamp.cross<1||d.stamp.cross>20))))return false;
- if(d.stamp!==null&&!(d.stamp&&(d.stamp.index===undefined||Number.isInteger(d.stamp.index)&&num(d.stamp.index,d.jobs.length-1))&&num(d.stamp.t,16)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs[stampIndex(d)]===s.day+d.stamp.kind))return false;
+ if(d.stamp!==null&&!(d.stamp&&(d.stamp.index===undefined||Number.isInteger(d.stamp.index)&&num(d.stamp.index,d.jobs.length-1))&&num(d.stamp.t,20)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs[stampIndex(d)]===s.day+d.stamp.kind))return false;
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||

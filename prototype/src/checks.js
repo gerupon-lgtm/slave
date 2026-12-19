@@ -191,7 +191,7 @@ function registerChecks(){
   v.diary.discovery=null;v.scene='food';beginFlow(v,'pour');
  },'','flehmen');
  add('flehmen-tray','掃除前のトイレ','においを嗅いで、ぴたり。固まった砂はそのまますくえます。',v=>{
-  v.p={...fixtures.tray};goToFixture(v,'tray');
+  v.cat={x:310,y:256};v.p={...fixtures.tray};goToFixture(v,'tray');
  },'','flehmen');
  group='手帳・日記';
  add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
