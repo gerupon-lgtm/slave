@@ -49,6 +49,8 @@ async function check() {
     if (!response.ok()) throw Error('ゲーム HTTP ' + response.status());
     if (!(await response.body()).equals(read('index.html'))) throw Error('公開HTMLがビルド版と異なります');
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
+    await page.locator('[data-act="meet"]').click({timeout:10000});
+    await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
     await page.locator('[data-act="begin"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
     console.log('入口・HTML一致・ゲーム開始 OK');

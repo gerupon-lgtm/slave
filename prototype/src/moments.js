@@ -148,14 +148,29 @@ function sweepHit(p,q,at,radius){
  return Math.hypot(p.x+k*dx-at.x,p.y+k*dy-at.y)<=radius;
 }
 // Only floor tools use this response. Measure the head, not the player's grip.
-const toolSamples=new WeakMap();
+const toolSamples=new WeakMap(),toolTrials=new WeakMap();
+// Keep the approach identical on retry, outside the saved home.
+function approachForCheck(s,dt){
+ const demo=toolTrials.get(s);
+ if(!demo)return false;
+ if(s.chore!=='vacuum'){toolTrials.delete(s);return false}
+ demo.time+=dt;
+ const head=s.house.head,from={...head},speed=demo.kind==='jump'?490:94;
+ head.x=40+Math.max(0,demo.time-.65)*speed;
+ if(head.x<105)return true;
+ head.x=105;
+ // Use the scripted speed even on the final, shortened step.
+ avoidTool(s,head,from,()=>demo.kind==='watch'?0:1,speed);
+ toolTrials.delete(s);
+ return false;
+}
 const toolHop={windup:.08,flight:.4,land:.08,reach:94,height:44};
 const toolWalk={reach:76,speed:125};
 const toolCooldown=1.35;
 function dodgeDuration(d){
  return d.jump?toolHop.windup+toolHop.flight+toolHop.land:d.wait+toolWalk.reach/toolWalk.speed;
 }
-function avoidTool(s,head,from,roll=Math.random){
+function avoidTool(s,head,from,roll=Math.random,approachSpeed){
  const kitchen=s.scene==='kitchen',owner=kitchen?s.kitchen:s.house;
  if(kitchen&&owner.outside)return;
  const now=s.catTime,last=toolSamples.get(owner);
@@ -166,7 +181,7 @@ function avoidTool(s,head,from,roll=Math.random){
  const radius=s.chore==='vacuum'?91:kitchen?69:57;
  const start=from||head;
  if(!sweepHit(start,head,c,radius))return;
- const speed=dist(start,head)/Math.max(1/60,now-(last??now));
+ const speed=approachSpeed??dist(start,head)/Math.max(1/60,now-(last??now));
  const jump=speed>330||(!from&&dist(head,c)<34);
  const wait=!jump&&roll()<.22 ? .42 : 0;
  // Choose a landing away from both the head and the path, with room at walls.
@@ -201,6 +216,7 @@ function dodgeFrame(d){
  return {frame:d.moving?8+Math.floor(t*11)%4:0,lift:0};
 }
 function roomDodge(s,dt){
+ if(approachForCheck(s,dt))return true;
  const h=s.house,d=h.dodge;
  if(!d)return false;
  if(!['rest','scoot'].includes(s.life.phase)||s.action||s.target){delete h.dodge;return false}

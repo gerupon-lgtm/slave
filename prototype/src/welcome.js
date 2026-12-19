@@ -1,0 +1,102 @@
+// The title and meeting are previews. Only the final confirmation creates a home.
+let choiceId='',playerGender='',welcomeAt=0,welcomeFrame=-1;
+function welcomeScreen(id,content){
+ display(id,'<section class="welcome">'+content+'</section>');
+ welcomeAt=performance.now();welcomeFrame=-1;
+ drawWelcome(welcomeAt);
+ popup.querySelector?.('button')?.focus({preventScroll:true});
+}
+function title(){
+ fromTitle=true;choiceId=draftName=playerGender='';
+ const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p>'+kitchenResume()+
+  btn('meet','記録を残して、出会いから試す','link'):
+  blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
+  '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
+ welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
+  '<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2></div>'+
+  '<div class="welcomeBody">'+status+'<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div>'+
+  '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ　／　検証版 v@VER@</small></div>');
+}
+function meetKittens(){
+ const buttons=Object.entries(kittens).map(([id,k])=>
+  btn('choose-'+id,coatFor(k.coat).label+'<small>'+k.place+'</small>',choiceId===id?'sun':''));
+ welcomeScreen('meet','<h2>どの子を迎えよう？</h2>'+
+  '<div class="litter"><canvas id="welcomeArt" width="360" height="196" aria-hidden="true"></canvas>'+
+  '<div class="row">'+buttons.join('')+'</div></div>'+
+  '<div class="welcomeBody"><p>靴ひもにじゃれる子、毛糸を追う子。<br>棚の下からも、こちらを見てる。</p>'+
+  btn('back','タイトルに戻る','link')+'</div>');
+ const art=popup.querySelector?.('#welcomeArt');
+ if(art)art.onclick=e=>{
+  const bounds=art.getBoundingClientRect();
+  const index=Math.floor(3*(e.clientX-bounds.left)/bounds.width);
+  popup.querySelectorAll('.litter button')[index]?.click();
+ };
+}
+function nameKitten(id){
+ choiceId=id;
+ const k=kittens[id];
+ welcomeScreen('naming','<h2>なんて呼ぼう？</h2>'+
+  '<canvas id="welcomeArt" width="360" height="144" aria-hidden="true"></canvas>'+
+  '<div class="welcomeBody"><p>'+k.place+'の'+coatFor(k.coat).label+'の子</p>'+
+  '<label>名前<input id="catname" maxlength="8" autocomplete="off" value="'+esc(draftName||'もなか')+'"></label>'+
+  '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
+   '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+  '<div id="nameError" role="alert"></div>'+btn('begin',started?'保存せずにお迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
+}
+function drawWelcome(now){
+ const canvas=popup.querySelector?.('#welcomeArt');
+ if(!canvas)return;
+ const time=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1.6:Math.max(0,now-welcomeAt)/1000;
+ const frame=Math.floor(time*12);
+ if(frame===welcomeFrame)return;
+ welcomeFrame=frame;
+ const previous=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  if(menu==='title'){
+   roomBase(s.residence);dish(54,148,.91,0);
+   // A folded blanket waits for the new arrival.
+   block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
+   for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
+   if(started)withCatStyle(s.coatId,()=>{
+    shadow(180,226,51,8);cat(180,225,Math.floor(time*3)%8,s.adoption?.stage==='kitten'?.86:1);
+   });
+  }else if(menu==='meet')drawLitter(time);
+  else if(menu==='naming'){
+   r(0,0,360,144,'#ffda95');r(0,109,360,35,'#e69a58');
+   shadow(180,126,68,10);
+   withCatStyle(kittens[choiceId].coat,()=>cat(180,126,Math.floor(time*3)%8,1.24));
+  }
+ }finally{g=previous}
+}
+function drawLitter(t){
+ r(0,0,360,196,'#ffdf9e');
+ for(let i=0;i<360;i+=20)r(i,0,3,77,'#f7c989');
+ block(-3,65,366,13,'#b96543');
+ for(let i=0;i<6;i++){
+  r(0,78+i*22,360,22,i%2?'#f6ab66':'#ffbf77');
+  r(0,78+i*22,360,2,'#d7804b');
+  for(let j=0;j<4;j++)r(j*100+35*(i%3),80+i*22,2,20,'#d7804b');
+ }
+ // Books above a dark cubby.
+ block(244,48,114,111,'#ab5c3f');block(250,62,102,90,'#563445');
+ for(let i=0;i<7;i++)block(251+14*i,12+4*(i%3),14,40-4*(i%3),[aqua,red,cream,gold][i%4]);
+ block(240,47,123,13,'#ee9554');
+ const step=Math.floor(t*3)%8,wave=Math.sin(t*3);
+ const kitten=(id,x,y,f,right=false)=>withCatStyle(kittens[id].coat,()=>{
+  shadow(x,y,37,6);cat(x,y,f,.77,right);
+ });
+ // The nearest kitten trots up, then bats the loose lace.
+ const u=smooth(t,0,1.25);
+ kitten('lace',77-19*u,104+49*u,u<1?8+Math.floor(t*10)%4:wave>.5?19:step);
+ block(-6,155,40,35,'#4267a6');block(-7,179,44,11,cream);
+ for(let i=0;i<3;i++)r(4+i*7,158,3,10,cream);
+ shape([24,161,39,169,52,159+wave*6,68,166],null,ink,5);
+ shape([24,161,39,169,52,159+wave*6,68,166],null,cream,2);
+ const ball=181+26*Math.sin(t*1.9);
+ kitten('yarn',179+10*wave,129,Math.abs(wave)>.8?17:step,ball>179);
+ shape([138,167,155,172,ball,157],null,red,3);
+ oval(ball,152,15,15,red);shape([ball-11,148,ball,153,ball+10,145],null,'#ffac94',3);
+ kitten('shelf',302-7*Math.sin(t*1.4),144,step);
+ block(242,147,118,13,'#dc854b');
+}

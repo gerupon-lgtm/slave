@@ -562,6 +562,18 @@ function firstMorning(name){
  v.intro=true;v.life.pause=2.6+Math.random()*3.4;v.cat={x:88,y:221};
  return v;
 }
+const kittens={
+ lace:{coat:'monaka',place:'靴ひものそば'},
+ yarn:{coat:'silver',place:'毛糸のそば'},
+ shelf:{coat:'tuxedo',place:'棚の下'}
+};
+function adoptKitten(name,id,gender){
+ const v=firstMorning(name);
+ v.coatId=kittens[id].coat;
+ v.adoption={id,gender,stage:'kitten'};
+ v.residence='studio';
+ return v;
+}
 function enterRoom(s){
  if(!s.intro)return;
  s.intro=false;s.greeting=0;
@@ -1143,6 +1155,10 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
+ if(s?.residence!==undefined&&s.residence!=='studio')return false;
+ const adoption=s?.adoption;
+ if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
+  kittens[adoption.id].coat!==s.coatId||adoption.stage!=='kitten'||!['','male','female'].includes(adoption.gender)))return false;
  if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||
    s.thrill.kind==='race'&&!s.kitchen?.run))return false;
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;

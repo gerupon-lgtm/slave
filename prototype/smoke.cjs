@@ -53,8 +53,13 @@ setImmediate(()=>vm.runInContext('('+function check(){
  activate('sceneAudio');assert.equal(settings.sound,false);
  assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
- $('catname').value='もなか';activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
- activate('guideBack');assert.equal(menu,'title');activate('begin');
+ activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
+ activate('guideBack');assert.equal(menu,'title');activate('meet');assert.equal(menu,'meet');
+ activate('choose-yarn');assert.equal(menu,'naming');
+ $('catname').value='  ';activate('begin');assert(!started&&!localStorage.getItem(key));
+ $('catname').value='もなか';activate('meet');activate('choose-lace');
+ assert.match(popup.innerHTML,/もなか/);activate('begin');
+ assert.equal(s.adoption.id,'lace');assert.equal(s.residence,'studio');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
@@ -346,5 +351,10 @@ setImmediate(()=>vm.runInContext('('+function check(){
  console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
  assert.equal(s.prior,'');activate('reflect');assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
+ const beforeMeeting=localStorage.getItem(key),home=s;
+ title();activate('meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
+ assert(trial);assert.equal(s.coatId,'tuxedo');assert.equal(s.name,'よる');
+ activate('retry');assert.equal(s.coatId,'tuxedo');run(100);activate('exit');
+ assert.equal(menu,'title');assert.equal(s,home);assert.equal(localStorage.getItem(key),beforeMeeting);
  assert.equal(s.prior,'called');console.log('HTML: UI, resume, two days, scratch, import OK');
 }.toString()+')()',env));

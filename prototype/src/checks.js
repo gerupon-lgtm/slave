@@ -238,6 +238,16 @@ function registerChecks(){
  add('after-tray-groom','トイレのあとに毛づくろい','ラグへ歩いていき、すました顔で前足をぺろぺろ。',checkAfterTray('wash'),'trayClean');
  add('grit','足の裏に一粒','猫砂を踏む直前から。音と反応を確認。',null,'stepSand','grit');
  add('vacuum','掃除機で砂を吸う','柄を動かして、砂の上にヘッドを通します。',null,'vacuumTest');
+ for(const [kind,name] of [
+  ['walk','歩いて避ける'],
+  ['jump','ぴょんと跳んで避ける'],
+  ['watch','じっと見つめてから避ける']
+ ]){
+  add('avoid-'+kind,name,'掃除機が自動で近づきます。猫の動きを見比べてみよう。「もう一度」で同じ動きを試せます。',v=>{
+   v.cat={x:192,y:270};v.life.right=true;v.p={x:205,y:173};
+   v.house.head={x:40,y:270};
+  },'vacuumTest');
+ }
  group='バリバリボウル';
  add('idle-claws','気まぐれにバリバリ','ふらっとやってきて爪をとぎ、また歩き出します。',checkIdleBowl('claws'),'','idleClaws');
  add('idle-curl','爪とぎのついでにひと眠り','前足をしまって、そのまま丸くなります。',checkIdleBowl('curl'),'','bowlNap');

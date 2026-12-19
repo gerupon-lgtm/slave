@@ -1,6 +1,15 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ for(const [id,k] of Object.entries(kittens)){
+  const v=JSON.parse(JSON.stringify(adoptKitten('うみ',id,'female')));
+  assert(valid(v));assert.equal(v.coatId,k.coat);
+  assert(!valid({...v,residence:'missing'}));
+  for(const extra of [{id:'constructor'},{gender:'invalid'},{stage:'invalid'}])
+   assert(!valid({...v,adoption:{...v.adoption,...extra}}));
+  enterRoom(v);assert(tomorrow(v));assert(valid(v));
+  assert.equal(v.adoption.id,id);assert.equal(v.residence,'studio');assert.equal(v.coatId,k.coat);
+ }
  // IDs are data only. Older homes and records had no coat ID.
  {
   const legacy=fresh();delete legacy.coatId;

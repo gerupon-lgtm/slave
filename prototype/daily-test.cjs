@@ -218,7 +218,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }else activate('back');
   assert.equal(JSON.stringify(s),before);
  }
- $('catname').value='そら';activate('begin');step(5);activate('skip');
+ activate('meet');activate('choose-shelf');$('playerGender').value='female';
+ $('catname').value='そら';activate('begin');
+ assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');step(5);activate('skip');
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));
@@ -1410,7 +1412,23 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // Stamps and the level-up card have priority. A notice never costs an entry.
  activate('jump-promotion');witness(s,'silent');step(2.5);assert(!toast());assert.equal(s.diary.discovery.t,0);
  prepareUntil(s,()=>!s.diary.stamp);hud();assert(toast().includes(endings.silent));
- activate('jump-vacuum');hud();assert.match($('say').textContent,/。\nあと5粒/);assert(!toast());
+ for(const kind of ['walk','jump','watch']){
+  activate('jump-avoid-'+kind);
+  for(const fps of [25,60,120]){
+   if(fps!==25)activate('check-retry');
+   assert(toolTrials.has(s));assert.equal(s.house.head.x,40);
+   const origin=copy(s.cat);
+   for(let i=0;i<fps*2&&!s.house.dodge;i++)tick(s,1/fps);
+   const d=s.house.dodge;
+   assert(d&&!toolTrials.has(s));assert.equal(d.jump,kind==='jump');
+   assert.equal(d.wait>0,kind==='watch');
+   step(.22);assert.equal(dist(origin,s.cat)===0,kind==='watch');
+   assert.equal(d.right,kind!=='watch');
+   assert.equal(dodgeFrame(d).lift>0,kind==='jump');
+   step(.9);assert.equal(dist(d.goal,s.cat),0);assert.equal(s.house.sand.length,5);
+  }
+ }
+ activate('jump-vacuum');assert(!toolTrials.has(s));hud();assert.match($('say').textContent,/。\nあと5粒/);assert(!toast());
  console.log(captions.size+' captions, album notice for every ending, counts, completion, queue, lens, stamp, replay and retry OK');
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);

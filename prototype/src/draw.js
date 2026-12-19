@@ -79,7 +79,8 @@ function human(s){
  r(2,-55,16,6,'#70342a');r(4,-50,5,6,'#70342a');r(-4,-42,6,7,'#e89160');r(11,-45,3,6,ink);r(9,-38,6,3,'#f68a75');r(15,-36,2,2,ink);
  g.restore()
 }
-function roomBase(){
+function roomBase(residence='studio'){
+ if(residence!=='studio')throw Error('Unknown residence');
  g.drawImage(home,0,0,360,144,0,0,360,110);
  for(let i=0;i<12;i++){
   const y=110+22*i;
@@ -293,14 +294,21 @@ function drawRoom(s){
  // Live play, saved clips and the camera all cut on the same frame.
  if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
- roomBase();hallway(s.house);parcel(s.house);
+ roomBase(s.residence);hallway(s.house);parcel(s.house);
  fixturesArt(s.house);kitchenCorner(s);
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,roomPrintAngle(s.kitchen.prints,i),.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
  sparrow(l,t);
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
- if(s.intro)floorHint(t);
+ const arriving=s.adoption&&s.intro&&s.flow?.kind==='dawn';
+ if(s.intro&&!arriving)floorHint(t);
+ if(arriving){
+  human(s);
+  const u=smooth(s.flow.t,2.42,4.08),x=-29+(c.x+29)*u;
+  shadow(x,c.y,26,5);cat(x,c.y,u<1?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
+  return;
+ }
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(l.phase==='wormTrap'){human(s);wormPose(s);return}
  if(sitting.includes(l.phase))return lapPose(s);

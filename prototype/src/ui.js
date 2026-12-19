@@ -123,21 +123,6 @@ function soundAction(){return settings.sound?'音を消す':'音を出す'}
 function sceneSoundButton(){
  return btn('sceneAudio',soundAction(),'link');
 }
-function title(){
- fromTitle=true;
- const frame=document.createElement('canvas');frame.width=152;frame.height=136;
- frame.getContext('2d').drawImage(coatSheet(coatFor(s.coatId)),0,0,152,136,0,0,152,136);
- display('title','<div class="center"><small>シクミラボ　／　猫と暮らす日々</small><img src="'+frame.toDataURL()+'" alt="">'+
- '<h2 class="hero">下僕の日常</h2><p class="lead"><b>あなたは、この子の下僕です。</b><br>しぐさを見て、お望みを想像してみよう。<br>今日のお世話で、明日は何が変わるかな？</p>'+
- (started?'<p>'+esc(s.name)+'と暮らす、'+s.day+'日目。</p>'+kitchenResume()+
- btn('replay','記録を残して、最初から試す','mint'):
- blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
- '<label class="inline">この子の名前<input id="catname" maxlength="8" value="'+esc(draftName||'もなか')+'"></label>'+btn('begin','一緒に暮らす','sun'))+
- sceneSoundButton()+btn('purpose','テストの目的と、見てほしいところ','link')+
- '<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div><small>検証版 v@VER@　／　端末内に保存</small></div>')
- // On mobile, opening the title should not bring up a keyboard.
- popup.querySelector?.('button')?.focus({preventScroll:true});
-}
 function purpose(){
  fromGuide=menu;
  display('purpose',heading('テストの目的と、見てほしいところ')+
@@ -251,7 +236,7 @@ function endTrial(){
 }
 function startTrial(state,showCard=false,check=null){
  if(showCard||['promotion','rollover','water','quiet-stamp'].includes(check?.id))standardTrials.add(state);
- if(!check){
+ if(!check&&!state.adoption){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
  }
  if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
@@ -262,6 +247,7 @@ function startTrial(state,showCard=false,check=null){
   }
  }
  if(check?.id==='thriller-race')thrillRaces.add(state.kitchen.run);
+ if(check?.id.startsWith('avoid-'))toolTrials.set(state,{kind:check.id.slice(6),time:0});
  if(check?.id==='nose')flehmenTrials.set(state,'');
  cardTrial=showCard;
  if(!trial){if(!fromTitle)save();normal=s}
@@ -325,7 +311,16 @@ function activate(id,style=''){
   return;
  }
  unlockScore();
- if(menu==='title'&&!started&&!blocked&&$('catname'))draftName=$('catname').value.trim();
+ if(menu==='naming'){
+  draftName=($('catname').value||'').trim();playerGender=$('playerGender').value||'';
+  if(id==='back')id='meet';
+ }
+ if(id==='meet'||id.startsWith('choose-')){
+  if(!fromTitle||blocked||trial)return;
+  if(id==='meet')return meetKittens();
+  if(menu==='meet'&&Object.hasOwn(kittens,id.slice(7)))nameKitten(id.slice(7));
+  return;
+ }
  if(!popup.open&&s.intro&&['hey','call','finger','toy','turn','skip'].includes(id))enterRoom(s);
  if(id==='scent'||id.startsWith('scent-'))return scentAction(id);
  if(s.scent&&['finger','sniff','hug','dojo'].includes(id))return;
@@ -368,8 +363,13 @@ function activate(id,style=''){
  }
  switch(id){
  case 'begin':{
-  let n=$('catname').value.trim();if(!n){$('catname').focus();return}
-  s=firstMorning(n);beginFlow(s,'dawn');fromTitle=false;started=true;close();break}
+  if(menu!=='naming'||!fromTitle||blocked||trial)return;
+  if(!draftName||draftName.length>8){
+   $('nameError').textContent='名前を１〜８文字で入力してください。';$('catname').focus?.();return;
+  }
+  const home=adoptKitten(draftName,choiceId,playerGender);beginFlow(home,'dawn');
+  if(started)return startTrial(home);
+  s=home;fromTitle=false;started=true;close();break}
  case 'deferKitchen':
   if(s.scene!=='kitchen'||!popup.open)return;
   if(!trial){fromTitle=false;resume(s,Date.now())}

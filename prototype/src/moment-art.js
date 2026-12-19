@@ -735,7 +735,7 @@ function momentArt(s){
  if(m==='bowlScratch'||m==='bowlSleep')return bowlPose(l);
  if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
- const still=m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
+ const still=toolTrials.has(s)||m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
  const lift=still?0:2*Math.sin(t*24);
  const frame=still?0:8+Math.floor(t*11)%4;
  shadow(x,y+1,25,4);
