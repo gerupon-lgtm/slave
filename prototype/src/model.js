@@ -461,6 +461,10 @@ function living(s,dt){
    next(s.house.door==='shut'&&(s.house.box!=='sealed'||Math.random()<.5)?'toDoor':'toBox');
    return true;
   }
+  if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='floor'&&
+     (s.residence==='garden'&&l.round===0||l.round>=2&&Math.random()<.28)){
+   startFloorEvent(s);return true;
+  }
   if(!offer&&!bird&&tryIdleBowl(s))return true;
   if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='wormRoll'&&
      c.x>57&&c.x<303&&c.y>155&&c.y<300&&dist(c,s.p)>60&&Math.random()<.16){
@@ -679,6 +683,8 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  slide:'フローリングをすべって、素知らぬ顔で毛づくろい。',
+  tatami:'畳で爪を研いだ。畳の目に、小さな爪の跡。',
   wormRoll:'おなかを上にして、右に左にごろごろ。',
   idleClaws:'ふらっとバリバリボウルに行って、爪をといだ。',
   caught:'ソファの端で、爪を立てるところを見てしまった。',
@@ -734,7 +740,11 @@ function tomorrow(s,continueHome=false){
 }
 function move(s,x,y,action=''){
  enterRoom(s);
- if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
+ if(action==='door'&&s.life.phase==='doorWait'){
+  // Lower the paws as the owner walks over, even halfway through the stretch.
+  const t=s.life.time,{start,up,down,end}=doorReach;
+  if(t>start&&t<down)s.life.time=end-(Math.min(up,t)-start);
+ }else if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
  // A tap on the sofa means standing beside it, clear of the cat and the fabric.
  if(!action&&x<90&&y<113&&s.house){
   if(['watchFeet','scratch'].includes(s.life.phase)){x=114;y=153}
@@ -1156,7 +1166,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
- if(s?.residence!==undefined&&s.residence!=='studio')return false;
+ if(s?.residence!==undefined&&!['studio','garden'].includes(s.residence))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   kittens[adoption.id].coat!==s.coatId||adoption.stage!=='kitten'||!['','male','female'].includes(adoption.gender)))return false;
@@ -1170,7 +1180,7 @@ function valid(s){
  if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
-  choice(l.previous,'','wormRoll','notice','zoom','rub','wash','fetch')))return false;
+  choice(l.previous,'','floor','wormRoll','notice','zoom','rub','wash','fetch')))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&

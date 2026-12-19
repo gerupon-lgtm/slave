@@ -39,6 +39,11 @@ function extraTrial(id){
 }
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
+ if(m==='floorRun')return 'だだだだっ！';
+ if(m==='floorSlide')return s.life.time<1?'ずざざざーっ！':'……。';
+ if(m==='tatamiTest')return 'すんすん。ちょい、ちょい。';
+ if(m==='tatamiScratch')return 'バリバリバリッ！　そこは畳！';
+ if(m==='tatamiLook')return '……なに？';
  if(s.chore==='scoop')return h.bits?'黄色い柄を動かしてすくおう。\n残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'黄色い柄を左右に動かして、\n砂を平らにならそう。';
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(toolTrials.has(s))return '掃除機が近づいてきた。\n猫の様子を見てみよう。';

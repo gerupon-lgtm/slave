@@ -293,6 +293,15 @@ function registerChecks(){
   prepareUntil(v,()=>v.house.unseen);move(v,32,85);
  },'scratchTest','clue');
  group='部屋・窓辺';
+ add('floor-slide','フローリングでスライディング','助走をつけて急ブレーキ。止まったあとの顔にも注目。',v=>{
+  v.residence='studio';v.cat={x:94,y:227};startFloorEvent(v);
+ });
+ add('tatami-scratch','畳で爪とぎ','和室で畳をひと掻き。爪とぎ中に「こら！」と声をかけてみよう。',v=>{
+  v.residence='garden';v.p={x:103,y:250};startFloorEvent(v);
+ });
+ add('door-ask','扉を開けてほしい','鳴いて立ち上がったら、右上の扉をタップ。通るかどうかは猫の気分。',v=>{
+  v.cat={x:225,y:192};v.p={x:165,y:228};roomPhase(v.life,'toDoor');
+ });
  add('silent','サイレントニャー','名前を呼ぶと、声を出さずにお返事。',null,'silentName','silent');
  add('stare','空中をじっと凝視','走り回ったあと、急に何もないところを見る。',v=>prepareUntil(v,()=>v.life.phase==='stare'),'sky','stare');
  add('bird','窓辺のクラッキング','鳥を見つけて、カカカッ。',v=>{v.cat={x:161,y:139};roomPhase(v.life,'chatter')},'','chatter');

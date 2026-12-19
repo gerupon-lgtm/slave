@@ -46,6 +46,7 @@ function parcel(h,front=false){
 }
 function houseCat(s){
  const l=s.life,m=l.phase,t=l.time,c=s.cat,h=s.house;
+ if(m==='doorWait'&&h.door==='shut')return askDoor(c,t);
  if(m==='silent'){
   const jaw=smooth(t,.33,.68)-smooth(t,1.17,1.46);
   shadow(c.x,c.y,25,5);
@@ -75,7 +76,7 @@ function houseCat(s){
   parcel(h,true);
   if(m==='inBox'){g.save();g.translate(c.x-8,c.y-19);g.scale(roomCatScale,roomCatScale);paw(-9,0);paw(12,0);g.restore()}
  }
- if(m==='doorWait'&&t>.4)bubble(h.door==='shut'?'にゃ？':'……',c.x-51,c.y-59);
+ if(m==='doorWait'&&t>.4)bubble('……',c.x-51,c.y-59);
  if(m==='boxWait'&&t>.36)bubble(t<1.3?'すんすん':'じーっ',c.x,c.y-62);
  if(m==='inBox'&&t<1.45)bubble('すぽっ',c.x+10,c.y-68);
  if(m==='turnAway'||m==='pastBox')bubble('すたすた',c.x,c.y-64);
@@ -364,4 +365,33 @@ function drawScent(s){
  g.restore();
  if(part&&t>.52&&t<1.73)bubble(t<scentHit?'すん…':scentResponses[k][0],96,40);
  if(t>1.58&&t<2.54)heart(right?319:71,101-30*(t-1.58));
+}
+
+// Anchor the paw to the knob in room coordinates, even for a kitten.
+function askDoor(c,t){
+ const z=roomCatScale,rise=doorHeight(t);
+ const reach=rise*(1-.24*(smooth(t,2,2.24)-smooth(t,2.24,2.46)));
+ const lift=Math.max(0,78-148*z)*rise;
+ const jaw=smooth(t,.24,.41)-smooth(t,.61,.82);
+ shadow(c.x,c.y,21,4);
+ g.save();g.translate(c.x,c.y-lift);g.scale(-z,z);
+ const hip=-20-12*rise,shoulder=-34-59*rise;
+ const tail=[11,hip,27,hip+7,37,-9,49,-7,57,-12+5*Math.sin(6*t)];
+ shape(tail,null,ink,13);shape(tail,null,catStyle.fur,9);shape(tail.slice(-4),null,catStyle.stripe,8);
+ limb(9,hip,-9,shoulder,18);oval(10,hip,21,19,catStyle.fur);
+ markCat('bowl',10,hip);
+ for(const d of [-1,1]){
+  limb(11+d*9,hip,11+d*12,-6,8);paw(11+d*12,-6);
+ }
+ oval(-11,shoulder,16,14,catStyle.bib);
+ oval(-12,shoulder-4,14,4,red);
+ for(const d of [-1,1]){
+  const u=d===1?reach:rise*.68;
+  const x=(-20+8*d)*(1-u)+(c.x-338)*u/z;
+  const y=-6*(1-u)+(59-c.y+lift)*u/z;
+  limb(-16+d*6,shoulder+5,x,y,6);paw(x,y);
+ }
+ face(-14+18*rise,shoulder-21,false,.32,0,jaw);
+ g.restore();
+ if(t>.24&&t<1.19)bubble('にゃあ〜',c.x-53,c.y-65);
 }

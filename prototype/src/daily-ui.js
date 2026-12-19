@@ -246,7 +246,7 @@ function houseCaption(msg){
  if(s.action==='box'||s.action==='door')return 'てくてく……';
  if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return 'クッションだ。もう一度、箱をタップ。';
  if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return '空き箱を置いた。……じーっ。';
- return ({toDoor:'とことこ。',doorWait:h.door==='shut'?'カリ、カリ……。':'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
+ return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':'……開けて？'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
  toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
 }
 function dailyAction(id){
@@ -312,7 +312,9 @@ function signal(id,style){
  const call=id==='call',long=style==='long',quick=style==='repeat';
  const line=call?(long?'おいで〜。':quick?'おいでおいでおいで！':s.name+'、おいで。'):
   (long?'こ〜ら〜。':quick?'こらこらこら！':'こらっ！');
- if(freeRoom(s)&&!s.action){
+ if(!call&&s.life.phase==='tatamiScratch'&&freeRoom(s)&&!s.action){
+  roomPhase(s.life,'tatamiLook');
+ }else if(freeRoom(s)&&!s.action){
   stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;
   const roll=Math.random(),l=s.life;
   if(quick&&roll<(s.nature==='sensitive'?.7:.32)){

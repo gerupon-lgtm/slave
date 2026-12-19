@@ -67,6 +67,12 @@ const albumJob=count=>'album'+String.fromCharCode(97+count/5);
 for(let i=5;i<albumSize;i+=5)extras[albumJob(i)]=['図鑑 '+i+'件',i%10?2:3,'図鑑が'+i+'件に！'];
 extras.collection=['図鑑完成',5,'全種類を発見！'];
 Object.assign(chores,extras);
+// The same easing drives the rise and the return to all fours.
+const doorReach={start:1.1,up:1.78,down:2.92,end:3.6};
+function doorHeight(t){
+ const {start,up,down,end}=doorReach;
+ return smooth(t,start,up)-smooth(t,down,end);
+}
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 const doorPhases=['toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
@@ -210,6 +216,12 @@ function useObject(s,kind){
 // A request can be ignored. Only the object persists across interruptions.
 // If the cat is called or fed, it can come back to look later.
 function checkRoom(s,dt){
+ if(s.action==='door'&&s.life.phase==='doorWait'){
+  const l=s.life;
+  if(l.time>=doorReach.down)l.time=Math.min(doorReach.end,l.time+dt);
+  else l.time=Math.min(doorReach.start,l.time+dt);
+  return true;
+ }
  if(!freeRoom(s)||s.action||s.holding>0||s.intro)return false;
  const h=s.house,l=s.life,c=s.cat,m=l.phase;
  const far=dist(s.p,boxAt)>111;
@@ -235,7 +247,7 @@ function checkRoom(s,dt){
  }else if(m==='toDoor'){
   if(go(doorAt,124))next('doorWait');
  }else if(m==='doorWait'){
-  l.right=t<.74||t>1.45;
+  l.right=h.door==='shut'||t<.74||t>1.45;
   if(h.door==='shut'){if(t>4.1)finish()}
   else if(t>1.55)next(h.doorPlan==='through'?'inHall':'turnAway');
  }else if(m==='inHall'){

@@ -583,6 +583,38 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }finally{Math.random=random}
  }
  {
+  const check=id=>{
+   activate('lab');runCheck(checks.find(c=>c.id===id));homeSave=localStorage.getItem(key);
+  };
+  const random=Math.random;
+  try{
+   Math.random=()=>.1;
+   for(const residence of [undefined,'studio','garden']){
+    const v=fresh();v.residence=residence;v.house.looked=true;
+    Object.assign(v.life,{round:2,birdIn:-1,pause:0});
+    tick(v,.02);assert.equal(v.life.phase,residence==='garden'?'toTatami':'toSlide');
+    assert(valid(v));
+   }
+  }finally{Math.random=random}
+  const meow=touchSamples('meow');
+  assert(meow.every(Number.isFinite)&&meow.some(n=>n>.05));
+  check('floor-slide');prepareUntil(s,()=>s.life.phase==='floorSlide');
+  const x=s.cat.x;followCat(25,5.2);const mid=s.cat.x;
+  followCat(25,2.6);assert(mid-x>s.cat.x-mid);assert.equal(Math.round(s.cat.x),296);
+  step(.6);assert.equal(s.life.phase,'wash');done();
+  check('tatami-scratch');prepareUntil(s,()=>s.life.phase==='tatamiScratch');
+  step(.42);assert(s.house.tatamiMarks);assert(!valid({...s,residence:'studio'}));
+  activate('hey');assert.equal(s.life.phase,'tatamiLook');resumeCopy();
+  step(1.3);assert.equal(s.life.phase,'tatamiScratch');step(3.4);assert.equal(s.life.phase,'rest');done();
+  for(const plan of ['pass','through']){
+   check('door-ask');assert(!s.house.doorPlan);
+   prepareUntil(s,()=>s.life.phase==='doorWait');step(1.9);resumeCopy();
+   assert.equal(s.house.door,'shut');s.house.doorPlan=plan;
+   point(338,59);step(7);assert.equal(s.house.door,plan);done();
+  }
+  check('door-ask');step(5.4);assert.equal(s.house.door,'shut');done();
+ }
+ {
   activate('lab');
   runCheck(checks.find(c=>c.id==='worm-roll'));homeSave=localStorage.getItem(key);
   const startPos=s.p;s.p={x:252,y:244};

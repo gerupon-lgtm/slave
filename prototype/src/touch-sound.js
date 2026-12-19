@@ -9,7 +9,7 @@ function touchSamples(id,hz=24000){
   for(let i=0;i<samples.length;i++)samples[i]=pcm.getInt16(2*i,true)/32768;
   return samples;
  }
- const duration={lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
+ const duration={meow:.54,lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;
  let seed=71459;
@@ -37,6 +37,14 @@ function touchSamples(id,hz=24000){
   });
  }
  switch(id){
+ case 'meow':{
+  let phase=0;
+  add(0,.54,(t,u)=>{
+   phase+=tau*(433+195*Math.sin(Math.PI*u)-90*u+6*Math.sin(35*t))/hz;
+   return Math.sin(Math.PI*u)**.65*(.38*Math.sin(phase)+.18*Math.sin(2*phase)+.12*(1-u)*Math.sin(3*phase));
+  });
+  break;
+ }
  case 'lid':
   // Thin steel rim, floor thud and the smaller rebound at pi/14.
   for(const [at,level] of [[0,1],[.027,.49],[Math.PI/14,.55],[.257,.23]]){
@@ -71,7 +79,7 @@ function touchSamples(id,hz=24000){
  case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
  }
  // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
- const gain={lid:.786,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
+ const gain={meow:.35,lid:.786,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
  for(let i=0;i<data.length;i++)data[i]*=gain;
  return data;
 }
@@ -105,7 +113,7 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
- doorWait:[[.15,'touch'],[.37,'touch']],inHall:[[.1,'paws'],[1.48,'paws']],
+ floorSlide:[[.04,'softBrush'],[.29,'softBrush']],doorWait:[[.27,'meow'],[1.76,'touch'],[2.45,'touch']],inHall:[[.1,'paws'],[1.48,'paws']],
  boxWait:[[.22,'sniff'],[.66,'sniff']],boxJump:[[.12,'paws']],inBox:[[.02,'land']],
  turnAway:[[.06,'paws']],pastBox:[[.03,'paws']],
  softStroke:[[.34,'fur'],[1.03,'fur']],headRub:[[.36,'nuzzle'],[1.03,'fur']],

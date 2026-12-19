@@ -718,6 +718,7 @@ function drawDigging(s){
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
+ if(m==='floorSlide'||m==='tatamiTest'||m==='tatamiLook'||m==='tatamiScratch')return floorPose(c,l);
  if(m==='wormRoll'||m==='wormTrap')return wormPose(s);
  if(m==='underSofa')return underCouch(t);
  if(passingSofa(m)){
@@ -754,8 +755,9 @@ function momentArt(s){
  if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
  const still=toolTrials.has(s)||m==='tagTurn'||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
- const lift=still?0:2*Math.sin(t*24);
- const frame=still?0:8+Math.floor(t*11)%4;
+ const stride=m==='floorRun'?11*t+6*t*t:11*t;
+ const lift=still?0:2*Math.sin(m==='floorRun'?stride*2:t*24);
+ const frame=still?0:8+Math.floor(stride)%4;
  shadow(x,y+1,25,4);
  cat(x,y-lift,frame,roomCatScale,l.right);
  if(m==='checkpoint'&&t<.58){
@@ -770,4 +772,34 @@ function momentArt(s){
  if(m==='dashOut')bubble('ダダダッ！',x,y-71);
  if(m==='tagTurn'&&t<1.3)bubble('ちらっ',x,y-69);
 
+}
+
+// Both poses plant the front paws while the hindquarters keep moving.
+function floorPose(c,l){
+ const t=l.time,slide=l.phase==='floorSlide',test=l.phase==='tatamiTest',look=l.phase==='tatamiLook';
+ const digging=!slide&&!test&&!look&&scratchStroke(t)>=0;
+ const sway=slide?Math.sin(t*6)*(1-smooth(t,.35,1)):digging?Math.sin(t*Math.PI/scratchBeat):0;
+ const hip=22+6*sway,top=(slide?-21:-35)+5*sway;
+ shadow(c.x,c.y,27,4);
+ g.save();g.translate(c.x,c.y);g.scale(slide?-roomCatScale:roomCatScale,roomCatScale);
+ const tail=[hip+9,top,44,top-2,52,top-12,55,top-22,60+7*sway,top-30];
+ shape(tail,null,ink,13);shape(tail,null,catStyle.fur,9);shape(tail.slice(-4),null,catStyle.stripe,8);
+ oval(hip,top,22,19,catStyle.fur);limb(hip,top,-13,-23,18);
+ markCat('bowl',hip,top);
+ limb(hip,top,hip-3,-7,11);paw(hip-4,-6);
+ oval(-13,-22,16,14,catStyle.bib);
+ for(const d of [-1,1]){
+  const u=(t/scratchBeat+(d===1?1:0))%2;
+  const lift=digging&&u>1?Math.sin(Math.PI*(u-1)):test&&d===1?Math.max(0,Math.sin((t-.54)*16)):0;
+  const x=(slide?-45:-33)+d*8-(digging?14*Math.cos(Math.PI*u):0);
+  const y=-6+3*d-11*lift;
+  limb(-13,-21,x,y,6);paw(x,y);
+  if(digging&&u<.7)for(const j of [-1,1])r(x-12,y+3*j,8,2,cream);
+ }
+ const head=look?-55:test?-29-8*Math.cos(t*6):slide?-36-9*smooth(t,.85,1.25):-39+3*sway;
+ oval(-20,head+18,13,4,red);oval(-24,head+21,4,4,gold);
+ face(-24,head,slide&&t<.35,look?.32:slide?.09:-.18);
+ if(slide&&t<.9)for(let i=0;i<3;i++)r(45+i*6+(t*93)%14,-6-i*10,24*(1-t),3,cream);
+ g.restore();
+ if(look)bubble('……？',c.x,c.y-62);
 }

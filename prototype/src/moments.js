@@ -72,7 +72,14 @@ const trayRoutes=['dash','direct','viaDash','wash'];
 function afterTrayRoute(roll){
  return roll<.35?'dash':roll<.65?'direct':roll<.85?'viaDash':'wash';
 }
-const extraPhases=['wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
+const slideStart={x:46,y:290},brakeAt={x:166,y:290},tatamiAt={x:226,y:185};
+const tatamiPhases=['toTatami','tatamiTest','tatamiScratch','tatamiLook'];
+const slidePhases=['toSlide','floorRun','floorSlide'];
+function startFloorEvent(s){
+ s.life.previous='floor';s.life.round++;
+ roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
+}
+const extraPhases=[...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -392,7 +399,25 @@ function momentTick(s,dt){
   return walk(c,at,speed,dt);
  };
  const out=()=>{l.goal={x:c.x<180?286:78,y:207};l.right=l.goal.x>c.x;to('playTag')};
- if(m==='wormTrap'){
+ if(m==='toSlide'){
+  if(go(slideStart,112)){l.right=true;to('floorRun')}
+ }else if(m==='floorRun'){
+  if(go(brakeAt,Math.min(260,90+t*320)))to('floorSlide');
+ }else if(m==='floorSlide'){
+  // Integrate the braking speed from the current position, including after a reload.
+  const travel=u=>130*(1-Math.max(0,1-u)**2);
+  c.x=Math.min(317,c.x+travel(t)-travel(t-dt));
+  if(t>=1.48){note(s,diaryLines.room.slide);to('wash')}
+ }else if(m==='toTatami'){
+  if(go(tatamiAt,115)){l.right=false;to('tatamiTest')}
+ }else if(m==='tatamiTest'){
+  if(t>=1.22)to('tatamiScratch');
+ }else if(m==='tatamiLook'){
+  if(t>=1.15)to('tatamiScratch');
+ }else if(m==='tatamiScratch'){
+  if(t>=.25)h.tatamiMarks=true;
+  if(t>=3.35){note(s,diaryLines.room.tatami);restCat(s,3)}
+ }else if(m==='wormTrap'){
   if(t>=trapGrab&&t-dt<trapGrab)note(s,diaryLines.touch.grab);
   if(t>=trapKick&&t-dt<trapKick)note(s,diaryLines.touch.handKick);
   if(t>=trapBite&&t-dt<trapBite)note(s,diaryLines.touch.bite);
@@ -569,6 +594,8 @@ function validMoments(s){
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
  if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ if(tatamiPhases.includes(p)&&s.residence!=='garden'||slidePhases.includes(p)&&s.residence==='garden')return false;
+ if(h.tatamiMarks!==undefined&&(s.residence!=='garden'||typeof h.tatamiMarks!=='boolean'))return false;
  const {bowlVisit,bowlReadyAt}=s.life??{};
  if(bowlReadyAt!==undefined&&(!Number.isFinite(bowlReadyAt)||bowlReadyAt<0))return false;
  if(bowlVisit!==undefined&&(!bowlPhases.includes(p)||!bowlVisits.includes(bowlVisit)))return false;

@@ -378,6 +378,10 @@ function paintRoom(s){
  if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
  roomBase(s.residence);hallway(s.house);parcel(s.house);
+ if(s.house.tatamiMarks)for(let i=0;i<3;i++){
+  r(tatamiAt.x-23+i*2,tatamiAt.y-5+i*3,9,1,'#997740');
+  r(tatamiAt.x-24+i*2,tatamiAt.y-4+i*3,7,1,'#fff0a2');
+ }
  fixturesArt(s.house);kitchenCorner(s);
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,roomPrintAngle(s.kitchen.prints,i),.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);

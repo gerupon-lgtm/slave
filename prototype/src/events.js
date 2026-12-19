@@ -284,7 +284,7 @@ window.addEventListener('pagehide',pause);
 let roomCue='';
 function roomSounds(s){
  const {phase:m,time:t}=s.life;
- reactionSounds(m,t);
+ if(m!=='doorWait'||s.house.door==='shut')reactionSounds(m,t);
  if(m==='wormTrap'){
   const beat=t>=trapBite?7:t>=trapKick?Math.min(6,1+Math.floor((t-trapKick)/.2)):t>=.3?0:-1;
   if(beat>=0&&roomCue!==m+beat){
@@ -308,7 +308,7 @@ function roomSounds(s){
   return;
  }
  if(m==='bowlScratch'&&t>=3.5)return;
- const scraping=m==='scratch'||m==='watchFeet'||m==='bowlScratch';
+ const scraping=m==='tatamiScratch'||m==='scratch'||m==='watchFeet'||m==='bowlScratch';
  const id=m+(scraping?scratchStroke(t):k);
  if(roomCue===id)return;
  roomCue=id;
