@@ -109,8 +109,7 @@ function human(s){
  ownerHair(s.adoption?.gender);
  g.restore()
 }
-function roomBase(residence='studio'){
- if(residence!=='studio')throw Error('Unknown residence');
+function studioRoom(){
  g.drawImage(home,0,0,360,144,0,0,360,110);
  for(let i=0;i<12;i++){
   const y=110+22*i;
@@ -123,6 +122,55 @@ function roomBase(residence='studio'){
  block(14,122,102,52,'#d43c52');block(18,126,94,44,'#ea5160',gold);
  for(let x of [25,102])r(x,129,3,38,'#ffa766');
  g.drawImage(home,1,144,358,138,77,195,206,87);
+}
+// A garden beyond the veranda. Keep the sofa, door and care stations at the
+// same game coordinates so the existing interactions work in the trial.
+function gardenRoom(){
+ r(0,0,360,110,'#905239');
+ r(0,6,360,71,'#96d9e0');
+ for(const [x,y] of [[97,19],[246,10],[149,28]]){
+  r(x,y,27,4,cream);r(x+6,y-4,15,4,cream);
+ }
+ r(0,57,360,32,'#b2cb6c');
+ for(let i=0;i<18;i++){
+  const x=i*21,y=36+i*13%19;
+  r(x,y,20,65-y,'#559681');r(x+4,y-6,13,7,'#559681');
+  r(x+1,y+4,13,4,'#80b880');
+ }
+ for(let i=0;i<5;i++)block(142+i*9,60+i*5,26,6,'#ddcea2','#8e8769');
+ for(const [x,y,w] of [[219,6,10],[203,22,18],[225,31,17]]){
+  r(x,y,w,w===10?66:6,'#764438');
+ }
+ for(const [x,y] of [[186,7],[224,4],[205,21],[242,21],[169,19]]){
+  r(x,y,36,16,'#c35438');r(x+6,y-6,24,13,'#ff9643');
+  r(x+8,y-5,10,4,gold);r(x+27,y+13,6,6,'#de6334');
+ }
+ for(const [x,y] of [[186,49],[212,57],[234,40],[195,69]])r(x,y,5,3,'#dc532d');
+ for(const x of [0,58,257,315]){
+  block(x,0,58,85,'#fff1cf','#854d36');
+  for(let i=1;i<4;i++)r(x+14*i,2,2,81,'#bc8151');
+  for(let i=1;i<5;i++)r(x+2,16*i,54,2,'#bc8151');
+ }
+ for(const x of [112,254])block(x,0,8,91,'#be7043','#733c32');
+ r(0,0,360,5,'#633439');
+ for(let y=82;y<110;y+=9){
+  r(0,y,360,8,'#c9814d');r(0,y,360,2,'#e69d5b');
+ }
+ g.drawImage(home,0,0,86,144,0,0,86,110);
+ r(0,110,360,250,'#e8cf8a');
+ for(let y=112;y<360;y+=4)r(0,y,360,1,'#d9bf78');
+ for(let y=110;y<360;y+=84){
+  r(0,y,360,6,'#497869');
+  for(let x=1;x<360;x+=8)r(x,y+2,4,2,'#77a378');
+  r(y===194?90:180,y+6,2,78,'#b39960');
+ }
+ block(17,122,98,51,'#a54a39');block(21,126,90,43,'#ed8551',cream);
+ block(107,202,158,75,'#3f6574');block(111,206,150,67,'#588698',cream);
+ for(const x of [117,250])for(let y=214;y<268;y+=11)r(x,y,5,5,gold);
+}
+function roomBase(residence='studio'){
+ if(residence==='garden')gardenRoom();
+ else studioRoom();
  // Bed at the bottom left, with a folded blanket.
  block(3,302,114,65,'#9d5036');block(7,306,106,57,'#f4a362');block(10,307,100,49,cream);
  block(16,312,40,22,'#fff7df','#af6951');block(12,331,96,30,'#28ad9c');

@@ -360,9 +360,10 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(localStorage.getItem(key),beforeMeeting);
  for(const age of ['kitten','young','adult']){
   activate('lab');activate('compareHome');assert.equal(menu,'compare');
+  $('housePick').onchange({target:{value:'garden'}});
   $('agePick').onchange({target:{value:age}});activate('tryHome');
   assert(trial);assert.equal(lifeSize(s),growth[age].size);run(3);
-  activate('retry');assert.equal(s.previewAge,age);activate('exit');
+  activate('retry');assert.equal(s.previewAge,age);assert.equal(s.residence,'garden');activate('exit');
   assert.equal(s,home);assert.equal(localStorage.getItem(key),beforeMeeting);
  }
  assert(growth.kitten.size<growth.young.size&&growth.young.size<growth.adult.size);

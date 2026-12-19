@@ -61,6 +61,7 @@ async function check() {
     await page.locator('[data-act="meet"]').click({timeout:10000});
     await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
     await page.locator('#catname').fill('うみ');
+    await page.selectOption('#playerGender','female');
     await page.locator('[data-act="begin"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
     const action = (tab, id) => tab.locator('#popup [data-act="'+id+'"]').click({timeout:10000});
@@ -74,7 +75,7 @@ async function check() {
     const [download] = await Promise.all([page.waitForEvent('download',{timeout:10000}),action(page,'dump')]);
     const file = await download.path();
     const saved = JSON.parse(fs.readFileSync(file,'utf8'));
-    if (saved.name!=='うみ' || saved.coatId!=='silver' || saved.adoption?.id!=='yarn') throw Error('お迎えした猫の記録が異なります');
+    if (saved.name!=='うみ' || saved.coatId!=='silver' || saved.adoption?.id!=='yarn' || saved.adoption.gender!=='female') throw Error('お迎えした猫の記録が異なります');
     // Use a clean browser profile so a failed import cannot pass by showing the original cat.
     const other = await browser.newContext();
     try {
@@ -91,6 +92,20 @@ async function check() {
       await importFile();
       await action(tab,'replace');
       await toTitle(tab);
+      const record = () => tab.evaluate(() => localStorage.getItem('sikumilab.cat-days.run.1'));
+      const before = await record();
+      await action(tab,'lab');
+      await action(tab,'compareHome');
+      await tab.selectOption('#housePick','garden');
+      await tab.selectOption('#agePick','young');
+      await action(tab,'homeLogo');
+      await tab.locator('#sampleMark .homeLogo').waitFor({timeout:10000});
+      await action(tab,'tryHome');
+      await tab.locator('header [data-act="menu"]').click({timeout:10000});
+      await action(tab,'exit');
+      await tab.locator('#popup [data-act="continue"]').waitFor({timeout:10000});
+      if (!before || before!==await record()) throw Error('住まいの試遊で元の記録が変わりました');
+      console.log('若猫・和室のタイトルと試遊終了後の記録保護 OK');
     } finally { await other.close(); }
     console.log('入口・HTML一致・お迎え・書き出し・別環境での復元取消と復元 OK');
     await page.waitForFunction(() => navigator.serviceWorker?.controller, null, {timeout:60000});

@@ -6,6 +6,16 @@ function welcomeScreen(id,content){
  drawWelcome(welcomeAt);
  popup.querySelector?.('button')?.focus({preventScroll:true});
 }
+function drawTitleRoom(v,time,occupied){
+   roomBase(v.residence);dish(54,148,.91,0);
+   // A folded blanket waits for the new arrival.
+   block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
+   for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
+   if(occupied)withCatStyle(v.coatId,()=>{
+    shadow(180,226,51*lifeSize(v),8);cat(180,225,Math.floor(time*3)%8,lifeSize(v));
+   });
+}
+const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 function title(){
  fromTitle=true;choiceId=draftName=playerGender='';
  const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p>'+kitchenResume()+
@@ -13,7 +23,7 @@ function title(){
   blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
-  '<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2></div>'+
+  titleMark+'</div>'+
   '<div class="welcomeBody">'+status+'<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div>'+
   '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ　／　検証版 v@VER@</small></div>');
 }
@@ -56,15 +66,10 @@ function drawWelcome(now){
   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
   if(menu==='compare'){
    const v=sampleHome;
-   withCatStyle(v.coatId,()=>drawRoom({...v,catTime:time}));
+   if(sampleLogo)drawTitleRoom(v,time,true);
+   else withCatStyle(v.coatId,()=>drawRoom({...v,catTime:time}));
   }else if(menu==='title'){
-   roomBase(s.residence);dish(54,148,.91,0);
-   // A folded blanket waits for the new arrival.
-   block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
-   for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
-   if(started)withCatStyle(s.coatId,()=>{
-    shadow(180,226,51*lifeSize(s),8);cat(180,225,Math.floor(time*3)%8,lifeSize(s));
-   });
+   drawTitleRoom(s,time,started);
   }else if(menu==='meet')drawLitter(time);
   else if(menu==='naming'){
    r(0,0,360,144,'#ffda95');r(0,109,360,35,'#e69a58');
@@ -108,19 +113,34 @@ function drawLitter(t){
 }
 
 // Only the trial copy carries the requested age. Never age the saved cat.
-let sampleHome;
+let sampleHome,sampleLogo;
 function compareHome(){
  const current=normal??s;
  const v=sampleHome=fresh(current.name);
+ sampleLogo=false;
+ v.residence='studio';
  v.coatId=current.coatId??defaultCoat;
  if(current.adoption)v.adoption={...current.adoption};
  v.previewAge=current.adoption?.stage??'adult';
  v.cat={x:228,y:238};v.p={x:162,y:224};v.life.pause=8;
- welcomeScreen('compare','<h2>成長を見比べる</h2>'+
-  '<canvas id="welcomeArt" width="360" height="360" aria-hidden="true"></canvas>'+
-  '<div class="welcomeBody"><label>成長段階<select id="agePick">'+
+ welcomeScreen('compare','<h2>成長と住まいを見比べる</h2>'+
+  '<div class="roomSample"><canvas id="welcomeArt" width="360" height="360" aria-hidden="true"></canvas>'+
+  '<div id="sampleMark" hidden>'+titleMark+'</div></div>'+
+  '<div class="welcomeBody">'+btn('homeLogo','タイトルで見る','link')+
+  '<label>住まい<select id="housePick"><option value="studio">ワンルーム</option><option value="garden">庭の見える和室</option></select></label>'+
+  '<label>成長段階<select id="agePick">'+
   Object.entries(growth).map(([id,a])=>'<option value="'+id+'"'+(id===v.previewAge?' selected':'')+'>'+a.label+'</option>').join('')+
   '</select></label><small>試した内容は保存されません。</small>'+
-  btn('tryHome','この姿で遊ぶ','sun')+btn('back','個別検証に戻る','link')+'</div>');
+  btn('tryHome','この部屋で遊ぶ','sun')+btn('back','個別検証に戻る','link')+'</div>');
+ $('housePick').onchange=e=>{v.residence=e.target.value;welcomeFrame=-1};
  $('agePick').onchange=e=>{v.previewAge=e.target.value;welcomeFrame=-1};
+}
+
+function toggleSampleLogo(){
+ sampleLogo=!sampleLogo;
+ $('sampleMark').hidden=!sampleLogo;
+ $('welcomeArt').height=sampleLogo?276:360;
+ popup.querySelector('[data-act="homeLogo"]').textContent=sampleLogo?'部屋に戻す':'タイトルで見る';
+ welcomeFrame=-1;
+ drawWelcome(performance.now());
 }
