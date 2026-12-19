@@ -1,4 +1,4 @@
-const music=makePlayer({dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
+const music=makePlayer({welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
 // The album and live scene share one non-looping cue. A late fetch
@@ -92,7 +92,18 @@ function syncRaceMusic(n){
  }).catch(()=>{if(cue===raceCue)cue.failed=true});
  return true;
 }
+// Audition room master was 4.3 dB below room.mp3. Welcome already
+// includes the approved 1.5 dB cut, so both new masters share this gain.
+const titleMusicLevel=.42*10**(4.3/20);
+function welcoming(page){
+ return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
+}
 function syncMusic(){
+ if(popup.open&&welcoming(menu)){
+  if(!settings.sound||settings.bgm===false||document.hidden||!audio)music.stop(false);
+  else if(!openingSource||openingDownbeat)music.play('welcome',titleMusicLevel,openingSource?openingDownbeat:0);
+  return;
+ }
  if(s.thrill?.t>=thrillImpact){
   // Cut every lap segment on the same audio clock tick as the impact.
   const when=audio?.currentTime??0;
@@ -123,5 +134,7 @@ function syncMusic(){
  }else lastCare='';
  let level={room:.42,search:.54,toy:.39,pet:.42}[id];
  if(flow||s.diary?.stamp?.up||s.meal==='eat'||isPurring(s))level*=.42;
- music.play(id,level);
+ // A quick Continue can unlock both tracks on the same tap.
+ if(id==='room'&&openingSource&&!openingDownbeat)return;
+ music.play(id,level,id==='room'&&openingSource?openingDownbeat:0);
 }

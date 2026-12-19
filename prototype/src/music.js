@@ -1,4 +1,4 @@
-// MP3s have 200 ms of cyclic padding on both sides of the musical loop.
+// Original BGM MP3s have 200 ms of cyclic padding on both sides of the musical loop.
 // Durations are sample counts at the original 44.1 kHz, independent of device rate.
 function makePlayer(lengths,version,embedded){
  const cache=new Map(),tails=new Set();
@@ -12,7 +12,7 @@ function makePlayer(lengths,version,embedded){
       return r.arrayBuffer();
      });
   const task=bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
-   if(id in lengths&&buffer.duration<lengths[id]/44100+.19)throw Error('Incomplete track');
+   if(id in lengths&&buffer.duration<lengths[id]/44100+(id==='welcome'?-.001:.19))throw Error('Incomplete track');
    return buffer;
   });
   cache.set(id,task);
@@ -46,7 +46,7 @@ function makePlayer(lengths,version,embedded){
   fade(current,now,.045);
   current=null;
  }
- function play(id,level){
+ function play(id,level,earliest=0){
   if(!id||!audio?.decodeAudioData){stop();return}
   volume=level;
   const now=audio.currentTime;
@@ -65,12 +65,14 @@ function makePlayer(lengths,version,embedded){
    const source=audio.createBufferSource(),gain=audio.createGain();
    source.buffer=buffer;source.loop=true;
    const period=lengths[id]/44100;
-   source.loopStart=.2;source.loopEnd=.2+period;
+   // The welcome master is a whole, gapless eight-bar MP3.
+   const offset=id==='welcome'?0:.2;
+   source.loopStart=offset;source.loopEnd=offset+period;
    source.connect(gain);gain.connect(gameOutput());
    const track={id,source,gain,period};
    source.onended=()=>{tails.delete(track);source.disconnect();gain.disconnect()};
    const now=audio.currentTime;
-   let begin=now+.012;
+   let begin=Math.max(now+.012,earliest);
    const paired=(current?.id==='toy'&&id==='pet')||(current?.id==='pet'&&id==='toy');
    // Use the shared 132 BPM pulse for a direct handoff, even during a verse.
    if(paired){
@@ -83,7 +85,7 @@ function makePlayer(lengths,version,embedded){
    // Keep the first dojo beat intact while smoothing the start of the waveform.
    const attack=id==='dojo' ? .01 : paired ? .095 : .2;
    gain.gain.linearRampToValueAtTime(volume,begin+attack);
-   source.start(begin,.2+pos);
+   source.start(begin,offset+pos);
    retire(begin,paired ? .16 : .24);
    current=Object.assign(track,{begin,origin:begin-pos,level:volume});
    pending=false;saved=null;

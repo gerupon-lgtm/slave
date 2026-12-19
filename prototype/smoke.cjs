@@ -46,18 +46,21 @@ const env=vm.createContext({drawnLenses,hooks,atob,document,window,localStorage,
  navigator:{vibrate(p){vibes.push(p);return true}},setTimeout,clearTimeout,timers,fire,vibes,voices,AudioContext,
  assert,performance:clock,advance:t=>{simTime=t},console,requestAnimationFrame(){}});
 vm.runInContext(src,env);
-setImmediate(()=>vm.runInContext('('+function check(){
+setImmediate(()=>vm.runInContext('('+async function check(){
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
  settings.flehmen={finger:0,food:0,tray:0,groom:0};
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
  assert.equal($('masterAudio').textContent,'音 ON');assert.equal($('masterAudio')['aria-checked'],'true');
  // Autoplay suspended. Retry once on the initial title, then never on returning.
- assert(openingPending);playOpening(true);
+ assert(openingPending);
+ const voiceTrack=music.voice;
+ music.voice=async id=>{assert.equal(id,'opening');return {duration:3.55}};
+ await playOpening(true);
+ music.voice=voiceTrack;
  const bell=openingSource;
- assert(bell&&bell.buffer.duration===2.05);
- const peak=bell.buffer.data.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
- assert(peak>.06&&peak<1);
+ assert(bell&&bell.buffer.duration===3.55);
+ assert.equal(openingDownbeat,audio.currentTime+3.2);
  playOpening(true);assert.equal(voices.length,1);
  activate('sceneAudio');assert.equal(settings.sound,false);
  assert(bell.stopped&&!openingSource);

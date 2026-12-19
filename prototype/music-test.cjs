@@ -12,7 +12,7 @@ const audio={currentTime:2,decodeAudioData:async()=>({duration:fetches.at(-1)?.i
   const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.stopped=true;this.end=t}};
   tracks.push(node);return node;
  }};
-const env={audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
+const env={menu:"",openingSource:null,openingDownbeat:0,audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
  fetch:async url=>{
   assert(url.endsWith('?v='+ver));fetches.push(url);
   const path=url.slice(2).split('?')[0];
@@ -32,6 +32,20 @@ async function sync(id){
  const model=fs.readFileSync(__dirname+'/src/model.js','utf8');
  vm.runInNewContext(model.slice(model.indexOf('const thrillImpact='),model.indexOf('const thrillDefaults=')),env);
 
+ env.popup.open=true;env.menu='meet';env.openingSource={};
+ await sync('');
+ env.openingDownbeat=audio.currentTime+3.2;
+ env.syncMusic();await new Promise(r=>setImmediate(r));
+ const welcome=tracks.at(-1);
+ assert.equal(music.track,'welcome');assert.equal(welcome.begin,env.openingDownbeat);
+ assert(welcome.loop&&welcome.loopStart===0&&welcome.loopEnd===25.6);
+ assert.equal(welcome.g.gain.value,.42*10**(4.3/20));
+ env.menu='naming';env.syncMusic();assert.equal(tracks.at(-1),welcome);
+ env.menu='tutorial';env.s.flow={kind:'dawn'};env.syncMusic();assert.equal(music.track,'welcome');
+ env.menu='title';await sync('');assert(welcome.stopped);
+ env.popup.open=false;env.menu='';delete env.s.flow;
+ await sync('room');assert.equal(tracks.at(-1).begin,env.openingDownbeat);
+ env.openingSource=null;music.stop(false);
  env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
  await sync('room');assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.2);env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
  env.s.meal='done';env.s.scene='toy';await sync('toy');
@@ -63,7 +77,7 @@ async function sync(id){
  assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.01);
  assert.equal(tracks.at(-1).g.gain.value,.42);
  env.s.match.phase='end';await sync('');delete env.s.match;
- assert.equal(new Set(fetches).size,5);
+ assert.equal(new Set(fetches).size,6);
  const hits=[];let hitTime;env.touchSound=(id,cd,replay,when)=>{hits.push(id);hitTime=when};
  env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');
  assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));

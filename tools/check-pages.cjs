@@ -53,6 +53,17 @@ async function check(url) {
   try {
     const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:"no-preference"});
     const page = await context.newPage();
+    // Observe real Web Audio starts, including sources scheduled after the jingle.
+    await page.addInitScript(() => {
+      window.musicStarts = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        const result = start.apply(this,args);
+        if (this.buffer) window.musicStarts.push({duration:this.buffer.duration, loop:this.loop,
+          end:this.loopEnd, offset:args[1] || 0, when:args[0] || 0});
+        return result;
+      };
+    });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     if (custom) {
@@ -76,10 +87,17 @@ async function check(url) {
     await page.locator('#welcomeArt').tap();
     await page.locator('.homeLogo:visible').waitFor({timeout:3000});
     await page.locator('[data-act="meet"]').click({timeout:10000});
+    await page.waitForFunction(() => window.musicStarts.some(t => t.loop && t.end===25.6), null, {timeout:15000});
     await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
     await page.locator('#catname').fill('うみ');
     await page.selectOption('#playerGender','female');
     await page.locator('[data-act="begin"]').click({timeout:10000});
+    const starts = await page.evaluate(() => window.musicStarts);
+    const opening = starts.filter(t => !t.loop && Math.abs(t.duration-3.55)<.06);
+    const welcome = starts.filter(t => t.loop && t.end===25.6);
+    if (opening.length!==1 || welcome.length!==1 || welcome[0].offset!==0 ||
+        welcome[0].when<opening[0].when+3.199) throw Error('起動とお迎えの音楽が重複、または開始位置が異なります');
+    console.log('起動ジングル１回・お迎え曲の開始位置とループ設定 OK');
     await page.locator('#popup [data-act="lesson-end"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
     const action = (tab, id) => tab.locator('#popup [data-act="'+id+'"]').click({timeout:10000});

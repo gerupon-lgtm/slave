@@ -28,7 +28,7 @@ function display(k,html){
  stopThriller();
  clearMedia(k);
  viewing=null;
- music.stop();
+ if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu));
  if(!popup.open&&k!=='title')stopBuzz();
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');

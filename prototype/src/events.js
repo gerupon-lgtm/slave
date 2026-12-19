@@ -406,6 +406,7 @@ function drawLive(now){
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
+ if(popup.open&&welcoming(menu))syncMusic();
  if(popup.open&&!document.hidden&&['title','meet','naming','compare','tutorial'].includes(menu))drawWelcome(now);
  if(!popup.open&&!document.hidden){
   if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
