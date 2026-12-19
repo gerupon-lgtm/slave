@@ -356,7 +356,7 @@ function loop(now){
    const n=raceBefore;
    if(priorRaceTime<3.55&&n.t>=3.55&&n.plate==='broken')sound(2300);
    if(priorRaceTime<6.4&&n.t>=6.4&&n.lap===n.laps&&raceOutcome(s.kitchen)==='lost')touchSound('thump',.68);
-   for(const h of raceHands.get(n)||[])if(!h.heard){
+   for(const h of raceHands.get(n)||[])if(!h.heard&&h.kind!=='miss'){
     h.heard=true;sound(({plate:998,vase:785,bag:1175})[h.kind]);
    }
   }

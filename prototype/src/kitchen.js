@@ -252,6 +252,15 @@ function beginRace(k,laps){
  k.run={t:0,lap:1,laps,track:Math.random()<.5?'A':'B',plate:'shelf',vase:'shelf',jump:''};
 }
 // The catch is settled on input. Only its short animation lives outside the save.
+// Shared by the shelf, the falling objects, the hand and touch targets.
+const shelfDish=202,shelfVase=249;
+function fallingDish(n){
+ const u=clamp((n.t-1.8)/1.75,0,1);
+ return {x:shelfDish+(182-shelfDish)*u,y:98+159*u*u};
+}
+function lateDish(n){
+ return n.plate==='broken'&&n.t<3.95&&!(raceHands.get(n)||[]).some(h=>h.kind==='miss');
+}
 const raceHands=new WeakMap(),raceTrials=new WeakMap();
 function smoothBag(t){const u=clamp((t-1)/3.8,0,1);return u*u*(3-2*u)}
 function recordCatch(n,kind,x,y){
@@ -267,11 +276,13 @@ function catchDish(s,what){
  const n=s.kitchen.run;
  if(!n)return;
  if(what==='vase'&&n.vase==='shelf'&&n.t<3.6){
-  recordCatch(n,'vase',294,93);
+  recordCatch(n,'vase',shelfVase,93);
   n.vase=s.kitchen.vase='saved';note(s,kitchenLines.vase);complete(s,'vase');
  }else if(what==='plate'&&n.plate==='fall'){
-  const u=clamp((n.t-1.8)/1.75,0,1);recordCatch(n,'plate',248-66*u,98+159*u*u);
+  const p=fallingDish(n);recordCatch(n,'plate',p.x,p.y);
   n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);complete(s,'plate');
+ }else if(what==='plate'&&lateDish(n)){
+  recordCatch(n,'miss',182,257);
  }
 }
 const thrillRaces=new WeakSet();

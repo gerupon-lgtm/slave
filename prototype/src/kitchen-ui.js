@@ -48,7 +48,7 @@ function kitchenPanel(k){
  const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
  const back=action('back',room?'部屋に戻る':'あとで続ける');
  if(n&&raceTrials.has(n))return row(back);
- if(n)return row(action('plate','皿を受ける',n.plate==='fall','sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
+ if(n)return row(action('plate','皿を受ける',n.plate==='fall'||lateDish(n),'sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
   row(back);
  if(k.wiping)return row(action('tool','前足を拭いています',false));
  if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
@@ -59,7 +59,7 @@ function kitchenPanel(k){
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),dropCount(k),pickupHints.has(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),dropCount(k),pickupHints.has(k),!!k.fan,k.fallen,n?.lap,n?.plate,n&&lateDish(n),n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -154,8 +154,11 @@ function kitchenPress(pt){
  if(pickup&&(pickupHints.has(k)||dist(pt,pickup)<=12)){press.drop=pickup.bit;return}
  if(!k.run&&debris(k)&&pickupHints.has(k))return;
  if(k.run&&raceTrials.has(k.run))return;
- if(k.run?.plate==='fall'&&dist(pt,fallingDish(k.run))<45)activate('kit-plate');
- else if(k.run&&pt.x>250&&pt.y<145)activate('kit-vase');
+ const n=k.run;
+ const dish=n&&(n.plate==='fall'||lateDish(n))?dist(pt,fallingDish(n)):Infinity;
+ const vase=n?.vase==='shelf'&&pt.y>24&&pt.y<116&&Math.abs(pt.x-shelfVase)<=24;
+ if(vase&&dist(pt,{x:shelfVase,y:82})<dish)activate('kit-vase');
+ else if(dish<45)activate('kit-plate');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
  else if(k.phase==='idle'&&pt.x>=119&&pt.x<=257&&pt.y>=78&&pt.y<=144)activate('kit-cook');
  // White tracks are painted on top of the debris and remain a separate job.

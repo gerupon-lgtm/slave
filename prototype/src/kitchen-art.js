@@ -117,13 +117,13 @@ function stove(k,afterMidnight=false,thrill=null){
   r(x,y,24,2,'#ecf4d1');r(x,y,2,22,'#e0efcd');
  }
  // Window, wall rail and utensils.
- block(70,5,131,94,'#a15337');block(77,10,117,80,night?'#303361':'#4ea7cf');
- if(night){oval(103,29,12,12,cream,cream);oval(98,25,10,10,'#303361','#303361');for(let i=0;i<6;i++)spark(83+i*18,21+i%3*27,2,cream)}
- else for(const [x,y] of [[84,39],[150,31],[109,69]]){
+ block(70,5,104,94,'#a15337');block(77,10,90,80,night?'#303361':'#4ea7cf');
+ if(night){oval(103,29,12,12,cream,cream);oval(98,25,10,10,'#303361','#303361');for(let i=0;i<6;i++)spark(83+i*15,21+i%3*27,2,cream)}
+ else for(const [x,y] of [[84,39],[134,31],[109,69]]){
   r(x,y,31,5,cream);r(x+8,y-4,17,5,cream);r(x+11,y-7,9,5,cream);
  }
- r(132,13,6,75,cream);r(79,48,112,5,cream);
- block(65,sillY,141,11,'#f29b51');
+ r(119,13,6,75,cream);r(79,48,86,5,cream);
+ block(65,sillY,112,11,'#f29b51');
  if(!thrill&&!(k.fallen&loose.lid))looseLid(n&&n.lap===n.laps?n.t:0,0);
  block(4,19,57,8,'#b46746');
  for(const item of utensils){
@@ -144,16 +144,17 @@ function stove(k,afterMidnight=false,thrill=null){
  }
  block(-8,122,243,23,'#cd794c');r(0,125,232,7,cream);
  // Narrow pantry door at the right.
- block(254,13,98,197,'#9a5036');block(261,21,84,187,k.closed?'#e59652':'#493b57');
- if(k.closed){block(266,27,74,82,'#6ba6ac');block(269,135,11,13,gold)}
- else{r(265,75,77,92,'#605066');r(265,167,77,37,'#ac6750');block(325,23,18,182,'#db814c');block(319,124,12,10,gold)}
- block(228,104,132,13,'#bd663c');r(232,106,125,4,'#ffce7a');
+ block(278,13,74,197,'#9a5036');block(285,21,60,187,k.closed?'#e59652':'#493b57');
+ if(k.closed){block(290,27,50,82,'#6ba6ac');block(293,135,11,13,gold)}
+ else{r(289,75,53,92,'#605066');r(289,167,53,37,'#ac6750');block(325,23,18,182,'#db814c');block(319,124,12,10,gold)}
+ block(178,104,94,13,'#bd663c');r(181,106,88,4,'#ffce7a');
+ block(254,117,8,16,'#a15337');
  if(!k.vase){
-  for(let i=0;i<3;i++){const x=294+(i-1)*12,y=59-i%2*14;limb(294,84,x,y,2,'#518446');oval(x,y,8,8,i%2?gold:'#ff8971');r(x-2,y-2,5,5,cream)}
-  oval(294,90,14,14,aqua);block(284,72,20,8,'#63dbca');r(286,85,4,9,'#a7f4e6');
+  for(let i=0;i<3;i++){const x=shelfVase+(i-1)*12,y=59-i%2*14;limb(shelfVase,84,x,y,2,'#518446');oval(x,y,8,8,i%2?gold:'#ff8971');r(x-2,y-2,5,5,cream)}
+  oval(shelfVase,90,14,14,aqua);block(shelfVase-10,72,20,8,'#63dbca');r(shelfVase-8,85,4,9,'#a7f4e6');
  }
  const left=2-(k.dishes?.length||0)-(n?.plate==='fall'?1:0);
- for(let i=0;i<left;i++)oval(248,98-8*i,22,6,cream);
+ for(let i=0;i<left;i++)oval(shelfDish,98-8*i,22,6,cream);
  if(k.phase==='idle'||k.phase==='mix'||k.phase==='reach'||k.phase==='paw'||k.phase==='fall'&&t<.68){
   const shift=k.phase==='reach'?smooth(t,1,4.8):['paw','fall'].includes(k.phase)?1:0;
   const spill=k.phase==='fall'?smooth(t,0,.62):0;
@@ -282,10 +283,6 @@ function bathView(s){
   towel({x,y},false);
  }else towel(k.hand||(rinse&&shiftedGrip()?brushRest:!rinse&&!shy?towelRest:null),rinse);
 }
-function fallingDish(n){
- const u=clamp((n.t-1.8)/1.75,0,1);
- return {x:248-66*u,y:98+159*u*u};
-}
 function brokenPlates(k){return k.dishes?.filter(v=>v==='broken').length||0}
 // Shards land on both sides of the landing spot and across the foreground.
 // The same landing points drive drawing and the pickup hit test.
@@ -346,7 +343,7 @@ function scatterPlate(i,age,mask){
 }
 function tippedVase(age,mask){
  const u=clamp(age/.49,0,1),spill=smooth(age,.33,.86);
- const x=294-7*u,y=90+141*u*u;
+ const x=shelfVase+(287-shelfVase)*u,y=90+141*u*u;
  if(spill>0&&(mask&vaseBit)){
   oval(293,254,Math.round(47*spill),Math.round(13*spill),'#72ccd3','#41799f');
   oval(272,265,Math.round(13*spill),Math.round(5*spill),'#72ccd3','#41799f');
@@ -423,7 +420,7 @@ function looseLid(t,elapsed){
 // Another lap instead starts on the left end of the counter.
 function raceExitPose(k){
  const n=k.run,t=n.t,again=n.lap<n.laps;
- const goal=again?{x:18,y:100,right:true}:kitchenCatPose(k);
+ const goal=again?{x:18,y:122,right:true}:kitchenCatPose(k);
  const u=smooth(t,6.82,again?8.39:8.18);
  const startY=292;
  if(u===1)return {...goal,frame:0,z:again ? .73 : .82};
@@ -448,9 +445,9 @@ function drawRaceHands(n){
  const t=n.t;
  function grab(time,x,y,side,kind,miss=false){
   const a=t-time;if(a<-.29||a>.55)return;
-  const approach=miss||raceTrials.has(n)?smooth(a,-.29,0):smooth(a,0,.10),away=smooth(a,.09,.55),q=1-approach+away;
+  const approach=raceTrials.has(n)?smooth(a,-.29,0):smooth(a,0,.10),away=smooth(a,.09,.55),q=1-approach+away;
   let X=x+side*(kind===1?220:156)*q,Y=y+100*q-9*Math.sin(Math.PI*smooth(a,0,.4))
-  if(miss){X+=42;Y+=3}
+  if(miss){X+=16;Y+=3}
   g.save();g.translate(X,Y);g.scale(side,1);
   function stick(x,y,u,v,r,c){g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=r;g.stroke()}
   for(const [w,c] of [[34,ink],[30,'#437299']])stick(42,24,255,142,w,c)
@@ -476,13 +473,13 @@ function drawRaceHands(n){
  }
 
  const trial=raceTrials.get(n);
- if(trial==='intact'&&t<1.25)grab(1.25,294,93,1,2);
- if(trial&&trial!=='lost'&&t<2.66)grab(2.66,216,136,1,1);
+ if(trial==='intact'&&t<1.25)grab(1.25,shelfVase,93,1,2);
+ if(trial&&trial!=='lost'&&t<2.66)grab(2.66,fallingDish({t:2.66}).x,136,1,1);
  if(trial==='intact'&&t<3.52)grab(3.52,69,122,-1,3);
  for(const h of raceHands.get(n)||[]){
-  grab(h.t,h.x,h.y,h.kind==='bag'?-1:1,{plate:1,vase:2,bag:3}[h.kind]);
+  grab(h.t,h.x,h.y,h.kind==='bag'?-1:1,{plate:1,vase:2,bag:3,miss:1}[h.kind],h.kind==='miss');
  }
- if((n.plate==='broken'&&n.vase==='tipped')||(trial==='lost'&&t<3.61))grab(3.61,183,249,1,1,true);
+
 }
 function drawRace(k,thrill){
  const n=k.run,t=n.t;
@@ -502,13 +499,14 @@ function drawRace(k,thrill){
  drawRaceHands(n);
  if(n.lap===1&&t<.76){
   const u=smooth(t,.06,.76);
-  raceCat(200-171*u,274-174*u-78*Math.sin(Math.PI*u),u?10:0,.82-.09*u);
+  raceCat(200-171*u,274-152*u-78*Math.sin(Math.PI*u),u?10:0,.82-.09*u);
   return;
  }
  if(t<4.3){
-  const x=t<1.8?(n.lap===1?29+224*(t-.76)/1.04:18+t*131):t<3.4?253+20*(t-1.8):
-   t<3.85?285-348*(t-3.4):128+33*smooth(t,3.85,4.3);
-  raceCat(x,100+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
+  const x=t<1.8?(n.lap===1?29+173*(t-.76)/1.04:18+t*184/1.8):t<3.4?202+20*(t-1.8):
+   t<3.85?234-106*(t-3.4)/.45:128+33*smooth(t,3.85,4.3);
+  const footY=91+12*smooth(x,163,195)+31*(1-smooth(x,35,70));
+  raceCat(x,footY+3*Math.sin(t*21),8+Math.floor(t*10)%4,.73,t<3.4);return;
  }
  const u=clamp((t-5.7)/.7,0,1);
  if(thrill){
@@ -523,7 +521,7 @@ function drawRace(k,thrill){
   const p=raceExitPose(k);
   shadow(p.x,p.y,39,6);raceCat(p.x,p.y,p.frame,p.z,p.right);return;
  }
- raceCat(161+10*u,101+191*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
+ raceCat(161+10*u,91+201*u-56*Math.sin(Math.PI*u),u>0&&u<1?10:0,.78);
 }
 function flourPrint(p,i,z=.5){
  const angle=i%2?.76:1.39;
@@ -531,7 +529,7 @@ function flourPrint(p,i,z=.5){
 }
 function kitchenCatPose(k){
  const t=k.night&&k.phase==='fall'?0:k.t,floor=k.phase==='floor'||k.phase==='fall';
- if(k.outside)return {x:296,y:204};
+ if(k.outside)return {x:310,y:204};
   let x=debris(k)?72:200,y=274,moving=false,right=false;
   if(floor){
    const i=k.step,from=trackSpot(k,i);
@@ -542,7 +540,7 @@ function kitchenCatPose(k){
     moving=!k.closed&&f>0&&f<1&&i<5;right=true;
    }else{
     const f=(k.floor&1)?smooth(t,1.4,5):0;
-    x=296-176*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
+    x=310-190*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
    }
   }
  return {x,y,moving,right};
@@ -569,9 +567,9 @@ function drawKitchen(s){
  if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.
-   g.save();g.translate(300,85);g.scale(.76,.76);face(0,0,false,.15);g.restore();
-   block(265,103,73,4,'#b46f42');
-  }else dustyCat(k,296,204,.62,0);
+   g.save();g.translate(315,85);g.scale(.60,.60);face(0,0,false,.15);g.restore();
+   block(290,103,50,4,'#b46f42');
+  }else dustyCat(k,310,204,.62,0);
  }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87,flehmenTime(s,'groom'));
  else if(k.phase!=='paw'&&k.phase!=='reach'){
   const {x,y,moving,right}=kitchenCatPose(k);
