@@ -216,6 +216,7 @@ function toolX(grip,reach){
 }
 const floorHandle=p=>shiftedGrip()?gripPoint(p):({x:handleX(p.x,29),y:p.y-96});
 function guideTool(pt,head){
+ press.lastFloor=pt;
  if(gripMode()!=='classic'){
   const p=guideGrip(pt,head);
   return {x:clamp(p.x,23,337),y:clamp(p.y,14,348)};

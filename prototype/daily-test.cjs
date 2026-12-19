@@ -567,6 +567,29 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(1.2);assert(seen('wormTrap'));assert(!trapClose(s));assert(seen('wormTrap').frames.some(f=>f[0]==='room'&&trapClose(frameState(f,s.day))));done();
  }
  open('stepSand');step(1.6);assert(seen('grit'));assert(s.house.sand.length<5);done();
+ // Both ends of a fast sweep can be well clear of the cat.
+ open('vacuumTest');s.cat={x:150,y:180};
+ const sweepEvent=x=>({clientX:floorHandle({x,y:180}).x,clientY:84,pointerId:7,preventDefault(){}});
+ stage.onpointerdown(sweepEvent(28));assert(!s.house.dodge);
+ stage.onpointerup(sweepEvent(282));
+ assert(s.house.dodge.jump);step(.28);
+ const airborne=s.house.dodge;
+ assert(dodgeFrame(airborne).lift>43);
+ cleanAt(s,{...s.cat});assert.equal(s.house.dodge,airborne);
+ resumeCopy();step(.32);assert.equal(dodgeFrame(s.house.dodge).lift,0);
+ assert.equal(dist(s.cat,s.house.dodge.goal),0);
+ cleanAt(s,{...s.cat});assert(s.house.dodge.t>.59);
+ step(.8);assert(!s.house.dodge);done();
+ for(const watch of [false,true]){
+  open('vacuumTest');s.cat={x:50,y:148};
+  const start=copy(s.cat);
+  avoidTool(s,{x:150,y:148});assert(!s.house.dodge);
+  step(.2);avoidTool(s,{x:135,y:148},{x:150,y:148},()=>watch?0:1);
+  const d=s.house.dodge;assert(!d.jump&&d.goal.x>=45&&d.goal.y>=140);
+  step(.22);assert.equal(dist(start,s.cat)===0,watch);
+  if(watch)assert(d.right&&!d.moving);
+  step(.86);assert.equal(dist(s.cat,d.goal),0);done();
+ }
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(floorHandle(q).x,q.y-96);
  assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,5);done();
@@ -806,10 +829,58 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('paw');activate('kit-cat');assert.equal(s.kitchen.mode,'wipe');
   point(118,257);assert(s.kitchen.wiping);step(.85);assert.equal(s.kitchen.mode,'wipe');step(.75);assert.equal(s.kitchen.phase,'tidy');assert(!s.kitchen.floor);
   activate('kit-back');step(4);assert.equal(progress(s.diary).points,1);done();
+  kitchenTrial('room-prints');step(1.7);beginMop(s);
+  s.cat={x:310,y:288};cleanAt(s,{...s.cat});
+  assert(s.house.dodge.jump&&s.house.dodge.goal.x<310);
+  step(.28);assert(s.cat.x<310);assert(dodgeFrame(s.house.dodge).lift>43);done();
+  // Clean paws, heading back to the powder. Erasing it changes only the goal.
+  kitchenTrial('dryer');rub(bathSpots);step(4);activate('kit-floor');
+  const washed=kitchenCatPose(s.kitchen);
+  assert(washed.moving&&washed.x<180);rub([flourSpots[0]]);
+  assert.equal(dist(washed,kitchenCatPose(s.kitchen)),0);
+  resumeCopy();assert.equal(dist(washed,kitchenCatPose(s.kitchen)),0);
+  rub(flourSpots.slice(1));assert.equal(s.kitchen.phase,'tidy');
+  let prior=washed;
+  for(let i=0;i<110;i++){
+   step(.02);
+   const k=s.kitchen,p=k.dodge?kitchenCatPose(k):{x:195,y:272};
+   assert(dist(prior,p)<6);prior=p;
+  }
+  assert(!s.kitchen.dodge);done();
+  kitchenTrial('floor');
+  const feet=kitchenCatPose(s.kitchen);
+  scrubKitchen(s,{x:335,y:feet.y},{x:130,y:feet.y});
+  assert(s.kitchen.dodge.jump);step(.28);resumeCopy();
+  const still=kitchenPose(s.kitchen);
+  assert(dodgeFrame(replayKitchen(still).dodge).lift>43);
+  step(.6);assert(dodgeFrame(replayKitchen(still).dodge).lift>43);done();
+  // The last print sits directly under the cat at the end of the route.
+  kitchenTrial('floor');rub(flourSpots.slice(0,5));
+  const atEnd=kitchenCatPose(s.kitchen);
+  rub(flourSpots.slice(5));assert.equal(s.kitchen.mode,'room');
+  assert.equal(dist(atEnd,kitchenCatPose(s.kitchen)),0);
+  let prevPose=atEnd;
+  for(let i=0;i<160&&!s.kitchen.floor;i++){
+   step(.02);const pose=kitchenCatPose(s.kitchen);
+   assert(dist(prevPose,pose)<8);prevPose=pose;
+   if(i===8){
+    resumeCopy();assert.equal(dist(prevPose,kitchenCatPose(s.kitchen)),0);
+    assert(dist(prevPose,kitchenCatPose(replayKitchen(kitchenPose(s.kitchen))))<2);
+   }
+  }
+  assert.equal(s.kitchen.floor,2);done();
+  kitchenTrial('powder-door');activate('kit-door');step(1.15);
+  const midWalk=kitchenCatPose(s.kitchen);assert(midWalk.moving);
+  activate('kit-floor');rub(flourSpots.slice(0,3));
+  assert.equal(dist(kitchenCatPose(s.kitchen),midWalk),0);
+  for(let i=0;i<120&&!s.kitchen.floor;i++)step(.02);
+  assert.equal(s.kitchen.floor,8);done();
   kitchenTrial('flour');step(9);assert(seen('whiteCat'));step(8);
   assert.equal(s.kitchen.floor,63);activate('kit-floor');point(68,152);assert.equal(s.kitchen.floor,62);
   activate('kit-back');activate('kit-back');assert(tomorrow(s));resumeCopy();point(159,317);
+  const atDoor=kitchenCatPose(s.kitchen);
   assert.equal(s.kitchen.floor,62);activate('kit-floor');rub(flourSpots.slice(1));assert(!s.kitchen.floor);
+  assert.equal(dist(atDoor,kitchenCatPose(s.kitchen)),0);
   step(1.8);assert.equal(s.kitchen.floor,2);activate('kit-door');activate('kit-floor');point(floorHandle(flourSpots[1]).x,181);step(3);
   assert(!s.kitchen.floor);activate('kit-cat');point(118,257);resumeCopy();
   assert.equal(s.kitchen.dirt,30);assert.equal(s.kitchen.wet,1);rub(bathSpots.slice(1));

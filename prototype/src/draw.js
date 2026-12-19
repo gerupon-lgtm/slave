@@ -307,6 +307,12 @@ function drawRoom(s){
  if(flehmenTime(s,'tray')>=0){human(s);return}
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
+ if(s.house.dodge){
+  const d=s.house.dodge,{frame,lift}=dodgeFrame(d);
+  shadow(c.x,c.y,28,5);cat(c.x,c.y-lift,frame,roomCatScale,d.right);
+  if(!catInFront)human(s);
+  return;
+ }
  if(l.phase!=='rest'){
   if(s.thrill&&s.thrill.t>=thrillImpact)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true,thrillRest);
   else drawLivingCat(s);
@@ -1042,10 +1048,6 @@ function drawScene(s){
   g.strokeStyle='#fff4d9cc';g.lineWidth=2;g.stroke();
   oval(x+stick.x,y+stick.y,10,10,cream,teal);g.restore();
  }
-}
-function smooth(t,a,b){
- const p=clamp((t-a)/(b-a),0,1);
- return p*p*(3-2*p);
 }
 function drawTraySniff(s){
  const t=flehmenTime(s,'tray');

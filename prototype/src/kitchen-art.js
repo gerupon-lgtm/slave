@@ -550,24 +550,6 @@ function drawRace(k,thrill){
 function flourPrint(p,angle=kitchenAngles.get(p.x+','+p.y)??0,z=.5){
  pad(p.x+1,p.y+1,z+.06,'#ba754a',angle);pad(p.x,p.y,z,'#fffaf3',angle);
 }
-function kitchenCatPose(k){
- const t=k.night&&k.phase==='fall'?0:k.t,floor=k.phase==='floor'||k.phase==='fall';
- if(k.outside)return {x:310,y:204};
-  let x=debris(k)?72:200,y=274,moving=false,right=false;
-  if(floor){
-   const i=k.step,from=trackSpot(k,i);
-   if(k.dirt&1){
-    const to=trackSpot(k,Math.min(5,i+1));
-    const f=smooth(t,.82,1.55);
-    x=Math.min(308,from.x+(to.x-from.x)*f+20);y=from.y+(to.y-from.y)*f-7;
-    moving=!k.closed&&f>0&&f<1&&i<5;right=true;
-   }else{
-    const f=(k.floor&1)?smooth(t,1.4,5):0;
-    x=310-190*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
-   }
-  }
- return {x,y,moving,right};
-}
 function drawKitchen(s){
  const k=s.kitchen,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
@@ -587,7 +569,10 @@ function drawKitchen(s){
  if(k.floor&1)powder(97,244,1.48);
  for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i]);
  for(const p of k.extra||[])flourPrint(p);
- if(k.outside){
+ if(k.dodge){
+  const d=k.dodge,{frame,lift}=dodgeFrame(d);
+  shadow(d.x,d.y,39,6);dustyCat(k,d.x,d.y-lift,.82,frame,d.right);
+ }else if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.
    g.save();g.translate(315,85);g.scale(.60,.60);face(0,0,false,.15);g.restore();

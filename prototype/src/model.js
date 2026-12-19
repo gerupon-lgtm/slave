@@ -1103,6 +1103,7 @@ function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);
  if(s.scene!=='kitchen'||!s.kitchen.run){s.clock+=6*dt;s.lead+=5*dt}
  s.catTime+=dt;
+ if(s.scene!=='room')delete s.house.dodge;
  if(s.scene==='kitchen')return tickKitchen(s,dt);
  if(s.scene==='match')return tickMatch(s,dt);
  if(s.scene==='hug')return tickHug(s,dt);
@@ -1112,6 +1113,7 @@ function advanceHome(s,dt){
  if(s.scene!=='room')return;
  if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
+ if(roomDodge(s,dt))return;
  if(s.chore==='scoop'||s.chore==='mop')return;
  if(s.chore==='vacuum'){momentTick(s,dt);return}
  incidental(s);

@@ -147,7 +147,71 @@ function sweepHit(p,q,at,radius){
  const k=clamp(((at.x-p.x)*dx+(at.y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);
  return Math.hypot(p.x+k*dx-at.x,p.y+k*dy-at.y)<=radius;
 }
-function cleanAt(s,pt,old=pt){
+// Only floor tools use this response. Measure the head, not the player's grip.
+const toolSamples=new WeakMap();
+const toolHop={windup:.08,flight:.4,land:.08,reach:94,height:44};
+const toolWalk={reach:76,speed:125};
+const toolCooldown=1.35;
+function dodgeDuration(d){
+ return d.jump?toolHop.windup+toolHop.flight+toolHop.land:d.wait+toolWalk.reach/toolWalk.speed;
+}
+function avoidTool(s,head,from,roll=Math.random){
+ const kitchen=s.scene==='kitchen',owner=kitchen?s.kitchen:s.house;
+ if(kitchen&&owner.outside)return;
+ const now=s.catTime,last=toolSamples.get(owner);
+ toolSamples.set(owner,now);
+ const d=owner.dodge;
+ if(d&&d.t<toolCooldown)return;
+ const c=kitchen?kitchenCatPose(owner):s.cat;
+ const radius=s.chore==='vacuum'?91:kitchen?69:57;
+ const start=from||head;
+ if(!sweepHit(start,head,c,radius))return;
+ const speed=dist(start,head)/Math.max(1/60,now-(last??now));
+ const jump=speed>330||(!from&&dist(head,c)<34);
+ const wait=!jump&&roll()<.22 ? .42 : 0;
+ // Choose a landing away from both the head and the path, with room at walls.
+ let goal,score=-Infinity;
+ const reach=jump?toolHop.reach:toolWalk.reach;
+ for(let i=0;i<12;i++){
+  const angle=i*Math.PI/6;
+  const p={x:c.x+reach*Math.cos(angle),y:c.y+reach*Math.sin(angle)};
+  if(p.x<45||p.x>315||p.y<(kitchen?197:140)||p.y>(kitchen?316:297))continue;
+  const value=dist(p,head)-.35*Math.abs(p.y-c.y)-(sweepHit(start,head,p,48)?90:0)
+   -(kitchen?0:Math.max(0,54-dist(p,s.p)));
+  if(value>score){goal=p;score=value}
+ }
+ if(!goal)return;
+ owner.dodge={x:c.x,y:c.y,goal,t:0,wait,jump,right:head.x>c.x,moving:false};
+}
+function validDodge(d){
+ const point=p=>p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=360);
+ return d===undefined||!!(point(d)&&point(d.goal)&&Number.isFinite(d.t)&&d.t>=0&&
+  [0,.42].includes(d.wait)&&[d.jump,d.right,d.moving].every(v=>typeof v==='boolean'));
+}
+function advanceDodge(d,dt){
+ const time=d.t+=dt;
+ const delay=d.wait+(d.jump?toolHop.windup:0);
+ if(time<=delay)return;
+ d.right=d.goal.x===d.x?d.right:d.goal.x>d.x;
+ d.moving=!walk(d,d.goal,d.jump?toolHop.reach/toolHop.flight:toolWalk.speed,Math.min(dt,time-delay));
+}
+function dodgeFrame(d){
+ const t=d.t-d.wait,u=clamp((t-toolHop.windup)/toolHop.flight,0,1);
+ if(d.jump&&t<dodgeDuration(d))return {frame:u>0&&u<1?22:20,lift:4*toolHop.height*u*(1-u)};
+ return {frame:d.moving?8+Math.floor(t*11)%4:0,lift:0};
+}
+function roomDodge(s,dt){
+ const h=s.house,d=h.dodge;
+ if(!d)return false;
+ if(!['rest','scoot'].includes(s.life.phase)||s.action||s.target){delete h.dodge;return false}
+ advanceDodge(d,dt);
+ s.cat.x=d.x;s.cat.y=d.y;s.life.right=d.right;
+ if(d.t>=toolCooldown)delete h.dodge;
+ return true;
+}
+function cleanAt(s,pt,old){
+ if(s.chore==='mop'||s.chore==='vacuum')avoidTool(s,pt,old);
+ old??=pt;
  const h=s.house;
  if(s.chore==='scoop'){
   if(h.bits){
@@ -454,7 +518,7 @@ function checkFloor(s){
  h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);if(!h.sand.length)complete(s,'sand');
 }
 function validMoments(s){
- if(!validNap(s))return false;
+ if(!validNap(s)||!validDodge(s.house?.dodge))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
  if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!freeRoom(s)||s.action||s.target||s.flow))return false;

@@ -179,6 +179,14 @@ stage.onpointerup=e=>{
  if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
  // Some touchscreens deliver the last part of a quick sweep only on release.
+ if(press.lastFloor&&press.scene===s.scene&&e.clientX!=null&&e.clientY!=null){
+  const pt=coord(e);
+  if(dist(pt,press.lastFloor)>1){
+   if(s.scene==='kitchen'&&s.kitchen.mode==='sweep')kitchenPress(pt);
+   else if(s.chore==='mop'||s.chore==='vacuum')toolInput(pt);
+   if(!press)return;
+  }
+ }
  if(s.chore==='scoop'&&press.grip&&press.tool&&e.clientX!=null&&e.clientY!=null){
   const pt=coord(e);
   if(dist(pt,press)>1&&dist(scoopHandle(press.tool),{x:pt.x+press.grip.x,y:pt.y+press.grip.y})>1)toolInput(pt);

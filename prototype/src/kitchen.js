@@ -67,6 +67,7 @@ function enterKitchen(s){
 }
 function kitchenPhase(k,phase){k.phase=phase;k.t=0}
 function kitchenTool(k,mode){
+ if(mode!=='room'&&mode!=='sweep')delete k.dodge;
  k.mode=mode;k.tool=0;delete k.hand;
  if(mode==='sweep')k.hand={x:179,y:242};
 }
@@ -85,6 +86,7 @@ function leaveKitchen(s){
  if(s.scene!=='kitchen')return;
  cancelFlehmen(s);
  const k=s.kitchen;
+ delete k.dodge;
  s.scene='room';restCat(s,4);s.p={x:159,y:292};
  if(k.phase==='floor'&&k.mode==='room'&&(!k.closed||k.outside)){
   k.outside=true;k.t=0;s.cat={...kitchenExit};
@@ -115,9 +117,13 @@ function knockFlour(s){
  kitchenPhase(k,'fall');k.dirt=fullCoat;k.floor=1;
  note(s,kitchenLines.fall);
 }
-function finishKitchen(s){
+function finishKitchen(s,afterSweep=false){
  const k=s.kitchen;
  if(k.phase!=='floor'||k.dirt||k.wet||kitchenDirty(k)||roomDirty(k)||debris(k))return;
+ // Walk to the grooming spot even if the last stain was far from the cat.
+ if(afterSweep&&!k.dodge&&k.washed&&!k.closed){
+  holdKitchenPose(k,kitchenCatPose(k));
+ }
  k.closed=false;k.outside=false;kitchenPhase(k,'tidy');kitchenTool(k,'room');
  // One event, even if the floor needed a second pass.
  complete(s,'flour');if(k.washed)complete(s,'rescue');
@@ -157,6 +163,67 @@ for(let lane=0;lane<=3;lane++){
   kitchenAngles.set(p.x+','+p.y,printAngle(trackSpot({lane},i-1),p));
  }
 }
+// Steps 0–5 are print positions. Keep the return leg in saves and replays.
+const returnFromEnd=6,returnFromDoor=7;
+function smooth(t,a,b){
+ const p=clamp((t-a)/(b-a),0,1);
+ return p*p*(3-2*p);
+}
+function kitchenRoute(k){
+ const t=k.night&&k.phase==='fall'?0:k.t,floor=k.phase==='floor'||k.phase==='fall';
+ if(k.outside)return {x:310,y:204};
+  let x=debris(k)?72:200,y=274,moving=false,right=false;
+  if(floor){
+   if(k.dirt&1){
+    if(k.step>=returnFromEnd){
+     const end=trackSpot(k,5),start=trackSpot(k,0),f=smooth(t,0,.82);
+     const x=k.step===returnFromDoor?310:Math.min(308,end.x+20);
+     const y=k.step===returnFromDoor?204:end.y-7;
+     return {x:x+(start.x+20-x)*f,y:y+(start.y-7-y)*f,moving:!k.closed&&f<1,right:false};
+    }
+    const i=k.step,from=trackSpot(k,i);
+    const to=trackSpot(k,Math.min(5,i+1));
+    const f=smooth(t,.82,1.55);
+    x=Math.min(308,from.x+(to.x-from.x)*f+20);y=from.y+(to.y-from.y)*f-7;
+    moving=!k.closed&&f>0&&f<1&&i<5;right=true;
+   }else{
+    const f=(k.floor&1)?smooth(t,1.4,5):0;
+    x=310-190*f;y=217+27*f;moving=!k.closed&&f>0&&f<1;
+   }
+  }
+ return {x,y,moving,right};
+}
+function kitchenCatPose(k){
+ const d=k.dodge;
+ return d?{x:d.x,y:d.y,right:d.right,moving:d.moving}:kitchenRoute(k);
+}
+function holdKitchenPose(k,{x,y,right=false}){
+ k.dodge={x,y,right,goal:{x,y},t:toolCooldown,wait:0,jump:false,moving:false};
+}
+function kitchenDodge(k,dt){
+ const d=k.dodge;
+ if(!d)return false;
+ if(d.t<dodgeDuration(d)){
+  advanceDodge(d,dt);return true;
+ }
+ d.t+=dt;
+ if(k.mode==='sweep'){
+  d.moving=false;return true;
+ }
+ // Rejoin the paused walk before placing another print.
+ const returning=k.phase==='floor'&&k.step>=returnFromEnd&&(k.dirt&1);
+ const goal=returning?kitchenRoute({...k,step:0,t:0}):
+  k.phase==='tidy'&&k.washed?{x:195,y:272}:kitchenRoute(k);
+ d.right=goal.x>d.x;d.moving=true;
+ if(walk(d,goal,175,dt)){
+  d.moving=false;
+  if(d.t>=toolCooldown){
+   if(returning){k.step=0;k.t=.82}
+   delete k.dodge;
+  }
+ }
+ return true;
+}
 function kitchenWalk(s,dt){
  const k=s.kitchen;
  if(k.closed)return;
@@ -167,6 +234,7 @@ function kitchenWalk(s,dt){
   if(k.dirt&1){k.step=5;k.t=0;return}
  }
  if(k.dirt&1){
+  if(k.step>=returnFromEnd&&k.t>=.82)k.step=0;
   if(k.t>1.55&&k.step<5){
    const i=++k.step;k.t=0;
    if(!k.lane)k.floor|=1<<i;
@@ -212,9 +280,12 @@ function mopRoom(s,head,from){
   endChore(s);complete(s,'prints');finishKitchen(s);
  }
 }
-function scrubKitchen(s,pt,from=pt){
+function scrubKitchen(s,pt,from){
  const k=s.kitchen,m=k.mode;
  if(m==='room'||k.run||k.wiping)return false;
+ const beforeCat=m==='sweep'&&!k.outside?kitchenCatPose(k):null;
+ if(beforeCat)avoidTool(s,pt,from);
+ from??=pt;
  const mask=m==='sweep'?'floor':m==='dry'?'wet':'dirt';
  const before=k[mask],count=k.extra?.length||0,spots=m==='sweep'?flourSpots:bathSpots;
  k.hand={x:clamp(pt.x,0,360),y:clamp(pt.y,0,360)};
@@ -223,6 +294,10 @@ function scrubKitchen(s,pt,from=pt){
   if(sweepHit(from,pt,spots[i],radius))k[mask]&=~(1<<i);
  }
  if(m==='sweep'&&count)k.extra=k.extra.filter(p=>!sweepHit(from,pt,p,20));
+ // Removing the flour changes the clean cat's destination, never its position.
+ if(beforeCat&&!k.dodge&&(before&1)&&!(k.floor&1)&&!(k.dirt&1)){
+  holdKitchenPose(k,beforeCat);
+ }
  if(before===k[mask]&&count===(k.extra?.length||0))return false;
  if(m==='wipe'){
   // Keep the paw dirty until the cloth has completed the stroke.
@@ -238,11 +313,13 @@ function finishScrub(s,m){
  note(s,kitchenLines[({sweep:'floor',rinse:'wash',dry:'dry',wipe:'wipe'})[m]]);
  if(m==='dry')k.washed=true;
  if(m==='dry'||m==='wipe')k.outside=true;
- kitchenTool(k,m==='rinse'?'dry':'room');k.t=0;
- if(m==='sweep'&&k.dirt&&!k.closed){
-  k.step=0;k.outside=false;
+ kitchenTool(k,m==='rinse'?'dry':'room');
+ // Sweeping pauses the walk. Resume the same stride unless starting a new lap.
+ if(m!=='sweep')k.t=0;
+ else if((k.dirt&1)&&!k.closed&&(k.outside||k.step===5)){
+  k.step=k.outside?returnFromDoor:returnFromEnd;k.t=0;k.outside=false;
  }
- finishKitchen(s);
+ finishKitchen(s,m==='sweep');
 }
 function kitchenFan(s){
  const k=s.kitchen;
@@ -351,6 +428,7 @@ function tickKitchen(s,dt){
   return;
  }
  k.tool+=dt;
+ if(kitchenDodge(k,dt))return;
  if(k.wiping){
   if(k.tool>=wipeDuration){
    delete k.wiping;k.dirt=0;finishScrub(s,'wipe');
@@ -380,11 +458,11 @@ function tickKitchen(s,dt){
 // Snapshots use only visual state. No wall clock, random draw or input on replay.
 function kitchenPose(k){
  return ['kitchen',k.phase,Math.round(k.t*100),k.dirt,k.wet,k.floor,k.step,+k.closed,+k.washed,k.dishes?.length||0,k.vase||'',
-  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0,...(k.picked?[k.picked]:[])];
+  +!!k.outside,k.lane||0,+!!k.night,k.dishes?.filter(q=>q==='broken').length||0,+!!k.collected,packSpots(k.extra),k.fallen||0,...(k.dodge?[k.picked||0,{...k.dodge}]:k.picked?[k.picked]:[])];
 }
 function replayKitchen(f){
  return {...newKitchen(),phase:f[1],t:f[2]/100,dirt:f[3],wet:f[4],floor:f[5],step:f[6],closed:!!f[7],washed:!!f[8],dishes:Array.from({length:f[9]},(_,i)=>i<f[14]?'broken':'saved'),vase:f[10],
-  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0,...(f[18]?{picked:f[18]}:{})};
+  outside:!!f[11],lane:f[12]||0,night:!!f[13],collected:!!f[15],extra:unpackSpots(f[16]),fallen:f[17]||0,...(f[18]?{picked:f[18]}:{}),...(f[19]?{dodge:{...f[19]}}:{})};
 }
 function validKitchen(s){
  const k=s.kitchen,d=s.diary;
@@ -393,8 +471,8 @@ function validKitchen(s){
  if(d?.bath!==undefined&&(!d.bath||!bit(d.bath.water)||!bit(d.bath.air)))return false;
  if(d?.lastRace!==undefined&&!(typeof d.lastRace==='string'&&/^\d{8}$/.test(d.lastRace)))return false;
  if(k===undefined)return s.scene!=='kitchen';
- if(!k||!d?.bath||!kitchenPhases.includes(k.phase)||!kitchenModes.includes(k.mode)||
-  !time(k.t)||!time(k.tool)||!bit(k.closed)||!bit(k.washed)||!num(k.step,5)||
+ if(!k||!validDodge(k.dodge)||!d?.bath||!kitchenPhases.includes(k.phase)||!kitchenModes.includes(k.mode)||
+  !time(k.t)||!time(k.tool)||!bit(k.closed)||!bit(k.washed)||!num(k.step,returnFromDoor)||
   !num(k.dirt,fullCoat)||!num(k.wet,fullCoat)||!num(k.floor,63)||(k.dirt&k.wet)||
   (k.fan!==undefined&&(!time(k.fan)||k.fan>1.4))||
   (k.hand!==undefined&&(!k.hand||!time(k.hand.x)||!time(k.hand.y)||k.hand.x>360||k.hand.y>360)))return false;
