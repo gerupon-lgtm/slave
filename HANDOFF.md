@@ -4,6 +4,47 @@
 
 [猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.38.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
+## 検証室の公開手順
+
+GitHub Pages は **`gerupon-lgtm/sikumilab-tests` の `gh-pages` ブランチ直下**を配信する。過去に検証室の `main` が v0.38.1 でも、公開URLは HTTP 200 で v0.37.1 を返していた。ブランチと実際の配信内容の両方を確認する。
+
+### 配布物を準備する
+
+1. 本編 `gerupon-lgtm/slave` の対象コミットで `prototype/` に移動し、`python3 build.py` と [AGENTS.md](AGENTS.md) のテストを実行する。配布版は `build.py` の版を使う。
+2. 検証室の最新の `main` を基に、`prototype/dist/` の中身を `cat-days/` に反映する。検証室直下の `index.html`、`README.md`、`tests/cat-days-layout.html` のリンクと版表示も更新する。
+3. `cat-days/` とビルド結果を比較し、配布用HTMLで変更箇所を試す。差分に他のアプリの変更や個人データが混ざっていないことを確認し、検証室の `main` でコミットする。
+
+### 公開ブランチを更新する
+
+以下は**検証室のリポジトリ**で実行する。`origin` が `gerupon-lgtm/sikumilab-tests` を指し、現在の `HEAD` が検証済みのコミットであることを確認する。公開差分に意図しない変更があれば、プッシュ前に止めて調べる。
+
+```sh
+release=$(git rev-parse HEAD)
+git fetch origin refs/heads/gh-pages &&
+git merge-base --is-ancestor FETCH_HEAD "$release" &&
+git diff --stat FETCH_HEAD "$release"
+```
+
+上の確認に成功したら、同じシェルで次を実行する。履歴が分岐していたり、浅いクローンで祖先を確認できなかったりする場合は、必要な履歴を取得して差分を再確認する。強制プッシュは使わない。
+
+```sh
+git push origin "$release:refs/heads/main" &&
+git push origin "$release:refs/heads/gh-pages" &&
+git ls-remote origin refs/heads/main refs/heads/gh-pages
+```
+
+両方の行のコミットIDが `$release` と一致することを確認する。すでに `main` に反映済みでも、`gh-pages` の確認は省略しない。
+
+### 公開URLで動作を確認する
+
+このクラウド環境では、本編の `prototype/dist/` を対象版にそろえて `node /workspace/check-pages.cjs` を実行する。これは環境に用意した検証スクリプトで、リポジトリには含まれない。スクリプトがない環境では、新しいブラウザープロファイルで次を確認する。
+
+1. [検証室の入口](https://gerupon-lgtm.github.io/sikumilab-tests/)から「下僕の日常」を開き、リンクの `cat-days/?v=対象版` と画面の版を確認する。公開HTMLをダウンロードし、`prototype/dist/index.html` とバイト単位で比較する。
+2. 「一緒に暮らす」を押して操作案内が出ることを確認する。対象版の Service Worker がページを制御し、同じ版のキャッシュに HTML、アイコン、マニフェスト、全曲が入っていることを確認する。
+3. ブラウザーをオフラインにして再読み込みし、同じ版でゲーム画面が表示されることを確認する。確認後はオンラインに戻す。
+
+旧版が届いたら Pages の反映を待ち、公開URLを再確認する。`CONNECT` で 403 が返ったら、**今のチャット**の「ネットワークアクセス → 追加の許可ドメイン」に `gerupon-lgtm.github.io` が適用されているか確認する。公開完了の報告には対象版、検証室の公開コミット、公開URL、動作確認結果を記載する。
+
 ## 本編 v0.38.1　ふたの音と白い足跡
 
 大運動会の救出結果に応じた表情を見せたあと、猫スリラーに続くときだけ、ふたが床に当たる瞬間に下僕が目を見開きます。小麦粉の足跡は台所でも部屋でも、肉球の指先が猫の進んだ方向を向きます。
