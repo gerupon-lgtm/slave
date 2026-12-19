@@ -80,7 +80,9 @@ function makePlayer(lengths,version,embedded){
    }
    const pos=saved?.id===id?saved.pos:0;
    gain.gain.setValueAtTime(0,begin);
-   gain.gain.linearRampToValueAtTime(volume,begin+(paired ? .095 : .2));
+   // Keep the first dojo beat intact while smoothing the start of the waveform.
+   const attack=id==='dojo' ? .01 : paired ? .095 : .2;
+   gain.gain.linearRampToValueAtTime(volume,begin+attack);
    source.start(begin,.2+pos);
    retire(begin,paired ? .16 : .24);
    current=Object.assign(track,{begin,origin:begin-pos,level:volume});

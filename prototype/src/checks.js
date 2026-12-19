@@ -280,7 +280,7 @@ function registerChecks(){
  add('gone','膝から降りたあと','留守から戻ると膝が軽い。手帳にも記録。',null,'lightKnees');
  add('left','関所・左から','歩き出した下僕の足を前足で引っかける。',null,'leftPaw','checkpoint');
  add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
- add('again','延長戦・横っ跳び','遊びを切り上げた下僕の前へ横っ跳び。振り向いて待ち、じゃらしを取りに行きます。',v=>{v.cat={x:112,y:207};v.p={x:174,y:209};v.life.wand={x:100,y:219};v.greeting=20;move(v,243,258)},'againTest','again');
+ add('again','延長戦・横っ跳び','遊びを切り上げた下僕の前へ横っ跳び。勝負を誘い、待つとじゃらしを取りに行きます。',v=>{v.cat={x:112,y:207};v.p={x:174,y:209};v.life.wand={x:100,y:219};v.greeting=20;move(v,243,258)},'againTest','again');
  group='ソファ・追いかけっこ';
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
@@ -399,6 +399,14 @@ function registerChecks(){
   ['sleep','眠くて耳だけぴくっ','眠いときにじゃらしを振った直後。']
  ])add('toy-'+id,name,hint,v=>checkToy(v,id),id==='sleep'?'sleepy':'awake');
  group='ねこぱんち道場';
+ add('dojo-gate','関所から勝負','足に前足が触れたら、勝負を受けるか通り過ぎるか選べます。',null,'leftPaw','checkpoint');
+ add('dojo-kick','ケリケリから勝負','手を抱えたあとに、まれに勝負を挑む場面です。ここでは必ず誘います。',v=>{
+  beginPet(v,'wrestle');stroke(v,v.touch.limit);prepareUntil(v,()=>v.touch.phase==='handKick');v.touch.challenge=true;
+ });
+ for(const [id,title] of [['again','延長戦の誘い'],['chase','追いかけっこから勝負']]){
+  const original=checks.find(c=>c.id===id);
+  add('dojo-'+id,title,'振り返った猫の誘いに応じると、道場の速さを選べます。',original.setup,original.base,original.entry);
+ }
  for(const [id,name,hint] of [
   ['play','すぐに対戦','手を長押し。猫が飛び出した瞬間に離す。'],
   ['cat','猫の３本目','手を出した状態から、猫が３本先取。'],

@@ -270,7 +270,10 @@ document.addEventListener('keydown',e=>{
   if(e.repeat)e.preventDefault();else startSignal(e);
  }
  if(e.key==='Escape'&&s.scene!=='room')activate('leave');
- if(e.key.startsWith('Arrow')){pendingTap=null;e.preventDefault();keys.add(e.key)}
+ if(e.key.startsWith('Arrow')){
+  pendingTap=null;e.preventDefault();
+  if(!e.repeat||!dojoOffer(s))keys.add(e.key);
+ }
 });
 document.addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' ')handUp('space')});
 window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=>{
@@ -388,6 +391,7 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
+  const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
   const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
   const was=s.match?.phase,matchTimer=s.match?.t||0;
@@ -398,6 +402,11 @@ function loop(now){
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(!previousOffer&&s.scene==='room'&&dojoOffer(s)){
+   // A held direction led to the encounter. Only a new gesture can walk past.
+   if(keys.size||press?.stick)s.life.goal={...s.p};
+   keys.clear();releasePointer();pendingTap=null;until=0;
+  }
   if(s.scent){
    const {t,result}=s.scent;
    if(beforeScent<scentEnd&&t===scentEnd)save();

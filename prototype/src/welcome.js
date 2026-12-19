@@ -18,6 +18,7 @@ function drawTitleRoom(v,time,occupied){
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 // Use the same destination on the title, after an interruption and in the guide.
 function playContext(){
+ if(dojoOffer(s))return ['勝負の誘い',challengeText(dojoOffer(s))];
  const j=s.relocation;
  if(j)return [j.reason==='tour'?'散策':'引っ越し',relocationCaption(s)];
  if(s.thrill)return ['猫スリラー','猫のダンスを見届けよう。'];
@@ -184,6 +185,7 @@ const firstSteps=[
  ['床をタップして歩こう','青い服の人があなたです。行きたい場所の床をタップすると、そこまで歩きます。','猫は自由に動きます。まずは少し近くへ。'],
  ['ごはんを出そう','「ごはん」を押して、器が大きく映ったら「器に出す」をタップ。','そばにいると食べるかな？　少し離れてみるとどうかな？'],
  ['そっと、なでてみよう','猫を２回続けてタップするか、「なでる」を押します。頭や背中を指でゆっくりなぞってみてください。','手を止めたときの顔にもご注目。'],
+ ['ねこぱんち道場','猫に足首をちょいっとされたら「勝負を受ける」。食事中でなければ「なでる」→「ねこぱんち」からも遊べます。','速さを選んで「○○と遊ぶ」。長押しで手を出し、「！」が出たら離そう。'],
  ['今日のことを手帳に','「手帳」で今日の出来事を読めます。食べ終わったら「翌日へ」。２日目からは「振り返る」から次の朝へ進めます。','食べっぷりや指への反応は、引っ越しでキャリーに誘うときのヒントに。']
 ];
 let lesson=0;
@@ -193,7 +195,7 @@ function tutorial(page=0){
  const [title,body,hint]=firstSteps[page],last=page===firstSteps.length-1;
  welcomeScreen('tutorial','<div class="lesson"><canvas id="welcomeArt" width="360" height="144" aria-hidden="true"></canvas>'+
   '<div class="welcomeBody"><small>'+esc(s.name)+'との暮らし　'+(page+1)+' / '+firstSteps.length+'</small>'+
-  '<h2 tabindex="-1">'+title+'</h2><p>'+body+'</p><p class="tip">'+hint+'</p>'+
+  '<h2 tabindex="-1">'+title+'</h2><p>'+body+'</p><p class="tip">'+esc(hint.replace('○○',()=>s.name))+'</p>'+
   '<div class="row">'+(page?btn('lesson-prev','前へ'):'')+btn(last?'lesson-end':'lesson-next',last?destination:'次へ','sun')+'</div>'+
   (last?'<small>「遊び方」からいつでも読めます</small>':btn('lesson-end','スキップして'+destination,'link'))+'</div></div>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
@@ -208,9 +210,11 @@ function drawLesson(t){
   r(0,80+22*i,360,2,'#d7804b');
   for(let x=30+60*(i%2);x<360;x+=120)r(x,82+22*i,2,20,'#d7804b');
  }
- const x=[267,226,190,239][lesson],size=[.56,.77,.98,.76][lesson];
+ const x=[267,226,190,245,239][lesson],size=[.56,.77,.98,.83,.76][lesson];
  shadow(x,126,55*size,7);
- withCatStyle(s.coatId,()=>cat(x,125,f,size));
+ const beat=t%2.4;
+ const swipe=lesson===3&&beat>.96&&beat<1.52;
+ withCatStyle(s.coatId,()=>cat(x,125,swipe?Math.min(25,21+Math.floor((beat-.96)*9)):f,size));
  if(lesson===0){
   const dx=Math.min(75,(t%4)*32);
   g.save();g.translate(65+dx,120);g.scale(1.38,1.38);
@@ -223,6 +227,10 @@ function drawLesson(t){
  else if(lesson===2){
   const y=26+Math.round(4*Math.sin(t*3));
   for(const [a,b,w,h] of [[0,0,8,9],[12,0,8,9],[3,6,14,6],[6,12,8,4],[8,16,4,3]])r(101+a,y+b,w,h,red);
+ }else if(lesson===3){
+  const pose=Math.round(8*smooth(beat,.1,.45)*(1-smooth(beat,1,1.18)));
+  g.drawImage(hands,pose%3*180,Math.floor(pose/3)*128,180,128,31,34,153,109);
+  if(swipe){block(169,18,22,32,gold);r(178,23,4,13,ink);r(178,40,4,4,ink)}
  }else{
   block(75,44,84,74,aqua);block(81,49,72,63,cream);
   for(let y=58;y<104;y+=11){r(74,y,12,5,ink);r(96,y,43,3,'#ce9469')}

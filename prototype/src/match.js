@@ -7,8 +7,32 @@ function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
   early:false,miss:false,open:0,held:false,load:0};
 }
+const challengeDuration=8;
+function dojoOffer(s){
+ if(s.scene==='pet'&&s.touch.phase==='kickDuel')return 'kickDuel';
+ return s.scene==='room'&&roomChallenges.includes(s.life.phase)?s.life.phase:'';
+}
+function inviteDuel(s,phase){
+ const l=s.life;
+ // Preserve a walking destination while the cat blocks the way.
+ l.goal={...(s.target||s.p)};s.target=null;l.right=s.p.x>s.cat.x;
+ roomPhase(l,phase);
+}
+function passDuel(s,elapsed=false){
+ const kind=dojoOffer(s);
+ if(!kind)return;
+ if(kind==='kickDuel'){touchPhase(s.touch,'idle');return}
+ const l=s.life;
+ if(dist(l.goal,s.p)>1)s.target={...l.goal};
+ if(kind==='againDuel'&&elapsed){
+  l.previous='fetch';s.greeting=20;roomPhase(l,'fetch');
+ }else restCat(s,3);
+}
 function enterMatch(s,plan=''){
- if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!['empty','done'].includes(s.meal))return false;
+ if(s.finger||!['empty','done'].includes(s.meal))return false;
+ if(dojoOffer(s)){
+  stopActivity(s);s.target=null;s.action='';
+ }else if(s.scene!=='pet'||petLocked(s.touch))return false;
  s.touch=newTouch();s.pet=0;s.scene='match';s.match=newMatch(1,plan);return true;
 }
 function matchTime(a){return [.54,.36,.26][a.speed]}

@@ -719,6 +719,11 @@ function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
  if(Object.hasOwn(roomStories,m))return storyCat(s);
+ if(roomChallenges.includes(m)){
+  shadow(x,y+1,25,4);cat(x,y,Math.floor(t*3)%8,roomCatScale,l.right);
+  bubble(t<1?'！':'にゃっ',x,y-78);
+  return;
+ }
  if(m==='floorSlide'||m==='tatamiTest'||m==='tatamiLook'||m==='tatamiScratch')return floorPose(c,l);
  if(m==='wormRoll'||m==='wormTrap')return wormPose(s);
  if(m==='underSofa')return underCouch(t);

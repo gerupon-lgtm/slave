@@ -1,6 +1,17 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // One roll at the start of the kick. A saved hand release cannot roll again.
+ for(const roll of [.099,.1]){
+  const v=fresh();beginPet(v,'wrestle');stroke(v,v.touch.limit);tickPet(v,.47);
+  const savedRandom=Math.random;let calls=0;
+  try{
+   Math.random=()=>{calls++;return roll};
+   tickPet(v,.46);assert.equal(v.touch.phase,'handKick');assert(valid(v));
+   const w=JSON.parse(JSON.stringify(v));tickPet(w,1.46);tickPet(w,.64);
+   assert.equal(!!dojoOffer(w),roll<.1);assert.equal(calls,1);assert(valid(w));
+  }finally{Math.random=savedRandom}
+ }
  // Resume at each step, including both sides of the only point where rent or a move can change the wallet.
  {
   const copy=v=>JSON.parse(JSON.stringify(v));

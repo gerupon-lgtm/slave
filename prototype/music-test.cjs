@@ -5,7 +5,7 @@ const html=fs.readFileSync(root+'index.html','utf8');
 const ver=JSON.parse(fs.readFileSync(root+'manifest.webmanifest')).start_url.split('=')[1];
 const script=html.slice(html.indexOf('function makePlayer('),html.indexOf('const cueRate'));
 const tracks=[],fetches=[];
-const param=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v}});
+const param=()=>({value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(v,t){this.value=v;this.rampAt=t},setTargetAtTime(v){this.value=v}});
 const audio={currentTime:2,decodeAudioData:async()=>({duration:fetches.at(-1)?.includes("race-")?18.46:60}),
  createGain:()=>({connect(){},gain:param()}),
  createBufferSource(){
@@ -33,7 +33,7 @@ async function sync(id){
  vm.runInNewContext(model.slice(model.indexOf('const thrillImpact='),model.indexOf('const thrillDefaults=')),env);
 
  env.s.flow={kind:'dawn'};await sync('');delete env.s.flow;
- await sync('room');env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
+ await sync('room');assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.2);env.s.meal='eat';await sync('room');assert(tracks.at(-1).g.gain.value<.2);
  env.s.meal='done';env.s.scene='toy';await sync('toy');
  const toy=tracks.at(-1);audio.currentTime+=2;await sync('toy');env.s.scene='room';await sync('toy');
  env.s.scene='pet';await sync('pet');
@@ -59,7 +59,10 @@ async function sync(id){
  env.s.flow={kind:'dusk'};await sync('');
  delete env.s.flow;env.settings.bgm=false;await sync('');
  env.settings.bgm=true;env.s.scene='toy';env.syncMusic();env.popup.open=true;await sync('');
- env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');env.s.match.phase='end';await sync('');delete env.s.match;
+ env.popup.open=false;env.s.match={phase:'intro'};await sync('dojo');
+ assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.01);
+ assert.equal(tracks.at(-1).g.gain.value,.42);
+ env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,5);
  const hits=[];let hitTime;env.touchSound=(id,cd,replay,when)=>{hits.push(id);hitTime=when};
  env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');

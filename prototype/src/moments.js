@@ -79,7 +79,8 @@ function startFloorEvent(s){
  s.life.previous='floor';s.life.round++;
  roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
 }
-const extraPhases=[...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
+const roomChallenges=['gateDuel','againDuel','chaseDuel'];
+const extraPhases=[...roomChallenges,...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -500,7 +501,12 @@ function momentTick(s,dt){
   if(t>.32&&t-dt<=.32&&dist(c,sideOfFoot(s))<6){
    note(s,diaryLines.gesture.checkpoint);witness(s,'checkpoint');
   }
-  if(t>.64)restCat(s,3);
+  if(t>.64){
+   if(!s.action&&dist(c,sideOfFoot(s))<6)inviteDuel(s,'gateDuel');
+   else restCat(s,3);
+  }
+ }else if(roomChallenges.includes(m)){
+  if(t>=challengeDuration)passDuel(s,true);
  }else if(m==='circle'){
   // The player actually goes around the cat. A cancelled detour earns no line.
   const side=l.right?1:-1;
@@ -560,13 +566,16 @@ function momentTick(s,dt){
   if(t>1.34&&t-dt<=1.34)witness(s,'sideJump');
   if(t>(h.invited?2.45:1.57)){
    if(h.invited){
-    h.invited=false;l.previous='fetch';s.greeting=20;to('fetch');
+    h.invited=false;inviteDuel(s,'againDuel');
    }else out();
   }
  }else if(m==='playTag'){
   if(go(l.goal,210)){
-   if(dist(p,c)<124||h.followed)witness(s,'chase');
-   to('tagTurn');
+   const followed=dist(p,c)<124||h.followed;
+   delete h.followed;
+   if(followed)witness(s,'chase');
+   if(followed&&!s.action)inviteDuel(s,'chaseDuel');
+   else to('tagTurn');
   }else if(s.target&&dist(s.target,c)<92)h.followed=true;
  }else if(m==='tagTurn'){
   l.right=p.x>c.x;
@@ -595,6 +604,7 @@ function validMoments(s){
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
  if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ if(roomChallenges.includes(p)&&(s.chore||s.action||s.target||s.relocation||s.scene!=='room'))return false;
  if(Object.hasOwn(roomStories,p)&&!storyFits(s,p))return false;
  if(h.sofaThreads!==undefined&&typeof h.sofaThreads!=='boolean')return false;
  if(h.helping!==undefined&&typeof h.helping!=='boolean')return false;

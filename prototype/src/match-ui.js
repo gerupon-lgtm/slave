@@ -97,7 +97,25 @@ function startHand(){
  prepareMatchVoice();
  s.match=newMatch(a.speed,a.plan);matchPhase(s.match,'intro');save();
 }
+function challengeText(kind){
+ return {gateDuel:'足首に、ちょいっ。ここを通りたければ勝負！',againDuel:'横っ跳びで戻ってきた。もう一戦？',
+  chaseDuel:'追いついた！　今度は手を狙ってる。',kickDuel:'ケリケリの次は、ねこぱんち？'}[kind];
+}
+function challengePanel(kind){
+ const pass=kind==='gateDuel'?'通り過ぎる':kind==='kickDuel'?'なでる画面へ':'見送る';
+ return '<div class="versus"><span>下僕</span><b>VS</b><span>'+esc(s.name)+'</span></div>'+
+  row(btn('acceptDuel','勝負を受ける','sun'),btn('passDuel',pass))+
+  '<small class="duelNote">ねこぱんち道場　・　そのまま待つと見送り</small>';
+}
 function matchAction(id){
+ if(id==='passDuel'||id==='acceptDuel'){
+  if(!popup.open&&dojoOffer(s)){
+   if(id==='passDuel')passDuel(s);
+   else if(enterMatch(s)){stopBuzz();keys.clear();press=null}
+   until=0;save();
+  }
+  return true;
+ }
  if(['trialMatch','trialBored'].includes(id)){
   const v=fresh(s.name);beginPet(v,'quiet');enterMatch(v,id==='trialBored'?'bored':'finish');startTrial(v);return true;
  }

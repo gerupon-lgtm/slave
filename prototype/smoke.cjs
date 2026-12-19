@@ -67,6 +67,7 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.match(popup.innerHTML,/床をタップ/);activate('lesson-next');assert.match(popup.innerHTML,/器に出す/);
  activate('lesson-prev');assert.equal(lesson,0);
  for(let i=0;i<3;i++)activate('lesson-next');
+ assert.match(popup.innerHTML,/ねこぱんち道場/);assert.match(popup.innerHTML,/もなかと遊ぶ/);activate('lesson-next');
  assert.match(popup.innerHTML,/手帳/);assert.equal(JSON.stringify(s),atStart);
  activate('lesson-end');assert(!popup.open);
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
@@ -305,6 +306,17 @@ setImmediate(()=>vm.runInContext('('+function check(){
  run(34);assert.match($('say').textContent,/ダブルタップ/);
  run(60);assert(!$('say').textContent.includes('ダブル'));
  activate('exit');assert.equal(localStorage.getItem(key),keep);
+ for(const input of ['key','drag']){
+  activate('jump-dojo-gate');keep=localStorage.getItem(key);run(7);assert.equal(s.life.phase,'checkpoint');
+  const arrow=repeat=>hooks.keydown({key:'ArrowRight',repeat,preventDefault(){}});
+  if(input==='key')arrow(false);
+  else{stage.onpointerdown(point(94,277));run(6);drag(122,277)}
+  run(12);assert.equal(dojoOffer(s),'gateDuel');assert(!keys.size&&!press);
+  if(input==='key')arrow(true);else drop();
+  run(5);assert.equal(dojoOffer(s),'gateDuel');
+  arrow(false);run(2);assert(!dojoOffer(s));hooks.keyup({key:'ArrowRight'});
+  activate('exit');assert.equal(localStorage.getItem(key),keep);
+ }
  console.log('Fixed lens, stroke retention, lift / departure / interruption, floor drag, isolation and hint OK');
  activate('replay');run(88);activate('skip');hud();assert.match($('panel').innerHTML,/data-act="day" disabled/);
  activate('toy');run(1);activate('leave');hud();activate('day');activate('next');

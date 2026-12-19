@@ -184,7 +184,7 @@ function beginPet(s,forced=''){
  s.pet=0;s.finger=0;s.scene='pet';
 }
 function petLocked(c){
- return ['nip','bite','grab','handKick','free','content'].includes(c.phase);
+ return ['nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
 }
 // Only movement over fur counts. A stationary finger, the nose greeting and
 // time spent in the background cannot push the cat past its tolerance.
@@ -256,11 +256,15 @@ function tickPet(s,dt){
  }else if(c.phase==='bite'&&c.timer>.46&&c.mood==='wrestle'){
   touchPhase(c,'grab');note(s,diaryLines.touch.grab);
  }else if(c.phase==='grab'&&c.timer>.45){
+  // Decide once per kick, before a save or pause can interrupt the release.
+  if(['empty','done'].includes(s.meal)&&Math.random()<.1)c.challenge=true;
   touchPhase(c,'handKick');note(s,diaryLines.touch.handKick);
  }else if((c.phase==='handKick'&&c.timer>1.45)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
   touchPhase(c,'free');
  }else if(c.phase==='free'&&c.timer>.63){
-  c.travel=0;c.requests=0;touchPhase(c,'idle');
+  c.travel=0;c.requests=0;touchPhase(c,c.challenge?'kickDuel':'idle');delete c.challenge;
+ }else if(c.phase==='kickDuel'&&c.timer>=challengeDuration){
+  passDuel(s,true);
  }
 }
 function upgradeContact(s){
@@ -760,7 +764,7 @@ function move(s,x,y,action=''){
   // Lower the paws as the owner walks over, even halfway through the stretch.
   const t=s.life.time,{start,up,down,end}=doorReach;
   if(t>start&&t<down)s.life.time=end-(Math.min(up,t)-start);
- }else if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
+ }else if(action||roomChallenges.includes(s.life.phase)||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
  if(!action&&s.residence==='garden'&&s.life.phase==='rest'&&freeRoom(s)&&!s.chore&&
     x>140&&x<220&&y>210&&y<249&&dist(s.p,{x,y})>78&&Math.random()<.42)startStory(s,'cushion');
  // A tap on the sofa means standing beside it, clear of the cat and the fabric.
@@ -1200,9 +1204,13 @@ function valid(s){
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','floor','wormRoll','notice','zoom','rub','wash','fetch')))return false;
+ if(c?.challenge!==undefined||c?.phase==='kickDuel'){
+  if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.mood!=='wrestle'||!['empty','done'].includes(s.meal))return false;
+  if(c.challenge!==undefined&&(c.challenge!==true||!['handKick','free'].includes(c.phase)))return false;
+ }
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
-  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
+  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&validKitchen(s)&&validDiary(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&

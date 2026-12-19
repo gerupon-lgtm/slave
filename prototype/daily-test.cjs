@@ -432,6 +432,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const id of ['leftPaw','rightPaw']){
   open(id);step(.28);assert.equal(s.life.phase,'checkpoint');resumeCopy();step(1.68);assert(seen('checkpoint'));assert(!s.target);done();
  }
+ for(const [id,phase] of [['dojo-gate','gateDuel'],['dojo-chase','chaseDuel'],['dojo-again','againDuel'],['dojo-kick','kickDuel']]){
+  activate('jump-'+id);assert.equal(currentCheck.id,id);resumeCopy();
+  prepareUntil(s,()=>dojoOffer(s));assert.equal(dojoOffer(s),phase);
+  resumeCopy();assert.match($('panel').innerHTML,/勝負を受ける/);
+  const start={...s.p},cat={...s.cat},jobs=s.diary.jobs.length;
+  activate('acceptDuel');assert.equal(s.match.phase,'ready');resumeCopy();
+  activate('leave');assert.equal(s.scene,'room');assert.equal(dist(s.cat,cat)+dist(s.p,start),0);
+  assert.equal(s.diary.jobs.length,jobs);assert(!s.match);
+  activate('check-retry');prepareUntil(s,()=>dojoOffer(s));
+  activate('passDuel');assert(!dojoOffer(s)&&!s.match);assert(valid(s));
+  if(id==='dojo-gate'){step(1);assert.equal(s.p.y,284)}
+  activate('check-retry');prepareUntil(s,()=>dojoOffer(s));step(challengeDuration+.1);
+  assert(!dojoOffer(s)&&!s.match);assert(valid(s));activate('exit');
+ }
  open('againTest');point(195,262);step(3);assert(seen('again'));done();
  {
   const random=Math.random;
@@ -882,7 +896,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!kitchenPanel(s.kitchen).includes('disabled'));
   const savedKitchen=JSON.stringify(s);
   activate('help');activate('lesson');assert.match(popup.innerHTML,/スキップして台所に戻る/);
-  for(let page=1;page<4;page++)activate('lesson-next');
+  for(let page=1;page<firstSteps.length;page++)activate('lesson-next');
   assert.match(popup.innerHTML,/>台所に戻る</);activate('lesson-end');
   assert(!popup.open);assert.equal(JSON.stringify(s),savedKitchen);
   assert(s.diary.jobs.includes('1safe'));activate('kit-back');assert.equal(s.scene,'room');done();
