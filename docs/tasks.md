@@ -2,9 +2,13 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.59.0　子猫の成長
+
+お迎えした猫はゲーム内の７日目に若猫、30日目に成猫になります（試遊用の仮値）。既に７日目以降の子猫は次の朝から若猫として最低７日過ごします。留守時間では進みません。朝の挨拶と手帳で節目を伝え、図鑑には撮影時の段階を残します。部屋での頭身、歩き方、膝へのジャンプ、昼寝や遊びの頻度が変化し、子猫時代によくした遊びやふれあいも後の行動に影響します。
+
 ## 本編 v0.58.0　食事中のお世話
 
-食事中も水替え、扉、箱、腰掛け、掃除、障子の補修、台所への移動ができます。声や物音への反応は性格や機嫌、食いしん坊かどうかで変わります。食事中に台所に入ると、その間は猫は部屋で過ごします。押印は台所や引っ越しから戻って再開します。手帳でお迎えした猫の成長段階を確認できます。日数による成長は未実装です。
+食事中も水替え、扉、箱、腰掛け、掃除、障子の補修、台所への移動ができます。声や物音への反応は性格や機嫌、食いしん坊かどうかで変わります。食事中に台所に入ると、その間は猫は部屋で過ごします。押印は台所や引っ越しから戻って再開します。手帳でお迎えした猫の成長段階を確認できます。
 
 ## 保存して中断
 
@@ -42,33 +46,33 @@
 
 クイズに正解すると、その子の愛猫理解度が１上がります。「手帳」→「取扱説明書」で、性格や好物など全７項目と８段階の称号を確認できます。不正解で減ることはありません。
 
-正解後の10％で猫が歩み寄り、手におでこをすり寄せます。「イベント確認」→「うちの子クイズ」→[正解後の甘え・すりすり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-cuddle)では、30問目の正解と甘えを必ず見られます。確認中の記録は本編に残りません。
+正解後の10％で猫が歩み寄り、手におでこをすり寄せます。「イベント確認」→「うちの子クイズ」→[正解後の甘え・すりすり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-cuddle)では、30問目の正解と甘えを必ず見られます。確認中の記録は本編に残りません。
 
 ## 本編 v0.53.0　〈猫の名前〉クイズに６種類を追加
 
 「このあと何をする？」と合わせて全７種類。イベント確認の「うちの子クイズ」から個別に試せます。鳴き声は消音でも吹き出しで数えられます。昨日の問題は前日の記録から出来事を再現します。イベント確認ではお皿を割った見本を使います。
 
-[隠れ場所](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-where) ／ [飛びつく物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-jump) ／ [お願い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-want) ／ [鳴く回数](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-meows) ／ [好物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-taste) ／ [昨日の思い出](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-yesterday)
+[隠れ場所](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-where) ／ [飛びつく物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-jump) ／ [お願い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-want) ／ [鳴く回数](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-meows) ／ [好物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-taste) ／ [昨日の思い出](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-yesterday)
 
 ## 本編 v0.52.2　前足と手の動き
 
-[障子](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=shoji-poke)の小穴と顔出し、雨粒、ふすま、畳の隙間、荷造りのテープ、左右の関所で、体を起こしたり伏せたりして前足を出します。扉では体格に合わせて近づき、後ろ足を床につけたまま取っ手に手を掛けます。[カーテン登り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=curtain-climb)では下僕が猫のそばまで歩き、肘を曲げて下ろします。
+[障子](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=shoji-poke)の小穴と顔出し、雨粒、ふすま、畳の隙間、荷造りのテープ、左右の関所で、体を起こしたり伏せたりして前足を出します。扉では体格に合わせて近づき、後ろ足を床につけたまま取っ手に手を掛けます。[カーテン登り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=curtain-climb)では下僕が猫のそばまで歩き、肘を曲げて下ろします。
 
 ## 本編 v0.52.1　ソファでの爪とぎ
 
-[反応待ち](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=sofa-tease)と[クイズ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-scratch)で、後ろ足を床に置いたまま振り返り、左右の前足を交互に引くように修正。爪の音と糸のほつれる位置も前足に合わせました。
+[反応待ち](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=sofa-tease)と[クイズ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-scratch)で、後ろ足を床に置いたまま振り返り、左右の前足を交互に引くように修正。爪の音と糸のほつれる位置も前足に合わせました。
 
 ## 本編 v0.52.0　〈猫の名前〉クイズ
 
 部屋で手が空いたときに「もなかクイズ」のように飼い猫の名前で出題。住まいと時間帯に合う三択から、性格や食欲などで次の行動が決まります。回答後は「せいかいは……！」に続いて猫が動きます。正解しても爪とぎは止められません。正解特典は v0.54.0 で追加しました。
 
-イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=quiz-hide)を試せます。
+イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=quiz-hide)を試せます。
 
 ## 本編 v0.51.0　バウンドキャッチボール
 
 食事前か食べ終わったあとに「なでる」→「ボール遊び」。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
 
-イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.58.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.59.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
 
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 
@@ -133,7 +137,7 @@
 
 ## 本編 v0.44.0　成長段階の見比べ
 
-「個別に検証」から子猫・若猫・成猫の大きさを見比べ、その姿で部屋を歩けます。通常の記録は変更しません。自動成長は未実装です。
+「個別に検証」から子猫・若猫・成猫の大きさを見比べ、その姿で部屋を歩けます。通常の記録は変更しません。
 
 ## 本編 v0.43.0　下僕の髪型
 
@@ -149,7 +153,7 @@
 
 初回は空いた毛布のある部屋から「子猫に会いにいく」へ。靴ひもの茶トラ、毛糸のサバトラ、棚の下の黒白から選び、名前を決めて「この子を迎える」。下僕の性別は未指定でも進めます。選び直しても入力は残ります。
 
-再起動すると同じ家に迎えた子が現れます。旧版の記録でも「つづきから」で再開できます。「記録を残して、出会いから試す」は保存しない体験用です。「遊び方」→「検証を終了」で元のタイトルに戻ります。現在の家は1Kのみ。成長と下僕の性別による見た目の変化は今後の課題です。
+再起動すると同じ家に迎えた子が現れます。旧版の記録でも「つづきから」で再開できます。「記録を残して、出会いから試す」は保存しない体験用です。「遊び方」→「検証を終了」で元のタイトルに戻ります。最初の住まいは1Kです。
 
 ## 本編 v0.40.0　掃除機を避ける３つの反応を見比べる
 

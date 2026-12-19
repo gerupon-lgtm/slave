@@ -68,6 +68,34 @@ function coatSheet(style){
  coatSheets.set(style,layer);
  return layer;
 }
+// Enlarge the face around the eyes without shifting paws, tail or floor contact.
+// Cache only the two younger variants per coat. Close-ups use the original atlas.
+const ageSheets=new WeakMap();
+function ageSheet(style,age){
+ const source=coatSheet(style);
+ if(!source.width||!['kitten','young'].includes(age))return source;
+ if(!ageSheets.has(style))ageSheets.set(style,{});
+ const cache=ageSheets.get(style);
+ if(cache[age])return cache[age];
+ const layer=document.createElement('canvas');
+ layer.width=source.width;layer.height=source.height;
+ const ctx=layer.getContext('2d');
+ ctx.drawImage(source,0,0);
+ const data=ctx.getImageData(0,0,layer.width,layer.height);
+ const dst=new Uint32Array(data.data.buffer),src=dst.slice(),amount=age==='kitten'?.15:.065;
+ const eyeY=[84,85,86,85,84,83,82,83,89,85,78,79,74,82,91,92,
+  85,88,90,92,94,94,79,80,90,92,94,92,90,92,94,92];
+ for(let f=0;f<eyeY.length;f++){
+  const base=(f>>3)*136*layer.width+(f%8)*152,cy=eyeY[f];
+  for(let y=cy-40;y<cy+30;y++)for(let x=7;x<94;x++){
+   const dx=x-50,dy=y-cy;
+   const weight=amount*Math.min(1,(44-Math.abs(dx))/14,(40+dy)/10,(30-dy)/10);
+   dst[base+y*layer.width+x]=src[base+Math.round(y-dy*weight)*layer.width+Math.round(x-dx*weight)];
+  }
+ }
+ ctx.putImageData(data,0,0);
+ return cache[age]=layer;
+}
 // As with the current Canvas context, scope the appearance to one synchronous
 // render. A diary entry may belong to a different coat from the live scene.
 let catStyle=baseCoat;

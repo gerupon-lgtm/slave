@@ -1,11 +1,55 @@
 'use strict';
 // World-space reach and drawing use the same growth scale.
 const growth={
- kitten:{label:'子猫',size:.81},
- young:{label:'若猫',size:.91},
- adult:{label:'成猫',size:1}
+ kitten:{label:'子猫',size:.81,pace:1.27,speed:.87,nap:.31},
+ young:{label:'若猫',size:.91,pace:1.12,speed:1.12,nap:.13},
+ adult:{label:'成猫',size:1,pace:1,speed:1,nap:.2}
 };
-function lifeSize(v){return growth[v.previewAge]?.size??growth[v.adoption?.stage]?.size??1}
+const ageOf=v=>v.previewAge??v.adoption?.stage;
+const buildOf=v=>growth[ageOf(v)]??growth.adult;
+function lifeSize(v){return buildOf(v).size}
+const youngMorning=7,adultMorning=30;
+const comesOfAge=a=>Math.max(adultMorning,a.youngDay+7);
+function validGrowth(a,day){
+ if(a.stage==='kitten')return a.youngDay===undefined&&a.habit===undefined;
+ if(!Number.isSafeInteger(a.youngDay)||a.youngDay<youngMorning||a.youngDay>day||
+    !['play','company',''].includes(a.habit))return false;
+ return a.stage===(day>=comesOfAge(a)?'adult':'young');
+}
+// The stored transition date lets a long-running v0.58 home experience youth.
+function growOvernight(s){
+ const a=s.adoption;
+ if(!a||s.previewAge)return;
+ if(a.stage==='kitten'&&s.day>=youngMorning){
+  let play=0,company=0;
+  for(const job of s.diary.jobs){
+   const kind=jobKind(job);
+   if(kind==='toy')play++;
+   if(['pet','laprest','hold'].includes(kind))company++;
+  }
+  a.habit=play===company?'':play>company?'play':'company';
+  a.stage='young';a.youngDay=s.day;
+  note(s,diaryLines.gesture.young);
+ }else if(a.stage==='young'&&s.day>=comesOfAge(a)){
+  a.stage='adult';note(s,diaryLines.gesture.adult);
+ }
+}
+function birthday(s){
+ const a=s.adoption;
+ return a&&(a.stage==='young'&&s.day===a.youngDay||a.stage==='adult'&&s.day===comesOfAge(a));
+}
+function idleChoices(s){
+ const l=s.life,age=ageOf(s),habit=s.adoption?.habit;
+ const choices=['zoom','rub'];
+ if(age==='kitten'||habit==='company')choices.push('rub');
+ if(age==='young')choices.push('zoom');
+ if(!s.sleepy&&!l.cooldown){
+  choices.push('fetch');
+  if(age==='young'||habit==='play')choices.push('fetch');
+ }
+ if(s.meal==='done')choices.push('wash');
+ return choices.filter(a=>a!==l.previous);
+}
 const outcomes = ['early','called','stayed','selfReturn'];
 const records = {
  early:'呼ばれる前に戻ると、また食べ始めた。',
@@ -314,6 +358,7 @@ function offended(s){
  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
 }
 function roomPhase(l,phase){
+ if(l.retryLap)delete l.retryLap;
  if(l.bowlVisit&&!bowlPhases.includes(phase))delete l.bowlVisit;
  l.phase=phase;l.time=0;
 }
@@ -452,7 +497,7 @@ function living(s,dt){
  const m=l.phase,t=l.time;
  const go=(goal,speed)=>{
   if(Math.abs(goal.x-c.x)>1)l.right=goal.x>c.x;
-  return walk(c,goal,speed,dt);
+  return walk(c,goal,speed*buildOf(s).speed,dt);
  };
  const next=phase=>roomPhase(l,phase);
  function finish(){
@@ -463,10 +508,7 @@ function living(s,dt){
   const bird=l.birdIn===0&&l.previous!=='notice';
   if(t<l.pause)return false;
   if(trySofaHide(s))return true;
-  let choices=['zoom','rub'];
-  if(!s.sleepy&&!l.cooldown)choices.push('fetch');
-  if(!empty)choices.push('wash');
-  choices=choices.filter(a=>a!==l.previous);
+  const choices=idleChoices(s);
   // Keep an invitation within reach even on a morning without birds.
   const offer=choices.includes('fetch')&&(empty?l.round===1:l.round===0);
   if(!offer&&!bird&&l.round>=2&&!s.house.looked&&(s.house.door==='shut'||s.house.box==='sealed')){
@@ -561,7 +603,7 @@ function living(s,dt){
  }else if(m==='settle'){
   if(t<1.1)go({x:s.p.x+(l.right?-28:28),y:clamp(s.p.y+4,154,296)},49);
   if(t>1&&dist(c,s.p)<42)note(s,diaryLines.gesture.approach);
-  if(t>4.1||dist(c,s.p)>88)finish();
+  if(t>(ageOf(s)==='adult'?6:4.1)||dist(c,s.p)>88)finish();
  }else if(m==='wash'){
   if(t>3.1)finish();
  }else if(m==='returnBowl'&&go(bowl,90)){
@@ -733,6 +775,9 @@ const diaryLines={
   protest:'窓とこっちを交互に見て、長々と鳴いた。',
  },
  gesture:{
+  young:'若猫になった。足がすらっと伸びて、走るのも速くなった。',
+  adult:'成猫になった。足もとでくつろぐ時間が少し長くなった。',
+  retryLap:'膝に届かず、もう一度ぴょん。',
   fingerFace:'指をすんすん。口が半分開いたまま、ぴたり。',
   foodFace:'満腹のはずが、カリカリを嗅いでぽかん。',
   groomFace:'毛づくろいの途中で、前足も口も止まった。',
@@ -767,7 +812,7 @@ function tomorrow(s,continueHome=false){
  for(const k of ['paper','invitation','lastStory','tatamiMarks','sofaThreads'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
- Object.assign(s,n);return true;
+ Object.assign(s,n);growOvernight(s);return true;
 }
 function move(s,x,y,action=''){
  if(s.quiz)return;
@@ -1214,7 +1259,7 @@ function valid(s){
  if(!validHousing(s)||!validQuiz(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
-  kittens[adoption.id].coat!==s.coatId||adoption.stage!=='kitten'||!['','male','female'].includes(adoption.gender)))return false;
+  kittens[adoption.id].coat!==s.coatId||!validGrowth(adoption,s.day)||!['','male','female'].includes(adoption.gender)))return false;
  if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||
    s.thrill.kind==='race'&&!s.kitchen?.run))return false;
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;

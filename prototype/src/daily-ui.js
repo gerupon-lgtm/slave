@@ -149,6 +149,8 @@ function playEntry(now){
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
  if(v.e.id==='slipOut'&&copy.diary?.hug)copy.diary.hug.t=Math.min(5,copy.diary.hug.t+v.elapsed%100/1000);
  copy.coatId=v.e.coatId??defaultCoat;
+ // Before stages were recorded, adopted cats stayed kittens indefinitely.
+ copy.previewAge=v.e.stage??(s.adoption?'kitten':'adult');
  withCatStyle(copy.coatId,()=>paintAlbumFrame(v,f,copy,i));
 }
 function paintAlbumFrame(v,f,copy,i){

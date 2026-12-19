@@ -63,7 +63,7 @@ function startBowlVisit(s,visit){
  roomPhase(l,'toScratchBowl');
 }
 function tryIdleBowl(s){
- if(s.target||s.intro||s.catTime<(s.life.bowlReadyAt??0)||Math.random()>=.2)return false;
+ if(s.target||s.intro||s.catTime<(s.life.bowlReadyAt??0)||Math.random()>=buildOf(s).nap)return false;
  const roll=Math.random();
  startBowlVisit(s,roll<(s.sleepy?.25:.5)?'claws':roll<(s.sleepy?.5:.75)?'curl':'nap');
  return true;
@@ -291,6 +291,7 @@ function endChore(s){
 }
 const sofaEdge={x:86,y:106};
 const passingSofa=phase=>phase==='sofaExit'||phase==='chaseStart';
+const lapHopTime=l=>l.time-(l.retryLap?.96:0);
 const lapFlight=.46;
 function lapLift(t){
  const u=clamp(t/lapFlight,0,1);
@@ -452,10 +453,14 @@ function momentTick(s,dt){
  }else if(m==='trackHome'){
   if(go({x:245,y:179},89))restCat(s,3);
  }else if(m==='sitDown'){
-  if(t>.48&&go({x:p.x+59,y:p.y-3},108))to('lapHop');
+  if(t>.48&&go({x:p.x+59,y:p.y-3},108)){
+   to('lapHop');
+   if(ageOf(s)==='kitten'&&Math.random()<.28)l.retryLap=true;
+  }
  }else if(m==='lapHop'){
   l.right=false;
-  if(t>.18&&go({x:p.x+5,y:p.y-8},98))to('onLap');
+  if(l.retryLap&&t>=.62&&t-dt<.62)note(s,diaryLines.gesture.retryLap);
+  if(lapHopTime(l)>.18&&go({x:p.x+5,y:p.y-8},98))to('onLap');
  }else if(m==='lapDown'){
   // Interpolate the remaining distance so a resumed jump follows the same arc.
   const u=t>=lapFlight?1:dt/(lapFlight-t+dt);
@@ -504,7 +509,7 @@ function momentTick(s,dt){
    if(l.bowlVisit==='nap'){note(s,diaryLines.rest.idleNap);witness(s,'idleNap')}
    else {note(s,diaryLines.rest.bowlSleep);witness(s,'bowlNap')}
   }
-  if(t>=10)to('leaveBowl');
+  if(t>=(ageOf(s)==='kitten'?13:ageOf(s)==='young'?8:10))to('leaveBowl');
  }else if(m==='leaveBowl'){
   if(go({x:185,y:243},93)){l.bowlReadyAt=s.catTime+60;restCat(s,4)}
  }else if(m==='toGroom'){
@@ -619,6 +624,7 @@ function validMoments(s){
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
  if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!(s.chore==='scoop'?canScoop(s):ownerRoom(s))||s.action||s.target||s.flow))return false;
  if(h.trayCleanedAt!==undefined&&(!h.tray||s.meal==='empty'||!Number.isFinite(h.trayCleanedAt)||h.trayCleanedAt<0||h.trayCleanedAt>s.catTime))return false;
+ if(s.life?.retryLap!==undefined&&(p!=='lapHop'||s.life.retryLap!==true||ageOf(s)!=='kitten'))return false;
  if(h.reply!==undefined&&(!h.reply||!mealInProgress(s)||!['look','startle','approach'].includes(h.reply.kind)||!Number.isFinite(h.reply.left)||h.reply.left<=0||h.reply.left>1.4))return false;
  if(h.seated!==undefined&&(h.seated!==true||!mealInProgress(s)||s.scene!=='room'))return false;
  if((s.chore==='vacuum'&&!mealInProgress(s))!==(p==='scoot')||s.chore==='vacuum'&&!h.sand?.length)return false;

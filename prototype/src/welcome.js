@@ -12,7 +12,7 @@ function drawTitleRoom(v,time,occupied){
    block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
    for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
    if(occupied)withCatStyle(v.coatId,()=>{
-    shadow(180,226,51*lifeSize(v),8);cat(180,225,Math.floor(time*3)%8,lifeSize(v));
+    shadow(180,226,51*lifeSize(v),8);cat(180,225,Math.floor(time*3)%8,lifeSize(v),false,ageOf(v));
    });
 }
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
@@ -156,7 +156,10 @@ function compareHome(){
  sampleLogo=false;
  v.residence='studio';
  v.coatId=current.coatId??defaultCoat;
- if(current.adoption)v.adoption={...current.adoption};
+ if(current.adoption){
+  const {id,gender}=current.adoption;
+  v.adoption={id,gender,stage:'kitten'};
+ }
  v.previewAge=current.adoption?.stage??'adult';
  v.cat={x:228,y:238};v.p={x:162,y:224};v.life.pause=8;
  welcomeScreen('compare','<h2>成長と住まいを見比べる</h2>'+

@@ -535,9 +535,10 @@ function lapPose(s){
  const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
  seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
  if(m==='sitDown'||m==='lapHop'){
-  const jump=m==='lapHop'?clamp((t-.18)/.55,0,1):0;
+  const jump=m==='lapHop'?clamp((lapHopTime(l)-.18)/.55,0,1):0;
+  const miss=l.retryLap&&t>.18&&t<.62?15*Math.sin(Math.PI*(t-.18)/.44):0;
   shadow(s.cat.x,s.cat.y,23,4);
-  cat(s.cat.x,s.cat.y-24*jump-33*Math.sin(jump*Math.PI),jump?10:m==='lapHop'?19:8+Math.floor(t*9)%4,roomCatScale,l.right);
+  cat(s.cat.x,s.cat.y-miss-24*jump-33*Math.sin(jump*Math.PI),jump||miss?10:m==='lapHop'?19:8+Math.floor(t*9)%4,roomCatScale,l.right);
   return;
  }
  const belly=m==='bellyUp',u=belly?smooth(t,.42,1.66):0;

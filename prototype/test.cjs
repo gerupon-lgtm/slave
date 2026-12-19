@@ -156,6 +156,44 @@ vm.runInNewContext(code+'\n('+function tests(){
   enterRoom(v);assert(tomorrow(v));assert(valid(v));
   assert.equal(v.adoption.id,id);assert.equal(v.residence,'studio');assert.equal(v.coatId,k.coat);
  }
+ // Growth uses game mornings, including skipped meals, never elapsed real time.
+ for(const kind of ['pet','toy']){
+  let v=adoptKitten('そら','shelf','male');enterRoom(v);
+  const nature=v.nature;v.contact.trust=.68;
+  complete(v,kind);witness(v,'stare');
+  assert.equal(v.diary.album[0].stage,'kitten');
+  for(let d=2;d<=35;d++){
+   assert(tomorrow(v,true));assert(valid(v),'growth day '+d);
+   v=JSON.parse(JSON.stringify(v));resume(v,d*86400000);
+   assert.equal(v.adoption.stage,d<7?'kitten':d<30?'young':'adult');
+   assert.equal(!!birthday(v),d===7||d===30);
+   assert.equal(v.contact.trust,.68);assert.equal(v.nature,nature);
+   assert.equal(v.diary.album[0].stage,'kitten');
+   if(d===7)witness(v,'silent');
+  }
+  assert.equal(v.diary.album[1].stage,'young');
+  assert.equal(v.log.filter(t=>t.includes('になった。')).length,2);
+  assert.equal(v.adoption.habit,kind==='toy'?'play':'company');
+  assert.equal(idleChoices(v).filter(x=>x===(kind==='toy'?'fetch':'rub')).length,2);
+  for(const bad of [{stage:'young'},{habit:'invalid'},{youngDay:90},{youngDay:-1}]){
+   assert(!valid({...v,adoption:{...v.adoption,...bad}}));
+  }
+  v.adoption={id:'shelf',gender:'male',stage:'kitten'}; // pre-growth save on day 35
+  assert(valid(v));resume(v,9e11);assert.equal(v.adoption.stage,'kitten');
+  for(let d=36;d<=43;d++){
+   assert(tomorrow(v,true));assert(valid(v));assert.equal(v.adoption.stage,d<43?'young':'adult');
+  }
+ }
+ {
+  const v=adoptKitten('あん','lace','');enterRoom(v);v.p={...fixtures.seat};
+  v.cat={x:v.p.x+59,y:v.p.y-3};roomPhase(v.life,'lapHop');v.life.retryLap=true;
+  for(let i=0;i<50;i++)tick(v,.02);
+  assert.deepEqual(v.cat,{x:v.p.x+59,y:v.p.y-3});assert(valid(v));
+  const restored=JSON.parse(JSON.stringify(v));
+  for(let i=0;i<50;i++)tick(restored,.02);
+  assert.equal(restored.life.phase,'onLap');assert(!restored.life.retryLap);assert(valid(restored));
+ }
+ console.log('Growth, history, habits, older saves, lap retry and real-time absence OK');
  // IDs are data only. Older homes and records had no coat ID.
  {
   const legacy=fresh();delete legacy.coatId;

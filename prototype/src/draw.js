@@ -1,6 +1,6 @@
 const ink='#251e37', cream='#fff1c9', red='#cd384c', aqua='#2d9890', gold='#ffd86d';
 // All floor poses share a world scale. Close-ups have their own camera.
-let roomCatScale=.54;
+let roomCatScale=.54,roomAge;
 const shirt={blue:'#498ac5',shadow:'#345b9d',light:'#538ecc',stripe:cream};
 function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function block(x,y,w,h,c,b=ink){
@@ -9,9 +9,9 @@ function block(x,y,w,h,c,b=ink){
 function shadow(x,y,w,h){
  g.fillStyle='#612d3544';g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill();
 }
-function cat(x,y,f,scale,right=false){
+function cat(x,y,f,scale,right=false,age=scale===roomCatScale?roomAge:undefined){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
- g.drawImage(coatSheet(catStyle),f%8*152,(f>>3)*136,152,136,-77,-127,152,136);g.restore();
+ g.drawImage(ageSheet(catStyle,age),f%8*152,(f>>3)*136,152,136,-77,-127,152,136);g.restore();
 }
 function noticeBox(x,y,w,h,fill,edge,alpha=.74){
  x=Math.round(x);y=Math.round(y);w=Math.round(w);
@@ -287,8 +287,9 @@ function drawLivingCat(s){
  if(phase==='stand')return standAtKnee(s);
  const moving=touchRoutes[phase]||['seekOwner','approachKnee','flee','window','zoom','dash','carry','fetch','rub','pounce','returnBowl'].includes(phase);
  const d=l.right?1:-1;
- let frame=moving?8+Math.floor(t*11)%4:Math.floor(t*3)%8;
- let up=moving?Math.sin(t*21)*1.5:0;
+ const pace=buildOf(s).pace;
+ let frame=moving?8+Math.floor(t*11*pace)%4:Math.floor(t*3)%8;
+ let up=moving?Math.sin(t*21*pace)*1.5:0;
  let label='';
  if(phase==='hop'){
   frame=u<.13?20:u<.65?22:u<.77?19:0;
@@ -373,9 +374,10 @@ function trapClose(s){
  return s.life.phase==='wormTrap'&&s.life.time>=trapGrab;
 }
 function drawRoom(s){
- const previous=roomCatScale;
+ const previous=roomCatScale,previousAge=roomAge;
+ roomAge=ageOf(s);
  roomCatScale=.54*lifeSize(s);
- try{return paintRoom(s)}finally{roomCatScale=previous}
+ try{return paintRoom(s)}finally{roomCatScale=previous;roomAge=previousAge}
 }
 function paintRoom(s){
  if(s.relocation)return drawHousing(s);
@@ -447,7 +449,7 @@ function paintRoom(s){
  let turn=glance||!!pose||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0;
  let running=opening&&((hello>.42&&hello<1.05)||(hello>=1.76&&dist(c,bowl)>2))||m==='follow'||m==='return'||m==='solo'||pose==='approach'&&age>.65;
  let eat=m==='eat',pulse=Math.sin(t*10),bite=eat?mouth(s).age:0;
- let frame=sniff?(pulse>.4?19:17):eat?(bite<.13?20:17):running?8+Math.floor(t*9)%4:turn?0:Math.floor(t*3)%8;
+ let frame=sniff?(pulse>.4?19:17):eat?(bite<.13?20:17):running?8+Math.floor(t*9*buildOf(s).pace)%4:turn?0:Math.floor(t*3)%8;
  let lift=0;
  if(pose==='gaze'||pose==='greet'||waitLong){
   // Blink and flick the tail while holding eye contact.
