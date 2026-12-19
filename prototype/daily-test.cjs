@@ -825,13 +825,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(!!v.kitchen.run,ok);assert(valid(v));
    if(ok){delete v.kitchen.run;tryNight(v,now,()=>0);assert(!v.kitchen.run)}
   }
-  // Check both landings, with and without flour, and the next-lap handoff.
+  // Legacy leap and dodge saves now share the floor landing, with and without flour, and the next-lap handoff.
   for(const jump of ['leap','dodge'])for(const dirty of [false,true])for(const encore of [false,true]){
    const k=newKitchen();beginRace(k,encore?2:1);
    Object.assign(k,{night:true,phase:dirty?'fall':'safe',t:dirty?2.45:0,dirt:dirty?31:0,floor:dirty?1:0});
    Object.assign(k.run,{t:6.82,jump});
    let prev=raceExitPose(k);
-   assert.equal(prev.x,171);assert.equal(prev.y,jump==='leap'?254:292);
+   assert.equal(prev.x,171);assert.equal(prev.y,292);
    for(let i=683;i<=840;i++){
     k.run.t=i/100;
     const next=raceExitPose(k);
@@ -839,26 +839,38 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     prev=next;
    }
    delete k.run;
-   const target=encore?{x:18,y:100}:kitchenCatPose(k);
+   const target=encore?{x:18,y:122}:kitchenCatPose(k);
    assert.equal(prev.x,target.x);assert.equal(prev.y,target.y);
    if(dirty&&!encore){
     kitchenPhase(k,'floor');
     assert.equal(prev.x,kitchenCatPose(k).x);assert.equal(prev.y,kitchenCatPose(k).y);
    }
   }
+  // Exercise the ordinary exit without the random thriller (forced above).
+  settings.thriller={race:0};
   kitchenTrial('night');const time=s.clock;activate('kit-vase');step(2);
-  const dish=fallingDish(s.kitchen.run);point(dish.x,dish.y);step(2.5);activate('kit-dodge');resumeCopy();step(3.9);
+  const dish=fallingDish(s.kitchen.run);point(dish.x,dish.y);step(2.5);resumeCopy();step(2);
+  assert.equal(raceOutcome(s.kitchen),'partial');
+  assert.equal(raceHint(s.kitchen.run),raceLines.partial);step(1.9);
   assert.equal(s.clock,time);assert.equal(s.kitchen.phase,'fall');step(3);
-  assert(s.log.some(x=>x.includes(kitchenLines.dodge)));assert.equal(s.kitchen.vase,'saved');assert(seen('whiteCat'));done();
+  assert(!s.kitchen.run);assert.equal(s.kitchen.vase,'saved');assert(seen('whiteCat'));done();
   for(const caught of [false,true]){
    kitchenTrial('encore');assert.equal(s.kitchen.run.lap,2);assert.equal(testBalance(s.kitchen),1000);
    const balance=caught?1000:700;
    assert.equal(s.kitchen.fallen,loose.bag);assert.equal(s.kitchen.vase,'tipped');
    step(2);
    if(caught){const p=fallingDish(s.kitchen.run);point(p.x,p.y)}
-   step(2);resumeCopy();assert.equal(testBalance(s.kitchen),balance);
+   step(1.6);
+   if(!caught){
+    const n=s.kitchen.run;
+    assert(!raceHands.has(n));assert(lateDish(n));
+    const p=fallingDish(n);point(p.x,p.y);point(p.x,p.y);
+    assert.deepEqual(raceHands.get(n).map(h=>h.kind),['miss']);
+    assert(!lateDish(n));assert.equal(n.plate,'broken');
+   }
+   step(.4);resumeCopy();assert.equal(testBalance(s.kitchen),balance);
    assert.equal(s.kitchen.fallen,loose.bag|loose.spoon);
-   step(.6);activate(caught?'kit-dodge':'kit-leap');step(2);
+   step(2.6);
    assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),caught?0:1);
    activate('kit-back');resumeCopy();activate('kitchen');step(2.4);
    assert.equal(s.kitchen.run.plate,'empty');assert.equal(s.kitchen.fallen,7);
@@ -890,7 +902,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('powder-door');resumeCopy();step(4);
   assert(!s.kitchen.outside&&s.kitchen.closed);assert.equal(s.kitchen.step,2);
   activate('kit-door');step(2);assert.equal(s.kitchen.step,3);done();
-  kitchenTrial('shards');assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
+  kitchenTrial('shards');delete settings.thriller;assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
   activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
   assert(debris(s.kitchen));activate('kit-pick');assert.equal(dropCount(s.kitchen),23);
   stage.onpointerdown({clientX:125,clientY:224,pointerId:9,preventDefault(){}});
@@ -958,8 +970,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!tryThrill(v,'nap',()=>.37));
   settings.thriller.nap=100;v.house.thrillSeen=true;assert(tryThrill(v,'nap'));
   settings.thriller={nap:0,toy:0,race:0};
-  for(const c of checks.filter(c=>c.entry==='thriller'&&c.id!=='thriller-race')){
-   const x=checkState(c.base);c.setup(x);assert(x.thrill);
+  for(const c of checks.filter(c=>c.entry==='thriller')){
+   runCheck(c);
+   if(s.kitchen?.run){
+    assert(!s.thrill);
+    prepareUntil(s,()=>!!s.thrill);
+    assert.equal(s.thrill.kind,'race');
+    if(c.id.startsWith('kitchen-'))assert.equal(raceOutcome(s.kitchen),c.id.slice(8));
+   }
+   assert(s.thrill,c.id);endTrial();
   }
   delete settings.thriller;
  }
@@ -1133,7 +1152,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   const track=new Set();let notified=false;
-  for(let n=0;n<(c.id==='thriller-race'?490:c.entry==='thriller'?230:c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200);n++){
+  // The white cat notification can precede the thriller by 2.8 s after the dance.
+  const frames=c.entry==='thriller'?(s.kitchen?.run?550:230):
+   c.id.startsWith('tray-')?540:(c.id.startsWith('bowl-')||c.id.startsWith('idle-'))?330:c.entry==='flehmen'?260:200;
+  for(let n=0;n<frames;n++){
    tick(s,.04);
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);

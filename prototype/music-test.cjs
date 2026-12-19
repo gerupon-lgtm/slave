@@ -65,8 +65,9 @@ async function sync(id){
  env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');
  assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));
  env.s.thrill.t=1.77;await sync('');assert.deepEqual(hits,['lid']);
- const count=tracks.length;env.s.thrill.t=2.07;await sync('');assert.equal(tracks.length,count);
- env.s.thrill.t=2.09;await sync('');
+ // The lid pause is 1.40 s after impact at 1.76 s. Other scenes keep 0.32 s.
+ const count=tracks.length;env.s.thrill.t=3.15;await sync('');assert.equal(tracks.length,count);
+ env.s.thrill.t=3.17;await sync('');assert.equal(tracks.length,count+1);
  const cue=tracks.at(-1);assert(Math.abs(cue.offset-1.77)<.001);assert(!cue.loop);
  await sync('');assert.equal(tracks.at(-1),cue);
  env.settings.bgm=false;await sync('');assert(cue.stopped);
@@ -74,11 +75,12 @@ async function sync(id){
  for(const kind of ['nap','toy','race']){
   const film={e:{thrill:{kind,track:'classic'}},t:1.76},n=tracks.length;
   env.syncThriller(film);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
-  film.t=2.1;env.syncThriller(film);await new Promise(r=>setImmediate(r));
+  const start=kind==='race'?3.16:2.08,end=kind==='race'?8.8:7.72;
+  film.t=start+.02;env.syncThriller(film);await new Promise(r=>setImmediate(r));
   const replay=tracks.at(-1);assert(Math.abs(replay.offset-1.78)<.001);
-  film.t=7.4;env.syncThriller(film);assert(!replay.stopped);
-  film.t=7.73;env.syncThriller(film);assert(replay.stopped);
-  film.t=8.8;env.syncThriller(film);assert.equal(tracks.at(-1),replay);
+  film.t=end-.01;env.syncThriller(film);assert(!replay.stopped);
+  film.t=end+.01;env.syncThriller(film);assert(replay.stopped);
+  film.t=end+1;env.syncThriller(film);assert.equal(tracks.at(-1),replay);
  }
  assert.deepEqual(hits,['lid','touch','swat','lid']);
  assert.equal(fetches.filter(x=>x.includes('thriller')).length,1);
@@ -86,11 +88,13 @@ async function sync(id){
  env.settings.thrillMusic='classic';
  for(const owner of [{kind:'race',track:'step'},{e:{thrill:{kind:'nap',track:'step'}}},{e:{thrill:{kind:'toy'}}}]){
   const n=tracks.length;
+  const race=(owner.e?.thrill||owner).kind==='race';
+  const start=race?3.16:2.08;
   owner.t=1.75;env.syncThriller(owner);assert.equal(tracks.length,n);
-  owner.t=2.07;env.syncThriller(owner);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
-  owner.t=2.09;env.syncThriller(owner);await new Promise(r=>setImmediate(r));
+  owner.t=start-.01;env.syncThriller(owner);await new Promise(r=>setImmediate(r));assert.equal(tracks.length,n);
+  owner.t=start+.01;env.syncThriller(owner);await new Promise(r=>setImmediate(r));
   assert.equal(tracks.length,n+1);assert(Math.abs(tracks.at(-1).offset-.01)<.001);
-  owner.t=7.73;env.syncThriller(owner);assert(tracks.at(-1).stopped);
+  owner.t=race?8.81:7.73;env.syncThriller(owner);assert(tracks.at(-1).stopped);
  }
  assert.equal(fetches.filter(x=>x.includes('Smooth-Steps')).length,1);
  delete env.settings.thrillMusic;
