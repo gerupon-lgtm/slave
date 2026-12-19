@@ -499,7 +499,7 @@ function loop(now){
    const a=s.diary.stamp;
    const prev=a===priorStamp?priorTime:0;
    for(let i=0;i<faceValue(s.diary,stampIndex(s.diary));i++){
-    const beat=stampBeat(a,i);
+    const beat=fullStamp(s.diary)?stampBeat(a,i):pawBeat(i);
     if(prev<beat&&a.t>=beat){
      touchSound('stamp',0);
      if(settings.vibe)navigator.vibrate?.(19);

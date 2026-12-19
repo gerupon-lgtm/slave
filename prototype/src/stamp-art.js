@@ -192,7 +192,7 @@ function stampPlace(s,{top,scale},title=false){
 }
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
- if(!a||a.small||!canStamp(s)||press?.catTap)return;
+ if(!a||!canStamp(s)||press?.catTap||!fullStamp(d))return;
  const t=a.t,{at,u,slot,filled:shown,next,finished,rank,left}=stampFrame(d,progress(d));
  const {x,y,k,compact}=stampPlace(s,roomInsets(),finished);
  g.save();g.translate(x,y);g.scale(k,k);
@@ -235,4 +235,119 @@ function drawStamp(s){
   }
  }
  g.restore();
+}
+
+// Draw in room coordinates, extending beyond the playfield to the actual badge.
+// This transparent layer never receives input and stays out of saved photos.
+const pawOrigins=new WeakMap();
+function pawOrigin(s,{top,scale},n){
+ const a=s.diary.stamp,c=inLap(s)?s.p:s.cat;
+ const fits=p=>p.y-54>=top&&p.y+38<=top+360*scale;
+ const safe=p=>Math.abs(p.x-c.x)>(n>1?104:85)||p.y<c.y-137||p.y>c.y+66;
+ const last=pawOrigins.get(a);
+ if(last&&fits(last)&&safe(last))return last;
+ let best,score=-Infinity;
+ for(const y of [246,192,130,90,282])for(const x of [211,161,259,98,295,65]){
+  const p={x,y};
+  if(!fits(p))continue;
+  const value=(safe(p)?500:0)+Math.min(105,dist(p,{x:s.p.x,y:s.p.y-34}))
+   +(s.target?Math.min(95,dist(p,s.target)):0)-.45*dist(p,{x:211,y:246});
+  if(value>score){score=value;best=p}
+ }
+ const point=best||{x:c.x<180?275:85,y:top+scale*180};
+ pawOrigins.set(a,point);return point;
+}
+function inkPaw(x,y,k,angle,bonus,worn){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(k,k);
+ const ink=bonus?'#ffbd26':'#e3454e';
+ for(const [fill,dy,w] of [['#652633',2,5],[vellum,0,3],[ink,0,0]]){
+  g.save();g.translate(0,dy);
+  for(const [px,py] of [[-13,-5],[-5,-12],[5,-12],[13,-5]]){
+   g.beginPath();g.ellipse(px,py,4+w/2,5+w/2,px*.034,0,Math.PI*2);g.fillStyle=fill;g.fill();
+  }
+  g.beginPath();g.moveTo(0,0);g.bezierCurveTo(6,0,14,10,10,14);
+  g.bezierCurveTo(7,17,3,13,0,13);g.bezierCurveTo(-3,13,-7,17,-10,14);
+  g.bezierCurveTo(-14,10,-6,0,0,0);g.fillStyle=fill;g.fill();
+  if(w){g.strokeStyle=fill;g.lineWidth=w;g.stroke()}
+  g.restore();
+ }
+ if(worn)for(let i=0;i<24;i++)r((i*7)%13-6,5+(i*5)%8,1,1,'#fff6d765');
+ g.restore();
+}
+function pawJourney(s,frame,end,reduced){
+ const a=s.diary.stamp,{n,landed}=frame,t=a.t;
+ const origin=pawOrigin(s,roomInsets(),n),base=chores[a.kind][1];
+ const seed=s.day+stampIndex(s.diary);
+ if(!n){
+  const retreat=smooth(t,.76,1.3);
+  g.globalAlpha=smooth(t,0,.22)*(1-retreat);
+  const lift=reduced?0:32*(1-smooth(t,0,.55)+retreat);
+  pawTip(origin.x,origin.y-lift,1.32);
+  printLabel('……',origin.x,origin.y-27-lift,16,midnight,80,2);
+  return;
+ }
+ for(let i=0;i<n;i++){
+  const u=t-pawBeat(i);
+  if(u<-.1||u>=1.03)continue;
+  const bonus=i>=base,x=origin.x+(n===1?0:i%2?21:-21),y=origin.y+(i%2?6:0);
+  const fly=smooth(u,.48,1.03),k=n===1?1.62:1.18;
+  // In portrait, round the left edge of the command labels on the way down.
+  const route=v=>({x:end.x<x?Math.max(13,end.x+(x-end.x)*(1-v)**2.6-18*Math.sin(v*Math.PI)):
+    x+(end.x-x)*v,y:y+(end.y-y)*v-40*Math.sin(v*Math.PI)});
+  const angle=(i%2?.19:-.19)+((seed+i)%4===0?-.16:0);
+  g.save();
+  if(reduced)g.globalAlpha=smooth(u,-.1,.12)*(1-smooth(u,.55,1.03));
+  else if(fly>0){
+   for(let j=1;j<=13;j++){
+    const v=fly-j*.037;if(v<=0)break;
+    const p=route(v);
+    g.globalAlpha=(1-j/14)*.85;
+    const next=route(v+.037);
+    shape([p.x,p.y,next.x,next.y],null,'#ffe976',1);
+    if(j%4)r(p.x,p.y+Math.sin(j*5)*4,2,2,j%2?gold:vellum);
+    else spark(p.x,p.y,4,vellum);
+   }
+   g.globalAlpha=1;
+  }
+  const p=route(reduced?0:fly);
+  const pop=reduced?1:smooth(u,-.1,0)+.13*Math.sin(Math.PI*smooth(u,0,.18));
+  inkPaw(p.x,p.y,k*pop*(1-.79*smooth(fly,0,.8)),angle*(1-fly),bonus,(seed+i)%4===0);
+  if(!i&&u<.48){
+   g.globalAlpha*=1-smooth(u,.33,.48);
+   printLabel('ぽんっ！',origin.x,origin.y-40,16,'#753039',98,2);
+   for(const sign of [-1,1]){
+    const dx=sign*(n===1?37:49);
+    spark(origin.x+dx,origin.y+sign*17,5,'#ffdf58');
+    shape([origin.x+dx*.91,origin.y-sign*10,origin.x+dx*1.14,origin.y-sign*15],null,'#ffdf58',3);
+   }
+  }
+  g.restore();
+ }
+ if(landed){
+  g.globalAlpha=1-smooth(t-pawArrival(landed-1),.21,.38);
+  printLabel('+'+landed,end.x+23,end.y-21,16,'#8e4419',54,2);
+  spark(end.x-4,end.y-19,4);
+ }
+}
+function paintPawFlight(s,frame,badge){
+ const layer=$('pawFlight'),a=s.diary.stamp;
+ const active=frame?.landed!==undefined&&!popup.open&&!press?.catTap&&!s.thrill&&!s.quiz;
+ const glow=active&&frame.landed&&a.t-pawArrival(frame.landed-1)<.36?'yes':'no';
+ if(badge.dataset&&badge.dataset.arrival!==glow)badge.dataset.arrival=glow;
+ if(!active||!layer.getContext){layer.hidden=true;return}
+ const field=stage.getBoundingClientRect(),dest=badge.getBoundingClientRect();
+ if(!field.width||!dest.width){layer.hidden=true;return}
+ layer.hidden=false;
+ const w=layer.clientWidth,h=layer.clientHeight,ratio=Math.min(2,window.devicePixelRatio||1);
+ if(!w||!h)return;
+ if(layer.width!==Math.round(w*ratio))layer.width=Math.round(w*ratio);
+ if(layer.height!==Math.round(h*ratio))layer.height=Math.round(h*ratio);
+ const main=g,k=field.width/360;
+ try{
+  g=layer.getContext('2d');g.save();g.clearRect(0,0,layer.width,layer.height);
+  g.scale(ratio,ratio);g.translate(field.left,field.top);g.scale(k,k);
+  const icon=badge.querySelector('svg')?.getBoundingClientRect()||dest;
+  const end={x:(icon.left+icon.width*.5-field.left)/k,y:(icon.top+icon.height*.5-field.top)/k};
+  pawJourney(s,frame,end,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+ }finally{g.restore();g=main}
 }

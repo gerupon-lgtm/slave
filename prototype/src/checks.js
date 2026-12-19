@@ -210,7 +210,10 @@ function registerChecks(){
  },'stampBox');
  add('card','昇格直前のカード','見習い下僕の19個目。カードを閉じて、ごはんを出せます。',v=>seedPrints(v,119));
  add('water','水を替えて初めての押印','器に着くとスタンプが１個。',null,'waterTest');
- add('quiet-stamp','いつものひと遊び','２回目の遊び。下のコメントと肉球の数だけが変わります。',v=>{seedPrints(v,4);complete(v,'toy')});
+ add('quiet-stamp','いつものひと遊び','肉球がぽんっ。左下の枚数表示を押すとカードを開けます。',v=>{seedPrints(v,4);complete(v,'toy')});
+ add('double-paw','肉球が２つ','ぽんっ、ぽんっ。２つの肉球が順に左下へ。',v=>{seedPrints(v,4);complete(v,'clean',0)});
+ add('gold-paw','金色の肉球','いつもの１個に、気まぐれで金色の１個をおまけ。',v=>{seedPrints(v,4);complete(v,'toy',1)});
+ add('full-paw','満タン・昇格なし','１枚目が満タン。次の昇格まではあと１枚。',v=>{seedPrints(v,99);complete(v,'toy',0)});
  group='台所・小麦粉';
  for(const [id,name,hint,entry] of [
   ['flour','小麦粉の袋がずれる','見守ると粉の山から耳が出ます。やり直して、袋をしまうこともできます。','whiteCat'],

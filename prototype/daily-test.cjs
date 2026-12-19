@@ -1195,20 +1195,38 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   done();delete say.animate;delete globalThis.matchMedia;
   console.log('Caption pulse, quiet pause, rollover, promotion and reduced motion OK');
  }
- // Stamp times, the queue and the quiet version all use the same ledger.
+ // A normal award uses the overlay even if an older save requested paper.
+ {
+  for(const [grade,n] of [[-1,0],[0,1],[1,2],[5,6]]){
+   const v=fresh(),d=v.diary;complete(v,'toy',grade);d.stamp.small=false;
+   assert(!fullStamp(d));assert.equal(progress(d).points,n);
+   for(let i=0;i<n;i++){
+    d.stamp.t=pawArrival(i)-.01;assert.equal(stampFrame(d,progress(d)).filled,i);
+    d.stamp.t+=.02;assert.equal(stampFrame(d,progress(d)).filled,i+1);
+    assert(valid(copy(v)));
+   }
+   const origin=pawOrigin(v,{top:0,scale:1},n);
+   assert(dist(v.cat,origin)>70);
+   v.cat={...origin};assert.notEqual(pawOrigin(v,{top:0,scale:1},n),origin);
+   watchDiary(v,stampDuration(d)+.01);assert(!d.stamp);assert.equal(progress(d).points,n);
+  }
+  const v=fresh();seedPrints(v,99);complete(v,'toy',0);
+  assert(fullStamp(v.diary)&&!v.diary.stamp.up);
+ }
+ // Stamp times and the queue use the same ledger.
  {
   const pair=fresh();complete(pair,'sand',0);complete(pair,'clean',0);
   const at=rankBeat(pair.diary);
   assert.equal(cardOpacity(0,at),0);assert(cardOpacity(.3,at)>.1&&cardOpacity(.3,at)<.9);
   assert.equal(cardOpacity(1,at),1);assert.equal(cardOpacity(at-.3,at),0);
-  watchDiary(pair,stampDuration(pair.diary)+.01);assert(pair.diary.stamp.small);
+  watchDiary(pair,stampDuration(pair.diary)+.01);assert(!fullStamp(pair.diary));
   const v=fresh();seedPrints(v,119);complete(v,'food');complete(v,'toy');
   startTrial(v);homeSave=localStorage.getItem(key);
   assert.equal(v.diary.stamp.kind,'food');step(2.65);
   assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
   resumeCopy();step(2.2);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
   step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
-  step(1.45);assert(s.diary.stamp.small);assert.equal(s.diary.stamp.kind,'toy');
+  step(1.45);assert(!fullStamp(s.diary));assert.equal(s.diary.stamp.kind,'toy');
   assert.equal($('say').textContent,'ひと遊びした。　肉球 ＋1');
   assert(!$('albumToast').innerHTML);
   const savedPrint=g.fillText,labels=[];
@@ -1221,7 +1239,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   roll.diary.stamp.t=stampBeat(roll.diary.stamp,1)-.55;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,20);
   roll.diary.stamp.t=stampBeat(roll.diary.stamp,1)+.05;assert.equal(stampFrame(roll.diary,progress(roll.diary)).filled,1);
   roll.diary.stamp.t=stampDuration(roll.diary)-.05;assert(valid(roll));
-  console.log('Quiet repeat, queued stamps, full card, rollover, title hold and legacy save OK');
+  console.log('Paw flight, queued stamps, full card, rollover, title hold and legacy save OK');
  }
  {
   const kitchenTrial=id=>{

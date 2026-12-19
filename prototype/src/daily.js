@@ -141,13 +141,29 @@ const rankHold=4.5,rankFade=.65;
 function cardOpacity(t,at){
  return smooth(t,0,.6)*(1-smooth(t,at-noticeGap-.65,at-noticeGap));
 }
+// Older saves used small only for repeat chores. Decide from the actual award.
+const pawBeat=i=>.16+i*.32, pawArrival=i=>pawBeat(i)+1.03;
+function fullStamp(d,n=faceValue(d,stampIndex(d))){
+ const a=d.stamp;
+ if(a.up||a.roll)return true;
+ const cross=a.cross??(cardSize-progress({...d,jobs:d.jobs.slice(0,stampIndex(d))}).filled);
+ return n>=cross;
+}
 function stampDuration(d){
- if(d.stamp.small)return rankBeat(d)-.7;
+ if(!fullStamp(d)){
+  const n=faceValue(d,stampIndex(d));
+  return n?pawArrival(n-1)+.38:1.65;
+ }
  return rankBeat(d)+(d.stamp.up?rankHold+2*rankFade:0);
 }
 function stampFrame(d,p){
  const a=d.stamp,i=stampIndex(d),n=faceValue(d,i),at=rankBeat(d);
  if(i!==d.jobs.length-1)p=progress({...d,jobs:d.jobs.slice(0,i+1)});
+ if(!fullStamp(d,n)){
+  let landed=0;
+  while(landed<n&&a.t>=pawArrival(landed))landed++;
+  return {n,landed,filled:p.filled-n+landed,title:p.title,rank:p,finished:false};
+ }
  let index=0;
  while(index+1<n&&a.t>=stampBeat(a,index+1)-(a.fast?.19:.43))index++;
  const u=a.t-stampBeat(a,index),position=p.points-n+index;
@@ -159,9 +175,7 @@ function stampFrame(d,p){
 function stampFor(d,index){
  const kind=jobKind(d.jobs[index]),jobs=d.jobs.slice(0,index);
  const old=progress({...d,jobs}),value=faceValue(d,index),cross=cardSize-old.filled;
- const again=jobs.some(v=>jobKind(v)===kind);
- return {index,t:0,kind,cross,fast:value>2,roll:cross<value,up:!!old.next&&old.left<=value,
-  small:!value||again&&cross>value&&value===chores[kind][1]};
+ return {index,t:0,kind,cross,fast:value>2,roll:cross<value,up:!!old.next&&old.left<=value};
 }
 function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
@@ -522,8 +536,6 @@ function watchDiary(s,dt,obscured=false){
  if(d.stamp&&canStamp(s)&&!obscured&&(d.stamp.t+=dt)>stampDuration(d)){
   const next=stampIndex(d)+1;
   d.stamp=next<d.jobs.length?stampFor(d,next):null;
-  // Avoid opening another full sheet for an ordinary follow-up award.
-  if(d.stamp&&!d.stamp.up&&faceValue(d,next)<d.stamp.cross&&faceValue(d,next)===chores[d.stamp.kind][1])d.stamp.small=true;
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);

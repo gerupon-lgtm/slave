@@ -216,6 +216,9 @@ button:enabled:active{background:#49466c}
 #name{background:none;border:none;box-shadow:none;padding:0 2px;text-align:left;color:#ffda83;height:25px;width:100%;text-decoration:underline dotted;text-underline-offset:4px}
 #name:disabled{opacity:1;text-decoration:none}
 #badge{display:flex;align-items:center;gap:4px;padding:2px 6px;min-height:32px;color:#ffe7bb;font-size:12px}
+#pawFlight{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none;z-index:8}
+#pawFlight[hidden]{display:none}
+#badge[data-arrival="yes"]{color:#fff7c6;border-color:#ffdf72;box-shadow:0 0 9px #ffcc55,inset 0 0 8px #ffcc5580}
 #badge svg,.rank svg{width:16px;height:16px}
 #panel .signals button{touch-action:manipulation;-webkit-touch-callout:none}
 #popup .cardBack{position:absolute;left:2%;top:2%;width:24%;font-size:clamp(11px,3.3vw,15px);background:#1e1c34;min-height:40px;color:#fff2d3;border:2px solid #fff2d3;margin:0;padding:2px}
@@ -389,6 +392,7 @@ button:enabled:active{background:#49466c}
 <div id="say" role="status"></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><span id="status"></span><span><bdi>v@VER@</bdi><button id="suspend" data-act="suspend" aria-label="保存して中断">中断</button></span></footer>
 </main>
+<canvas id="pawFlight" hidden aria-hidden="true"></canvas>
 <input type="file" accept="image/jpeg,image/png,image/webp" hidden id="photoFile"><dialog id="popup"></dialog><input type="file" accept=".json,application/json" id="file" hidden>
 <script>
 @MODEL@
