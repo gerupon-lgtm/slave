@@ -205,11 +205,12 @@ function toggleSampleLogo(){
 
 // The guide uses a separate canvas. No simulated taps or changes to the saved room.
 const firstSteps=[
- ['床をタップして歩こう','青い服の人があなたです。行きたい場所の床をタップすると、そこまで歩きます。','猫は自由に動きます。まずは少し近くへ。'],
- ['ごはんを出そう','「ごはん」を押して、器が大きく映ったら「器に出す」をタップ。','そばにいると食べるかな？　少し離れてみるとどうかな？'],
- ['そっと、なでてみよう','猫を２回続けてタップするか、「なでる」を押します。頭や背中を指でゆっくりなぞってみてください。','手を止めたときの顔にもご注目。'],
- ['ねこぱんち道場','猫に足首をちょいっとされたら「勝負を受ける」。食事中でなければ「なでる」→「ねこぱんち」からも遊べます。「ボール遊び」では返球を捕ろう。','速さを選んで「○○と遊ぶ」。長押しで手を出し、「！」が出たら離そう。'],
- ['今日のことを手帳に','「手帳」で今日の出来事を読めます。「翌日へ」で今日を振り返り、「おやすみなさい」で次の朝へ。食事前はごはんを出すか見送るか選べます。','食べっぷりや指への反応は、引っ越しでキャリーに誘うときのヒントに。']
+ ['床をタップして歩こう','青い服の人があなたです。床をタップして猫のそばへ。猫は自由に動きます。','猫を１回タップして、どんな反応をするか見てみましょう。'],
+ ['ごはんを出そう','「ごはん」を押して、器が大きく映ったら「器に出す」をタップ。','食べるのをやめたら、少し離れたり「猫を見る」「目をそらす」を試したりしてみましょう。'],
+ ['そっと、なでてみよう','猫を２回続けてタップするか「なでる」を押して、頭や背中をゆっくりなぞります。','食事中になでたり猫じゃらしで遊んだりすると、ごはんはひと休み。部屋に戻ると再開します。'],
+ ['ねこぱんち道場','食事の前後に「なでる」→「ねこぱんち」。速さを選んで「○○と遊ぶ」を押します。','「Fight!」で長押し。「！」が出たら離します。猫から誘われたときは「勝負を受ける」でも遊べます。'],
+ ['バウンドキャッチボール','食事の前後に「なでる」→「ボール遊び」。速さを選んで「○○と遊ぶ」を押します。','「ボールを投げる」をタップ。返ってきたボールが左の輪に入ったら、もう一度タップ！'],
+ ['今日のことを手帳に','「手帳」で今日の出来事を確認。「翌日へ」で振り返り、「おやすみなさい」で次の朝へ。食事前はごはんを出すか見送るか選べます。','続きはまた今度、というときは右下の「中断」で保存できます。']
 ];
 let lesson=0;
 function tutorial(page=0){
@@ -218,7 +219,7 @@ function tutorial(page=0){
  const [title,body,hint]=firstSteps[page],last=page===firstSteps.length-1;
  welcomeScreen('tutorial','<div class="lesson"><canvas id="welcomeArt" width="360" height="144" aria-hidden="true"></canvas>'+
   '<div class="welcomeBody"><small>'+esc(s.name)+'との暮らし　'+(page+1)+' / '+firstSteps.length+'</small>'+
-  '<h2 tabindex="-1">'+title+'</h2><p>'+body+'</p><p class="tip">'+esc(hint.replace('○○',()=>s.name))+'</p>'+
+  '<h2 tabindex="-1">'+title+'</h2><p>'+esc(body.replace('○○',()=>s.name))+'</p><p class="tip">'+esc(trial&&last?'お試し中の記録は通常の暮らしに保存されません。':hint)+'</p>'+
   '<div class="row">'+(page?btn('lesson-prev','前へ'):'')+btn(last?'lesson-end':'lesson-next',last?destination:'次へ','sun')+'</div>'+
   (last?'<small>「遊び方」からいつでも読めます</small>':btn('lesson-end','スキップして'+destination,'link'))+'</div></div>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
@@ -233,7 +234,7 @@ function drawLesson(t){
   r(0,80+22*i,360,2,'#d7804b');
   for(let x=30+60*(i%2);x<360;x+=120)r(x,82+22*i,2,20,'#d7804b');
  }
- const x=[267,226,190,245,239][lesson],size=[.56,.77,.98,.83,.76][lesson];
+ const x=[267,226,190,245,282,239][lesson],size=[.56,.77,.98,.83,.71,.76][lesson];
  shadow(x,126,55*size,7);
  const beat=t%2.4;
  const swipe=lesson===3&&beat>.96&&beat<1.52;
@@ -254,6 +255,14 @@ function drawLesson(t){
   const pose=Math.round(8*smooth(beat,.1,.45)*(1-smooth(beat,1,1.18)));
   g.drawImage(hands,pose%3*180,Math.floor(pose/3)*128,180,128,31,34,153,109);
   if(swipe){block(169,18,22,32,gold);r(178,23,4,13,ink);r(178,40,4,4,ink)}
+ }else if(lesson===4){
+  const u=Math.min(1,beat/2),x=68+176*(1-Math.abs(2*u-1));
+  const hit=beat>=1.9;
+  g.save();g.lineWidth=5;g.strokeStyle=hit?'#08776d':ink;
+  g.beginPath();g.arc(68,102,23,0,Math.PI*2);g.stroke();g.restore();
+  const y=102-34*Math.abs(Math.sin(2*Math.PI*u));
+  shadow(x,126,12,3);oval(x,y,11,11,ink);oval(x,y,9,9,red);oval(x-3,y-3,3,3,cream);
+  if(hit){block(57,32,22,32,gold);r(66,37,4,13,ink);r(66,54,4,4,ink)}
  }else{
   block(75,44,84,74,aqua);block(81,49,72,63,cream);
   for(let y=58;y<104;y+=11){r(74,y,12,5,ink);r(96,y,43,3,'#ce9469')}

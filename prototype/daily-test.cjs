@@ -1317,7 +1317,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.match(kitchenPanel(s.kitchen),/kit-back" class="sun"/);
   assert(!kitchenPanel(s.kitchen).includes('disabled'));
   const savedKitchen=JSON.stringify(s);
-  activate('help');activate('lesson');assert.match(popup.innerHTML,/スキップして台所に戻る/);
+  activate('help');assert.match(popup.innerHTML,/片付けは終わりました/);
+  activate('lesson');assert.match(popup.innerHTML,/スキップして台所に戻る/);
   for(let page=1;page<firstSteps.length;page++)activate('lesson-next');
   assert.match(popup.innerHTML,/>台所に戻る</);activate('lesson-end');
   assert(!popup.open);assert.equal(JSON.stringify(s),savedKitchen);
@@ -1817,6 +1818,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const c of checks){
   activate('info-'+c.id);assert.equal(menu,'checkInfo');
   activate('jump-'+c.id);assert.equal(currentCheck?.id,c.id,c.id);
+  const advice=currentHelp();
+  assert(advice&&!advice.includes('undefined'),c.id);
+  const expectedHelp={scoop:/スコップ/,vacuum:/掃除機/,mop:/モップ/}[s.chore]||
+   ({'top-lap':/膝/,'flehmen-finger':/指を引く/,'nap-purr':/寝姿/,'scent-claw':/匂い/,'moving-start':/準備/,'top-up':/器に足す/})[c.id];
+  if(expectedHelp)assert.match(advice,expectedHelp,c.id);
   const [place,hint]=playContext();assert(place&&hint,c.id);assert.match(resumePanel(),/つづきから/);
   if(c.id==='diary'){
    assert.equal(menu,'book');assert.match(popup.innerHTML,/30日目　今日/);

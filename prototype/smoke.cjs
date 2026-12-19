@@ -68,7 +68,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  voices.length=0;
  assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
- activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
+ activate('purpose');assert.match(popup.innerHTML,/食事中の接し方が、翌朝のしぐさ/);
  activate('guideBack');assert.equal(menu,'title');activate('meet');assert.equal(menu,'meet');
  activate('choose-yarn');assert.equal(menu,'naming');
  $('catname').value='  ';activate('begin');assert(!started&&!localStorage.getItem(key));
@@ -88,12 +88,17 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('lesson-prev');assert.equal(lesson,0);
  for(let i=0;i<3;i++)activate('lesson-next');
  assert.match(popup.innerHTML,/ねこぱんち道場/);assert.match(popup.innerHTML,/もなかと遊ぶ/);activate('lesson-next');
+ assert.match(popup.innerHTML,/バウンドキャッチボール/);assert.match(popup.innerHTML,/左の輪/);
+ assert.doesNotMatch(popup.innerHTML,/長押し/);activate('lesson-next');
  assert.match(popup.innerHTML,/手帳/);assert.equal(JSON.stringify(s),atStart);
  activate('lesson-end');assert(!popup.open);
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
  assert(!document.getElementById('panel').innerHTML.includes('ごはん'));
- activate('help');activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);
+ activate('help');assert.equal((popup.innerHTML.match(/<details>/g)||[]).length,12);
+ assert.match(popup.innerHTML,/今の画面の操作/);assert.match(popup.innerHTML,/操作案内をとばす/);
+ assert.match(popup.innerHTML,/夜中の大運動会/);assert.match(popup.innerHTML,/退避|復元する/);
+ activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);
  activate('help');activate('purpose');activate('guideBack');assert.equal(menu,'help');activate('back');
  stage.onpointerdown({clientX:165,clientY:242,pointerId:1,preventDefault(){}});
  stage.onpointerup({pointerId:1});run(26);assert(!s.intro);assert.equal(s.p.x,165);
