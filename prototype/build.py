@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.55.3'
+version = '0.56.0'
 dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
 dest.mkdir(exist_ok=True, parents=True)
 
@@ -35,7 +35,7 @@ for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
 html = (read('index.html').replace('@MODEL@',read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')).replace('@DRAW@',read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('moment-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js'))
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('screen.js')+'\n'+read('ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))

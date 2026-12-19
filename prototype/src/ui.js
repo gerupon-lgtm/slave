@@ -2,7 +2,7 @@ const soundedHugs=new WeakSet();
 const $=id=>document.getElementById(id),stage=$('stage'),popup=$('popup');
 let g=stage.getContext('2d');
 const key='sikumilab.cat-days.run.1',config=key+'.options',backup=key+'.previous';
-let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={sound:true,vibe:true,audioDefault:1};
+let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={keepScreen:true,sound:true,vibe:true,audioDefault:1};
 let last=0,savedAt=0,banner='',until=0,press=null,audio=null,menu='',lastPanel='',lastEvent='',keys=new Set();
 let cardTrial=false;
 let pendingTap=null,tapSeries=null,previousScene='',dayReadyAt=0;
@@ -173,6 +173,8 @@ function settingsPage(){
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
+ btn('keepScreen','画面を消灯しない '+(settings.keepScreen?'入':'切'))+
+ '<p><small id="screenStatus" role="status">'+screenLight.status()+'</small></p>'+
  btn('flehmenRates','フレーメン反応の出現率')+btn('thrillerRates','猫スリラーの出現率')+
  btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
  btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
@@ -382,6 +384,14 @@ function activate(id,style=''){
   if(id==='bgm'&&!settings.bgm)stopOpening();
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage()
+ }
+ if(id==='keepScreen'){
+  settings.keepScreen=!settings.keepScreen;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  screenLight.sync();
+  const button=popup.querySelector('[data-act="keepScreen"]');
+  button.textContent='画面を消灯しない '+(settings.keepScreen?'入':'切');
+  return;
  }
  if(id==='vibe'){
   settings[id]=!settings[id];try{localStorage.setItem(config,JSON.stringify(settings))}catch{}

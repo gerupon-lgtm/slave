@@ -232,6 +232,7 @@ function resetTitleIdle(){
 document.addEventListener('pointermove',resetTitleIdle);
 document.addEventListener('wheel',resetTitleIdle);
 document.addEventListener('pointerdown',e=>{
+ screenLight.retry();
  resetTitleIdle();
  if(e.pointerType&&!press&&menu!=='gripMenu')lastPointer=e.pointerType;
 },true);
@@ -256,6 +257,7 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
+ screenLight.retry();
  resetTitleIdle();
  if(popup.open){
   if(menu==='rise'&&e.repeat)e.preventDefault();
@@ -553,6 +555,7 @@ Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>{
    settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
   }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
+ screenLight.start();
  updateSoundSwitch();draw(s);hud();title();openCheckLink();
  openingPending=menu==='title';playOpening();
  window.addEventListener('hashchange',openCheckLink);requestAnimationFrame(loop)
