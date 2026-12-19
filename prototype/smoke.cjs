@@ -52,7 +52,17 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
  assert.equal($('masterAudio').textContent,'音 ON');assert.equal($('masterAudio')['aria-checked'],'true');
+ // Autoplay suspended. Retry once on the initial title, then never on returning.
+ assert(openingPending);playOpening(true);
+ const bell=openingSource;
+ assert(bell&&bell.buffer.duration===2.05);
+ const peak=bell.buffer.data.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
+ assert(peak>.06&&peak<1);
+ playOpening(true);assert.equal(voices.length,1);
  activate('sceneAudio');assert.equal(settings.sound,false);
+ assert(bell.stopped&&!openingSource);
+ openingPending=true;playOpening(true);assert(!openingPending&&!openingSource);
+ voices.length=0;
  assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
  activate('purpose');assert.match(popup.innerHTML,/食事中の接し方だけ/);
@@ -378,6 +388,21 @@ setImmediate(()=>vm.runInContext('('+function check(){
  localStorage.setItem=write;activate('back');activate('menu');activate('saveTitle');
  assert.equal(menu,'title');const beforeMeeting=localStorage.getItem(key);
  assert.equal(JSON.parse(beforeMeeting).revision,s.revision);run(70);
+ {
+  const before=JSON.stringify(s),hint={lastElementChild:{}},logo={},canvas={parentElement:{style:{}},getContext:()=>g};
+  popup.querySelector=id=>({'#welcomeArt':canvas,'.demoHint':hint,'.homeLogo':logo})[id];
+  for(const t of [6,9,14,20,25]){
+   drawWelcome(welcomeAt+t*1000);
+   const i=[9,14,20].indexOf(t);
+   assert.equal(logo.hidden,i>=0);assert.equal(hint.hidden,i<0);
+   if(i>=0)assert.equal(hint.lastElementChild.textContent,demoHints[i]);
+  }
+  window.matchMedia=()=>({matches:true});drawWelcome(welcomeAt+9000);assert(hint.hidden);
+  delete window.matchMedia;delete popup.querySelector;
+  playOpening(true);assert(!openingSource&&!openingPending);
+  assert.equal(JSON.stringify(s),before);
+  console.log('Opening jingle once, mute, idle demo, reduced motion and title isolation OK');
+ }
  assert.equal(localStorage.getItem(key),beforeMeeting);
  for(const age of ['kitten','young','adult']){
   activate('lab');activate('compareHome');assert.equal(menu,'compare');

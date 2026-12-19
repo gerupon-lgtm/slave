@@ -2,7 +2,7 @@
 // same on resume: restart the buffer at the displayed frame, not at beat one.
 const cueRate=24000;
 function scoreSamples(kind){
- const samples=new Float32Array(Math.round(cueRate*flowLength[kind]));
+ const samples=new Float32Array(Math.round(cueRate*(kind==='opening'?2.05:flowLength[kind])));
  const tau=2*Math.PI;
  let seed=417;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -27,7 +27,11 @@ function scoreSamples(kind){
    return amp*Math.sin(Math.PI*x)**1.4*(Math.sin(phase)+.11*Math.sin(2*phase));
   });
  }
- if(kind==='dusk'){
+ if(kind==='opening'){
+  // Two light paw steps, then a rising answer and a softly ringing G.
+  phrase([[.02,67,.55,.11],[.19,71,.54,.105],[.43,74,.64,.11],[.56,76,.54,.09],
+          [.81,55,1.18,.08],[.84,71,1.08,.065],[.87,79,1.14,.095]]);
+ }else if(kind==='dusk'){
   phrase([[.06,74,1.14,.105],[.41,71,1.22,.099],[.76,69,1.03,.075],[1.08,64,1.53,.08],[1.11,67,1.55,.089]]);
   // The audition clip is already at cueRate. Keep the same timing and gain.
   const raw=Uint8Array.from(atob('@OWL@'),c=>c.charCodeAt(0)),start=Math.round(cueRate*owlStart);
@@ -121,4 +125,31 @@ function syncCrunch(s){
   src.playbackRate.value=.94+.023*((index*3)%7);
   src.start();chewing={index,src};lastBite={meal:s,index};
  }catch{} // Muted or unsupported devices still show the same mouth movement.
+}
+
+// Only the initial title arms this cue. A suspended context gets one gesture retry.
+let openingPending=false,openingSource=null;
+function stopOpening(){
+ openingPending=false;
+ openingSource?.stop();openingSource=null;
+}
+function playOpening(gesture=false){
+ if(!openingPending)return;
+ if(menu!=='title'||!settings.sound||settings.bgm===false){stopOpening();return}
+ if(document.hidden)return;
+ try{
+  audio??=new AudioContext();
+  if(audio.state!=='running'&&!gesture){
+   audio.resume().then(()=>{if(audio.state==='running')playOpening()}).catch(()=>{});
+   return;
+  }
+  openingPending=false;
+  if(gesture)audio.resume().catch(()=>{});
+  const samples=scoreSamples('opening'),buffer=audio.createBuffer(1,samples.length,cueRate);
+  buffer.copyToChannel(samples,0);
+  const src=openingSource=audio.createBufferSource();
+  src.buffer=buffer;src.connect(gameOutput());
+  src.onended=()=>{if(openingSource===src)openingSource=null};
+  src.start();
+ }catch{openingPending=false}
 }

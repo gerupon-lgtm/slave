@@ -330,6 +330,9 @@ button:enabled:active{background:#49466c}
 .welcomeBody label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
 .welcomeBody :is(input,select){width:64%;min-height:44px;font-size:16px}
 #nameError{color:#ffb29d}
+.demoHint:not([hidden]){display:flex;width:max-content;position:absolute;top:6%;left:50%;transform:translateX(-50%);align-items:center;gap:9px;white-space:nowrap;color:#fff3ce;background:#241e38f5;border:2px solid #ffdb88;border-radius:8px;padding:6px 11px;font-size:clamp(12px,4vw,16px)}
+.demoHint span{white-space:nowrap;flex:none;color:#79ebd2;font-size:.82em;font-weight:bold}
+#popup .homeLogo[hidden]{display:none}
 .homeView,.roomSample{position:relative}
 .roomSample{width:min(100%,46dvh);margin:auto}
 #popup .roomSample .homeLogo{font-size:min(10vw,5dvh)}

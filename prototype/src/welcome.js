@@ -58,7 +58,7 @@ function title(){
   blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
-  titleMark+'</div>'+
+  titleMark+'<div class="demoHint" hidden><span>お手本</span><b></b></div></div>'+
   '<div class="welcomeBody">'+status+'<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div>'+
   '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ　／　検証版 v@VER@</small></div>');
 }
@@ -105,7 +105,7 @@ function drawWelcome(now){
    if(sampleLogo)drawTitleRoom(v,time,true);
    else withCatStyle(v.coatId,()=>drawRoom({...v,catTime:time}));
   }else if(menu==='title'){
-   drawTitleRoom(s,time,started);
+   drawTitlePreview(canvas,time);
   }else if(menu==='meet')drawLitter(time);
   else if(menu==='naming'){
    r(0,0,360,144,'#ffda95');r(0,109,360,35,'#e69a58');
@@ -236,5 +236,66 @@ function drawLesson(t){
   block(75,44,84,74,aqua);block(81,49,72,63,cream);
   for(let y=58;y<104;y+=11){r(74,y,12,5,ink);r(96,y,43,3,'#ce9469')}
   r(130,93,10,27,red);
+ }
+}
+
+// Paint only the title illustration. No game ticks, simulated inputs or save writes.
+const demoHints=['床をトン。そばに行こう','器をトン。ごはんだよ','頭から背中へ、そっと'];
+function drawTitlePreview(canvas,time){
+ const duration=5.5,cycle=7+duration*demoHints.length;
+ const elapsed=time%cycle,part=Math.floor((elapsed-7)/duration);
+ const demo=part>=0,t=demo?(elapsed-7)%duration:elapsed;
+ const hint=popup.querySelector('.demoHint'),logo=popup.querySelector('.homeLogo');
+ const alpha=Math.min(smooth(t,0,.38),1-smooth(t,(demo?duration:7)-.38,demo?duration:7));
+ canvas.parentElement.style.opacity=time<.4?1:alpha;
+ logo.hidden=demo;hint.hidden=!demo;
+ if(!demo){drawTitleRoom(s,time,started);return}
+ if(hint.lastElementChild.textContent!==demoHints[part])hint.lastElementChild.textContent=demoHints[part];
+ withCatStyle(s.coatId,()=>drawDemo(part,t));
+}
+function demoFinger(x,y,age){
+ g.save();g.translate(Math.round(x),Math.round(y));
+ if(age<.55){
+  g.strokeStyle=cream;g.lineWidth=3;g.beginPath();g.arc(0,0,9+age*31,0,Math.PI*2);g.stroke();
+ }
+ // A small outlined pixel glove. Its fingertip marks the contact point.
+ const shape=['  ##      ',' #..#     ',' #..#     ',' #..###   ',' #..#..## ',' #.....#.#','##.......#','#........#',' #.......#','  #.....# ','  ####### ','  #+++++# ','  ####### '];
+ shape.forEach((row,j)=>[...row].forEach((p,i)=>{
+  if(p!==' ')r(i*3-9,j*3,3,3,p==='#'?ink:p==='+'?gold:cream);
+ }));
+ g.restore();
+}
+function drawDemo(part,t){
+ const idle=Math.floor(3*t)%8;
+ if(part===0){
+  roomBase(s.residence);dish(54,148,.91,0);
+  const u=smooth(t,1.3,3.55);
+  shadow(250,212,36,6);cat(250,212,idle,.73);
+  human({p:{x:68+117*u,y:187+26*u},life:{phase:'rest'},cat:{x:250},look:true,
+   adoption:s.adoption,catTime:t,target:u>0&&u<1?{x:185}:null});
+  if(t>.5&&t<1.95)demoFinger(185,213+16*(1-smooth(t,.5,1.15)),Math.max(0,t-1.15));
+  if(t>3.65)bubble('にゃっ',248,112);
+  return;
+ }
+ g.save();g.translate(0,35);g.scale(1.65,1.65);g.translate(-119,-53);
+ roomBase(s.residence);g.restore();
+ if(part===1){
+  const u=smooth(t,1.85,3.45),x=277-128*u;
+  shadow(x,215,53,7);
+  cat(x,215,u===1?(t%.46<.16?20:17):u>0?8+Math.floor(t*10)%4:idle,1.12);
+  dish(103,208,1.55,smooth(t,1.25,1.95),smooth(t,1.8,2.15));
+  if(t>.5&&t<1.65)demoFinger(103,203+15*(1-smooth(t,.5,1.15)),Math.max(0,t-1.15));
+  if(t>1.25&&t<2.1)for(let i=0;i<9;i++){
+   const u=(t-1.25-i*.065)/.32;
+   if(u>=0&&u<1)block(83+(i*13)%35,119+72*u*u,8,8,'#ffb349');
+  }
+ }else{
+  const stroke=t>.85&&t<4.25;
+  shadow(185,230,89,10);cat(185,230,t>.85?30:idle,1.49);
+  if(stroke){
+   const u=(1-Math.cos((t-.85)*Math.PI*3/3.4))/2;
+   demoFinger(135+85*u,109+37*smooth(u,.1,.64),t-.85);
+  }
+  if(t>2)heart(72,104-8*Math.sin(t*3));
  }
 }

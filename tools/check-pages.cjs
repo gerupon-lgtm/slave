@@ -20,7 +20,7 @@ if (!fs.existsSync(path.join(dist, 'manifest.webmanifest'))) {
 const version = new URL(JSON.parse(read('manifest.webmanifest')).start_url, root).searchParams.get('v');
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('先に prototype で python3 build.py を実行してください');
 const entry = 'cat-days/?v=' + version;
-const url = new URL(entry, root).href;
+const customRoot = 'https://cat-slave.sikumilab.com/';
 
 const guide = read('README.md').toString();
 if (guide !== fs.readFileSync(path.join(dist,'..','README.md'),'utf8') ||
@@ -29,7 +29,13 @@ if (guide !== fs.readFileSync(path.join(dist,'..','README.md'),'utf8') ||
   throw Error('配布用 README の内容・版・入口を確認し、python3 prototype/build.py で再生成してください');
 }
 
-async function check() {
+function httpStatus(url) {
+  return execFileSync('curl', ['-sS', '--max-time', '30', '-o', devNull, '-w', '%{http_code}', url],
+    {encoding:'utf8', stdio:['ignore','pipe','pipe']});
+}
+
+async function check(url) {
+  const custom = url === customRoot;
   let chromium;
   try {
     ({chromium} = require('playwright'));
@@ -38,26 +44,37 @@ async function check() {
     throw Error('本編のルートで npm ci --prefix tools を実行してください');
   }
   console.log(local ? 'ローカル確認先' : '公開確認先', url);
-  const status = execFileSync('curl', ['-sS', '--max-time', '30', '-o', devNull,
-    '-w', '%{http_connect} %{http_code}', url], {encoding:'utf8', stdio:['ignore','pipe','pipe']});
-  if (status.split(' ')[1] !== '200') throw Error('公開ページのHTTP応答 ' + status);
+  const status = httpStatus(url);
+  if (status !== '200') throw Error('公開ページのHTTP応答 ' + status);
   // Let Playwright use its installed browser when system Chromium is absent.
   const executablePath = process.env.CHROMIUM_PATH ||
     ['/usr/bin/chromium', '/usr/bin/chromium-browser'].find(file => fs.existsSync(file));
   const browser = await chromium.launch({executablePath});
   try {
-    const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+    const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:"no-preference"});
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    const home = await page.goto(root);
-    if (!home.ok()) throw Error('検証室の入口 HTTP ' + home.status());
-    const link = await page.locator('a[href*="cat-days/"]').first().evaluate(a => a.href);
-    if (link !== url) throw Error('検証室のリンクがビルド版と異なります ' + link);
-    const response = await page.goto(link);
+    if (custom) {
+      for (const route of ['neko-punch/', 'purr-touch/', 'sikumilab-tests/']) {
+        const code = httpStatus(new URL(route, url).href);
+        if (code !== '404') throw Error(route + ' は404を期待 HTTP ' + code);
+      }
+      console.log('独自ドメインで他のゲーム・検証室へのアクセス制限 OK');
+    } else {
+      const home = await page.goto(root);
+      if (!home.ok()) throw Error('検証室の入口 HTTP ' + home.status());
+      const dest = await page.locator('a[href*="cat-days/"]').first().evaluate(a => a.href);
+      if (dest !== url) throw Error('検証室のリンクがビルド版と異なります ' + dest);
+    }
+    const response = await page.goto(url);
+    if (page.url() !== url) throw Error('意図しない転送先 ' + page.url());
     if (!response.ok()) throw Error('ゲーム HTTP ' + response.status());
     if (!(await response.body()).equals(read('index.html'))) throw Error('公開HTMLがビルド版と異なります');
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
+    await page.locator('.demoHint:visible').waitFor({timeout:15000});
+    await page.locator('#welcomeArt').tap();
+    await page.locator('.homeLogo:visible').waitFor({timeout:3000});
     await page.locator('[data-act="meet"]').click({timeout:10000});
     await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
     await page.locator('#catname').fill('うみ');
@@ -82,7 +99,7 @@ async function check() {
     try {
       const tab = await other.newPage();
       tab.on('pageerror', e => errors.push(e.message));
-      await tab.goto(link);
+      await tab.goto(url);
       await action(tab,'menu');
       const importFile = () => tab.locator('#file').setInputFiles(file);
       await importFile();
@@ -114,11 +131,20 @@ async function check() {
     if (worker !== new URL('sw.js?v=' + version, url).href) throw Error('Service Workerの版が異なります');
     const files = await page.evaluate(async v => {
       const cache = await caches.open('sikumilab-cat-days-' + v);
-      return (await cache.keys()).map(r => r.url);
+      const files = {};
+      for (const req of await cache.keys()) {
+        const body = await (await cache.match(req)).arrayBuffer();
+        const digest = await crypto.subtle.digest('SHA-256', body);
+        files[req.url] = Array.from(new Uint8Array(digest));
+      }
+      return files;
     }, version);
     const expected = ['index.html','icon.svg','manifest.webmanifest',...fs.readdirSync(path.join(dist,'music')).filter(f=>f.endsWith('.mp3')).map(f=>'music/'+f)];
     for (const file of expected) {
-      if (!files.includes(new URL(file + '?v=' + version, url).href)) throw Error('キャッシュ不足 ' + file);
+      const hash = files[new URL(file + '?v=' + version, url).href];
+      if (!hash || !require('node:crypto').createHash('sha256').update(read(file)).digest().equals(Buffer.from(hash))) {
+        throw Error('キャッシュ不足または内容不一致 ' + file);
+      }
     }
     await context.setOffline(true);
     const offline = await page.reload();
@@ -155,10 +181,19 @@ async function check() {
     await browser.close();
   }
 }
-check().catch(e => {
-  const detail = e.stderr?.toString() || e.message;
-  console.error(/CONNECT tunnel failed.*403/i.test(detail)
-    ? 'プロキシがHTTPS接続を拒否しました。クラウド環境の許可ドメイン gerupon-lgtm.github.io を確認してください。'
-    : detail);
-  process.exitCode = 1;
-});
+async function run() {
+  const targets = [new URL(entry, root).href];
+  if (!local) targets.push(customRoot);
+  for (const url of targets) {
+    try {
+      await check(url);
+    } catch (error) {
+      const detail = error.stderr?.toString() || error.message;
+      console.error(url, /CONNECT tunnel failed.*403/i.test(detail)
+        ? 'プロキシがHTTPS接続を拒否しました。現在のチャットの許可ドメインを確認してください。'
+        : detail);
+      process.exitCode = 1;
+    }
+  }
+}
+run();

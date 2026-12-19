@@ -15,3 +15,4 @@
 1. 本編 `gerupon-lgtm/slave` の対象版をビルド・テストし、検証室 `gerupon-lgtm/sikumilab-tests` の `cat-days/` と入口の版をそろえる。
 2. 検証室の開発用 `main` を更新し、**公開元の `gh-pages`** も検証済みの同じコミットまで早送りする。強制プッシュは使わない。リモートの両ブランチの先頭を照合する。
 3. 本編のルートで `node tools/check-pages.cjs` を実行する（初回は `npm ci --prefix tools`、ブラウザーの準備は [HANDOFF.md](HANDOFF.md#公開urlで動作を確認する) を参照）。公開URLで入口、配信HTMLとビルドの一致、ゲーム開始、Service Worker、キャッシュ、オフライン再読み込みを確認する。確認が済むまで公開完了と報告しない。未確認の項目と理由は明記する。
+4. 公開後は毎回、引数なしの `node tools/check-pages.cjs` で GitHub Pages と独自ドメイン `https://cat-slave.sikumilab.com/` を両方検査する。`--local` は公開前専用。独自ドメインでは他のテストページを配信していないことも確かめる。両方の結果を個別に報告し、片方でも失敗・未確認なら公開確認完了としない。

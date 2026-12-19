@@ -109,7 +109,7 @@ function toggleMaster(){
  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
  updateSoundSwitch();
  if(!settings.sound){
-  currentStamp=null;music.stop();stopScore();stopCrunch();
+  stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
   stopShortSounds();
  }else unlockScore();
  if(!popup.open){
@@ -379,6 +379,7 @@ function activate(id,style=''){
  }
  if(['bgm','effects'].includes(id)){
   settings[id]=settings[id]===false;
+  if(id==='bgm'&&!settings.bgm)stopOpening();
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage()
  }

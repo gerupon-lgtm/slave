@@ -226,12 +226,22 @@ function startSignal(e){
  const id=e.target.closest?.('[data-act]')?.dataset.act;
  if(!e.repeat&&['call','hey'].includes(id))signalDown={id,at:e.timeStamp};
 }
+function resetTitleIdle(){
+ if(menu==='title'){welcomeAt=performance.now();welcomeFrame=-1}
+}
+document.addEventListener('pointermove',resetTitleIdle);
+document.addEventListener('wheel',resetTitleIdle);
 document.addEventListener('pointerdown',e=>{
+ resetTitleIdle();
  if(e.pointerType&&!press&&menu!=='gripMenu')lastPointer=e.pointerType;
 },true);
 document.addEventListener('pointerdown',startSignal);
 document.addEventListener('pointercancel',()=>{signalDown=signalLast=null});
 document.addEventListener('click',e=>{
+ if(menu==='title'){
+  resetTitleIdle();
+  if(e.target.closest('[data-act]')?.dataset.act!=='sceneAudio')playOpening(true);
+ }
  const b=e.target.closest('[data-act]');if(!b||b.disabled||b.isConnected===false)return;
  if(!popup.open&&(b.closest('header')||b.dataset.act==='card')&&b.dataset.act!=='masterAudio')save();
  const id=b.dataset.act;
@@ -246,6 +256,7 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
+ resetTitleIdle();
  if(popup.open){
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
@@ -297,7 +308,11 @@ function pause(){
  keys.clear();releasePointer();last=0;
  if(!popup.open){save();display('resume',heading('ひとやすみ')+resumePanel())}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{
+ resetTitleIdle();
+ if(document.hidden){pause();if(openingSource)stopOpening()}
+ else playOpening();
+});
 window.addEventListener('pagehide',pause);
 // Play only the current syllable, so closing the room cannot queue a whole call.
 let roomCue='';
@@ -537,5 +552,7 @@ Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>{
    settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
   }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
- updateSoundSwitch();draw(s);hud();title();openCheckLink();window.addEventListener('hashchange',openCheckLink);requestAnimationFrame(loop)
+ updateSoundSwitch();draw(s);hud();title();openCheckLink();
+ openingPending=menu==='title';playOpening();
+ window.addEventListener('hashchange',openCheckLink);requestAnimationFrame(loop)
 }).catch(()=>{$('say').textContent='画像を読み込めませんでした。もう一度開いてください。'});
