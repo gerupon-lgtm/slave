@@ -383,8 +383,12 @@ vm.runInNewContext(code+'\n('+function tests(){
  // Early, late and no visit must all coexist with ordinary invitations.
  for(const wait of [-1,38]){
   let lifeTest=firstMorning();lifeTest.life.birdIn=wait;
+  // Scratching followed by a nap can delay the offer past 33 seconds.
+  // The invitation still has to precede the 38-second bird visit.
+  const delivered=()=>lifeTest.log.some(x=>x.includes('足元に置いた'));
   run(lifeTest,33);
-  assert(lifeTest.log.some(x=>x.includes('足元に置いた')));
+  for(let i=0;i<40&&!delivered();i++)run(lifeTest,.1);
+  assert(delivered());
   assert(!lifeTest.log.some(x=>x.includes('窓の鳥')));
   const savedDelay=lifeTest.life.birdIn;
   lifeTest=reopen(lifeTest);assert.equal(lifeTest.life.birdIn,savedDelay);
