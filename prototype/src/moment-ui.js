@@ -39,6 +39,8 @@ function extraTrial(id){
 }
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
+ const story=storyCaption(s);
+ if(story)return story;
  if(m==='floorRun')return 'だだだだっ！';
  if(m==='floorSlide')return s.life.time<1?'ずざざざーっ！':'……。';
  if(m==='tatamiTest')return 'すんすん。ちょい、ちょい。';

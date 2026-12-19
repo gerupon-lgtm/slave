@@ -312,6 +312,7 @@ function signal(id,style){
  const call=id==='call',long=style==='long',quick=style==='repeat';
  const line=call?(long?'おいで〜。':quick?'おいでおいでおいで！':s.name+'、おいで。'):
   (long?'こ〜ら〜。':quick?'こらこらこら！':'こらっ！');
+ if(!call&&stopTease(s,'wait')){flash(line,1);sound(286);return}
  if(!call&&s.life.phase==='tatamiScratch'&&freeRoom(s)&&!s.action){
   roomPhase(s.life,'tatamiLook');
  }else if(freeRoom(s)&&!s.action){

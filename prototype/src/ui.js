@@ -294,6 +294,8 @@ function activate(id,style=''){
  if(id==='gripMenu')return gripMenu();
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
  if(checkAction(id))return;
+ if(!popup.open&&id==='story-action'){storyAction(s);until=0;save();hud();return}
+ if(!popup.open&&outside(s.life.phase)&&['food','pet','toy','finger','hey','call','box','seat','water','tray','desk','kitchen','nameCall','day'].includes(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
  for(const key of ['flehmen','thriller']){
   if(id===key+'Rates')return rateSettings(key);
@@ -463,6 +465,9 @@ function offerVacuum(){
  return !!s.house.sand.length&&freeRoom(s)&&!s.chore&&!s.intro&&!inLap(s)&&s.life.phase!=='digging';
 }
 function roomActions(){
+ const control=storyControl(s);
+ if(outside(s.life.phase))return row(control?btn('story-action',control,'mint'):'<button disabled>廊下の様子を見る</button>');
+
  if(s.life.phase==='wormTrap')return row('<button disabled>手が離せない…</button>');
  const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+(offerVacuum()?btn('tray','掃除機','mint'):'')+'</div>';
  if(s.chore)return row(gripButton(),btn('putAway',s.chore==='scoop'?'あとで続ける':s.chore==='mop'?'床拭きをやめる':'掃除機をしまう','mint'));
@@ -470,7 +475,7 @@ function roomActions(){
  if(s.intro)return '<div class="welcome"><b>床をタップで歩けます</b><span>青い服の人があなたです。眺めていても大丈夫。</span>'+btn('skip','操作案内をとばす','link')+'</div>'+signals;
  const empty=s.meal==='empty',done=s.meal==='done';
  return '<div class="row choices">'+care('food',empty?'ごはん':canTopUp()?'ごはん追加':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
-  row(btn('desk','机へ'),btn('turn',s.look?'目をそらす':'猫を見る'),
+  row(control?btn('story-action',control,'mint'):btn('desk','机へ'),btn('turn',s.look?'目をそらす':'猫を見る'),
    s.day===1?(dayEnabled()?btn('day','翌日へ','sun'):'<button data-act="day" disabled>翌日へ</button>'):btn('reflect','振り返る',done?'sun':''))+signals;
 }
 function flowCaption({kind,t,extra}){
@@ -633,7 +638,7 @@ function hud(){
  const sniff=s.diary.sniff;
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
- let panelKey=[offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[room&&storyControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,s.match&&(['intro','end','leave','ready'].includes(s.match.phase)?s.match.phase:'play'),s.match&&matchLocked(s.match),s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey)return;lastPanel=panelKey;
  $('panel').setAttribute('data-scene',s.scene);

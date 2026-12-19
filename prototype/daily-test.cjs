@@ -605,13 +605,35 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   check('tatami-scratch');prepareUntil(s,()=>s.life.phase==='tatamiScratch');
   step(.42);assert(s.house.tatamiMarks);assert(!valid({...s,residence:'studio'}));
   activate('hey');assert.equal(s.life.phase,'tatamiLook');resumeCopy();
-  step(1.3);assert.equal(s.life.phase,'tatamiScratch');step(3.4);assert.equal(s.life.phase,'rest');done();
+  step(1.3);assert.equal(s.life.phase,'tatamiScratch');try{Math.random=()=>.8;step(3.4)}finally{Math.random=random}
+  assert.equal(s.life.phase,'rest');done();
   for(const plan of ['pass','through']){
    check('door-ask');assert(!s.house.doorPlan);
    prepareUntil(s,()=>s.life.phase==='doorWait');step(1.9);resumeCopy();
    assert.equal(s.house.door,'shut');s.house.doorPlan=plan;
    point(338,59);step(7);assert.equal(s.house.door,plan);done();
   }
+  check('door-return');point(338,59);
+  prepareUntil(s,()=>storyControl(s)==='扉を閉める');
+  const jobs=copy(s.diary.jobs);point(338,59);assert.equal(s.life.phase,'hallClosed');
+  step(.65);resumeCopy();assert.equal(storyControl(s),'扉を開け直す');
+  point(338,59);step(1);assert.equal(s.life.phase,'hallAgain');assert(s.cat.y<100);
+  step(3);assert(s.cat.y>120);assert.deepEqual(s.diary.jobs,jobs);assert(seen('through'));done();
+  for(const id of ['shoji-poke','sofa-tease']){
+   check(id);prepareUntil(s,()=>s.life.time>1);assert(!s.house.paper&&!s.house.sofaThreads);
+   activate('hey');assert.equal(s.house.invitation,'wait');step(1);resumeCopy();
+   startStory(s,id);step(2.6);assert(!s.house.paper&&!s.house.sofaThreads);
+   activate('toy');assert.equal(s.house.invitation,'play');done();
+  }
+  check('shoji-poke');prepareUntil(s,()=>s.life.time>1);resumeCopy();
+  step(1.55);assert.equal(s.house.paper,1);step(3.6);assert.equal(storyControl(s),'障子を補修');
+  point(100,72);assert(!s.house.paper);assert.equal(s.life.phase,'shoji-poke');done();
+  check('shoji-head');step(4);assert.equal(s.house.paper,2);done();
+  check('curtain-climb');prepareUntil(s,()=>storyControl(s)==='猫を下ろす');
+  point(241,50);step(.3);resumeCopy();step(2.7);assert(s.log.some(line=>line.includes(diaryLines.room.rescue)));done();
+  check('tatami-scratch');prepareUntil(s,()=>s.life.phase==='tatamiScratch');
+  try{Math.random=()=>.1;step(3.5)}finally{Math.random=random}
+  assert.equal(s.life.phase,'tatami-bits');followCat(175,3.1);done();
   check('door-ask');step(5.4);assert.equal(s.house.door,'shut');done();
  }
  {

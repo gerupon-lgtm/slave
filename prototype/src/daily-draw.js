@@ -63,11 +63,23 @@ function houseCat(s){
  let frame=moving?8+Math.floor(s.catTime*11)%4:jumping?22:m==='inBox'&&t>1?5:0;
  if(m==='inBox')up=-8+Math.sin(t*3);
  if(m==='boxWait'&&t<1.1)frame=17+Math.floor(t*5)%4;
+ if(m==='hallClosed'){
+  if(t>.45){
+   bubble('にゃあ〜！',267,48);
+   g.save();g.translate(319+6*Math.sin(t*4),108);g.scale(.61,.61);paw(0,0);g.restore();
+  }
+  return;
+ }
+ if(m==='hallAgain'){
+  cat(c.x,c.y,t<3.1?0:8+Math.floor(t*12)%4,roomCatScale-.17*(1-smooth(t,3.1,3.55)),false);
+  if(t<2.8)bubble('……',263,57);
+  return;
+ }
  if(m==='inHall'){
-  const size=roomCatScale-.17*smooth(t,.03,.52)+.17*smooth(t,1.43,1.88);
-  if(t<.59||t>1.34)cat(c.x,c.y,frame,size,t<.59);
-  else if(t>.95)cat(c.x,c.y,0,size,false);
-  else bubble('…',291,51);
+  const u=t-Math.min(1.2,Math.max(0,t-1.35));
+  const size=roomCatScale-.17*smooth(t,.03,.52)+.17*smooth(u,1.43,1.88);
+  cat(c.x,c.y,t<.59||t>2.6?frame:0,size,t<.59);
+  if(t>.65&&t<1.4)bubble('…',274,51);
   return;
  }
  shadow(c.x,c.y,24,4);

@@ -74,7 +74,7 @@ function doorHeight(t){
  return smooth(t,start,up)-smooth(t,down,end);
 }
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
-const doorPhases=['toDoor','doorWait','inHall','turnAway'];
+const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
 const housePhases=[...doorPhases,...boxPhases,'silent'];
 const smells=['bliss','zen','escape'];
@@ -186,7 +186,14 @@ function appealGrade(s,id,roll=Math.random()){
 function freeRoom(s){return s.scene==='room'&&!s.flow&&['empty','done'].includes(s.meal)}
 function inspect(s,kind){
  if(!freeRoom(s))return false;
- const h=s.house;
+ const h=s.house,l=s.life;
+ if(kind==='door'&&canCloseHall(l)){
+  h.door='through';note(s,diaryLines.room.through);witness(s,'through');
+  roomPhase(l,'hallClosed');return true;
+ }
+ if(kind==='door'&&l.phase==='hallClosed'&&l.time>=.45){
+  note(s,diaryLines.room.hesitate);roomPhase(l,'hallAgain');return true;
+ }
  if(kind==='door'?h.door!=='shut':!['sealed','unpacked'].includes(h.box))return false;
  if(s.action===kind)return true;
  s.greeting=20;s.holding=0;s.cue=0;
@@ -252,10 +259,15 @@ function checkRoom(s,dt){
   else if(t>1.55)next(h.doorPlan==='through'?'inHall':'turnAway');
  }else if(m==='inHall'){
   if(t<.65)go({x:316,y:91},112);
-  else if(t>1.4)go(doorAt,103);
-  if(t>1.95){
+  else if(t>2.6)go(doorAt,103);
+  if(t>3.15){
    h.door='through';note(s,diaryLines.room.through);witness(s,'through');finish();
   }
+ }else if(m==='hallClosed'){
+  if(t>=.45&&t-dt<.45)note(s,diaryLines.room.again);
+  if(t>9)next('hallAgain');
+ }else if(m==='hallAgain'){
+  if(t>3.1&&go(doorAt,103))finish();
  }else if(m==='turnAway'){
   if(go({x:182,y:213},97)){
    h.door='pass';note(s,diaryLines.room.pass);witness(s,'pass');finish();
@@ -568,6 +580,7 @@ function validDiary(s){
   if(!d.ticket||!a||typeof a.tried!=='boolean'||!num(a.t,6)||!['empty','done'].includes(s.meal)||
    (a.tried?d.attempts.at(-1)!==d.ticket:!progress(d).available))return false;
  }else if(a!==null||d.ticket&&!progress(d).available)return false;
+ if(outside(s.life?.phase)&&(h.door!=='through'||!freeRoom(s)||s.action))return false;
  if(h.door==='shut'&&['inHall','turnAway'].includes(s.life?.phase))return false;
  if(['boxJump','pastBox','inBox','boxOut'].includes(s.life?.phase)&&!['placed','nest'].includes(h.box))return false;
  if(d.stamp&&((d.stamp.fast!==undefined&&typeof d.stamp.fast!=='boolean')||

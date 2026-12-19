@@ -98,6 +98,13 @@ function steer(){
 stage.onpointerdown=e=>{
  if(s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow)return;e.preventDefault();
+ if(s.scene==='room'){
+  const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
+  if(control&&(m==='curtain-climb'?x>207&&x<275&&y<129:m==='rest'?x>83&&x<118&&y<104:x>=278&&y<111)){
+   activate('story-action');return;
+  }
+  if(outside(m))return;
+ }
  if(s.scent){
   const pt=coord(e);
   for(const [part,[x,y]] of Object.entries(scentSpots)){

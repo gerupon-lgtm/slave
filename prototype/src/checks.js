@@ -293,6 +293,26 @@ function registerChecks(){
   prepareUntil(v,()=>v.house.unseen);move(v,32,85);
  },'scratchTest','clue');
  group='部屋・窓辺';
+ add('door-return','閉めたらすぐに戻ってくる','右上の扉を開け、廊下に出たら閉めよう。向こうから鳴いたらもう一度タップ。',v=>{
+  v.house.doorPlan='through';v.cat={...doorAt};v.p={x:257,y:148};roomPhase(v.life,'doorWait');
+ });
+ for(const [id,[name,hint]] of Object.entries(roomStories)){
+  group=futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
+  add(id,name,hint,v=>{
+   v.residence=gardenStories.includes(id)?'garden':'studio';
+   if(id==='shoji-head')v.house.paper=1;
+   if(id==='tatami-bits')v.house.tatamiMarks=true;
+   if(id==='night-glass')v.clock=21*3600;
+   if(id==='cool-floor')v.clock=13*3600;
+   v.p=tease(id)?{x:215,y:204}:{x:94,y:269};
+   if(id==='cushion'){v.p={x:324,y:152};v.target={x:142,y:248}}
+   startStory(v,id);
+  });
+ }
+ add('kitten-stairs','子猫の階段','一段ずつ、慎重に上がる子猫。',v=>{
+  v.previewAge='kitten';startStory(v,'stair-run');
+ });
+ group='部屋・窓辺';
  add('floor-slide','フローリングでスライディング','助走をつけて急ブレーキ。止まったあとの顔にも注目。',v=>{
   v.residence='studio';v.cat={x:94,y:227};startFloorEvent(v);
  });

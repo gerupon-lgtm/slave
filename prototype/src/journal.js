@@ -9,6 +9,7 @@ const topicByText=new Map();
 for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
  for(const text of Object.values(lines))topicByText.set(text,key);
 }
+for(const [id,story] of Object.entries(roomStories))topicByText.set(story[5],['night-glass','rain-drop','window-cat','sun-patch','veranda'].includes(id)?'window':'room');
 function topicFor(text){
  if(text.endsWith(diaryLines.dojo.win)||text.endsWith(diaryLines.dojo.bored))return 'dojo';
  return topicByText.get(text)||'other';

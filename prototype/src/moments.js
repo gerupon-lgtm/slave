@@ -79,7 +79,7 @@ function startFloorEvent(s){
  s.life.previous='floor';s.life.round++;
  roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
 }
-const extraPhases=[...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
+const extraPhases=[...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -392,6 +392,7 @@ function catchBelly(s,pt){
 }
 function momentTick(s,dt){
  const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
+ if(Object.hasOwn(roomStories,m)){storyTick(s,dt);return true}
  if(!extraPhases.includes(m))return false;
  const t=l.time+=dt,to=k=>roomPhase(l,k);
  const go=(at,speed)=>{
@@ -416,7 +417,7 @@ function momentTick(s,dt){
   if(t>=1.15)to('tatamiScratch');
  }else if(m==='tatamiScratch'){
   if(t>=.25)h.tatamiMarks=true;
-  if(t>=3.35){note(s,diaryLines.room.tatami);restCat(s,3)}
+  if(t>=3.35){note(s,diaryLines.room.tatami);if(Math.random()<.35)startStory(s,'tatami-bits');else restCat(s,3)}
  }else if(m==='wormTrap'){
   if(t>=trapGrab&&t-dt<trapGrab)note(s,diaryLines.touch.grab);
   if(t>=trapKick&&t-dt<trapKick)note(s,diaryLines.touch.handKick);
@@ -594,6 +595,12 @@ function validMoments(s){
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
  if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ if(Object.hasOwn(roomStories,p)&&!storyFits(s,p))return false;
+ if(h.sofaThreads!==undefined&&typeof h.sofaThreads!=='boolean')return false;
+ if(h.helping!==undefined&&typeof h.helping!=='boolean')return false;
+ if(h.paper!==undefined&&(s.residence!=='garden'||![1,2].includes(h.paper)))return false;
+ if(h.invitation!==undefined&&!['wait','watch','play'].includes(h.invitation))return false;
+ if(h.lastStory!==undefined&&!Object.hasOwn(roomStories,h.lastStory))return false;
  if(tatamiPhases.includes(p)&&s.residence!=='garden'||slidePhases.includes(p)&&s.residence==='garden')return false;
  if(h.tatamiMarks!==undefined&&(s.residence!=='garden'||typeof h.tatamiMarks!=='boolean'))return false;
  const {bowlVisit,bowlReadyAt}=s.life??{};

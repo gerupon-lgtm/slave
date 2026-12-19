@@ -1,6 +1,32 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
+const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // Idle choices must follow the current room and clock, even in an old studio save.
+ {
+  const random=Math.random;
+  try{
+   for(const residence of [undefined,'studio','garden'])for(const hour of [3,8,13,22]){
+    const v=fresh();v.residence=residence;v.clock=3600*hour;
+    const ids=new Set();
+    for(let i=0;i<60;i++){
+     Math.random=()=>i/60;
+     const id=idleStory(v);
+     assert(storyFits(v,id));ids.add(id);
+     assert(!futureHomes.includes(id)&&!id.startsWith('new-'));
+    }
+    assert.equal(ids.has('night-glass'),hour===3||hour===22);
+    assert.equal(ids.has('sun-patch'),hour===8||hour===13);
+    assert.equal(ids.has('cool-floor'),hour===13&&residence!=='garden');
+    assert.equal(ids.has('shoji-poke'),residence==='garden');
+    assert(!ids.has('shoji-head')&&!ids.has('tatami-bits'));
+   }
+   const v=fresh();v.residence='garden';v.house.invitation='wait';v.house.paper=1;
+   Math.random=()=>0;assert.equal(idleStory(v),'shoji-head');
+   assert(tomorrow(v));assert.equal(v.house.paper,1);
+   assert.equal(v.house.invitation,'wait');assert(valid(v));
+   assert(!valid({...v,residence:'studio'}));
+  }finally{Math.random=random}
+ }
  for(const [id,k] of Object.entries(kittens)){
   const v=JSON.parse(JSON.stringify(adoptKitten('うみ',id,'female')));
   assert(valid(v));assert.equal(v.coatId,k.coat);

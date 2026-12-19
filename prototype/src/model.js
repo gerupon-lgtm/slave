@@ -313,6 +313,7 @@ function restCat(s,seconds){
 }
 function stopActivity(s){
  cancelFlehmen(s);
+ if(s.house)delete s.house.helping;
  const l=s.life;
  if(!l)return;
  if(l.phase==='carry')l.wand=carriedWand(s);
@@ -341,6 +342,7 @@ function hitsWand(s,pt){
 }
 function takeWand(s){
  const l=s.life;
+ stopTease(s,'play');
  if(l.phase==='offer'||l.phase==='carry')note(s,diaryLines.play.offer);
  stopActivity(s);l.wand={...rack};l.cooldown=38;
 }
@@ -464,6 +466,9 @@ function living(s,dt){
   if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='floor'&&
      (s.residence==='garden'&&l.round===0||l.round>=2&&Math.random()<.28)){
    startFloorEvent(s);return true;
+  }
+  if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='floor'&&l.round>=2&&Math.random()<.38){
+   startStory(s,idleStory(s));return true;
   }
   if(!offer&&!bird&&tryIdleBowl(s))return true;
   if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='wormRoll'&&
@@ -683,6 +688,10 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  again:'扉を閉めたら、すぐに向こうから呼ばれた。',
+  hesitate:'開け直したのに、廊下に座っている。',
+  patch:'破れた障子に新しい紙を貼った。',
+  rescue:'降りられなくなった猫をカーテンから下ろした。',
   slide:'フローリングをすべって、素知らぬ顔で毛づくろい。',
   tatami:'畳で爪を研いだ。畳の目に、小さな爪の跡。',
   wormRoll:'おなかを上にして、右に左にごろごろ。',
@@ -734,6 +743,7 @@ function tomorrow(s,continueHome=false){
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
  else if(!s.kitchen.run)s.kitchen.night=false;
+ for(const k of ['paper','invitation','lastStory','tatamiMarks','sofaThreads'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
  Object.assign(s,n);return true;
@@ -745,6 +755,8 @@ function move(s,x,y,action=''){
   const t=s.life.time,{start,up,down,end}=doorReach;
   if(t>start&&t<down)s.life.time=end-(Math.min(up,t)-start);
  }else if(action||['sitDown','lapHop','circle','breakAway'].includes(s.life.phase))stopActivity(s);
+ if(!action&&s.residence==='garden'&&s.life.phase==='rest'&&freeRoom(s)&&!s.chore&&
+    x>140&&x<220&&y>210&&y<249&&dist(s.p,{x,y})>78&&Math.random()<.42)startStory(s,'cushion');
  // A tap on the sofa means standing beside it, clear of the cat and the fabric.
  if(!action&&x<90&&y<113&&s.house){
   if(['watchFeet','scratch'].includes(s.life.phase)){x=114;y=153}

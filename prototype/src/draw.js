@@ -109,7 +109,7 @@ function human(s){
  ownerHair(s.adoption?.gender);
  g.restore()
 }
-function studioRoom(){
+function studioRoom(rug=0){
  g.drawImage(home,0,0,360,144,0,0,360,110);
  for(let i=0;i<12;i++){
   const y=110+22*i;
@@ -121,7 +121,7 @@ function studioRoom(){
  }
  block(14,122,102,52,'#d43c52');block(18,126,94,44,'#ea5160',gold);
  for(let x of [25,102])r(x,129,3,38,'#ffa766');
- g.drawImage(home,1,144,358,138,77,195,206,87);
+ g.drawImage(home,1,144,358,138,77+rug,195,206,87);
 }
 // A garden beyond the veranda. Keep the sofa, door and care stations at the
 // same game coordinates so the existing interactions work in the trial.
@@ -168,9 +168,9 @@ function gardenRoom(){
  block(107,202,158,75,'#3f6574');block(111,206,150,67,'#588698',cream);
  for(const x of [117,250])for(let y=214;y<268;y+=11)r(x,y,5,5,gold);
 }
-function roomBase(residence='studio'){
+function roomBase(residence='studio',rug=0){
  if(residence==='garden')gardenRoom();
- else studioRoom();
+ else studioRoom(rug);
  // Bed at the bottom left, with a folded blanket.
  block(3,302,114,65,'#9d5036');block(7,306,106,57,'#f4a362');block(10,307,100,49,cream);
  block(16,312,40,22,'#fff7df','#af6951');block(12,331,96,30,'#28ad9c');
@@ -377,7 +377,8 @@ function paintRoom(s){
  // Live play, saved clips and the camera all cut on the same frame.
  if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
- roomBase(s.residence);hallway(s.house);parcel(s.house);
+ const skid=s.life.phase==='rug-skid'?21*(smooth(s.life.time,.65,1.12)-smooth(s.life.time,2.3,3)):0;
+ roomBase(s.residence,skid);hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);storyRoom(s);
  if(s.house.tatamiMarks)for(let i=0;i<3;i++){
   r(tatamiAt.x-23+i*2,tatamiAt.y-5+i*3,9,1,'#997740');
   r(tatamiAt.x-24+i*2,tatamiAt.y-4+i*3,7,1,'#fff0a2');
