@@ -82,8 +82,25 @@ function properties(v,transfer){
  return [ids[first],ids[(first+2)%ids.length]];
 }
 function housingBlock(v){
- if(v.relocation||!freeRoom(v)||v.thrill||v.chore||v.scent||v.intro||inLap(v)||v.action||v.house.flehmen||outside(v.life.phase)||v.life.phase==='inHall'||v.life.phase==='wormTrap')return 'お世話が終わって部屋に戻ったら、また開いてください。';
- if(busyKitchen(v.kitchen))return '台所の用事と小麦粉の片付けを済ませよう。';
+ if(v.relocation)return '引っ越しの途中です。新居で猫が落ち着くまで待とう。';
+ if(v.chore)return '掃除を終えるか、道具をしまってからにしよう。';
+ if(!ownerRoom(v)||v.intro)return '部屋に戻ってから「住まい」を開こう。';
+ if(v.meal==='pause')return 'ごはんの途中で止まっています。距離や視線を変えてみよう。';
+ if(mealInProgress(v))return '猫がごはんを食べ終わるまで待とう。';
+ if(inLap(v))return '膝の上に猫がいます。床をタップして立ち上がろう。';
+ if(outside(v.life.phase)||v.life.phase==='inHall')return '猫が部屋に戻るまで待とう。';
+ if(v.life.phase==='wormTrap')return '猫が手を離してくれるまで待とう。';
+ if(v.thrill||v.scent||v.house.flehmen)return '猫の反応が落ち着くまで待とう。';
+ if(v.action)return '今の作業が終わってから「住まい」を開こう。';
+ const k=v.kitchen;
+ if(busyKitchen(k)){
+  if(k.run||k.pausedRun)return '台所で運動会の続きを見届けよう。';
+  if(debris(k))return '台所で落ちた物を拾おう。「目印」で場所を確認できます。';
+  if(k.wet||k.dirt)return '台所で猫の体をきれいにしよう。扉の向こうにいたら開けてね。';
+  if(kitchenDirty(k))return '台所で「床を拭く」を選ぼう。';
+  if(roomDirty(k))return '部屋の白い足跡をタップして拭こう。';
+  return '台所でホットケーキと小麦粉の様子を確認しよう。';
+ }
  return '';
 }
 function declineTransfer(v){
@@ -163,7 +180,7 @@ function housingChoice(s,id){
  }else if(id==='find'&&['hide','lure','search','tour'].includes(m)){
   moveOwner(s,(m==='tour'?j.cat.x:homeSpot(s).x)+55,244);
  }else if(m==='shy'&&['call','finger','wait','snack','blanket','stroke'].includes(id)){
-  if(j.reply||id==='snack'&&!j.treats||id==='blanket'&&j.blanket)return false;
+  if(j.reply||id==='snack'&&!j.treats||id==='blanket'&&j.blanket||id==='stroke'&&!j.blanket)return false;
   if(id==='snack')j.treats--;
   if(id==='wait')moveOwner(s,homeSpot(s).x+148,264);
   else if(id!=='call')moveOwner(s,homeSpot(s).x+51,homeSpot(s).y+30);

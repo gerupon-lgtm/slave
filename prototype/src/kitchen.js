@@ -56,7 +56,7 @@ function dropCount(k){
 }
 const kitchenDirty=k=>!!(k.floor||k.extra?.length);
 const roomDirty=k=>!!k?.prints?.length;
-const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run);
+const busyKitchen=k=>k&&(debris(k)||roomDirty(k)||!['idle','safe','tidy'].includes(k.phase)||!!k.run||!!k.pausedRun);
 function enterKitchen(s){
  if(!ownerRoom(s)||s.chore||inLap(s)||s.intro)return false;
  stopActivity(s);s.target=null;s.action='';s.holding=0;
@@ -96,8 +96,8 @@ function leaveKitchen(s){
  const k=s.kitchen;
  delete k.dodge;
  s.scene='room';restCat(s,4);s.p={x:159,y:292};
+ if(k.pausedRun){k.run=k.pausedRun;delete k.pausedRun}
  if(k.alone){
-  if(k.pausedRun){k.run=k.pausedRun;delete k.pausedRun}
   delete k.alone;
   if(!mealInProgress(s)){settle(s);visitCleanTray(s)}
   return;
@@ -151,12 +151,16 @@ function kitchenDoor(s){
  const k=s.kitchen;
  if(k.run||k.phase!=='floor'||k.mode!=='room')return;
  k.closed=!k.closed;
- if(k.outside)k.t=0;
+ if(k.outside){k.t=0;delete k.dodge}
  if(k.closed)note(s,kitchenLines.shut);
+}
+function kitchenCareReady(k){
+ return !k.alone&&!k.run&&!k.pausedRun&&k.mode==='room'&&!(k.closed&&k.outside)&&
+  (k.phase==='paw'||k.phase==='floor'&&!!(k.dirt||k.wet));
 }
 function careForCat(s){
  const k=s.kitchen;
- if(k.alone||k.mode!=='room'||k.run)return;
+ if(!kitchenCareReady(k))return;
  if(k.phase==='paw')putFlourAway(s);
  if(k.phase!=='floor')return;
  if(k.wet||k.dirt)kitchenTool(k,k.dirt?(k.dirt===1&&!k.wet?'wipe':'rinse'):'dry');
@@ -423,8 +427,6 @@ function catchDish(s,what){
  }else if(what==='plate'&&n.plate==='fall'){
   const p=fallingDish(n);recordCatch(n,'plate',p.x,p.y);
   n.plate='saved';s.kitchen.dishes.push(n.plate);note(s,kitchenLines.saved);complete(s,'plate');
- }else if(what==='plate'&&lateDish(n)){
-  recordCatch(n,'miss',182,257);
  }
 }
 const thrillRaces=new WeakSet();
@@ -463,7 +465,18 @@ function tickRace(s,dt){
 }
 function tickKitchen(s,dt){
  const k=s.kitchen;
- if(k.alone&&mealInProgress(s))eating(s,dt);
+ if(k.alone){
+  if(mealInProgress(s))eating(s,dt);
+  else{
+   // Keep the last bite in the room's album. Join from the door on the next tick.
+   delete k.alone;
+   if(k.closed)k.outside=true;
+   else if(!k.pausedRun&&!k.outside&&['idle','mix','safe','tidy','floor'].includes(k.phase)){
+    holdKitchenPose(k,{x:310,y:204});
+   }
+  }
+ }
+ if(k.pausedRun)return;
  if(k.run){
   tickRace(s,dt);
   if(k.phase==='fall'){
@@ -541,7 +554,7 @@ function validKitchen(s){
  if(k.vase!==undefined&&!['saved','tipped'].includes(k.vase))return false;
  if(k.fallen!==undefined&&!num(k.fallen,15))return false;
  if(k.picked!==undefined&&(!num(k.picked,(1<<26)-1)||!k.picked||k.run||!debris(k)||(k.picked&~droppedMask(k))))return false;
- if(k.pausedRun!==undefined&&(!k.alone||!k.pausedRun))return false;
+ if(k.pausedRun!==undefined&&(!k.pausedRun||k.run||s.scene!=='kitchen'||!k.alone&&s.meal!=='done'))return false;
  const n=k.run??k.pausedRun;
  return n===undefined||!!(n&&(n.track===undefined||['A','B'].includes(n.track))&&
   (n.delay===undefined||[0,1,2].includes(n.delay))&&k.dishes&&k.dishes.length===Math.min(2,n.lap-1+Number(['saved','broken'].includes(n.plate)))&&

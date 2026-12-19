@@ -165,13 +165,13 @@ function matchPanel(a){
  if(a.phase==='ready')return row(...speeds.map((v,i)=>btn('speed-'+i,v,i===a.speed?'mint':'')))+
   row(btn('leave','もどる'),btn('beginMatch',esc(s.name)+'と遊ぶ','sun'));
  if(a.phase==='retired')return row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
- if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！</div>':
+ if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！　結果を確認中…</div>':
   row(btn('leave','部屋へ'),btn('beginMatch','もう一回','sun'));
  if(a.phase==='leave')return '<div class="welcome">……すたすた。</div>';
  if(a.ball)return '<button id="ballPad" data-act="ballInput" class="holdPad"></button>'+
-  row(matchLocked(a)?'<button disabled>切り上げる</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+  row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
  return '<button id="handPad" data-act="handHold" class="holdPad" disabled></button>'+
-  row(matchLocked(a)?'<button disabled>切り上げる</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
+  row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
 }
 // Keep pointer capture across the countdown and the start of the next hand.
 function updateHandPad(a){

@@ -550,8 +550,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   prepareUntil(k,()=>k.meal==='done');assert(valid(copy(k)));assert.equal(k.diary.stamp.t,stamp);
   leaveKitchen(k);assert.deepEqual(k.cat,bowl);tick(k,.1);assert(k.diary.stamp.t>stamp);
   assert(beginRelocation(k,homeId(k),'tour'));assert(!canStamp(k));assert(valid(copy(k)));
+  const waiting=fed();waiting.look=false;waiting.gaze='look';enterKitchen(waiting);tick(waiting,.1);
+  assert.equal(waiting.meal,'pause');leaveKitchen(waiting);assert.match(housingBlock(waiting),/視線/);
+  const joining=fed();assert.match(housingBlock(joining),/ごはん/);
+  enterKitchen(joining);prepareUntil(joining,()=>!joining.kitchen.alone);
+  assert.equal(joining.meal,'done');assert(valid(copy(joining)));
+  const record=fresh();complete(record,'food',0);record.day++;complete(record,'food',-1);
+  assert.match(sniffGuide(progress(record.diary)),/ごはん」以外/);
+  assert.doesNotMatch(todayStamps(record.diary,record.day),/押印済み　ごはん/);
+  assert.match(todayStamps(record.diary,record.day),/０個）　ごはん/);
+  complete(record,'water',0);assert.equal(progress(record.diary).available,1);
+  complete(record,'door',0);assert.equal(progress(record.diary).sniffNeeded,2);
   const race=fed();race.kitchen=newKitchen();race.kitchen.phase='reach';beginRace(race.kitchen,2);
   assert(enterKitchen(race));tick(race,.1);assert(race.kitchen.pausedRun&&valid(copy(race)));
+  const paused=copy(race);prepareUntil(paused,()=>!paused.kitchen.alone);
+  assert(valid(copy(paused)));assert.match(kitchenPanel(paused.kitchen),/運動会を再開/);
+  tick(paused,.1);assert.equal(paused.kitchen.pausedRun.t,0);
   leaveKitchen(race);assert.equal(race.kitchen.run.t,0);assert(valid(copy(race)));
   const a=fed();assert(enterKitchen(a));leaveKitchen(a);
   Object.assign(a.kitchen,{phase:'floor',prints:[{x:169,y:210}]});beginMop(a);
@@ -1420,6 +1434,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   assert.equal(s.kitchen.floor,2);done();
+  kitchenTrial('powder-door');activate('kit-door');activate('kit-back');activate('kitchen');activate('kit-door');step(.1);
+  assert(s.kitchen.closed&&s.kitchen.outside);assert(!kitchenPanel(s.kitchen).includes('kit-cat'));
+  activate('kit-cat');assert.equal(s.kitchen.mode,'room');
+  activate('kit-door');activate('kit-cat');assert.equal(s.kitchen.mode,'rinse');done();
   kitchenTrial('powder-door');activate('kit-door');step(1.15);
   const midWalk=kitchenCatPose(s.kitchen);assert(midWalk.moving);
   activate('kit-floor');rub(flourSpots.slice(0,3));
@@ -1527,6 +1545,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(!caught){
     const n=s.kitchen.run;
     assert(!raceHands.has(n));assert(lateDish(n));
+    assert.match(kitchenPanel(s.kitchen),/disabled>皿が割れた/);
+    activate('kit-plate');assert(!raceHands.has(n));
     const p=fallingDish(n);point(p.x,p.y);point(p.x,p.y);
     assert.deepEqual(raceHands.get(n).map(h=>h.kind),['miss']);
     assert(!lateDish(n));assert.equal(n.plate,'broken');

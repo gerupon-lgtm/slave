@@ -128,6 +128,7 @@ function progress(d){
  const {level,cards,need}=rankAt(base,Math.floor(points/cardSize),d.priorCards);
  const filled=points%cardSize;
  return {level,title:rankName(d,level),next:rankName(d,level+1),points,filled,base,cards,need,zeros,left:need?(need-cards)*cardSize-filled:0,
+  sniffNeeded:n===2*earned?2:1,sniffOther:Object.keys(totals).find(id=>totals[id]>n/2),
   available:earned-d.attempts.length,happy:(d.scentJoy||0)+(d.catWins||0)+d.attempts.reduce((v,x)=>v+(x==='zen'?2:x==='bliss'?1:0),0)};
 }
 // Queue only the presentation. Each job is credited and saved immediately.

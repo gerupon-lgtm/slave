@@ -89,7 +89,6 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 .row>*{flex:1}.row button{padding:5px 1px;font-size:clamp(13px,4vw,16px)}
 #panel>.row{min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
 #panel button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:0;line-height:1.25;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
-#panel[data-scene=kitchen] .row:has([data-act="kit-cook"]){grid-template-columns:1.85fr 1fr 1fr}
 #panel[data-scene=kitchen] button{padding:0 1px;font-size:clamp(12px,3.65vw,16px)}
 #panel>.row:only-child{grid-row:2}
 #panel[data-scene=kitchen]>.row:last-child{grid-row:3}
@@ -121,6 +120,8 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
  .quizChoices{grid-template-rows:1fr;grid-template-columns:repeat(3,minmax(0,1fr))}
  #panel .quizChoices button{flex-direction:column;gap:4px;padding:2px;font-size:13px;justify-content:center}
 }
+#panel>.mealNote{grid-row:3;align-self:center;text-align:center;font-size:min(3.6vw,13px);line-height:1.3;color:#ffe6aa}
+#panel[data-scene=toy]>.row:first-child{grid-row:2}
 #panel>.signals{grid-row:3}
 #panel>.reviewOptions,#panel>.welcome,#panel>.holdPad{grid-row:span 2}
 /* Keep the same hit areas when touching, sniffing or withdrawing. */

@@ -550,7 +550,8 @@ function flourPrint(p,angle=kitchenAngles.get(p.x+','+p.y)??0,z=.5){
  pad(p.x+1,p.y+1,z+.06,'#ba754a',angle);pad(p.x,p.y,z,'#fffaf3',angle);
 }
 function drawKitchen(s){
- const k=s.kitchen,t=k.t;
+ const state=s.kitchen;
+ const k=state.pausedRun&&!state.alone?{...state,run:state.pausedRun}:state,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
  stove(k,s.clock<4*3600);drawDebris(k);
  if(k.run)return drawRace(k);

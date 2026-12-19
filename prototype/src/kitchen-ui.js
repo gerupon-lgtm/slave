@@ -6,6 +6,7 @@ function kitchenResult(k){
  return k.dishes?'運動会はおしまい。台所も片付いた。':'ホットケーキが完成！\n小麦粉も無事に片付いた。';
 }
 function kitchenSummary(k){
+ if(k.pausedRun)return k.alone?'食事中。運動会は食後に再開できます。':'「運動会を再開」で続きから。';
  if(k.alone)return s.name+'は部屋にいます。';
  if(k.run)return '大運動会の途中。'+k.run.lap+'周目、棚の上に注目！';
  if(k.wiping)return '前足を拭いているところ。';
@@ -29,9 +30,11 @@ function raceHint(n,k=s.kitchen){
  return n.lap<n.laps?'……まだ、走るの？':'これにて、千秋楽。';
 }
 function kitchenHint(k){
+ if(k.alone&&k.mode==='room'&&s.meal==='pause')return 'ごはんの途中で、じっとしている。\n部屋に戻って、視線を変えてみよう。';
+ if(k.pausedRun)return kitchenSummary(k);
  if(k.alone&&k.mode==='room'){
   if(finishedKitchen(k))return kitchenResult(k);
-  if(k.pausedRun)return '運動会はひと休み。食後にまた台所へ。';
+  if(k.phase==='mix')return '調理中。猫は部屋でごはんの時間。';
   return kitchenSummary(k)+(s.meal==='done'?'食べ終わったようです。':s.meal==='call'?'入口から鳴き声がする。':'ごはんの時間。');
  }
  if(k.run){
@@ -52,7 +55,7 @@ function kitchenHint(k){
  }
  if(k.phase==='floor'){
   if(!k.dirt&&!k.wet&&!kitchenDirty(k)&&roomDirty(k))return '部屋にも白い足跡が残っている。';
-  if(k.closed)return k.outside?'扉の向こうから、トットットッ。':'扉を閉めた。まだ台所にいる。';
+  if(k.closed)return k.outside?'猫は扉の向こう。会うには「扉を開ける」。':'扉を閉めた。まだ台所にいる。';
   if(k.wet)return 'まだ、毛がぺったんこ。';
   if(k.dirt===1)return '前足に、白い粉。';
   if(!k.dirt)return '下僕「もうそこには行かないでね……」';
@@ -63,30 +66,42 @@ function kitchenHint(k){
   if(t<1.36)return 'ホットケーキの生地を、とろ〜り。';
   if(t<bake.flip)return 'ふつふつ……。';
   if(t<bake.off)return 'くるっ！　いい焼き色。';
-  if(t<bake.butter)return '火を消して、フライパンを片付けよう。';
+  if(t<bake.butter)return '火を消して、フライパンを片付け中。';
   if(t<bake.serve)return 'バターをのせて、できあがり！';
   return '下僕「よし、焼けた！」';
  }
- return ({idle:'ホットケーキを焼こう。',reach:k.t<1.8?'あっ、小麦粉の袋が開いたまま。':'カサッ……。',paw:'……すぽっ。',fall:'ぼふっ！'})[k.phase]||kitchenSummary(k);
+ return ({idle:'ホットケーキを焼こう。',reach:k.t<1.8?'あっ、小麦粉の袋が開いたまま。':'「袋をしまう」なら今！',paw:'前足が入った！　まだ袋をしまえるよ。',fall:'ぼふっ！'})[k.phase]||kitchenSummary(k);
 }
 function kitchenPanel(k){
  const action=(id,label,enabled=true,style='')=>'<button data-act="kit-'+id+'" class="'+style+'"'+(enabled?'':' disabled')+'>'+label+'</button>';
  const n=k.run,m=k.mode,room=m==='room',phase=k.phase;
  if(finishedKitchen(k))return row(action('back','部屋に戻る',true,'sun'));
  const back=action('back',room?'部屋に戻る':'あとで続ける');
- if(k.pausedRun||n&&raceTrials.has(n))return row(back);
- if(n)return row(action('plate','皿を受ける',n.plate==='fall'||lateDish(n),'sun'),action('vase','花瓶をよける',n.vase==='shelf'),action('bag','袋をしまう',phase==='reach'))+
-  row(back);
+ if(k.pausedRun)return k.alone?row(back):row(action('resume','運動会を再開',true,'sun'))+row(back);
+ if(n&&raceTrials.has(n))return row(back);
+ // Keep the hit areas fixed during the race. Only a falling plate can be caught.
+ if(n){
+  const plate={shelf:'皿は棚の上',fall:'皿を受ける',saved:'皿を救出済み',broken:'皿が割れた',empty:'皿はもうない'};
+  return row(action('plate',plate[n.plate],n.plate==='fall',n.plate==='fall'?'sun':''),
+   action('vase',n.vase==='shelf'?'花瓶をよける':n.vase==='saved'?'花瓶は無事':'花瓶が倒れた',n.vase==='shelf'),
+   action('bag',phase==='reach'?'袋をしまう':phase==='safe'?'袋は無事':'粉がこぼれた',phase==='reach'))+row(back);
+ }
  if(k.wiping)return row(action('tool','前足を拭いています',false));
- if(!room)return row(m==='dry'?action('fan','風を当てる',!k.fan,'mint'):action('tool',m==='rinse'?'シャワーブラシ':m==='sweep'?'ぞうきん':'タオル',false))+row(gripButton(),back);
- const floor=phase==='floor',paw=phase==='paw';
- return row(debris(k)?action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'):action('cook',phase==='idle'?'ホットケーキを焼く':phase==='mix'?'調理中':'調理済み',phase==='idle','mint'),action('bag','袋をしまう',phase==='reach'||paw,'mint'),action('door',k.closed?'扉を開ける':'扉を閉める',floor))+
-  row(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',!k.alone&&(paw||floor&&(k.dirt||k.wet)),'mint'),!kitchenDirty(k)&&roomDirty(k)?action('mop','部屋を拭く',true,'mint'):action('floor','床を拭く',floor&&kitchenDirty(k),'mint'))+row(back);
+ if(!room)return (m==='dry'?row(action('fan',k.fan?'風を当てています':'風を当てる',!k.fan,'mint')):'')+row(gripButton(),back);
+ const floor=phase==='floor',paw=phase==='paw',items=[];
+ if(phase==='idle')items.push(action('cook','ホットケーキを焼く',true,'mint'));
+ if(phase==='reach'||paw)items.push(action('bag','袋をしまう',true,'mint'));
+ if(debris(k))items.push(action('pick',pickupHints.has(k)?'目印を消す':'目印',true,'sun'));
+ if(floor)items.push(action('door',k.closed?'扉を開ける':'扉を閉める'));
+ if(kitchenCareReady(k))items.push(action('cat',k.dirt===1&&!k.wet?'前足を拭く':k.wet&&!k.dirt?'乾かす':'お風呂',true,'mint'));
+ if(floor&&kitchenDirty(k))items.push(action('floor','床を拭く',true,'mint'));
+ else if(roomDirty(k))items.push(action('mop','部屋を拭く',true,'mint'));
+ return (items.length?row(...items.slice(0,2)):'')+(items.length>2?row(...items.slice(2)):'')+row(back);
 }
 function kitchenPanelKey(k){
  if(!k)return '';
  const n=k.run;
- return [k.phase,k.mode,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),dropCount(k),pickupHints.has(k),!!k.fan,k.fallen,n?.lap,n?.plate,n&&lateDish(n),n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
+ return [k.phase,k.mode,!!k.alone,!!k.pausedRun,!!k.outside,!!k.wiping,k.closed,k.dirt,k.wet,kitchenDirty(k),roomDirty(k),dropCount(k),pickupHints.has(k),!!k.fan,k.fallen,n?.lap,n?.plate,n?.vase,n?.jump,n&&n.t>=4.3&&n.t<6.4].join('/');
 }
 function kitchenAction(id){
  if(id==='kitchen'&&!popup.open){
@@ -97,6 +112,10 @@ function kitchenAction(id){
  if(!id.startsWith('kit-')&&id!=='leave')return false;
  const k=s.kitchen,op=id.slice(4);
  if(k.wiping)return true;
+ if(k.pausedRun&&op!=='back'&&id!=='leave'){
+  if(op==='resume'&&!k.alone){k.run=k.pausedRun;delete k.pausedRun;save()}
+  return true;
+ }
  press=null;until=0;
  if(op==='back'||id==='leave'){
   if(k.mode!=='room'){k.fan=0;kitchenTool(k,'room')}
@@ -185,6 +204,8 @@ function kitchenPress(pt){
  const dish=n&&(n.plate==='fall'||lateDish(n))?dist(pt,fallingDish(n)):Infinity;
  const vase=n?.vase==='shelf'&&pt.y>24&&pt.y<116&&Math.abs(pt.x-shelfVase)<=24;
  if(vase&&dist(pt,{x:shelfVase,y:82})<dish)activate('kit-vase');
+ // A late tap on the canvas can show a missed reach, never a rescue.
+ else if(dish<45&&lateDish(n))recordCatch(n,'miss',182,257);
  else if(dish<45)activate('kit-plate');
  else if(pt.x<148&&pt.y<190&&['paw','reach'].includes(k.phase))activate('kit-bag');
  else if(k.phase==='idle'&&pt.x>=119&&pt.x<=257&&pt.y>=78&&pt.y<=144)activate('kit-cook');
@@ -192,7 +213,7 @@ function kitchenPress(pt){
  else if(!k.run&&k.phase==='floor'&&(flourSpots.some((p,i)=>(k.floor&1<<i)&&dist(pt,p)<(i?radius:21))||k.extra?.some(p=>dist(pt,p)<radius)))activate('kit-floor');
  else if(pickup)press.drop=pickup.bit;
  else if(!k.run&&k.phase==='floor'&&pt.x>252&&pt.y<206)activate('kit-door');
- else if(!k.alone&&!k.run&&(!k.closed||!k.outside)&&['paw','floor'].includes(k.phase)){
+ else if(kitchenCareReady(k)){
   const {x,y}=kitchenCatPose(k);
   if(!debris(k)||dist(pt,{x,y:y-32})<38)activate('kit-cat');
  }

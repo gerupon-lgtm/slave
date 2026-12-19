@@ -394,6 +394,7 @@ function cameraView(v){
  }
  if(v.scene==='kitchen'){
   const k=v.kitchen;
+  if(k.alone)return 'kitchen-alone';
   if(!['room','sweep'].includes(k.mode))return k.mode;
   return k.closed&&k.outside?'window':'kitchen';
  }

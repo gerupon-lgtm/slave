@@ -4,6 +4,19 @@ function journalNav(selected){
  return '<nav class="row journal">'+tab('book','日記')+tab('card','スタンプ')+tab('album','図鑑')+'</nav>';
 }
 let cardPage=0;
+function sniffGuide(p){
+ const next=p.sniffNeeded===2?'違う種類のお世話をあと２つ':p.sniffOther?'「'+chores[p.sniffOther][0]+'」以外をあと１つ':'対象のお世話をあと１つ';
+ const kinds=Object.keys(chores).filter(id=>!Object.hasOwn(extras,id)).map(id=>chores[id][0]);
+ return '<p>次の１回まで、'+next+'。</p><p>対象は'+kinds.join('・')+'。同じお世話は１日１回まで。日をまたいでも、肉球が０個でも数えます。</p>';
+}
+function todayStamps(d,day){
+ const stamped=[],zero=[];
+ d.jobs.forEach((job,i)=>{
+  if(jobDay(job)===day)(faceValue(d,i)?stamped:zero).push(chores[jobKind(job)][0]);
+ });
+ return '<h3>今日のお世話</h3><p>押印済み　'+(stamped.join('・')||'まだありません')+
+  (zero.length?'<br>評価済み（０個）　'+zero.join('・'):'')+'</p>';
+}
 function card(page){
  const d=s.diary,p=progress(d);
  const current=Math.floor(p.points/cardSize);
@@ -33,7 +46,7 @@ function card(page){
   '<section class="records">'+
   (!past&&p.next?'<p>次の昇格まであと '+p.left+' 個　満タン '+p.cards+' / '+p.need+' 枚</p>':'')+
   (p.zeros?'<p>'+(p.zeros>=10?'特別称号「無償の愛」　':'')+'０個査定　累計 '+p.zeros+' 回</p>':'')+
-  '<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+
+  todayStamps(d,s.day)+'<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+sniffGuide(p)+
   '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p>'+
   (d.ballCatWins||d.ballWins?'<h3>バウンドキャッチボール</h3><p>'+esc(s.name)+'　'+(d.ballCatWins||0)+'勝　／　下僕　'+(d.ballWins||0)+'勝</p>':'')+
   (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
@@ -241,14 +254,14 @@ function sniffCaption(){
 }
 function sniffPanel(){
  const a=s.diary.sniff;
- return a.tried?row(sniffDone(a)?btn('leave','そっと離れる','mint'):'<button disabled>……</button>'):
- row(btn('leave','手を引く'),a.t>=1.25?btn('lean','顔を寄せる','sun'):'<button disabled>顔を寄せる</button>');
+ return a.tried?row(sniffDone(a)?btn('leave','そっと離れる','mint'):'<button disabled>反応を待っています</button>'):
+ row(btn('leave','手を引く'),a.t>=1.25?btn('lean','顔を寄せる','sun'):'<button disabled>そっと近づいています</button>');
 }
 function houseCaption(msg){
  const l=s.life,m=l.phase,h=s.house;
  if(s.action==='box'||s.action==='door')return 'てくてく……';
  if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return 'クッションだ。もう一度、箱をタップ。';
- if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return '空き箱を置いた。……じーっ。';
+ if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return '空き箱を置いた。少し離れてみよう。';
  return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':'……開けて？'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
  toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
 }
