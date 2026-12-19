@@ -825,6 +825,41 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(!!v.kitchen.run,ok);assert(valid(v));
    if(ok){delete v.kitchen.run;tryNight(v,now,()=>0);assert(!v.kitchen.run)}
   }
+  // Check the hand layer itself, including any animation before a tap.
+  const drawsHand=n=>{
+   const stroke=g.stroke;
+   let drawn=false;
+   g.stroke=()=>{drawn=true};
+   try{drawRaceHands(n)}finally{g.stroke=stroke}
+   return drawn;
+  };
+  kitchenTrial('night');step(2.6);
+  const falling=s.kitchen.run,p=fallingDish(falling);
+  assert.equal(falling.plate,'fall');point(p.x,p.y);
+  assert.equal(falling.plate,'saved');
+  assert.deepEqual(raceHands.get(falling),[{kind:'plate',...p,t:falling.t}]);
+  assert(drawsHand(falling));done();
+
+  kitchenTrial('night');s.kitchen.run.laps=2;
+  for(const lap of [1,2]){
+   const n=s.kitchen.run;
+   assert.equal(n.lap,lap);
+   for(let i=1;i<=36;i++){
+    step(i/10-n.t);
+    assert.equal(drawsHand(n),false,'unprompted hand at '+n.t);
+   }
+   assert.equal(n.plate,'broken');
+   const p=fallingDish(n);
+   point(p.x,p.y);
+   assert.deepEqual(raceHands.get(n).map(h=>h.kind),['miss']);
+   step(.1);assert(drawsHand(n));
+   point(p.x,p.y);
+   assert.deepEqual(raceHands.get(n).map(h=>h.kind),['miss']);
+   assert.equal(n.plate,'broken');assert.equal(brokenPlates(s.kitchen),lap);
+   if(lap===1)step(8.44-n.t);
+  }
+  done();
+  console.log('Kitchen hands: idle, catch and one late miss per plate OK');
   // Check both landings, with and without flour, and the next-lap handoff.
   for(const jump of ['leap','dodge'])for(const dirty of [false,true])for(const encore of [false,true]){
    const k=newKitchen();beginRace(k,encore?2:1);
