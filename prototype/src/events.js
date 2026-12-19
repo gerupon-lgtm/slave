@@ -96,7 +96,7 @@ function steer(){
  move(s,s.p.x+stick.x,s.p.y+stick.y);
 }
 stage.onpointerdown=e=>{
- if(s.thrill||s.life.phase==='wormTrap')return;
+ if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow)return;e.preventDefault();
  if(s.relocation){
   const pt=coord(e);moveOwner(s,pt.x+cameraLeft(s),pt.y);return;
@@ -250,7 +250,7 @@ document.addEventListener('keydown',e=>{
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
  }
- if(s.flow||s.thrill)return;
+ if(s.flow||s.thrill||s.quiz)return;
  if(s.relocation){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}
   return;
@@ -388,11 +388,16 @@ function loop(now){
  if(popup.open&&menu==='view')playEntry(now);
  if(popup.open&&!document.hidden&&['title','meet','naming','compare','tutorial'].includes(menu))drawWelcome(now);
  if(!popup.open&&!document.hidden){
+  if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
+     now>=until&&offerQuiz(s)){
+   tapSeries=null;sound(830);save();
+  }
   steer();
   if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
+  const previousQuiz=s.quiz?.phase;
   const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
   const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
@@ -404,6 +409,10 @@ function loop(now){
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(previousQuiz!==s.quiz?.phase){
+   if(s.quiz?.phase==='result')sound(s.quiz.options[s.quiz.pick]===s.quiz.answer?990:410);
+   save();
+  }
   if(!previousOffer&&s.scene==='room'&&dojoOffer(s)){
    // A held direction led to the encounter. Only a new gesture can walk past.
    if(keys.size||press?.stick)s.life.goal={...s.p};

@@ -780,6 +780,42 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   dodge(0);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,2);
  }
  console.log('Dojo review, objection, pass, timeout, restore, ordinary win and once per match OK');
+ // Answers are picked once and the real story plays irrespective of the guess.
+ {
+  const v=fresh('こはく');v.nature='sensitive';v.life.time=1;
+  const options=['dish-ask','curtain-hide','drift'];
+  assert.equal(quizAnswer(v,options,.32),'curtain-hide');
+  v.hearty=true;assert.equal(quizAnswer(v,options,.32),'dish-ask');
+  assert(!offerQuiz(v,()=>0));v.age=36;v.target={x:21,y:122};assert(!offerQuiz(v));
+  v.target=null;assert(offerQuiz(v,()=>0));assert(valid(v));assert(quizCaption(v).includes('こはく'));
+  const bad=copy(v);bad.quiz.options[0]=bad.quiz.options[1];assert(!valid(bad));
+  const bad2=copy(v);bad2.quiz.answer='bogus';assert(!valid(bad2));
+  for(const home of ['studio','garden']){
+   const base=fresh('みけ');base.residence=home;
+   for(const id of quizPool(base)){
+    const a=copy(base);startQuiz(a,id);assert(valid(a));
+    assert(pickQuiz(a,a.quiz.options.indexOf(id)));assert(!pickQuiz(a,0));
+    prepareUntil(a,()=>a.quiz.phase==='result');assert(valid(a));assert.equal(a.life.phase,'rest');
+    assert(a.log.some(x=>x.includes(roomStories[id][5])),id);
+    assert.equal(a.diary.jobs.length,0);
+   }
+  }
+ }
+ for(const win of [true,false]){
+  activate('jump-quiz-scratch');hud();assert.equal(s.quiz.phase,'ask');
+  const order=s.quiz.options.join();assert.equal(new Set(s.quiz.options).size,3);
+  assert.match($('panel').innerHTML,/quiz-2/);resumeCopy();assert.equal(s.quiz.options.join(),order);
+  const correct=s.quiz.options.indexOf('sofa-tease'),pick=win?correct:(correct+1)%3;
+  activate('quiz-'+pick);activate('quiz-'+correct);assert.equal(s.quiz.pick,pick);
+  step(.4);assert.equal(s.quiz.phase,'reveal');resumeCopy();
+  step(1);assert.equal(s.life.phase,'sofa-tease');
+  activate('hey');activate('pet');activate('kitchen');move(s,80,100);assert(!s.target);
+  resumeCopy();prepareUntil(s,()=>s.house.sofaThreads);resumeCopy();
+  prepareUntil(s,()=>s.quiz.phase==='result');hud();assert.equal(s.quiz.pick===correct,win);
+  assert.equal(s.log.filter(line=>line.includes(roomStories['sofa-tease'][5])).length,1);
+  step(3);assert(!s.quiz);assert(s.house.sofaThreads);activate('check-exit');
+ }
+ console.log('Named quiz: weighted answer, automatic timing, all room actions, restore and unavoidable scratches OK');
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
  activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');

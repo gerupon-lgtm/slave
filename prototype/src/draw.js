@@ -1116,6 +1116,7 @@ function drawScene(s){
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
   drawRoom(s);
+  if(s.quiz)return drawQuiz(s);
   if(s.life.phase==='wormTrap')return;
   if(showClue(s))scuffDetail();
   if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}

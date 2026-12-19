@@ -419,6 +419,17 @@ function registerChecks(){
   ['bored','２本で飽きる','２本目を取った猫が立ち去る。'],
   ['idle','手を出さずに待つ','10秒のうち残り３秒。手を出さずにいると勝敗なし。']
  ])add('dojo-'+id,name,hint,v=>checkMatch(v,id),id==='bored'?'trialBored':'trialMatch');
+ group='うちの子クイズ';
+ for(const [id,title,forced] of [
+  ['play','うちの子クイズ・三択',''],
+  ['scratch','当てても止まらない爪とぎ','sofa-tease'],
+  ['food','器の前でおねだり','dish-ask'],
+  ['hide','カーテンにかくれんぼ','curtain-hide']
+ ])add('quiz-'+id,title,'このあと何をする？　三択で予想したら、実際の行動を見届けよう。',v=>{
+  v.nature=s.nature||'playful';v.hearty=!!s.hearty;v.sleepy=s.sleepy;
+  v.residence=forced?'studio':homeId(s);
+  startQuiz(v,forced);
+ });
  group='バウンドキャッチボール';
  for(const [kind,title,hint] of [
   ['play','通常の対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],

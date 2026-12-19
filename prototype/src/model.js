@@ -762,6 +762,7 @@ function tomorrow(s,continueHome=false){
  Object.assign(s,n);return true;
 }
 function move(s,x,y,action=''){
+ if(s.quiz)return;
  enterRoom(s);
  if(action==='door'&&s.life.phase==='doorWait'){
   // Lower the paws as the owner walks over, even halfway through the stretch.
@@ -1125,6 +1126,7 @@ function tickThrill(s,dt){
  else {s.cat={...thrillRest};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
 }
 function tick(s,dt,obscured=false){
+ if(s.quiz)return tickQuiz(s,dt);
  if(s.relocation)return tickHousing(s,dt);
  if(s.thrill)return tickThrill(s,dt);
  if(s.diary?.flehmenWait)s.diary.flehmenWait=Math.max(0,s.diary.flehmenWait-dt);
@@ -1192,7 +1194,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
- if(!validHousing(s))return false;
+ if(!validHousing(s)||!validQuiz(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   kittens[adoption.id].coat!==s.coatId||adoption.stage!=='kitten'||!['','male','female'].includes(adoption.gender)))return false;

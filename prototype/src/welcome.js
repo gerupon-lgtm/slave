@@ -18,6 +18,7 @@ function drawTitleRoom(v,time,occupied){
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 // Use the same destination on the title, after an interruption and in the guide.
 function playContext(){
+ if(s.quiz)return [s.name+'クイズ',quizCaption(s)];
  if(dojoOffer(s))return ['勝負の誘い',challengeText(dojoOffer(s))];
  const j=s.relocation;
  if(j)return [j.reason==='tour'?'散策':'引っ越し',relocationCaption(s)];

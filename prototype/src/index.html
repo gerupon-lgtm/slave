@@ -89,6 +89,19 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 #panel>.row:only-child{grid-row:2}
 #panel[data-scene=kitchen]>.row:last-child{grid-row:3}
 #panel[data-scene=kitchen]>.row:only-child:has([data-act="kit-back"].sun){grid-row:2;margin-inline:6%}
+.quizChoices,.quizResult{grid-row:span 3;display:grid;gap:var(--gap)}
+.quizChoices{grid-template-rows:repeat(3,minmax(0,1fr))}
+#panel .quizChoices button{gap:12px;font-size:clamp(14px,4vw,17px);background:#383457;border-color:#998fc1;justify-content:flex-start;padding:2px 12%}
+.quizChoices b{background:#ffda83;color:#352131;padding:3px 6px;border-radius:5px}
+.quizChoices button:nth-child(2) b{background:#9ce9d9}
+.quizChoices button:nth-child(3) b{background:#ffafa0}
+.quizResult{align-content:center;text-align:center;background:#302b4c;border-radius:8px;font-size:14px}
+.quizResult strong{font-size:17px;color:#ffda83}
+@media(orientation:portrait) and (max-height:640px){
+ .quizChoices,.quizResult{grid-row:span 2}
+ .quizChoices{grid-template-rows:1fr;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel .quizChoices button{flex-direction:column;gap:4px;padding:2px;font-size:13px;justify-content:center}
+}
 #panel>.signals{grid-row:3}
 #panel>.reviewOptions,#panel>.welcome,#panel>.holdPad{grid-row:span 2}
 /* Keep the same hit areas when touching, sniffing or withdrawing. */
