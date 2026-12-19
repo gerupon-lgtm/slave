@@ -358,6 +358,14 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.equal(menu,'title');const beforeMeeting=localStorage.getItem(key);
  assert.equal(JSON.parse(beforeMeeting).revision,s.revision);run(70);
  assert.equal(localStorage.getItem(key),beforeMeeting);
+ for(const age of ['kitten','young','adult']){
+  activate('lab');activate('compareHome');assert.equal(menu,'compare');
+  $('agePick').onchange({target:{value:age}});activate('tryHome');
+  assert(trial);assert.equal(lifeSize(s),growth[age].size);run(3);
+  activate('retry');assert.equal(s.previewAge,age);activate('exit');
+  assert.equal(s,home);assert.equal(localStorage.getItem(key),beforeMeeting);
+ }
+ assert(growth.kitten.size<growth.young.size&&growth.young.size<growth.adult.size);
  activate('meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
  assert(trial);assert.equal(s.coatId,'tuxedo');assert.equal(s.name,'よる');
  activate('retry');assert.equal(s.coatId,'tuxedo');run(100);activate('menu');

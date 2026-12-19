@@ -1,6 +1,12 @@
 const ink='#251e37', cream='#fff1c9', red='#cd384c', aqua='#2d9890', gold='#ffd86d';
 // All floor poses share a world scale. Close-ups have their own camera.
-const roomCatScale=.54;
+const growth={
+ kitten:{label:'子猫',size:.81},
+ young:{label:'若猫',size:.91},
+ adult:{label:'成猫',size:1}
+};
+function lifeSize(v){return growth[v.previewAge]?.size??growth[v.adoption?.stage]?.size??1}
+let roomCatScale=.54;
 const shirt={blue:'#498ac5',shadow:'#345b9d',light:'#538ecc',stripe:cream};
 function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function block(x,y,w,h,c,b=ink){
@@ -315,6 +321,11 @@ function trapClose(s){
  return s.life.phase==='wormTrap'&&s.life.time>=trapGrab;
 }
 function drawRoom(s){
+ const previous=roomCatScale;
+ roomCatScale=.54*lifeSize(s);
+ try{return paintRoom(s)}finally{roomCatScale=previous}
+}
+function paintRoom(s){
  // Live play, saved clips and the camera all cut on the same frame.
  if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;
@@ -330,7 +341,7 @@ function drawRoom(s){
  if(arriving){
   human(s);
   const u=smooth(s.flow.t,2.42,4.08),x=-29+(c.x+29)*u;
-  shadow(x,c.y,26,5);cat(x,c.y,u<1?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
+  shadow(x,c.y,26*lifeSize(s),5);cat(x,c.y,u<1?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
   return;
  }
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
@@ -341,7 +352,7 @@ function drawRoom(s){
  if(catInFront)human(s);
  if(s.house.dodge){
   const d=s.house.dodge,{frame,lift}=dodgeFrame(d);
-  shadow(c.x,c.y,28,5);cat(c.x,c.y-lift,frame,roomCatScale,d.right);
+  shadow(c.x,c.y,28*lifeSize(s),5);cat(c.x,c.y-lift,frame,roomCatScale,d.right);
   if(!catInFront)human(s);
   return;
  }
@@ -378,7 +389,7 @@ function drawRoom(s){
  if(press?.catTap&&press.dragged&&!running&&(m==='empty'||m==='done')){
   frame=5;lift=clamp((press.fur.y-c.y+19)*.12,-2,2);
  }
- shadow(c.x,c.y,28,5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,roomCatScale,running?(m==='follow'||pose==='approach'?p.x>c.x:bowl.x>c.x):turn&&p.x>c.x);
+ shadow(c.x,c.y,28*lifeSize(s),5);cat(c.x,c.y+(eat?2*Math.max(0,1-Math.abs(bite)/.14):running?pulse*2:lift),frame,roomCatScale,running?(m==='follow'||pose==='approach'?p.x>c.x:bowl.x>c.x):turn&&p.x>c.x);
  if(p.y>=c.y)human(s);
  let label={watch:prior==='early'?'じーっ':'ぴたっ',follow:'トトトッ',call:'にゃー！',eat:'カリカリ',pause:'……',solo:'すたすた',return:'トコトコ'}[m];
  if(m==='empty'&&s.cue>0)label='にゃっ';

@@ -54,20 +54,24 @@ function drawWelcome(now){
  const previous=g;
  try{
   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
-  if(menu==='title'){
+  if(menu==='compare'){
+   const v=sampleHome;
+   withCatStyle(v.coatId,()=>drawRoom({...v,catTime:time}));
+  }else if(menu==='title'){
    roomBase(s.residence);dish(54,148,.91,0);
    // A folded blanket waits for the new arrival.
    block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
    for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
    if(started)withCatStyle(s.coatId,()=>{
-    shadow(180,226,51,8);cat(180,225,Math.floor(time*3)%8,s.adoption?.stage==='kitten'?.86:1);
+    shadow(180,226,51*lifeSize(s),8);cat(180,225,Math.floor(time*3)%8,lifeSize(s));
    });
   }else if(menu==='meet')drawLitter(time);
   else if(menu==='naming'){
    r(0,0,360,144,'#ffda95');r(0,109,360,35,'#e69a58');
-   human({p:{x:77,y:124},life:{phase:'rest'},look:true,cat:{x:221},adoption:{gender:playerGender}});
-   shadow(221,126,68,10);
-   withCatStyle(kittens[choiceId].coat,()=>cat(221,126,Math.floor(time*3)%8,1.24));
+   g.save();g.translate(84,124);g.scale(1.72,1.72);
+   human({p:{x:0,y:0},life:{phase:'rest'},look:true,cat:{x:221},adoption:{gender:playerGender}});
+   g.restore();shadow(224,126,45,7);
+   withCatStyle(kittens[choiceId].coat,()=>cat(224,126,Math.floor(time*3)%8,.82));
   }
  }finally{g=previous}
 }
@@ -101,4 +105,22 @@ function drawLitter(t){
  oval(ball,152,15,15,red);shape([ball-11,148,ball,153,ball+10,145],null,'#ffac94',3);
  kitten('shelf',302-7*Math.sin(t*1.4),144,step);
  block(242,147,118,13,'#dc854b');
+}
+
+// Only the trial copy carries the requested age. Never age the saved cat.
+let sampleHome;
+function compareHome(){
+ const current=normal??s;
+ const v=sampleHome=fresh(current.name);
+ v.coatId=current.coatId??defaultCoat;
+ if(current.adoption)v.adoption={...current.adoption};
+ v.previewAge=current.adoption?.stage??'adult';
+ v.cat={x:228,y:238};v.p={x:162,y:224};v.life.pause=8;
+ welcomeScreen('compare','<h2>成長を見比べる</h2>'+
+  '<canvas id="welcomeArt" width="360" height="360" aria-hidden="true"></canvas>'+
+  '<div class="welcomeBody"><label>成長段階<select id="agePick">'+
+  Object.entries(growth).map(([id,a])=>'<option value="'+id+'"'+(id===v.previewAge?' selected':'')+'>'+a.label+'</option>').join('')+
+  '</select></label><small>試した内容は保存されません。</small>'+
+  btn('tryHome','この姿で遊ぶ','sun')+btn('back','個別検証に戻る','link')+'</div>');
+ $('agePick').onchange=e=>{v.previewAge=e.target.value;welcomeFrame=-1};
 }

@@ -214,6 +214,7 @@ function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
  display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>通しの記録は変わりません。終了すると試した内容は消えます。</small>'+
  (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','検証を終了','mint')):'')+
+ btn('compareHome','成長を見比べる','mint')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
  dailyLab()+'<h3>部屋でのしぐさ</h3>'+btn('roomTouch','猫に触ってみる')+row(btn('protest','鳥のあと・抗議'),btn('ankle','鳥のあと・がぶっ'))+
@@ -377,6 +378,7 @@ function activate(id,style=''){
   leaveKitchen(s);close();save();break;
  case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}close();break;
  case 'back':
+  if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
   if(menu==='purpose')return activate('guideBack');
   if(!trial&&(!started||fromTitle))return title();
@@ -397,6 +399,8 @@ function activate(id,style=''){
    btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
  case 'menu':return settingsPage();
  case 'lab':return lab();
+ case 'compareHome':if(menu==='lab')return compareHome();return;
+ case 'tryHome':if(menu==='compare')return startTrial(sampleHome);return;
  case 'dump':return dump();
  case 'load':$('file').click();return;
  case 'backup':try{preview(localStorage.getItem(backup))}catch{errorPage('退避した記録を読めません。')}return;
