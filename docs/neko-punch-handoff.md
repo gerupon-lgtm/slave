@@ -6,6 +6,10 @@
 
 [本編を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.17.0) ・ [単体版を選ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch) ・ [採用した試聴版BのMP3](../references/audio/neko-punch-ready-B.mp3)
 
+## 対戦曲の編集用データ
+
+[一撃必敗（SMF Format 1）](../references/audio/ichigeki-hippai.mid) は本編の `dojo.mp3` から採譜した編集用の譜面。BPM 156、4/4拍子、32小節、四分音符960ティック。先頭の余白を除き、最初の拍を1小節目の頭に合わせた。主旋律、オクターブ、間奏、ベース、ギター、ストリングス、鍵盤、ドラムの8パートに分けた。音色、和音、細かな奏法とフィルは推定。掛け声は別音源のため含めていない。本編の再生には引き続き元のMP3を使う。
+
 ## 試合開始の声を確認する
 
 1. 本編のタイトルで「個別に検証」→「ねこぱんち道場」欄の「３本勝負」を選ぶ。普段の暮らしの記録には書き込まれない。
