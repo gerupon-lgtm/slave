@@ -1006,7 +1006,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('powder-door');resumeCopy();step(4);
   assert(!s.kitchen.outside&&s.kitchen.closed);assert.equal(s.kitchen.step,2);
   activate('kit-door');step(2);assert.equal(s.kitchen.step,3);done();
-  kitchenTrial('shards');delete settings.thriller;assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
+  settings.thriller={race:100};kitchenTrial('shards');
+  assert(!s.thrill&&!s.kitchen.run);assert(s.kitchen.fallen&loose.lid);
+  assert.equal(brokenPlates(s.kitchen),2);done();
+  settings.thriller={race:0};kitchenTrial('shards');delete settings.thriller;assert(debris(s.kitchen));assert.equal(brokenPlates(s.kitchen),2);
   activate('kit-back');assert(tomorrow(s));resumeCopy();activate('kitchen');
   assert(debris(s.kitchen));activate('kit-pick');assert.equal(dropCount(s.kitchen),23);
   stage.onpointerdown({clientX:125,clientY:224,pointerId:9,preventDefault(){}});
