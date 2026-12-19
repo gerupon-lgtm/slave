@@ -133,8 +133,7 @@ function stove(k,afterMidnight=false,thrill=null){
  // The paw is part of the reaching sprite. Lift the whole cat behind
  // the worktop, keeping its wrist and shoulder in the same coordinate frame.
  const reaching=!n&&(k.phase==='paw'||k.phase==='reach');
- const reach=k.phase==='paw'?1:smooth(t,.12,3.85);
- const cx=4+24*reach,cy=173-45*reach;
+ const {x:cx,y:cy,reach}=reaching?kitchenCatPose(k):{};
  if(reaching)cat(cx,cy,reach<.4?0:22,.78,true);
  // Counter and cupboards.
  block(-8,126,235,84,'#ac543b');
@@ -571,7 +570,8 @@ function drawKitchen(s){
  for(const p of k.extra||[])flourPrint(p);
  if(k.dodge){
   const d=k.dodge,{frame,lift}=dodgeFrame(d);
-  shadow(d.x,d.y,39,6);dustyCat(k,d.x,d.y-lift,.82,frame,d.right);
+  if(!d.descend)shadow(d.x,d.y,39,6);
+  dustyCat(k,d.x,d.y-lift,.82,d.descend?10:frame,d.right);
  }else if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.

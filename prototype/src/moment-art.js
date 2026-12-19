@@ -720,8 +720,25 @@ function momentArt(s){
  const x=c.x,y=c.y;
  if(m==='wormRoll'||m==='wormTrap')return wormPose(s);
  if(m==='underSofa')return underCouch(t);
+ if(passingSofa(m)){
+  // The cat is behind the sofa until it reaches the right or lower edge.
+  const edge=sofaEdge;
+  g.save();g.beginPath();g.rect(edge.x,0,360-edge.x,360);g.rect(0,edge.y,edge.x,360-edge.y);g.clip();
+  shadow(x,y,24,4);cat(x,y,8+Math.floor(t*10)%4,roomCatScale,l.right);
+  g.restore();return;
+ }
+ if(m==='circle'){
+  const goal=detourStop(l);
+  // Album frames contain the feet and facing but no destination.
+  const running=l.goal?dist(c,goal)>1:Math.abs(goal.x-x)>1;
+  shadow(x,y,24,4);
+  cat(x,y-(running?2*Math.sin(t*27):0),running?8+Math.floor(t*14)%4:0,roomCatScale,running?goal.x>x:l.right);
+  return;
+ }
  if(m==='watchFeet'||m==='scratch'){
-  if(m==='scratch')scratchPose(t);
+  if(m==='scratch'){
+   g.save();g.translate(0,y-132);g.globalAlpha=smooth(t,0,.27);scratchPose(t);g.restore();
+  }
   if((typeof settings==='undefined'||settings.captions!==false)&&scratchStroke(t)>=0){
    const near=dist(p,c)<150;
    block(0,44,near?110:88,25,midnight,gold);
@@ -736,7 +753,7 @@ function momentArt(s){
  if(m==='bowlScratch'||m==='bowlSleep')return bowlPose(l);
  if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
- const still=toolTrials.has(s)||m==='tagTurn'||m==='circle'&&t>.75||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
+ const still=toolTrials.has(s)||m==='tagTurn'||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;
  const lift=still?0:2*Math.sin(t*24);
  const frame=still?0:8+Math.floor(t*11)%4;
  shadow(x,y+1,25,4);

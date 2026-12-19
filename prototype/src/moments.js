@@ -72,7 +72,7 @@ const trayRoutes=['dash','direct','viaDash','wash'];
 function afterTrayRoute(roll){
  return roll<.35?'dash':roll<.65?'direct':roll<.85?'viaDash':'wash';
 }
-const extraPhases=['wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome'];
+const extraPhases=['wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -200,7 +200,7 @@ function avoidTool(s,head,from,roll=Math.random,approachSpeed){
 }
 function validDodge(d){
  const point=p=>p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=360);
- return d===undefined||!!(point(d)&&point(d.goal)&&Number.isFinite(d.t)&&d.t>=0&&
+ return d===undefined||!!((d.descend===undefined||d.descend===true)&&point(d)&&point(d.goal)&&Number.isFinite(d.t)&&d.t>=0&&
   [0,.42].includes(d.wait)&&[d.jump,d.right,d.moving].every(v=>typeof v==='boolean'));
 }
 function advanceDodge(d,dt){
@@ -261,13 +261,24 @@ function endChore(s){
  if(!s.chore)return;
  delete s.chore;delete s.house.head;restCat(s,3);
 }
-function wake(s){
- s.cat.x=s.p.x+46;s.cat.y=clamp(s.p.y+3,140,300);restCat(s,2);
+const sofaEdge={x:86,y:106};
+const passingSofa=phase=>phase==='sofaExit'||phase==='chaseStart';
+const lapFlight=.46;
+function lapLift(t){
+ const u=clamp(t/lapFlight,0,1);
+ return 16*(1-u)+4*26*u*(1-u);
+}
+function wake(s,away=false){
+ const l=s.life;
+ l.goal={x:clamp(s.p.x+46,26,335),y:clamp(s.p.y+3,140,300)};
+ // A long absence resumes after the landing, not at takeoff.
+ if(away){Object.assign(s.cat,l.goal);restCat(s,2);return}
+ l.right=l.goal.x>s.cat.x;roomPhase(l,'lapDown');
 }
 function lapReturn(s,secs,roll=Math.random()){
  if(!inLap(s)||secs<300)return;
  if(roll<.36){
-  wake(s);note(s,diaryLines.rest.away);
+  wake(s,true);note(s,diaryLines.rest.away);
  }else if(roll<.75)roomPhase(s.life,'bellyUp');
 }
 // The two front paws pull in turn. Share the stroke clock with the sound.
@@ -316,14 +327,18 @@ function trySofaHide(s){
 }
 // The close-up cuts back to the rug. Leave a clear stretch of floor
 // in front of the cat, including when the hug started against a wall.
-const detour={span:112,run:.9,line:1.1,arrive:2.35,standoff:1.32};
+const detour={span:112,gap:48,run:.9,line:1.1,arrive:2.35,standoff:1.32};
+function detourStop(l){
+ return {x:180+(l.right?1:-1)*(detour.span-detour.gap),y:l.goal?.y??219};
+}
 function startDetour(s){
- const {life:l,p,cat:c}=s;
+ const {life:l,p}=s;
  l.right=p.x<=180;
  const side=l.right?1:-1;
  l.goal={x:180+detour.span*side,y:219};
- c.x=180+side*clamp((p.x-180)*side+44,-30,24);
- c.y=clamp(p.y+10,199,252);
+ // If the usual stop is already under the cat, move the interception
+ // point along the rug rather than repositioning the cat at takeoff.
+ if(dist(s.cat,detourStop(l))<65)l.goal.y=s.cat.y<=219?275:159;
  roomPhase(l,'circle');note(s,diaryLines.play.circle);
 }
 const escapeLine=name=>name+'は にげだした！';
@@ -394,6 +409,11 @@ function momentTick(s,dt){
  }else if(m==='lapHop'){
   l.right=false;
   if(t>.18&&go({x:p.x+5,y:p.y-8},98))to('onLap');
+ }else if(m==='lapDown'){
+  // Interpolate the remaining distance so a resumed jump follows the same arc.
+  const u=t>=lapFlight?1:dt/(lapFlight-t+dt);
+  c.x+=(l.goal.x-c.x)*u;c.y+=(l.goal.y-c.y)*u;
+  if(t>=lapFlight)restCat(s,2);
  }else if(inLap(s)){
   if(t>(m==='bellyUp'?1.9:1.32)){
    if(m==='onLap'){note(s,diaryLines.rest.lap);witness(s,'lap');if(t>=10&&t-dt<10)complete(s,'laprest')}
@@ -458,12 +478,13 @@ function momentTick(s,dt){
  }else if(m==='circle'){
   // The player actually goes around the cat. A cancelled detour earns no line.
   const side=l.right?1:-1;
-  walk(c,{x:l.goal.x-48*side,y:l.goal.y},145,dt);
+  const stop=detourStop(l);
+  const arrived=walk(c,stop,Math.min(300,145+dist(c,stop)),dt);
   if(t>detour.run){
    const bend=smooth(t,detour.arrive-.67,detour.arrive);
    walk(p,{x:l.goal.x+side*8*(1-bend),y:l.goal.y-50*(1-bend)},314,dt);
   }
-  if(t>=detour.arrive&&dist(p,l.goal)<3){
+  if(arrived&&t>=detour.arrive&&dist(p,l.goal)<3){
    note(s,diaryLines.play.block);to('breakAway');
   }
  }else if(m==='breakAway'){
@@ -480,23 +501,27 @@ function momentTick(s,dt){
    to('sideJump');note(s,diaryLines.play.again);
   }
  }else if(m==='chaseStart'){
-  if(go({x:55,y:117},162))startHide(s,Math.random()<.55);
+  if(go({x:54,y:99},162))startHide(s,Math.random()<.55);
  }else if(m==='underSofa'){
   if(t>.88)witness(s,'tail');
   if(dist(p,c)<100||t>7){
-    c.y=124;l.right=true;l.goal={x:147,y:163};to('sideJump');
+    l.right=true;l.goal={x:147,y:163};to('sideJump');
    }
  }else if(m==='watchFeet'){
-  if(dist(p,c)<104){c.y=132;to('scratch')}
+  if(dist(p,c)<104)to('scratch');
   else if(t>5.4){
-   h.scuffs=true;h.unseen=true;c.x=128;c.y=129;to('tagTurn');
+   h.scuffs=true;h.unseen=true;l.right=true;to('sofaExit');
   }
+ }else if(m==='sofaExit'){
+  if(go({x:128,y:129},112))to('tagTurn');
  }else if(m==='scratch'){
+  walk(c,{x:54,y:132},116,dt);
   if(t>.88&&!h.scuffs){
    h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
   }
   if(t>scratchCycle*2)out();
  }else if(m==='sideJump'){
+  if(!h.invited&&t<=.33)walk(c,{x:54,y:124},100,dt);
   if(t>.33&&t<=.96){
    const u=clamp((t-.33)/.63,0,1),v=clamp((t-dt-.33)/.63,0,1);
    const f=(u-v)/(1-v||1);

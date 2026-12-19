@@ -10,6 +10,8 @@ const drawing={
  translate(x,y){tx=x;ty=y},
  drawImage(img,x,y,w,h,dx,dy,dw,dh){
   if(img===nodes.stage){
+   // A full-frame copy is the outgoing view. The lens still crops 100×100.
+   if(arguments.length===3){assert.equal(x,0);assert.equal(y,0);return}
    assert.equal(w,100);assert.equal(h,100);assert.equal(dw,160);assert.equal(dh,160);
    assert(x>=0&&y>=0&&x+w<=360&&y+h<=360);
   }

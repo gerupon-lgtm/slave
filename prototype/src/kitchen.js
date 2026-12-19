@@ -75,10 +75,12 @@ function pickUp(s,bit){
  const k=s.kitchen;
  if(s.scene!=='kitchen'||k.run||k.mode!=='room'||!Number.isInteger(bit)||bit<=0||bit>1<<25||
     (bit&(bit-1))||!(remainingDrops(k)&bit))return false;
+ const before=kitchenCatPose(k);
  k.picked=(k.picked||0)|bit;
  if(!debris(k)){
   k.collected=true;delete k.picked;
   note(s,kitchenLines.pickup);complete(s,'pickup');finishKitchen(s);
+  if(!k.dodge&&dist(before,kitchenCatPose(k))>1)holdKitchenPose(k,before);
  }
  return true;
 }
@@ -104,6 +106,11 @@ function cook(s){
 function putFlourAway(s){
  const k=s.kitchen;
  if(k.phase!=='reach'&&k.phase!=='paw')return;
+ // A race has its own landing. In ordinary play start at the actual paw pose.
+ if(!k.run){
+  holdKitchenPose(k,kitchenCatPose(k));
+  k.dodge.descend=true;
+ }
  if(k.run)recordCatch(k.run,'bag',69+26*smoothBag(k.t),122+7*smoothBag(k.t));
  if(k.dirt){
   kitchenPhase(k,'floor');k.step=0;
@@ -121,7 +128,7 @@ function finishKitchen(s,afterSweep=false){
  const k=s.kitchen;
  if(k.phase!=='floor'||k.dirt||k.wet||kitchenDirty(k)||roomDirty(k)||debris(k))return;
  // Walk to the grooming spot even if the last stain was far from the cat.
- if(afterSweep&&!k.dodge&&k.washed&&!k.closed){
+ if(afterSweep&&!k.dodge){
   holdKitchenPose(k,kitchenCatPose(k));
  }
  k.closed=false;k.outside=false;kitchenPhase(k,'tidy');kitchenTool(k,'room');
@@ -172,6 +179,15 @@ function smooth(t,a,b){
 function kitchenRoute(k){
  const t=k.night&&k.phase==='fall'?0:k.t,floor=k.phase==='floor'||k.phase==='fall';
  if(k.outside)return {x:310,y:204};
+ if(!k.run&&k.phase==='mix'&&t>bake.serve){
+  const run=smooth(t,bake.serve,bake.done-.56),hop=smooth(t,bake.done-.56,bake.done);
+  return {x:200-151*run-45*hop,y:274-26*run-75*hop-38*Math.sin(Math.PI*hop),moving:true,right:hop>.35};
+ }
+ if(!k.run&&(k.phase==='reach'||k.phase==='paw')){
+  const reach=k.phase==='paw'?1:smooth(t,.12,3.85);
+  return {x:4+24*reach,y:173-45*reach,right:true,reach};
+ }
+ if(k.phase==='tidy'&&k.washed&&t<4.1)return {x:195,y:272};
   let x=debris(k)?72:200,y=274,moving=false,right=false;
   if(floor){
    if(k.dirt&1){
@@ -203,6 +219,16 @@ function holdKitchenPose(k,{x,y,right=false}){
 function kitchenDodge(k,dt){
  const d=k.dodge;
  if(!d)return false;
+ if(d.descend){
+  // goal holds the takeoff point. The floor clock stays paused until landing.
+  d.t+=dt;
+  const u=clamp((d.t-toolCooldown)/.58,0,1),end=kitchenRoute(k);
+  d.x=d.goal.x+(end.x-d.goal.x)*u;
+  d.y=d.goal.y+(end.y-d.goal.y)*u-4*46*u*(1-u);
+  d.right=true;d.moving=true;
+  if(u>=1)delete k.dodge;
+  return true;
+ }
  if(d.t<dodgeDuration(d)){
   advanceDodge(d,dt);return true;
  }
@@ -230,8 +256,13 @@ function kitchenWalk(s,dt){
  if(k.outside){
   if(!(k.dirt&1)&&!(k.floor&1))return;
   if(k.t<1.4)return;
+  // Re-enter at the door and walk to the original destination. Replaying
+  // the whole print route here would replace prints already wiped away.
+  const door=kitchenCatPose(k);
   k.outside=false;
-  if(k.dirt&1){k.step=5;k.t=0;return}
+  if(k.dirt&1){k.step=5;k.t=0}
+  holdKitchenPose(k,door);
+  return;
  }
  if(k.dirt&1){
   if(k.step>=returnFromEnd&&k.t>=.82)k.step=0;
@@ -245,8 +276,9 @@ function kitchenWalk(s,dt){
    note(s,kitchenLines.track);
   }
  }else if(!k.wet&&(k.floor&1)&&k.t>5){
+  const before=kitchenCatPose(k);
   k.lane=(k.lane||0)%3+1;
-  k.dirt=1;k.step=0;k.t=0;note(s,kitchenLines.again);witness(s,'whiteAgain');
+  k.dirt=1;k.step=0;k.t=0;holdKitchenPose(k,before);note(s,kitchenLines.again);witness(s,'whiteAgain');
  }
 }
 const kitchenExit={x:176,y:288};

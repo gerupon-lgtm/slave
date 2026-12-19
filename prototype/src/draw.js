@@ -394,6 +394,12 @@ function paintRoom(s){
  }
  if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(l.phase==='wormTrap'){human(s);wormPose(s);return}
+ if(l.phase==='lapDown'){
+  seatedOwner(p.x,p.y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
+  shadow(c.x,c.y,19,4);
+  cat(c.x,c.y-lapLift(l.time),l.time<.12?19:l.time<.39?10:20,roomCatScale,l.right);
+  return;
+ }
  if(sitting.includes(l.phase))return lapPose(s);
  if(flehmenTime(s,'tray')>=0){human(s);return}
  const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;

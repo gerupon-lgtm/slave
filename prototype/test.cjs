@@ -250,7 +250,15 @@ vm.runInNewContext(code+'\n('+function tests(){
   assert(!lifeTest.log.some(x=>x.includes('窓の鳥')));
   const savedDelay=lifeTest.life.birdIn;
   lifeTest=reopen(lifeTest);assert.equal(lifeTest.life.birdIn,savedDelay);
-  run(lifeTest,49);assert.equal(lifeTest.log.some(x=>x.includes('窓の鳥')),wait>0);
+  // The timer can expire during another action. The bird waits for rest,
+  // and the journal entry is written only after the walk to the window.
+  const visited=()=>lifeTest.log.some(x=>x.includes('窓の鳥'));
+  run(lifeTest,49);
+  if(wait>0){
+   assert(lifeTest.life.birdIn===0||lifeTest.life.previous==='notice'||visited());
+   for(let i=0;i<30&&!visited();i++)run(lifeTest,1);
+  }else assert.equal(lifeTest.life.birdIn,-1);
+  assert.equal(visited(),wait>0);
  }
  const distracted=fresh();distracted.life.birdIn=7;feed(distracted);
  const birdBefore=distracted.life.birdIn;run(distracted,3);

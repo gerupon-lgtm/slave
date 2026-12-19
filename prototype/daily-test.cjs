@@ -32,6 +32,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   draw(s);hud();assert(valid(s));
  };
+ // Tool overlays share the room, but the scoop, lap and close-ups change view.
+ {
+  const v=fresh();
+  for(const chore of ['vacuum','mop','scoop']){
+   v.chore=chore;assert.equal(cameraView(v),chore==='scoop'?'tray':'room');
+  }
+  delete v.chore;
+  for(const m of sitting){v.life.phase=m;assert.equal(cameraView(v),'lap')}
+  v.scene='kitchen';
+  for(const mode of kitchenModes){
+   v.kitchen={...newKitchen(),mode};
+   assert.equal(cameraView(v),['room','sweep'].includes(mode)?'kitchen':mode);
+  }
+  v.scene='pet';assert.equal(cameraView(v),'pet');v.finger=1;assert.equal(cameraView(v),'finger');
+ }
  // Compare the final transform on the cat, ignoring the hand and props.
  {
   const state=fresh(),oldScale=g.scale,oldImage=g.drawImage;
@@ -304,6 +319,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const before=JSON.stringify(s);s=JSON.parse(before);
   assert(valid(s));resume(s,s.saved||1);assert(valid(s));draw(s);hud();
  };
+ // Bound every 20 ms step, including animation boundaries and a save round trip.
+ const followCat=(frames,maxStep)=>{
+  for(let j=0;j<frames;j++){
+   const before={...s.cat};tick(s,.02);
+   assert(dist(before,s.cat)<=maxStep+1e-6,JSON.stringify([s.life.phase,before,s.cat]));
+   if(j===Math.floor(frames/2)){
+    const here={...s.cat};resumeCopy();assert.equal(dist(here,s.cat),0);
+   }
+  }
+ };
  open('stampFood');assert.equal(menu,'card');assert.match(popup.innerHTML,/Lv.5 見習い下僕　19 \/ 20/);
  assert.match(popup.innerHTML,/あと 1 個で 一人前の下僕/);
  activate('back');activate('food');step(3);activate('serve');step(4.60);
@@ -341,7 +366,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  stepVisualOnly();
  function stepVisualOnly(){const before=JSON.stringify(s);hud();draw(s);assert.equal(JSON.stringify(s),before)}
  activate('riseNo');assert(inLap(s));s.saved=1000;resume(s,1001);assert(inLap(s));
- point(150,173);activate('riseYes');step(2);assert(!inLap(s));assert.equal(s.p.x,150);done();
+ point(150,173);
+ const lapStart={...s.cat},seat={...s.p};activate('riseYes');
+ assert.equal(s.life.phase,'lapDown');assert.equal(dist(lapStart,s.cat),0);
+ followCat(12,2);assert(lapLift(s.life.time)>30);assert.equal(dist(seat,s.p),0);
+ followCat(11,2);assert.equal(s.life.phase,'rest');assert(dist(s.cat,s.life.goal)<1e-6);
+ step(1.52);assert(!inLap(s));assert.equal(s.p.x,150);done();
  open('topLap');step(.8);activate('standUp');assert.match(popup.innerHTML,/▶　いいえ/);activate('riseNo');assert(inLap(s));
  activate('standUp');activate('riseYes');assert(!inLap(s));done();
  open('rollOver');step(2.1);assert(seen('belly'));done();
@@ -384,15 +414,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   settings.effects=savedEffects;
  }
  for(const x of [26,335]){
-  open('hugRound');s.p.x=x;s.look=false;step(1.25);activate('round');
-  step(.3);assert.equal($('say').textContent,s.name+'は にげだした！');
+  open('hugRound');s.p.x=x;s.look=false;step(1.25);
+  s.cat.x=x===26?60:300;s.cat.y=168;
+  const escapeStart={...s.cat};activate('round');assert.equal(dist(s.cat,escapeStart),0);
+  followCat(15,6);assert(dist(escapeStart,s.cat)>80);hud();assert.equal($('say').textContent,s.name+'は にげだした！');
   step(1.2);assert.equal($('say').textContent,'');assert(!seen('around'));
   step(1.1);assert.equal($('say').textContent,'しかし、まわりこまれてしまった！');
   assert.equal(s.life.right,s.p.x>s.cat.x);assert.equal(s.p.y,s.cat.y);
   assert.equal(Math.abs(s.p.x-s.cat.x),48);
   step(2.4);assert(seen('around'));assert.equal(s.cat.x,x<180?43:313);done();
  }
- open('hugRound');step(1.25);activate('round');step(1.45);
+ open('hugRound');step(1.25);
+ const nearStop={...s.cat};activate('round');
+ assert.equal(dist(nearStop,s.cat),0);assert(dist(nearStop,detourStop(s.life))>=55);
+ followCat(20,6);step(1.05);
  point(175,254);step(4);assert(!seen('around'));done();
  for(const id of ['leftPaw','rightPaw']){
   open(id);step(.28);assert.equal(s.life.phase,'checkpoint');resumeCopy();step(1.68);assert(seen('checkpoint'));assert(!s.target);done();
@@ -428,12 +463,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(1);assert(seen('caught')&&!seen('clue'));assert(!showClue(s));
   assert.equal($('albumToast').dataset.sofa,'yes');
   assert(s.house.scuffs);watchAll();step(2.4);assert(!isHidden(s));done();
-  open('scratchTest');step(5.65);assert(!showClue(s));
+  open('scratchTest');step(5.3);followCat(18,2.25);assert.equal(s.life.phase,'sofaExit');
+  assert(s.cat.x>54&&s.cat.x<128);assert(!showClue(s));
   point(32,85);step(1.12);assert(showClue(s));assert(s.p.y>190);
   assert.match($('say').textContent,/ソファに爪の跡/);
   assert(seen('clue')&&!seen('caught'));watchAll();
   step(3);assert(!showClue(s)&&s.house.scuffs);done();
-  open('tailTest');step(7.05);assert.equal(s.life.phase,'sideJump');assert(!isHidden(s));assert(s.cat.y>=120);
+  open('tailTest');step(6.96);followCat(6,2);assert.equal(s.life.phase,'sideJump');
+  assert(!isHidden(s));assert(s.cat.y>99&&s.cat.y<120);followCat(12,2);assert.equal(s.cat.y,124);
   watchAll();done();
  }
  open('tailTest');step(1.42);assert(seen('tail'));point(48,92);step(3.4);assert(seen('sideJump'));done();
@@ -462,9 +499,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);hud();assert.match(stage.getAttribute('aria-label'),/残り 2/);
   activate('putAway');resumeCopy();point(324,239);step(.3);assert.equal(s.chore,'scoop');
   point(247,183);point(147,224);assert.equal(s.house.bits,0);resumeCopy();assert.match(stage.getAttribute('aria-label'),/ならそう/);
+  drawLive(100);assert.equal(lastView,'tray');
   stage.onpointerdown({clientX:55,clientY:179,pointerId:6,preventDefault(){}});
   stage.onpointermove({clientX:299,clientY:179,pointerId:6});
   assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
+  drawLive(120);assert.equal(lastView,'room');assert.equal(blend.start,120);
+  drawLive(310);assert(blend);drawLive(510);assert(!blend);
   prepareUntil(s,()=>s.life.phase==='relief');step(3);resumeCopy();
   assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
   prepareUntil(s,()=>s.life.phase==='digging');step(2.6);
@@ -476,9 +516,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    resumeCopy();
    assert.equal(new Set(s.house.sand.map(p=>p.x+','+p.y)).size,30);
    assert.equal(frameState(pose(s),s.day).house.sand.length,30);
-   beginVacuum(s);
+   hud();assert.match($('panel').innerHTML,/data-act="tray"[^>]*>掃除機/);
+   activate('tray');assert.equal(s.chore,'vacuum');
    for(const q of spray)if(s.chore)point(floorHandle(q).x,q.y-96);
    assert(!s.chore);assert.equal(s.house.sand.length,0);
+   hud();assert(!offerVacuum());assert(!$('panel').innerHTML.includes('data-act="tray"'));
   }
   done();
  }
@@ -755,6 +797,25 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(id)kitchenCheck(v,id);
    startTrial(v);homeSave=localStorage.getItem(key);hud();assert(valid(s));
   };
+  // From the kitchen floor to the bag and back. Check both timing windows
+  // and resume midway through the jump with the same visible coordinates.
+  for(const delay of [.1,3.9,5.1]){
+   kitchenTrial();activate('kitchen');activate('kit-cook');
+   step(6.6);
+   let prev=kitchenCatPose(s.kitchen);
+   const follow=n=>{
+    for(let i=0;i<n;i++){
+     tick(s,.02);const here=kitchenCatPose(s.kitchen);
+     assert(dist(prev,here)<14,JSON.stringify({delay,prev,here}));
+     prev=here;
+    }
+   };
+   follow(Math.round((bake.done-6.6+delay)*50));
+   activate('kit-bag');assert.equal(dist(prev,kitchenCatPose(s.kitchen)),0);
+   follow(12);resumeCopy();assert.equal(dist(prev,kitchenCatPose(s.kitchen)),0);
+   assert.equal(dist(prev,kitchenCatPose(replayKitchen(kitchenPose(s.kitchen)))),0);
+   follow(24);assert(!s.kitchen.dodge);assert.equal(s.kitchen.phase,delay>4.8?'floor':'safe');done();
+  }
   const rub=spots=>{for(const p of spots)if(s.kitchen.mode==='sweep')point(floorHandle(p).x,p.y-96);else point(p.x,p.y)};
   kitchenTrial();point(161,317);assert.equal(s.scene,'kitchen');point(173,104);
   step(2.6);assert.equal(s.kitchen.phase,'mix');resumeCopy();
@@ -777,7 +838,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    for(const item of drops){
     const count=dropCount(s.kitchen);
     assert(!s.diary.jobs.includes(s.day+'pickup'));
+    const beforePickup=kitchenCatPose(s.kitchen);
     point(item.x,item.y);
+    assert.equal(dist(beforePickup,kitchenCatPose(s.kitchen)),0);
     assert.equal(dropCount(s.kitchen),count-1,'one tap for '+item.bit);
     assert(!(remainingDrops(s.kitchen)&item.bit));assert(valid(s));
    }
@@ -877,6 +940,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(dist(kitchenCatPose(s.kitchen),midWalk),0);
   for(let i=0;i<120&&!s.kitchen.floor;i++)step(.02);
   assert.equal(s.kitchen.floor,8);done();
+  kitchenTrial('floor');activate('kit-back');activate('kit-back');activate('kitchen');
+  assert(s.kitchen.outside);s.kitchen.floor=33;
+  let priorDoor=kitchenCatPose(s.kitchen);
+  for(let i=0;i<130;i++){
+   tick(s,.02);const here=kitchenCatPose(s.kitchen);
+   assert(dist(here,priorDoor)<4);priorDoor=here;
+  }
+  assert.equal(s.kitchen.floor,33);assert.equal(s.kitchen.step,5);done();
   kitchenTrial('flour');step(9);assert(seen('whiteCat'));step(8);
   assert.equal(s.kitchen.floor,63);activate('kit-floor');point(68,152);assert.equal(s.kitchen.floor,62);
   activate('kit-back');activate('kit-back');assert(tomorrow(s));resumeCopy();point(159,317);

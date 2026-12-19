@@ -1125,6 +1125,7 @@ function advanceHome(s,dt){
  if(s.scene!=='room')return;
  if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
+ if(s.life.phase==='lapDown'){momentTick(s,dt);return}
  if(roomDodge(s,dt))return;
  if(s.chore==='scoop'||s.chore==='mop')return;
  if(s.chore==='vacuum'){momentTick(s,dt);return}

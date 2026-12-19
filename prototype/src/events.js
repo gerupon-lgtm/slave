@@ -4,11 +4,11 @@ function coord(e){
 }
 const doubleTapMs=320;
 function roomCatCenter(){
- const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
+ const lift=s.life.phase==='lapDown'?lapLift(s.life.time):s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
  return {x:s.cat.x,y:s.cat.y-19-lift};
 }
 function catHit(pt){
- if(isHidden(s))return false;
+ if(isHidden(s)||passingSofa(s.life.phase)&&pt.x<sofaEdge.x&&pt.y<sofaEdge.y)return false;
  // The dish and the wand remain separate touch targets at the cat's paws.
  if(pt.x<70&&Math.hypot(pt.x-54,pt.y-149)<19)return false;
  return dist(pt,roomCatCenter())<39&&!hitsWand(s,pt);
@@ -332,6 +332,38 @@ function roomSounds(s){
   o.connect(v);v.connect(gameOutput());playShort(o,a,len);
  }catch{}
 }
+// Cosmetic cross-fade only. Keep simulation, input and saved state independent
+// of the frame rate. Existing meal and overnight fades own their transitions.
+function cameraView(v){
+ if(v.scene==='room'){
+  if(v.chore==='scoop')return 'tray';
+  if(trapClose(v))return 'trap';
+  if(sitting.includes(v.life.phase)||v.life.phase==='lapDown')return 'lap';
+  return 'room';
+ }
+ if(v.scene==='kitchen'){
+  const k=v.kitchen;
+  if(!['room','sweep'].includes(k.mode))return k.mode;
+  return k.closed&&k.outside?'window':'kitchen';
+ }
+ if(v.scent)return 'scent';
+ if(v.scene==='pet'&&v.finger>0)return 'finger';
+ return v.scene;
+}
+let lastView='',viewOwner,blend;
+function drawLive(now){
+ const view=cameraView(s);
+ if(viewOwner!==s||s.flow)blend=null;
+ else if(lastView&&view!==lastView){
+  blend={image:pictureOf(stage),start:now};
+ }
+ viewOwner=s;lastView=s.flow?'':view;
+ draw(s);
+ if(!blend)return;
+ const alpha=1-smooth(now-blend.start,0,380);
+ if(alpha<=0){blend=null;return}
+ g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
+}
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
@@ -442,7 +474,7 @@ function loop(now){
    lastEvent=state;save()
   }
   if(now-savedAt>2500){save();savedAt=now}
-  draw(s);hud()
+  drawLive(now);hud()
  }
  requestAnimationFrame(loop)
 }
