@@ -124,7 +124,7 @@ function momentAction(id){
   settingsPage();return true;
  }
  if(popup.open||s.scene!=='room'||s.flow)return false;
- if(['book','menu','card','help','masterAudio','reflect'].includes(id))return false;
+ if(['book','menu','card','help','masterAudio'].includes(id))return false;
  if(inLap(s)){askToRise(id);return true}
  if(s.chore){
   if(id==='putAway'){endChore(s);save()}

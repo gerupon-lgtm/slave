@@ -193,19 +193,23 @@ function help(){
   '<h3>日記を見返す</h3><p>手帳を開いて、日付や種類の見出しを押すと本文が読めます。「日別」で同じ種類の記録を見比べたり、「種類別」で昨日だけに絞ったりできます。</p>'+
   '<h3>今の一枚を残す</h3><p>「撮影」で場面を止め、文字を添えて保存。録画できる端末では、開始後に「■ 停止」を押すと動画を見返せます。図鑑の「猫スリラー」は専用曲付きです。図鑑から書き出した動画は無音です。</p>'+
   '<h3>そのあとの様子も見てみる</h3><p>自分が動いたとき、猫はどうした？　ゆっくり眺めて、気になることがあれば別の接し方も試せます。</p>'+
-  (s.day===1?'<h3>もうひとつの朝へ</h3><p>食べ終わったら「翌日へ」。食事を見送るときは部屋の「設定」から。今朝と比べて気づいたことを、あとで手帳と見比べてみよう。</p>':
-  '<h3>明日も一緒に</h3><p>「振り返る」で昨日との違いを思い出してみよう。食事が済んだら、そのまま次の朝にも進めます。</p>')+
+  '<h3>明日も一緒に</h3><p>食べ終わったら「翌日へ」。今日を振り返り、「おやすみなさい」で次の朝へ進みます。食事を見送るときは部屋の「設定」から。</p>'+
   btn('back','遊びに戻る','mint')+btn('purpose','テストの目的と、見てほしいところ','link')+
   (trial?row(btn('retry','やり直す'),btn('exit','検証を終了')):btn('replay','記録を残して、最初から試す')))
 }
 function reflection(){
- const hasYesterday=!!s.prior;
- display('reflect',heading(s.day===2?'２日間を振り返る':'昨日と今日を振り返る')+
- '<p>手帳を開く前に、いちばん印象に残った場面を思い出してみてください。</p>'+
- '<div class="thread"><h3>どのしぐさが気になった？</h3><p>それを見て、自分はどうした？　そのあと猫はどうした？</p>'+
- '<h3>今朝は、どうだった？</h3><p>昨日と違って見えたことはある？　そう感じたのは、どんなとき？</p></div>'+
- (hasYesterday?'':'<p>今回は昨日の食事を見送ったので、昨日の接し方による変化はありません。手帳から、記録を残したまま初日を試せます。</p>')+
- btn('book','手帳で見比べる','sun')+(s.meal==='done'&&!inLap(s)&&!s.chore?btn('moreDays','翌日へ　'+(s.day+1)+'日目','mint'):'')+btn('purpose','テストの目的と、見てほしいところ','link')+btn('back','部屋に戻る'))
+ const today=s.day+'日目';
+ const count=s.log.filter(line=>line.startsWith(today+'　')).length;
+ const prompt=s.day===1?'初めて一緒に過ごした今日、どんなしぐさが心に残った？':
+  s.prior?'今朝の様子は昨日とどう違ったかな？　今日、いちばん印象に残ったしぐさは？':
+  '昨日は食事を見送ったね。今日はどんなしぐさが心に残った？';
+ const meal=s.meal==='empty'?'今日は食事を見送って、':'';
+ display('day',heading(today+'を振り返る')+
+  '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+prompt+'</p></div>'+
+  btn('book','今日の手帳を見る（'+count+'件）','mint')+
+  '<p>'+meal+(s.day+1)+'日目の朝に進みます。</p>'+
+  btn('next','おやすみなさい','sun')+btn('back','部屋に戻る')+
+  row(sceneSoundButton(),btn('purpose','テストの目的','link')));
 }
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
@@ -314,10 +318,6 @@ function canSkipMeal(){
 function dayEnabled(){
  return !s.quiz&&!s.relocation&&s.scene==='room'&&!s.chore&&!inLap(s)&&s.meal==='done'&&!s.flow&&performance.now()>=dayReadyAt;
 }
-function nextDay(skipMeal=false,fromReflection=false){
- if(skipMeal?!(popup.open&&menu==='menu'&&canSkipMeal()):(fromReflection?menu!=='reflect'||s.meal!=='done':popup.open||!dayEnabled()))return;
- display('day',heading('ひと晩、過ごす？')+'<p>'+(s.meal==='empty'?'この試作では、食事中の接し方が翌朝のしぐさに残ります。今回は食事を見送って、':'')+(s.day+1)+'日目の朝に進みます。</p>'+btn('next','おやすみなさい','sun')+btn('back','もう少し起きている')+sceneSoundButton())
-}
 function afterPet(s){
  s.holding=0;s.life.right=s.cat.x<180;roomPhase(s.life,'afterPetWash');
  note(s,diaryLines.touch.wash);
@@ -364,11 +364,11 @@ function activate(id,style=''){
   return;
  }
  if(s.quiz){
-  if(id.startsWith('estate-')||['day','moreDays','skipMeal','next'].includes(id))return;
+  if(id.startsWith('estate-')||['day','skipMeal','next'].includes(id))return;
   if(!popup.open&&!['menu','help','book','card','camera','masterAudio'].includes(id))return;
  }
  if(id.startsWith('estate-')&&(!fromTitle||trial)&&!s.flow&&!s.thrill)return estateAction(id);
- if(s.relocation&&['food','pet','desk','toy','nameCall','day','moreDays','skipMeal','door','box','call','hey','finger','turn','seat','water','kitchen','tray','reflect','next'].includes(id))return;
+ if(s.relocation&&['food','pet','desk','toy','nameCall','day','skipMeal','door','box','call','hey','finger','turn','seat','water','kitchen','tray','next'].includes(id))return;
  if(!popup.open&&id==='story-action'){storyAction(s);until=0;save();hud();return}
  if(!popup.open&&outside(s.life.phase)&&['food','pet','toy','finger','hey','call','box','seat','water','tray','desk','kitchen','nameCall','day'].includes(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
@@ -464,6 +464,7 @@ function activate(id,style=''){
   leaveKitchen(s);resumeBoard();save();break;
  case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}resumeBoard();break;
  case 'back':
+  if(menu==='book'&&journalView?.fromDay)return reflection();
   if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
   if(menu==='purpose')return activate('guideBack');
@@ -475,9 +476,8 @@ function activate(id,style=''){
  case 'skip':break;
  case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
  case 'purpose':return purpose();
- case 'guideBack':return fromGuide==='title'?title():fromGuide==='reflect'?reflection():help();
+ case 'guideBack':return fromGuide==='title'?title():fromGuide==='day'?reflection():help();
  case 'help':return help();
- case 'reflect':return reflection();
  case 'saveTitle':
   if(menu!=='menu'||trial||fromTitle||!started)return;
   if(save())return title();
@@ -510,9 +510,8 @@ function activate(id,style=''){
   const state=fresh(s.name,'','near','either',id==='sleepy');state.scene='toy';return startTrial(state)}
  case 'retry':return startTrial(JSON.parse(trial),cardTrial,currentCheck);
  case 'exit':return endTrial();
- case 'day':return nextDay();
- case 'moreDays':return nextDay(false,true);
- case 'skipMeal':return nextDay(true);
+ case 'day':if(!popup.open&&dayEnabled())reflection();return;
+ case 'skipMeal':if(popup.open&&menu==='menu'&&canSkipMeal())reflection();return;
  case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;beginFlow(s,'dusk');close();break;
  case 'food':
   if(s.scene!=='room')return;
@@ -563,7 +562,7 @@ function roomActions(){
  return '<div class="row choices">'+care('food',empty?'ごはん':canTopUp()?'ごはん追加':'器のそばへ')+care('pet','なでる')+care('toy','猫じゃらし')+'</div>'+
   row(control?btn('story-action',control,'mint'):btn('desk','机へ'),
    doorControl(s)&&s.life.phase!=='inHall'?btn('door',doorControl(s),'mint'):'',btn('turn',s.look?'目をそらす':'猫を見る'),
-   s.day===1?(dayEnabled()?btn('day','翌日へ','sun'):'<button data-act="day" disabled>翌日へ</button>'):btn('reflect','振り返る',done?'sun':''))+signals;
+   dayEnabled()?btn('day','翌日へ','sun'):'<button data-act="day" disabled>翌日へ</button>')+signals;
 }
 function flowCaption({kind,t,extra}){
  if(extra&&kind==='focus')return s.meal==='done'?'もう一杯、いっとく？':'まだ残ってるけど……。';
@@ -674,7 +673,7 @@ function hud(){
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
   else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食事中も水替えや掃除ができます。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
-  else if(end)msg=s.life.round?'……。':s.day===1?'「翌日へ」で、ひと晩過ごせます。':'「振り返る」から次の朝へ進めます。';
+  else if(end)msg=s.life.round?'……。':'「翌日へ」で今日を振り返れます。';
  }
  if(room&&s.life.phase!=='rest'){
   const l=s.life;

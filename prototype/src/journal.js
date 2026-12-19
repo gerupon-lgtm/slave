@@ -99,7 +99,8 @@ function carrierNotes(v){
 function book(byKind=false,filter=''){
  const index=menu==='book'&&journalView?journalView.index:indexJournal(s);
  const groups=journalGroups(index,byKind,filter);
- journalView={index,groups,byKind};
+ const fromDay=menu==='day'||(menu==='book'&&journalView?.fromDay);
+ journalView={index,groups,byKind,fromDay};
  const mode=(id,title,on)=>'<button data-act="'+id+'" aria-pressed="'+on+'">'+title+'</button>';
  const choices=byKind?index.ordered.filter(d=>index.days.get(d).length):index.used;
  const options=choices.map(k=>'<option value="'+k+'"'+(String(k)===filter?' selected':'')+'>'+

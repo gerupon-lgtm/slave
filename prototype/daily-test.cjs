@@ -353,10 +353,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   resume(old,30);assert.equal(progress(old.diary).points,expected);
  }
  open('stayed');step(5);activate('food');step(4.9);activate('serve');step(18);
- assert.equal(s.meal,'done');activate('reflect');activate('moreDays');assert.equal(menu,'day');
+ function openDayReview(){
+  // The harness ticks the simulation but keeps the browser clock frozen.
+  const now=performance.now;performance.now=()=>now()+500;
+  try{
+   hud();assert(dayEnabled());assert.match($('panel').innerHTML,/data-act="day"[^>]*>翌日へ/);
+   activate('day');assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目を振り返る'));
+  }finally{performance.now=now}
+ }
+ assert.equal(s.meal,'done');openDayReview();
+ assert.match(popup.innerHTML,/昨日とどう違った/);assert.match(popup.innerHTML,/3日目の朝/);
+ assert(!popup.innerHTML.includes('迎えに来た'));
  activate('next');step(11);assert.equal(s.day,3);assert.equal(s.diary.mornings,2);assert.equal(s.prior,'stayed');
  for(let day=3;day<=30;day++){
   assert.equal(s.day,day);s.p={...side};s.scene='food';assert(serve(s));step(15);assert.equal(s.meal,'done');
+  openDayReview();assert(popup.innerHTML.includes((day+1)+'日目の朝'));
+  activate('back');assert.equal(s.day,day);assert(!s.flow);
   if(day!==30)assert(tomorrow(s,true));
  }
  resumeCopy();assert(s.diary.jobs.includes('10food'));assert.equal(progress(s.diary).points,87);

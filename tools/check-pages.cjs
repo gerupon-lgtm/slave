@@ -194,6 +194,10 @@ async function check(url) {
       await tap('toy');
       await tap('leave');
       await tap('day');
+      await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});
+      await action(page,'book');
+      await action(page,'back');
+      await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});
       await action(page,'next');
       await page.locator('#time').filter({hasText:'2日目'}).waitFor({timeout:20000});
       await page.locator('#name:enabled').waitFor({timeout:15000});
@@ -201,8 +205,8 @@ async function check(url) {
       await page.reload();
       await page.locator('#popup').getByText(/うみと暮らす、2日目/).waitFor({timeout:10000});
       await action(page,'continue');
-      await page.locator('#panel [data-act="reflect"]').waitFor({timeout:10000});
-      console.log('スマホ幅で食事・猫じゃらし・翌朝の保存と再開 OK');
+      await page.locator('#panel [data-act="day"]:disabled').filter({hasText:'翌日へ'}).waitFor({timeout:10000});
+      console.log('スマホ幅で食事・猫じゃらし・振り返り・翌朝の保存と再開 OK');
     }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');

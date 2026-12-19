@@ -114,11 +114,17 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(s.outcome,'called');assert.equal(s.meal,'done');
  activate('toy');run(1);activate('leave');hud();assert($('panel').inert);activate('day');assert(!popup.open);
  assert.match($('panel').innerHTML,/data-act="day" disabled/);
- run(5);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');activate('back');assert.equal(s.day,1);assert(!s.flow);
+ run(5);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');
+ assert.match(popup.innerHTML,/1日目を振り返る/);assert(!popup.innerHTML.includes('昨日'));
+ assert(popup.innerHTML.includes('今日の手帳を見る（'+s.log.length+'件）'));
+ activate('book');activate('journal-topics');activate('back');assert.equal(menu,'day');
+ activate('purpose');activate('guideBack');assert.equal(menu,'day');
+ activate('back');assert.equal(s.day,1);assert(!s.flow);
  activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
  run(107);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
  run(101);assert(!s.flow);
- assert(s.visiting);activate('reflect');assert.equal(menu,'reflect');
+ assert(s.visiting);assert.match($('panel').innerHTML,/data-act="day" disabled>翌日へ/);
+ activate('day');assert(!popup.open);
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
  assert.match(popup.innerHTML,/迎えに来た/);activate('back');
  activate('replay');assert(s.intro);let oldHome=localStorage.getItem(key);
@@ -378,7 +384,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  stage.onpointerdown(point(s.cat.x,s.cat.y-19));stage.onpointercancel({pointerId:1});assert(!pendingTap);
  tap();assert(pendingTap);run(3);tap();assert.equal(s.action,'pet');run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!press);noLens();assert(!panelButtonsHaveSound());
  activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
- assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');
+ assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');assert.match(popup.innerHTML,/今日は食事を見送って、2日目/);
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');
  activate('sceneAudio');assert(settings.sound);
  activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
@@ -417,7 +423,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(260);assert.equal(s.meal,'done');assert(!chewing);
  console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
- assert.equal(s.prior,'');activate('reflect');assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
+ assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目を振り返る/);assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
  const home=s,write=localStorage.setItem,priorHome=localStorage.getItem(key);
  activate('menu');localStorage.setItem=()=>{throw Error('full')};activate('saveTitle');
  assert.equal(menu,'saveError');assert.equal(s,home);assert.equal(localStorage.getItem(key),priorHome);
