@@ -873,7 +873,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   resumeCopy();prepareUntil(s,()=>s.house.sofaThreads);resumeCopy();
   prepareUntil(s,()=>s.quiz.phase==='result');hud();assert.equal(s.quiz.pick===correct,win);
   assert.equal(s.log.filter(line=>line.includes(roomStories['sofa-tease'][5])).length,1);
-  step(3);assert(!s.quiz);assert(s.house.sofaThreads);activate('check-exit');
+  assert.equal(insight(s),win?1:0);prepareUntil(s,()=>!s.quiz);assert(s.house.sofaThreads);activate('check-exit');
  }
  console.log('Named quiz: weighted answer, automatic timing, all room actions, restore and unavoidable scratches OK');
  {
@@ -891,7 +891,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     const before=copy(v),index=v.quiz.options.indexOf(id);
     assert.equal(new Set(v.quiz.options).size,3);assert(valid(v));
     assert(quizCaption(v).startsWith('こはく'));assert(quizPanel(v).includes(labels[id]));
-    assert(pickQuiz(v,(index+i)%3));assert(!pickQuiz(v,index));
+    assert(pickQuiz(v,(index+i)%3,()=>.1));assert(!pickQuiz(v,index));
     const calls=new Set();
     for(let n=0;n<650&&v.quiz.phase!=='result';n++){
      tick(v,.02);
@@ -903,7 +903,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.deepEqual(v.log,before.log);assert.deepEqual(v.diary,before.diary);
     assert.deepEqual(v.house,before.house);assert.deepEqual(v.kitchen,before.kitchen);
     if(topic==='yesterday'){assert.deepEqual(v.cat,before.cat);assert.deepEqual(v.budget,before.budget)}
-    tick(v,3);assert(!v.quiz);assert(valid(v));
+    assert.equal(insight(v),i===0?1:0);tick(v,3);assert(!v.quiz);assert(valid(v));
    }
    checkQuizLink(topic);
   }
@@ -923,6 +923,45 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const bad=copy(v);bad.quiz.topic='unknown';assert(!valid(bad));
   const saved=preview('jump','ball');saved.quiz.options[0]='meal';assert(!valid(saved));
   console.log('Six quiz topics: all 18 actions, calls, history isolation, save and direct checks OK');
+ }
+ {
+  const v=fresh('みけ');v.nature='patient';v.hearty=true;
+  const win=(roll)=>{
+   assert(startQuiz(v,'',()=>.5,'taste'));
+   const right=v.quiz.options.indexOf(v.quiz.answer);
+   assert(pickQuiz(v,right,()=>roll));assert(!pickQuiz(v,right));
+   prepareUntil(v,()=>v.quiz.phase==='result');assert(valid(v));
+  };
+  assert.equal(insight(v),0);
+  win(.1);assert.equal(insight(v),1);assert(!v.quiz.cuddle);
+  assert.equal(v.diary.jobs.length,0);
+  const snapshot=copy(v);tick(snapshot,3);assert(!snapshot.quiz);assert.equal(insight(snapshot),1);
+  tick(v,3);v.name='あずき';assert.equal(insight(v),1);
+  assert(tomorrow(v));assert.equal(insight(v),1);v.name='みけ';
+  v.catId=2;v.nature='sensitive';v.hearty=false;
+  assert.equal(insight(v),0);win(.09999);assert(v.quiz.cuddle);
+  assert.equal(insight(v,1),1);assert.equal(insight(v,2),1);
+  assert.equal(v.catGuides[1].nature,'patient');assert.equal(v.catGuides[2].nature,'sensitive');
+  assert(!valid({...v,catId:1}));assert(!valid({...v,catGuides:{2:{correct:-1}}}));
+  const fromResult=copy(v);prepareUntil(fromResult,()=>fromResult.life.phase==='headRub');
+  assert(valid(fromResult));assert.equal(fromResult.quiz.phase,'affection');
+  const resumed=copy(fromResult);resume(resumed,500);
+  prepareUntil(resumed,()=>!resumed.quiz);
+  assert.equal(insight(resumed),1);assert.equal(resumed.life.phase,'rest');
+  assert.equal(resumed.diary.jobs.length,0);assert(valid(resumed));
+  activate('jump-quiz-cuddle');assert.equal(insight(s),30);assert(s.quiz.cuddle);
+  const savedHome=localStorage.getItem(key);
+  hud();assert(quizPanel(s).includes('猫心の理解者'));resumeCopy();
+  prepareUntil(s,()=>s.life.phase==='headRub');step(.56);resumeCopy();
+  activate('book');activate('catGuide');assert.equal(menu,'catGuide');
+  assert(popup.innerHTML.includes('7 / 7'));assert(popup.innerHTML.includes('猫心の理解者'));
+  for(const [at] of insightTitles){
+   s.catGuides[1].correct=at;s.name='こはく';catGuide();
+   assert(popup.innerHTML.includes(insightTitle(s.name,insightTitles.find(([n])=>n===at))));
+  }
+  activate('book');activate('back');step(2);assert(!s.quiz);activate('check-exit');
+  assert.equal(localStorage.getItem(key),savedHome);
+  console.log('Per-cat understanding, ranks, manual, 10% boundary, affectionate return, restore and trial isolation OK');
  }
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);

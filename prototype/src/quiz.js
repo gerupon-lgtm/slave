@@ -44,18 +44,18 @@ function yesterdayDamage(s){
  }
  return '';
 }
-function topicAnswer(s,topic,roll){
- if(topic==='yesterday')return yesterdayDamage(s);
- // The same cat keeps its favourite from day to day.
- if(topic==='taste')return s.hearty?'paste':s.nature==='patient'?'dry':'fish';
- const preference={
+const quizPreferences={
   where:{playful:'bag',sensitive:'carton',patient:'basket'},
   jump:{playful:'feather',sensitive:'mouse',patient:'ball'},
   want:{playful:'play',sensitive:'door',patient:'meal'},
   meows:{playful:'three',sensitive:'one',patient:'two'}
  };
+function topicAnswer(s,topic,roll){
+ if(topic==='yesterday')return yesterdayDamage(s);
+ // The same cat keeps its favourite from day to day.
+ if(topic==='taste')return s.hearty?'paste':s.nature==='patient'?'dry':'fish';
  const ids=Object.keys(quizTopics[topic][2]);
- const weights=ids.map(id=>(preference[topic][s.nature]===id?6:2)+
+ const weights=ids.map(id=>(quizPreferences[topic][s.nature]===id?6:2)+
   (id==='meal'?foodInterest(s):id==='one'&&s.sleepy?6:0));
  let ticket=roll*weights.reduce((sum,n)=>sum+n,0);
  return ids.find((_,i)=>(ticket-=weights[i])<0)??ids[2];
@@ -101,6 +101,35 @@ function topicTick(s,dt){
  }
  return q.show>=({where:3.65,jump:2.65,want:3.25,meows:1+quizCalls(q)*.93,taste:3.45,yesterday:4.45})[q.topic];
 }
+// IDs are local to one household. The original resident in older saves is cat 1.
+// A quiz pins its subject before the player chooses, independently of names and coats.
+function residentId(s){return s.catId??1}
+function insight(s,id=residentId(s)){return s.catGuides?.[id]?.correct??0}
+const insightTitles=[
+ [1,'気のせい'],[5,'猫の観察者'],[10,'話が通じる下僕'],[30,'猫心の理解者'],
+ [50,'専門家'],[100,'の専属通訳'],[222,'前世は猫'],[999,'猫より猫に詳しい下僕']
+];
+function insightTitle(name,level){
+ const [at,label]=level;
+ return (at===50||at===100?name:'')+label;
+}
+function validGuides(s){
+ if(s.catId!==undefined&&(!Number.isSafeInteger(s.catId)||s.catId<1))return false;
+ const entries=s.catGuides;
+ if(entries===undefined)return true;
+ return !!entries&&typeof entries==='object'&&!Array.isArray(entries)&&
+  Object.entries(entries).every(([key,v])=>Number.isSafeInteger(+key)&&+key>0&&String(+key)===key&&
+   v&&Number.isSafeInteger(v.correct)&&v.correct>=1&&['playful','patient','sensitive'].includes(v.nature)&&
+   typeof v.hearty==='boolean');
+}
+function finishPrediction(s,q){
+ q.phase='result';q.t=0;
+ if(q.options[q.pick]!==q.answer)return;
+ q.catId??=residentId(s);
+ const correct=insight(s,q.catId)+1;
+ s.catGuides??={};
+ s.catGuides[q.catId]={correct,nature:s.nature,hearty:!!s.hearty};
+}
 function startQuiz(s,forced='',random=Math.random,topic=''){
  if(topic&&(!Object.hasOwn(quizTopics,topic)||!quizEligible(s,topic)))return false;
  ensureNature(s);
@@ -113,7 +142,7 @@ function startQuiz(s,forced='',random=Math.random,topic=''){
   [options[i],options[j]]=[options[j],options[i]];
  }
  const answer=forced||(topic?topicAnswer(s,topic,random()):quizAnswer(s,options,random()));
- s.quiz={phase:'ask',options,answer,pick:-1,t:0};
+ s.quiz={phase:'ask',catId:residentId(s),options,answer,pick:-1,t:0};
  if(topic)s.quiz.topic=topic;
  return true;
 }
@@ -132,9 +161,11 @@ function offerQuiz(s,random=Math.random){
  if(topic==='yesterday')h.recalled=true;
  return true;
 }
-function pickQuiz(s,i){
+function pickQuiz(s,i,random=Math.random){
  const q=s.quiz;
  if(q?.phase!=='ask'||!Number.isInteger(i)||i<0||i>2)return false;
+ // Save this draw with the answer. A reload cannot reroll a cuddle.
+ if(q.options[i]===q.answer&&random()<.10)q.cuddle=true;
  q.pick=i;q.phase='reveal';q.t=0;return true;
 }
 function tickQuiz(s,dt){
@@ -149,13 +180,25 @@ function tickQuiz(s,dt){
    if(!topicTick(s,dt))return;
    if(q.topic!=='yesterday')restCat(s,3);
   }else storyTick(s,dt);
-  if(s.life.phase==='rest'){q.phase='result';q.t=0}
- }else if(q.phase==='result'&&q.t>=2.8)delete s.quiz;
+  if(s.life.phase==='rest')finishPrediction(s,q);
+ }else if(q.phase==='result'&&q.t>=2.8){
+  if(!q.cuddle){delete s.quiz;return}
+  q.phase='affection';q.t=0;
+  s.life.right=sideFor(s.p,s.cat);
+  roomPhase(s.life,'toNuzzle');
+ }else if(q.phase==='affection'){
+  tickTap(s,dt);
+  if(s.life.phase==='rest')delete s.quiz;
+ }
 }
 function validQuiz(s){
+ if(!validGuides(s))return false;
  const at=s.house?.quizAt;
  if(at!==undefined&&(!Number.isFinite(at)||at<0))return false;
  const q=s.quiz;if(q===undefined)return true;
+ if(q?.catId!==undefined&&q.catId!==residentId(s))return false;
+ if(q?.cuddle!==undefined&&(q.cuddle!==true||q.phase==='ask'||q.options?.[q.pick]!==q.answer))return false;
+ if(q?.phase==='affection'&&(!q.cuddle||!insight(s)))return false;
  if(q?.topic!==undefined){
   if(typeof q.topic!=='string'||!Object.hasOwn(quizTopics,q.topic)||
      q.topic==='yesterday'&&q.answer!==yesterdayDamage(s)||
@@ -163,9 +206,10 @@ function validQuiz(s){
  }
  return !!q&&s.scene==='room'&&!!s.house&&!s.flow&&!s.relocation&&!s.thrill&&!s.chore&&
   !s.target&&!s.action&&!s.intro&&['empty','done'].includes(s.meal)&&
-  ['ask','reveal','act','result'].includes(q.phase)&&Number.isFinite(q.t)&&q.t>=0&&q.t<30&&
+  ['ask','reveal','act','result','affection'].includes(q.phase)&&Number.isFinite(q.t)&&q.t>=0&&q.t<30&&
   Array.isArray(q.options)&&q.options.length===3&&new Set(q.options).size===3&&
   q.options.every(id=>typeof id==='string'&&(q.topic?Object.hasOwn(quizTopics[q.topic][2],id):Object.hasOwn(quizMoves,id)&&storyFits(s,id)))&&
   q.options.includes(q.answer)&&Number.isInteger(q.pick)&&(q.phase==='ask'?q.pick===-1:q.pick>=0&&q.pick<3)&&
-  s.life?.phase===(q.phase==='act'&&!q.topic?q.answer:'rest');
+  (q.phase==='affection'?['toNuzzle','headRub'].includes(s.life?.phase):
+   s.life?.phase===(q.phase==='act'&&!q.topic?q.answer:'rest'));
 }

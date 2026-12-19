@@ -97,6 +97,20 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 .quizChoices button:nth-child(3) b{background:#ffafa0}
 .quizResult{align-content:center;text-align:center;background:#302b4c;border-radius:8px;font-size:14px}
 .quizResult strong{font-size:17px;color:#ffda83}
+.quizWin{gap:2px;line-height:1.24}.quizWin small{color:#a3f2dc;font-size:13px}
+.guideScroll{overflow:auto;min-height:0;overscroll-behavior:contain;font-size:14px;line-height:1.6;padding:1px 4px 12px}
+.guideScore{padding:10px 14px;border-radius:10px;background:#144949;border:1px solid #7adbc8;color:#fff3d3;text-align:center}
+.guideScore b{display:block;color:#a3f2dc;letter-spacing:.1em}
+.guideScore strong{font-size:26px;color:#ffe190;margin-left:6px}
+.guideScore progress{display:block;width:100%;height:10px;accent-color:#ffdb7b;margin:5px 0}
+.guideScroll dl,.guideScroll ol{padding:3px 10px;background:#1c1b31;border-radius:8px;margin:6px 0}
+.guideScroll dl div,.guideScroll li{display:flex;gap:10px;padding:8px 0}
+.guideScroll dl div+div,.guideScroll li+li{border-top:1px dashed #534f69}
+.guideScroll dt,.guideScroll li span{color:#9ae5d4;flex:none}
+.guideScroll dd{margin:0;text-align:right;flex:1}
+.guideScroll li span{width:4em;text-align:right}
+.guideScroll small{color:#c8c5db}.guideScroll .guideTrial{color:#ffdb7b}
+#popup .notebook .guideScroll h3{font-size:16px;color:#ffe190;margin:14px 0 3px}
 @media(orientation:portrait) and (max-height:640px){
  .quizChoices,.quizResult{grid-row:span 2}
  .quizChoices{grid-template-rows:1fr;grid-template-columns:repeat(3,minmax(0,1fr))}

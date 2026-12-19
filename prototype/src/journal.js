@@ -114,7 +114,7 @@ function book(byKind=false,filter=''){
   '<div class="bookCount" role="status">日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
   '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+
   (s.day>=2?btn('replay','記録を残して、最初から試す','link'):'')+'</div>'+
-  row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'))+'</section>';
+  row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);
  $('journalFilter').onchange=e=>{book(byKind,e.target.value);$('journalFilter').focus?.({preventScroll:true})};
@@ -137,4 +137,43 @@ function journalAction(id){
  const summary=next.querySelector('summary');
  if(!summary)next.tabIndex=-1;
  (summary||next).focus({preventScroll:true});
+}
+
+// Keep these hints in sync with the actual choice weights and favourite food.
+function guideEntries(v){
+ const profile=v.catGuides?.[residentId(v)];
+ const nature=profile?.nature||v.nature||'patient';
+ const favourite=topic=>quizTopics[topic][2][quizPreferences[topic][nature]];
+ return [
+  [1,'性格',{playful:'好奇心旺盛。動くものが気になる。',patient:'おっとり。ゆっくり付き合って。',sensitive:'慎重派。そっと近づいて。'}[nature]],
+  [3,'好物',quizTopics.taste[2][topicAnswer(profile||v,'taste',0)]],
+  [5,'好きなおもちゃ',favourite('jump')],
+  [8,'隠れ場所',favourite('where')+'がお気に入り。'],
+  [12,'鳴き方',favourite('meows')+'鳴くことが多い。眠いときは短め。'],
+  [15,'苦手なこと',{sensitive:'長いなでなで。短めに切り上げよう。',patient:'キャリーに誘うとき、指にはつられにくい。',playful:'じっと待つだけではキャリーに入りにくい。'}[nature]],
+  [20,'甘えたいとき','自分から近づいて、手のひらにおでこをすりすり。クイズに正解したあとも、たまに。']
+ ];
+}
+function catGuide(){
+ const n=insight(s),entries=guideEntries(s);
+ const title=insightTitles.filter(([at])=>n>=at).pop();
+ const next=insightTitles.find(([at])=>n<at);
+ const unlocked=entries.filter(([at])=>n>=at).length;
+ const ranks=insightTitles.map(level=>{
+  const [at]=level;
+  return '<li><span>'+at+'回</span>'+(n>=at?esc(insightTitle(s.name,level)):'？？？')+'</li>';
+ }).join('');
+ const facts=entries.map(([at,key,value])=>'<div><dt>'+key+'</dt><dd>'+
+  (n>=at?esc(value):'<small>？？？　あと'+(at-n)+'問</small>')+'</dd></div>').join('');
+ display('catGuide','<section class="notebook catGuide"><div class="bookTitle">'+heading('うちの子取扱説明書')+
+  btn('book','手帳へ')+'</div><div class="guideScroll" tabindex="0">'+
+  '<div class="guideScore"><b>'+esc(s.name)+'</b><span>愛猫理解度 <strong>'+n+'</strong></span>'+
+  '<div>'+(title?esc(insightTitle(s.name,title)):'最初の称号まであと１問')+'</div>'+
+  '<progress value="'+n+'" max="'+(next?.[0]||n)+'" aria-label="次の称号までの正解数"></progress>'+
+  '<small>'+(next?'次の称号まであと'+(next[0]-n)+'問':'すべての称号を獲得！')+'</small></div>'+
+  '<p>クイズに正解するたびに理解度が１上がります。お世話スタンプとは別の記録です。</p>'+
+  (trial?'<p class="guideTrial">イベント確認中の記録は本編に残りません。</p>':'')+
+  '<h3>分かったこと　'+unlocked+' / '+entries.length+'</h3><dl>'+facts+'</dl>'+
+  '<small>※ 本書の内容は、'+esc(s.name)+'の気分により予告なく変更される場合があります。</small>'+
+  '<h3>これまでの称号</h3><ol>'+ranks+'</ol></div></section>');
 }

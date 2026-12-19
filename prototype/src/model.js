@@ -595,6 +595,7 @@ function adoptKitten(name,id,gender){
  ensureNature(v);
  v.hearty=Math.random()<1/3;
  v.coatId=kittens[id].coat;
+ v.catId=1;
  v.adoption={id,gender,stage:'kitten'};
  v.residence='studio';
  return v;

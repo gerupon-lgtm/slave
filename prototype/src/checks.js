@@ -438,6 +438,13 @@ function registerChecks(){
    startQuiz(v,'',Math.random,topic);
   });
  }
+ add('quiz-cuddle','正解後の甘え・すりすり','爪とぎを当てた直後から。30回目の正解で称号を獲得し、必ず甘えに来ます。手帳の取扱説明書も確認できます。',v=>{
+  v.nature=s.nature||'playful';v.hearty=!!s.hearty;v.residence='studio';
+  v.catGuides={1:{correct:29,nature:v.nature,hearty:v.hearty}};
+  startQuiz(v,'sofa-tease');
+  pickQuiz(v,v.quiz.options.indexOf('sofa-tease'),()=>0);
+  prepareUntil(v,()=>v.quiz.phase==='result');
+ });
  group='バウンドキャッチボール';
  for(const [kind,title,hint] of [
   ['play','通常の対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],

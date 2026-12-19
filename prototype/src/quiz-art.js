@@ -2,6 +2,14 @@
 function drawQuiz(s){
  const q=s.quiz;
  if(q.phase==='act')return;
+ if(q.phase==='affection'){
+  if(s.life.phase==='headRub'){
+   const t=s.life.time;
+   g.save();g.globalAlpha=smooth(t,.15,.4)*(1-smooth(t,1.74,2.12));
+   heart(s.cat.x-10,s.cat.y-64-t*9);g.restore();
+  }
+  return;
+ }
  const won=q.options[q.pick]===q.answer;
  const title=q.phase==='ask'?s.name+'クイズ':q.phase==='reveal'?'せいかいは！':won?'大正解！':'ざんねん！';
  const y=s.cat.y<152?276:20;

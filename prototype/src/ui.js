@@ -141,7 +141,7 @@ function help(){
   s.scene==='food'?'器をタップするか、黄色いボタンでカリカリを入れます。「戻る」なら入れずに部屋へ戻ります。':
   '下中央の赤いお鍋が台所の入口です。左下のベッドで腰をおろせます。水は水色の器、トイレは右下の砂の入った箱。床に砂が残ったら「掃除機」かトイレをタップ。床をタップすると、青い服のあなたが歩きます。床を少し長押ししてから指をずらしても歩けます。ボウルで眠っているときは猫をタップすると寝姿のままなでたり、猫吸いを試せます。普段は猫を１回タップすると、そのままの画面で反応します。２回続けてタップするか「なでる」を選ぶと接写になります。器や机、猫じゃらしのほか、右上の扉、左の箱にも触れます。箱は２回に分けて開け、中身を出せます。上の名前を押すと呼びかけます。「おいで」「こら！」は短押し、長押し、連打ができます。';
  display('help',heading('どう遊ぶ？')+btn('lesson','はじめての遊び方を見る','sun')+'<p>'+here+'</p>'+
-  '<h3>'+esc(s.name)+'クイズ</h3><p>部屋でのんびりしていると、突然の三択。次の行動、隠れ場所、飛びつく物、お願い、鳴く回数、好きな食べ物を当てよう。昨日何かを壊した日は思い出の問題も。消音でも吹き出しで鳴いた回数が分かります。</p>'+
+  '<h3>'+esc(s.name)+'クイズ</h3><p>部屋でのんびりしていると、突然の三択。次の行動、隠れ場所、飛びつく物、お願い、鳴く回数、好きな食べ物を当てよう。昨日何かを壊した日は思い出の問題も。消音でも吹き出しで鳴いた回数が分かります。正解すると愛猫理解度が１上がり、たまに甘えに来ます。手帳の「取扱説明書」で発見と称号を確認できます。</p>'+
   '<h3>バウンドキャッチボール</h3><p>食事の前後に「なでる」→「ボール遊び」。'+ballHelp+'</p>'+
   '<h3>ねこぱんち道場</h3><p>足首にちょいっ。猫に勝負を挑まれたら「勝負を受ける」を選べます。ごはんを出す前や食べ終わったあとなら「なでる」→「ねこぱんち」からも遊べます。</p>'+
   '<h3>猫のしぐさを見て、ひとつ試す</h3><p>どこへ行く？　何を見ている？　気になったら、下のボタンからお世話や声かけを選べます。そっと見守るのも自由です。</p>'+
@@ -408,6 +408,7 @@ function activate(id,style=''){
   if(['book','card','album','error','restore'].includes(menu))return close();
   close();break;
  case 'book':return book();
+ case 'catGuide':return catGuide();
  case 'skip':break;
  case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
  case 'purpose':return purpose();
@@ -683,6 +684,8 @@ function quizCaption(s){
  const q=s.quiz;
  if(q.phase==='ask')return s.name+(q.topic?quizTopics[q.topic][1]:'はこのあと、何をするでしょうか？');
  if(q.phase==='reveal')return 'せいかいは……！';
+ if(q.phase==='affection')return s.life.phase==='toNuzzle'?s.name+'がこちらにやってきた。':
+  q.answer==='sofa-tease'?'下僕「……許す。」':'下僕「……分かってたよ。」';
  if(q.topic){
   if(q.phase==='act')return q.topic==='yesterday'?'昨日の様子を思い出してみよう。':
    q.topic==='meows'?(quizCall(q)?quizCall(q)+'回目　にゃあ！':'耳をすませて……'):s.name+'の動きに注目……';
@@ -698,6 +701,14 @@ function quizPanel(s){
  if(q.phase==='ask')return '<div class="quizChoices">'+q.options.map((id,i)=>
   btn('quiz-'+i,'<b>'+['Ａ','Ｂ','Ｃ'][i]+'</b><span>'+quizLabel(q,id)+'</span>')).join('')+'</div>';
  const result=q.phase==='result';
+ if(q.phase==='affection')return '<div class="quizResult"><strong>'+esc(s.name)+'の甘えタイム</strong><span>当ててくれて、うれしかったのかな。</span></div>';
+ if(result&&chosen===q.answer&&q.catId&&insight(s)){
+  const n=insight(s),rank=insightTitles.find(([at])=>at===n);
+  const entry=guideEntries(s).find(([at])=>at===n);
+  const news=rank?'新称号　'+esc(insightTitle(s.name,rank)):entry?'取扱説明書に「'+entry[1]+'」を追加':'手帳で取扱説明書を見る';
+  return '<div class="quizResult quizWin"><span>正解！　'+quizLabel(q,q.answer)+'</span>'+
+   '<strong>愛猫理解度 ＋1　累計 '+n+'</strong><small>'+news+'</small></div>';
+ }
  return '<div class="quizResult"><span>下僕の予想　'+quizLabel(q,chosen)+'</span><strong>'+
   (result?(chosen===q.answer?'正解！　':'残念！　')+quizLabel(q,q.answer):'見届けよう！')+'</strong></div>';
 }
