@@ -170,7 +170,7 @@ function gardenRoom(){
 }
 function roomBase(residence='studio',rug=0){
  if(residence==='garden')gardenRoom();
- else studioRoom(rug);
+ else {studioRoom(rug);homeTrim(residence)}
  // Bed at the bottom left, with a folded blanket.
  block(3,302,114,65,'#9d5036');block(7,306,106,57,'#f4a362');block(10,307,100,49,cream);
  block(16,312,40,22,'#fff7df','#af6951');block(12,331,96,30,'#28ad9c');
@@ -374,6 +374,7 @@ function drawRoom(s){
  try{return paintRoom(s)}finally{roomCatScale=previous}
 }
 function paintRoom(s){
+ if(s.relocation)return drawHousing(s);
  // Live play, saved clips and the camera all cut on the same frame.
  if(trapClose(s))return drawTrapClose(s);
  const {cat:c,p,meal:m,catTime:t,prior,age}=s;

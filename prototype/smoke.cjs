@@ -63,9 +63,16 @@ setImmediate(()=>vm.runInContext('('+function check(){
  assert.match(popup.innerHTML,/もなか/);activate('begin');
  assert.equal(s.adoption.id,'lace');assert.equal(s.residence,'studio');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
+ assert.equal(menu,'tutorial');const atStart=JSON.stringify(s);run(10);
+ assert.match(popup.innerHTML,/床をタップ/);activate('lesson-next');assert.match(popup.innerHTML,/器に出す/);
+ activate('lesson-prev');assert.equal(lesson,0);
+ for(let i=0;i<3;i++)activate('lesson-next');
+ assert.match(popup.innerHTML,/手帳/);assert.equal(JSON.stringify(s),atStart);
+ activate('lesson-end');assert(!popup.open);
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
  assert(!document.getElementById('panel').innerHTML.includes('ごはん'));
+ activate('help');activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);
  activate('help');activate('purpose');activate('guideBack');assert.equal(menu,'help');activate('back');
  stage.onpointerdown({clientX:165,clientY:242,pointerId:1,preventDefault(){}});
  stage.onpointerup({pointerId:1});run(26);assert(!s.intro);assert.equal(s.p.x,165);

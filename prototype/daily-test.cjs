@@ -235,7 +235,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  activate('meet');activate('choose-shelf');$('playerGender').value='female';
  $('catname').value='そら';activate('begin');
- assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');step(5);activate('skip');
+ assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');assert.equal(menu,'tutorial');activate('lesson-end');step(5);activate('skip');
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));

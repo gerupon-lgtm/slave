@@ -170,7 +170,7 @@ function newTouch(){
 function touchPhase(c,phase){c.phase=phase;c.timer=0}
 function beginPet(s,forced=''){
  const c=s.touch=newTouch();
- if(!s.nature)s.nature=['patient','sensitive','playful'][Math.floor(Math.random()*3)];
+ ensureNature(s);
  newFeeling(s,forced);
  const moods={
   patient:['more','more','more','more','nip','sudden'],
@@ -576,8 +576,13 @@ const kittens={
  yarn:{coat:'silver',place:'毛糸のそば'},
  shelf:{coat:'tuxedo',place:'棚の下'}
 };
+function ensureNature(s){
+ if(!s.nature)s.nature=['patient','sensitive','playful'][Math.floor(Math.random()*3)];
+}
 function adoptKitten(name,id,gender){
  const v=firstMorning(name);
+ ensureNature(v);
+ v.hearty=Math.random()<1/3;
  v.coatId=kittens[id].coat;
  v.adoption={id,gender,stage:'kitten'};
  v.residence='studio';
@@ -736,9 +741,10 @@ function note(s,msg){
  if(!s.log.includes(d))s.log.push(d);
 }
 function tomorrow(s,continueHome=false){
- if((s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
+ if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
  n.coatId=s.coatId??defaultCoat;
+ n.budget=nextBudget(s);
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
@@ -971,7 +977,7 @@ function eating(s,dt){
  }
  if(s.meal==='pause')note(s,s.range==='far'&&!s.near?diaryLines.food.far:s.look?diaryLines.food.watching:diaryLines.food.aside);
  if(s.away&&!s.outcome){s.outcome=s.called?'called':'early';note(s,records[s.outcome])}
- s.away=false;s.called=false;s.wait=0;s.meal='eat';s.remaining=Math.max(0,s.remaining-dt);
+ s.away=false;s.called=false;s.wait=0;s.meal='eat';s.remaining=Math.max(0,s.remaining-dt*(s.hearty?1.25:1));
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
   s.contact.trust=Math.min(1,s.contact.trust+.12);
@@ -1112,6 +1118,7 @@ function tickThrill(s,dt){
  else {s.cat={...thrillRest};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
 }
 function tick(s,dt,obscured=false){
+ if(s.relocation)return tickHousing(s,dt);
  if(s.thrill)return tickThrill(s,dt);
  if(s.diary?.flehmenWait)s.diary.flehmenWait=Math.max(0,s.diary.flehmenWait-dt);
  if(tickFlehmen(s,dt))return;
@@ -1178,7 +1185,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
- if(s?.residence!==undefined&&!['studio','garden'].includes(s.residence))return false;
+ if(!validHousing(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   kittens[adoption.id].coat!==s.coatId||adoption.stage!=='kitten'||!['','male','female'].includes(adoption.gender)))return false;

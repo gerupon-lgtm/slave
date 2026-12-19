@@ -50,6 +50,9 @@ function idleStory(s){
  }else{
   pool.push('sofa-tease','drift','rug-hide','rug-skid','curtain-climb','curtain-hide');
   if(hour>=11&&hour<16)pool.push('cool-floor');
+  if(['one','two','house'].includes(s.residence))pool.push('next-room','hall-run');
+  if(s.residence==='house')pool.push('stair-run','stair-hide');
+  if(s.residence==='loft')pool.push('balcony-watch');
  }
  if(h.invitation==='wait'&&h.paper!==2&&Math.random()<.45)return s.residence==='garden'?(h.paper?'shoji-head':'shoji-poke'):'sofa-tease';
  const choices=pool.filter(m=>m!==h.lastStory&&!(tease(m)&&h.invitation==='play')&&!(m==='shoji-head'&&h.paper===2));

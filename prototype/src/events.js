@@ -98,6 +98,9 @@ function steer(){
 stage.onpointerdown=e=>{
  if(s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow)return;e.preventDefault();
+ if(s.relocation){
+  const pt=coord(e);moveOwner(s,pt.x+cameraLeft(s),pt.y);return;
+ }
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
   if(control&&(m==='curtain-climb'?x>207&&x<275&&y<129:m==='rest'?x>83&&x<118&&y<104:x>=278&&y<111)){
@@ -246,6 +249,10 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(s.flow||s.thrill)return;
+ if(s.relocation){
+  if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}
+  return;
+ }
  if(s.match&&e.key===' '&&s.match.phase!=='ready'&&s.match.phase!=='end'){
   e.preventDefault();if(!e.repeat)handDown('space');return;
  }
@@ -374,7 +381,7 @@ function drawLive(now){
 function loop(now){
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
- if(popup.open&&!document.hidden&&['title','meet','naming','compare'].includes(menu))drawWelcome(now);
+ if(popup.open&&!document.hidden&&['title','meet','naming','compare','tutorial'].includes(menu))drawWelcome(now);
  if(!popup.open&&!document.hidden){
   steer();
   if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!inLap(s)&&keys.size){
@@ -433,7 +440,11 @@ function loop(now){
   tapDeadline(now);
   if(s.scene!=='room'||s.flow||s.action)tapSeries=null;
   if(press?.catTap&&(s.scene!=='room'||s.flow||s.action||!keepCatContact(press.fur)))press=null;
-  if(!s.flow&&s.scene==='room')roomSounds(s);
+  if(s.relocation){
+   const j=s.relocation;
+   if(housingDirection(s)&&j.t>0&&j.t%.7<.12)touchSound('paws',.55);
+   if(j.stage==='tape'&&j.t<.15)touchSound('brush',.5);
+ }else if(!s.flow&&s.scene==='room')roomSounds(s);
   if(inLap(s)||s.chore)keys.clear();
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow||s.thrill){keys.clear();press=null;pendingTap=null;until=0}
@@ -451,7 +462,7 @@ function loop(now){
    }
   }
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

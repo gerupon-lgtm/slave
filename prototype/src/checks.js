@@ -292,6 +292,21 @@ function registerChecks(){
  add('clue','傷だけを発見','音がやんだあと、左上のソファへ。近づくと、布に残る爪の跡が大きく見えます。',v=>{
   prepareUntil(v,()=>v.house.unseen);move(v,32,85);
  },'scratchTest','clue');
+ group='引っ越し';
+ add('moving-start','荷造りから新居まで','荷造り、キャリー、出発、和室での捜索を通して試します。',v=>beginRelocation(v,'garden','own'));
+ for(const [nature,label] of [['playful','好奇心旺盛'],['patient','おっとり'],['sensitive','慎重'],['hearty','おっとりで食いしん坊']]){
+  add('carrier-'+nature,'キャリーへ誘う・'+label,'「他の誘い方」で指や呼びかけに切り替え。検証中だけ成功率が見えます。',v=>{
+   v.hearty=nature==='hearty';v.nature=v.hearty?'patient':nature;beginRelocation(v,'garden','own');
+   const j=v.relocation;j.cat=homeSpot(v);relocatePhase(j,'lure');
+  });
+ }
+ add('moving-offer','転勤を受ける・断る','「転勤の話」から物件を内見するか、今回は断ります。',v=>{v.budget={...wallet(v),offer:1}});
+ add('moving-arrival','新居で猫を探す','２階まで足音を追い、慣れる様子を見守ります。',v=>{
+  beginRelocation(v,'house','own');relocatePhase(v.relocation,'depart');arriveHome(v);
+ });
+ for(const id of homeIds)add('tour-'+id,residences[id].name+'を歩く','床をタップするか、左右のボタンで移動します。',v=>{
+  v.residence=id;beginRelocation(v,id,'tour');
+ });
  group='部屋・窓辺';
  add('door-return','閉めたらすぐに戻ってくる','右上の扉を開け、廊下に出たら閉めよう。向こうから鳴いたらもう一度タップ。',v=>{
   v.house.doorPlan='through';v.cat={...doorAt};v.p={x:257,y:148};roomPhase(v.life,'doorWait');

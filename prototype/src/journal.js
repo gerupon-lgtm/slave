@@ -10,6 +10,8 @@ for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
  for(const text of Object.values(lines))topicByText.set(text,key);
 }
 for(const [id,story] of Object.entries(roomStories))topicByText.set(story[5],['night-glass','rain-drop','window-cat','sun-patch','veranda'].includes(id)?'window':'room');
+for(const line of [...Object.values(moveLines),...homeIds.map(arrivalLine)])topicByText.set(line,'room');
+for(const id of Object.keys(carrierTools))for(const won of [true,false])topicByText.set(invitationLine(id,won),'room');
 function topicFor(text){
  if(text.endsWith(diaryLines.dojo.win)||text.endsWith(diaryLines.dojo.bored))return 'dojo';
  return topicByText.get(text)||'other';
@@ -89,6 +91,11 @@ function journalList(start=0){
  if(stop<groups.length)html+=btn('journal-days-'+stop,'もっと前の日を見る（残り'+(groups.length-stop)+'日）','journalMore');
  return html;
 }
+function carrierNotes(v){
+ const rows=Object.entries(v.carrierRecords||{}).map(([id,result])=>
+  '<div class="carrierRecord"><b>'+carrierTools[id]+'</b><span>'+result.tries+'回中 '+result.entered+'回 入った</span></div>');
+ return rows.length?'<details><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
+}
 function book(byKind=false,filter=''){
  const index=menu==='book'&&journalView?journalView.index:indexJournal(s);
  const groups=journalGroups(index,byKind,filter);
@@ -105,7 +112,7 @@ function book(byKind=false,filter=''){
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
   btn('back','閉じる')+'</div>'+tools+
   '<div class="bookCount" role="status">日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
-  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+journalList()+
+  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+
   (s.day>=2?btn('replay','記録を残して、最初から試す','link'):'')+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'))+'</section>';
  const restore=menu==='book'?(byKind?'journal-topics':'journal-daily'):'';

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const src=['cat-appearance','match','room-stories','moments','daily','model','kitchen'].map(name=>fs.readFileSync(__dirname+'/src/'+name+'.js','utf8')).join('\n');
+const src=['cat-appearance','match','housing','room-stories','moments','daily','model','kitchen'].map(name=>fs.readFileSync(__dirname+'/src/'+name+'.js','utf8')).join('\n');
 vm.runInNewContext(src+'\n('+function verify(){
  const counts={};
  for(let i=0;i<100;i++){const key=catGrade(i/100);counts[key]=(counts[key]||0)+1}

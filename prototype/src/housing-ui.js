@@ -1,0 +1,109 @@
+function housingMenu(){
+ const b=wallet(s),h=dwelling(s),why=housingBlock(s);
+ const ledger='<div class="ledger"><b>'+h.name+'</b><strong>'+b.coins+' コイン</strong></div>'+
+  '<p>翌朝の収入 ＋'+homeIncome+'　家賃 −'+h.rent+'　差引 ＋'+(homeIncome-h.rent)+'</p>'+
+  '<small>引っ越し '+b.count+' 回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent:'')+'　食事とお世話は無料です。</small>';
+ const letter=b.offer?'<section class="letter"><b>転勤の打診が届いています</b><p>勤務地の近くに２件、空きがあります。断っても不利益はありません。</p>'+
+  row(btn('estate-transfer','候補を見る','sun'),btn('estate-decline','今回は断る'))+'</section>':'';
+ display('estate','<section class="estate">'+heading('住まいと家計')+ledger+letter+
+  (why?'<p>'+why+'</p>':btn('estate-tour','今の家を歩く　'+h.rooms.length+'区画','mint'))+
+  btn('estate-own','引っ越し先を探す','sun')+
+  '<small>猫が走れる広さや、隠れ場所を見比べられます。内見は無料です。</small>'+btn('back','部屋に戻る','link')+'</section>');
+}
+function listHomes(reason){
+ if(reason==='transfer'&&!wallet(s).offer)return housingMenu();
+ const cards=properties(s,reason==='transfer').map(id=>{
+  const h=residences[id];
+  return btn('estate-view-'+reason+'-'+id,'<b>'+h.name+'</b><span>家賃 '+h.rent+'　引っ越し '+h.fee+'</span><small>'+h.detail+'</small>','property');
+ }).join('');
+ display('estate','<section class="estate">'+heading(reason==='transfer'?'転勤先の候補':'引っ越し先を探す')+
+  '<p>手持ち '+wallet(s).coins+' コイン　物件を選んで内見</p>'+cards+btn('estate-menu','住まいと家計へ','link')+'</section>');
+}
+function viewHome(reason,id,index=0){
+ const h=residences[id],b=wallet(s),left=b.coins-h.fee;
+ if(!h||!h.rooms[index]||!properties(s,reason==='transfer').includes(id))return;
+ const why=housingBlock(s)||(left<0?'あと '+(-left)+' コイン。翌朝の収入で貯められます。':'');
+ const tabs=h.rooms.map((label,n)=>btn('estate-view-'+reason+'-'+id+'-'+n,label,index===n?'mint':''));
+ display('estate','<section class="estate">'+heading(h.name+' の内見')+
+  '<canvas id="estateArt" width="360" height="246"></canvas>'+row(...tabs)+
+  '<p>'+h.detail+'</p><div class="ledger"><span>家賃 '+h.rent+'／日</span><b>翌朝 ＋'+(homeIncome-h.rent)+'</b></div>'+
+  '<p>転居費 '+h.fee+' コイン'+(left>=0?'　到着後の残高 '+left:'')+'</p>'+
+  (why?'<p>'+why+'</p>':btn('estate-start-'+reason+'-'+id,'この家に決めて荷造りへ','sun'))+
+  '<small>出発までは無料で取り消せます。日記と持ち物は引き継ぎ、旧居の傷や汚れは残していきます。</small>'+
+  btn('estate-'+reason,'ほかの物件を見る','link')+btn('estate-menu','今回は見送る','link')+'</section>');
+ const canvas=$('estateArt'),previous=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  drawHomeSection(id,index);
+ }finally{g=previous}
+}
+function estateAction(id){
+ const [,verb,reason,destination,index]=id.split('-');
+ if(verb==='menu')return housingMenu();
+ if(verb==='own'||verb==='transfer')return listHomes(verb);
+ if(verb==='view')return viewHome(reason,destination,Number(index||0));
+ if(verb==='decline'){
+  if(declineTransfer(s))save();
+  return housingMenu();
+ }
+ if(verb==='start'||verb==='tour'){
+  const ok=verb==='tour'?beginRelocation(s,homeId(s),'tour'):beginRelocation(s,destination,reason);
+  if(!ok)return housingMenu();
+  keys.clear();close();save();draw(s);hud();return;
+ }
+ const j=s.relocation;
+ if(!j)return;
+ if(verb==='left'||verb==='right')moveOwner(s,j.target.x+(verb==='left'?-210:210),235);
+ else if(housingChoice(s,verb))touchSound(verb==='seal'?'brush':'touch');
+ save();hud();
+}
+function readyForBoxes(j){
+ return !j||!['pack','tape','unpack'].includes(j.stage)||j.t>=1;
+}
+function relocationPanel(){
+ const j=s.relocation,m=j.stage;
+ const action=(id,label,style='')=>btn('estate-'+id,label,style);
+ const cancel=action('cancel','転居を見送る','link');
+ const guide=row(action('left','← 左へ'),action('find','音の方へ','mint'),action('right','右へ →'));
+ const quiet=label=>row('<button disabled>'+label+'</button>');
+ if(!readyForBoxes(j))return quiet(m==='pack'?'箱を広げている…':m==='tape'?'テープを引いている…':'到着…');
+ if(m==='pack'||m==='tape')return row(m==='pack'?action('pack','荷物を詰める','sun'):action('seal','テープで閉じる','sun'),cancel);
+ if(m==='ready')return row(action('leave','新居へ出発','sun'),cancel);
+ if(m==='unpack')return row(action('open','キャリーを開ける','sun'));
+ if(m==='tour')return guide+row(action('home','居間に戻る'));
+ if(m==='settled')return row(action('home','ここで暮らす','sun'));
+ if(m==='search'||m==='explore')return guide;
+ if(m==='lure'){
+  const invite=id=>action(id,carrierTools[id]+(trial&&currentCheck?.id.startsWith('carrier-')?' '+carrierChance(s,id)+'%':''));
+  return (j.other?row(invite('call'),invite('finger'))+row(invite('wait'),invite('snack')):
+    row(invite('wand'),invite('food'))+row(invite('paste'),invite('silvervine')))+
+   row(action('switch',j.other?'道具で誘う':'他の誘い方','mint'),action('force','強制捕獲'),action('cancel','見送る','link'));
+ }
+ if(m==='hide')return row(action('find','音の方へ','mint'),cancel);
+ if(m==='shy')return row(action('call','呼ぶ'),action('finger','指を出す'),action('wait','離れて待つ'))+
+  row(j.treats?action('snack','おやつ ×'+j.treats):'<button disabled>おやつなし</button>',
+   j.blanket?action('stroke','なでる','mint'):action('blanket','毛布を置く','mint'));
+ if(['approach','bait','miss'].includes(m))return quiet(m==='miss'?'もう一度…':'様子を見る…');
+ return quiet(m==='depart'?'移動中…':m==='carry'?'キャリーへ…':'ひと休み…');
+}
+function relocationCaption(v){
+ const j=v.relocation,m=j.stage,t=j.t;
+ const reply={call:'ぴくっ。名前に反応した。',wait:'そっと見守ろう。',finger:'すんすん。',snack:'カリ、カリ。',blanket:'いつもの匂いだ。',stroke:'ごろごろ……。'};
+ if(j.reply)return reply[j.reply];
+ if(m==='lure'&&v.hearty&&t%8>5.8)return 'ごはんの袋が鳴ると、耳がぴん。';
+ if(m==='lure'&&t%8>3.5)return ({playful:'手を動かすと、しっぽの先がぴくぴく。',patient:'こちらの声に、片耳を向けている。',sensitive:'距離をとると、少し顔を出した。'})[v.nature];
+ if(m==='lure')return j.other?'どんな誘い方が好きだったかな？':'キャリーへ誘おう。何に反応するかな？';
+ if(m==='approach')return j.attempt.id==='wait'?'そっと離れる。':'そっと近づく。';
+ if(m==='miss')return '……ぷいっ。別の手を試そう。';
+ if(m==='bait'){
+  if(j.attempt.id==='force')return 'よいしょ。そっと抱き上げる。';
+  if(t>.82)return j.attempt.won?'耳がぴくっ。身を乗り出した！':'ちらっ……。';
+  return ({finger:'指先をそっと近づける。',call:v.name+'、おいで。',wait:'見ていないふり……。'})[j.attempt.id]||carrierTools[j.attempt.id]+'を見せてみる。';
+ }
+ return ({
+  pack:'空箱を広げたら、先客がいる。',tape:'テープを引くと、前足がちょいっ。',hide:'キャリーを見て隠れた！　誘ってみよう。',
+  carry:'そろり、そろり……。',ready:residences[j.to].name+'へ。到着時に '+residences[j.to].fee+' コイン。',depart:'ふたりで、新しい家へ。',unpack:'到着！　ここが新しいおうち。',
+  search:'どこに隠れたかな？　床をタップして探そう。',shy:j.calm<35?'しっぽが少し見える。待っても大丈夫。':j.calm<70?'耳がぴくり。もう少し。':'顔を出した！',
+  explore:'自分から歩き出した。そっと見守ろう。',settled:'もう大丈夫。いつもの足音が戻ってきた。',tour:'床をタップして移動。音のする方へ。',return:'おかえり。'
+ })[m];
+}

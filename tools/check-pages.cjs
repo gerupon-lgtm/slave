@@ -63,6 +63,7 @@ async function check() {
     await page.locator('#catname').fill('うみ');
     await page.selectOption('#playerGender','female');
     await page.locator('[data-act="begin"]').click({timeout:10000});
+    await page.locator('#popup [data-act="lesson-end"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
     const action = (tab, id) => tab.locator('#popup [data-act="'+id+'"]').click({timeout:10000});
     const toTitle = async tab => {

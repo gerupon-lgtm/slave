@@ -1,6 +1,107 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
+const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // Resume at each step, including both sides of the only point where rent or a move can change the wallet.
+ {
+  const copy=v=>JSON.parse(JSON.stringify(v));
+  let v=fresh();
+  const advance=(seconds)=>{
+   for(let k=0;k<Math.round(seconds*25);k++){
+    tick(v,.04);assert(valid(v),JSON.stringify([v.relocation,v.budget,v.house]));
+   }
+   v=copy(v);resume(v,100);assert(valid(v));
+  };
+  const choose=id=>assert(housingChoice(v,id),id+' in '+v.relocation.stage);
+  const awaitStage=stage=>{
+   for(let k=0;k<150&&v.relocation?.stage!==stage;k++)advance(.2);
+   assert.equal(v.relocation?.stage,stage);
+  };
+  for(const nature of ['playful','patient','sensitive']){
+   const cat=fresh();cat.nature=nature;beginRelocation(cat,'one','own');
+   const rates=['wand','food','paste','silvervine'].map(id=>carrierChance(cat,id));
+   assert(rates.every((x,i)=>!i||x>rates[i-1]));
+   const eater=copy(cat);eater.hearty=true;
+   for(let day=1;day<=3;day++){
+    eater.day=day;note(eater,diaryLines.food.extra);assert.equal(foodInterest(eater),6+2*(day-1));
+    note(eater,diaryLines.food.left);note(eater,diaryLines.food.empty);
+   }
+   assert.equal(foodInterest(copy(eater)),12);
+   for(const id of Object.keys(carrierTools)){
+    assert.equal(carrierChance(eater,id)-carrierChance(cat,id),['food','paste','snack'].includes(id)?12:0);
+   }
+   assert(carrierChance(eater,'paste')<carrierChance(eater,'silvervine'));
+   eater.day++;assert.equal(foodInterest(eater),10);
+   for(const id of Object.keys(carrierTools)){
+    const test=copy(cat);relocatePhase(test.relocation,'lure');
+    const rate=carrierChance(test,id);
+    assert(tryCarrier(test,id,()=>(rate-.01)/100));assert(test.relocation.attempt.won);
+    assert(valid(test));test.relocation.attempt.won='yes';assert(!valid(test));
+    if(id==='force')continue;
+    const fail=copy(cat);relocatePhase(fail.relocation,'lure');
+    assert(tryCarrier(fail,id,()=>rate/100));assert(!fail.relocation.attempt.won,id);
+   }
+  }
+  assert.equal(carrierChance({nature:'playful'},'finger'),75);
+  assert.equal(carrierChance({nature:'sensitive'},'finger'),30);
+  assert.equal(homeIds.length,6);
+  assert(tomorrow(v,true));assert.equal(v.budget.coins,22);
+  assert(tomorrow(v,true));assert.equal(v.budget.offer,3);assert.equal(v.budget.coins,28);
+  const before=wallet(v).coins;
+  assert(declineTransfer(v));assert(!declineTransfer(v));assert.equal(wallet(v).coins,before);
+  assert(!beginRelocation(v,'loft','transfer'));assert(!v.budget.offer);
+  for(let day=4;day<=8;day++)assert(tomorrow(v,true));
+  assert.equal(v.budget.offer,8);
+  const offers=properties(v,true);assert.equal(new Set(offers).size,2);
+  assert(beginRelocation(v,offers[0],'transfer'));
+  const savings=wallet(v).coins;
+  choose('cancel');advance(1);assert.equal(wallet(v).coins,savings);assert.equal(homeId(v),'studio');
+  assert(beginRelocation(v,offers[1],'transfer'));
+  advance(1.2);choose('pack');advance(1.2);choose('seal');
+  awaitStage('lure');choose('force');awaitStage('ready');choose('leave');advance(1.2);assert.equal(homeId(v),'studio');
+  advance(.4);assert.equal(homeId(v),offers[1]);assert.equal(wallet(v).offer,0);
+  assert.equal(wallet(v).coins,savings-residences[offers[1]].fee);
+  for(const id of homeIds){
+   v=fresh();v.residence=id==='garden'?'studio':'garden';
+   if(v.residence==='garden')v.house.paper=2;
+   v.contact.trust=.87;v.house.sofaThreads=true;v.house.sand=[{x:220,y:240}];
+   v.nature='sensitive';
+   for(const kind of ['water','tray','box','door'])complete(v,kind);
+   Object.assign(v.house,{water:true,tray:true,box:'nest',boxPlan:'nest',door:'pass',doorPlan:'pass'});
+   v.diary.stamp=null;
+   const jobs=copy(v.diary.jobs);
+   assert(valid(v));assert(beginRelocation(v,id,'own'));
+   assert(!tomorrow(v,true));assert(!beginRelocation(v,id,'own'));
+   advance(1.2);choose('pack');advance(1.2);choose('seal');
+   awaitStage('lure');
+   assert(tryCarrier(v,'wand',()=>.99));assert(!tryCarrier(v,'food'));
+   awaitStage('bait');advance(.4);assert.equal(v.relocation.attempt.won,false);
+   awaitStage('miss');assert.equal(v.carrierRecords.wand.tries,1);assert.equal(v.carrierRecords.wand.entered,0);
+   awaitStage('lure');assert(tryCarrier(v,'finger',()=>.2));
+   awaitStage('ready');choose('leave');advance(1.32);
+   assert.equal(wallet(v).coins,16);assert(!housingChoice(v,'cancel'));
+   advance(.16);assert.equal(homeId(v),id);assert.equal(wallet(v).coins,16-residences[id].fee);
+   assert.equal(v.carrierRecords.finger.entered,1);assert.equal(frameState(pose(v),v.day).residence,id);
+   assert.equal(wallet(v).count,1);arriveHome(v);assert.equal(wallet(v).count,1);
+   assert.deepEqual(v.diary.jobs,jobs);assert.equal(v.contact.trust,.87);assert(!v.house.paper&&!v.house.sofaThreads&&!v.house.sand.length);
+   advance(1.2);choose('open');advance(5);
+   if(v.relocation.stage==='search')choose('find');
+   awaitStage('shy');assert.equal(v.relocation.treats,2);
+   choose('snack');assert(!housingChoice(v,'snack'));advance(1.2);choose('snack');advance(1.3);assert(!v.relocation.treats);
+   if(v.relocation.stage==='shy'){choose('blanket');advance(1.3);assert(!housingChoice(v,'blanket'))}
+   awaitStage('settled');choose('home');advance(1);
+   assert(!v.relocation);assert.equal(v.contact.trust,.87);assert(valid(v));
+   assert(tomorrow(v,true));assert.equal(v.carrierRecords.finger.tries,1);assert.equal(homeId(v),id);assert.equal(v.budget.coins,24-residences[id].fee-residences[id].rent);
+   assert(beginRelocation(v,id,'tour'));moveOwner(v,roomLimit(v)-60,220);advance(3);choose('home');advance(1);assert(!v.relocation);
+   assert(beginRelocation(v,id==='studio'?'garden':'studio','own'));
+   const corrupt=copy(v);corrupt.relocation.to='missing';assert(!valid(corrupt));
+   corrupt.relocation=copy(v.relocation);corrupt.relocation.cat.x=5000;assert(!valid(corrupt));
+  }
+  v=fresh();v.budget={...wallet(v),coins:0};
+  assert(!beginRelocation(v,'house','own'));assert(tomorrow(v));assert.equal(v.budget.coins,6);
+  assert(!valid({...v,budget:{...v.budget,coins:-1}}));
+  v.kitchen=newKitchen();v.kitchen.phase='mix';assert(!beginRelocation(v,'one','own'));
+  console.log('Six homes, offers, refusal, re-entry, arrival, care, no-treat settling, rent and save guards OK');
+ }
  // Idle choices must follow the current room and clock, even in an old studio save.
  {
   const random=Math.random;
