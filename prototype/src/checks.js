@@ -430,6 +430,14 @@ function registerChecks(){
   v.residence=forced?'studio':homeId(s);
   startQuiz(v,forced);
  });
+ for(const [topic,[title]] of Object.entries(quizTopics)){
+  add('quiz-'+topic,title,topic==='yesterday'?'昨日お皿を割った見本で、思い出を再生します。':'三択で予想し、猫の動きで答え合わせ。',v=>{
+   v.nature=s.nature||'playful';v.hearty=!!s.hearty;v.sleepy=s.sleepy;
+   v.residence=homeId(s);
+   if(topic==='yesterday'){note(v,kitchenLines.broken);tomorrow(v)}
+   startQuiz(v,'',Math.random,topic);
+  });
+ }
  group='バウンドキャッチボール';
  for(const [kind,title,hint] of [
   ['play','通常の対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],

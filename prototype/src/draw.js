@@ -393,6 +393,7 @@ function paintRoom(s){
  const l=s.life;
  sparrow(l,t);
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
+ if(s.quiz?.topic&&s.quiz.phase==='act')return quizAction(s);
  const arriving=s.adoption&&s.intro&&s.flow?.kind==='dawn';
  if(s.intro&&!arriving)floorHint(t);
  if(arriving){
@@ -1118,6 +1119,7 @@ function drawScene(s){
  if(s.thrill)return drawThriller(s.thrill,s);
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
+  if(s.quiz?.topic==='yesterday'&&s.quiz.phase==='act')return quizMemory(s);
   drawRoom(s);
   if(s.quiz)return drawQuiz(s);
   if(s.life.phase==='wormTrap')return;

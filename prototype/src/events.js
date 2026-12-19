@@ -402,7 +402,7 @@ function loop(now){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
    move(s,s.p.x+dx*8,s.p.y+dy*8)
   }
-  const previousQuiz=s.quiz?.phase;
+  const previousQuiz=s.quiz?.phase,previousCall=s.quiz&&quizCall(s.quiz);
   const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
   const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
@@ -414,6 +414,7 @@ function loop(now){
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(previousQuiz!==s.quiz?.phase){
    if(s.quiz?.phase==='result')sound(s.quiz.options[s.quiz.pick]===s.quiz.answer?990:410);
    save();

@@ -142,3 +142,18 @@
 「せいかいは！」のあと、猫が実際に動いて答えを見せる。猫のパラメータで正解が変わる。正解しても行動は止められず、爪とぎならそのまま爪をとぐ。
 
 上は発案時の例。試作では住まい、時刻、器や障子の状態で候補を絞り、三択から性格や食欲、眠気などに応じて正解を先に決める。初回は部屋で出題可能になってから35〜70秒後、次は前回の出題から120〜210秒後を目安に、猫が休み、下僕の手が空くまで待つ。回答に時間制限はない。再開時も選択肢の順と正解は同じ。
+
+### v0.53.0 の追加問題
+
+[隠れ場所](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-where) ／ [飛びつく物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-jump) ／ [お願い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-want) ／ [鳴く回数](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-meows) ／ [好物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-taste) ／ [昨日の思い出](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.53.0#event=quiz-yesterday)
+
+| 問い | 答え合わせ |
+|---|---|
+| どこに隠れる？ | 段ボール箱、紙袋、洗濯かごのどれかに飛び込み、顔をのぞかせる。 |
+| どれに飛びつく？ | ボール、羽根じゃらし、おもちゃのネズミから一つを狙ってジャンプ。 |
+| 何を要求している？ | 食事前で扉が閉じている時に出題。器、扉、猫じゃらしの所へ歩き、鳴いて知らせる。 |
+| 何回鳴く？ | １〜３回。吹き出しにも回数を表示。 |
+| 好きな食べ物は？ | カリカリ、おさかな、ペーストおやつを並べて試食。食いしん坊かどうかと性格で好物を固定。通常の食事には影響しない。 |
+| 昨日、何を壊した？ | 前のゲーム日に記録したお皿の破損、障子の破れ、ソファの爪とぎのうち最初の一件を再現。再度の被害・出費はない。 |
+
+通常は直前の種類を除いて抽選する。前日の該当記録があるときは最初の出題を思い出にし、同じ日のうちには繰り返さない。正解特典は未定。

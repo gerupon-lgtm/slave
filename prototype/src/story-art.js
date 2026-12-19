@@ -243,22 +243,3 @@ function storyCat(s){
  if(m==='new-pillow')return base(t<1.5?19:5);
  base(stride,Math.abs(Math.sin(19*t))*3);
 }
-
-// The narrator's card stays clear of the cat. No speech bubble on the cat.
-function drawQuiz(s){
- const q=s.quiz;
- if(q.phase==='act')return;
- const won=q.options[q.pick]===q.answer;
- const title=q.phase==='ask'?s.name+'クイズ':q.phase==='reveal'?'せいかいは！':won?'大正解！':'ざんねん！';
- const y=s.cat.y<152?276:20;
- const accent=q.phase==='result'&&!won?'#96eee0':gold;
- g.save();
- if(q.phase==='ask')r(0,0,360,360,'#20163036');
- block(31,y+4,298,54,ink);block(31,y,298,54,accent);block(35,y+4,290,46,ink);
- for(const x of [55,305]){
-  for(const d of [-1,1])r(x+d*7-1,y+14,3,5,cream);
-  r(x-1,y+10,3,6,cream);r(x-6,y+22,13,8,accent);r(x-3,y+19,7,3,accent);
- }
- printLabel(title,180,y+27,23,accent,218);
- g.restore();
-}

@@ -876,6 +876,54 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(3);assert(!s.quiz);assert(s.house.sofaThreads);activate('check-exit');
  }
  console.log('Named quiz: weighted answer, automatic timing, all room actions, restore and unavoidable scratches OK');
+ {
+  const preview=(topic,id)=>{
+   const v=fresh('こはく');v.nature='sensitive';v.previewAge='kitten';
+   if(topic==='yesterday'){
+    note(v,id==='plate'?kitchenLines.broken:roomStories[id==='paper'?'shoji-poke':'sofa-tease'][5]);
+    assert(tomorrow(v));assert.equal(yesterdayDamage(v),id);
+   }
+   assert(startQuiz(v,id,()=>.23,topic));return v;
+  };
+  for(const [topic,[,,labels]] of Object.entries(quizTopics)){
+   for(const [i,id] of Object.keys(labels).entries()){
+    let v=preview(topic,id);
+    const before=copy(v),index=v.quiz.options.indexOf(id);
+    assert.equal(new Set(v.quiz.options).size,3);assert(valid(v));
+    assert(quizCaption(v).startsWith('こはく'));assert(quizPanel(v).includes(labels[id]));
+    assert(pickQuiz(v,(index+i)%3));assert(!pickQuiz(v,index));
+    const calls=new Set();
+    for(let n=0;n<650&&v.quiz.phase!=='result';n++){
+     tick(v,.02);
+     if(quizCall(v.quiz))calls.add(quizCall(v.quiz));
+     if(n%9===0){draw(v);assert(valid(v),topic+' '+id);v=copy(v)}
+    }
+    assert.equal(v.quiz.phase,'result');assert.equal(v.quiz.answer,id);
+    assert.equal(calls.size,quizCalls(v.quiz),JSON.stringify(v.quiz));assert(quizPanel(v).includes(labels[id]));
+    assert.deepEqual(v.log,before.log);assert.deepEqual(v.diary,before.diary);
+    assert.deepEqual(v.house,before.house);assert.deepEqual(v.kitchen,before.kitchen);
+    if(topic==='yesterday'){assert.deepEqual(v.cat,before.cat);assert.deepEqual(v.budget,before.budget)}
+    tick(v,3);assert(!v.quiz);assert(valid(v));
+   }
+   checkQuizLink(topic);
+  }
+  function checkQuizLink(topic){
+   activate('jump-quiz-'+topic);assert.equal(s.quiz.topic,topic);hud();resumeCopy();
+   activate('quiz-1');step(1.74);resumeCopy();
+   prepareUntil(s,()=>s.quiz.phase==='result');resumeCopy();activate('check-exit');
+  }
+  const v=fresh();v.nature='patient';v.hearty=true;
+  assert(!startQuiz(v,'',Math.random,'yesterday'));
+  assert.equal(topicAnswer(v,'taste',.3),'paste');
+  note(v,kitchenLines.saved);note(v,kitchenLines.broken);note(v,roomStories['sofa-tease'][5]);assert(tomorrow(v));
+  assert.equal(topicAnswer(v,'taste',.98),'paste');assert.equal(yesterdayDamage(v),'plate');
+  v.life.time=1;v.house.quizAt=0;assert(offerQuiz(v));assert.equal(v.quiz.topic,'yesterday');
+  pickQuiz(v,0);prepareUntil(v,()=>!v.quiz);assert(!quizEligible(v,'yesterday'));
+  v.house.quizAt=0;v.life.time=1;assert(offerQuiz(v));assert.notEqual(v.quiz.topic,'yesterday');
+  const bad=copy(v);bad.quiz.topic='unknown';assert(!valid(bad));
+  const saved=preview('jump','ball');saved.quiz.options[0]='meal';assert(!valid(saved));
+  console.log('Six quiz topics: all 18 actions, calls, history isolation, save and direct checks OK');
+ }
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
  activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');
