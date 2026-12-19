@@ -51,9 +51,39 @@ async function check() {
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
     await page.locator('[data-act="meet"]').click({timeout:10000});
     await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
+    await page.locator('#catname').fill('うみ');
     await page.locator('[data-act="begin"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
-    console.log('入口・HTML一致・ゲーム開始 OK');
+    const action = (tab, id) => tab.locator('#popup [data-act="'+id+'"]').click({timeout:10000});
+    const toTitle = async tab => {
+      await tab.locator('header [data-act="menu"]').click({timeout:10000});
+      await action(tab,'saveTitle');
+      await tab.locator('#popup').getByText('うみ',{exact:true}).waitFor({timeout:10000});
+    };
+    await toTitle(page);
+    await action(page,'menu');
+    const [download] = await Promise.all([page.waitForEvent('download',{timeout:10000}),action(page,'dump')]);
+    const file = await download.path();
+    const saved = JSON.parse(fs.readFileSync(file,'utf8'));
+    if (saved.name!=='うみ' || saved.coatId!=='silver' || saved.adoption?.id!=='yarn') throw Error('お迎えした猫の記録が異なります');
+    // Use a clean browser profile so a failed import cannot pass by showing the original cat.
+    const other = await browser.newContext();
+    try {
+      const tab = await other.newPage();
+      tab.on('pageerror', e => errors.push(e.message));
+      await tab.goto(link);
+      await action(tab,'menu');
+      const importFile = () => tab.locator('#file').setInputFiles(file);
+      await importFile();
+      await action(tab,'menu'); // cancel
+      await action(tab,'back');
+      await tab.locator('#popup [data-act="meet"]').waitFor({timeout:10000});
+      await action(tab,'menu');
+      await importFile();
+      await action(tab,'replace');
+      await toTitle(tab);
+    } finally { await other.close(); }
+    console.log('入口・HTML一致・お迎え・書き出し・別環境での復元取消と復元 OK');
     await page.waitForFunction(() => navigator.serviceWorker?.controller, null, {timeout:60000});
     const worker = await page.evaluate(() => navigator.serviceWorker.controller.scriptURL);
     if (worker !== new URL('sw.js?v=' + version, url).href) throw Error('Service Workerの版が異なります');
@@ -68,7 +98,10 @@ async function check() {
     await context.setOffline(true);
     const offline = await page.reload();
     if (!offline.ok() || !offline.fromServiceWorker() || !(await offline.body()).equals(read('index.html'))) throw Error('オフライン再読み込み失敗');
-    await page.locator('canvas#stage').waitFor({state:'visible',timeout:10000});
+    await page.locator('#popup').getByText('うみ',{exact:true}).waitFor({timeout:10000});
+    await action(page,'continue');
+    await page.locator('#popup').waitFor({state:'hidden',timeout:10000});
+    await page.locator('header #name').filter({hasText:'うみ'}).waitFor({timeout:10000});
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
   } finally {

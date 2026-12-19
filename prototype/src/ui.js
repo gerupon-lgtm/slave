@@ -70,7 +70,7 @@ function save(){
   const next={...s,revision:s.revision+1};
   const raw=JSON.stringify(next);
   if(!valid(next)||raw.length>saveLimit){problem='保存できません';return}
-  localStorage.setItem(key,raw);s.revision=next.revision;problem='';
+  localStorage.setItem(key,raw);s.revision=next.revision;problem='';return true;
  }catch{problem='端末保存不可・設定で書き出し'}
 }
 function dump(){
@@ -83,7 +83,7 @@ function preview(raw){
   if(!raw||raw.length>saveLimit)throw Error();
   const v=JSON.parse(raw);if(!valid(v))throw Error();
   source=localStorage.getItem(key);candidate=v;
-  const info=x=>esc(x.name)+'　'+x.day+'日目　'+new Date(x.saved).toLocaleString('ja-JP');
+  const info=x=>esc(x.name)+'（'+coatFor(x.coatId).label+'）　'+x.day+'日目　'+new Date(x.saved).toLocaleString('ja-JP');
   display('restore',heading('この家に戻りますか？')+'<h3>今の記録</h3><p>'+(started?info(s):'開始前または読み込み不可')+'</p><h3>読み込む記録</h3><p>'+info(v)+'</p><p>今の保存データを退避してから切り替えます。</p>'+btn('replace','復元する','sun')+btn('menu','やめる'))
  }catch{errorPage('記録の内容や形式を確認できませんでした。今の記録はそのままです。')}
 }
@@ -164,6 +164,7 @@ function reflection(){
 }
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
+ (trial?btn('exit','検証を終了して戻る'):started&&!fromTitle?btn('saveTitle','保存してタイトルへ戻る','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
@@ -388,6 +389,12 @@ function activate(id,style=''){
  case 'guideBack':return fromGuide==='title'?title():fromGuide==='reflect'?reflection():help();
  case 'help':return help();
  case 'reflect':return reflection();
+ case 'saveTitle':
+  if(menu!=='menu'||trial||fromTitle||!started)return;
+  if(save())return title();
+  return display('saveError',heading('タイトルに戻れませんでした')+
+   '<p>'+esc(problem)+'</p><p>今の暮らしは画面に残っています。閉じる前に記録を書き出してください。</p>'+
+   btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
  case 'menu':return settingsPage();
  case 'lab':return lab();
  case 'dump':return dump();
