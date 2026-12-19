@@ -747,6 +747,37 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   step(3.2);handDown(9);handUp(9);step(.66);assert.equal(s.match.cat,1);assert(s.match.early);
   activate('leave');assert.equal(s.scene,'room');assert(!s.match);done();
  }
+ for(const action of ['acceptPoint','objectPoint','timeout']){
+  activate('jump-dojo-review');assert.equal(s.match.phase,'reviewDive');
+  resumeCopy();step(1);assert.equal(s.match.phase,'review');assert(!holdHand(s.match));
+  activate('leave');activate('objectPoint');assert.equal(s.match.phase,'review');
+  resumeCopy();step(2.1);assert.equal(s.match.phase,'verdict');
+  assert.match($('panel').innerHTML,/異議あり/);assert.match(matchCaption(s.match),new RegExp(s.name));
+  handUp(9);assert.equal(s.match.phase,'verdict');
+  assert.equal(s.match.me,2);assert.equal(s.match.cat,2);assert(!s.diary.myWins&&!s.diary.catWins);
+  resumeCopy();
+  if(action==='timeout')step(5);
+  else {activate(action);activate(action)}
+  if(action==='objectPoint'){
+   step(1.6);assert.equal(s.match.phase,'objection');assert(!s.diary.catWins);
+   resumeCopy();step(.7);
+  }
+  assert.equal(s.match.phase,'award');assert.equal(s.match.cat,3);assert.equal(s.match.me,2);
+  resumeCopy();step(5);assert.equal(s.match.phase,'end');
+  assert.equal(s.diary.catWins,1);assert(!s.diary.myWins);assert.equal(progress(s.diary).happy,1);
+  activate('beginMatch');assert(!s.match.reviewed);activate('check-exit');
+ }
+ activate('jump-dojo-clean');step(2);assert.equal(s.diary.myWins,1);activate('check-exit');
+ {
+  const v=fresh();beginPet(v,'quiet');enterMatch(v);
+  const a=v.match;
+  const dodge=roll=>{matchPhase(a,'pounce');a.held=true;a.miss=false;pullHand(a,()=>roll)};
+  dodge(reviewChance);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,1);
+  dodge(0);tickMatch(v,.4);tickMatch(v,2.7);judgeHand(v);assert.equal(a.cat,1);
+  assert(holdHand(a));tickMatch(v,1.5);assert.equal(a.phase,'stalk');
+  dodge(0);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,2);
+ }
+ console.log('Dojo review, objection, pass, timeout, restore, ordinary win and once per match OK');
  open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');

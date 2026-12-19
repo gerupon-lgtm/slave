@@ -96,9 +96,12 @@ function checkMatch(v,kind){
  matchPhase(a,'invite');
  if(kind==='idle'){a.t=7;return}
  if(kind==='play')return;
- if(kind==='dodge')a.me=2;else a.cat=kind==='bored'?1:2;
+ if(kind==='review'||kind==='clean'){
+  a.me=a.cat=2;
+  if(kind==='review')a.plan='review';
+ }else if(kind==='dodge')a.me=2;else a.cat=kind==='bored'?1:2;
  holdHand(a);a.feint=false;a.wait=.64;a.windup=.42;
- if(kind==='dodge'){
+ if(['dodge','review','clean'].includes(kind)){
   prepareUntil(v,()=>a.phase==='pounce');pullHand(a);
  }
 }
@@ -409,6 +412,8 @@ function registerChecks(){
  }
  for(const [id,name,hint] of [
   ['play','すぐに対戦','手を長押し。猫が飛び出した瞬間に離す。'],
+  ['clean','２対２・審議なし','下僕がかわしてそのまま勝利。'],
+  ['review','２対２・猫による審議','回避後の審議で「異議あり！」か「見送る」を選べます。'],
   ['cat','猫の３本目','手を出した状態から、猫が３本先取。'],
   ['dodge','下僕の３本目','回避直後から、下僕が３本先取。'],
   ['bored','２本で飽きる','２本目を取った猫が立ち去る。'],

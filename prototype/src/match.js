@@ -2,7 +2,10 @@
 // In-flight inputs are transient. Completed exchanges and the final result
 // are serialized together with the home that owns this particular match.
 const matchBeat=60/156,fightCue=matchBeat*6,firstServe=matchBeat*8,matchHop=.58;
-const matchScenes=['ready','intro','invite','stalk','warn','fake','pounce','hop','point','leave','end'];
+const reviewPhases=['reviewDive','review','verdict','objection'];
+const reviewChance=.08,verdictTime=5;
+function reviewing(a){return reviewPhases.includes(a.phase)}
+const matchScenes=['ready','intro','invite','stalk','warn','fake','pounce','hop','point',...reviewPhases,'award','leave','end'];
 function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
   early:false,miss:false,open:0,held:false,load:0};
@@ -39,11 +42,12 @@ function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
 function matchFinal(a){return a.me===3||a.cat===3}
 // The result can be certain before the score animation catches up.
-function nextHandPending(a){return a.phase==='point'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
+function nextHandPending(a){return a.phase==='point'||a.phase==='award'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
 function matchLocked(a){
+ if(reviewing(a))return true;
  if(a.phase==='hop')return a.cat===2;
  if(a.phase==='pounce'&&a.miss)return a.me===2;
- return matchFinal(a)&&(a.phase==='point'||a.t<3.45);
+ return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<3.45);
 }
 function handAvailable(a){
  return !matchLocked(a)&&(a.phase==='intro'&&a.t>=fightCue||a.phase==='invite'||nextHandPending(a));
@@ -64,12 +68,18 @@ function holdHand(a){
  if(a.held||!handAvailable(a))return false;
  a.held=true;if(a.phase==='invite')serveHand(a);return true;
 }
-function pullHand(a){
+function pullHand(a,random=Math.random){
  if(!a.held)return;
  a.held=false;
  if(['stalk','warn','fake'].includes(a.phase)){
   a.early=true;a.miss=false;matchPhase(a,'hop');
- }else if(a.phase==='pounce'&&a.t<matchTime(a))a.miss=true;
+ }else if(a.phase==='pounce'&&!a.miss&&a.t<matchTime(a)){
+  a.miss=true;
+  // Decide once, before accepting any hold for the next exchange.
+  if(!a.reviewed&&(a.plan==='review'||!a.plan&&random()<reviewChance)){
+   a.reviewed=true;a.phase='reviewDive'; // keep the current paw trajectory
+  }
+ }
 }
 function pauseHand(a){
  if(!a)return;
@@ -80,7 +90,9 @@ function pauseHand(a){
 }
 function judgeHand(s){
  const a=s.match,d=s.diary;
- if(matchFinal(a)||!['hop','pounce'].includes(a.phase))return;
+ const award=a.phase==='verdict'||a.phase==='objection';
+ if(matchFinal(a)||!award&&!['hop','pounce'].includes(a.phase))return;
+ if(award)a.miss=false;
  if(a.miss){a.me++;d.sulks=Math.min(3,(d.sulks||0)+1)}
  else a.cat++;
  if(a.cat===3){
@@ -89,7 +101,7 @@ function judgeHand(s){
   d.myWins=(d.myWins||0)+1;note(s,diaryLines.dojo.dodge);
  }
  if(matchFinal(a)){a.held=false;dojoCredit(s,a.cat===3)}
- matchPhase(a,'point');
+ matchPhase(a,award?'award':'point');
 }
 function tickMatch(s,dt){
  const a=s.match,m=a.phase;
@@ -102,7 +114,10 @@ function tickMatch(s,dt){
  else if(m==='warn'&&a.t>=a.windup)matchPhase(a,a.feint?'fake':'pounce');
  else if(m==='fake'&&a.t>=.39){a.feint=false;a.windup=.24+.61*Math.random();matchPhase(a,'warn')}
  else if(m==='pounce'&&a.t>=matchTime(a)||m==='hop'&&a.t>=matchHop)judgeHand(s);
- else if(m==='point'&&a.t>=matchCool(a)){
+ else if(m==='reviewDive'&&a.t>=matchTime(a))matchPhase(a,'review');
+ else if(m==='review'&&a.t>=2.6)matchPhase(a,'verdict');
+ else if(m==='verdict'&&a.t>=verdictTime||m==='objection'&&a.t>=2.2)judgeHand(s);
+ else if((m==='point'||m==='award')&&a.t>=matchCool(a)){
   if(matchFinal(a))matchPhase(a,'end');
   else if(a.cat===2&&!a.miss&&(a.plan==='bored'||a.plan===''&&Math.random()<.14)){
    a.held=false;matchPhase(a,'leave');s.house.encore=true;
@@ -121,11 +136,14 @@ function validMatch(s){
  const a=s.match,d=s.diary;
  if(!['sulks','catWins','myWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
  if(s.scene!=='match')return a===undefined;
- if(!a||!matchScenes.includes(a.phase)||!['','bored','finish'].includes(a.plan)||!['empty','done'].includes(s.meal)||
+ if(!a||!matchScenes.includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
   ![0,1,2].includes(a.speed)||!['tap','bite','double'].includes(a.kind)||
   !['t','load','wait','open','windup'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<1e9)||
   a.open>1||a.wait>2||a.windup>2||!['early','held','miss','feint'].every(k=>typeof a[k]==='boolean')||
   ![a.me,a.cat].every(n=>Number.isInteger(n)&&n>=0&&n<=3)||a.me+a.cat>5)return false;
- if(matchFinal(a))return ['point','end'].includes(a.phase)&&!!d[a.me===3?'myWins':'catWins'];
+ if(a.reviewed!==undefined&&typeof a.reviewed!=='boolean')return false;
+ if(reviewing(a))return a.reviewed===true&&a.miss&&!a.early&&!a.held&&!matchFinal(a);
+ if(a.phase==='award'&&(!a.reviewed||a.miss||a.early||!a.cat||a.me===3))return false;
+ if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.me===3?'myWins':'catWins'];
  return a.phase!=='end';
 }

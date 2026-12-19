@@ -612,20 +612,20 @@ function clutch(a,b,t,hand=false){
 }
 // Paint opaque pixel rows at native resolution, then shrink the complete
 // pose once. Scaling individual rows would blend the orange fur with ink.
-let groomStyle=null,groomSheet=null,groomFrame=-1,groomLift=0,groomJaw=0;
-function wash(x,y,t,right,scale=1,reaction=-1){
+let groomStyle=null,groomSheet=null,groomFrame=-1,groomLift=0,groomJaw=0,groomOther=false;
+function wash(x,y,t,right,scale=1,reaction=-1,other=false){
  // Freeze with the paw still up, then lower it while lifting the muzzle.
  const frame=Math.floor(t*30),{lift,jaw,zoom}=flehmenMotion(reaction);
  if(!groomSheet){
   groomSheet=document.createElement('canvas');
   groomSheet.width=152;groomSheet.height=136;
  }
- if(catStyle!==groomStyle||frame!==groomFrame||lift!==groomLift||jaw!==groomJaw){
+ if(catStyle!==groomStyle||frame!==groomFrame||lift!==groomLift||jaw!==groomJaw||other!==groomOther){
   const main=g;
   try{
    g=groomSheet.getContext('2d');g.imageSmoothingEnabled=false;
    g.clearRect(0,0,152,136);
-   paintGroom(frame/30,lift,jaw);groomStyle=catStyle;groomFrame=frame;groomLift=lift;groomJaw=jaw;
+   paintGroom(frame/30,lift,jaw,other);groomOther=other;groomStyle=catStyle;groomFrame=frame;groomLift=lift;groomJaw=jaw;
   }finally{g=main}
  }
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-scale:scale,scale);
@@ -647,7 +647,7 @@ function groomLens(x,y,right,size,zoom){
  }
  g.restore();
 }
-function paintGroom(t,lift=0,jaw=0){
+function paintGroom(t,lift=0,jaw=0,other=false){
  const phase=t*8,lick=Math.max(0,Math.round(5*Math.sin(phase)));
  const rub=t%2.2>1.34?Math.round(23*Math.sin((t%2.2-1.34)*Math.PI/.86)):0;
  // Use the same foot position as the standing frames.
@@ -655,11 +655,13 @@ function paintGroom(t,lift=0,jaw=0){
  limb(27,-8,51,-8,7);limb(51,-8,58,-14+Math.round(4*Math.sin(t*3)),6,catStyle.stripe);
  oval(1,-32,24,34,catStyle.fur);oval(-9,-34,12,25,catStyle.bib,catStyle.bib);
  oval(19,-18,18,19,catStyle.fur);markCat('groom');
- paw(14,-2);limb(-7,-24,-9,-5,7);paw(-9,-2);
+ paw(14,-2);
+ if(!other){limb(-7,-24,-9,-5,7);paw(-9,-2)}
  face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,jaw);
  const wrist=rub*(1-lift)-9*lift;
- limb(-16,-26,-26,-40-wrist*.45,6);
+ limb(other?-7:-16,-26,-26,-40-wrist*.45,6);
  paw(-24-wrist*.47,-40-wrist);
+ if(other){limb(-16,-26,-19,-5,7);paw(-19,-2)}
  g.restore();
 }
 // Shrink the finished pose in one pass, keeping the 1px fur rows opaque.

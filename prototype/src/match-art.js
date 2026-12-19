@@ -1,7 +1,7 @@
 // Adapted from our 0.9.1 dojo. Only the arena is shared. The room supplies
 // the cat, player, score, actions, menus, audio and persistence.
 function drawMatch(s){
- const a=s.match,catName=s.name,room=home,demo=false,scene=a.phase==='ready'?'menu':a.phase;
+ const a=s.match,catName=s.name,room=home,demo=false,scene=a.phase==='ready'?'menu':a.phase==='reviewDive'?'pounce':a.phase;
  const {me:L,cat:R,kind,t:elapsed,miss,early,open:progress}=a;
  const clock=s.catTime,deadline=matchTime(a),normalReturn=1.42,hopTime=matchHop,idleLimit=10,resultDuration=3.45;
  const returnTime=()=>matchCool(a),showingResult=()=>matchLocked(a);
@@ -56,6 +56,15 @@ function arena(){
  g.drawImage(room,0,116);
  rect(0,116,360,3,'#45213866');
  if(scene==='leave'){leavingStage(elapsed);return}
+ if(scene==='review'||scene==='verdict'||scene==='objection'||scene==='award'){
+  const again=scene==='objection',back=scene==='review'?ease(elapsed/.36):1;
+  hand(-47,262,progress);
+  if(back<1)sprite(0,retract(elapsed/.31),mix(kind==='bite'?176:209,247,back),347,true,16*Math.sin(Math.PI*back));
+  else if(scene==='verdict'||scene==='award')sprite(0,30,247,347,true);
+  else wash(247,347,again?elapsed:elapsed-.36,false,1,-1,again);
+  if(scene==='award')heart(247,216,2);
+  return;
+ }
  // Finish the recoil and the grumpy hop before the next exchange.
  const f=scene==='point',t=f&&miss?elapsed*normalReturn/returnTime():elapsed;
  const jump=scene==='hop',ready=scene==='stalk',menu=scene==='menu',end=scene==='end',pounce=scene==='pounce',bite=kind==='bite';
@@ -172,6 +181,9 @@ function grump(x,y){
  }
  label('VS',180,21,20,gold);label('３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
+ if(scene==='review'&&elapsed>.5)printLabel('審議中……',180,138,25,gold,300,3);
+ if(scene==='verdict')bubble('爪、かすったにゃ。',226,202,gold);
+ if(scene==='objection')printLabel(elapsed<1.35?'異議あり！':'お手つき！',180,138,27,elapsed<1.35?gold:red,300,3);
  if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
  if(scene==='invite'&&elapsed>=7)printLabel(String(Math.ceil(10-elapsed)),180,98,19,gold,40,2);
 }

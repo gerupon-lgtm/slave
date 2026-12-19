@@ -63,6 +63,8 @@ function matchCues(phase){
  if(phase==='intro'&&a.phase!=='intro')stopIntroCalls();
  if(phase===a.phase)return;
  if(a.phase==='warn')sound(710);
+ if(a.phase==='review')handEffect('swish');
+ if(a.phase==='award')handEffect('caught');
  if(a.phase==='point'){
   if(a.early)handEffect('early');
   else if(a.miss){handEffect('swish');handEffect('safe',.135)}
@@ -96,7 +98,7 @@ function startHand(){
  if(!a||matchLocked(a)||!['ready','end'].includes(a.phase))return;
  stopBuzz();music.stop(false);lastCare='';
  prepareMatchVoice();
- s.match=newMatch(a.speed,a.plan);matchPhase(s.match,'intro');save();
+ s.match=newMatch(a.speed,a.plan==='review'?'':a.plan);matchPhase(s.match,'intro');save();
 }
 function challengeText(kind){
  return {gateDuel:'足首に、ちょいっ。ここを通りたければ勝負！',againDuel:'横っ跳びで戻ってきた。もう一戦？',
@@ -124,6 +126,14 @@ function matchAction(id){
   if(enterMatch(s)){stopBuzz();press=null;until=0;save()}return true;
  }
  if(!s.match||popup.open)return false;
+ if(id==='objectPoint'||id==='acceptPoint'){
+  if(s.match.phase==='verdict'){
+   if(id==='objectPoint')matchPhase(s.match,'objection');
+   else {judgeHand(s);matchCues('verdict');return true}
+   save();
+  }
+  return true;
+ }
  if(id==='beginMatch'){startHand();return true}
  if(id.startsWith('speed-')&&s.match.phase==='ready'){
   const n=Number(id.slice(-1));if(speeds[n])s.match.speed=n;save();return true;
@@ -135,6 +145,11 @@ function matchAction(id){
  return id==='handHold';
 }
 function matchPanel(a){
+ if(reviewing(a)){
+  const options=a.phase==='verdict'?btn('acceptPoint','見送る')+btn('objectPoint','異議あり！','sun'):
+   '<button disabled>'+(a.phase==='objection'?'再審議中……':'判定待ち')+'</button>';
+  return '<div class="row reviewOptions">'+options+'</div>'+row(btn('menu','ひとやすみ'));
+ }
  if(a.phase==='ready')return row(...speeds.map((v,i)=>btn('speed-'+i,v,i===a.speed?'mint':'')))+
   row(btn('leave','もどる'),btn('beginMatch',esc(s.name)+'と遊ぶ','sun'));
  if(a.phase==='end')return matchLocked(a)?'<div class="welcome">勝負あり！</div>':
@@ -148,7 +163,8 @@ function updateHandPad(a){
  const pad=$('handPad');if(!pad)return;
  const disabled=!a.held&&!handAvailable(a);
  let label;
- if(matchLocked(a))label='勝負あり！';
+ if(reviewing(a))label='判定待ち';
+ else if(matchLocked(a))label='勝負あり！';
  else if(disabled)label='準備中…';
  else if(nextHandPending(a)){
   label=(a.held?'次のパー　受付済み':'次のパーを押しておく')+
@@ -161,6 +177,11 @@ function updateHandPad(a){
  if(pad.textContent!==label)pad.textContent=label;
 }
 function matchCaption(a){
+ if(a.phase==='reviewDive')return 'かわした！';
+ if(a.phase==='review')return a.t<.55?'かわした！':'審議中……\n'+s.name+'は前足をなめている。';
+ if(a.phase==='verdict')return '爪の先が触れていたそうです。\n'+s.name+'に１本！　あと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
+ if(a.phase==='objection')return a.t<.8?'下僕は異議を申し立てた。':s.name+'は反対の前足をなめ始めた。';
+ if(a.phase==='award')return '判定確定　'+s.name+'に１本！';
  if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n手を開いて待つ。「！」で離すと、かわせる。';
  if(a.phase==='end')return a.cat===3?s.name+'の勝ち！\n満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
  if(a.phase==='leave')return s.name+'は あきた。　勝敗なし';
