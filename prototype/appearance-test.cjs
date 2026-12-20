@@ -37,11 +37,11 @@ async function exercise(path,baseline=false){
    const sill=id==='garden'?82:64;
    const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
    run("roomBase('"+id+"')");
-   const view=pixels(120,0,108,88),side=pixels(176,0,52,88);
+   const view=pixels(120,0,108,88),side=pixels(159,0,69,88);
    const visitor=t=>run("storyRoom({residence:'"+id+"',house:{},life:{phase:'window-cat',time:"+t+"}})");
    visitor(5);assert.deepEqual(pixels(120,0,108,88),view);
-   visitor(2);assert.deepEqual(pixels(176,0,52,88),side);
-   for(let y=sill-21;y<sill;y++)assert(pixels(147,y,1,1)[0]<80,id+' gap at '+y);
+   visitor(2);assert.deepEqual(pixels(159,0,69,88),side);
+   for(let y=sill-13;y<sill;y++)assert(pixels(145,y,1,1)[0]<80,id+' gap at '+y);
   }
   // Compare the owner after the lid lands with an ordinary last lap at the same age.
   const faces=new Set(),surprised=new Set();

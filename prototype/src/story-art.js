@@ -5,6 +5,8 @@ function windowVisitor(t,sill){
  const y=sill-5-Math.round(22*lift)+Math.round(50*leave);
  const fur='#34304b',light='#50495f';
  g.save();g.beginPath();g.rect(122,0,54,sill);g.clip();
+ // Keep the paws anchored to the sill while scaling the more distant cat.
+ g.translate(147,sill);g.scale(.60,.60);g.translate(-147,-sill);
  oval(147,y+24,14,17,fur);
  oval(147,y+15,8,6,ink);
  shape([132,y,134,y-21,146,y-12,159,y-19,161,y],ink,ink,2);
