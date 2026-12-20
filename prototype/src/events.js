@@ -3,9 +3,11 @@ function coord(e){
  return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
 }
 const doubleTapMs=320;
+function roomLift(s){
+ return s.life.phase==='lapDown'?lapLift(s.life.time):s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:storyLift(s);
+}
 function roomCatCenter(){
- const lift=s.life.phase==='lapDown'?lapLift(s.life.time):s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
- return {x:s.cat.x,y:s.cat.y-19-lift};
+ return {x:s.cat.x,y:s.cat.y-19*lifeSize(s)-roomLift(s)};
 }
 function catHit(pt){
  if(isHidden(s)||passingSofa(s.life.phase)&&pt.x<sofaEdge.x&&pt.y<sofaEdge.y)return false;
@@ -125,7 +127,7 @@ stage.onpointerdown=e=>{
   if(!s.intro&&!s.chore&&!s.scent&&!inLap(s)&&x>=278&&y<111){
    activate('door');hud();return;
   }
-  if(control&&(m==='curtain-climb'?x>207&&x<275&&y<129:m==='rest'&&x>83&&x<118&&y<104)){
+  if(control&&(m==='curtain-climb'?Math.abs(x-curtainX(s))<34&&y<129:m==='rest'&&x>83&&x<118&&y<104)){
    activate('story-action');return;
   }
   if(outside(m))return;

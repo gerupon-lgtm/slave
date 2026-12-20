@@ -218,14 +218,14 @@ function drawFloorWand(s){
  const {tip,sign,tilt}=floorWand(s);
  littleWand(tip,sign,tilt);
 }
-function sparrow(l,t){
+function sparrow(l,t,view){
  const f=l.phase,elapsed=l.time;
  if(!['notice','window','chatter','watchSky'].includes(f))return;
  const land=f==='notice'?Math.min(1,elapsed/.72):1,leave=f==='watchSky'?Math.min(1,elapsed/.62):0;
  if(leave>=1)return;
  const hop=f==='chatter'?clamp((elapsed-1.75)*2.3,0,1):leave?1:0;
- const x=118+land*97-hop*64-leave*60;
- const y=73-(1-land)*50-leave*80-14*Math.sin(Math.PI*hop);
+ const x=view.left+18+(land-hop)*(view.right-view.left-38)-leave*60;
+ const y=view.sill-10-(1-land)*50-leave*80-14*Math.sin(Math.PI*hop);
  g.save();g.translate(Math.round(x),Math.round(y));
  for(const d of [0,5])r(d-2,5,2,5,'#67303c');
  r(5,-1,12,4,ink);r(7,-3,11,4,ink);r(8,-2,9,2,'#745875');
@@ -394,7 +394,7 @@ function paintRoom(s){
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,roomPrintAngle(s.kitchen.prints,i),.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
- sparrow(l,t);
+ sparrow(l,t,roomWindow(s));
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
  if(s.quiz?.topic&&s.quiz.phase==='act')return quizAction(s);
  const arriving=s.adoption&&s.intro&&s.flow?.kind==='dawn';
@@ -912,7 +912,7 @@ function drawLens(s){
  if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
  if(!press.dragged&&s.catTime-press.since<.10)return;
  const radius=80,size=100,x=360-radius-4,y=radius+4+roomInsets().top;
- const lift=s.life.phase==='hop'?hopHeight(s.life.time):s.life.phase==='stand'?9:0;
+ const lift=roomLift(s);
  const sx=clamp(Math.round(s.cat.x-size/2),0,360-size);
  const sy=clamp(Math.round(s.cat.y-27-lift-size/2),0,360-size);
  g.save();
@@ -929,7 +929,7 @@ function drawThriller(a,s){
  if(a.kind==='nap'){drawRoom({...s,thrill:a});return}
  if(a.kind==='race'){
   const k=s.kitchen;
-  stove(k,true,a);drawDebris(k);drawRace({...k,run:{t:6.4}},a);
+  stove(k,true,a);drawDebris(k);drawRace({...k,run:{t:6.4}},a,lifeSize(s));
   return;
  }
  g.drawImage(home,0,0,360,360);
@@ -1254,15 +1254,20 @@ function drawFlow(s){
   g.save();g.globalAlpha=smooth(t,.79,1.98);
   g.beginPath();
   // Follow the inside edges of the curtains, keeping the sash in front.
-  for(let j=0;j<63;j++){
+  const view=roomWindow(s);
+  if(s.residence==='garden'){
+   g.rect(view.left,view.top,view.right-view.left,view.sill-view.top);
+  }else for(let j=0;j<63;j++){
    const edge=j<39?Math.round(132-j*.65):Math.round(105+(j-39)*.31);
-   g.rect(edge,j,362-2*edge,1);
+   g.rect(edge,j,Math.min(362-edge,view.right)-edge,1);
   }
   g.clip();
+  if(s.residence==='garden'){g.translate(0,view.top);g.scale(1,(view.sill-view.top)/63)}
   for(let j=0;j<5;j++)r(103,j*12,157,12,['#141735','#21214b','#282b57','#343666','#434070'][j]);
   for(const [x,y] of [[143,8],[170,24],[219,39],[156,35],[212,7]])r(x,y,2,2,cream);
   const my=26-11*smooth(t,.85,2.47);
-  oval(202,my,10,10,gold,gold);oval(206,my-3,9,9,'#242650','#242650');
+  const moon=view.right<200?154:202;
+  oval(moon,my,10,10,gold,gold);oval(moon+4,my-3,9,9,'#242650','#242650');
   r(103,60,157,3,'#434070');
   for(let i=0;i<26;i++)r(104+i*6,48+(i*17)%8,6,16,'#292850');
   for(let i=0;i<18;i++)r(104+i*9,53+(i*4)%7,9,12,'#1b203e');

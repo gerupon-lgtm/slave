@@ -345,7 +345,7 @@ function registerChecks(){
  for(const [id,[name,hint]] of Object.entries(roomStories)){
   group=pillowStory(id)?'扉・通販の箱':goodsEvents[id]?'猫グッズ':futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
   add(id,name,hint,v=>{
-   v.residence=gardenStories.includes(id)?'garden':'studio';
+   v.residence=storyHomes[id]?.[0]??(gardenStories.includes(id)?'garden':'studio');
    if(goodsEvents[id]){
     const {slot,item}=goodsEvents[id];v.goods={[slot]:item||'small'};
    }
@@ -358,8 +358,20 @@ function registerChecks(){
    if(id==='night-glass')v.clock=21*3600;
    if(id==='cool-floor')v.clock=13*3600;
    v.p=tease(id)?{x:215,y:204}:{x:94,y:269};
-   if(id==='cushion'){v.p={x:324,y:152};v.target={x:142,y:248}}
+   if(id==='cushion'){v.p={x:324,y:152};v.target={x:110,y:219}}
    startStory(v,id);
+  });
+ }
+ group='家具のある住まい';
+ for(const [id,home] of [['stair-run','house'],['stair-hide','house'],['balcony-watch','loft'],
+    ['curtain-climb','two'],['rain-drop','one'],['night-glass','garden'],['kotatsu','garden'],
+    ['veranda','garden'],['new-boxes','studio']]){
+  const [title,hint]=roomStories[id];
+  add('furnished-'+id,residences[home].name+'・'+title,'タワー、ドーム型ベッド、自動おもちゃを設置。'+hint,v=>{
+   v.residence=home;v.goods={tower:'pole',bed:'dome',toy:'auto'};
+   if(id==='night-glass')v.clock=21*3600;
+   if(id==='stair-hide')v.previewAge='kitten';
+   v.p={x:94,y:269};startStory(v,id);
   });
  }
  group='猫グッズ';
@@ -372,7 +384,7 @@ function registerChecks(){
  }
  group='広い家・引っ越し体験';
  add('kitten-stairs','子猫の階段','一段ずつ、慎重に上がる子猫。',v=>{
-  v.previewAge='kitten';startStory(v,'stair-run');
+  v.residence='house';v.previewAge='kitten';startStory(v,'stair-run');
  });
  group='部屋・窓辺';
  add('floor-slide','フローリングでスライディング','助走をつけて急ブレーキ。止まったあとの顔にも注目。',v=>{
@@ -537,7 +549,7 @@ function registerChecks(){
     v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
     v.p={x:215,y:202};prepareUntil(v,()=>v.life.phase==='inBox'&&v.life.time>1);
    }
-   if(id==='move'){v.p={x:94,y:269};v.cat={x:248,y:240}}
+   if(id==='move'){v.p={x:94,y:269};v.cat={x:unpackBoxes[2],y:boxFloor}}
    if(id==='bed'){v.p={...fixtures.seat};v.cat={x:v.p.x+59,y:v.p.y-3}}
    if(id==='sofa')v.cat={x:147,y:163};
    if(id==='wand'){v.scene='toy';v.sleepy=false;moveGrip(v,75,267)}

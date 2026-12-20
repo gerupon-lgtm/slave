@@ -103,7 +103,7 @@ function pancakeScene(k){
  }
 }
 const sillY=89,lidShelf={x:113,y:sillY-6};
-function stove(k,afterMidnight=false,thrill=null){
+function stove(k,afterMidnight=false,thrill=null,size=1){
  const n=k.run,t=k.t,night=k.night||n||afterMidnight;
  r(0,0,360,360,'#e89d60');
  for(let i=0;i<8;i++){
@@ -134,7 +134,9 @@ function stove(k,afterMidnight=false,thrill=null){
  // the worktop, keeping its wrist and shoulder in the same coordinate frame.
  const reaching=!k.alone&&!n&&(k.phase==='paw'||k.phase==='reach');
  const {x:cx,y:cy,reach}=reaching?kitchenCatPose(k):{};
- if(reaching)cat(cx,cy,reach<.4?0:22,.78,true);
+ // Keep the paw at the seam as the body changes size.
+ const bodyX=cx+42*(1-size),bodyY=cy-26*(1-size);
+ if(reaching)cat(bodyX,bodyY,reach<.4?0:22,.78*size,true);
  // Counter and cupboards.
  block(-8,126,235,84,'#ac543b');
  for(let i=0;i<3;i++){
@@ -163,7 +165,7 @@ function stove(k,afterMidnight=false,thrill=null){
    const x=cx+42,y=cy-26;
    g.save();g.beginPath();g.rect(0,0,130,123);g.clip();
    // Redraw just the connected foreleg in front of the near seam.
-   g.translate(cx,cy);g.scale(-.78,.78);
+   g.translate(bodyX,bodyY);g.scale(-.78*size,.78*size);
    g.drawImage(coatSheet(catStyle),6*152,2*136+86,43,27,-77,-41,43,27);
    g.restore();
    if(k.dirt)powder(x,y,.39);
@@ -504,7 +506,7 @@ function drawRaceHands(n){
  }
 
 }
-function drawRace(k,thrill){
+function drawRace(k,thrill,size=1){
  const n=k.run,t=n.t;
  if(thrill)looseLid(t,thrill.t);
  if(n.plate==='fall'){
@@ -512,6 +514,7 @@ function drawRace(k,thrill){
  }
  if(k.floor&1&&k.t>=.68)powder(97,244,1.48);
  const raceCat=(x,y,frame,z,right=false)=>{
+  z*=size;
   if(k.dirt&&k.t>.22)dustyCat(k,x,y,z,frame,right);
   else cat(x,y,frame,z,right);
   if(k.fallen&loose.bag&&k.t<.65){
@@ -536,7 +539,7 @@ function drawRace(k,thrill){
   const age=thrill.t;
   // Delay the first dance step without delaying the startle or the return walk.
   const clock=age>=thrillReturn+lidPause-thrillPause?age-lidPause+thrillPause:age-.16-clamp(age-2.02,0,.88);
-  thrillerPose(clock,192,292,.78,false,{...raceRest(k),scale:.82,landing:age},k.dirt);
+  thrillerPose(clock,192,292,.78*size,false,{...raceRest(k),scale:.82*size,landing:age},k.dirt);
   drawRaceReaction(k,age,thrill.kind==='race');return;
  }
  if(n.lap===n.laps&&t>=6.4)drawRaceReaction(k,t-6.4);
@@ -553,12 +556,13 @@ function drawKitchen(s){
  const state=s.kitchen;
  const k=state.pausedRun&&!state.alone?{...state,run:state.pausedRun}:state,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
- stove(k,s.clock<4*3600);drawDebris(k);
- if(k.run)return drawRace(k);
+ const size=lifeSize(s);
+ stove(k,s.clock<4*3600,null,size);drawDebris(k);
+ if(k.run)return drawRace(k,null,size);
  if(!k.alone&&k.phase==='fall'&&(!k.night||t<2.45)){
   if(t<.68){
    const u=t/.68;
-   cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76,true);return;
+   cat(23+78*u,139+99*u-35*Math.sin(Math.PI*u),10,.76*size,true);return;
   }
   const y=247-smooth(t,.7,1.42)*47;
   for(const x of [74,115])shape([x-9,y+14,x-7,y-9,x+10,y+14],catStyle.fur);
@@ -577,17 +581,17 @@ function drawKitchen(s){
  if(k.dodge){
   const d=k.dodge,{frame,lift}=dodgeFrame(d);
   if(!d.descend)shadow(d.x,d.y,39,6);
-  dustyCat(k,d.x,d.y-lift,.82,d.descend?10:frame,d.right);
+  dustyCat(k,d.x,d.y-lift,.82*size,d.descend?10:frame,d.right);
  }else if(k.outside){
   if(k.closed){
    // Only the cat in the hall is behind the window.
-   g.save();g.translate(315,85);g.scale(.60,.60);face(0,0,false,.15);g.restore();
+   g.save();g.translate(315,103-18*size);g.scale(.60*size,.60*size);face(0,0,false,.15);g.restore();
    block(290,103,50,4,'#b46f42');
-  }else dustyCat(k,310,204,.62,0);
- }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87,flehmenTime(s,'groom'));
+  }else dustyCat(k,310,204,.62*size,0);
+ }else if(!debris(k)&&k.phase==='tidy'&&k.washed&&t<4.1)wash(195,272,t,false,.87*size,flehmenTime(s,'groom'));
  else if(k.phase!=='paw'&&k.phase!=='reach'){
   const {x,y,moving,right}=kitchenCatPose(k);
-  shadow(x,y,39,6);dustyCat(k,x,y,.82,moving?8+Math.floor(t*9)%4:0,right);
+  shadow(x,y,39,6);dustyCat(k,x,y,.82*size,moving?8+Math.floor(t*9)%4:0,right);
  }
  markDrops(k);
  if(k.mode==='sweep')floorTool(k.hand||{x:179,y:242},true);

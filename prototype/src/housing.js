@@ -10,6 +10,17 @@ const residences={
 const homeIds=Object.keys(residences),homeIncome=8;
 const homeId=v=>v.residence??'studio';
 const dwelling=v=>residences[homeId(v)];
+// Logical room coordinates shared by actors, scenery and pointer targets.
+const roomLayouts=Object.fromEntries(homeIds.map(id=>{
+ const garden=id==='garden',annex=!garden&&id!=='studio';
+ return [id,{
+  window:{left:garden?121:132,right:garden?253:annex?190:229,top:garden?6:0,sill:garden?82:64},
+  curtain:annex?161:241,tower:annex?251:225,bed:{x:198,y:274},
+  stairs:Array.from({length:7},(_,i)=>({x:181+i*5,y:112-i*7})),
+  rail:{left:108,right:189,y:86}
+ }];
+}));
+const layoutFor=v=>roomLayouts[homeId(v)];
 const wallet=v=>v.budget??{coins:16,count:0,offer:0,lastRent:0};
 const oldSteps=['pack','tape','hide','lure','approach','bait','miss','carry','ready','depart'];
 const relocationSteps=[...oldSteps,'unpack','search','shy','explore','settled','tour','return'];

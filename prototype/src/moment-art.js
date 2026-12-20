@@ -147,7 +147,7 @@ function napSwing(a){
  const t=a.t;
  return smooth(t,.24,.86)-smooth(t,.91,napHit)-.15*Math.sin(Math.PI*smooth(t,napHit,napHit+.22));
 }
-function bowlPose(l,response){
+function bowlPose(l,response,size=1){
  const nap=l.phase==='bowlSleep',t=l.time;
  const tuck=nap?smooth(t,.04,1.16):0;
  const breath=tuck*bowlBreath(t);
@@ -157,7 +157,7 @@ function bowlPose(l,response){
  const sway=active?Math.sin(cycle):0;
  const hip=20+6*sway-7*tuck,top=-35+3*sway+9*tuck+breath;
  const headX=-23+4*tuck,headY=-45+Math.abs(sway)*4+17*tuck+breath;
- g.save();g.translate(scratchBowl.x,scratchBowl.y-4);g.scale(l.right?-.56:.56,.56);
+ g.save();g.translate(scratchBowl.x,scratchBowl.y-4);g.scale((l.right?-.56:.56)*size,.56*size);
  // A raised tail follows the hips, then folds around the resting paws.
  const raised=[hip+11,top-breath,40,top+4-breath,46,-40,46,-49,44,-58,46,-66,49,-72,54,-73+3*Math.sin(5*t)];
  const curl=raised.map((n,i)=>n+(sleepTail[i]-n)*tuck);
@@ -254,6 +254,8 @@ function scuffDetail(){
 // A low, folded pose. The sofa masks the top of the head and shoulders.
 // The tail belongs to the same silhouette and lifts as the cat springs out.
 function underCouch(t,exit=0){
+ const size=roomCatScale/.54;
+ g.save();g.translate(47,104);g.scale(size,size);g.translate(-47,-104);
  const rise=smooth(exit,0,.32),tip=Math.round(Math.sin(t*5)*4*(1-rise));
  const y=104+14*rise;
  shadow(45,y+5,29,4);
@@ -275,7 +277,7 @@ function underCouch(t,exit=0){
  shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,ink,8);
  shape([root,y-1,mid,111-lift*.5,end+4,114-lift,end-5,111+tip-lift],null,catStyle.fur,5);
  shape([end+4,114-lift,end-5,111+tip-lift],null,catStyle.stripe,5);
- r(mid-2,109-lift*.5,4,4,catStyle.stripe);
+ r(mid-2,109-lift*.5,4,4,catStyle.stripe);g.restore();
 }
 function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
  const beat=scratchStroke(t),active=beat>=0,side=beat%2?-1:1;
@@ -565,7 +567,7 @@ function lapPose(s){
  const belly=m==='bellyUp',u=belly?smooth(t,.42,1.66):0;
  const settle=belly?1:smooth(t,.07,1.03);
  const turn=Math.sin(Math.PI*u),breath=Math.sin(t*2.62);
- g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69,.69);
+ g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69*lifeSize(s),.69*lifeSize(s));
  g.rotate((1-settle)*.23-.13*turn);
  // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
  const swing=napSwing(l.napReply);
@@ -619,7 +621,7 @@ function sideways(c,l,invited){
   return;
  }
  shadow(c.x,c.y,24-6*up,4);
- g.save();g.translate(c.x,c.y-35*up);g.scale(l.right?-.55:.55,.55);
+ g.save();g.translate(c.x,c.y-35*up);g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
  const top=-38-17*arch,swing=Math.sin(u*Math.PI*2)*9;
  limb(27,top+14,43,top-4,7);limb(43,top-4,47,top-32,7);
  limb(47,top-32,39,top-41,7,catStyle.stripe);r(38,top-20,14,6,catStyle.stripe);
@@ -664,7 +666,7 @@ function drawRelief(s){
  const hip=side*19,front=-side*15,top=-31+(high?-10:13)*sit;
  const headY=-51-(high?25:8)*sit+15*sniff+sniff*2*Math.sin(t*19)-17*motion.lift+3*rake;
  const tailY=top-28+sit*(high?22:7)+Math.sin(t*4)*2;
- g.save();g.translate(323,253);g.scale(.58,.58);
+ g.save();g.translate(323,253);g.scale(.58*lifeSize(s),.58*lifeSize(s));
  limb(hip,top,side*38,top-10,8);
  limb(side*38,top-10,side*49,tailY,7);
  limb(side*49,tailY,side*54,tailY-3,6,catStyle.stripe);
@@ -706,7 +708,7 @@ function drawDigging(s){
  }
  const bob=Math.round((paws[0].lift+paws[1].lift)*.23);
  // The hips stay in the tray. Both shoulders dip into the stroke.
- g.save();g.translate(323,252);g.scale(.55,.55);
+ g.save();g.translate(323,252);g.scale(.55*lifeSize(s),.55*lifeSize(s));
  limb(29,-29,51,-49,8);limb(51,-49,47,-74+4*Math.sin(t*4),7);
  limb(47,-74+4*Math.sin(t*4),37,-79+4*Math.sin(t*4),7,catStyle.stripe);
  r(42,-61,13,6,catStyle.stripe);
@@ -827,7 +829,7 @@ function momentArt(s){
  if(m==='boxMole'||m==='moveMole'){
   cat(x,y-8,16,roomCatScale,l.right);
   if(m==='boxMole')parcel(s.house,true);
-  else for(const bx of [104,176,248])block(bx-30,227,60,21,'#e39950');
+  else for(const bx of unpackBoxes)boxFrontArt(bx,boxFloor);
   boxPaw(x,y,l.right,t,lifeSize(s));return;
  }
  if(m==='sofaMole'){
@@ -874,7 +876,7 @@ function momentArt(s){
  }
  if(m==='watchFeet'||m==='scratch'){
   if(m==='scratch'){
-   g.save();g.translate(0,y-132);g.globalAlpha=smooth(t,0,.27);scratchPose(t);g.restore();
+   g.save();g.translate(x,y);g.scale(lifeSize(s),lifeSize(s));g.translate(-49,-132);g.globalAlpha=smooth(t,0,.27);scratchPose(t);g.restore();
   }
   if((typeof settings==='undefined'||settings.captions!==false)&&scratchStroke(t)>=0){
    const near=dist(p,c)<150;
@@ -887,7 +889,7 @@ function momentArt(s){
   cat(x,y,0,roomCatScale,l.right);bubble('ザリッ！',p.x,p.y-79);return;
  }
  if(m==='sideJump')return sideways(c,l,s.house.invited);
- if(m==='bowlScratch'||m==='bowlSleep')return bowlPose(l);
+ if(m==='bowlScratch'||m==='bowlSleep')return bowlPose(l,null,lifeSize(s));
  if(m==='relief')return drawRelief(s);
  if(m==='digging')return drawDigging(s);
  const still=toolTrials.has(s)||m==='tagTurn'||m==='breakAway'&&t<=detour.standoff||m==='checkpoint'||m==='toTray'&&t<2.66;

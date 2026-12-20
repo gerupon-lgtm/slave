@@ -2,20 +2,22 @@
 function homeTrim(id){
  if(!id||id==='studio'||id==='garden')return;
  const color=residences[id].wall;
- block(205,11,65,86,color);r(210,16,55,76,'#ffdb98');
- if(id==='house'||id==='loft'){
-  for(let i=0;i<6;i++){
-   const x=id==='loft'?219:209+8*i,y=81-i*11;
-   block(x,y,id==='loft'?34:16,6,color);
-  }
-  if(id==='loft')for(const x of [218,249])r(x,20,4,70,ink);
+ const {stairs,window}=roomLayouts[id],left=window.right;
+ block(left,11,29,86,color);r(left+2,16,25,76,'#ffdb98');
+ if(id==='house'){
+  for(const {x,y} of stairs)block(x-9,y,18,6,color);
+ }else if(id==='loft'){
+  for(let i=0;i<6;i++)block(left+3,81-i*11,22,5,color);
+  for(const x of [left+2,left+23])r(x,20,4,70,ink);
  }else{
-  for(let i=0;i<(id==='two'?2:1);i++){
-   const x=212+26*i;block(x,23,id==='two'?24:50,68,color);r(x+6,52,4,5,gold);
-   r(x+4,28,14,12,'#91d4cc');
+  const count=id==='two'?2:1,w=Math.floor(24/count);
+  for(let i=0;i<count;i++){
+   const x=left+3+w*i;block(x,23,w-1,68,color);r(x+3,52,4,5,gold);
+   r(x+2,28,w-5,12,'#91d4cc');
   }
  }
 }
+const stepY=n=>210-12*n;
 function drawHomeSection(id,index){
  const h=residences[id],name=h.rooms[index];
  if(index===0){roomBase(id);hallway({door:'shut'});return}
@@ -43,12 +45,12 @@ function drawHomeSection(id,index){
    block(134,154,114,44,'#b56542');r(144,160,94,4,gold);
   }else{
    for(let n=0;n<9;n++){
-    const x=42+n*26,y=199-17*n;
+    const x=42+n*26,y=stepY(n);
     block(x,y,33,224-y,'#9d5537');block(x-3,y,39,8,'#ffbd72');
    }
-   block(272,48,88,14,'#e18e4d');
-   for(let i=0;i<4;i++)block(278+i*20,8,6,41,cream);
-   r(270,6,90,6,ink);
+   block(272,stepY(8),88,14,'#e18e4d');
+   for(let i=0;i<4;i++)block(278+i*20,stepY(8)-40,6,41,cream);
+   r(270,stepY(8)-42,90,6,ink);
   }
  }
  block(0,0,8,178,'#5c3741');r(0,178,8,14,gold);
@@ -64,7 +66,7 @@ function packedBox(x,y,sealed=false){
 function carrierArt(x,y,inside){
  block(x-30,y-56,60,18,ink);r(x-22,y-51,44,9,gold);
  block(x-46,y-44,92,51,'#389698');block(x-37,y-39,74,39,ink);
- if(inside){g.save();g.translate(x,y-20);g.scale(.59,.59);face(0,0,false,.09);g.restore()}
+ if(inside){g.save();g.translate(x,y-20);g.scale(roomCatScale,roomCatScale);face(0,0,false,.09);g.restore()}
  for(let i=-3;i<=3;i++)r(x+i*10-1,y-37,2,37,'#f9e2b9');
  r(x-43,y,86,4,'#87caba');
 }
@@ -77,8 +79,11 @@ function housingDirection(v){
 }
 function floorLift(h,p){
  if(!['階段','ロフト'].includes(h.rooms[roomIndex(p)]))return 0;
- const x=p.x%360;
- return Math.max(0,Math.min(1,(x-40)/230,(354-x)/66))*132;
+ // Blend at both ends so the same step always supports the feet,
+ // independently of the vertical component of a tap.
+ const x=p.x%360,u=smooth(x,8,42)*(1-smooth(x,276,352));
+ const feet=stepY(clamp((x-42)/26,0,8));
+ return (p.y-feet)*u;
 }
 function drawLure(j,owner,spot){
  const {id}=j.attempt,t=j.t;
@@ -119,14 +124,14 @@ function drawHidingCat(v,spot,lift,listening){
  if(head-16<edge){
   oval(x,chest,14,20,catStyle.fur);
   oval(x-1,chest-4,9,14,catStyle.bib,catStyle.bib);
-  g.translate(x,head);g.scale(.54,.54);
+  g.translate(x,head);g.scale(roomCatScale,roomCatScale);
   face(0,0,false,-.1,0,0,listening&&v.nature==='patient'?.86:0);
  }
  g.restore();
  // Rest the paws on the lip as the shoulders come into view.
  const reach=smooth(edge-head,12,19);
  if(reach>0)for(const side of [-1,1]){
-  g.save();g.translate(x+side*10,edge-1);g.scale(.66*reach,.66*reach);
+  g.save();g.translate(x+side*10,edge-1);g.scale(.66*reach*lifeSize(v),.66*reach*lifeSize(v));
   paw(0,0);g.restore();
  }
 }
@@ -145,19 +150,25 @@ function drawHousing(v){
  h.rooms.forEach((name,i)=>{
   g.save();g.translate(360*i,0);drawHomeSection(id,i);if(!i&&j.reason==='tour'){drawGoods(v);sofaAndPillow(v)}g.restore();
  });
+ // The box and its occupant share the tread, including the final approach.
+ const spotLift=floorLift(h,spot);
+ g.save();g.translate(0,-spotLift);
  if(oldSteps.includes(m)||['unpack','search','shy','explore'].includes(m)){
-  packedBox(141,232,m!=='pack');
+  g.save();g.translate(0,spotLift);packedBox(141,232,m!=='pack');g.restore();
   if(!['pack','tape','ready','depart','unpack'].includes(m)&&spot.y===224)packedBox(spot.x,hidingBoxY);
  }
- if(oldSteps.includes(m)&&!['pack','tape'].includes(m)||m==='unpack')carrierArt(184,238,inside);
+
  if(j.blanket){block(spot.x+25,spot.y+10,65,20,'#ee6675');r(spot.x+31,spot.y+14,53,3,cream)}
+ g.restore();
+ if(oldSteps.includes(m)&&!['pack','tape'].includes(m)||m==='unpack')carrierArt(184,238,inside);
  if(!inside&&!capturing){
   if(hiding){
    const peek=m==='bait'?smooth(t,.08,.75)*(j.attempt.won?1:.55):m==='miss'?.55*(1-smooth(t,0,.48)):0;
    const listening=m==='lure'&&t%8>3.5;
    const lift=Math.max(j.calm/100,peek,listening?(v.nature==='sensitive'?.73:.46):0);
-   drawHidingCat(v,spot,lift,listening);
+   g.save();g.translate(0,-spotLift);drawHidingCat(v,spot,lift,listening);
    if(j.reply==='snack')for(let i=0;i<3;i++)r(spot.x+38+i*5,spot.y+18-i%2*6,4,4,gold);
+   g.restore();
   }else{
    const atBox=m==='pack'&&Math.abs(x-141)<3,step=8+Math.floor(v.catTime*13)%4;
    const climb=floorLift(h,j.cat);
@@ -182,7 +193,7 @@ function drawHousing(v){
   const cx=owner.x-33+12*rise,cy=owner.y-28-8*rise;
   cat(cx,cy,19,roomCatScale,false);
   limb(owner.x,owner.y-30,cx,cy-5,5,'#ffbf84');
- }else if(m==='bait')drawLure(j,owner,spot);
+ }else if(m==='bait')drawLure(j,owner,{x:spot.x,y:spot.y-spotLift});
  if(j.reply==='finger'||j.reply==='stroke')limb(owner.x,owner.y-31,owner.x-26,owner.y-24,4,'#ffbf84');
  g.restore();
  const current=roomIndex(j.owner),dir=housingDirection(v);

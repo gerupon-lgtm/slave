@@ -182,7 +182,35 @@ async function exercise(path,baseline=false){
  }
  return results;
 }
+async function checkLayouts(){
+ const {run,stage}=await init();
+ const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
+ for(const home of run('homeIds'))for(const age of ['kitten','young','adult'])for(const furnished of [false,true]){
+  const setup={residence:home,previewAge:age,goods:furnished?{tower:'pole',bed:'dome',toy:'auto'}:{}};
+  const {left,right,top,sill}=run(`s=Object.assign(fresh(),${JSON.stringify(setup)});roomWindow(s)`);
+  for(const m of ['rain-drop','night-glass','window-cat','chatter']){
+   run(`s.life.phase='${m}';s.life.time=1.5;roomBase(s.residence);drawGoods(s)`);
+   const outside=()=>Buffer.concat([pixels(0,sill,360,360-sill),pixels(right,0,360-right,sill),pixels(0,0,left,sill)]);
+   const before=outside(),inside=pixels(left,top,right-left,sill-top);
+   run('storyRoom(s);sparrow(s.life,1.5,roomWindow(s))');
+   assert(outside().equals(before),home+' '+m+' spill');
+   assert(!inside.equals(pixels(left,top,right-left,sill-top)),home+' '+m+' invisible');
+  }
+ }
+ run('settings.sound=false;settings.vibe=false;Math.random=()=>.42');
+ for(const [id,t] of Object.entries({caught:1.96,'idle-nap':3.3,'tray-high':2.4,lap:3.9,belly:3,jump:1.4,tail:.6,flour:2,'powder-door':.4})){
+  const frames=new Set();
+  for(const age of ['kitten','young','adult']){
+   run(`runCheck(checks.find(c=>c.id==='${id}'));s.previewAge='${age}';for(let i=0;i<${Math.round(t*25)};i++)tick(s,.04);draw(s)`);
+   frames.add(hash(stage));run('endTrial()');
+  }
+  assert.equal(frames.size,3,id+' ignores growth');
+ }
+ console.log('144 window configurations and 9 growth comparisons OK');
+}
 (async()=>{
+ await checkLayouts();
+ if(process.argv[2]==='--layouts')return;
  const all=await exercise();
  const original=all.get('monaka');
  for(const [id,results] of all)if(id!=='monaka'){

@@ -32,6 +32,51 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   draw(s);hud();assert(valid(s));
  };
+ // The same room must be used by live events, trials and album playback.
+ {
+  const old=s;
+  for(const [id,homes] of Object.entries(storyHomes)){
+   const v=fresh();checks.find(c=>c.id===id).setup(v);
+   assert(homes.includes(v.residence),id);
+  }
+  for(const home of homeIds)for(const age of Object.keys(growth))for(const furnished of [false,true]){
+   s=fresh();s.residence=home;s.previewAge=age;
+   if(furnished)s.goods={tower:'pole',bed:'dome',toy:'auto'};
+   const layout=layoutFor(s);
+   for(const phase of ['rain-drop','night-glass','window-cat','chatter']){
+    s.life.phase=phase;s.life.time=2;
+    drawRoom(s);
+    const frame=copy(pose(s)),v=frameState(frame,s.day);
+    assert.equal(v.residence,home);assert.deepEqual(v.goods,s.goods);
+    drawRoom({...v,previewAge:age});
+    if(furnished){
+     assert(layout.tower-33>=curtainX(s)+26);
+     assert(layout.tower-33>=layout.rail.right);
+    }
+   }
+   for(let i=0;i<100;i++){
+    const y=rainY(i/20,layout.window);
+    assert(y>=layout.window.top+3&&y<=layout.window.sill-3);
+   }
+   if(['house','loft'].includes(home)){
+    for(let x=360;x<720;x+=3)for(const y of [143,224,284]){
+     const feet=y-floorLift(dwelling(s),{x,y});
+     assert(feet>=110&&feet<=284);
+    }
+   }
+  }
+  s=fresh();s.goods={tower:'small',bed:'dome',toy:'mouse'};
+  s.diary.reel=[pose(s)];assert(valid(copy(s)));
+  s.goods.tower='pole';
+  assert.equal(frameState(s.diary.reel[0],1).goods.tower,'small');
+  s.diary.reel[0][36].tower='dome';assert(!valid(copy(s)));
+  s=fresh();checks.find(c=>c.id==='furnished-balcony-watch').setup(s);
+  prepareUntil(s,()=>s.life.time>2);
+  assert(catHit({x:s.cat.x-15,y:layoutFor(s).rail.y-26}));
+  assert(!catHit({x:s.cat.x,y:s.cat.y+6}));
+  s=old;
+  console.log('Six homes, three growth stages, furniture, clips, stairs and raised touch targets OK');
+ }
  // Legacy homes have no receipt. Claiming, buying and moving are independent.
  {
   const legacy=fresh(),v=copy(legacy);
@@ -880,6 +925,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const x=s.cat.x;followCat(25,5.2);const mid=s.cat.x;
   followCat(25,2.6);assert(mid-x>s.cat.x-mid);assert.equal(Math.round(s.cat.x),296);
   step(.6);assert.equal(s.life.phase,'wash');done();
+  check('furnished-curtain-climb');prepareUntil(s,()=>storyControl(s)==='猫を下ろす');
+  assert.equal(s.cat.x,curtainX(s));assert(s.cat.x+26<layoutFor(s).window.right);
+  point(s.cat.x,s.cat.y);assert(s.house.helping);assert.deepEqual(s.target,rescuePoint(s));
+  prepareUntil(s,()=>s.life.time>7.18);assert(dist(s.p,rescuePoint(s))<3);done();
+  check('kitten-stairs');assert.equal(s.residence,'house');
+  prepareUntil(s,()=>s.life.time>1.8);assert.deepEqual(s.cat,layoutFor(s).stairs.at(-1));
+  prepareUntil(s,()=>s.life.phase==='rest');assert.deepEqual(s.cat,layoutFor(s).stairs[0]);done();
   check('tatami-scratch');prepareUntil(s,()=>s.life.phase==='tatamiScratch');
   step(.42);assert(s.house.tatamiMarks);assert(!valid({...s,residence:'studio'}));
   activate('hey');assert.equal(s.life.phase,'tatamiLook');resumeCopy();

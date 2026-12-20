@@ -1,3 +1,4 @@
+const unpackBoxes=[96,148,200],boxFloor=177;
 // The first stop is reached on foot. Only the time spent at the stop counts.
 const roomStories={
  'dish-ask':['ごはんを催促','器のそばで振り返ります。',87,159,3.6,'空の器の前で、こちらを見て鳴いた。'],
@@ -8,7 +9,7 @@ const roomStories={
  'tatami-edge':['畳の隙間','畳の縁を嗅いで、前足を差し込む。',195,197,4,'畳の隙間を前足で探っていた。'],
  'fusuma':['ふすまを開ける','隙間に前足をかけて、じりじり横へ。',202,119,4,'ふすまを自分で開けてしまった。'],
  'cushion':['座布団を先取り','座ろうとする下僕より先に座布団へ。',198,184,4,'座ろうとした座布団を先に取られた。'],
- 'kotatsu':['こたつから足だけ','潜ったあと、暑くなって後ろ足がにょきっ。',205,272,5,'こたつから後ろ足だけ出ていた。'],
+ 'kotatsu':['こたつから足だけ','潜ったあと、暑くなって後ろ足がにょきっ。',149,218,5,'こたつから後ろ足だけ出ていた。'],
  'drift':['フローリングでドリフト','走ってきた勢いで、お尻を振って方向転換。',51,290,3,'フローリングで滑りながら方向転換した。'],
  'cool-floor':['ひんやりした床','昼下がり、お腹をぺたり。',218,182,5,'ひんやりした床にお腹をつけて伸びた。'],
  'rug-hide':['カーペットに潜る','端をめくって、しっぽだけ出して隠れる。',274,242,5,'カーペットの端からしっぽが見えていた。'],
@@ -19,18 +20,18 @@ const roomStories={
  'rain-drop':['雨粒ハンター','ガラスを流れる雨粒に前足を伸ばす。',177,121,5,'窓を流れる雨粒を追いかけた。'],
  'window-cat':['窓の向こうの猫','外の猫と、窓越しににらめっこ。',174,121,5,'窓の外の猫としばらく見つめ合った。'],
  'sun-patch':['日向ぼっこ','日の当たる場所が移ると、眠い目を開けてお引っ越し。',124,178,8,'日だまりを追いかけて寝直した。'],
- 'veranda':['縁側で日向ぼっこ','庭を眺めて、日差しに合わせて移動する。',130,116,8,'縁側で日の当たる場所を追いかけた。'],
+ 'veranda':['縁側で日向ぼっこ','庭を眺めて、日差しに合わせて移動する。',128,116,8,'縁側で日の当たる場所を追いかけた。'],
  'hall-run':['廊下の大運動会','長い廊下を走り抜け、部屋でスライディング。',47,290,2,'廊下から全速力で部屋に飛び込んできた。'],
  'stair-hide':['階段の待ち伏せ','階段を上がってきた下僕に、横からぴょん。',237,182,5,'階段の陰から下僕に飛びついた。'],
  'stair-run':['階段の一段飛ばし','子猫は一段ずつ。成猫は一段飛ばしで駆け上がる。',109,248,4,'階段を軽快に駆け上がった。'],
- 'balcony-watch':['吹き抜けから監視','手すりの上から、下僕をじっと追う。',174,123,5,'吹き抜けの上からずっと見られていた。'],
+ 'balcony-watch':['吹き抜けから監視','手すりの上から、下僕をじっと追う。',151,123,5,'吹き抜けの上からずっと見られていた。'],
  'next-room':['別室からの呼び出し','鳴き声に駆けつけると、何も起きていない。',310,133,5,'別室に呼ばれた。特に用事はなかった。'],
  'new-explore':['新居をそろそろ探索','腰を落として、少しずつ知らない部屋へ。',105,185,5,'新しい部屋を低い姿勢で歩いた。'],
  'new-hide':['家具の裏に隠れる','初めての部屋。しばらくソファの陰から様子を見る。',91,117,6,'引っ越し初日、ソファの陰からこちらを見ていた。'],
  'pillow-nap':['ソファのクッションで昼寝','ソファにぴょん。緑のクッションで丸くなります。',94,116,7,'箱よりもクッションがよかったらしい。ソファですやすや。'],
  'new-pillow':['見慣れたクッション','匂いを確認すると、緊張が解けて丸くなる。',185,237,5,'いつものクッションでやっと眠れた。'],
- 'new-boxes':['荷解きの箱をはしご','空になった箱から次の箱へ。',104,240,5,'荷解きするそばから次々と箱に入った。'],
- 'new-protest':['空箱を片付けないで','箱を持ち上げた下僕に抗議する。',162,237,5,'空箱を片付けようとしたら抗議された。'],
+ 'new-boxes':['荷解きの箱をはしご','空になった箱から次の箱へ。',unpackBoxes[0],boxFloor,5,'荷解きするそばから次々と箱に入った。'],
+ 'new-protest':['空箱を片付けないで','箱を持ち上げた下僕に抗議する。',148,boxFloor,5,'空箱を片付けようとしたら抗議された。'],
  'new-race':['新居に慣れた大運動会','数日後。今度は堂々と新しい部屋を駆け回る。',59,287,5,'引っ越して数日。新居で初めての大運動会。'],
  ...goodsStories
 };
@@ -42,6 +43,7 @@ const studioStories=['sofa-tease','drift','cool-floor','rug-hide','rug-skid','cu
 const tease=m=>m==='shoji-poke'||m==='sofa-tease';
 const outside=m=>m==='hallClosed'||m==='hallAgain';
 function storyFits(s,m){
+ if(storyHomes[m])return storyHomes[m].includes(homeId(s));
  const garden=s.residence==='garden';
  return garden?!studioStories.includes(m):!gardenStories.includes(m);
 }
@@ -55,9 +57,7 @@ function idleStory(s){
  }else{
   pool.push('sofa-tease','drift','rug-hide','rug-skid','curtain-climb','curtain-hide');
   if(hour>=11&&hour<16)pool.push('cool-floor');
-  if(['one','two','house'].includes(s.residence))pool.push('next-room','hall-run');
-  if(s.residence==='house')pool.push('stair-run','stair-hide');
-  if(s.residence==='loft')pool.push('balcony-watch');
+  for(const id of futureHomes)if(storyFits(s,id))pool.push(id);
  }
  if(h.invitation==='wait'&&h.paper!==2&&Math.random()<.45)return s.residence==='garden'?(h.paper?'shoji-head':'shoji-poke'):'sofa-tease';
  if(h.sofaPillow)pool.push('pillow-nap');
@@ -70,7 +70,35 @@ function startStory(s,m){
  l.round++;l.previous='floor';s.house.lastStory=m;
  roomPhase(l,m);
 }
+function roomWindow(s){
+ const {window,tower}=layoutFor(s);
+ return displayedGoods(s).tower?{...window,right:Math.min(window.right,tower-34)}:window;
+}
 const curtainCatch={x:215,y:135};
+function curtainX(s){
+ return displayedGoods(s).tower?161:layoutFor(s).curtain;
+}
+function rescuePoint(s){return {x:curtainX(s)-26,y:curtainCatch.y}}
+function storyLift(s){
+ const {phase:m,time:t}=s.life;
+ if(m==='balcony-watch')return (s.cat.y-layoutFor(s).rail.y)*(smooth(t,0,.5)-smooth(t,4.5,5));
+ if(m==='stair-run'){
+  const step=ageOf(s)==='kitten'?.25:.5;
+  return t<step||t>=3?0:8*Math.abs(Math.sin(Math.PI*t/step))*(1-smooth(t,1.5,2));
+ }
+ if(m==='stair-hide')return 19*Math.sin(Math.PI*smooth(t,2.2,2.67));
+ if(m==='cushion')return 19*Math.sin(Math.PI*smooth(t,.35,.7));
+ if(m==='sideJump')return 35*Math.sin(Math.PI*clamp((t-.33)/.63,0,1));
+ if(m==='window-cat'||m==='night-glass')return 14*Math.sin(Math.PI*smooth(t,1.35,1.94));
+ if(m==='new-boxes'&&t>1.6&&t<3.7)return 37*Math.sin(Math.PI*clamp((t%1.6)/.47,0,1));
+ return 0;
+}
+function sunStride(s){
+ const items=displayedGoods(s);
+ if(s.life.phase==='veranda')return items.tower?18:27;
+ return items.toy?20:48;
+}
+const storyHomes={'stair-run':['house'],'stair-hide':['house'],'balcony-watch':['loft'],'hall-run':['one','two','house'],'next-room':['two','one','house']};
 function fusumaShift(t){return 38*smooth(t,.8,3.6)}
 function teaseAt(s){return s.house.invitation==='wait'?3.6:2.35}
 // Both the brush sound and the paws start on contact, after the glance.
@@ -91,12 +119,16 @@ function stopTease(s,how){
 function storyTick(s,dt){
  const l=s.life,m=l.phase,c=s.cat,h=s.house;
  let [,,x,y,end,line]=roomStories[m];
+ const layout=layoutFor(s);
+ if(m==='curtain-climb'||m==='curtain-hide')x=curtainX(s);
+ if(m==='stair-run'||m==='stair-hide')({x,y}=layout.stairs[0]);
+ if(goodsEvents[m]?.slot==='tower')x=layout.tower;
  // Approach the paper/window within reach before starting the gesture.
  if(pillowStory(m)&&h.sofaPillow){x=94;y=116}
  if(m==='shoji-poke'||m==='shoji-head'){
   x=100+25*lifeSize(s);y=72+46*lifeSize(s);
  }else if(m==='rain-drop'){
-  x=158+23*lifeSize(s);y=77+43*lifeSize(s);
+  x=158+23*lifeSize(s);y=layout.window.sill-4+43*lifeSize(s);
  }else if(m==='fusuma')x=188+25*lifeSize(s);
  const go=(x,y,speed)=>{
   if(Math.abs(c.x-x)>1)l.right=c.x<x;
@@ -134,28 +166,29 @@ function storyTick(s,dt){
   else if(t<1.54)go(265,246,94);
   else go(132,185,191);
  }
- if(m==='sun-patch'||m==='veranda')go(x+Math.min(2,Math.floor(t/2.7))*48,y,78);
+ if(m==='sun-patch'||m==='veranda')go(x+Math.min(2,Math.floor(t/2.7))*sunStride(s),y,78);
  if(m==='new-explore')go(x+Math.floor(t/1.25)*34,y,52);
  if(m==='new-race')go(...[[289,285],[267,137],[79,188],[59,287]][Math.min(3,Math.floor(t/1.24))],228);
- if(m==='new-boxes')go(x+Math.min(2,Math.floor(t/1.6))*72,y,155);
+ if(m==='new-boxes')go(unpackBoxes[Math.min(2,Math.floor(t/1.6))],y,155);
  if(m==='stair-run'){
-  const kitten=(s.previewAge??s.adoption?.stage)==='kitten';
-  const n=Math.min(8,Math.floor(t/(kitten?.38:.68))*(kitten?1:2));
-  go(x+n*18,y-n*14,129);
+  const step=ageOf(s)==='kitten'?1:2;
+  const n=t<3?Math.min(6,Math.floor(t/(.25*step))*step):Math.max(0,6-2*Math.ceil((t-3)/.28));
+  const tread=layout.stairs[n];
+  go(tread.x,tread.y,129);
  }
  if(m==='stair-hide'||m==='next-room'||m==='new-protest'){
-  const goal=m==='stair-hide'?{x:190,y:205}:m==='next-room'?{x:252,y:152}:{x:216,y:241};
+  const goal=m==='stair-hide'?{x:151,y:164}:m==='next-room'?{x:252,y:152}:{x:196,y:184};
   if(!s.target)walk(s.p,goal,64,dt);
-  if(m==='stair-hide'&&t>2.2)go(168,214,148);
+  if(m==='stair-hide'&&t>2.2)go(166,159,148);
  }
- if(m==='cushion'&&t>.35)go(174,235,206);
+ if(m==='cushion'&&t>.35)go(145,202,206);
  if(m==='curtain-climb'){
   if(h.helping){
    if(t-dt<6.85){
-    if(dist(s.p,curtainCatch)<3)l.time=6.85;
-    else if(s.target&&dist(s.target,curtainCatch)<1)l.time=Math.min(6.7,t);
+    if(dist(s.p,rescuePoint(s))<3)l.time=6.85;
+    else if(s.target&&dist(s.target,rescuePoint(s))<1)l.time=Math.min(6.7,t);
     else delete h.helping;
-   }else if(dist(s.p,curtainCatch)>5)delete h.helping;
+   }else if(dist(s.p,rescuePoint(s))>5)delete h.helping;
   }
   // Keep hit testing at the visible height even on a last-second rescue.
   c.y=y-64*(smooth(l.time,.1,1.85)-smooth(l.time,6.85,7.96));
@@ -193,7 +226,7 @@ function storyAction(s){
  const label=storyControl(s);
  if(!label)return;
  if(s.life.phase==='curtain-climb'){
-  s.house.helping=true;s.target={...curtainCatch};
+  s.house.helping=true;s.target=rescuePoint(s);
  }else if(s.life.phase==='rest'){
   delete s.house.paper;note(s,diaryLines.room.patch);
   if(mealInProgress(s))mealReply(s,'paper');else startStory(s,'shoji-poke');

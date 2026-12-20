@@ -172,7 +172,7 @@ function goodsTick(v,m,t,dt,go){
  if(e.slot==='tower'){
   const down=m==='tower-down';
   c.y=147-towerRise(e.item,t,down?3.35:end);
-  if(down)c.x=225-47*(smooth(t,2.4,3.1)-smooth(t,3.7,4.95));
+  if(down)c.x=layoutFor(v).tower-47*(smooth(t,2.4,3.1)-smooth(t,3.7,4.95));
   l.right=down?t>3.65:m==='tower-watch'?v.p.x>c.x:m==='tower-high'?t>2&&t<3.8:false;
  }else if(m==='mat-first'){
 

@@ -71,8 +71,8 @@ function drawGoods(v){
    g.globalAlpha*=u;
    g.translate(0,Math.round(-9*Math.sin(Math.PI*u)));
   }
-  if(slot==='tower')goodsTower(id,225,147);
-  if(slot==='bed')goodsBed(id,198,274);
+  if(slot==='tower')goodsTower(id,layoutFor(v).tower,147);
+  if(slot==='bed')goodsBed(id,layoutFor(v).bed.x,layoutFor(v).bed.y);
   if(slot==='toy')goodsToy(v,id);
   g.restore();
  }
