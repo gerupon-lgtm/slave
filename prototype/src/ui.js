@@ -11,6 +11,7 @@ const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+la
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
 function stopShortSounds(){
+ stopGoodsCue();
  stopIntroCalls();
  for(const src of shortSounds)src.stop();
  shortSounds.clear();
@@ -465,6 +466,7 @@ function activate(id,style=''){
  if(['bgm','effects'].includes(id)){
   settings[id]=settings[id]===false;
   if(id==='bgm'&&!settings.bgm)stopOpening();
+  if(!effectsEnabled())stopGoodsCue();
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage()
  }
@@ -488,10 +490,19 @@ function activate(id,style=''){
   }
   const home=adoptKitten(draftName,choiceId,playerGender);
   const gift=$('welcomeGift')?.value;
-  if(gift)installGoods(home,gift,'welcome');
+  const received=gift&&installGoods(home,gift,'welcome');
   beginFlow(home,'dawn');
-  if(started)return startTrial(home);
-  s=home;fromTitle=false;started=true;save();return tutorial()}
+  if(started){
+   startTrial(home);
+   if(received)playGoodsCue(true);
+   return;
+  }
+  s=home;fromTitle=false;started=true;
+  const saved=save(!!received);
+  tutorial();
+  if(received&&saved)playGoodsCue(true);
+  return;
+ }
  case 'deferKitchen':
   if(s.scene!=='kitchen'||!popup.open)return;
   if(!trial){fromTitle=false;resume(s,Date.now())}

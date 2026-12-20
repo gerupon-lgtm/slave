@@ -95,13 +95,39 @@ function syncRaceMusic(n){
 // Audition room master was 4.3 dB below room.mp3. Welcome already
 // includes the approved 1.5 dB cut, so both new masters share this gain.
 const titleMusicLevel=.42*10**(4.3/20);
+// A transaction cue belongs to the confirmation, never to a saved delivery.
+let goodsCue=null;
+function stopGoodsCue(){
+ const cue=goodsCue;goodsCue=null;
+ if(cue?.source)cue.source.stop();
+}
+async function playGoodsCue(free){
+ stopGoodsCue();
+ if(!effectsEnabled()||document.hidden)return;
+ unlockScore();
+ if(!audio)return;
+ const cue=goodsCue={};
+ try{
+  const buffer=await music.voice(free?'goods-gift':'goods-shop');
+  if(goodsCue!==cue)return;
+  if(!effectsEnabled()||document.hidden){stopGoodsCue();return}
+  const source=cue.source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=buffer;gain.gain.value=titleMusicLevel;
+  source.connect(gain);gain.connect(gameOutput());
+  source.onended=()=>{
+   if(goodsCue===cue)goodsCue=null;
+   source.disconnect();gain.disconnect();
+  };
+  source.start(audio.currentTime);
+ }catch{if(goodsCue===cue)goodsCue=null}
+}
 function welcoming(page){
  return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
 }
 function syncMusic(){
  if(popup.open&&welcoming(menu)){
   if(!settings.sound||settings.bgm===false||document.hidden||!audio)music.stop(false);
-  else if(!openingSource||openingDownbeat)music.play('welcome',titleMusicLevel,openingSource?openingDownbeat:0);
+  else if(!openingSource||openingDownbeat)music.play('welcome',titleMusicLevel*(goodsCue?.source ? .35 : 1),openingSource?openingDownbeat:0);
   return;
  }
  if(s.thrill?.t>=thrillImpact){
@@ -133,7 +159,7 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={room:.42,search:.54,toy:.39,pet:.42}[id];
- if(flow||s.diary?.stamp?.up&&canStamp(s)||s.meal==='eat'||isPurring(s))level*=.42;
+ if(goodsCue?.source||flow||s.diary?.stamp?.up&&canStamp(s)||s.meal==='eat'||isPurring(s))level*=.42;
  // A quick Continue can unlock both tracks on the same tap.
  if(id==='room'&&openingSource&&!openingDownbeat)return;
  music.play(id,level,id==='room'&&openingSource?openingDownbeat:0);

@@ -331,6 +331,7 @@ $('file').onchange=async e=>{
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ stopGoodsCue();
  stopThriller();
  if(recording)finishClip(false);
  if(viewing)viewing.at=0;

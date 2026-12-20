@@ -16,7 +16,7 @@ const env={menu:"",openingSource:null,openingDownbeat:0,audio,settings:{sound:tr
  fetch:async url=>{
   assert(url.endsWith('?v='+ver));fetches.push(url);
   const path=url.slice(2).split('?')[0];
-  assert(fs.statSync(root+path).size>(/ready|fight|win|lose/.test(path)?12000:100000));
+  assert(fs.statSync(root+path).size>(/ready|fight|win|lose|goods-/.test(path)?12000:100000));
   assert(fs.readFileSync(root+'sw.js','utf8').includes("'"+path+"'"));
   return {ok:true,arrayBuffer:()=>new ArrayBuffer(32)};
  }};
@@ -195,6 +195,20 @@ async function sync(id){
  env.s.kitchen.run={track:'A',t:0,lap:1,laps:1};
  await sync('');delete env.s.kitchen.run;await sync('');
  audio.currentTime+=11;await sync('room');
+ env.unlockScore=()=>{};
+ const roomTrack=tracks.at(-1),normalLevel=roomTrack.g.gain.value;
+ await env.playGoodsCue(true);assert.equal(tracks.at(-1),roomTrack);
+ env.settings.effects=true;
+ await env.playGoodsCue(true);const gift=tracks.at(-1);
+ assert(fetches.at(-1).includes('goods-gift.mp3'));assert(!gift.loop);
+ env.syncMusic();assert.equal(music.track,'room');assert(roomTrack.g.gain.value<normalLevel);
+ await env.playGoodsCue(false);assert(gift.stopped);
+ const shop=tracks.at(-1);assert(fetches.at(-1).includes('goods-shop.mp3'));assert(!shop.loop);
+ shop.disconnect=shop.g.disconnect=()=>{};shop.onended();
+ env.syncMusic();assert.equal(music.track,'room');assert.equal(roomTrack.g.gain.value,normalLevel);
+ const lateGift=env.playGoodsCue(true);env.stopGoodsCue();await lateGift;
+ assert.equal(tracks.at(-1),shop);
+ console.log('Gift and shopping cues, ducking, mute and cancelled decode OK');
  console.log('Race music, timing, pause, encore, impact and final chord OK');
  console.log('Home match Ready B, Fight, independent effects and music settings OK');
  console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');

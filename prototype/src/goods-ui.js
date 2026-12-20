@@ -107,4 +107,5 @@ function goodsAction(id){
  // apply the normal guard to its newly exposed controls.
  panelOwner=s;
  shopItem='';close();draw(s);flash(goodsCatalog[item][1]+'を置いた。',2.5);hud();
+ playGoodsCue(!!grant);
 }
