@@ -308,17 +308,25 @@ function unfinishedStep(s){
  shadow(px,0,8,2);
  function fore(active,colour){
   if(!active){limb(-13,-27,-14,-7,8,colour);paw(-16,-5);return}
-  const elbow=-24-12*lift-4*punch;
-  limb(-22,-32,elbow,-18-7*lift,8,colour);
-  limb(elbow,-18-7*lift,px+2,py-3,7,colour);
-  g.save();g.translate(px,py);g.rotate(-.53*lift*(1-punch));paw(0,0);g.restore();
+  // The outer shoulder passes in front of the bell. Keep the wrist
+  // bent down until the swat, with only the tips of the toes showing.
+  const wristX=px+2+3*lift*(1-punch),wristY=py-3-4*lift*(1-punch);
+  const elbowX=-21-5*lift-7*punch,elbowY=-19-7*lift;
+  const shoulderX=near?-14:-21;
+  for(const inset of [0,2]){
+   const col=inset?colour:ink;
+   limbLayer(shoulderX,-28-4*lift,elbowX,elbowY,8-inset,col);
+   limbLayer(elbowX,elbowY,wristX,wristY,7-inset,col);
+   limbLayer(wristX,wristY,px,py,6-inset,col);
+  }
+  g.save();g.translate(px,py);g.rotate(-.62*lift*(1-punch));paw(0,0);g.restore();
  }
  limb(21,-22,14,-7,8,shade);paw(12,-6);
  fore(!near,shade);
- oval(5,-33,37,19,fur);oval(-7,-25,21,10,catStyle.bib,catStyle.bib);
+ oval(5,-33,37,19,fur);oval(-5,-24,15,7,catStyle.bib,catStyle.bib);
  markCat('sideJump',-41);
  oval(29,-29,13,16,fur);limb(30,-25,34,-7,8);paw(32,-5);
- fore(near,fur);
+ if(!near)fore(false,fur);
  oval(-21,-36,15,11,catStyle.bib,catStyle.bib);
  limb(-35,-37,-9,-37,4,red);oval(-23,-32,3,4,gold);
  const look=hold?smooth(t,.15,.5):lift;
@@ -327,7 +335,8 @@ function unfinishedStep(s){
  face(0,0,groom>.6,0,groom*(1+2*Math.sin(t*16)));
  if(hold&&l.round%3!==1){g.translate(27,44);slowBlinkFace(replyBlink(t-.36))}
  g.restore();
- if(groom>.45)paw(px,py);
+ if(near)fore(true,fur);
+ else if(groom>.45)paw(px,py);
  g.restore();
 }
 function drawLivingCat(s){
@@ -624,10 +633,14 @@ function oval(x,y,w,h,c,b=ink){
  g.drawImage(tile,Math.round(x)-w,Math.round(y)-h);
 }
 function limb(x,y,u,v,w,c=catStyle.fur){
+ limbLayer(x,y,u,v,w,ink);
+ limbLayer(x,y,u,v,w-2,c);
+}
+function limbLayer(x,y,u,v,w,c){
  const count=Math.ceil(Math.hypot(u-x,v-y)/2)+1;
- for(let k=0;k<2;k++)for(let n=0;n<=count;n++){
-  const t=n/count,d=w-2*k;
-  oval(x+(u-x)*t,y+(v-y)*t,d,d,k?c:ink,k?c:ink);
+ for(let n=0;n<=count;n++){
+  const t=n/count;
+  oval(x+(u-x)*t,y+(v-y)*t,w,w,c,c);
  }
 }
 function paw(x,y){
