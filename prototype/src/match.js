@@ -256,7 +256,8 @@ function tickBall(s){
 
 // 下僕、そこ！  Keep the layout and settled contact in the save. A tap is
 // accepted only in the open phase; a resumed hit never rolls for review again.
-const moleScenes=['ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
+const catFalseStartScenes=['catEarly','catInquiry','catClear'];
+const moleScenes=[...catFalseStartScenes,'ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
 const moleKinds=['mouse','block','carry','pin','face'];
 const moleSlots=[0,1,2];
 function newMole(speed=1,plan=''){
@@ -280,6 +281,11 @@ function nextMole(a,forced='',random=Math.random,nature=''){
  b.fumble=kind==='mouse'&&random()<(playful?.24:careful?.04:.1);
  b.chase=kind==='mouse'&&random()<(playful?.32:.16);
  b.double=kind==='mouse'&&(a.streak||0)>=2;
+ // One roll per preview, preserved on reload. Never repeat on the replay.
+ if(!forced&&!catFalseStartScenes.includes(a.phase)){
+  const roll=random();
+  if(roll<.05)b.falseStart=roll<.005?'inquiry':'plain';
+ }
  a.wait=[1.38,1.1,.87][a.speed]+random()*.26;
  a.miss=false;
  matchPhase(a,'watchHoles');
@@ -298,6 +304,7 @@ function hitMole(a,i,random=Math.random){
  b.tap=i;b.at=a.t;
  // No target has appeared yet. Even the reserved hole costs just one point.
  if(a.phase==='watchHoles'){
+  delete b.falseStart;
   b.result='early';a.miss=false;matchPhase(a,'moleHit');return;
  }
  b.result=i===b.target&&b.kind!=='face'&&a.t>=moleLimit(a)-1/30?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
@@ -307,7 +314,14 @@ function hitMole(a,i,random=Math.random){
 }
 function tickMole(s){
  const a=s.match,b=a.mole;
- if(a.phase==='watchHoles'&&a.t>=a.wait)matchPhase(a,'pop');
+ if(a.phase==='watchHoles'&&b.falseStart&&a.t>=a.wait*.65)matchPhase(a,'catEarly');
+ else if(a.phase==='catEarly'&&a.t>=3.4){
+  if(b.falseStart==='inquiry')matchPhase(a,'catInquiry');
+  else nextMole(a,'',Math.random,s.nature);
+ }
+ else if(a.phase==='catInquiry'&&a.t>=2)matchPhase(a,'catClear');
+ else if(a.phase==='catClear'&&a.t>=2.5)nextMole(a,'',Math.random,s.nature);
+ else if(a.phase==='watchHoles'&&a.t>=a.wait)matchPhase(a,'pop');
  else if(a.phase==='pop'&&a.t>=moleLimit(a)){
   if(b.kind==='face'){nextMole(a,'',Math.random,s.nature);return}
   b.result=b.kind==='carry'?'carry':'late';
@@ -326,6 +340,11 @@ function validMole(a){
  if(!b||a.ball!==undefined||a.held||a.early||a.plan==='bored'||!moleKinds.includes(b.kind)||
     !moleSlots.includes(b.reserved)||!moleSlots.includes(b.target)||b.reserved===b.target||
     !(b.tap===-1||moleSlots.includes(b.tap)))return false;
+ if(b.falseStart!==undefined||catFalseStartScenes.includes(a.phase)){
+  return ['plain','inquiry'].includes(b.falseStart)&&
+   (['watchHoles','catEarly'].includes(a.phase)||b.falseStart==='inquiry'&&['catInquiry','catClear'].includes(a.phase))&&
+   b.result===''&&b.tap===-1&&b.at===undefined&&!a.miss;
+ }
  if(['ready','watchHoles','pop'].includes(a.phase))return b.result===''&&b.tap===-1&&!a.miss&&
    (a.phase!=='ready'||!a.me&&!a.cat&&!a.reviewed);
  if(reviewing(a)||a.phase==='award'){

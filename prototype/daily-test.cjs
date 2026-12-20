@@ -1242,6 +1242,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const v={match:a,diary:{}};tickMatch(v,.51);hitMole(a,i);tickMatch(v,.1);
   assert.equal(a.cat,1);assert.equal(a.me,0);assert(validMole(a));
  }
+ for(const [roll,expected] of [[.00499,'inquiry'],[.005,'plain'],[.04999,'plain'],[.05,undefined]]){
+  const a=newMole();nextMole(a,'',()=>roll);assert.equal(a.mole.falseStart,expected);
+  hitMole(a,0);assert(validMole(a));assert.equal(a.mole.result,'early');
+ }
+ for(const kind of ['cat-early','cat-inquiry']){
+  activate('jump-mole-'+kind);s.match.me=s.match.cat=s.match.streak=2;resumeCopy();
+  step(1.2);assert.equal(s.match.phase,'catEarly');resumeCopy();
+  activate('hole-0');point(180,225);assert.equal(s.match.mole.tap,-1);
+  step(3.4);
+  if(kind==='cat-inquiry'){
+   assert.equal(s.match.phase,'catInquiry');resumeCopy();step(2);
+   assert.equal(s.match.phase,'catClear');resumeCopy();step(2.5);
+  }
+  const a=s.match;assert.equal(a.phase,'watchHoles');assert(!a.reviewed&&!a.mole.falseStart);
+  assert.deepEqual([a.me,a.cat,a.streak],[2,2,2]);resumeCopy();activate('check-exit');
+ }
  activate('jump-mole-early');resumeCopy();assert.equal(s.match.phase,'watchHoles');
  point(180,225);assert.equal(s.match.mole.result,'early');resumeCopy();
  step(.6);assert.equal(s.match.cat,1);resumeCopy();step(1.6);

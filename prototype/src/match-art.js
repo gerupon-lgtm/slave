@@ -291,7 +291,8 @@ function drawMole(s,drawSulk){
  const contact=m==='moleHit'?t:m==='point'?t+.5:0;
  const rise=live?smooth(t,0,.13):1,down=smooth(contact,1.47,2.04);
  const early=b.result==='early';
- const active=!ready&&!watch&&!end&&!early,target=moleX[b.target];
+ const jumped=catFalseStartScenes.includes(m);
+ const active=!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
  const carry=b.result==='carry',faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
  function text(str,x,y,size,color=cream,width=330){
@@ -342,7 +343,8 @@ function drawMole(s,drawSulk){
  const wind=live&&!faceUp?Math.sin(race*39)*Math.sin(Math.PI*Math.min(1,race/moleStrike(a))):0;
  const approach=active&&!faceUp&&!carry?smooth(race,0,.28)*(1-smooth(contact,.78,1.35)):0;
  const homeX=180+dir*(24+44*approach)+4*wind;
- const motion=moleMotion(a,homeX,race,contact,active),pin=b.result==='pin';
+ const slap=m==='catEarly'?smooth(t,0,.16)*(1-smooth(t,.86,1.25)):0;
+ const motion=jumped?moleLean(homeX,moleX[b.reserved],dir<0?-1:1,slap,0,false):moleMotion(a,homeX,race,contact,active),pin=b.result==='pin';
  const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:motion.headX;
  // Unwind any duck or paw withdrawal from the instant of the false start.
  const anticipation=watch?1:early?1-smooth(contact,0,.27):0;
@@ -372,7 +374,7 @@ function drawMole(s,drawSulk){
   if(i===moleHint(a)){
    block(x-15,163,30,28,gold);text('！',x,178,21,ink);
   }
-  if(reserved){
+  if(reserved&&!jumped){
    block(x-34,169,68,23,gold);text('予約済み',x,181,13,ink);
    for(let j=0;j<5;j++)r(x-9+2*j,193+2*j,18-j*4,2,gold);
   }
@@ -412,11 +414,28 @@ function drawMole(s,drawSulk){
   sleeve(x,y,1.45,1.15);
  }
  if(motion.amount>0){
-  for(const side of b.double?[-1,1]:[motion.side]){
-   const {sx,sy,ex,ey,x,y}=moleArm(motion,side,b.double);
+  const both=b.double&&!jumped;
+  for(const side of both?[-1,1]:[motion.side]){
+   const {sx,sy,ex,ey,x,y}=moleArm(motion,side,both);
    limb(sx,sy,ex,ey,12);limb(ex,ey,x,y,10);
    g.save();g.translate(x,y);g.scale(1.45,1.45);paw(0,0);g.restore();
   }
+ }
+ if(jumped){
+  if(m==='catEarly'&&t<1.24){
+   const x=moleX[b.reserved];
+   if(t>.12&&t<.86)for(const d of [-1,1]){
+    r(x+d*28-2,222,5,5,gold);r(x+d*34-2,214,5,5,gold);
+   }
+   text('バシッ！',180,329,22,gold);
+  }else{
+   const inquiry=m==='catInquiry',clear=m==='catClear';
+   const label=inquiry?'猫による審議'+ '・'.repeat(1+Math.floor(t*3)%3):clear?'問題なし':'猫のフライング！';
+   block(75,213,210,40,clear?'#12695e':ink);
+   text(label,180,234,18,gold,198);
+   text(inquiry?'審議中':m==='catEarly'&&b.falseStart==='inquiry'?'お手つき？':'得点なし　仕切り直し',180,329,17,gold);
+  }
+  return;
  }
  if(live){
   const remaining=1-t/moleLimit(a);

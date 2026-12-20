@@ -63,6 +63,9 @@ function matchCues(phase){
  if(phase==='intro'&&a.phase!=='intro')stopIntroCalls();
  if(phase===a.phase)return;
  if(a.mole&&a.phase==='pop')sound(710);
+ if(a.phase==='catEarly')handEffect('slap');
+ if(a.phase==='catInquiry')handEffect('swish');
+ if(a.phase==='catClear')sound(880);
  if(a.phase==='moleHit')handEffect(a.mole.result==='early'?'early':a.miss?'safe':'slap');
  if(a.phase==='warn')sound(710);
  if(a.phase==='review')handEffect('swish');
@@ -291,7 +294,7 @@ function ballCaption(a){
 }
 
 const moleX=[67,180,293];
-const moleHelp='３点先取。「ゆっくり」は押せる穴とボタンに黄色の「！」が出ます。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。予告中に押すとフライングで猫に１点。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
+const moleHelp='３点先取。「ゆっくり」は押せる穴とボタンに黄色の「！」が出ます。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。予告中に押すとフライングで猫に１点。猫が先に飛び出したら、審議が入っても双方０点で仕切り直し。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
 function moleInput(i){
  const a=s.match;
  if(popup.open||!a?.mole)return;
@@ -303,6 +306,13 @@ function moleCaption(a){
  const b=a.mole;
  if(a.phase==='ready')return '下僕、そこ！　３点先取\n'+(a.speed===0?'黄色の「！」が出たらネズミをタップ。':'ネズミをタップ。前足を叩くと猫に２点。');
  if(a.phase==='end')return (a.me===3?'下僕':s.name)+'の勝ち！';
+ if(a.phase==='catEarly'){
+  if(a.t<.85)return s.name+'、フライング！';
+  if(b.falseStart==='inquiry')return '下僕「お手つきだよね？」';
+  return a.t<2?'下僕「……今のは？」':s.name+'「……」';
+ }
+ if(a.phase==='catInquiry')return '猫による審議……';
+ if(a.phase==='catClear')return a.t<1?'判定「問題なし」':'下僕「ですよね。」';
  if(a.phase==='watchHoles')return 'まだ待って！　'+['左','中央','右'][b.reserved]+'は猫が予約中。';
  if(a.phase==='pop'){
   if(b.fumble&&a.t>=moleStrike(a))return '猫が空振り！　今がチャンス！';

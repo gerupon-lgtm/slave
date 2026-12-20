@@ -539,6 +539,8 @@ function registerChecks(){
  }
  for(const [kind,title,hint] of [
   ['play','下僕、そこ！','速さを選んで３点先取の対戦。猫の視線がヒント。'],
+  ['cat-early','猫のフライング','押さずに待つと、猫が先にバシッ！　得点は変わらず仕切り直します。'],
+  ['cat-inquiry','猫のフライングと審議','押さずに見てみよう。猫がお手つきしたのに、判定は……？'],
   ['early','フライングでお手つき','「まだ待って！」の間に、どの穴でも下のボタンでも押してみよう。猫に１点。待てば通常どおり対戦できます。'],
   ['mouse','ネズミを先取り','ネズミが出たら中央をタップ。'],
   ['paw','予約した穴の前足','左の前足を叩くと、猫に２点。'],
@@ -557,6 +559,8 @@ function registerChecks(){
   const a=v.match=newMole(0,review?'review':'finish');
   nextMole(a,kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
   a.mole.chase=a.mole.fumble=false;
+  if(kind==='cat-early')a.mole.falseStart='plain';
+  if(kind==='cat-inquiry')a.mole.falseStart='inquiry';
   if(kind==='early')a.wait=2;
   if(!review&&!['tie','carry','pin'].includes(kind))return;
   matchPhase(a,'pop');
