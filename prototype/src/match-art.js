@@ -229,9 +229,9 @@ function grump(x,y){
  pic(['  #  #  ','  #  #  ','###  ###','        ','###  ###','  #  #  ','  #  #  '],a,b,2,'#f34a4b')
 }
 
- if(a.mole&&!reviewing(a)&&scene!=='award')return drawMole(s,drawSulk);
+ if(a.mole)return drawMole(s,drawSulk);
  g.save();g.translate(0,-52);arena();g.restore();
- r(0,0,360,65,ink);label(a.mole?'下僕':'下僕の手',73,16,15,cream);label(catName,287,16,15,cream,'center',800,132);
+ r(0,0,360,65,ink);label('下僕の手',73,16,15,cream);label(catName,287,16,15,cream,'center',800,132);
  for(let i=0;i<3;i++)for(let side=0;side<=1;side++){
   const x=side?327-40*i:33+40*i;
   box(x-18,32,36,25,'#493d5a');paw(x,45,2.2,i<(side?R:L)?(side?blue:red):'#756685');
@@ -239,7 +239,7 @@ function grump(x,y){
  label('VS',180,21,20,gold);label(a.ball||a.mole?'３点先取':'３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
  if(scene==='review'&&elapsed>.5)printLabel('審議中……',180,138,25,gold,300,3);
- if(scene==='verdict')bubble(a.mole?'先にさわったにゃ。':a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
+ if(scene==='verdict')bubble(a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
  if(scene==='objection')printLabel(elapsed<1.35?'異議あり！':'お手つき！',180,138,27,elapsed<1.35?gold:red,300,3);
  if(a.ball&&scene==='menu')printLabel('バウンドキャッチボール',180,138,22,gold,328,3);
  if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
@@ -252,7 +252,15 @@ function moleMotion(a,homeX,race,contact,active){
  const b=a.mole,pin=b.result==='pin';
  const target=moleX[b.target],side=target<180?-1:1;
  const rest={headX:homeX,lean:0,amount:0,extra:0};
- if(!active||b.kind==='face'||b.result==='carry')return rest;
+ if(!active||b.kind==='face')return rest;
+ if(b.result==='carry'){
+  // Keep the exact pose at impact. Transfer the mouse to the mouth before lifting.
+  const reach=smooth(contact,0,.36),lift=smooth(contact,.39,.82);
+  const travel=smooth(contact,.89,2),hold=1-lift;
+  const headX=target-side*25*(1-reach)+(440-target)*travel;
+  return {headX,side,target,lean:hold,extra:0,amount:1-smooth(contact,.12,.39),
+   drop:hold*(34+56*reach)+3*Math.sin(travel*32),grip:smooth(contact,.26,.38),travel};
+ }
  const lure=t=>.68*smooth(t,0,.22)*(1-smooth(t,.38,.56));
  if(pin){
   const hold=smooth(contact,0,.15);
@@ -288,12 +296,15 @@ function moleArm(m,side,double){
 function drawMole(s,drawSulk){
  const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
  const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
- const contact=m==='moleHit'?t:m==='point'?t+.5:0;
- const rise=live?smooth(t,0,.13):1,down=smooth(contact,1.47,2.04);
+ const court=reviewing(a)||m==='award',returning=m==='faceReturn';
+ const contact=m==='moleHit'||m==='review'?t:m==='point'?t+.5:court?2.6:0;
+ const hide=returning?t:b.kind==='face'&&contact?contact-1.38:-1;
+ const rise=live?smooth(t,0,.13):1;
+ const down=hide>=0?smooth(hide,0,.26):court?smooth(contact,.38,.86):smooth(contact,1.47,2.04);
  const early=b.result==='early';
  const jumped=catFalseStartScenes.includes(m);
  const active=!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
- const carry=b.result==='carry',faceUp=b.kind==='face'&&active;
+ const carry=b.result==='carry'&&!end,faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
  function text(str,x,y,size,color=cream,width=330){
   g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
@@ -335,27 +346,33 @@ function drawMole(s,drawSulk){
   oval(x,39,7,5,c,c);for(const u of [-6,0,6])oval(x+u,31+Math.abs(u)/3,2,2,c,c);
  }
  text('下僕、そこ！',180,19,18,gold,138);text('３点先取',180,40,12);
- const reach=smooth(contact,0,.35),lift=smooth(contact,.35,.73);
- const travel=smooth(contact,.8,2);
+
  const race=live?t:(b.at??moleLimit(a))+contact;
  const focus=active?smooth(race,0,.12):0;
- const dir=ready?0:b.reserved-1+(b.target-b.reserved)*focus;
+ const turn=watch?smooth(t,0,.24):early?smooth(b.at,0,.24):court?1-smooth(contact,.68,1.35):1;
+ const dir=ready||hide>=0?0:(b.reserved-1+(b.target-b.reserved)*focus)*turn;
  const wind=live&&!faceUp?Math.sin(race*39)*Math.sin(Math.PI*Math.min(1,race/moleStrike(a))):0;
  const approach=active&&!faceUp&&!carry?smooth(race,0,.28)*(1-smooth(contact,.78,1.35)):0;
  const homeX=180+dir*(24+44*approach)+4*wind;
  const slap=m==='catEarly'?smooth(t,0,.16)*(1-smooth(t,.86,1.25)):0;
  const motion=jumped?moleLean(homeX,moleX[b.reserved],dir<0?-1:1,slap,0,false):moleMotion(a,homeX,race,contact,active),pin=b.result==='pin';
- const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:motion.headX;
+ const headX=motion.headX;
  // Unwind any duck or paw withdrawal from the instant of the false start.
  const anticipation=watch?1:early?1-smooth(contact,0,.27):0;
  const peekTime=early?b.at:t;
- const duck=b.kind==='face'?anticipation*smooth(peekTime,a.wait-.3,a.wait):0;
- const headY=116+drift+duck*96+34*motion.lean+motion.extra*.38+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
- if(!faceUp&&!end){
+ const duck=faceUp?1-smooth(hide,.29,.56):b.kind==='face'?anticipation*smooth(peekTime,a.wait-.3,a.wait):0;
+ const headY=116+drift+duck*96+(carry?motion.drop:34*motion.lean+motion.extra*.38);
+ if((!faceUp||hide>=.29)&&!end){
   oval(headX+7*wind,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
   if(!carry&&!motion.lean)gaze(headX,headY,dir,1.65);
-  const tuck=active?1:anticipation*smooth(peekTime,a.wait-.26,a.wait);
-  if(!motion.lean)for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
+  const tuck=faceUp?duck:court?1-smooth(contact,.64,1.04):active?1:anticipation*smooth(peekTime,a.wait-.26,a.wait);
+  if(!motion.lean&&!carry)for(const dx of [-43,43]){
+   const licking=m==='objection'?1:m==='review'&&contact>1?-1:0;
+   const u=licking===Math.sign(dx)?smooth(t,licking<0?1:0,licking<0?1.3:.3)*(1-smooth(t,1.76,2.2)):0;
+   const x=headX+dx*(1-.7*u),y=155+24*tuck-u*(21+3*Math.sin(t*16));
+   if(u)limb(headX+dx,164,x,y,7);
+   paw(x,y);
+  }
  }
  // Box lid, recessed holes and individual key labels.
  block(2,156,356,202,'#a34f39');block(3,158,354,141,'#df9152');
@@ -364,8 +381,10 @@ function drawMole(s,drawSulk){
  if(motion.lean){
   g.save();g.beginPath();g.rect(0,0,360,156+48*motion.lean+motion.extra*.26);g.clip();
   const chest=150+29*motion.lean+motion.extra*.26;
-  oval(headX,chest,39,23,catStyle.fur);oval(headX,chest,22,21,catStyle.bib);
-  gaze(headX,headY,dir,1.65);g.restore();
+  oval(headX,chest,39,23,catStyle.fur);
+  if(!carry||headY<chest)oval(headX,chest,22,21,catStyle.bib);
+  if(!carry)gaze(headX,headY,dir,1.65);
+  g.restore();
  }
  for(const i of moleSlots){
   const x=moleX[i],reserved=!ready&&!end&&i===b.reserved;
@@ -374,7 +393,7 @@ function drawMole(s,drawSulk){
   if(i===moleHint(a)){
    block(x-15,163,30,28,gold);text('！',x,178,21,ink);
   }
-  if(reserved&&!jumped){
+  if(reserved&&!jumped&&!returning&&(!court||contact<.4)){
    block(x-34,169,68,23,gold);text('予約済み',x,181,13,ink);
    for(let j=0;j<5;j++)r(x-9+2*j,193+2*j,18-j*4,2,gold);
   }
@@ -382,7 +401,7 @@ function drawMole(s,drawSulk){
   if(early&&b.tap===i)text('×',x,230,29,'#ff8e84');
   if(end||early)continue;
   g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
-  const y=237+75*(1-rise+down+(carry&&i===b.reserved?reach:0));
+  const y=237+75*(1-rise+down+(carry&&i===b.reserved?smooth(contact,0,.35):0));
   if(ready&&i===1)mouse(x,223+3*drift,1.25);
   if(active&&molePaw(b,i)&&(!carry||contact<.35)){
    // A blocking paw withdraws into its own hole before the overhead swipe.
@@ -392,7 +411,7 @@ function drawMole(s,drawSulk){
    else if(b.double)text('×２',x,231,15,gold);
   }
   if(active&&i===b.target){
-   if(faceUp)gaze(x,y-17,0,1.45);
+   if(faceUp)gaze(x,y-17+30*down,0,1.45);
    else if(!carry)mouse(x,y-10+2*drift+(b.result==='first'?56*smooth(contact,.08,.2):0),1.36);
   }
   g.restore();
@@ -405,21 +424,42 @@ function drawMole(s,drawSulk){
   text((a.me===3?'下僕':s.name)+'の勝ち！',180,bannerY+22,22,gold,238);
   text(a.me+'  対  '+a.cat,180,329,19);return;
  }
- if(carry&&!end){
-  gaze(headX,headY,travel,1.65);
-  mouse(target+(450-target)*travel,227*(1-reach)+(headY+18)*reach,1.36-.52*reach);
+ if(carry){
+  const {grip,travel}=motion;
+  gaze(headX,headY,dir*(1-grip)+travel,1.65);
+  mouse(target+(headX-target)*grip,(227+2*drift)*(1-grip)+(headY+21)*grip,1.36-.52*grip);
  }
- if(contact&&b.tap>=0){
-  const x=moleX[b.tap],y=227+116*(1-smooth(contact,0,.14)+smooth(contact,pin?1.22:.51,pin?1.68:.9));
+ if(contact&&b.tap>=0&&contact<1.68){
+  const x=moleX[b.tap],y=227+139*(1-smooth(contact,0,.14)+smooth(contact,pin?1.22:.51,pin?1.68:.9));
   sleeve(x,y,1.45,1.15);
  }
  if(motion.amount>0){
   const both=b.double&&!jumped;
   for(const side of both?[-1,1]:[motion.side]){
    const {sx,sy,ex,ey,x,y}=moleArm(motion,side,both);
+   if(carry){
+    // Fold the paw beside the muzzle instead of pulling it through the face.
+    const fold=1-motion.amount;
+    g.save();g.globalAlpha*=1-smooth(fold,.52,1);
+    const px=x+side*41*fold,py=227-46*fold;
+    limb(sx,sy,ex,ey+19*fold,12);limb(ex,ey+19*fold,px,py,10);
+    g.translate(px,py);g.scale(1.45,1.45);paw(0,0);g.restore();
+    continue;
+   }
    limb(sx,sy,ex,ey,12);limb(ex,ey,x,y,10);
    g.save();g.translate(x,y);g.scale(1.45,1.45);paw(0,0);g.restore();
   }
+ }
+ if(returning){text('見送り成功！',180,329,17,gold);return}
+ if(court){
+  const verdict=m==='verdict',appeal=m==='objection',award=m==='award';
+  const label=verdict?'先にさわったにゃ。':appeal?(t<1.35?'異議あり！':'お手つき！'):
+   award?'判定確定　猫 ＋１':'猫による審議'+'・'.repeat(1+Math.floor(t*3)%3);
+  if(contact<.86)return;
+  block(58,211,244,44,award?'#12695e':ink);
+  text(label,180,234,19,appeal&&t>=1.35?'#ff9781':gold,226);
+  text(verdict?'異議あり？　あと'+Math.ceil(verdictTime-t)+'秒':appeal?'再審議中……':award?'猫の得点です':'判定待ち',180,329,17,gold);
+  return;
  }
  if(jumped){
   if(m==='catEarly'&&t<1.24){

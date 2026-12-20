@@ -1188,14 +1188,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   console.log('Per-cat understanding, ranks, manual, 10% boundary, affectionate return, restore and trial isolation OK');
  }
  // The head and chest both use the vertical offset even before the first pop.
- for(const phase of ['ready','watchHoles','carry']){
+ for(const phase of ['ready','watchHoles']){
   const a=newMole();
-  if(phase==='carry')a.mole.result='carry';
-  const rest=moleMotion(a,180,0,0,phase==='carry');
+  const rest=moleMotion(a,180,0,0,false);
   assert.equal(rest.extra,0);assert.equal(rest.headX,180);
  }
  // Edge targets must be reached by stepping over, including both-paw attacks.
  for(const target of moleSlots)for(const reserved of moleSlots)if(target!==reserved){
+  const race=newMole();
+  Object.assign(race.mole,{kind:'carry',target,reserved,delay:.85});
+  const before=moleMotion(race,180,.85,0,true);
+  race.mole.result='carry';
+  const after=moleMotion(race,180,.85,0,true);
+  for(const key of ['headX','amount','side','lean'])assert.equal(after[key],before[key]);
+  assert.equal(after.drop,34);
+  const grasp=moleMotion(race,180,1.24,.39,true);
+  assert.equal(grasp.headX,moleX[target]);assert.equal(grasp.grip,1);
   for(const kind of ['mouse','block','pin','double','chase']){
    const a=newMole(1);
    a.mole={target,reserved,kind:['double','chase'].includes(kind)?'mouse':kind,
@@ -1271,7 +1279,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(s.match.phase==='watchHoles'){
    prepareUntil(s,()=>s.match.phase==='pop');resumeCopy();
    if(kind==='face'){
-    step(1.8);assert.equal(s.match.phase,'watchHoles');assert.equal(s.match.cat,0);
+    step(1.6);assert.equal(s.match.phase,'faceReturn');resumeCopy();
+    activate('hole-0');assert.equal(s.match.phase,'faceReturn');step(.6);
+    assert.equal(s.match.phase,'watchHoles');assert.equal(s.match.cat,0);assert.equal(s.match.me,0);
     activate('check-exit');continue;
    }
    if(kind==='wait'){assert.equal(moleHint(s.match),-1);step(.64)}

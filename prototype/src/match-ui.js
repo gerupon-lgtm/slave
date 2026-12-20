@@ -311,6 +311,7 @@ function moleCaption(a){
   if(b.falseStart==='inquiry')return '下僕「お手つきだよね？」';
   return a.t<2?'下僕「……今のは？」':s.name+'「……」';
  }
+ if(a.phase==='faceReturn')return 'ひょこっ。うまく見送った！';
  if(a.phase==='catInquiry')return '猫による審議……';
  if(a.phase==='catClear')return a.t<1?'判定「問題なし」':'下僕「ですよね。」';
  if(a.phase==='watchHoles')return 'まだ待って！　'+['左','中央','右'][b.reserved]+'は猫が予約中。';

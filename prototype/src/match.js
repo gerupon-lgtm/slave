@@ -257,7 +257,8 @@ function tickBall(s){
 // 下僕、そこ！  Keep the layout and settled contact in the save. A tap is
 // accepted only in the open phase; a resumed hit never rolls for review again.
 const catFalseStartScenes=['catEarly','catInquiry','catClear'];
-const moleScenes=[...catFalseStartScenes,'ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
+const faceReturnTime=.6;
+const moleScenes=[...catFalseStartScenes,'faceReturn','ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
 const moleKinds=['mouse','block','carry','pin','face'];
 const moleSlots=[0,1,2];
 function newMole(speed=1,plan=''){
@@ -314,6 +315,10 @@ function hitMole(a,i,random=Math.random){
 }
 function tickMole(s){
  const a=s.match,b=a.mole;
+ if(a.phase==='faceReturn'){
+  if(a.t>=faceReturnTime)nextMole(a,'',Math.random,s.nature);
+  return;
+ }
  if(a.phase==='watchHoles'&&b.falseStart&&a.t>=a.wait*.65)matchPhase(a,'catEarly');
  else if(a.phase==='catEarly'&&a.t>=3.4){
   if(b.falseStart==='inquiry')matchPhase(a,'catInquiry');
@@ -323,7 +328,7 @@ function tickMole(s){
  else if(a.phase==='catClear'&&a.t>=2.5)nextMole(a,'',Math.random,s.nature);
  else if(a.phase==='watchHoles'&&a.t>=a.wait)matchPhase(a,'pop');
  else if(a.phase==='pop'&&a.t>=moleLimit(a)){
-  if(b.kind==='face'){nextMole(a,'',Math.random,s.nature);return}
+  if(b.kind==='face'){matchPhase(a,'faceReturn');return}
   b.result=b.kind==='carry'?'carry':'late';
   matchPhase(a,'moleHit');
  }else if(a.phase==='moleHit'&&a.t>=.5)judgeHand(s);
@@ -345,6 +350,7 @@ function validMole(a){
    (['watchHoles','catEarly'].includes(a.phase)||b.falseStart==='inquiry'&&['catInquiry','catClear'].includes(a.phase))&&
    b.result===''&&b.tap===-1&&b.at===undefined&&!a.miss;
  }
+ if(a.phase==='faceReturn')return b.kind==='face'&&a.t<faceReturnTime&&!a.miss&&b.tap===-1&&b.result===''&&b.at===undefined;
  if(['ready','watchHoles','pop'].includes(a.phase))return b.result===''&&b.tap===-1&&!a.miss&&
    (a.phase!=='ready'||!a.me&&!a.cat&&!a.reviewed);
  if(reviewing(a)||a.phase==='award'){

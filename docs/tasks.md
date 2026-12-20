@@ -2,27 +2,33 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.68.1　ネズミ争奪戦の動きと審議
+
+本編・単体版とも、前足で捕まえた姿勢からネズミをくわえ、顔を見送ると穴に引っ込んでから台の後ろに戻ります。通常の審議・異議申し立て・判定確定も対戦台で進みます。
+
+「イベント確認」→「ネズミ争奪戦」で「ネズミを持ち去る」「穴から猫の顔」「猫による審議」「異議あり！」を確認できます。
+
 ## 本編 v0.68.0　猫のフライング
 
 本編と単体版で、通常の予告の５％で猫が先に手を出します。そのうち１割は猫による審議で「問題なし」。どちらも得点・連勝・通常の審議権を維持し、仕切り直し直後には連続発生しません。
 
-「イベント確認」→「ネズミ争奪戦」で[猫のフライング](https://cat-slave.sikumilab.com/?v=0.68.0#event=mole-cat-early)と[猫のフライングと審議](https://cat-slave.sikumilab.com/?v=0.68.0#event=mole-cat-inquiry)を個別に選び、押さずに待ちます。猫より先に押した場合は従来どおり猫に１点です。
+「イベント確認」→「ネズミ争奪戦」で[猫のフライング](https://cat-slave.sikumilab.com/?v=0.68.1#event=mole-cat-early)と[猫のフライングと審議](https://cat-slave.sikumilab.com/?v=0.68.1#event=mole-cat-inquiry)を個別に選び、押さずに待ちます。猫より先に押した場合は従来どおり猫に１点です。
 
 ## 本編 v0.67.0　ネズミ争奪戦のフライング
 
-本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.68.0)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.68.1)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
 
-「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.68.0#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
+「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.68.1#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
 
 ## 本編 v0.66.0　段ボールの開封と、まばたきのお返事
 
 猫グッズは毎回、段ボールが届き、ふたが開いてから部屋に現れます。猫が新品か空き箱を確かめた後に箱が片付きます。買い替え前の品は開封まで残ります。購入・受取の記録は確定時に保存し、最初のお迎えではチュートリアルと朝の演出を終えてからジングルと配送が始まります。
 
-「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-carton) の一連の動きを確認できます。
+「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-carton) の一連の動きを確認できます。
 
-部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.68.0#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.68.0#event=blink-meow) を個別に再生できます。
+部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.68.1#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.68.1#event=blink-meow) を個別に再生できます。
 
-寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.68.0#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.68.0#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.68.0#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.68.0#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.68.0#event=sleep-lap) があります。
+寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.68.1#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.68.1#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.68.1#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.68.1#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.68.1#event=sleep-lap) があります。
 
 ## 本編 v0.65.2　ネズミ争奪戦の「ふつう」を少し難しく
 
@@ -30,13 +36,13 @@
 
 ## 本編 v0.65.1　ネズミ争奪戦の吹き出し
 
-下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.68.0#event=mole-sulk)と単体版で確認できます。
+下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.68.1#event=mole-sulk)と単体版で確認できます。
 
 ## 本編 v0.65.0　猫グッズの受け取りとネズミ争奪戦の単体版
 
-「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.68.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
+「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.68.1#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.68.0)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.68.1)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 ## 本編 v0.64.5　猫グッズのジングル
 
@@ -90,7 +96,7 @@
 
 「なでる」→「もぐらたたき」。猫の視線と予約の印を見て、ネズミが出た穴をタップ（下のボタンか１・２・３キーでも可）。３点先取。同時・空振りは猫に１点、前足を叩くと猫に２点。両前足で塞ぐ、ネズミをくわえて去る、下僕の手を押さえる、穴から顔を出す演出があります。顔は見送り、手を狙われたら前足が引くまで待ちます。
 
-先取成功ごとに道場と同じ0.5％で猫が審議（１試合１回まで）。判定後５秒間は「異議あり！」を選べます。「イベント確認」から通常対戦、各演出、審議、異議を個別に再現できます（?v=0.68.0#event=mole-play、#event=mole-review、#event=mole-objection）。
+先取成功ごとに道場と同じ0.5％で猫が審議（１試合１回まで）。判定後５秒間は「異議あり！」を選べます。「イベント確認」から通常対戦、各演出、審議、異議を個別に再現できます（?v=0.68.1#event=mole-play、#event=mole-review、#event=mole-objection）。
 
 ## 本編 v0.60.7　タイトルのお手本
 
@@ -122,7 +128,7 @@
 
 猫のお願い中は「扉を開ける」を表示。右上の扉は取っ手に前足が重なっても開閉を優先します。猫が通らなくても閉められ、何度開けても押印は１日１回です。廊下で６秒待ち、通過中の閉める操作は通り終えてから反映します。閉めて鳴いたら「扉を開け直す」をどうぞ。
 
-[取っ手に前足](https://cat-slave.sikumilab.com/?v=0.68.0#event=door-ask) ／ [閉めたらすぐに戻ってくる](https://cat-slave.sikumilab.com/?v=0.68.0#event=door-return)
+[取っ手に前足](https://cat-slave.sikumilab.com/?v=0.68.1#event=door-ask) ／ [閉めたらすぐに戻ってくる](https://cat-slave.sikumilab.com/?v=0.68.1#event=door-return)
 
 ## 本編 v0.60.1　中断完了と再開の間
 
@@ -176,33 +182,33 @@
 
 クイズに正解すると、その子の愛猫理解度が１上がります。「手帳」→「取扱説明書」で、性格や好物など全７項目と８段階の称号を確認できます。不正解で減ることはありません。
 
-正解後の10％で猫が歩み寄り、手におでこをすり寄せます。「イベント確認」→「うちの子クイズ」→[正解後の甘え・すりすり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-cuddle)では、30問目の正解と甘えを必ず見られます。確認中の記録は本編に残りません。
+正解後の10％で猫が歩み寄り、手におでこをすり寄せます。「イベント確認」→「うちの子クイズ」→[正解後の甘え・すりすり](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-cuddle)では、30問目の正解と甘えを必ず見られます。確認中の記録は本編に残りません。
 
 ## 本編 v0.53.0　〈猫の名前〉クイズに６種類を追加
 
 「このあと何をする？」と合わせて全７種類。イベント確認の「うちの子クイズ」から個別に試せます。鳴き声は消音でも吹き出しで数えられます。昨日の問題は前日の記録から出来事を再現します。イベント確認ではお皿を割った見本を使います。
 
-[隠れ場所](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-where) ／ [飛びつく物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-jump) ／ [お願い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-want) ／ [鳴く回数](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-meows) ／ [好物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-taste) ／ [昨日の思い出](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-yesterday)
+[隠れ場所](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-where) ／ [飛びつく物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-jump) ／ [お願い](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-want) ／ [鳴く回数](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-meows) ／ [好物](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-taste) ／ [昨日の思い出](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-yesterday)
 
 ## 本編 v0.52.2　前足と手の動き
 
-[障子](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=shoji-poke)の小穴と顔出し、雨粒、ふすま、畳の隙間、荷造りのテープ、左右の関所で、体を起こしたり伏せたりして前足を出します。扉では体格に合わせて近づき、後ろ足を床につけたまま取っ手に手を掛けます。[カーテン登り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=curtain-climb)では下僕が猫のそばまで歩き、肘を曲げて下ろします。
+[障子](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=shoji-poke)の小穴と顔出し、雨粒、ふすま、畳の隙間、荷造りのテープ、左右の関所で、体を起こしたり伏せたりして前足を出します。扉では体格に合わせて近づき、後ろ足を床につけたまま取っ手に手を掛けます。[カーテン登り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=curtain-climb)では下僕が猫のそばまで歩き、肘を曲げて下ろします。
 
 ## 本編 v0.52.1　ソファでの爪とぎ
 
-[反応待ち](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=sofa-tease)と[クイズ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-scratch)で、後ろ足を床に置いたまま振り返り、左右の前足を交互に引くように修正。爪の音と糸のほつれる位置も前足に合わせました。
+[反応待ち](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=sofa-tease)と[クイズ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-scratch)で、後ろ足を床に置いたまま振り返り、左右の前足を交互に引くように修正。爪の音と糸のほつれる位置も前足に合わせました。
 
 ## 本編 v0.52.0　〈猫の名前〉クイズ
 
 部屋で手が空いたときに「もなかクイズ」のように飼い猫の名前で出題。住まいと時間帯に合う三択から、性格や食欲などで次の行動が決まります。回答後は「せいかいは……！」に続いて猫が動きます。正解しても爪とぎは止められません。正解特典は v0.54.0 で追加しました。
 
-イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=quiz-hide)を試せます。
+イベント確認の「うちの子クイズ」で、[三択](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-play)、[ソファの爪とぎ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-scratch)、[ごはんの催促](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-food)、[カーテンに隠れる](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=quiz-hide)を試せます。
 
 ## 本編 v0.51.0　バウンドキャッチボール
 
 食事前か食べ終わったあとに「なでる」→「ボール遊び」。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
 
-イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+イベント確認から[通常対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=ball-play)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.68.1#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
 
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 
