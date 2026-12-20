@@ -1,4 +1,4 @@
-const music=makePlayer({welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
+const music=makePlayer({mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
 // The album and live scene share one non-looping cue. A late fetch
@@ -117,7 +117,7 @@ function syncMusic(){
  }
  if(s.match){
   if(['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
-  else music.play('dojo',.42);
+  else music.play(s.match.mole?'mole':'dojo',.42);
   return;
  }
  const flow=s.flow?.kind;

@@ -1170,8 +1170,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
  }
  // Three holes, special encounters, review and one-time scoring.
- open('quiet');hud();assert.match($('panel').innerHTML,/もぐらたたき/);
- activate('moleGame');resumeCopy();activate('speed-0');activate('beginMatch');
+ open('quiet');hud();assert.match($('panel').innerHTML,/ネズミ争奪戦/);
+ activate('moleGame');assert.equal(s.match.speed,0);resumeCopy();activate('speed-0');activate('beginMatch');
  assert.equal(s.match.phase,'watchHoles');activate('leave');done();
  for(const kind of ['mouse','block','paw','face','wait','carry','pin','tie']){
   activate('jump-mole-'+kind);resumeCopy();
@@ -1181,7 +1181,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     step(1.8);assert.equal(s.match.phase,'watchHoles');assert.equal(s.match.cat,0);
     activate('check-exit');continue;
    }
-   if(kind==='wait')step(.64);
+   if(kind==='wait'){assert.equal(moleHint(s.match),-1);step(.64)}
+   assert.equal(moleHint(s.match),1);hud();assert.equal($('molePad1').textContent,'中央！');
    if(kind==='paw'){s.match.cat=2;activate('hole-0')}
    else point(180,225);
    activate('hole-2');assert.equal(s.match.phase,'moleHit');resumeCopy();
@@ -1296,6 +1297,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(let speed=0;speed<3;speed++){
   const a=newMole(speed),b=newMole(speed);
   nextMole(a,'mouse',()=>.15,'playful');nextMole(b,'mouse',()=>.15,'sensitive');
+  assert(a.mole.delay>=[1.35,.95,.55][speed]);
+  const old=JSON.parse(JSON.stringify(a));old.mole.delay=[.9,.55,.35][speed];assert(validMole(old));
   assert(a.mole.delay<b.mole.delay&&a.mole.fumble&&!b.mole.fumble);
   a.me=a.streak=2;nextMole(a,'',()=>.32);assert(a.mole.double);
  }

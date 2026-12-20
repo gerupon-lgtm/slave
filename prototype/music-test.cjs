@@ -26,7 +26,7 @@ const music=vm.runInNewContext(script.slice(0,script.indexOf(scene)+scene.length
 async function sync(id){
  env.syncMusic();await new Promise(r=>setImmediate(r));
  assert.equal(music.track,id);
- if(id){const t=tracks.at(-1);if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
+ if(id){const t=tracks.at(-1);if(id==='mole'){assert(t.loop&&t.loopStart===0&&t.loopEnd===40);return}if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
 }
 (async()=>{
  const model=fs.readFileSync(__dirname+'/src/model.js','utf8');
@@ -91,6 +91,16 @@ async function sync(id){
  assert.equal(tracks.at(-1).g.gain.value,.42);
  env.s.match.phase='end';await sync('');delete env.s.match;
  assert.equal(new Set(fetches).size,6);
+ env.s.match={phase:'watchHoles',mole:{}};await sync('mole');
+ const swing=tracks.at(-1);
+ assert.equal(swing.g.gain.rampAt,swing.begin+.01);
+ assert.equal(swing.g.gain.value,.42);
+ env.s.match.phase='pop';await sync('mole');assert.equal(tracks.at(-1),swing);
+ audio.currentTime+=1;env.popup.open=true;await sync('');
+ env.popup.open=false;await sync('mole');
+ assert(tracks.at(-1).offset>0);
+ assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.01);
+ env.s.match.phase='end';await sync('');delete env.s.match;
  const hits=[];let hitTime;env.touchSound=(id,cd,replay,when)=>{hits.push(id);hitTime=when};
  env.trial=false;env.s.scene='kitchen';env.s.thrill={kind:'race',t:1.75,track:'classic'};await sync('room');
  assert(!hits.length&&!fetches.some(x=>x.includes('thriller')));

@@ -12,7 +12,7 @@ function makePlayer(lengths,version,embedded){
       return r.arrayBuffer();
      });
   const task=bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
-   if(id in lengths&&buffer.duration<lengths[id]/44100+(id==='welcome'?-.001:.19))throw Error('Incomplete track');
+   if(id in lengths&&buffer.duration<lengths[id]/44100+(id==='welcome'||id==='mole'?-.001:.19))throw Error('Incomplete track');
    return buffer;
   });
   cache.set(id,task);
@@ -65,8 +65,8 @@ function makePlayer(lengths,version,embedded){
    const source=audio.createBufferSource(),gain=audio.createGain();
    source.buffer=buffer;source.loop=true;
    const period=lengths[id]/44100;
-   // The welcome master is a whole, gapless eight-bar MP3.
-   const offset=id==='welcome'?0:.2;
+   // Welcome and the 24-bar swing begin directly on the downbeat.
+   const offset=id==='welcome'||id==='mole'?0:.2;
    source.loopStart=offset;source.loopEnd=offset+period;
    source.connect(gain);gain.connect(gameOutput());
    const track={id,source,gain,period};
@@ -84,7 +84,7 @@ function makePlayer(lengths,version,embedded){
    gain.gain.setValueAtTime(0,begin);
    // Preserve the downbeat. Only a mid-phrase resume needs a long fade.
    // Toy and pet have 45 ms before the first beat, including paired switches.
-   const attack=pos>0&&id!=='dojo' ? .2 : paired ? .045 : .01;
+   const attack=pos>0&&id!=='dojo'&&id!=='mole' ? .2 : paired ? .045 : .01;
    const attackEnd=begin+attack;
    gain.gain.linearRampToValueAtTime(volume,attackEnd);
    source.start(begin,offset+pos);

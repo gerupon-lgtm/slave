@@ -259,10 +259,16 @@ function tickBall(s){
 const moleScenes=['ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
 const moleKinds=['mouse','block','carry','pin','face'];
 const moleSlots=[0,1,2];
-function newMole(speed=1,plan=''){
+function newMole(speed=0,plan=''){
  return {...newMatch(speed,plan),mole:{kind:'mouse',reserved:0,target:1,tap:-1,result:''}};
 }
-const moleRanges=[[.9,1.4],[.55,.95],[.35,.65]];
+const moleRanges=[[1.35,1.95],[.95,1.4],[.55,.95]];
+// Accept in-progress rounds saved before the difficulty adjustment.
+const legacyMoleMin=[.9,.55,.35];
+function moleHint(a){
+ if(a.speed!==0||a.phase!=='pop'||a.mole.kind==='face'||a.mole.kind==='pin'&&a.t<.56||a.t>=moleLimit(a)-1/30)return -1;
+ return a.mole.target;
+}
 function nextMole(a,forced='',random=Math.random,nature=''){
  // Choose once so reloads and animation frames never reroll a race.
  const playful=nature==='playful',careful=nature==='sensitive';
@@ -310,7 +316,7 @@ function tickMole(s){
 function validMole(a){
  const b=a.mole;
  if(a.streak!==undefined&&(!Number.isInteger(a.streak)||a.streak<0||a.streak>a.me))return false;
- if(b?.delay!==undefined&&(!Number.isFinite(b.delay)||b.delay<moleRanges[a.speed][0]||b.delay>moleRanges[a.speed][1]||
+ if(b?.delay!==undefined&&(!Number.isFinite(b.delay)||b.delay<legacyMoleMin[a.speed]||b.delay>moleRanges[a.speed][1]||
     ![b.fumble,b.chase,b.double].every(x=>typeof x==='boolean')))return false;
  if(b?.at!==undefined&&(!Number.isFinite(b.at)||b.at<0||b.at>3))return false;
  if(!b||a.ball!==undefined||a.held||a.early||a.plan==='bored'||!moleKinds.includes(b.kind)||

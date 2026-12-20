@@ -364,6 +364,9 @@ function drawMole(s){
   const x=moleX[i],reserved=!ready&&!end&&i===b.reserved;
   oval(x,245,49,31,'#ffcb7c','#ac5936');oval(x,240,47,29,'#703944');
   oval(x,235,44,22,ink,ink);
+  if(i===moleHint(a)){
+   block(x-15,163,30,28,gold);text('！',x,178,21,ink);
+  }
   if(reserved){
    block(x-34,169,68,23,gold);text('予約済み',x,181,13,ink);
    for(let j=0;j<5;j++)r(x-9+2*j,193+2*j,18-j*4,2,gold);

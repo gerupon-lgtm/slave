@@ -474,7 +474,7 @@ function registerChecks(){
   throwBall(a,kind==='draw'?'leave':kind==='review'?'roll':kind);
   if(kind==='review'){prepareUntil(v,()=>canCatch(a));reachBall(a)}
  });
- group='もぐらたたき「下僕、そこ！」';
+ group='ネズミ争奪戦「下僕、そこ！」';
  for(const [id,label] of [['move','荷解きの箱から勝負'],['box','箱の穴から前足'],['sofa','ソファの下のネズミ'],['bed','布団の下で動く足'],['wand','家具に隠した猫じゃらし']]){
   add('mole-'+id,label,'「勝負を受ける」で対戦。８秒待つと元の遊びに戻ります。',v=>{
    if(id==='box'){

@@ -177,7 +177,7 @@ function matchPanel(a){
  if(a.mole){
   const live=a.phase==='pop';
   return '<div class="row molePads">'+['左','中央','右'].map((name,i)=>
-   '<button data-act="hole-'+i+'" '+(live?'class="mint"':'disabled')+'>'+name+'</button>').join('')+'</div>'+
+   '<button id="molePad'+i+'" data-act="hole-'+i+'" '+(live?'class="mint"':'disabled')+'>'+name+'</button>').join('')+'</div>'+
    row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
  }
  if(a.ball)return '<button id="ballPad" data-act="ballInput" class="holdPad"></button>'+
@@ -187,7 +187,17 @@ function matchPanel(a){
 }
 // Keep pointer capture across the countdown and the start of the next hand.
 function updateHandPad(a){
- if(a.mole)return;
+ if(a.mole){
+  if(a.speed===0&&a.phase==='pop'){
+   const hint=moleHint(a);
+   for(const i of moleSlots){
+    const pad=$('molePad'+i);if(!pad)continue;
+    const label=['左','中央','右'][i]+(hint===i?'！':'');
+    if(pad.textContent!==label){pad.textContent=label;pad.className=hint===i?'sun':'mint'}
+   }
+  }
+  return;
+ }
  if(a.ball){updateBallPad(a);return}
  const pad=$('handPad');if(!pad)return;
  const disabled=!a.held&&!handAvailable(a);
@@ -281,7 +291,7 @@ function ballCaption(a){
 }
 
 const moleX=[67,180,293];
-const moleHelp='３点先取。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
+const moleHelp='３点先取。「ゆっくり」は押せる穴とボタンに黄色の「！」が出ます。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
 function moleInput(i){
  const a=s.match;
  if(popup.open||!a?.mole||a.phase!=='pop')return;
@@ -291,7 +301,7 @@ function moleInput(i){
 }
 function moleCaption(a){
  const b=a.mole;
- if(a.phase==='ready')return '下僕、そこ！　３点先取\nネズミをタップ。前足を叩くと猫に２点。';
+ if(a.phase==='ready')return '下僕、そこ！　３点先取\n'+(a.speed===0?'黄色の「！」が出たらネズミをタップ。':'ネズミをタップ。前足を叩くと猫に２点。');
  if(a.phase==='end')return (a.me===3?'下僕':s.name)+'の勝ち！';
  if(a.phase==='watchHoles')return 'じーっ……　'+['左','中央','右'][b.reserved]+'は猫が予約中。';
  if(a.phase==='pop'){
