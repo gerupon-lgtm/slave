@@ -60,7 +60,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  music.voice=voiceTrack;
  const bell=openingSource;
  assert(bell&&bell.buffer.duration===3.55);
- assert.equal(openingDownbeat,audio.currentTime+3.2);
+ assert.equal(openingDownbeat,audio.currentTime+3.55+.015);
  playOpening(true);assert.equal(voices.length,1);
  activate('sceneAudio');assert.equal(settings.sound,false);
  assert(bell.stopped&&!openingSource);

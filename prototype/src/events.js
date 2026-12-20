@@ -473,6 +473,15 @@ function loop(now){
   const raceBefore=s.scene==='kitchen'&&s.kitchen?.run,priorRaceTime=raceBefore?.t;
   const kitchenBefore=s.scene==='kitchen'?s.kitchen.phase:'';
   const previousFinger=s.finger,priorStamp=s.diary.stamp,priorTime=priorStamp?.t||0,priorHug=s.diary.hug?.t||0;
+  // Keep the morning card visible without skipping the first note when
+  // the tutorial was dismissed before the opening or gift cue finished.
+  if(s.flow?.kind==='dawn'&&audio?.state==='running'){
+   // A network failure must never hold the morning screen indefinitely.
+   const cue=goodsCues[0];
+   if(cue&&!cue.buffer&&audio.currentTime-cue.requested>3)stopGoodsCue();
+   if(openingSource&&!openingDownbeat&&audio.currentTime-openingRequested>3)stopOpening();
+   if(goodsCues.length||openingSource)dt=Math.min(dt,Math.max(0,.18-s.flow.t));
+  }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
   if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(s.quiz?.phase==='affection'&&s.life.phase==='headRub'&&previousLife!=='headRub')touchSound('nuzzle',1);

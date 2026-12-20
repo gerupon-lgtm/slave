@@ -11,7 +11,6 @@ const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+la
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
 const heading=t=>'<h2>'+t+'</h2>';
 function stopShortSounds(){
- stopGoodsCue();
  stopIntroCalls();
  for(const src of shortSounds)src.stop();
  shortSounds.clear();
@@ -45,7 +44,7 @@ function display(k,html){
  stopThriller();
  clearMedia(k);
  viewing=null;
- if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu));
+ if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu),k==='estate'?.18:.045);
  if(!popup.open&&k!=='title')stopBuzz();
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
@@ -150,7 +149,7 @@ function toggleMaster(){
  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
  updateSoundSwitch();
  if(!settings.sound){
-  stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
+  stopGoodsCue();stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
   stopShortSounds();
  }else unlockScore();
  if(!popup.open){
@@ -300,6 +299,7 @@ function lab(){
  row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
 function switchTrial(){
+ stopGoodsCue();
  keys.clear();releasePointer();pendingTap=tapSeries=signalDown=signalLast=riseIntent=null;
  lastCare=roomCue=lastEvent='';music.stop(false);stopBuzz();
 }

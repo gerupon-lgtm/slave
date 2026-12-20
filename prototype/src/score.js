@@ -63,6 +63,7 @@ function stopScore(){
 }
 function syncScore(f){
  if(currentScore?.flow===f)return;
+ if(f&&(goodsCues.length||openingSource))return;
  stopScore();
  if(!f||f.kind==='back'||!effectsEnabled()||!audio)return;
  const cue=currentScore={flow:f};
@@ -124,7 +125,7 @@ function syncCrunch(s){
 }
 
 // Only the initial title arms this cue. A suspended context gets one gesture retry.
-let openingPending=false,openingSource=null,openingDownbeat=0;
+let openingPending=false,openingSource=null,openingDownbeat=0,openingRequested=0;
 function stopOpening(){
  openingPending=false;
  try{openingSource?.stop()}catch{}
@@ -143,7 +144,7 @@ async function playOpening(gesture=false){
   openingPending=false;
   if(gesture)audio.resume().catch(()=>{});
   const src=openingSource=audio.createBufferSource();
-  openingDownbeat=0;
+  openingDownbeat=0;openingRequested=audio.currentTime;
   const buffer=await music.voice('opening');
   if(openingSource!==src)return;
   if(document.hidden||!settings.sound||settings.bgm===false){stopOpening();return}
@@ -151,11 +152,11 @@ async function playOpening(gesture=false){
   gain.gain.value=titleMusicLevel;
   src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
   src.onended=()=>{
-   if(openingSource===src)openingSource=null;
+   if(openingSource===src){openingSource=null;nextGoodsCue()}
    src.disconnect();gain.disconnect();
   };
   const start=audio.currentTime;
-  openingDownbeat=start+3.2;
+  openingDownbeat=start+buffer.duration+.015;
   src.start(start);
  }catch{stopOpening()}
 }

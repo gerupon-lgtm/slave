@@ -34,17 +34,22 @@ function makePlayer(lengths,version,embedded){
   fade(current,at,seconds);
   current=null;
  }
- function stop(remember=true){
+ let quietAt=0;
+ function stop(remember=true,seconds=.045){
   if(!remember)saved=null;
   wanted='';pending=false;
-  if(!current)return;
+  if(!current)return quietAt;
   const now=audio.currentTime;
-  if(remember)saved={id:current.id,pos:Math.max(0,now-current.origin)%current.period};
+  // A scheduled downbeat must not sound while fading a previous track.
+  if(current.begin>now)seconds=0;
+  quietAt=now+seconds+.005;
+  if(remember)saved={id:current.id,pos:Math.max(0,now+seconds-current.origin)%current.period};
   // A paired handoff may already be scheduled. Silence the outgoing voice too.
-  for(const track of tails)fade(track,now,.045);
+  for(const track of tails)fade(track,now,seconds);
   tails.clear();
-  fade(current,now,.045);
+  fade(current,now,seconds);
   current=null;
+  return quietAt;
  }
  function play(id,level,earliest=0){
   if(!id||!audio?.decodeAudioData){stop();return}

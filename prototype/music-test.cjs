@@ -34,7 +34,7 @@ async function sync(id){
 
  env.popup.open=true;env.menu='meet';env.openingSource={};
  await sync('');
- env.openingDownbeat=audio.currentTime+3.2;
+ env.openingDownbeat=audio.currentTime+3.55+.015;
  env.syncMusic();await new Promise(r=>setImmediate(r));
  const welcome=tracks.at(-1);
  assert.equal(music.track,'welcome');assert.equal(welcome.begin,env.openingDownbeat);
@@ -196,19 +196,30 @@ async function sync(id){
  await sync('');delete env.s.kitchen.run;await sync('');
  audio.currentTime+=11;await sync('room');
  env.unlockScore=()=>{};
- const roomTrack=tracks.at(-1),normalLevel=roomTrack.g.gain.value;
+ const roomTrack=tracks.at(-1);
  await env.playGoodsCue(true);assert.equal(tracks.at(-1),roomTrack);
  env.settings.effects=true;
+ audio.currentTime+=1;
  await env.playGoodsCue(true);const gift=tracks.at(-1);
  assert(fetches.at(-1).includes('goods-gift.mp3'));assert(!gift.loop);
- env.syncMusic();assert.equal(music.track,'room');assert(roomTrack.g.gain.value<normalLevel);
- await env.playGoodsCue(false);assert(gift.stopped);
+ assert(roomTrack.stopped&&gift.begin>=roomTrack.end&&gift.offset===undefined);
+ assert.equal(roomTrack.g.gain.rampAt,audio.currentTime+.18);
+ await sync('');assert.equal(tracks.at(-1),gift);
+ await env.playGoodsCue(false);assert(!gift.stopped);assert.equal(tracks.at(-1),gift);
+ function finishCue(cue){
+  audio.currentTime=cue.begin+cue.buffer.duration;
+  cue.disconnect=cue.g.disconnect=()=>{};cue.onended();
+ }
+ finishCue(gift);
  const shop=tracks.at(-1);assert(fetches.at(-1).includes('goods-shop.mp3'));assert(!shop.loop);
- shop.disconnect=shop.g.disconnect=()=>{};shop.onended();
- env.syncMusic();assert.equal(music.track,'room');assert.equal(roomTrack.g.gain.value,normalLevel);
+ assert(shop.begin>audio.currentTime);await sync('');finishCue(shop);
+ await sync('room');const resumed=tracks.at(-1);
+ assert(resumed.begin>audio.currentTime);
+ assert(Math.abs(resumed.offset-(roomTrack.g.gain.rampAt-roomTrack.begin+.2))<.001);
+ assert.equal(resumed.g.gain.rampAt,resumed.begin+.2);
  const lateGift=env.playGoodsCue(true);env.stopGoodsCue();await lateGift;
- assert.equal(tracks.at(-1),shop);
- console.log('Gift and shopping cues, ducking, mute and cancelled decode OK');
+ assert.equal(tracks.at(-1),resumed);
+ console.log('Exclusive jingles, queued shopping, full fade, resume position and mute OK');
  console.log('Race music, timing, pause, encore, impact and final chord OK');
  console.log('Home match Ready B, Fight, independent effects and music settings OK');
  console.log('BGM switching, paired beat, mute, settings, stale load, ducking, day change and search OK');

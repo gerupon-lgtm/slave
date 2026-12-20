@@ -96,38 +96,52 @@ function syncRaceMusic(n){
 // includes the approved 1.5 dB cut, so both new masters share this gain.
 const titleMusicLevel=.42*10**(4.3/20);
 // A transaction cue belongs to the confirmation, never to a saved delivery.
-let goodsCue=null;
+const goodsCues=[];
 function stopGoodsCue(){
- const cue=goodsCue;goodsCue=null;
- if(cue?.source)cue.source.stop();
+ for(const cue of goodsCues.splice(0))cue.source?.stop();
+}
+function nextGoodsCue(){
+ const cue=goodsCues[0];
+ if(!cue?.buffer||cue.source||openingSource)return;
+ if(!effectsEnabled()||document.hidden){stopGoodsCue();return}
+ try{
+  const source=cue.source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=cue.buffer;gain.gain.value=titleMusicLevel;
+  source.connect(gain);gain.connect(gameOutput());
+  source.onended=()=>{
+   source.disconnect();gain.disconnect();
+   if(goodsCues[0]!==cue)return;
+   goodsCues.shift();nextGoodsCue();
+  };
+  // Stop pending loop loads too. Start at sample zero after the last fade.
+  const quiet=music.stop(true,.18);
+  source.start(Math.max(quiet,audio.currentTime)+.015);
+ }catch{goodsCues.shift();nextGoodsCue()}
 }
 async function playGoodsCue(free){
- stopGoodsCue();
  if(!effectsEnabled()||document.hidden)return;
  unlockScore();
  if(!audio)return;
- const cue=goodsCue={};
+ // Cancel a scheduled welcome downbeat before the clip is decoded.
+ music.stop(true,.18);
+ const cue={requested:audio.currentTime};
+ goodsCues.push(cue);
  try{
-  const buffer=await music.voice(free?'goods-gift':'goods-shop');
-  if(goodsCue!==cue)return;
-  if(!effectsEnabled()||document.hidden){stopGoodsCue();return}
-  const source=cue.source=audio.createBufferSource(),gain=audio.createGain();
-  source.buffer=buffer;gain.gain.value=titleMusicLevel;
-  source.connect(gain);gain.connect(gameOutput());
-  source.onended=()=>{
-   if(goodsCue===cue)goodsCue=null;
-   source.disconnect();gain.disconnect();
-  };
-  source.start(audio.currentTime);
- }catch{if(goodsCue===cue)goodsCue=null}
+  cue.buffer=await music.voice(free?'goods-gift':'goods-shop');
+ }catch{
+  const i=goodsCues.indexOf(cue);
+  if(i>=0)goodsCues.splice(i,1);
+ }
+ nextGoodsCue();
 }
 function welcoming(page){
  return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
 }
 function syncMusic(){
+ if(goodsCues.length){nextGoodsCue();if(goodsCues.length)return}
  if(popup.open&&welcoming(menu)){
   if(!settings.sound||settings.bgm===false||document.hidden||!audio)music.stop(false);
-  else if(!openingSource||openingDownbeat)music.play('welcome',titleMusicLevel*(goodsCue?.source ? .35 : 1),openingSource?openingDownbeat:0);
+  else if(!openingSource||openingDownbeat)music.play('welcome',titleMusicLevel,openingSource?openingDownbeat:0);
   return;
  }
  if(s.thrill?.t>=thrillImpact){
@@ -150,6 +164,7 @@ function syncMusic(){
  if(flow==='dusk'||flow==='dawn'){
   lastCare='';music.stop(false);return;
  }
+ if((flow==='focus'||flow==='pour')&&effectsEnabled()){music.stop();return}
  let id=['sniff','hug'].includes(s.scene)?'pet':s.scene==='toy'||s.scene==='pet'?s.scene:
   (s.scene==='search'||(s.life&&isHidden(s))||(trial&&s.searchMusic&&s.scene==='room'))?'search':'room';
  if(id==='pet'||id==='toy'){
@@ -159,7 +174,11 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={room:.42,search:.54,toy:.39,pet:.42}[id];
- if(goodsCue?.source||flow||s.diary?.stamp?.up&&canStamp(s)||s.meal==='eat'||isPurring(s))level*=.42;
+ if(s.diary?.stamp?.up&&effectsEnabled()&&canStamp(s)){
+  const relative=s.diary.stamp.t-rankBeat(s.diary);
+  if(relative>=-.24&&relative<2.85){music.stop(true,.16);return}
+ }
+ if(flow||s.meal==='eat'||isPurring(s))level*=.42;
  // A quick Continue can unlock both tracks on the same tap.
  if(id==='room'&&openingSource&&!openingDownbeat)return;
  music.play(id,level,id==='room'&&openingSource?openingDownbeat:0);

@@ -96,7 +96,7 @@ async function check(url) {
     const opening = starts.filter(t => !t.loop && Math.abs(t.duration-3.55)<.06);
     const welcome = starts.filter(t => t.loop && t.end===25.6);
     if (opening.length!==1 || welcome.length!==1 || welcome[0].offset!==0 ||
-        welcome[0].when<opening[0].when+3.199) throw Error('起動とお迎えの音楽が重複、または開始位置が異なります');
+        welcome[0].when<opening[0].when+opening[0].duration-.001) throw Error('起動とお迎えの音楽が重複、または開始位置が異なります');
     console.log('起動ジングル１回・お迎え曲の開始位置とループ設定 OK');
     await page.locator('#popup [data-act="lesson-end"]').click({timeout:10000});
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
