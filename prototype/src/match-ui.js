@@ -63,7 +63,7 @@ function matchCues(phase){
  if(phase==='intro'&&a.phase!=='intro')stopIntroCalls();
  if(phase===a.phase)return;
  if(a.mole&&a.phase==='pop')sound(710);
- if(a.phase==='moleHit')handEffect(a.miss?'safe':'slap');
+ if(a.phase==='moleHit')handEffect(a.mole.result==='early'?'early':a.miss?'safe':'slap');
  if(a.phase==='warn')sound(710);
  if(a.phase==='review')handEffect('swish');
  if(a.phase==='award')handEffect('caught');
@@ -177,7 +177,7 @@ function matchPanel(a){
  if(a.mole){
   const live=a.phase==='pop';
   return '<div class="row molePads">'+['左','中央','右'].map((name,i)=>
-   '<button id="molePad'+i+'" data-act="hole-'+i+'" '+(live?'class="mint"':'disabled')+'>'+name+'</button>').join('')+'</div>'+
+   '<button id="molePad'+i+'" data-act="hole-'+i+'" '+(live?'class="mint"':a.phase==='watchHoles'?'':'disabled')+'>'+name+'</button>').join('')+'</div>'+
    row(matchLocked(a)?'<button disabled>判定中…終了不可</button>':btn('leave','切り上げる'),btn('menu','ひとやすみ'));
  }
  if(a.ball)return '<button id="ballPad" data-act="ballInput" class="holdPad"></button>'+
@@ -291,10 +291,10 @@ function ballCaption(a){
 }
 
 const moleX=[67,180,293];
-const moleHelp='３点先取。「ゆっくり」は押せる穴とボタンに黄色の「！」が出ます。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
+const moleHelp='３点先取。「ゆっくり」は押せる穴とボタンに黄色の「！」が出ます。猫の前足が届く前に先取り。２連勝すると両手で狙ってきます。猫が見つめる印の穴は予約済み。ネズミが出たら穴か下のボタンをタップ。予告中に押すとフライングで猫に１点。PCは左から１・２・３。先着１点、同時は猫の１点。前足を叩くと猫に２点、空振りは猫に１点。猫の顔は見送り、手を狙われたら前足が引くまで待ちます。';
 function moleInput(i){
  const a=s.match;
- if(popup.open||!a?.mole||a.phase!=='pop')return;
+ if(popup.open||!a?.mole)return;
  const before=a.phase;
  hitMole(a,i);
  if(a.phase!==before){unlockScore();matchCues(before);hud()}
@@ -303,7 +303,7 @@ function moleCaption(a){
  const b=a.mole;
  if(a.phase==='ready')return '下僕、そこ！　３点先取\n'+(a.speed===0?'黄色の「！」が出たらネズミをタップ。':'ネズミをタップ。前足を叩くと猫に２点。');
  if(a.phase==='end')return (a.me===3?'下僕':s.name)+'の勝ち！';
- if(a.phase==='watchHoles')return 'じーっ……　'+['左','中央','右'][b.reserved]+'は猫が予約中。';
+ if(a.phase==='watchHoles')return 'まだ待って！　'+['左','中央','右'][b.reserved]+'は猫が予約中。';
  if(a.phase==='pop'){
   if(b.fumble&&a.t>=moleStrike(a))return '猫が空振り！　今がチャンス！';
   if(b.double)return '両手で来る！　ネズミをタップ！';
@@ -311,6 +311,7 @@ function moleCaption(a){
   if(b.kind==='pin'&&a.t<.56)return '手を狙っている！　待って……';
   return b.kind==='block'?'両前足でふさいだ！　ネズミはどこ？':'ネズミをタップ！';
  }
+ if(b.result==='early')return 'フライング！　お手つきで猫に１点。';
  if(b.result==='first'&&b.chase)return '下僕が先！　今度は手を狙ってる。';
  return {first:'下僕が先！　１点獲得。',tie:'同時！　猫に１点。',empty:'空振り！　猫に１点。',paw:'前足にタッチ！　猫に２点。',late:'猫が先！　猫に１点。',carry:'ネズミをくわえて、すたすた。猫に１点。',face:'それは猫の顔！　猫に１点。',pin:'手を押さえられた！　猫に１点。'}[b.result];
 }

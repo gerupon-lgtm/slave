@@ -290,7 +290,8 @@ function drawMole(s,drawSulk){
  const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
  const contact=m==='moleHit'?t:m==='point'?t+.5:0;
  const rise=live?smooth(t,0,.13):1,down=smooth(contact,1.47,2.04);
- const active=!ready&&!watch&&!end,target=moleX[b.target];
+ const early=b.result==='early';
+ const active=!ready&&!watch&&!end&&!early,target=moleX[b.target];
  const carry=b.result==='carry',faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
  function text(str,x,y,size,color=cream,width=330){
@@ -343,12 +344,15 @@ function drawMole(s,drawSulk){
  const homeX=180+dir*(24+44*approach)+4*wind;
  const motion=moleMotion(a,homeX,race,contact,active),pin=b.result==='pin';
  const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:motion.headX;
- const duck=watch&&b.kind==='face'?smooth(t,a.wait-.3,a.wait):0;
+ // Unwind any duck or paw withdrawal from the instant of the false start.
+ const anticipation=watch?1:early?1-smooth(contact,0,.27):0;
+ const peekTime=early?b.at:t;
+ const duck=b.kind==='face'?anticipation*smooth(peekTime,a.wait-.3,a.wait):0;
  const headY=116+drift+duck*96+34*motion.lean+motion.extra*.38+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
  if(!faceUp&&!end){
   oval(headX+7*wind,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
   if(!carry&&!motion.lean)gaze(headX,headY,dir,1.65);
-  const tuck=watch?smooth(t,a.wait-.26,a.wait):active?1:0;
+  const tuck=active?1:anticipation*smooth(peekTime,a.wait-.26,a.wait);
   if(!motion.lean)for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
  }
  // Box lid, recessed holes and individual key labels.
@@ -373,7 +377,8 @@ function drawMole(s,drawSulk){
    for(let j=0;j<5;j++)r(x-9+2*j,193+2*j,18-j*4,2,gold);
   }
   text(['左','中央','右'][i],x,282,13,ink);
-  if(end)continue;
+  if(early&&b.tap===i)text('×',x,230,29,'#ff8e84');
+  if(end||early)continue;
   g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
   const y=237+75*(1-rise+down+(carry&&i===b.reserved?reach:0));
   if(ready&&i===1)mouse(x,223+3*drift,1.25);
@@ -417,6 +422,6 @@ function drawMole(s,drawSulk){
   const remaining=1-t/moleLimit(a);
   r(22,314,316,7,ink);r(23,315,Math.max(0,314*remaining),5,remaining>.3?'#92ffe4':gold);
  }
- const result=b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
- text(ready?'ネズミを先にタップ！':watch?'猫の視線に注目':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold);
+ const result=early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
+ text(ready?'ネズミを先にタップ！':watch?'出る前に押すとお手つき！':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold,contact&&b.tap===1?144:330);
 }

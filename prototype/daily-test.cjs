@@ -1232,6 +1232,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(speech.get('……ふんっ')[0],206+31);
  assert([...speech.values()].every(([,y])=>y-16>118&&y+22<175));
  assert.equal(s.diary.moleWins,1);activate('check-exit');
+ // All three holes score equally before the pop, including a hidden paw.
+ for(const speed of [0,1,2])for(const kind of moleKinds)for(const i of moleSlots){
+  const a=newMole(speed,'review');hitMole(a,i);assert.equal(a.phase,'ready');
+  nextMole(a,kind,()=>.1);a.t=a.wait-.001;hitMole(a,i);
+  assert.equal(a.mole.result,'early');assert.equal(a.phase,'moleHit');assert(validMole(a));
+  assert(!a.reviewed);assert.equal(moleHint(a),-1);
+  hitMole(a,(i+1)%3);assert.equal(a.mole.tap,i);
+  const v={match:a,diary:{}};tickMatch(v,.51);hitMole(a,i);tickMatch(v,.1);
+  assert.equal(a.cat,1);assert.equal(a.me,0);assert(validMole(a));
+ }
+ activate('jump-mole-early');resumeCopy();assert.equal(s.match.phase,'watchHoles');
+ point(180,225);assert.equal(s.match.mole.result,'early');resumeCopy();
+ step(.6);assert.equal(s.match.cat,1);resumeCopy();step(1.6);
+ assert.equal(s.match.phase,'watchHoles');s.match.cat=2;activate('hole-0');resumeCopy();
+ step(.6);assert.equal(s.match.cat,3);resumeCopy();step(1.6);
+ assert.equal(s.match.phase,'end');assert.equal(s.diary.moleCatWins,1);resumeCopy();
+ activate('check-retry');assert.equal(s.match.cat,0);step(2.1);assert.equal(s.match.phase,'pop');
+ activate('hole-1');step(.6);assert.equal(s.match.me,1);activate('check-exit');
  for(const kind of ['mouse','block','paw','face','wait','carry','pin','tie']){
   activate('jump-mole-'+kind);resumeCopy();
   if(s.match.phase==='watchHoles'){

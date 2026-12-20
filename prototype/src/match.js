@@ -293,9 +293,13 @@ function moleLimit(a){
 }
 function molePaw(b,i){return i===b.reserved||b.kind==='block'&&i!==b.target}
 function hitMole(a,i,random=Math.random){
- if(a.phase!=='pop'||!moleSlots.includes(i))return;
+ if(!moleSlots.includes(i)||!['watchHoles','pop'].includes(a.phase))return;
  const b=a.mole;
  b.tap=i;b.at=a.t;
+ // No target has appeared yet. Even the reserved hole costs just one point.
+ if(a.phase==='watchHoles'){
+  b.result='early';a.miss=false;matchPhase(a,'moleHit');return;
+ }
  b.result=i===b.target&&b.kind!=='face'&&a.t>=moleLimit(a)-1/30?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
   b.kind==='face'?'face':b.kind==='pin'&&a.t<.56?'pin':'first';
  a.miss=b.result==='first';
@@ -331,6 +335,8 @@ function validMole(a){
  if(b.result==='first')return b.tap===b.target&&b.kind!=='face'&&(a.miss||a.reviewed&&['award','end'].includes(a.phase));
  if(a.miss)return false;
  if(b.tap===-1)return b.kind!=='face'&&b.result===(b.kind==='carry'?'carry':'late');
+ if(b.result==='early')return b.at!==undefined&&b.at<a.wait&&a.me<3&&
+  (a.phase==='moleHit'||a.cat>0&&['point','end'].includes(a.phase));
  if(b.result==='tie')return b.tap===b.target&&b.kind!=='face';
  if(molePaw(b,b.tap))return b.result==='paw';
  if(b.tap!==b.target)return b.result==='empty';

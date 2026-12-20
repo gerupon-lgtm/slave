@@ -1,14 +1,20 @@
 # 画面と入力　基本設計 0.2
 
+## 本編 v0.67.0　ネズミ争奪戦のフライング
+
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.67.0)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+
+「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.67.0#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
+
 ## 本編 v0.66.0　段ボールの開封と、まばたきのお返事
 
 猫グッズは毎回、段ボールが届き、ふたが開いてから部屋に現れます。猫が新品か空き箱を確かめた後に箱が片付きます。買い替え前の品は開封まで残ります。購入・受取の記録は確定時に保存し、最初のお迎えではチュートリアルと朝の演出を終えてからジングルと配送が始まります。
 
-「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-carton) の一連の動きを確認できます。
+「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-carton) の一連の動きを確認できます。
 
-部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.66.0#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.66.0#event=blink-meow) を個別に再生できます。
+部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.67.0#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.67.0#event=blink-meow) を個別に再生できます。
 
-寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.66.0#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.66.0#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.66.0#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.66.0#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.66.0#event=sleep-lap) があります。
+寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.67.0#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.67.0#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.67.0#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.67.0#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.67.0#event=sleep-lap) があります。
 
 ## 本編 v0.65.2　ネズミ争奪戦の「ふつう」を少し難しく
 
@@ -16,13 +22,13 @@
 
 ## 本編 v0.65.1　ネズミ争奪戦の吹き出し
 
-下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.66.0#event=mole-sulk)と単体版で確認できます。
+下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.67.0#event=mole-sulk)と単体版で確認できます。
 
 ## 本編 v0.65.0　猫グッズの受け取りとネズミ争奪戦の単体版
 
-「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.66.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
+「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.67.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.66.0)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.67.0)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 ## 本編 v0.64.5　猫グッズのジングル
 
