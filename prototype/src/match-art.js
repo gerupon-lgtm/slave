@@ -171,7 +171,7 @@ function arena(){
   matchMouth(mx,my,!closed,box,rect);hand(hx,hy,d);
   if(closed){
    box(Math.round(mx-1),Math.round(my-4),9,7,catStyle.muzzle,2); rect(Math.round(mx-6),Math.round(my-3),10,2,ink);
-   canine(rect,mx-3,my-1,true);rect(Math.round(mx-5),Math.round(my+4),8,2,ink)
+   canine(rect,mx-3,my-1,true,-1);rect(Math.round(mx-5),Math.round(my+4),8,2,ink)
   }
  }else{
   hand(hx,hy,d);
