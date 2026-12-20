@@ -151,6 +151,7 @@ const checks=[];
 const deliveryChecks={
  'goods-gift':['お迎えのお祝い','small','welcome','tower-up'],
  'goods-shop':['グッズ購入','mat','','mat-knead'],
+ 'goods-upgrade':['タワーの買い替え','medium','','tower-step'],
  'goods-carton':['グッズより段ボール','mouse','','goods-box']
 };
 const pendingChecks=new WeakMap();
@@ -160,10 +161,9 @@ function tickDeliveryCheck(v,dt){
  pendingChecks.delete(v);
  const [,item,grant,story]=preview.spec;
  if(v.scene!=='room'||v.life.phase!=='rest')return;
- v.life.pause=0;
  if(!installGoods(v,item,grant,()=>story==='goods-box'?0:1))return;
  v.deliveries[0].story=story;
- announceGoods(item,grant);
+ until=0;
 }
 function registerChecks(){
  let group;
@@ -275,6 +275,11 @@ function registerChecks(){
  add('idle-claws','気まぐれにバリバリ','ふらっとやってきて爪をとぎ、また歩き出します。',checkIdleBowl('claws'),'','idleClaws');
  add('idle-curl','爪とぎのついでにひと眠り','前足をしまって、そのまま丸くなります。',checkIdleBowl('curl'),'','bowlNap');
  add('idle-nap','今日は寝床','爪をとがずに、まっすぐお昼寝。',checkIdleBowl('nap'),'','idleNap');
+ for(const [key,label,roll] of [['tail','しっぽバタン！',.05],['blink','眠い目からサイレントニャー',.4],['ear','耳だけぴくっ',.7],['still','そのまま、すやすや',.96]]){
+  add('sleep-'+key,label,'お昼寝中に名前を呼びました。寝たままの反応を見てみよう。',v=>{
+   napCheck(v);v.nature='patient';newFeeling(v,'quiet');nameCall(v,roll);
+  });
+ }
  add('nap-touch','寝ている猫に触れる','ボウルの猫をタップしてなでたり、猫吸いを試せます。',napCheck);
  for(const [pet,name] of Object.entries({purr:'寝ながらゴロゴロ',peek:'薄目を開けて、また眠る',belly:'寝たままへそ天',bite:'しつこい手に、かぷっ',leave:'黙って出ていく'})){
   add('nap-'+pet,name,'バリバリボウルで手を伸ばしたところから。',v=>{
@@ -297,6 +302,9 @@ function registerChecks(){
   prepareUntil(v,()=>v.life.time>=1.9);
   catchBelly(v,{x:v.cat.x,y:v.cat.y-20});
  },'','wormTrap');
+ add('sleep-lap','膝の上で、しっぽバタン！','立ち上がらずに、膝の上の猫に呼びかけます。',v=>{
+  v.life.time=2;nameCall(v,0);
+ },'lapTest');
  add('lap','膝の上で眠る','立ち上がるときの選択は「はい」から。',v=>{v.cat={x:v.p.x+83,y:v.p.y-5};roomPhase(v.life,'sitDown')},'lapTest','lap');
  add('top-lap','最高位の下僕と膝乗り','立ち上がるときの選択は「いいえ」から。',null,'topLap','lap');
  add('belly','へそ天で再会','留守から戻ると、おなかを見せてぐっすり。',null,'rollOver','belly');
@@ -352,7 +360,8 @@ function registerChecks(){
  }
  group='猫グッズ';
  for(const [id,[name,item,grant]] of Object.entries(deliveryChecks)){
-  add(id,name,goodsCatalog[item][1]+(grant?'を受け取って':'を購入して')+'、猫の反応まで自動で進みます。音・BGM・効果音をオンにしてね。',v=>{
+  add(id,name,goodsCatalog[item][1]+(grant?'を受け取って':'を購入して')+'、段ボールの到着・開封・設置から猫の反応まで自動で進みます。音・BGM・効果音をオンにしてね。',v=>{
+   if(id==='goods-upgrade')v.goods={tower:'small'};
    if(!grant)v.claimedBonuses=['welcome'];
    v.p={x:94,y:269};
   });
@@ -371,6 +380,12 @@ function registerChecks(){
  add('door-ask','扉を開けてほしい','鳴いて立ち上がったら、右上の取っ手か「扉を開ける」をタップ。通るかどうかは猫の気分。',v=>{
   v.cat={x:225,y:192};v.p={x:165,y:228};roomPhase(v.life,'toDoor');
  });
+ for(const [id,name,roll] of [['slow-blink','ゆっくり、うんうん',.45],['blink-meow','まばたきからサイレントニャー',.3]]){
+  add(id,name,'名前を呼んだら、こちらを向いてゆっくり二度まばたき。'+(id==='blink-meow'?'最後は声を出さずに、にゃあ。':''),v=>{
+   v.nature='patient';newFeeling(v,'quiet');v.p={x:260,y:246};
+   nameCall(v,roll);
+  });
+ }
  add('silent','サイレントニャー','名前を呼ぶと、声を出さずにお返事。',null,'silentName','silent');
  add('stare','空中をじっと凝視','走り回ったあと、急に何もないところを見る。',v=>prepareUntil(v,()=>v.life.phase==='stare'),'sky','stare');
  add('bird','窓辺のクラッキング','鳥を見つけて、カカカッ。',v=>{v.cat={x:161,y:139};roomPhase(v.life,'chatter')},'','chatter');

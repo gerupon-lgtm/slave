@@ -26,6 +26,24 @@ function availableGrant(v,item){
 function pendingDeliveries(v){
  return v.deliveries??(v.delivery?[v.delivery]:[]);
 }
+// The receipt is committed immediately. Only the first parcel can open on screen.
+const unpack={open:.64,reveal:1.38,placed:1.86,ready:2.6};
+function activeParcel(v){
+ const p=pendingDeliveries(v)[0];
+ return p?.elapsed!==undefined&&(!v.life.cartonLeft||p.elapsed>0)?p:null;
+}
+function advanceParcel(v,dt){
+ const p=activeParcel(v);
+ if(!p||p.elapsed>=unpack.ready||v.chore||v.quiz||v.relocation)return;
+ p.elapsed=Math.min(unpack.ready,p.elapsed+dt);
+}
+function displayedGoods(v){
+ const items={...v.goods};
+ for(const p of pendingDeliveries(v)){
+  if(p.elapsed<unpack.reveal)items[goodsCatalog[p.id][0]]=p.previous;
+ }
+ return items;
+}
 function validGoods(v){
  const {goods,claimedBonuses:claimed,delivery}=v;
  if(claimed!==undefined&&(!Array.isArray(claimed)||new Set(claimed).size!==claimed.length||
@@ -36,6 +54,8 @@ function validGoods(v){
  if(delivery!==undefined&&!delivery)return false;
  const queue=pendingDeliveries(v),installed=Object.values(goods||{});
  if(queue.length>installed.length||!queue.every(p=>p&&typeof p.box==='boolean'&&installed.includes(p.id)&&
+    (p.elapsed===undefined||Number.isFinite(p.elapsed)&&p.elapsed>=0&&p.elapsed<=unpack.ready&&typeof p.gift==='boolean')&&
+    (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
     new Set(queue.map(p=>p.id)).size!==queue.length)return false;
  const left=v.life?.cartonLeft;
@@ -47,7 +67,7 @@ function goodsReason(v,id,grant=''){
  if(!Object.hasOwn(goodsCatalog,id))return '商品を選び直してください。';
  const [slot,,cost]=goodsCatalog[id];
  if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
- if(v.goods?.[slot]===id)return '設置中';
+ if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
  if(goodsEvents[v.life?.phase]?.item&&goodsEvents[v.life.phase].slot===slot)return '猫が遊び終わるまで待ってね。';
  if(!grant&&wallet(v).coins<cost)return 'あと'+(cost-wallet(v).coins)+'コイン';
  return '';
@@ -55,7 +75,7 @@ function goodsReason(v,id,grant=''){
 function installGoods(v,id,grant='',random=Math.random){
  if(goodsReason(v,id,grant))return false;
  const [slot,name,cost]=goodsCatalog[id];
- const old=v.goods?.[slot];
+ const old=v.goods?.[slot],previous=displayedGoods(v)[slot];
  if(grant)v.claimedBonuses=[...(v.claimedBonuses||[]),grant];
  else v.budget={...wallet(v),coins:wallet(v).coins-cost};
  v.goods={...v.goods,[slot]:id};
@@ -63,8 +83,8 @@ function installGoods(v,id,grant='',random=Math.random){
  // A traded-in item cannot be played with. Keep all other arrivals in order.
  v.deliveries=pendingDeliveries(v).filter(p=>p.id!==old);
  delete v.delivery;
- v.deliveries.push({id,box:random()<(v.nature==='sensitive'?.42:.28)});
- if(v.life.phase==='rest')v.life={...v.life,pause:Math.max(v.life.pause,v.life.time+2.6)};
+ v.deliveries.push({id,elapsed:0,gift:!!grant,previous,box:random()<(v.nature==='sensitive'?.42:.28)});
+ if(v.life.phase==='rest')v.life.pause=Math.min(v.life.pause,v.life.time+unpack.ready);
  note(v,(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
  return true;
 }
@@ -102,6 +122,7 @@ function tryGoods(v,random=Math.random){
  if(!v.goods||v.target||v.intro||v.house.reply)return false;
  const parcel=pendingDeliveries(v)[0];
  if(parcel){
+  if(parcel.elapsed<unpack.ready)return false;
   // The same reaction is retried after interruptions, including across saves.
   parcel.story??=parcel.box?'goods-box':chooseGoods(parcel.id,random);
   startStory(v,parcel.story);return true;
@@ -120,6 +141,7 @@ function tryGoods(v,random=Math.random){
 function finishDelivery(v,story){
  const queue=pendingDeliveries(v);
  if(queue[0]?.story!==story)return;
+ if(queue[0].elapsed!==undefined)v.life.cartonLeft=cartonLinger;
  delete v.delivery;
  if(queue.length>1)v.deliveries=queue.slice(1);
  else delete v.deliveries;

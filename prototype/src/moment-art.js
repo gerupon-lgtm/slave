@@ -20,10 +20,10 @@ function cardboardBowl(){
 }
 const sleepTail=[24,-26,32,-22,37,-16,38,-9,34,-3,28,0,21,1,14,-1];
 // Same impact instants drive the animation, sound and the recorded pose.
-function swingNapTail(curl,t){
+function swingNapTail(curl,t,hits=tailHits){
  const extend=smooth(t,.77,1.32)*(1-smooth(t,3.23,3.92));
  let angle=0;
- for(const at of tailHits){
+ for(const at of hits){
   const d=t-at;
   angle+=1.99*smooth(d,-.65,-.26)*(1-smooth(d,-.115,0));
   if(d>=0&&d<.2)angle+=.19*Math.sin(Math.PI*d/.2)*(1-d/.2);
@@ -41,9 +41,9 @@ function swingNapTail(curl,t){
   curl[i+1]=curl[i-1]+len*Math.sin(a);
  }
 }
-function protestTail(curl,t){
- swingNapTail(curl,t);
- const last=tailHits.findLast(at=>t>=at),age=t-last;
+function protestTail(curl,t,hits=tailHits){
+ swingNapTail(curl,t,hits);
+ const last=hits.findLast(at=>t>=at),age=t-last;
  if(age>=0&&age<.21){
   const x=curl.at(-2),y=curl.at(-1),u=age/.21;
   for(const d of [-1,0,1]){
@@ -142,6 +142,11 @@ function drawNapClose(s){
  if(kind==='swat'&&t>=1.1&&t<1.65)bubble('ぺしっ！',right?245:115,69);
  if(!a&&isPurring(s))heart(right?87:273,108-18*t);
 }
+function napSwing(a){
+ if(a?.kind!=='tail')return 0;
+ const t=a.t;
+ return smooth(t,.24,.86)-smooth(t,.91,napHit)-.15*Math.sin(Math.PI*smooth(t,napHit,napHit+.22));
+}
 function bowlPose(l,response){
  const nap=l.phase==='bowlSleep',t=l.time;
  const tuck=nap?smooth(t,.04,1.16):0;
@@ -157,6 +162,12 @@ function bowlPose(l,response){
  const raised=[hip+11,top-breath,40,top+4-breath,46,-40,46,-49,44,-58,46,-66,49,-72,54,-73+3*Math.sin(5*t)];
  const curl=raised.map((n,i)=>n+(sleepTail[i]-n)*tuck);
  if(response?.kind==='tail')protestTail(curl,response.t);
+ const reply=l.napReply;
+ if(reply?.kind==='tail'){
+  // Reuse the curled tail's hinged segments, striking once and curling back.
+  const time=reply.t+tailHits[0]-napHit;
+  protestTail(curl,time+1.35*smooth(reply.t,1.29,1.94),[tailHits[0]]);
+ }
  function tail(){
   shape(curl,null,ink,14);shape(curl,null,catStyle.fur,10);
   shape(curl.slice(-4),null,catStyle.stripe,9);
@@ -191,10 +202,11 @@ function bowlPose(l,response){
   }
  }
  const ear=response?.kind==='ear'?Math.max(0,...[1.12,1.61].map(at=>1-Math.abs(response.t-at)/.14)):0;
- face(headX,headY,nap&&t>.57&&!response?.wake,.17+.14*tuck-.74*roll,0,0,ear,response?.peek);
+ if(reply)replyFace(reply,headX,headY,.31);
+ else face(headX,headY,nap&&t>.57&&!response?.wake,.17+.14*tuck-.74*roll,0,0,ear,response?.peek);
  if(tuck>=.7)tail();
  g.restore();
- if(nap&&!response&&t>1.3){
+ if(nap&&!response&&t>1.3&&(!reply||reply.kind==='still')){
   const u=(t-1.3)%2;
   printLabel('z',scratchBowl.x+15+Math.round(3*u),scratchBowl.y-37-Math.round(u*6),11,cream,16,.75);
   if(u>.7)printLabel('Z',scratchBowl.x+27,scratchBowl.y-49-Math.round(u*4),14,cream,18,.75);
@@ -557,8 +569,11 @@ function lapPose(s){
  g.save();g.translate(x+2,y-20-6*turn+Math.round(breath));g.scale(.69,.69);
  g.rotate((1-settle)*.23-.13*turn);
  // Tail unwinds as the pelvis rolls and all four pads turn towards the viewer.
+ const swing=napSwing(l.napReply);
  const tailX=35+11*u,tailY=7+10*u+Math.round(2*Math.sin(t*2));
- limb(24,0,tailX,-3,6);limb(tailX,-3,tailX+3,tailY,6,catStyle.stripe);
+ limb(24,0,tailX,-3,6);
+ g.save();g.translate(tailX,-3);g.rotate(belly?-1.95*swing:0);
+ limb(0,0,3,tailY+3,6,catStyle.stripe);g.restore();
  if(u>.02){
   for(const sign of [-1,1]){
    const knee=sign*(8+11*u),ankle=sign*(10+15*u);
@@ -574,19 +589,26 @@ function lapPose(s){
  if(u<1){
   const curl=smooth(u,0,1),tip=tailX+3;
   const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
+  const at=l.napReply?.kind==='tail'?l.napReply.t:0;
+  const reach=smooth(at,.2,.64)-smooth(at,1.31,2.04);
+  g.save();g.translate(tip,tailY);g.rotate(-2.04*reach-1.28*swing);g.translate(-tip,-tailY);
   limb(tip,tailY,bend,by,7);limb(bend,by,-8+(tip+8)*curl,by,7,catStyle.stripe);
+  g.restore();
  }
  // Roll the ears out towards the left knee, with the chin on the chest side.
  const hx=-26-7*u+Math.sin(settle*Math.PI)*8;
  g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
- face(0,0,settle>.69,-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI));g.restore();
+ const angle=-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI);
+ if(l.napReply)replyFace(l.napReply,0,0,angle);
+ else face(0,0,settle>.69,angle);
+ g.restore();
  for(const sign of [-1,1]){
   const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
   limb(-16,sign*8,a,b,6);
   if(u<.5)paw(a,b);else toesUp(a,b,.84);
  }
  g.restore();
- if(t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
+ if((!l.napReply||l.napReply.kind==='still')&&t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
 }
 function sideways(c,l,invited){
  if(!invited&&l.time<.32)return underCouch(0,l.time);

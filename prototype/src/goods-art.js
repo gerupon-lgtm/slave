@@ -37,8 +37,8 @@ function toyMouse(x,y,motor,right){
  if(motor){r(2,-7,4,3,gold);r(2,0,5,3,ink)}
  g.restore();
 }
-function goodsToy(v){
- const id=v.goods.toy,m=v.life.phase,t=v.life.time,c=v.cat,live=t&&goodsEvents[m]?.slot==='toy';
+function goodsToy(v,id=v.goods.toy){
+ const m=v.life.phase,t=v.life.time,c=v.cat,live=t&&goodsEvents[m]?.slot==='toy';
  if(id==='auto'){
   const a=live?Math.min(t,4.3)*4.5:0;
   const x=207+19*Math.cos(a),y=190+10*Math.sin(a);
@@ -61,19 +61,53 @@ function goodsToy(v){
  toyMouse(x,y,id==='motor',live&&v.life.right);
 }
 function drawGoods(v){
- const items=v.goods;
- if(!items)return;
- if(items.tower)goodsTower(items.tower,225,147);
- if(items.bed)goodsBed(items.bed,198,274);
- if(items.toy)goodsToy(v);
- if(v.life.phase==='goods-box'||v.life.cartonLeft){
+ if(!v.goods)return;
+ const items=displayedGoods(v),p=activeParcel(v),t=p?.elapsed;
+ for(const [slot,id] of Object.entries(items)){
+  if(!id)continue;
   g.save();
-  if(v.life.phase!=='goods-box')g.globalAlpha*=smooth(v.life.cartonLeft,0,.75);
-  block(122,171,58,37,'#824631');
-  for(const x of [113,170])block(x,168,20,9,'#ecac63');
-  block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');
+  if(p?.id===id&&t<unpack.placed){
+   const u=smooth(t,unpack.reveal,unpack.placed);
+   g.globalAlpha*=u;
+   g.translate(0,Math.round(-9*Math.sin(Math.PI*u)));
+  }
+  if(slot==='tower')goodsTower(id,225,147);
+  if(slot==='bed')goodsBed(id,198,274);
+  if(slot==='toy')goodsToy(v,id);
   g.restore();
  }
+ const inside=v.life.phase==='goods-box';
+ if(!inside&&!v.life.cartonLeft&&!t)return;
+ g.save();
+ if(!inside&&!t)g.globalAlpha*=smooth(v.life.cartonLeft,0,.75);
+ const open=t?smooth(t,unpack.open,unpack.reveal):1;
+ if(t){
+  const land=smooth(t,0,.34);
+  g.globalAlpha*=smooth(t,0,.14);
+  g.translate(0,Math.round(-18*(1-land)-3*Math.sin(Math.PI*smooth(t,.34,.53))));
+ }
+ shadow(151,208,33,5);
+ block(122,171,58,37,'#824631');
+ // Two taped flaps fold out from opposite edges, leaving the same opening
+ // used for the cat's jump and the front panel that hides its paws.
+ for(const side of [-1,1]){
+  g.save();g.translate(151+side*27,174);g.scale(-side,1);
+  g.rotate(-Math.PI*open);
+  block(-2,-5,30-10*open,10,'#ecac63');
+  if(open<.6)r(22, -4,5,8,'#ffdf9a');
+  g.restore();
+ }
+ const rim=180+Math.round(open*6);
+ block(122,rim,58,208-rim,'#e79e53');r(146,rim+2,10,205-rim,'#ffdf9a');
+ r(128,190,11,8,cream);
+ if(t>unpack.open&&t<unpack.placed){
+  const u=smooth(t,unpack.open,unpack.placed);
+  for(const [x,y] of [[132,151],[151,141],[173,155]]){
+   const w=Math.round(5*Math.sin(Math.PI*u)),h=Math.round(y+12*(1-u));
+   r(x-w,h,2*w+1,2,gold);r(x,h-w,2,2*w+1,cream);
+  }
+ }
+ g.restore();
 }
 function goodsCat(v){
  const {phase:m,time:t,right}=v.life,{x,y}=v.cat,z=roomCatScale;
@@ -103,7 +137,7 @@ function goodsCat(v){
  if(['mat-knead','mat-curl','bed-chin'].includes(m)){
   const knead=m==='mat-knead',chin=m==='bed-chin';
   g.save();g.translate(x,y);g.scale(z/.56,z/.56);g.translate(-scratchBowl.x,-scratchBowl.y+4);
-  bowlPose({phase:knead?'knead':'bowlSleep',time:knead?t:Math.min(t,end-t),right:false},{kind:knead?'knead':'nap'});
+  bowlPose({phase:knead?'knead':'bowlSleep',time:knead?t:Math.min(t,end-t),right:false,napReply:v.life.napReply},{kind:knead?'knead':'nap'});
   g.restore();
   if(chin)block(x-30,y-4,60,10,'#40ad99');
  }else if(m==='bed-peek'){

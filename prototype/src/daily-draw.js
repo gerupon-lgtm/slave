@@ -47,6 +47,15 @@ function parcel(h,front=false){
 function houseCat(s){
  const l=s.life,m=l.phase,t=l.time,c=s.cat,h=s.house;
  if(m==='doorWait'&&h.door==='shut')return askDoor(c,t);
+ if(m==='slowBlink'||m==='blinkMeow'){
+  const closed=replyBlink(t);
+  shadow(c.x,c.y,25,5);
+  g.save();g.translate(Math.round(c.x),Math.round(c.y));
+  g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
+  cat(0,0,0,1);
+  slowBlinkFace(closed);
+  g.restore();return;
+ }
  if(m==='silent'){
   const jaw=smooth(t,.33,.68)-smooth(t,1.17,1.46);
   shadow(c.x,c.y,25,5);

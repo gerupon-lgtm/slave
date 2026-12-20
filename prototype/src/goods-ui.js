@@ -106,9 +106,12 @@ function goodsAction(id){
  // This is still the same room after the transactional save. Let close()
  // apply the normal guard to its newly exposed controls.
  panelOwner=s;
- shopItem='';close();draw(s);announceGoods(item,grant);
+ shopItem='';close();draw(s);hud();
 }
-function announceGoods(item,grant){
- flash(goodsCatalog[item][1]+'を置いた。',2.5);hud();
- playGoodsCue(!!grant);
+function deliveryCaption(v,msg){
+ const p=activeParcel(v);
+ if(!p?.elapsed||p.elapsed>=unpack.ready)return msg;
+ if(p.elapsed<unpack.open)return '段ボールが届いた！';
+ if(p.elapsed<unpack.reveal)return 'ぱかっ。';
+ return goodsCatalog[p.id][1]+'を置いた。';
 }

@@ -39,6 +39,14 @@ function extraTrial(id){
 }
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
+ if(s.life.napReply){
+  const {kind,t}=s.life.napReply;
+  if(t<.65)return s.name+'……？';
+  if(kind==='tail')return t<napHit?'……。':'しっぽ、バタン！';
+  if(kind==='ear')return 'お耳だけ、ぴくっ。';
+  if(kind==='blink')return t<2.95?'眠そうに、ぱちり。ぱちり。':t<4.3?'にゃあ……声は出ていない。':'また、すやすや。';
+  return 'すぅ……すぅ……。';
+ }
  const story=storyCaption(s);
  if(story)return story;
  if(m==='floorRun')return 'だだだだっ！';
@@ -125,7 +133,7 @@ function momentAction(id){
  }
  if(popup.open||s.scene!=='room'||s.flow)return false;
  if(['book','menu','card','help','masterAudio'].includes(id))return false;
- if(inLap(s)){askToRise(id);return true}
+ if(inLap(s)&&id!=='nameCall'){askToRise(id);return true}
  if(s.chore){
   if(id==='putAway'){endChore(s);save()}
   return true;

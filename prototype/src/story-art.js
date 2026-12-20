@@ -113,6 +113,27 @@ function storyCat(s){
   shadow(x,y,23,4);cat(x,y-up,frame,z,facing);
  };
  if(!t)return base(stride);
+ const reply=s.life.napReply;
+ if(reply&&!goodsEvents[m]){
+  const facing=m==='new-pillow'?right:true;
+  shadow(x,y,23,4);
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(facing?-z:z,z);
+  const atlas=coatSheet(catStyle);
+  if(reply.kind==='tail'){
+   const start=5*152;
+   g.drawImage(atlas,start,0,105,136,-77,-127,105,136);
+   g.drawImage(atlas,start+105,71,47,65,28,-56,47,65);
+   g.save();g.translate(44,-56);
+   g.rotate(1.6*(smooth(reply.t,.88,napHit)-smooth(reply.t,1.3,2)));
+   g.drawImage(atlas,start+105,0,47,74,-16,-71,47,74);g.restore();
+  }else if(reply.kind==='blink'){
+   cat(0,0,0,1);slowBlinkFace(sleepingEyes(reply));silentFace(sleepingMouth(reply.t));
+  }else{
+   cat(0,0,5,1);
+   if(reply.kind==='ear')replyFace(reply,-27,-44,0);
+  }
+  g.restore();return;
+ }
  if(goodsEvents[m])return goodsCat(s);
  if(m==='dish-ask'){
   const call=t>.85&&t<1.65||t>2.2&&t<3.2;

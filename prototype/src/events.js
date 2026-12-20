@@ -483,7 +483,12 @@ function loop(now){
    if(goodsCues.length||openingSource)dt=Math.min(dt,Math.max(0,.18-s.flow.t));
   }
   if(currentCheck)tickDeliveryCheck(s,dt);
+  const reply=s.life.napReply,replyTime=reply?.t;
+  const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(reply?.kind==='tail'&&replyTime<napHit&&reply.t>=napHit)touchSound('thump',.65);
+  // One cue per arrival, including gifts revealed after the tutorial and dawn.
+  if(waiting&&parcel.elapsed>0&&(!blocked||trial)){playGoodsCue(parcel.gift);save()}
   if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(s.quiz?.phase==='affection'&&s.life.phase==='headRub'&&previousLife!=='headRub')touchSound('nuzzle',1);
   if(previousQuiz!==s.quiz?.phase){

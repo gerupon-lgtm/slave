@@ -4,10 +4,44 @@ const sitting=['sitDown','lapHop','onLap','bellyUp'];
 const hiddenCat=['underSofa','watchFeet','scratch'];
 // Keep the sleeping room pose and its visit reason intact during the close-up.
 const tailHits=[1.62,2.87];
+// Replies run on their own clock so the same sleeping pose resumes afterwards.
+const napDurations={tail:2.1,blink:4.9,ear:2.2,still:2.4};
+const napHit=1.05;
+function asleep(l){
+ const {phase:m,time:t}=l;
+ if(m==='bowlSleep'||m==='onLap')return t>=1.1;
+ if(m==='bellyUp')return t>=1.7;
+ if(m==='mat-curl'||m==='bed-chin')return t>=1.1&&t<=goodsStories[m][4]-1.1;
+ if(m==='new-pillow')return t>=1.5;
+ return (m==='sun-patch'||m==='veranda')&&t>0&&(t<2.69||t%2.7>=.61);
+}
+function sleepingAnswer(s,roll){
+ const l=s.life;
+ if(l.napReply)return true;
+ if(!asleep(l))return false;
+ ensureNature(s);newFeeling(s);
+ const tail=s.contact.tone==='cross'?.5:s.nature==='sensitive'?.37:.24;
+ const blink=s.contact.tone==='cross'?.1:s.nature==='patient'||s.contact.tone==='open'?.38:.24;
+ const kind=roll<tail?'tail':roll<tail+blink?'blink':roll<tail+blink+.2?'ear':'still';
+ l.napReply={kind,t:0};return true;
+}
+function validNapReply(a){
+ return !!a&&typeof a.kind==='string'&&Object.hasOwn(napDurations,a.kind)&&Number.isFinite(a.t)&&a.t>=0&&a.t<=napDurations[a.kind];
+}
+function tickNapReply(s,dt){
+ const a=s.life.napReply;
+ a.t+=dt;
+ if(a.kind==='blink'&&a.t>=4.12&&a.t-dt<4.12){
+  note(s,diaryLines.gesture.sleepBlink);witness(s,'silent');
+ }
+ if(a.kind==='tail'&&a.t>=napHit&&a.t-dt<napHit)note(s,diaryLines.gesture.sleepTail);
+ if(a.t>=napDurations[a.kind])delete s.life.napReply;
+}
 const napPets=['purr','peek','belly','bite','leave'];
 const napSniffs={still:'bliss',ear:'bliss',tail:'zen',push:'escape',swat:'escape'};
 function enterNap(s,pet){
  if(s.scene!=='room'||s.life.phase!=='bowlSleep'||s.action||s.chore)return false;
+ delete s.life.napReply;
  s.target=null;s.finger=0;s.pet=0;s.touch=newTouch();s.scene='pet';
  s.life.time=Math.max(1.3,s.life.time);
  s.napTouch={pet:pet||'purr',t:0,total:0,x:180,y:185,active:false};
@@ -414,6 +448,7 @@ function catchBelly(s,pt){
 }
 function momentTick(s,dt){
  const l=s.life,h=s.house,c=s.cat,p=s.p,m=l.phase;
+ if(l.napReply){tickNapReply(s,dt);return true}
  if(Object.hasOwn(roomStories,m)){storyTick(s,dt);return true}
  if(!extraPhases.includes(m))return false;
  const t=l.time+=dt,to=k=>roomPhase(l,k);
@@ -620,6 +655,7 @@ function checkFloor(s){
  h.sand.splice(i,1);roomPhase(s.life,'grit');note(s,diaryLines.care.grit);if(!h.sand.length)complete(s,'sand');
 }
 function validMoments(s){
+ if(s.life?.napReply!==undefined&&(!validNapReply(s.life.napReply)||!asleep(s.life)))return false;
  if(!validNap(s)||!validDodge(s.house?.dodge))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;

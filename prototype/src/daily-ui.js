@@ -262,6 +262,7 @@ function sniffPanel(){
 }
 function houseCaption(msg){
  const l=s.life,m=l.phase,h=s.house;
+ if(m==='slowBlink'||m==='blinkMeow')return l.time<.7?s.name+'？':l.time<1.7?'ゆっくり、ぱちり。':'うん、うん。聞いてくれてるみたい。';
  if(s.action==='box'||s.action==='door')return 'てくてく……';
  if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return 'クッションだ。もう一度、箱をタップ。';
  if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return '空き箱を置いた。少し離れてみよう。';

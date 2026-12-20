@@ -499,13 +499,11 @@ function activate(id,style=''){
   beginFlow(home,'dawn');
   if(started){
    startTrial(home);
-   if(received)playGoodsCue(true);
    return;
   }
   s=home;fromTitle=false;started=true;
-  const saved=save(!!received);
+  save(!!received);
   tutorial();
-  if(received&&saved)playGoodsCue(true);
   return;
  }
  case 'deferKitchen':
@@ -747,7 +745,7 @@ function hud(){
    fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',
    zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',wash:'ぺろ、ぺろ。',afterPetWash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
  }
- if(room)msg=momentCaption(houseCaption(msg));
+ if(room)msg=deliveryCaption(s,momentCaption(houseCaption(msg)));
  if(s.scene==='kitchen')msg=kitchenHint(s.kitchen);
  if(s.scene==='hug')msg=hugCaption();
  if(s.match)msg=matchCaption(s.match);

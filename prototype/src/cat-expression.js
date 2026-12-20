@@ -64,6 +64,36 @@ function upwardEyes(){
   }
 }
 
+function replyBlink(t){
+ const blink=u=>smooth(u,0,.38)-smooth(u,.64,1.04);
+ return blink(t-.34)+blink(t-1.55);
+}
+function sleepingEyes(a){
+ return Math.max(1-smooth(a.t,.12,.62),replyBlink(a.t-.34),smooth(a.t,4.04,4.62));
+}
+function sleepingMouth(t){return smooth(t,3,3.35)-smooth(t,3.89,4.18)}
+function replyFace(a,x,y,angle){
+ const t=a.t;
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
+ if(a.kind==='blink'){
+  face(0,0,false,0);
+  g.translate(27,44);slowBlinkFace(sleepingEyes(a));silentFace(sleepingMouth(t));
+ }else{
+  const twitch=a.kind==='ear'?Math.max(0,1-Math.abs(t-.76)/.17,1-Math.abs(t-1.28)/.16):0;
+  face(0,0,true,0,0,0,twitch);
+ }
+ g.restore();
+}
+function slowBlinkFace(closed){
+ if(closed<=0)return;
+ // Keep the nose and whiskers fixed. Reveal the closed-eye pose from
+ // both lids, compressing just the open eyes into the remaining gap.
+ const atlas=coatSheet(catStyle),h=Math.round(14*(1-closed));
+ for(const x of [29,49]){
+  g.drawImage(atlas,5*152+x,76,16,16,x-77,-51,16,16);
+  if(h>1)g.drawImage(atlas,x,77,16,14,x-77,-43-Math.floor(h/2),16,h);
+ }
+}
 function silentFace(jaw){
  if(jaw<=.1)return;
  // Frame 0 has its nose at (-30,-38). Open the lower jaw only.

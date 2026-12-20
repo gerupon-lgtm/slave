@@ -358,6 +358,7 @@ function offended(s){
  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
 }
 function roomPhase(l,phase){
+ delete l.napReply;
  delete l.closeAfterCross;
  if(l.retryLap)delete l.retryLap;
  if(l.bowlVisit&&!bowlPhases.includes(phase))delete l.bowlVisit;
@@ -507,6 +508,8 @@ function living(s,dt){
  }
  if(m==='rest'){
   const bird=l.birdIn===0&&l.previous!=='notice';
+  const delivery=pendingDeliveries(s)[0];
+  if(delivery?.elapsed<unpack.ready)return true;
   if(t<l.pause)return false;
   if(tryGoods(s)||trySofaHide(s))return true;
   const choices=idleChoices(s);
@@ -793,6 +796,9 @@ const diaryLines={
   stare:'急に走るのをやめて、何もないところを見ていた。',
   approach:'呼んでいないのに、足元にすり寄ってきた。',
   checkpoint:'足首に前足をちょいと引っ掛けた。',
+  blink:'名前を呼ぶと、ゆっくり二度まばたきした。',
+  sleepBlink:'眠い目でふたつまばたき。声のないお返事のあと、またすやすや。',
+  sleepTail:'寝ているところに声をかけたら、しっぽだけでバタン！',
   silent:'名前を呼ぶと、声を出さずに口だけ開けた。',
  },
  dojo:{
@@ -1234,7 +1240,7 @@ function advanceHome(s,dt){
  if(s.scene!=='room')return;
  if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
- tickCarton(s.life,dt);
+ tickCarton(s.life,dt);advanceParcel(s,dt);
  if(s.life.phase==='lapDown'){momentTick(s,dt);return}
  if(roomDodge(s,dt))return;
  if(!s.action&&s.life.phase==='rest')visitCleanTray(s);

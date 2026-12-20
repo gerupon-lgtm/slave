@@ -80,7 +80,7 @@ function doorStand(s){
 }
 const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
-const housePhases=[...doorPhases,...boxPhases,'silent'];
+const housePhases=[...doorPhases,...boxPhases,'silent','slowBlink','blinkMeow'];
 const smells=['bliss','zen','escape'];
 const saveLimit=524288;
 function newDiary(day=1){
@@ -316,7 +316,13 @@ function checkRoom(s,dt){
  const next=k=>roomPhase(l,k);
  const finish=()=>{if(s.meal==='empty')next('returnBowl');else restCat(s,2.3)};
  const t=l.time+=dt;
- if(m==='silent'){
+ if(m==='slowBlink'||m==='blinkMeow'){
+  l.right=c.x<s.p.x;
+  if(t>=2.85){
+   note(s,diaryLines.gesture.blink);
+   if(m==='blinkMeow')next('silent');else finish();
+  }
+ }else if(m==='silent'){
   l.right=c.x<s.p.x;
   if(t>1.25&&t-dt<=1.25){note(s,diaryLines.gesture.silent);witness(s,'silent')}
   if(t>2.3)finish();
@@ -372,10 +378,19 @@ function checkRoom(s,dt){
 function nameCall(s,roll=Math.random()){
  if(!ownerRoom(s)||s.action||s.chore)return false;
  if(mealInProgress(s)){mealReply(s,'name',roll);return true}
+ if(sleepingAnswer(s,roll))return true;
+ if(inLap(s)||s.life.phase==='bowlSleep')return false;
  enterRoom(s);stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;
  const interest=callInterest(s);
- if(roll<.38-interest){s.life.right=s.cat.x<s.p.x;roomPhase(s.life,'silent')}
- else if(roll<.79+interest*.5)s.holding=4;
+ // Keep the original silent reply rate. Some start with two slow blinks.
+ const silent=.38-interest,approach=.79+interest*.5;
+ const warm=s.contact.tone==='cross'?.15:s.nature==='patient'?.6:.42;
+ if(roll<silent){
+  s.life.right=s.cat.x<s.p.x;
+  roomPhase(s.life,roll<silent*(1-warm)?'silent':'blinkMeow');
+ }else if(roll<silent+(approach-silent)*warm*.65){
+  s.life.right=s.cat.x<s.p.x;roomPhase(s.life,'slowBlink');
+ }else if(roll<approach)s.holding=4;
  else roomPhase(s.life,'lookBack');
  return true;
 }
@@ -458,7 +473,7 @@ function pose(s){
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
   +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packPrints(s.kitchen?.prints),h.extraFood||0,
-  ...(homeId(s)!=='studio'?[+!!h.highSeat+2*!!h.afterSniff,homeId(s)]:l.phase==='relief'?[+!!h.highSeat+2*!!h.afterSniff]:[])];
+  ...(l.napReply?[+!!h.highSeat+2*!!h.afterSniff,homeId(s),{kind:l.napReply.kind,t:n(l.napReply.t*100)/100}]:homeId(s)!=='studio'?[+!!h.highSeat+2*!!h.afterSniff,homeId(s)]:l.phase==='relief'?[+!!h.highSeat+2*!!h.afterSniff]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -516,7 +531,8 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  return {day,residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
-  life:{phase,time:t/100,right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
+  ...(frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
+  life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
@@ -623,7 +639,11 @@ function validDiary(s){
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return (f.length===4||f.length===6&&Object.hasOwn(napSniffs,f[4])&&bit(f[5]))&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
   if(f[0]==='nose')return f.length===3&&num(f[1],360)&&['open','quiet','cross',''].includes(f[2]);
-  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||f.length===35&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],3))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
+  // The album samples times in hundredths, so check the pose, not a
+  // sub-frame boundary where a nap can change to a walk.
+  const roomReply=f.length===36&&validNapReply(f[35])&&
+   ['bowlSleep','onLap','bellyUp','mat-curl','bed-chin','new-pillow','sun-patch','veranda'].includes(f[8]);
+  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||roomReply)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],3))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&

@@ -47,7 +47,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!installGoods(v,'pole'));
   assert.deepEqual(v,legacy);
   assert(installGoods(v,'small','welcome',()=>0));assert(valid(copy(v)));
-  assert(tryGoods(v));assert.equal(v.life.phase,'goods-box');
+  assert(!tryGoods(v));assert(!displayedGoods(v).tower);
+  advanceParcel(v,unpack.ready);assert(tryGoods(v));assert.equal(v.life.phase,'goods-box');
   for(let i=0;i<440;i++){tick(v,.02);if(i%10===0){draw(v);assert(valid(v))}}
   assert(v.log.some(x=>x.includes(goodsStories['goods-box'][5])));
   restCat(v,3);
@@ -90,11 +91,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const x=fresh();x.budget={...wallet(x),coins:100};x.life.pause=0;
    assert(installGoods(x,id,availableGrant(x,id),()=>0));
    const advance=n=>{for(let i=0;i<n;i++)tick(x,.02)};
-   advance(125);assert.equal(x.life.phase,'rest');
+   const slot=goodsCatalog[id][0];
+   advance(20);assert(activeParcel(x).elapsed<unpack.open);assert(!displayedGoods(x)[slot]);
+   advance(30);assert(activeParcel(x).elapsed>unpack.open);assert(!displayedGoods(x)[slot]);
+   assert(valid(copy(x)));draw(x);
+   advance(75);assert.equal(displayedGoods(x)[slot],id);assert.equal(x.life.phase,'rest');
    advance(10);assert.equal(x.life.phase,'goods-box');
    {
     stopActivity(x);advance(1);assert(x.life.cartonLeft>1);
-    advance(85);assert.equal(x.life.cartonLeft,undefined);
+    advance(85);assert.equal(x.life.cartonLeft,undefined);assert(activeParcel(x));
     assert(valid(copy(x)));assert.equal(x.deliveries[0].story,'goods-box');
    }
    advance(200);assert.equal(x.life.phase,'goods-box');
@@ -2320,15 +2325,51 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('check-next');assert.equal(currentCheck.id,'after-tray-groom');
  activate('check-next');assert.equal(currentCheck.id,'ball-skip');
  activate('check-next');assert.equal(currentCheck.id,'groom');
+ for(const [id,kind] of [['tail','tail'],['blink','blink'],['ear','ear'],['still','still'],['lap','tail']]){
+  activate('jump-sleep-'+id);const origin=copy(s.cat),phase=s.life.phase;
+  assert.equal(s.life.napReply.kind,kind);step(.85);resumeCopy();
+  activate('nameCall');assert(!popup.open);assert.equal(s.life.napReply.kind,kind);
+  step(napDurations[kind]-.8);assert(!s.life.napReply);assert.equal(s.life.phase,phase);assert.deepEqual(s.cat,origin);
+  if(kind==='blink'){
+   const replay=s.diary.album.find(e=>e.id==='silent');assert(replay);
+   const picture=frameState(replay.frames.at(-1),s.day);
+   assert.equal(picture.life.napReply.kind,'blink');drawRoom(picture);
+  }
+ }
+ for(const m of ['mat-curl','bed-chin','onLap','bellyUp','new-pillow','sun-patch','veranda']){
+  for(const roll of [0,.4,.7,.96]){
+   const v=fresh();v.nature='patient';newFeeling(v,'quiet');
+   if(m==='veranda')v.residence='garden';
+   if(goodsEvents[m])v.goods={bed:goodsEvents[m].item};
+   roomPhase(v.life,m);v.life.time=2;
+   assert(nameCall(v,roll));assert(v.life.napReply);
+   const pos=copy(v.cat);
+   for(let i=0;i<125&&v.life.napReply;i++){tick(v,.04);if(i%10===0){draw(v);assert(valid(copy(v)),m)}}
+   assert.equal(v.life.phase,m);assert.deepEqual(pos,v.cat);
+  }
+ }
+ for(const [id,phase] of [['slow-blink','slowBlink'],['blink-meow','blinkMeow']]){
+  activate('jump-'+id);step(.85);assert.equal(s.life.phase,phase);resumeCopy();
+  step(1.25);assert.equal(s.life.phase,phase);step(1);
+  assert.equal(s.life.phase==='silent',phase==='blinkMeow');
+  step(1.4);assert.equal(s.diary.album.some(e=>e.id==='silent'),phase==='blinkMeow');
+  assert(s.log.some(line=>line.includes('二度まばたき')));
+ }
  for(const [id,[,item,grant,story]] of Object.entries(deliveryChecks)){
   activate('jump-'+id);
   for(let attempt=0;attempt<2;attempt++){
    if(attempt)activate('check-retry');
-   tickDeliveryCheck(s,1);assert(!s.goods);
+   tickDeliveryCheck(s,1);assert.equal(s.goods?.tower,id==='goods-upgrade'?'small':undefined);
    tickDeliveryCheck(s,.61);tickDeliveryCheck(s,2);
    assert.equal(wallet(s).coins,16-(grant?0:goodsCatalog[item][2]));
    assert.equal(s.deliveries[0].story,story);assert(valid(s));
+   const slot=goodsCatalog[item][0];
+   assert.equal(displayedGoods(s)[slot],id==='goods-upgrade'?'small':undefined);
+   step(1);assert(valid(copy(s)));assert(activeParcel(s).elapsed<unpack.reveal);
+   step(1);assert.equal(displayedGoods(s)[slot],item);assert(activeParcel(s));
    prepareUntil(s,()=>s.life.phase===story);assert(valid(s));
+   prepareUntil(s,()=>!pendingDeliveries(s).length);assert(s.life.cartonLeft>0);
+   step(1.8);assert(!s.life.cartonLeft);
   }
  }
  activate('jump-groom');
