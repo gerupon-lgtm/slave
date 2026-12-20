@@ -1400,8 +1400,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(let speed=0;speed<3;speed++){
   const a=newMole(speed),b=newMole(speed);
   nextMole(a,'mouse',()=>.15,'playful');nextMole(b,'mouse',()=>.15,'sensitive');
-  const [lo,hi]=[[1.125,1.675],[.70,1.125],[.45,.8]][speed];
+  const [lo,hi]=[[1.05,1.55],[.64,1.03],[.42,.74]][speed];
   assert.deepEqual(moleRanges[speed],[lo,hi]);
+  // Bracket the tie window at both ends of the normal reaction range.
+  for(const roll of [0,.999999]){
+   for(const margin of [.04,.03]){
+    const round=newMole(speed,'finish');
+    nextMole(round,'carry',()=>roll);
+    assert(Math.abs(moleStrike(round)-(roll?hi:lo))<1e-6);
+    matchPhase(round,'pop');round.t=moleStrike(round)-margin;
+    hitMole(round,round.mole.target);
+    assert.equal(round.mole.result,margin>.033?'first':'tie');
+   }
+  }
   assert(a.mole.delay>=lo&&b.mole.delay<=hi);
   const old=JSON.parse(JSON.stringify(a));old.mole.delay=[.9,.55,.35][speed];assert(validMole(old));
   old.mole.delay=[1.95,1.4,.95][speed];assert(validMole(old));

@@ -264,7 +264,7 @@ const moleSlots=[0,1,2];
 function newMole(speed=1,plan=''){
  return {...newMatch(speed,plan),mole:{kind:'mouse',reserved:0,target:1,tap:-1,result:''}};
 }
-const moleRanges=[[1.125,1.675],[.70,1.125],[.45,.8]];
+const moleRanges=[[1.05,1.55],[.64,1.03],[.42,.74]];
 // Replace only ordinary mice with a quick snatch, once per match at most.
 const moleBurstRanges=[null,[.26,.36],[.22,.31]];
 function moleCarrying(b){
