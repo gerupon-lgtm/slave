@@ -185,6 +185,31 @@ async function exercise(path,baseline=false){
 async function checkLayouts(){
  const {run,stage}=await init();
  const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
+ for(const near of [false,true])for(const x of [-31,-70,-300])for(const y of [-100,-9,20]){
+  for(const punch of [0,.25,.5,.75,1]){
+   const {sx,sy,px,py}=run(`raisedForeleg(${near},1,${punch},0,${x},${y})`);
+   assert(Math.hypot(px-sx,py-sy)<=32.001,'swat exceeds foreleg reach');
+   assert(py>=-16,'swat hidden behind chin');
+  }
+ }
+ // The raised shoulder must leave the lower cheek identical on either step.
+ for(const right of [false,true]){
+  const cheek=round=>{
+   run(`{
+    const scale=roomCatScale;
+    roomCatScale=1;
+    g.clearRect(0,0,360,360);
+    unfinishedStep({cat:{x:180,y:180},p:{x:90,y:180},catTime:1,
+     life:{phase:'heldPawWalk',time:1,round:${round},right:${right}}});
+    roomCatScale=scale;
+   }`);
+   const chest=pixels(right?194:146,144,20,20);
+   const bell=chest.some((r,i)=>i%4===0&&r===255&&chest[i+1]===216&&chest[i+2]===109);
+   assert.equal(bell,round===3,"bell should be visible only with the far paw raised");
+   return pixels(right?192:159,140,9,5);
+  };
+  assert(cheek(2).equals(cheek(3)),'raised shoulder covers cheek');
+ }
  for(const home of run('homeIds'))for(const age of ['kitten','young','adult'])for(const furnished of [false,true]){
   const setup={residence:home,previewAge:age,goods:furnished?{tower:'pole',bed:'dome',toy:'auto'}:{}};
   const {left,right,top,sill}=run(`s=Object.assign(fresh(),${JSON.stringify(setup)});roomWindow(s)`);

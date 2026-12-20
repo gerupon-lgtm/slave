@@ -280,6 +280,20 @@ function roomHand(s){
  r(4,-2,5,1,'#ffebbf');r(6,1,4,1,'#ca754f');
  g.restore();
 }
+// Limit the swat in cat coordinates so distance and growth cannot stretch the leg.
+function raisedForeleg(near,lift,punch,groom,targetX,targetY){
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const sx=near?-14:-21,sy=-28-4*lift;
+ const dx=Math.min(targetX,-31)-sx,dy=clamp(targetY,-16,-7)-sy;
+ const reach=Math.sqrt(32**2-dy**2);
+ const px=lerp(-25-12*lift,sx+Math.max(dx,-reach),punch);
+ const py=lerp(-5-11*lift-8*groom,sy+dy,punch);
+ const bend=lift*(1-punch);
+ const wristX=px+2+3*bend,wristY=py-3-4*bend;
+ const elbowX=lerp(-21-5*lift,(sx+wristX)/2,punch);
+ const elbowY=lerp(-19-7*lift,(sy+wristY)/2+3,punch);
+ return {sx,sy,elbowX,elbowY,wristX,wristY,px,py};
+}
 // Coordinates are relative to planted feet. Keep the hovering paw clear
 // of the chest and its own shadow even at the kitten's scale.
 function unfinishedStep(s){
@@ -301,24 +315,20 @@ function unfinishedStep(s){
   const col=edge?tailColour(i):ink;
   oval(x,y,edge?6:8,edge?6:8,col,col);
  }
- const dx=clamp((p.x-c.x)*sign/z+8,-72,-31);
- const dy=clamp((p.y-c.y)/z-9,-28,-7);
- const px=-25-17*lift+(dx+42)*punch+5*groom;
- const py=-5-11*lift+(dy+16)*punch-8*groom;
+ const {sx,sy,px,py,elbowX,elbowY,wristX,wristY}=raisedForeleg(
+  near,lift,punch,groom,(p.x-c.x)*sign/z+8,(p.y-c.y)/z-9);
  shadow(px,0,8,2);
  function fore(active,colour){
   if(!active){limb(-13,-27,-14,-7,8,colour);paw(-16,-5);return}
-  // The outer shoulder passes in front of the bell. Keep the wrist
-  // bent down until the swat, with only the tips of the toes showing.
-  const wristX=px+2+3*lift*(1-punch),wristY=py-3-4*lift*(1-punch);
-  const elbowX=-21-5*lift-7*punch,elbowY=-19-7*lift;
-  const shoulderX=near?-14:-21;
   for(const inset of [0,2]){
    const col=inset?colour:ink;
-   limbLayer(shoulderX,-28-4*lift,elbowX,elbowY,8-inset,col);
+   limbLayer(sx,sy,elbowX,elbowY,8-inset,col);
    limbLayer(elbowX,elbowY,wristX,wristY,7-inset,col);
    limbLayer(wristX,wristY,px,py,6-inset,col);
   }
+  toes();
+ }
+ function toes(){
   g.save();g.translate(px,py);g.rotate(-.62*lift*(1-punch));paw(0,0);g.restore();
  }
  limb(21,-22,14,-7,8,shade);paw(12,-6);
@@ -328,15 +338,18 @@ function unfinishedStep(s){
  oval(29,-29,13,16,fur);limb(30,-25,34,-7,8);paw(32,-5);
  if(!near)fore(false,fur);
  oval(-21,-36,15,11,catStyle.bib,catStyle.bib);
- limb(-35,-37,-9,-37,4,red);oval(-23,-32,3,4,gold);
+ limb(-35,-34,-9,-34,4,red);oval(-23,-31,3,4,gold);
+ // Keep the near shoulder over the bell but behind the chin.
+ if(near)fore(true,fur);
  const look=hold?smooth(t,.15,.5):lift;
  g.save();g.translate(-26-6*groom,-46-3*look+6*groom+3*punch);
  g.rotate(-.08*look-.13*gaze+.22*groom);
+ // The face sprite also includes a collar and bell. Stop at the chin.
+ g.beginPath();g.rect(-32,-30,64,49);g.clip();
  face(0,0,groom>.6,0,groom*(1+2*Math.sin(t*16)));
  if(hold&&l.round%3!==1){g.translate(27,44);slowBlinkFace(replyBlink(t-.36))}
  g.restore();
- if(near)fore(true,fur);
- else if(groom>.45)paw(px,py);
+ if(groom>.45)toes();
  g.restore();
 }
 function drawLivingCat(s){
