@@ -272,8 +272,10 @@ function moleCarrying(b){
 }
 // Accept in-progress rounds saved before the difficulty adjustment.
 const savedMoleRanges=[[.9,1.95],[.55,1.4],[.35,.95]];
+// The final 1/30 s remains a simultaneous touch, won by the cat.
+function moleTapEnd(a){return moleLimit(a)-1/30}
 function moleHint(a){
- if(a.speed!==0||a.phase!=='pop'||a.mole.kind==='face'||a.mole.kind==='pin'&&a.t<.56||a.t>=moleLimit(a)-1/30)return -1;
+ if(a.speed!==0||a.phase!=='pop'||a.mole.kind==='face'||a.mole.kind==='pin'&&a.t<.56||a.t>=moleTapEnd(a))return -1;
  return a.mole.target;
 }
 function nextMole(a,forced='',random=Math.random,nature=''){
@@ -302,7 +304,10 @@ function nextMole(a,forced='',random=Math.random,nature=''){
 }
 function moleStrike(a){
  const b=a.mole;
- return (b.delay??[1.65,1.14,.83][a.speed])+(b.kind==='pin'?.56:0);
+ // delay used to end at the centre. Score on the leading edge, before
+ // the follow-through. Short attacks have proportionally shorter swings.
+ const delay=b.delay??[1.65,1.14,.83][a.speed];
+ return delay-Math.min(.12,delay*.2)+(b.kind==='pin'?.56:0);
 }
 function moleLimit(a){
  return a.mole.kind==='face'?1.45:moleStrike(a)+(a.mole.fumble?.52:0);
@@ -317,7 +322,7 @@ function hitMole(a,i,random=Math.random){
   delete b.falseStart;
   b.result='early';a.miss=false;matchPhase(a,'moleHit');return;
  }
- b.result=i===b.target&&b.kind!=='face'&&a.t>=moleLimit(a)-1/30?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
+ b.result=i===b.target&&b.kind!=='face'&&a.t>=moleTapEnd(a)?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
   b.kind==='face'?'face':b.kind==='pin'&&a.t<.56?'pin':'first';
  a.miss=b.result==='first';
  matchPhase(a,a.miss&&requestReview(a,random)?'review':'moleHit');

@@ -1197,10 +1197,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const target of moleSlots)for(const reserved of moleSlots)if(target!==reserved){
   const race=newMole();
   Object.assign(race.mole,{kind:'carry',target,reserved,delay:.85});
-  const before=moleMotion(race,180,.85,0,true);
+  const before=moleMotion(race,180,moleLimit(race),0,true);
   race.mole.result='carry';
-  const after=moleMotion(race,180,.85,0,true);
-  for(const key of ['headX','amount','side','lean'])assert.equal(after[key],before[key]);
+  const after=moleMotion(race,180,moleLimit(race),0,true);
+  for(const key of ['headX','amount','side','lean','press'])assert.equal(after[key],before[key]);
   assert.equal(after.drop,34);
   const grasp=moleMotion(race,180,1.24,.39,true);
   assert.equal(grasp.headX,moleX[target]);assert.equal(grasp.grip,1);
@@ -1389,7 +1389,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(s.match.mole.chase,id==='chase');step(.6);assert.equal(s.match.me,1);
   }else{
    prepareUntil(s,()=>s.match.phase==='pop');const a=s.match;
-   const limit=moleStrike(a);assert.equal(limit,moleRanges[a.speed][1]);
+   const limit=moleStrike(a);assert.equal(a.mole.delay,moleRanges[a.speed][1]);
    assert.equal(a.mole.double,id==='double');tickMatch(s,limit-.01);assert.equal(a.phase,'pop');
    tickMatch(s,.011);assert.equal(a.phase,id==='miss'?'pop':'moleHit');
    if(id==='miss'){hitMole(a,1);assert(a.miss)}
@@ -1407,7 +1407,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    for(const margin of [.04,.03]){
     const round=newMole(speed,'finish');
     nextMole(round,'carry',()=>roll);
-    assert(Math.abs(moleStrike(round)-(roll?hi:lo))<1e-6);
+    const edge=roll?hi:lo;assert(Math.abs(moleStrike(round)-(edge-Math.min(.12,edge*.2)))<1e-6);
     matchPhase(round,'pop');round.t=moleStrike(round)-margin;
     hitMole(round,round.mole.target);
     assert.equal(round.mole.result,margin>.033?'first':'tie');
@@ -1419,6 +1419,43 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   old.mole.delay+=.01;assert(!validMole(old));
   assert(a.mole.delay<b.mole.delay&&a.mole.fumble&&!b.mole.fumble);
   a.me=a.streak=2;nextMole(a,'',()=>.32);assert(a.mole.double);
+ }
+ // Regression: at 755 ms the old 835 ms centre deadline still allowed a steal.
+ {
+  const a=newMole(1,'finish');nextMole(a,'mouse',()=>.5);
+  matchPhase(a,'pop');tickMatch({match:a},.755);hitMole(a,a.mole.target);
+  assert.equal(a.mole.result,'late');assert.equal(a.mole.tap,-1);
+ }
+ // At the last winning instant there must be daylight above the ears.
+ // Test both paws and every hole, including the second swing after a miss.
+ for(const speed of [0,1,2])for(const target of moleSlots)for(const kind of ['mouse','double','block','carry','pin','burst']){
+  if(kind==='burst'&&!speed)continue;
+  for(const slip of [false,true]){
+   if(slip&&!['mouse','double'].includes(kind))continue;
+   const a=newMole(speed,'finish');
+   nextMole(a,kind==='double'?'mouse':kind,()=>0);
+   const b=a.mole;Object.assign(b,{target,reserved:(target+1)%3,double:kind==='double',fumble:slip});
+   matchPhase(a,'pop');
+   const v={match:a},end=moleLimit(a);
+   for(let t=0;t<end;t+=.004){
+    const p=moleMotion(a,180,t,0,true);
+    if(!p.amount)continue;
+    for(const side of b.double?[-1,1]:[p.side]){
+     const arm=moleArm(p,side,b.double);
+     if(arm.y+11>=195)assert(Math.abs(arm.x-moleX[target])>49,kind+' at '+t);
+    }
+   }
+   a.t=moleTapEnd(a)-.001;hitMole(a,target);
+   assert.equal(b.result,'first');
+   assert(moleTake(.18)>.75);
+   const start=moleMotion(a,180,b.at,0,true);
+   assert.equal(moleMotion(a,180,b.at+.17,.17,true).amount,start.amount);
+   b.tap=-1;b.result='';delete b.at;a.miss=false;matchPhase(a,'pop');
+   tickMatch(v,end);assert.equal(a.phase,'moleHit');
+   const p=moleMotion(a,180,end,0,true);
+   assert.equal(moleArm(p,p.side,b.double).y,190);
+   hitMole(a,target);assert.equal(b.tap,-1);
+  }
  }
  // Only one quick snatch per match. Count the actual spawn, not its preview.
  for(const speed of [0,1,2])for(const streak of [0,2]){

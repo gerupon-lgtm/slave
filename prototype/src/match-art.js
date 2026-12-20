@@ -248,6 +248,15 @@ function grump(x,y){
 
 // Cardboard arcade. The painted centres and pointer hit areas share moleX.
 // Move the shoulders with the face. Contact still uses the scoring clock.
+// The mouse's ear starts at y=197. Keep the paw (10 px below its
+// centre) clear until the shared contact time, then press down to y=227.
+const pawHoverY=182,pawTouchY=190,mouseCenterY=227;
+function molePress(t){
+ if(t<0)return 0;
+ const y=pawTouchY+(mouseCenterY-pawTouchY)*smooth(t,0,.1);
+ return (y-pawHoverY)/(mouseCenterY-pawHoverY);
+}
+function moleTake(t){return smooth(t,.045,.225)}
 function moleMotion(a,homeX,race,contact,active){
  const b=a.mole,pin=b.result==='pin';
  const target=moleX[b.target],side=target<180?-1:1;
@@ -258,28 +267,32 @@ function moleMotion(a,homeX,race,contact,active){
   const reach=smooth(contact,0,.36),lift=smooth(contact,.39,.82);
   const travel=smooth(contact,.89,2),hold=1-lift;
   const headX=target-side*25*(1-reach)+(440-target)*travel;
-  return {headX,side,target,lean:hold,extra:0,amount:1-smooth(contact,.12,.39),
+  return {headX,side,target,lean:hold,extra:0,press:molePress(contact),amount:1-smooth(contact,.12,.39),
    drop:hold*(34+56*reach)+3*Math.sin(travel*32),grip:smooth(contact,.26,.38),travel};
  }
- const lure=t=>.68*smooth(t,0,.22)*(1-smooth(t,.38,.56));
+ const lure=t=>.4*smooth(t,0,.22)*(1-smooth(t,.38,.56));
  if(pin){
   const hold=smooth(contact,0,.15);
   const amount=(1-(1-hold)*(1-lure(b.at??0)))*(1-smooth(contact,1.22,1.5));
   return moleLean(homeX,target+4*hold,side,amount,17*hold*amount,false);
  }
- // The leading paw reaches the mouse on the scoring frame. After a
- // successful tap finish the swing, even if the player was very early.
- const deadline=moleStrike(a),span=Math.min(.36,deadline*.61);
- const won=b.result==='first';
- const elapsed=won?Math.max(race,(b.at||0)+contact*moleLimit(a)/.27):race;
+ // Hold the incoming swing while the winning hand removes the mouse.
+ // The cat may still swat the empty hole or follow the hand afterwards.
+ const deadline=moleStrike(a),limit=moleLimit(a),won=b.result==='first';
+ const elapsed=won?(b.at??0)+Math.max(0,contact-.18)*Math.max(1,limit/.27):
+  b.result==='tie'?limit+contact:race;
  const slip=b.fumble&&elapsed<deadline+.28;
- const at=slip?deadline:moleLimit(a);
- const swipe=smooth(elapsed,at-(b.fumble&&!slip?.24:span),at);
- const back=slip?smooth(elapsed,at,at+.26):smooth(contact,won?.4:.21,.66);
- const bait=b.kind==='pin'?lure(race):0;
- const follow=won&&b.chase?smooth(contact,.26,.55)*(1-smooth(contact,.55,.92)):0;
+ const at=slip?deadline:limit,span=b.fumble&&!slip?.24:Math.min(.32,deadline*.68);
+ const swipe=smooth(elapsed,at-span,at);
+ const back=slip?smooth(elapsed,at+.05,at+.26):smooth(contact,won?.48:.21,.72);
+ const bait=b.kind==='pin'?lure(elapsed):0;
+ const follow=won&&b.chase?smooth(contact,.3,.55)*(1-smooth(contact,.55,.92)):0;
  const amount=Math.max(bait,swipe*(1-back),follow);
- return moleLean(homeX,target+(slip?(target>180?-50:50):0),side,amount,38*follow,b.double);
+ // Aim into the gap, including both paws during a double miss.
+ const aim=target+(slip?(target>180?-65:65):0);
+ const motion=moleLean(homeX,aim,side,amount,38*follow,b.double);
+ motion.press=slip?smooth(amount,.86,1):molePress(elapsed-at);
+ return motion;
 }
 function moleLean(homeX,target,side,amount,extra,double){
  const lean=smooth(amount,0,.87);
@@ -287,9 +300,10 @@ function moleLean(homeX,target,side,amount,extra,double){
  return {headX:homeX+(aim-homeX)*lean,lean,amount,side,target,extra};
 }
 function moleArm(m,side,double){
- const sx=m.headX+side*25,sy=150+39*m.lean+Math.round(.62*m.extra);
+ const press=m.press??1;
+ const sx=m.headX+side*25,sy=150+(19+20*press)*m.lean+Math.round(.62*m.extra);
  const x=sx+(m.target+(double?side*14:0)-sx)*m.lean;
- const y=150+77*m.amount+m.extra;
+ const y=150+(pawHoverY-150+(mouseCenterY-pawHoverY)*press)*m.amount+m.extra;
  const bend=side*(14-6*m.amount);
  return {sx,sy,ex:(sx+x)/2+bend,ey:(sy+y)/2-3,x,y};
 }
@@ -306,6 +320,9 @@ function drawMole(s,drawSulk){
  const active=!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
  const carry=moleCarrying(b)&&!end,faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
+ const taken=b.result==='first';
+ const race=live?t:(b.at??moleLimit(a))+contact;
+ const mouseY=mouseCenterY+2*drift*(1-smooth(race,moleLimit(a)-.15,moleLimit(a)-.05));
  function text(str,x,y,size,color=cream,width=330){
   g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
   g.font='bold '+size+'px sans-serif';g.fillText(str,x,y,width);
@@ -347,7 +364,6 @@ function drawMole(s,drawSulk){
  }
  text('下僕、そこ！',180,19,18,gold,138);text('３点先取',180,40,12);
 
- const race=live?t:(b.at??moleLimit(a))+contact;
  const focus=active?smooth(race,0,.12):0;
  const turn=watch?smooth(t,0,.24):early?smooth(b.at,0,.24):court?1-smooth(contact,.68,1.35):1;
  const dir=ready||hide>=0?0:(b.reserved-1+(b.target-b.reserved)*focus)*turn;
@@ -379,8 +395,10 @@ function drawMole(s,drawSulk){
  r(6,161,348,6,'#ffd78d');r(6,291,348,5,'#b7633d');
  for(let x=17;x<357;x+=22)r(x,305,11,2,'#f9af6a');
  if(motion.lean){
-  g.save();g.beginPath();g.rect(0,0,360,156+48*motion.lean+motion.extra*.26);g.clip();
-  const chest=150+29*motion.lean+motion.extra*.26;
+  // Keep the bib behind the reaching paw until the mouse is caught.
+  const dip=motion.lean*(.64+.36*(motion.press??1));
+  g.save();g.beginPath();g.rect(0,0,360,156+48*dip+motion.extra*.26);g.clip();
+  const chest=150+29*dip+motion.extra*.26;
   oval(headX,chest,39,23,catStyle.fur);
   if(!carry||headY<chest)oval(headX,chest,22,21,catStyle.bib);
   if(!carry)gaze(headX,headY,dir,1.65);
@@ -412,7 +430,7 @@ function drawMole(s,drawSulk){
   }
   if(active&&i===b.target){
    if(faceUp)gaze(x,y-17+30*down,0,1.45);
-   else if(!carry)mouse(x,y-10+2*drift+(b.result==='first'?56*smooth(contact,.08,.2):0),1.36);
+   else if(!carry&&!taken)mouse(x,y-237+mouseY,1.36);
   }
   g.restore();
  }
@@ -427,9 +445,14 @@ function drawMole(s,drawSulk){
  if(carry){
   const {grip,travel}=motion;
   gaze(headX,headY,dir*(1-grip)+travel,1.65);
-  mouse(target+(headX-target)*grip,(227+2*drift)*(1-grip)+(headY+21)*grip,1.36-.52*grip);
+  mouse(target+(headX-target)*grip,mouseY*(1-grip)+(headY+21)*grip,1.36-.52*grip);
  }
- if(!carry&&contact&&b.tap>=0&&contact<1.68){
+ if(taken&&contact<.225){
+  const y=mouseY+170*moleTake(contact);
+  mouse(target,y,1.36);
+  sleeve(target,y+6,1.45,1.15);
+ }
+ if(!carry&&!taken&&contact&&b.tap>=0&&contact<1.68){
   const x=moleX[b.tap],y=227+139*(1-smooth(contact,0,.14)+smooth(contact,pin?1.22:.51,pin?1.68:.9));
   sleeve(x,y,1.45,1.15);
  }
@@ -441,7 +464,7 @@ function drawMole(s,drawSulk){
     // Fold the paw beside the muzzle instead of pulling it through the face.
     const fold=1-motion.amount;
     g.save();g.globalAlpha*=1-smooth(fold,.52,1);
-    const px=x+side*41*fold,py=227-46*fold;
+    const px=x+side*41*fold,py=y+(181-y)*fold;
     limb(sx,sy,ex,ey+19*fold,12);limb(ex,ey+19*fold,px,py,10);
     g.translate(px,py);g.scale(1.45,1.45);paw(0,0);g.restore();
     continue;
@@ -478,12 +501,16 @@ function drawMole(s,drawSulk){
   return;
  }
  if(live){
-  const remaining=1-t/moleLimit(a);
+  const remaining=1-t/(faceUp?moleLimit(a):moleTapEnd(a));
   r(22,314,316,7,ink);r(23,315,Math.max(0,314*remaining),5,remaining>.3?'#92ffe4':gold);
  }
+ if(live&&!faceUp&&t>=moleTapEnd(a))return;
  if(b.burst&&(live||carry)){
   text(live?'本気！':b.result==='tie'?'同時！ 猫 ＋１':'電光石火！ 猫 ＋１',180,live?337:329,18,gold);
   return;
+ }
+ if(live&&b.fumble&&t>=moleStrike(a)){
+  text('空振り！　いま！',180,337,17,gold);return;
  }
  const result=early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
  text(ready?'ネズミを先にタップ！':watch?'出る前に押すとお手つき！':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold,contact&&b.tap===1?144:330);
