@@ -409,6 +409,8 @@ function roomSounds(s){
 // of the frame rate. Existing meal and overnight fades own their transitions.
 function cameraView(v){
  if(v.scene==='room'){
+  if(v.quiz?.topic==='yesterday'&&v.quiz.phase==='act')return 'memory';
+  if(v.relocation)return 'relocation';
   if(v.chore==='scoop'||cleanTrayView(v))return 'tray';
   if(trapClose(v))return 'trap';
   if(sitting.includes(v.life.phase)||v.life.phase==='lapDown')return 'lap';
@@ -421,6 +423,7 @@ function cameraView(v){
   return k.closed&&k.outside?'window':'kitchen';
  }
  if(v.scent)return 'scent';
+ if(v.napTouch)return 'nap-close';
  if(v.scene==='pet'&&v.finger>0)return 'finger';
  return v.scene;
 }
@@ -428,7 +431,7 @@ let lastView='',viewOwner,blend;
 function drawLive(now){
  const view=cameraView(s);
  if(viewOwner!==s||s.flow)blend=null;
- else if(lastView&&view!==lastView){
+ else if(lastView&&view!==lastView&&!reduceMotion()){
   const duration=lastView==='tray'?trayFade*1000:view==='tray'?650:560;
   blend={image:pictureOf(stage),start:now,duration};
  }
@@ -440,6 +443,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);
  if(popup.open&&welcoming(menu))syncMusic();

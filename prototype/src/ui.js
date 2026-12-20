@@ -46,9 +46,11 @@ function display(k,html){
  viewing=null;
  if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu),k==='estate'?.18:musicRelease);
  if(!popup.open&&k!=='title')stopBuzz();
+ const changed=popup.open&&(menu!==k||k==='tutorial');
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
- if(!popup.open)popup.showModal();
+ if(!popup.open)showDialog();
+ else if(changed)for(const child of popup.children||[])revealPage(child);
  popup.scrollTop=0;last=0;
 }
 function close(){
@@ -59,7 +61,7 @@ function close(){
  if(popup.open&&panelOwner===s&&!['resume','suspended','title','tutorial'].includes(menu)){
   panelView='dialog';
  }
- viewing=null;menu='';popup.close();last=0;lastPanel='';until=0;
+ viewing=null;menu='';hideDialog();last=0;lastPanel='';until=0;
  if(s.flow)draw(s);
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
@@ -801,7 +803,10 @@ function hud(){
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
- const guarding=guardPanel(s,controlView(s,challenge),performance.now());
+ const controls=controlView(s,challenge);
+ if(!popup.open&&!mode&&panelOwner===s&&controls!==panelView&&
+    !['timed','dialog','transition'].includes(panelView)&&controls!=='timed')revealPage($('panel'));
+ const guarding=guardPanel(s,controls,performance.now());
  $('panel').inert=!!mode||cleanTrayView(s)||guarding;$('topControls').inert=!!mode;
  $('panel').style.opacity=mode?String(.46*light):'1';
  $('topControls').style.opacity=String(light);

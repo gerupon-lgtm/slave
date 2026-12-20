@@ -22,11 +22,8 @@ canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
 .row button{flex:1;min-height:46px;padding:0 2px}
 .molePads button{font-size:19px}
 dialog{max-width:min(92%,400px);color:inherit;background:#282640;border:2px solid #ffda80;border-radius:15px;line-height:1.8}
-@media (prefers-reduced-motion:no-preference){
- dialog[open],dialog[open]::backdrop{animation:dialogIn 150ms ease-out}
-}
-@keyframes dialogIn{from{opacity:0}to{opacity:1}}
-dialog::backdrop{background:#0b091ccc}
+@DIALOG_STYLE@
+dialog{--shade:#0b091ccc}
 dialog button{width:100%}
 </style>
 <main>
@@ -83,10 +80,11 @@ function hud(){
 }
 function pauseRace(){
  if(popup.open)return;
- music.stop();popup.querySelector('p').textContent=moleHelp+'　開始前に「通常対戦」を押して「審議あり」にすると、最初の先取りで必ず審議が始まります。';popup.showModal();
+ music.stop();popup.querySelector('p').textContent=moleHelp+'　開始前に「通常対戦」を押して「審議あり」にすると、最初の先取りで必ず審議が始まります。';showDialog();
 }
 $('help').onclick=pauseRace;
-popup.querySelector('button').onclick=()=>popup.close();
+popup.querySelector('button').onclick=hideDialog;
+popup.oncancel=e=>{e.preventDefault();hideDialog()};
 popup.onclose=()=>{last=0;unlockScore()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s.match.phase!=='ready')pauseRace()});
 $('mute').onclick=()=>{
@@ -118,7 +116,7 @@ document.addEventListener('keydown',e=>{
 });
 function frame(now){
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
- if(!popup.open&&!document.hidden){
+ if(!popup.open&&!document.hidden&&!popup.classList?.contains('leaving')){
   const a=s.match,before=a.phase;
   s.catTime+=dt;tickMatch(s,dt);matchCues(before);
   if(a.phase==='end'&&before!=='end')music.stop(false);

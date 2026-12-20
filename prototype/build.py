@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.69.3'
+version = '0.69.4'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -46,15 +46,15 @@ if args.race:
     # A separate document, with no home UI, storage or service worker.
     race = args.race
     race.mkdir(exist_ok=True,parents=True)
-    scripts = [model, drawing, read('music.js'), read('match-effects.js'), read('match-ui.js')]
-    page = (read('mouse-race.html').replace('@GAME@','\n'.join(scripts))
+    scripts = [model, drawing, read('dialog.js'), read('music.js'), read('match-effects.js'), read('match-ui.js')]
+    page = (read('mouse-race.html').replace('@DIALOG_STYLE@',read('dialog.css')).replace('@GAME@','\n'.join(scripts))
             .replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png'))
             .replace('@HAND@',data('hand.png')).replace('@REACTIONS@',data('race-reactions.png'))
             .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
-html = (read('index.html').replace('@MODEL@',model).replace('@DRAW@',drawing)
+html = (read('index.html').replace('@DIALOG_STYLE@',read('dialog.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('screen.js')+'\n'+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))

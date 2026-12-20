@@ -1,0 +1,17 @@
+dialog{--shade:#101024ac}
+dialog::backdrop{background:var(--shade)}
+@media (prefers-reduced-motion:no-preference){
+ dialog[open],dialog[open]::backdrop{animation:dialogIn 150ms ease-out}
+ /* Keep the same contents, scroll position and canvas while the native
+    dialog releases focus. The shadow replaces its removed backdrop. */
+ dialog.leaving:not([open]){
+  display:block;position:fixed;inset:0;margin:auto;z-index:10001;
+  width:var(--exit-width)!important;height:var(--exit-height)!important;
+  box-shadow:0 10px 80px #0006,0 0 0 200vmax var(--shade);
+  pointer-events:none;animation:dialogOut 150ms ease-in forwards;
+ }
+}
+@keyframes dialogIn{from{opacity:0}to{opacity:1}}
+@keyframes dialogOut{from{opacity:var(--from,1)}to{opacity:0}}
+/* Keep taps on the outgoing layer until the controls underneath are visible. */
+body:has(dialog.leaving)::after{content:"";position:fixed;inset:0;z-index:10000}

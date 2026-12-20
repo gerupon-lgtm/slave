@@ -141,6 +141,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(cameraView(v),['room','sweep'].includes(mode)?'kitchen':mode);
   }
   v.scene='pet';assert.equal(cameraView(v),'pet');v.finger=1;assert.equal(cameraView(v),'finger');
+  v.napTouch={};assert.equal(cameraView(v),'nap-close');delete v.napTouch;
+  v.scene='room';v.quiz={topic:'yesterday',phase:'act'};assert.equal(cameraView(v),'memory');
+  delete v.quiz;v.relocation={stage:'tour'};assert.equal(cameraView(v),'relocation');
  }
  // Compare the final transform on the cat, ignoring the hand and props.
  {

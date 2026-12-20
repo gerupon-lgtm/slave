@@ -204,7 +204,23 @@ async function check(url) {
     });
     if(!release)throw Error('翌日への音と表示のフェードが不一致');
     console.log('翌日へ・BGMとダイアログの150msフェード OK');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#popup')).opacity==='1');
+    const closing=await page.evaluate(()=>{
+      const dialog=document.querySelector('#popup'),rect=dialog.getBoundingClientRect();
+      dialog.querySelector('[data-act="back"]').click();
+      const animation=dialog.getAnimations().find(a=>a.animationName==='dialogOut');
+      if(!animation)return false;
+      animation.currentTime=75;
+      const opacity=Number(getComputedStyle(dialog).opacity),now=dialog.getBoundingClientRect();
+      return !dialog.open&&animation.effect.getTiming().duration===150&&opacity>0&&opacity<1&&
+        Math.abs(now.top-rect.top)<1&&Math.abs(now.left-rect.left)<1&&
+        !document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('main');
+    });
+    if(!closing)throw Error('ダイアログの位置、フェードアウトまたは連打防止に異常');
+    await page.locator('#popup').waitFor({state:'hidden',timeout:2000});
+    console.log('部屋に戻る・位置を保った150msフェードアウトと背面タップ防止 OK');
     if (local) {
+      await tap('day');
       await action(page,'goFeed');
       await page.locator('#panel [data-act="serve"]').waitFor({timeout:10000});
       await page.locator('#badge:enabled').waitFor({timeout:10000});
