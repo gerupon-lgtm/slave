@@ -127,6 +127,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   console.log('Welcome awards, old saves, costs, replacement, relocation and all goods stories OK');
  }
+ // The neck must overlap the head and the chest must reach the hiding edge,
+ // even just after a snack takes calm past 100.
+ for(const id of homeIds){
+  const v=fresh();v.residence=id;
+  dwelling(v).rooms.forEach((name,hide)=>{
+   v.relocation={hide};
+   const spot=homeSpot(v);
+   Object.assign(v.relocation,{cat:spot,owner:v.p,target:v.p,stage:'shy',calm:96,reply:'snack',t:.4});draw(v);
+   for(let n=0;n<=150;n++)for(const reply of [0,3,6]){
+    const {edge,head,chest}=hidingPose(spot,n/100,reply);
+    assert(chest-20<head+9&&chest+20>=edge);
+    assert(head-16>=edge-64);
+   }
+  });
+ }
  // Tool overlays share the room, but the scoop, lap and close-ups change view.
  {
   const v=fresh();
