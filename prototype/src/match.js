@@ -265,6 +265,11 @@ function newMole(speed=1,plan=''){
  return {...newMatch(speed,plan),mole:{kind:'mouse',reserved:0,target:1,tap:-1,result:''}};
 }
 const moleRanges=[[1.125,1.675],[.70,1.125],[.45,.8]];
+// Replace only ordinary mice with a quick snatch, once per match at most.
+const moleBurstRanges=[null,[.26,.36],[.22,.31]];
+function moleCarrying(b){
+ return b.result==='carry'||(b.burst&&b.result==='tie');
+}
 // Accept in-progress rounds saved before the difficulty adjustment.
 const savedMoleRanges=[[.9,1.95],[.55,1.4],[.35,.95]];
 function moleHint(a){
@@ -275,9 +280,13 @@ function nextMole(a,forced='',random=Math.random,nature=''){
  // Choose once so reloads and animation frames never reroll a race.
  const playful=nature==='playful',careful=nature==='sensitive';
  const u=random(),reserved=Math.floor(3*random());
- const kind=forced||((a.streak||0)>=2?'mouse':u<.16?'block':u<.33?'carry':u<.46?'pin':u<.59?'face':'mouse');
+ const comeback=(a.streak||0)>=2;
+ const burstEnd=a.speed===1?(comeback?.89:.77):(comeback?.95:.83);
+ const burst=a.speed>0&&!a.burstUsed&&(forced?forced==='burst':u>=.59&&u<burstEnd);
+ const kind=burst?'carry':forced||(comeback?'mouse':u<.16?'block':u<.33?'carry':u<.46?'pin':u<.59?'face':'mouse');
  a.mole={kind,reserved,target:(reserved+1+Math.floor(2*random()))%3,tap:-1,result:''};
- const b=a.mole,[lo,hi]=moleRanges[a.speed],roll=random();
+ const b=a.mole,[lo,hi]=(burst?moleBurstRanges:moleRanges)[a.speed],roll=random();
+ if(burst)b.burst=true;
  b.delay=lo+(hi-lo)*(playful?roll*roll:careful?Math.sqrt(roll):roll);
  b.fumble=kind==='mouse'&&random()<(playful?.24:careful?.04:.1);
  b.chase=kind==='mouse'&&random()<(playful?.32:.16);
@@ -326,7 +335,11 @@ function tickMole(s){
  }
  else if(a.phase==='catInquiry'&&a.t>=2)matchPhase(a,'catClear');
  else if(a.phase==='catClear'&&a.t>=2.5)nextMole(a,'',Math.random,s.nature);
- else if(a.phase==='watchHoles'&&a.t>=a.wait)matchPhase(a,'pop');
+ else if(a.phase==='watchHoles'&&a.t>=a.wait){
+  // A false start by either player does not consume the quick snatch.
+  if(b.burst)a.burstUsed=true;
+  matchPhase(a,'pop');
+ }
  else if(a.phase==='pop'&&a.t>=moleLimit(a)){
   if(b.kind==='face'){matchPhase(a,'faceReturn');return}
   b.result=b.kind==='carry'?'carry':'late';
@@ -339,7 +352,14 @@ function tickMole(s){
 function validMole(a){
  const b=a.mole;
  if(a.streak!==undefined&&(!Number.isInteger(a.streak)||a.streak<0||a.streak>a.me))return false;
- if(b?.delay!==undefined&&(!Number.isFinite(b.delay)||b.delay<savedMoleRanges[a.speed][0]||b.delay>savedMoleRanges[a.speed][1]||
+ if(a.burstUsed!==undefined&&(a.burstUsed!==true||!a.speed))return false;
+ if(b?.burst!==undefined){
+  const appeared=!['watchHoles',...catFalseStartScenes].includes(a.phase)&&b.result!=='early';
+  if(b.burst!==true||b.kind!=='carry'||!a.speed||appeared!==!!a.burstUsed||
+     b.delay===undefined||b.double||b.chase||b.fumble)return false;
+ }
+ const [lo,hi]=(b?.burst?moleBurstRanges:savedMoleRanges)[a.speed];
+ if(b?.delay!==undefined&&(!Number.isFinite(b.delay)||b.delay<lo||b.delay>hi||
     ![b.fumble,b.chase,b.double].every(x=>typeof x==='boolean')))return false;
  if(b?.at!==undefined&&(!Number.isFinite(b.at)||b.at<0||b.at>3))return false;
  if(!b||a.ball!==undefined||a.held||a.early||a.plan==='bored'||!moleKinds.includes(b.kind)||

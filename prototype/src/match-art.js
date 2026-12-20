@@ -253,7 +253,7 @@ function moleMotion(a,homeX,race,contact,active){
  const target=moleX[b.target],side=target<180?-1:1;
  const rest={headX:homeX,lean:0,amount:0,extra:0};
  if(!active||b.kind==='face')return rest;
- if(b.result==='carry'){
+ if(moleCarrying(b)){
   // Keep the exact pose at impact. Transfer the mouse to the mouth before lifting.
   const reach=smooth(contact,0,.36),lift=smooth(contact,.39,.82);
   const travel=smooth(contact,.89,2),hold=1-lift;
@@ -304,7 +304,7 @@ function drawMole(s,drawSulk){
  const early=b.result==='early';
  const jumped=catFalseStartScenes.includes(m);
  const active=!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
- const carry=b.result==='carry'&&!end,faceUp=b.kind==='face'&&active;
+ const carry=moleCarrying(b)&&!end,faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
  function text(str,x,y,size,color=cream,width=330){
   g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
@@ -429,7 +429,7 @@ function drawMole(s,drawSulk){
   gaze(headX,headY,dir*(1-grip)+travel,1.65);
   mouse(target+(headX-target)*grip,(227+2*drift)*(1-grip)+(headY+21)*grip,1.36-.52*grip);
  }
- if(contact&&b.tap>=0&&contact<1.68){
+ if(!carry&&contact&&b.tap>=0&&contact<1.68){
   const x=moleX[b.tap],y=227+139*(1-smooth(contact,0,.14)+smooth(contact,pin?1.22:.51,pin?1.68:.9));
   sleeve(x,y,1.45,1.15);
  }
@@ -480,6 +480,10 @@ function drawMole(s,drawSulk){
  if(live){
   const remaining=1-t/moleLimit(a);
   r(22,314,316,7,ink);r(23,315,Math.max(0,314*remaining),5,remaining>.3?'#92ffe4':gold);
+ }
+ if(b.burst&&(live||carry)){
+  text(live?'本気！':b.result==='tie'?'同時！ 猫 ＋１':'電光石火！ 猫 ＋１',180,live?337:329,18,gold);
+  return;
  }
  const result=early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
  text(ready?'ネズミを先にタップ！':watch?'出る前に押すとお手つき！':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold,contact&&b.tap===1?144:330);

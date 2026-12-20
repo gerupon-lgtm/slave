@@ -570,6 +570,11 @@ function registerChecks(){
   hitMole(a,a.mole.target);
   if(kind==='objection')tickMatch(v,2.61);
  });
+ add('mole-burst','本気の先取り','「ふつう」の速さで、中央にネズミが出ます。先にタップできるかな？　猫が勝つとくわえて去ります。',v=>{
+  beginPet(v,'quiet');enterMatch(v);
+  const a=v.match=newMole(1,'finish');
+  nextMole(a,'burst',()=>.1);
+ });
  add('mole-sulk','負けて、ぷいっ！','下僕が３点目を先取。猫の表情としっぽに注目。',v=>{
   beginPet(v,'quiet');enterMatch(v);
   const a=v.match=newMole();

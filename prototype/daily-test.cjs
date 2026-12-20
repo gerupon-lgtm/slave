@@ -1409,6 +1409,29 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(a.mole.delay<b.mole.delay&&a.mole.fumble&&!b.mole.fumble);
   a.me=a.streak=2;nextMole(a,'',()=>.32);assert(a.mole.double);
  }
+ // Only one quick snatch per match. Count the actual spawn, not its preview.
+ for(const speed of [0,1,2])for(const streak of [0,2]){
+  const a=newMole(speed);a.me=a.streak=streak;
+  let count=0;
+  for(let i=0;i<100;i++){
+   nextMole(a,'',()=>(i+.5)/100);
+   if(a.mole.burst){count++;assert(validMole(a));assert.equal(a.mole.kind,'carry')}
+  }
+  assert.equal(count,(streak?[0,30,36]:[0,18,24])[speed]);
+ }
+ for(const speed of [1,2]){
+  const a=newMole(speed),v={match:a};
+  nextMole(a,'',()=>.7);hitMole(a,0);assert(!a.burstUsed&&validMole(a));
+  nextMole(a,'',()=>.7);tickMatch(v,a.wait);
+  assert(a.burstUsed&&validMole(a));a.t=moleLimit(a)-.01;hitMole(a,a.mole.target);
+  assert(moleCarrying(a.mole)&&validMole(a));
+  nextMole(a,'',()=>.7);assert(!a.mole.burst);
+ }
+ activate('jump-mole-burst');resumeCopy();prepareUntil(s,()=>s.match.phase==='pop');
+ resumeCopy();step(.15);activate('hole-1');step(.6);assert.equal(s.match.me,1);resumeCopy();
+ activate('check-retry');prepareUntil(s,()=>s.match.phase==='pop');step(.32);
+ assert.equal(s.match.mole.result,'carry');resumeCopy();activate('hole-1');step(.6);
+ assert.equal(s.match.cat,1);assert.equal(s.match.me,0);resumeCopy();activate('check-exit');
  console.log('Mole races, personality, five invitations, timeout and restore OK');
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
  open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
