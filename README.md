@@ -12,7 +12,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 | 資料 | 読みどころ | ゲーム画面入りPDF | Markdown |
 |---|---|---|---|
-| もなかは、次に何をする？ | 発案者向け。呼びかけへの返事や窓辺の鳥を例に、猫の行動を紹介。 | [やさしい版・4ページ](docs/cat-behavior/story.pdf) | [やさしい版](docs/cat-behavior/story.md) |
+| もなかは、次に何をする？ | テストプレイにご協力くださる方へ。呼びかけへの返事や窓辺の鳥を例に、猫の行動を紹介。 | [やさしい版・4ページ](docs/cat-behavior/story.pdf) | [やさしい版](docs/cat-behavior/story.md) |
 | 猫の行動が決まるしくみ | 抽選の順序と確率、移動経路、成長や気分の影響、実装の参照先。 | [詳細版・8ページ](docs/cat-behavior/logic.pdf) | [詳細版](docs/cat-behavior/logic.md) |
 
 ## 続きから作業する
