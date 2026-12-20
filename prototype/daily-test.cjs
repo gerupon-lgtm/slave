@@ -1217,7 +1217,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('jump-mole-play');assert.equal(s.match.speed,1);activate('check-exit');
  activate('jump-mole-sulk');step(2.2);resumeCopy();
  assert.equal(s.match.phase,'end');assert.equal(s.match.me,3);assert.equal(s.diary.moleWins,1);
- step(1.1);draw(s);step(1.4);draw(s);assert.equal(s.diary.moleWins,1);activate('check-exit');
+ const speech=new Map(),paintText=g.fillText;
+ try{
+  g.fillText=(line,x,y)=>{if(['むすっ！','ぷいっ！','……ふんっ'].includes(line))speech.set(line,[x,y])};
+  draw(s);step(1.1);draw(s);step(1.4);draw(s);
+ }finally{g.fillText=paintText}
+ assert.equal(speech.get('むすっ！')[0],164-31);
+ assert.equal(speech.get('ぷいっ！')[0],206+31);
+ assert.equal(speech.get('……ふんっ')[0],206+31);
+ assert([...speech.values()].every(([,y])=>y-16>118&&y+22<175));
+ assert.equal(s.diary.moleWins,1);activate('check-exit');
  for(const kind of ['mouse','block','paw','face','wait','carry','pin','tie']){
   activate('jump-mole-'+kind);resumeCopy();
   if(s.match.phase==='watchHoles'){

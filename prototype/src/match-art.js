@@ -201,12 +201,14 @@ function resultToast(won,t){
  label(won?'YOU WIN!':'YOU LOSE!',180,y+30,28,accent);
  g.restore();
 }
-function drawSulk(x,y,t,aside=false){
+function drawSulk(x,y,t,arcade=false){
  const step=cap((t-.96)/.66),turned=t>.96;
  x+=42*ease(step);
  if(step>0&&step<1)sprite(0,8+Math.floor(step*8),x,y,false,5*Math.abs(Math.sin(step*Math.PI*2)));
  else angryCat(x,y,turned,t);
- bubble(t<.96?'むすっ！':t<2.25?'ぷいっ！':'……ふんっ',aside?63:Math.min(285,x),y-(aside?70:125),cream);
+ // The muzzle is 31 pixels from the sprite pivot and mirrors on the turn.
+ const speaker=arcade?x+(turned?31:-31):Math.min(285,x);
+ bubble(t<.96?'むすっ！':t<2.25?'ぷいっ！':'……ふんっ',speaker,y-(arcade?108:125),cream);
  grump(x+(turned?6:-5),y-10+Math.round(3*Math.sin(9*t)));
 }
 function angryCat(x,y,turned,t){
@@ -391,8 +393,9 @@ function drawMole(s,drawSulk){
  if(end){
   if(a.me===3)drawSulk(164,254,t,true);
   else cat(180,245,Math.floor(clock*3)%8,1.16);
-  block(52,96,256,44,ink);
-  text((a.me===3?'下僕':s.name)+'の勝ち！',180,118,22,gold,238);
+  const bannerY=a.me===3?74:96;
+  block(52,bannerY,256,44,ink);
+  text((a.me===3?'下僕':s.name)+'の勝ち！',180,bannerY+22,22,gold,238);
   text(a.me+'  対  '+a.cat,180,329,19);return;
  }
  if(carry&&!end){
