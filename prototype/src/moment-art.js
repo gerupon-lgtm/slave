@@ -73,6 +73,7 @@ function napVisitor(x,y,lean,punch){
  r(-12,-6,6,2,ink);
  g.restore();
 }
+const bowlBreath=t=>Math.sin(t*2.8);
 function drawNapClose(s){
  const a=s.diary.sniff,p=s.napTouch,right=s.life.right,kind=a?a.nap:p.pet;
  const t=a?(a.tried?a.t:0):p.t;
@@ -126,7 +127,14 @@ function drawNapClose(s){
   const bite=kind==='bite',withdraw=smooth(t,bite?.48:.66,1.34);
   const x=bite?118:right?360-p.x:p.x,y=bite?191:p.y;
   sleeve(x+140*withdraw,y-158*withdraw,-.72,1.75);
-  if(bite&&t<.46){spark(120,192,9);canine(r,121,193)}
+  if(bite&&t<.46){
+   // Re-enter the sleeping head's local coordinates above the fingers.
+   g.save();g.translate(180,250-4.12*4);g.scale(4.12*.56,4.12*.56);
+   g.translate(-19,Math.round(-28+bowlBreath(2+elapsed)));g.rotate(.31);
+   oval(-3,11,5,3,ink);
+   r(-3,10,5,2,'#ffbd88');canine(r,-6,9,true,-1);
+   g.restore();spark(137,188,7);
+  }
  }
  g.restore();
  if(kind==='tail'&&tailHits.some(at=>t>=at&&t<at+.34))
@@ -137,7 +145,7 @@ function drawNapClose(s){
 function bowlPose(l,response){
  const nap=l.phase==='bowlSleep',t=l.time;
  const tuck=nap?smooth(t,.04,1.16):0;
- const breath=tuck*Math.sin(t*2.8);
+ const breath=tuck*bowlBreath(t);
  const active=!nap&&scratchStroke(t)>=0&&t<3.5;
  const beat=(t%scratchCycle)/scratchBeat,cycle=beat*Math.PI;
  const sway=active?Math.sin(cycle):0;
@@ -809,10 +817,13 @@ function momentArt(s){
  if(m==='bedMole'){
   blanketFeet(s);
   const phase=s.catTime%2.4,lean=smooth(phase,.42,.72)*(1-smooth(phase,1.2,1.65));
-  cat(x-6*lean,y,16,roomCatScale,false);
+  const size=lifeSize(s),chest=x-10*lean;
+  cat(chest,y,16,roomCatScale,false);
   if(lean>.05){
-   const reach=x-15-13*lean,tip=y-14+9*lean;
-   limb(x-9,y-14,reach,tip,5);paw(reach,tip);
+   g.save();g.translate(chest,y);g.scale(size,size);
+   const reach=-11-10*lean,tip=-14+8*lean;
+   limb(-8,-14,reach,tip,4);g.translate(reach,tip);g.scale(.63,.63);paw(0,0);
+   g.restore();
   }
   return;
  }

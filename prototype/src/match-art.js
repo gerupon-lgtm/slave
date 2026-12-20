@@ -167,12 +167,9 @@ function arena(){
  hx-=47*(1-d);hy+=13*(1-d);
  if(touch){
   sprite(0,n,z,y,true,j);
-  const mx=z-30,my=y-j-35;
-  matchMouth(mx,my,!closed,box,rect);hand(hx,hy,d);
-  if(closed){
-   box(Math.round(mx-1),Math.round(my-4),9,7,catStyle.muzzle,2); rect(Math.round(mx-6),Math.round(my-3),10,2,ink);
-   canine(rect,mx-3,my-1,true,-1);rect(Math.round(mx-5),Math.round(my+4),8,2,ink)
-  }
+  const mx=Math.round(z)-31,my=Math.round(y)-Math.round(j)-34;
+  hand(hx-6,hy+4,d);
+  matchMouth(mx,my,!closed,box,rect);
  }else{
   hand(hx,hy,d);
   if(sulk&&n===0)angryCat(z,y,turned,t);
@@ -249,6 +246,44 @@ function grump(x,y){
 }
 
 // Cardboard arcade. The painted centres and pointer hit areas share moleX.
+// Move the shoulders with the face. Contact still uses the scoring clock.
+function moleMotion(a,homeX,race,contact,active){
+ const b=a.mole,pin=b.result==='pin';
+ const target=moleX[b.target],side=target<180?-1:1;
+ const rest={headX:homeX,lean:0,amount:0};
+ if(!active||b.kind==='face'||b.result==='carry')return rest;
+ const lure=t=>.68*smooth(t,0,.22)*(1-smooth(t,.38,.56));
+ if(pin){
+  const hold=smooth(contact,0,.15);
+  const amount=(1-(1-hold)*(1-lure(b.at??0)))*(1-smooth(contact,1.22,1.5));
+  return moleLean(homeX,target+4*hold,side,amount,17*hold*amount,false);
+ }
+ // The leading paw reaches the mouse on the scoring frame. After a
+ // successful tap finish the swing, even if the player was very early.
+ const deadline=moleStrike(a),span=Math.min(.36,deadline*.61);
+ const won=b.result==='first';
+ const elapsed=won?Math.max(race,(b.at||0)+contact*moleLimit(a)/.27):race;
+ const slip=b.fumble&&elapsed<deadline+.28;
+ const at=slip?deadline:moleLimit(a);
+ const swipe=smooth(elapsed,at-(b.fumble&&!slip?.24:span),at);
+ const back=slip?smooth(elapsed,at,at+.26):smooth(contact,won?.4:.21,.66);
+ const bait=b.kind==='pin'?lure(race):0;
+ const follow=won&&b.chase?smooth(contact,.26,.55)*(1-smooth(contact,.55,.92)):0;
+ const amount=Math.max(bait,swipe*(1-back),follow);
+ return moleLean(homeX,target+(slip?(target>180?-50:50):0),side,amount,38*follow,b.double);
+}
+function moleLean(homeX,target,side,amount,extra,double){
+ const lean=smooth(amount,0,.87);
+ const aim=target-(double?0:side*25);
+ return {headX:homeX+(aim-homeX)*lean,lean,amount,side,target,extra};
+}
+function moleArm(m,side,double){
+ const sx=m.headX+side*25,sy=150+39*m.lean+Math.round(.62*m.extra);
+ const x=sx+(m.target+(double?side*14:0)-sx)*m.lean;
+ const y=150+77*m.amount+m.extra;
+ const bend=side*(14-6*m.amount);
+ return {sx,sy,ex:(sx+x)/2+bend,ey:(sy+y)/2-3,x,y};
+}
 function drawMole(s){
  const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
  const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
@@ -303,20 +338,28 @@ function drawMole(s){
  const focus=active?smooth(race,0,.12):0;
  const dir=ready?0:b.reserved-1+(b.target-b.reserved)*focus;
  const wind=live&&!faceUp?Math.sin(race*39)*Math.sin(Math.PI*Math.min(1,race/moleStrike(a))):0;
- const homeX=180+dir*24+4*wind;
- const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:homeX;
+ const approach=active&&!faceUp&&!carry?smooth(race,0,.28)*(1-smooth(contact,.78,1.35)):0;
+ const homeX=180+dir*(24+44*approach)+4*wind;
+ const motion=moleMotion(a,homeX,race,contact,active),pin=b.result==='pin';
+ const headX=carry?homeX+(target-homeX)*reach+(450-target)*travel:motion.headX;
  const duck=watch&&b.kind==='face'?smooth(t,a.wait-.3,a.wait):0;
- const headY=116+drift+duck*96+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
+ const headY=116+drift+duck*96+34*motion.lean+motion.extra*.38+(carry?105*(reach-lift)+4*Math.sin(travel*36):0);
  if(!faceUp&&!end){
   oval(headX+7*wind,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
-  if(!carry)gaze(headX,headY,dir,1.65);
+  if(!carry&&!motion.lean)gaze(headX,headY,dir,1.65);
   const tuck=watch?smooth(t,a.wait-.26,a.wait):active?1:0;
-  for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
+  if(!motion.lean)for(const dx of [-43,43])paw(headX+dx,155+24*tuck);
  }
  // Box lid, recessed holes and individual key labels.
  block(2,156,356,202,'#a34f39');block(3,158,354,141,'#df9152');
  r(6,161,348,6,'#ffd78d');r(6,291,348,5,'#b7633d');
  for(let x=17;x<357;x+=22)r(x,305,11,2,'#f9af6a');
+ if(motion.lean){
+  g.save();g.beginPath();g.rect(0,0,360,156+48*motion.lean+motion.extra*.26);g.clip();
+  const chest=150+29*motion.lean+motion.extra*.26;
+  oval(headX,chest,39,23,catStyle.fur);oval(headX,chest,22,21,catStyle.bib);
+  gaze(headX,headY,dir,1.65);g.restore();
+ }
  for(const i of moleSlots){
   const x=moleX[i],reserved=!ready&&!end&&i===b.reserved;
   oval(x,245,49,31,'#ffcb7c','#ac5936');oval(x,240,47,29,'#703944');
@@ -331,9 +374,11 @@ function drawMole(s){
   const y=237+75*(1-rise+down+(carry&&i===b.reserved?reach:0));
   if(ready&&i===1)mouse(x,223+3*drift,1.25);
   if(active&&molePaw(b,i)&&(!carry||contact<.35)){
-   const tuck=b.double?smooth(race,0,moleStrike(a)*.55):0;
+   // A blocking paw withdraws into its own hole before the overhead swipe.
+   const tuck=b.double?smooth(race,0,moleStrike(a)*.55):
+    b.kind==='block'&&i===b.reserved?smooth(motion.amount,0,.35):0;
    if(tuck<1)forepaw(x,y-9+64*tuck,1.38);
-   else text('×２',x,231,15,gold);
+   else if(b.double)text('×２',x,231,15,gold);
   }
   if(active&&i===b.target){
    if(faceUp)gaze(x,y-17,0,1.45);
@@ -351,36 +396,15 @@ function drawMole(s){
   gaze(headX,headY,travel,1.65);
   mouse(target+(450-target)*travel,227*(1-reach)+(headY+18)*reach,1.36-.52*reach);
  }
- const shoulder=headX+(target<headX?-36:36);
  if(contact&&b.tap>=0){
-  const x=moleX[b.tap],y=227+116*(1-smooth(contact,0,.14)+smooth(contact,b.result==='pin'?1.22:.51,b.result==='pin'?1.68:.9));
+  const x=moleX[b.tap],y=227+116*(1-smooth(contact,0,.14)+smooth(contact,pin?1.22:.51,pin?1.68:.9));
   sleeve(x,y,1.45,1.15);
-  if(b.result==='pin'&&contact<1.5){
-   const reachY=155+89*smooth(contact,.02,.15)*(1-smooth(contact,1.22,1.5));
-   limb(shoulder,150,x+4,reachY,12);paw(x+4,reachY);
-  }
  }
- if(active&&!faceUp&&!carry&&b.result!=='pin'){
-  // The leading paw reaches the mouse on the scoring frame. After a
-  // successful tap finish the swing, even if the player was very early.
-  const deadline=moleStrike(a),span=Math.min(.36,deadline*.61);
-  const won=b.result==='first';
-  const elapsed=won?Math.max(race,(b.at||0)+contact*moleLimit(a)/.27):race;
-  const slip=b.fumble&&elapsed<deadline+.28;
-  const at=slip?deadline:moleLimit(a);
-  const swipe=smooth(elapsed,at-(b.fumble&&!slip?.24:span),at);
-  const back=slip?smooth(elapsed,at,at+.26):smooth(contact,won?.4:.21,.66);
-  const bait=b.kind==='pin'&&live?1-smooth(t,.38,.56):0;
-  const follow=won&&b.chase?smooth(contact,.26,.55)*(1-smooth(contact,.55,.92)):0;
-  const amount=Math.max(bait*.68,swipe*(1-back),follow);
-  if(amount>0&&b.kind==='block'){
-   const from=moleX[b.reserved],x=from+(target-from)*amount;
-   limb(from,235,x,225,11);paw(x,225);
-  }else if(amount>0)for(const side of b.double?[-1,1]:[target<headX?-1:1]){
-   const start=headX+side*36;
-   const end=target+(b.double?side*14:0)+(slip?(target>180?-50:50):0);
-   const x=start+(end-start)*Math.min(1,amount*1.4),y=149+78*amount+38*follow;
-   limb(start,150,x,y,11);paw(x,y);
+ if(motion.amount>0){
+  for(const side of b.double?[-1,1]:[motion.side]){
+   const {sx,sy,ex,ey,x,y}=moleArm(motion,side,b.double);
+   limb(sx,sy,ex,ey,12);limb(ex,ey,x,y,10);
+   g.save();g.translate(x,y);g.scale(1.45,1.45);paw(0,0);g.restore();
   }
  }
  if(live){

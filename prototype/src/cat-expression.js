@@ -65,10 +65,13 @@ function upwardEyes(){
 }
 
 function silentFace(jaw){
-  if(jaw>.1){
-   oval(-31,-32,7,Math.round(2+6*jaw),'#932f40');
-   r(-34,-31+Math.round(3*jaw),7,3,'#ff9e99');
-  }
+ if(jaw<=.1)return;
+ // Frame 0 has its nose at (-30,-38). Open the lower jaw only.
+ const h=Math.round(1+5*jaw);
+ r(-36,-35,13,4,catStyle.atlasMuzzle);
+ r(-31,-37,2,3,ink);
+ oval(-30,-35+h,6,h,'#932f40');
+ if(h>=4)r(-33,-38+2*h,7,2,'#ff9e99');
 }
 
 function angryFace(rect){
@@ -86,13 +89,11 @@ function angryFace(rect){
 }
 
 function matchMouth(x,y,open,box,rect){
- x=Math.round(x);y=Math.round(y);
- if(open){
-  box(x-8,y-2,17,12,ink,3);box(x-5,y+3,11,5,'#e77476',2);
-  for(const side of [-1,1])canine(rect,x+side*5,y-1,true,side);
- }else{
-  rect(x-8,y,16,3,ink);rect(x-5,y+3,10,2,ink);rect(x-4,y+3,8,1,'#ff9a8c')
- }
+ // Frame 30. The finger ends between the upper and lower jaws.
+ box(x-7,y-2,15,open?9:6,ink,2);
+ if(open)rect(x-4,y+3,9,2,'#e77476');
+ else rect(x-7,y,10,2,'#ffbd88');
+ for(const side of [-1,1])canine(rect,x+side*5,y-1,true,side);
 }
 
 function clerkFace(smile){

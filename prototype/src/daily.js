@@ -76,7 +76,7 @@ function doorHeight(t){
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 function doorStand(s){
  const size=lifeSize(s);
- return {x:338-20*size,y:59+73*size};
+ return {x:338-14*size,y:59+61*size};
 }
 const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];

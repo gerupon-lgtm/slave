@@ -340,8 +340,10 @@ function drawScent(s){
  g.rotate(.16*turn-.1*bite);
  scentHead(bite>.6||k==='pads'&&lean>.8);
  if(bite>.1){
-  oval(-3,11,7,Math.round(2+4*bite),ink);r(-7,10,9,4,'#ae4450');
-  for(const dx of [-8,1])r(dx,8,2,4,cream);
+  const h=Math.round(2+3*bite);
+  oval(-3,9+h,7,h,ink);
+  if(h>=4)r(-6,10+h,7,2,'#ae4450');
+  if(bite>.45)for(const d of [-1,1])canine(r,-3+4*d,11,true,d);
  }
  g.restore();
  if(part&&lean>0){
@@ -385,7 +387,7 @@ function askDoor(c,t){
  const jaw=smooth(t,.24,.41)-smooth(t,.61,.82);
  shadow(c.x,c.y,21,4);
  g.save();g.translate(c.x,c.y);g.scale(-z,z);
- const hip=-20-12*rise,shoulder=-34-59*rise;
+ const hip=-20-13*rise,shoulder=-34-48*rise;
  const tail=[11,hip,27,hip+7,37,-9,49,-7,57,-12+5*Math.sin(6*t)];
  shape(tail,null,ink,13);shape(tail,null,catStyle.fur,9);shape(tail.slice(-4),null,catStyle.stripe,8);
  limb(9,hip,-9,shoulder,18);oval(10,hip,21,19,catStyle.fur);
@@ -396,12 +398,14 @@ function askDoor(c,t){
  oval(-11,shoulder,16,14,catStyle.bib);
  oval(-12,shoulder-4,14,4,red);
  for(const d of [-1,1]){
+  if(d===1)face(-14+26*rise,shoulder-21,false,.32,0,jaw);
   const u=d===1?reach:rise*.68;
   const x=(-20+8*d)*(1-u)+(c.x-338)*u/z;
   const y=-6*(1-u)+(59-c.y)*u/z;
-  limb(-16+d*6,shoulder+5,x,y,6);paw(x,y);
+  const sx=-16+d*6,sy=shoulder+5;
+  const elbow=(sx+x)/2+7*rise;
+  limb(sx,sy,elbow,(sy+y)/2,6);limb(elbow,(sy+y)/2,x,y,5);paw(x,y);
  }
- face(-14+18*rise,shoulder-21,false,.32,0,jaw);
  g.restore();
  if(t>.24&&t<1.19)bubble('にゃあ〜',c.x-53,c.y-65);
 }

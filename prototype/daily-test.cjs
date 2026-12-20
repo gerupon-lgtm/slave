@@ -733,7 +733,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    check('door-ask');s.previewAge=age;
    prepareUntil(s,()=>s.life.phase==='doorWait');step(1.86);
    assert(dist(s.cat,doorStand(s))<.01);
-   assert(Math.abs((s.cat.y-59)/lifeSize(s)-73)<.01);done();
+   assert(Math.abs((s.cat.y-59)/lifeSize(s)-61)<.01);done();
    for(const id of ['shoji-poke','shoji-head','rain-drop','tatami-edge','fusuma','moving-start','left','right']){
     check(id);s.previewAge=age;
     const gate=id==='left'||id==='right',tape=id==='moving-start';
@@ -1091,6 +1091,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('book');activate('back');step(2);assert(!s.quiz);activate('check-exit');
   assert.equal(localStorage.getItem(key),savedHome);
   console.log('Per-cat understanding, ranks, manual, 10% boundary, affectionate return, restore and trial isolation OK');
+ }
+ // Edge targets must be reached by stepping over, including both-paw attacks.
+ for(const target of moleSlots)for(const reserved of moleSlots)if(target!==reserved){
+  for(const kind of ['mouse','block','pin','double','chase']){
+   const a=newMole(1);
+   a.mole={target,reserved,kind:['double','chase'].includes(kind)?'mouse':kind,
+    double:kind==='double',chase:kind==='chase',delay:.8,result:'',tap:-1};
+   for(let i=0;i<=100;i++){
+    const t=i*.02,limit=moleLimit(a),hit=kind==='pin'?.22:kind==='chase'?.5:limit;
+    const contact=Math.max(0,t-hit);
+    a.phase=t<hit?'pop':'moleHit';a.t=t<hit?t:contact;
+    if(t>=hit)Object.assign(a.mole,{at:hit,result:kind==='pin'?'pin':kind==='chase'?'first':'late'});
+    const motion=moleMotion(a,moleX[target]*.6+72,t,contact,true);
+    if(!motion.amount)continue;
+    for(const side of a.mole.double?[-1,1]:[motion.side]){
+     const {sx,sy,ex,ey,x,y}=moleArm(motion,side,a.mole.double);
+     assert(Math.hypot(sx-ex,sy-ey)+Math.hypot(ex-x,ey-y)<65);
+     if(motion.amount===1)assert(Math.abs(x-moleX[target])<=14);
+    }
+   }
+  }
  }
  // Three holes, special encounters, review and one-time scoring.
  open('quiet');hud();assert.match($('panel').innerHTML,/もぐらたたき/);
