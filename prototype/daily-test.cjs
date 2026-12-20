@@ -2411,10 +2411,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
   }
   if(c.entry==='pawPause'){
-   const kind=c.id.slice(4),phase='heldPaw'+kind[0].toUpperCase()+kind.slice(1);
+   const kind=c.id.split('-').at(-1),phase='heldPaw'+kind[0].toUpperCase()+kind.slice(1);
    assert(track.has(phase),c.id);
    const clip=seen('pawPause');
    assert(clip.frames.some(f=>f[8]===phase));
+   if(c.id.startsWith('paw-foot')){
+    assert(track.has('towardPawFoot')&&track.has('heldPawFoot'));
+    assert.deepEqual(s.p,JSON.parse(initial).p);
+    if(c.id!=='paw-foot')assert.equal(clip.frames.at(-1)[8],phase);
+   }
    const held=clip.frames.filter(f=>pawStops.some(k=>f[8]==='heldPaw'+k));
    assert(held[0][9]<=10,c.id+' missing paw lift');
    const seconds=pawTicks*.04-pawRaiseTime;

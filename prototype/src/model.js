@@ -362,7 +362,7 @@ function startPawPause(s,kind,duration){
  const sign=c.x<180?1:-1;
  if(kind==='Walk')l.goal={x:c.x+sign*47,y:clamp(c.y,176,262)};
  if(kind==='Food')l.goal={x:(c.x+bowl.x)/2,y:(c.y+bowl.y)/2};
- if(kind==='Foot')l.goal={x:s.p.x+(s.p.x<180?1:-1)*46,y:s.p.y+3};
+ if(kind==='Foot')l.goal={x:s.p.x+(s.p.x<180?1:-1)*Math.round(34*lifeSize(s)+8),y:s.p.y+3};
  if(kind==='Toy')l.goal={x:l.wand.x+(l.wand.x<180?1:-1)*34,y:l.wand.y+5};
  if(kind==='Blank')l.goal={x:clamp(c.x,119,242),y:clamp(c.y,176,245)};
  roomPhase(l,'towardPaw'+kind);
@@ -410,7 +410,7 @@ function tickPawPause(s,go){
   const near=dist(c,s.p)<43*lifeSize(s)+6&&Math.abs(s.p.y-c.y)<19;
   const trial=pawTrials.get(s);
   pawTrials.delete(s);
-  if(near&&kind!=='Foot'){
+  if(near){
    l.right=s.p.x>c.x;
    roomPhase(l,'heldPaw'+(trial||pawResponse(s,Math.random())));
   }else roomPhase(l,'heldPaw'+pawEnd[kind]);

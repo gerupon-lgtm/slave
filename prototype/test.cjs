@@ -28,6 +28,27 @@ vm.runInNewContext(code+'\n('+function tests(){
   v.nature='playful';assert.equal(pawResponse(v,.35),'Punch');
   v.nature='patient';assert.equal(pawResponse(v,.7),'Watch');
  }
+ // Natural approaches from either side must leave even a kitten in reach.
+ for(const age of ['kitten','young','adult'])for(const x of [95,250]){
+  for(const [nature,tone,roll,end,away] of [
+   ['playful','',.35,'Punch'],['','',.35,'Lower'],['','cross',.35,'Punch'],
+   ['sensitive','',.59,'Lower'],['','',.7,'Lick'],['patient','',.7,'Watch'],
+   ['playful','',.1,'Lower',true]
+  ]){
+   const v=fresh();v.previewAge=age;v.cat={x:345-x,y:220};v.p={x,y:217};
+   v.life.birdIn=-1;v.nature=nature;
+   startPawPause(v,'Foot',3.5);
+   for(let i=0;i<200&&v.life.phase==='towardPawFoot';i++)tick(v,.02);
+   assert.equal(v.life.phase,'heldPawFoot');assert.equal(v.life.right,x>v.cat.x);
+   for(let i=0;i<175;i++)tick(v,.02);
+   assert.equal(v.life.phase,'heldPawFoot');assert.equal(v.p.x,x);
+   if(away)v.p.x=345-x;
+   v.contact.tone=tone;
+   const random=Math.random;
+   try{Math.random=()=>roll;for(let i=0;i<15;i++)tick(v,.02)}finally{Math.random=random}
+   assert.equal(v.life.phase,'heldPaw'+end,age+' '+nature+' '+tone);
+  }
+ }
  // A passing foot is not a target three seconds later.
  for(const stays of [false,true]){
   const v=fresh();v.cat={x:170,y:211};v.p={x:134,y:211};

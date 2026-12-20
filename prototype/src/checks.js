@@ -315,7 +315,7 @@ function registerChecks(){
  group='行き場を失った前足';
  for(const [i,[kind,name,hint]] of [
   ['Walk','歩きかけて、ぴたっ','足を浮かせたままひと休み。そのまま歩き出します。'],
-  ['Foot','足元で目が合って','下僕の足を狙ったのかな？　そっと下ろします。'],
+  ['Foot','猫から足元へ・おまかせ','猫が歩いてきます。性格や気分で反応が変わります。'],
   ['Toy','おもちゃの前で','猫じゃらしに手を伸ばして、やっぱりやめます。'],
   ['Blank','何もないところで','片足を浮かせたまま、ぼんやり。近づいても試せます。'],
   ['Food','ごはんを思い出した！','途中で立ち止まり、器へ小走り。'],
@@ -326,7 +326,7 @@ function registerChecks(){
  ].entries()){
   add('paw-'+kind.toLowerCase(),name,hint,v=>{
    v.cat={x:174,y:220};v.p={x:62,y:267};v.life.round=i%2;
-   if(kind==='Foot')v.p={x:102,y:222};
+   if(kind==='Foot')return footTrial(v);
    if(kind==='Toy')v.life.wand={x:246,y:217};
    const reaction=!pawStops.includes(kind);
    startPawPause(v,reaction?'Blank':kind,3.5);
@@ -335,6 +335,21 @@ function registerChecks(){
     pawTrials.set(v,kind);move(v,138,217);
    }
   },'','pawPause');
+ }
+ function footTrial(v,response,fromLeft=false){
+  v.cat={x:fromLeft?105:241,y:220};v.p={x:fromLeft?250:96,y:217};
+  v.life.round=fromLeft?1:0;
+  startPawPause(v,'Foot',3.5);
+  if(response)pawTrials.set(v,response);
+ }
+ for(const [i,[kind,name,hint]] of [
+  ['Lower','そっと下ろす','足元まで来たのに、何事もなかったような顔。'],
+  ['Punch','猫パンチ','足元でしばらく構えてから、ぺしっ。'],
+  ['Lick','ぺろぺろ','足元で浮かせた前足をなめてごまかします。'],
+  ['Watch','じーっ','前足を浮かせたまま、下僕を見つめます。']
+ ].entries()){
+  add('paw-foot-'+kind.toLowerCase(),'猫から足元へ・'+name,hint,
+   v=>footTrial(v,kind,i%2===1),'','pawPause');
  }
  group='ソファ・追いかけっこ';
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
