@@ -12,7 +12,7 @@ function asleep(l){
  if(m==='bowlSleep'||m==='onLap')return t>=1.1;
  if(m==='bellyUp')return t>=1.7;
  if(m==='mat-curl'||m==='bed-chin')return t>=1.1&&t<=goodsStories[m][4]-1.1;
- if(m==='new-pillow')return t>=1.5;
+ if(pillowStory(m))return t>=1.5&&(!!l.napReply||t<roomStories[m][4]-.52);
  return (m==='sun-patch'||m==='veranda')&&t>0&&(t<2.69||t%2.7>=.61);
 }
 function sleepingAnswer(s,roll){
@@ -609,7 +609,7 @@ function momentTick(s,dt){
   if(go({x:128,y:129},112))to('tagTurn');
  }else if(m==='scratch'){
   walk(c,{x:54,y:132},116,dt);
-  if(t>.88&&!h.scuffs){
+  if(t>.88&&t-dt<=.88){
    h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
   }
   if(t>scratchCycle*2)out();
@@ -672,6 +672,7 @@ function validMoments(s){
  if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
  if(roomChallenges.includes(p)&&(s.chore||s.action||s.target||s.relocation||s.scene!=='room'))return false;
  if(Object.hasOwn(roomStories,p)&&!storyFits(s,p))return false;
+ if(h.afterPillow!==undefined&&(!h.sofaPillow||!['new-boxes','new-race'].includes(h.afterPillow)))return false;
  if(h.sofaThreads!==undefined&&typeof h.sofaThreads!=='boolean')return false;
  if(h.helping!==undefined&&typeof h.helping!=='boolean')return false;
  if(h.paper!==undefined&&(s.residence!=='garden'||![1,2].includes(h.paper)))return false;

@@ -511,6 +511,10 @@ function living(s,dt){
   const delivery=pendingDeliveries(s)[0];
   if(delivery?.elapsed<unpack.ready)return true;
   if(t<l.pause)return false;
+  if(s.house.afterPillow&&!s.target&&!s.intro){
+   const nextStory=s.house.afterPillow;delete s.house.afterPillow;
+   startStory(s,nextStory);return true;
+  }
   if(tryGoods(s)||trySofaHide(s))return true;
   const choices=idleChoices(s);
   // Keep an invitation within reach even on a morning without birds.
@@ -769,6 +773,9 @@ const diaryLines={
   open:'廊下の扉を開けた。',
   close:'廊下の扉を閉めた。',
   out:'猫が廊下に出たので、扉を閉めた。',
+  placePillow:'猫用クッションを箱の横に置いた。',
+  cover:'通販の箱を開けた。クッションの替えカバーだ。',
+  sofaPillow:'猫用クッションをソファに置いた。',
   unpack:'通販の箱を開けた。中身は、猫用のクッション。',
   put:'中身を出して、空き箱を床に置いた。',
   through:'廊下に出た。すぐ戻ってきた。',
@@ -816,13 +823,15 @@ function tomorrow(s,continueHome=false){
  const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
  n.coatId=s.coatId??defaultCoat;
  n.budget=nextBudget(s);
+ if(ownsPillow(s.house))n.house.sofaPillow=true;
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
  else if(!s.kitchen.run)s.kitchen.night=false;
- for(const k of ['paper','invitation','lastStory','tatamiMarks','sofaThreads'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
+ for(const k of ['paper','invitation','lastStory','tatamiMarks','sofaThreads','scuffs','unseen'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
+ if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
  Object.assign(s,n);growOvernight(s);return true;
 }
 function move(s,x,y,action=''){

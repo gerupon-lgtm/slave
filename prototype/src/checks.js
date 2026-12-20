@@ -343,11 +343,15 @@ function registerChecks(){
   v.house.doorPlan='through';v.cat=doorStand(v);v.p={x:257,y:148};roomPhase(v.life,'doorWait');
  });
  for(const [id,[name,hint]] of Object.entries(roomStories)){
-  group=goodsEvents[id]?'猫グッズ':futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
+  group=pillowStory(id)?'扉・通販の箱':goodsEvents[id]?'猫グッズ':futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
   add(id,name,hint,v=>{
    v.residence=gardenStories.includes(id)?'garden':'studio';
    if(goodsEvents[id]){
     const {slot,item}=goodsEvents[id];v.goods={[slot]:item||'small'};
+   }
+   if(pillowStory(id)){
+    v.house.sofaPillow=true;
+    if(id==='new-pillow')v.residence='garden';
    }
    if(id==='shoji-head')v.house.paper=1;
    if(id==='tatami-bits')v.house.tatamiMarks=true;
@@ -399,6 +403,19 @@ function registerChecks(){
   add(id,name,'部屋で猫を１回タップした直後。',v=>tapCat(v,n),'roomTouch');
  }
  group='扉・通販の箱';
+ add('pillow-open','通販の箱を開ける','左の箱をタップして開封。もう一度タップしてクッションを取り出します。',v=>{
+  v.p={x:134,y:277};v.house.boxPlan='nest';
+ });
+ add('pillow-floor','クッションを箱の横へ','取り出したら少し離れて見守ります。猫が選ぶのは……。',v=>{
+  useObject(v,'box');v.house.boxPlan='nest';v.p={...desk};useObject(v,'box');v.diary.stamp=null;
+ });
+ add('pillow-morning','翌朝、ソファの上に','日付が変わるとクッションは左上のソファへ。新しい箱には替えカバーが届きます。',v=>{
+  useObject(v,'box');useObject(v,'box');tomorrow(v);v.life.pause=12;
+ });
+ add('pillow-move','クッションも一緒にお引っ越し','「ここで暮らす」で新居へ。持ってきたクッションを猫が見つけます。',v=>{
+  v.house.sofaPillow=true;beginRelocation(v,'garden','own');relocatePhase(v.relocation,'depart');arriveHome(v);
+  const j=v.relocation;j.cat={x:147,y:223};j.owner=j.target={x:223,y:245};relocatePhase(j,'settled');
+ });
  for(const [id,base] of [['through','doorThrough'],['pass','doorPass'],['nest','boxNest'],['ignore','boxIgnore']]){
   const door=base.startsWith('door');
   add(id,dailyTrials[base],door?'扉を開けた後、猫が動き出す。':'空き箱を置き、離れて見守る。',v=>{

@@ -1,7 +1,6 @@
 // Scenery below the cat, then foreground folds, paws and reflections.
 function storyRoom(s){
  const {phase:m,time:t}=s.life,h=s.house;
- if(h.sofaThreads)for(let i=0;i<3;i++)r(62+i*7,69+i%2*2,2,13,cream);
  if(h.paper){
   const size=h.paper===2?14:5;
   block(100-size,72-size,2*size,2*size,'#42354a','#ddaa75');
@@ -42,7 +41,7 @@ function storyRoom(s){
   if(m==='rain-drop')oval(158,rainY(t),2,3,cream,'#a6dded');
   g.restore();
  }
- if(m==='cushion'||m==='new-pillow'){
+ if(m==='cushion'||m==='new-pillow'&&!h.sofaPillow){
   block(141,212,79,38,'#ce5274');block(145,215,71,31,'#ff9e95',cream);
  }
  if(m==='kotatsu'){
@@ -114,8 +113,15 @@ function storyCat(s){
  };
  if(!t)return base(stride);
  const reply=s.life.napReply;
+ if(pillowStory(m)&&s.house.sofaPillow){
+  const elapsed=Math.min(t,roomStories[m][4]-t)-.52;
+  if(elapsed<0)return cat(x,y,10,z,right);
+  g.save();g.translate(x,y);g.scale(z/.56,z/.56);g.translate(-scratchBowl.x,-scratchBowl.y+4);
+  bowlPose({phase:'bowlSleep',time:elapsed,right:false,napReply:reply},{kind:'nap'});
+  g.restore();return;
+ }
  if(reply&&!goodsEvents[m]){
-  const facing=m==='new-pillow'?right:true;
+  const facing=pillowStory(m)?right:true;
   shadow(x,y,23,4);
   g.save();g.translate(Math.round(x),Math.round(y));g.scale(facing?-z:z,z);
   const atlas=coatSheet(catStyle);
@@ -262,6 +268,8 @@ function storyCat(s){
   base(jump>.1?22:0,jump*19);return;
  }
  if(m==='hall-run')return base(t<1.6?19:20);
- if(m==='new-pillow')return base(t<1.5?19:5);
+ if(pillowStory(m)){
+  return base(t<1.5?19:5);
+ }
  base(stride,Math.abs(Math.sin(19*t))*3);
 }

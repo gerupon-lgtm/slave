@@ -132,6 +132,7 @@ function arriveHome(s){
  const h=s.house,n=furnishings();
  for(const k of ['water','tray','extraFood','invitation','box','boxPlan','thrillSeen','traySniffed'])if(h[k]!==undefined)n[k]=h[k];
  if(h.door!=='shut'){n.door='through';n.doorPlan='through'}
+ if(ownsPillow(h))n.sofaPillow=true;
  s.house=n;s.life=roomLife();s.diary.reel=[];s.diary.sample=0;
  s.cat={x:119,y:234};s.p={x:227,y:252};s.greeting=20;s.visiting=false;
  j.owner={...s.p};j.target={...s.p};j.cat={...s.cat};
@@ -243,7 +244,9 @@ function tickHousing(s,dt){
   delete s.relocation;
   if(home){
    s.cat={x:147,y:223};s.p={x:223,y:245};
-   startStory(s,(s.clock/3600%24>=21||s.clock/3600%24<5)?'new-race':Math.random()<.4?'new-boxes':'new-pillow');
+   const night=s.clock/3600%24>=21||s.clock/3600%24<5;
+   if(s.house.sofaPillow&&(night||Math.random()<.4))s.house.afterPillow=night?'new-race':'new-boxes';
+   startStory(s,s.house.sofaPillow?'new-pillow':night?'new-race':'new-boxes');
   }else restCat(s,3);
  }
 }

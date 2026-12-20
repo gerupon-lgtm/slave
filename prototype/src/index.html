@@ -337,6 +337,23 @@ button:enabled:active{background:#49466c}
  #badge{font-size:11px;padding:2px}
  #checkBar button{font-size:12px;min-width:39px;padding-inline:4px}
 }
+/* Spend only surplus portrait height. Keep the square room and three action rows. */
+@media(orientation:portrait) and (min-height:690px){
+ main{
+  --free:clamp(0px,calc(var(--available) - min(100vw,512px) - var(--tools) - var(--head) - 260px),60px);
+  --key:calc(45px + var(--free) / 8);
+  --foot:calc(42px + var(--free) / 4);
+  --gap:calc(6px + var(--free) / 16);
+ }
+}
+@media(min-height:calc(100vw + 422px)) and (min-height:740px){
+ main{--head:102px}
+ header{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:44px 45px;gap:4px;padding:4px 7px 5px}
+ #topControls>div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px}
+ #topControls #name{height:44px;font-size:16px}
+ #time{width:auto;flex:none;font-size:14px;white-space:pre;color:#fff4d9}
+ header button,#masterAudio{font-size:14px}
+}
 @media(max-height:680px){
  main{--head:51px;--line:18px;--key:41px;--gap:4px;--foot:38px}
  main:has(#checkBar:not([hidden])){--tools:45px}

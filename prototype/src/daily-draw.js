@@ -19,6 +19,23 @@ function hallway(h){
  }
  r(282,107,72,4,ink);r(284,107,68,2,'#e9a464');
 }
+function parcelPillow(x,y,width=25){
+ oval(x,y+2,width,9,'#288b8b');
+ oval(x,y,width,9,'#65cebd');
+ r(x-width+4,y+2,2*width-8,2,cream);
+ for(const d of [-1,1])r(x+d*(width-6)-1,y-3,3,3,'#288b8b');
+}
+function sofaAndPillow(v){
+ const h=v.house;
+ if(!h)return;
+ if(h.scuffs)scuffMarks();
+ if(h.sofaThreads)for(let i=0;i<3;i++)r(62+i*7,69+i%2*2,2,13,cream);
+ if(h.sofaPillow)parcelPillow(pillowSeat.x,pillowSeat.y,30);
+ else if(floorPillow(h)){
+  const u=h.pillowAt===undefined?1:smooth(v.catTime-h.pillowAt,0,.55);
+  parcelPillow(boxAt.x,boxAt.y-29-28*u-10*Math.sin(Math.PI*u),20+5*u);
+ }
+}
 function parcel(h,front=false){
  const x=boxAt.x,y=boxAt.y,k=h.box;
  if(!front){
@@ -33,7 +50,8 @@ function parcel(h,front=false){
    block(x-27,y-43,54,12,'#f3ac5d');
    r(x-24,y-31,48,15,'#653238');
    if(k==='unpacked'){
-    oval(x,y-29,20,10,'#65cebd');r(x-17,y-30,34,3,cream);heart(x-10,y-40);
+    if(h.sofaPillow){block(x-15,y-35,30,14,'#65cebd');r(x-13,y-29,26,2,cream)}
+    else{parcelPillow(x,y-29,20);heart(x-10,y-40)}
    }
   }
  }

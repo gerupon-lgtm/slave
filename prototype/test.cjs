@@ -20,6 +20,29 @@ vm.runInNewContext(code+'\n('+function tests(){
    assert.equal(!!dojoOffer(w),roll<.1);assert.equal(calls,1);assert(valid(w));
   }finally{Math.random=savedRandom}
  }
+ // Sofa wear belongs to the room. The parcel cushion belongs to the household.
+ {
+  const v=fresh();v.goods={bed:'mat'};
+  useObject(v,'box');useObject(v,'box');assert(floorPillow(v.house));
+  Object.assign(v.house,{scuffs:true,sofaThreads:true});
+  assert(tomorrow(v));assert(v.house.sofaPillow&&v.house.scuffs&&v.house.sofaThreads);
+  for(const msg of [diaryLines.room.caught,diaryLines.room.clue]){
+   const old=JSON.parse(JSON.stringify(v));old.house.scuffs=false;
+   old.log.push('1日目　'+msg);resume(old,100);assert(old.house.scuffs);
+   old.house.scuffs=false;old.residence='garden';note(old,arrivalLine('garden'));
+   resume(old,101);assert(!old.house.scuffs);
+  }
+  const copy=JSON.parse(JSON.stringify(v));delete copy.house.sofaPillow;resume(copy,100);
+  for(const h of [copy.house,frameState(pose(v),v.day).house])assert(h.sofaPillow&&h.scuffs&&h.sofaThreads);
+  useObject(v,'box');useObject(v,'box');assert(!floorPillow(v.house));assert.equal(v.goods.bed,'mat');
+  assert(valid(v));startStory(v,'pillow-nap');
+  let slept=false;
+  for(let i=0;i<300&&v.life.phase==='pillow-nap';i++){
+   const prev={...v.cat};tick(v,.04);assert(dist(prev,v.cat)<11,JSON.stringify([prev,v.cat,v.life.phase,v.life.time]));assert(valid(v));
+   if(asleep(v.life)){assert(dist(v.cat,pillowSeat)<.01);slept=true}
+  }
+  assert(slept&&v.life.phase!=='pillow-nap');
+ }
  // Resume at each step, including both sides of the only point where rent or a move can change the wallet.
  {
   const copy=v=>JSON.parse(JSON.stringify(v));
@@ -85,7 +108,7 @@ vm.runInNewContext(code+'\n('+function tests(){
    v.contact.trust=.87;v.house.sofaThreads=true;v.house.sand=[{x:220,y:240}];
    v.nature='sensitive';
    for(const kind of ['water','tray','box','door'])complete(v,kind);
-   Object.assign(v.house,{water:true,tray:true,box:'nest',boxPlan:'nest',door:'pass',doorPlan:'pass'});
+   Object.assign(v.house,{water:true,tray:true,scuffs:true,box:'nest',boxPlan:'nest',door:'pass',doorPlan:'pass'});
    v.diary.stamp=null;
    const jobs=copy(v.diary.jobs);
    assert(valid(v));assert(beginRelocation(v,id,'own'));
@@ -101,13 +124,13 @@ vm.runInNewContext(code+'\n('+function tests(){
    advance(.16);assert.equal(homeId(v),id);assert.equal(wallet(v).coins,16-residences[id].fee);
    assert.equal(v.carrierRecords.finger.entered,1);assert.equal(frameState(pose(v),v.day).residence,id);
    assert.equal(wallet(v).count,1);arriveHome(v);assert.equal(wallet(v).count,1);
-   assert.deepEqual(v.diary.jobs,jobs);assert.equal(v.contact.trust,.87);assert(!v.house.paper&&!v.house.sofaThreads&&!v.house.sand.length);
+   assert.deepEqual(v.diary.jobs,jobs);assert.equal(v.contact.trust,.87);assert(v.house.sofaPillow&&!v.house.scuffs);assert(!v.house.paper&&!v.house.sofaThreads&&!v.house.sand.length);
    advance(1.2);choose('open');advance(5);
    if(v.relocation.stage==='search')choose('find');
    awaitStage('shy');assert.equal(v.relocation.treats,2);
    choose('snack');assert(!housingChoice(v,'snack'));advance(1.2);choose('snack');advance(1.3);assert(!v.relocation.treats);
    if(v.relocation.stage==='shy'){choose('blanket');advance(1.3);assert(!housingChoice(v,'blanket'))}
-   awaitStage('settled');choose('home');advance(1);
+   awaitStage('settled');choose('home');advance(1);assert.equal(v.life.phase,'new-pillow');
    assert(!v.relocation);assert.equal(v.contact.trust,.87);assert(valid(v));
    assert(tomorrow(v,true));assert.equal(v.carrierRecords.finger.tries,1);assert.equal(homeId(v),id);assert.equal(v.budget.coins,24-residences[id].fee-residences[id].rent);
    assert(beginRelocation(v,id,'tour'));moveOwner(v,roomLimit(v)-60,220);advance(3);choose('home');advance(1);assert(!v.relocation);

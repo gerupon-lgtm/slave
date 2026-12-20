@@ -225,7 +225,6 @@ function fixturesArt(h){
  for(let i=0;i<24;i++)r(301+i*17%46,233+i*5%20,2,2,i%2?'#b88154':cream);
  if(!h.tray)for(let i=0;i<3;i++)if((h.bits??7)&1<<i)oval(307+i*15,238+i%2*8,4,3,'#965842','#754230');
  r(295,259,57,3,'#b3f2de');r(307,264,31,2,'#64b9b5');
- if(h.scuffs)scuffMarks();
  for(const q of h.sand||[]){
   shadow(q.x,q.y+3,5,2);
   r(q.x-3,q.y-2,7,6,'#913d34');r(q.x-2,q.y-2,5,4,'#fff6d4');r(q.x-2,q.y-3,3,3,'white');

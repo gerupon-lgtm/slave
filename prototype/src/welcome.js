@@ -7,7 +7,7 @@ function welcomeScreen(id,content){
  popup.querySelector?.('button')?.focus({preventScroll:true});
 }
 function drawTitleRoom(v,time,occupied){
-   roomBase(v.residence);drawGoods(v);dish(54,148,.91,0);
+   roomBase(v.residence);sofaAndPillow(v);drawGoods(v);dish(54,148,.91,0);
    // A folded blanket waits for the new arrival.
    block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
    for(let x=127;x<238;x+=13)r(x,233,6,3,cream);

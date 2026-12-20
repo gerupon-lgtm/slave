@@ -497,7 +497,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  followCat(12,2);assert(lapLift(s.life.time)>30);assert.equal(dist(seat,s.p),0);
  followCat(11,2);assert.equal(s.life.phase,'rest');assert(dist(s.cat,s.life.goal)<1e-6);
  step(1.52);assert(!inLap(s));assert.equal(s.p.x,150);done();
- open('topLap');step(.8);activate('standUp');assert.match(popup.innerHTML,/▶　いいえ/);activate('riseNo');assert(inLap(s));
+ open('topLap');step(.8);assert(!roomActions().includes('data-act="book"'));
+ activate('book');assert.equal(menu,'book');assert(inLap(s));close();step(.4);activate('standUp');assert.match(popup.innerHTML,/▶　いいえ/);activate('riseNo');assert(inLap(s));
  activate('standUp');activate('riseYes');assert(!inLap(s));done();
  open('rollOver');step(2.1);assert(seen('belly'));done();
  open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
@@ -610,7 +611,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
 
  {
   // Tap the sofa, not just the scripted approach. The two endings must stay exclusive.
-  open('scratchTest');point(32,85);step(1.44);
+  open('scratchTest');s.house.scuffs=true;point(32,85);step(1.44);
   assert.equal(s.life.phase,'scratch');assert(s.p.x>97);
   assert.equal(scratchStroke(.15),0);assert.equal(scratchStroke(.26),1);
   assert.equal(scratchStroke(1.39),-1);assert.equal(scratchStroke(1.80),0);
@@ -915,6 +916,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    startStory(s,id);step(2.6);assert(!s.house.paper&&!s.house.sofaThreads);
    activate('toy');assert.equal(s.house.invitation,'play');done();
   }
+  // The red feeding mat touches the sofa. Only the dish itself still serves.
+  for(const [x,y,late] of [[45,120,false],[70,134,true],[86,101,false],[24,87,true]]){
+   check('sofa-tease');prepareUntil(s,()=>s.life.time>(late?2.5:1));
+   point(x,y);assert.equal(s.life.phase,'lookBack');assert(!s.action);
+   assert.equal(!!s.house.sofaThreads,late);step(.55);assert.equal(s.scene,'room');done();
+  }
+  check('sofa-tease');prepareUntil(s,()=>s.life.time>1);point(54,149);assert.equal(s.action,'food');done();
+  check('caught');prepareUntil(s,()=>s.life.phase==='scratch'&&s.life.time>1);
+  point(51,126);assert.equal(s.life.phase,'lookBack');assert(s.house.scuffs&&!s.action);done();
+  check('shoji-poke');prepareUntil(s,()=>s.life.time>1);point(100,72);
+  assert.equal(s.life.phase,'lookBack');assert(!s.house.paper);done();
   // A single rear-facing pose with two fixed heels and alternating forepaws.
   check('sofa-tease');s.house.invitation='wait';
   prepareUntil(s,()=>s.life.time>1);
@@ -2469,10 +2481,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(picture.life.napReply.kind,'blink');drawRoom(picture);
   }
  }
- for(const m of ['mat-curl','bed-chin','onLap','bellyUp','new-pillow','sun-patch','veranda']){
+ for(const m of ['mat-curl','bed-chin','onLap','bellyUp','pillow-nap','new-pillow','sun-patch','veranda']){
   for(const roll of [0,.4,.7,.96]){
    const v=fresh();v.nature='patient';newFeeling(v,'quiet');
    if(m==='veranda')v.residence='garden';
+   if(pillowStory(m)){v.house.sofaPillow=true;v.cat={...pillowSeat}}
    if(goodsEvents[m])v.goods={bed:goodsEvents[m].item};
    roomPhase(v.life,m);v.life.time=2;
    assert(nameCall(v,roll));assert(v.life.napReply);

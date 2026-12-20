@@ -109,6 +109,18 @@ stage.onpointerdown=e=>{
  }
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
+  // Keep the visible dish, but give its surrounding padding to the active event.
+  const sofa=m==='watchFeet'||m==='scratch'||m==='sofa-tease'&&s.life.time>0;
+  const dish=x>=37&&x<=70&&y>=140&&y<=158;
+  if(sofa&&!dish&&x<=119&&y>=32&&y<=153&&!s.chore&&!s.scent&&!s.intro&&!s.action){
+   pendingTap=tapSeries=null;
+   if(m==='watchFeet'){move(s,114,153);save();return}
+   if(canWarn(s)){activate('hey');hud();return}
+  }
+  if(canWarn(s)&&(m==='shoji-poke'&&x>=78&&x<=142&&y>=45&&y<=130||
+      m==='tatamiScratch'&&catHit({x,y}))){
+   pendingTap=tapSeries=null;activate('hey');hud();return;
+  }
   // The handle overlaps the kitten's touch radius during the reach.
   if(!s.intro&&!s.chore&&!s.scent&&!inLap(s)&&x>=278&&y<111){
    activate('door');hud();return;

@@ -264,10 +264,10 @@ function houseCaption(msg){
  const l=s.life,m=l.phase,h=s.house;
  if(m==='slowBlink'||m==='blinkMeow')return l.time<.7?s.name+'？':l.time<1.7?'ゆっくり、ぱちり。':'うん、うん。聞いてくれてるみたい。';
  if(s.action==='box'||s.action==='door')return 'てくてく……';
- if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return 'クッションだ。もう一度、箱をタップ。';
- if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return '空き箱を置いた。少し離れてみよう。';
+ if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return (h.sofaPillow?'替えカバーだ。':'クッションだ。')+'もう一度、箱をタップ。';
+ if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return floorPillow(h)?'クッションを箱の横へ。少し離れてみよう。':'空き箱を置いた。少し離れてみよう。';
  return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':'……開けて？'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
- toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
+ toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:h.sofaPillow?'下僕「やっぱり箱か……」':'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
 }
 function dailyAction(id){
  if(Object.hasOwn(dailyTrials,id))return dailyTrial(id);
@@ -331,6 +331,12 @@ function signal(id,style){
  const call=id==='call',long=style==='long',quick=style==='repeat';
  const line=call?(long?'おいで〜。':quick?'おいでおいでおいで！':s.name+'、おいで。'):
   (long?'こ〜ら〜。':quick?'こらこらこら！':'こらっ！');
+ if(!call&&canWarn(s)&&(s.life.phase==='scratch'||s.life.phase==='sofa-tease'&&s.life.time>=teaseAt(s))){
+  // A warning can end the strokes, but cannot undo damage already inflicted.
+  if(s.life.phase==='sofa-tease')s.house.invitation='watch';
+  s.life.right=s.p.x>s.cat.x;roomPhase(s.life,'lookBack');
+  flash(line,1);sound(286);return;
+ }
  if(!call&&stopTease(s,'wait')){flash(line,1);sound(286);return}
  if(mealInProgress(s))mealReply(s,quick?'repeat':id);
  else if(!call&&s.life.phase==='tatamiScratch'&&freeRoom(s)&&!s.action){
