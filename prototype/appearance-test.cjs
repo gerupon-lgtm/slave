@@ -192,6 +192,22 @@ async function checkLayouts(){
    assert(py>=-16,'swat hidden behind chin');
   }
  }
+ // At impact, white paw pixels must cover part of the facing shoe.
+ for(const age of ['kitten','young','adult'])for(const right of [false,true])for(const round of [1,2]){
+  const size=run(`growth.${age}.size`);
+  for(const gap of [24,36,Math.round(34*size+8),Math.floor(43*size+6)]){
+   run(`{
+    const v=fresh();
+    v.previewAge='${age}';
+    v.p={x:180,y:217};v.cat={x:180+${right?-gap:gap},y:220};
+    Object.assign(v.life,{phase:'heldPawPunch',time:.26,round:${round},right:${right}});
+    draw(v);
+   }`);
+   const shoe=pixels(right?165:181,209,14,8);
+   assert(shoe.some((r,i)=>i%4===0&&r===255&&shoe[i+1]===255&&shoe[i+2]===255),
+    `missed shoe: ${age} right=${right} round=${round} gap=${gap}`);
+  }
+ }
  // The raised shoulder must leave the lower cheek identical on either step.
  for(const right of [false,true]){
   const cheek=round=>{

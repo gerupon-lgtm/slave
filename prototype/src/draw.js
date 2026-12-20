@@ -86,7 +86,7 @@ function human(s){
  const reaching=rescue||!!touchNotes[l.phase]||l.phase==='wormTrap';
  const rounding=l.phase==='circle'&&l.time>detour.run;
  const passing=rounding&&(p.x-180)*(l.right?1:-1)<detour.span;
- const dir=rescue?1:l.phase==='wormTrap'?facing:reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
+ const dir=rescue?1:l.phase==='wormTrap'||l.phase==='heldPawPunch'?facing:reaching?(l.right?-1:1):passing?(l.right?1:-1):l.phase==='circle'||l.phase==='breakAway'?facing:
   target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):showClue(s)?-1:look?facing:-facing;
  const stride=target||rounding?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
@@ -294,6 +294,17 @@ function raisedForeleg(near,lift,punch,groom,targetX,targetY){
  const elbowY=lerp(-19-7*lift,(sy+wristY)/2+3,punch);
  return {sx,sy,elbowX,elbowY,wristX,wristY,px,py};
 }
+// The facing shoe spans 1..15 pixels from the owner's centre. Step into
+// range with the whole body, keeping the paw and shoe in world coordinates.
+function swatStep(c,p,sign,z,near,t){
+ const strike=smooth(t,.09,.22)-smooth(t,.34,.57);
+ const windup=smooth(t,0,.09)-smooth(t,.09,.22);
+ const gap=(Math.round(c.x)-Math.round(p.x))*sign;
+ const reach=(near?41:47)*z;
+ const x=clamp(gap-clamp(gap,6+31*z,11+reach),-22,22);
+ const y=clamp(Math.round(p.y)-5+15*z-Math.round(c.y),-19,19);
+ return {strike,x:Math.round(c.x)+sign*(3*windup-x*strike),y:Math.round(c.y)+y*strike};
+}
 // Coordinates are relative to planted feet. Keep the hovering paw clear
 // of the chest and its own shadow even at the kitten's scale.
 function unfinishedStep(s){
@@ -301,11 +312,13 @@ function unfinishedStep(s){
  const hold=pawStops.includes(m),near=l.round%2===0;
  const release=m==='Watch'?1.33:m==='Punch'?.52:m==='Lick'?1.38:.02;
  const lift=hold?smooth(t,0,pawRaiseTime):1-smooth(t,release,release+.28);
- const punch=m==='Punch'?smooth(t,.08,.23)-smooth(t,.29,.53):0;
+ const sign=l.right?-1:1;
+ const step=m==='Punch'?swatStep(c,p,sign,z,near,t):null;
+ const punch=step?.strike??0;
  const groom=m==='Lick'?smooth(t,0,.35)-smooth(t,1.23,1.54):0;
  const gaze=m==='Foot'?smooth(t,.67,1.35):m==='Watch'?1:0;
- const sign=l.right?-1:1;
- g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(sign*z,z);
+ const x=Math.round(step?.x??c.x),y=Math.round(step?.y??c.y);
+ g.save();g.translate(x,y);g.scale(sign*z,z);
  shadow(5,0,37,6);
  const fur=catStyle.fur,shade=catStyle.shade;
  // A still body and a small flick at the tip.
@@ -316,7 +329,7 @@ function unfinishedStep(s){
   oval(x,y,edge?6:8,edge?6:8,col,col);
  }
  const {sx,sy,px,py,elbowX,elbowY,wristX,wristY}=raisedForeleg(
-  near,lift,punch,groom,(p.x-c.x)*sign/z+8,(p.y-c.y)/z-9);
+  near,lift,punch,groom,(Math.round(p.x)-x)*sign/z+11,(Math.round(p.y)-5-y)/z);
  shadow(px,0,8,2);
  function fore(active,colour){
   if(!active){limb(-13,-27,-14,-7,8,colour);paw(-16,-5);return}
@@ -351,6 +364,13 @@ function unfinishedStep(s){
  g.restore();
  if(groom>.45)toes();
  g.restore();
+ if(punch===1){
+  const tip=x+sign*px*z,h=y+py*z;
+  for(const d of [-1,1]){
+   r(tip+3*d,h-7,2,2,gold);
+   r(tip+5*d,h-9,2,2,cream);
+  }
+ }
 }
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
@@ -497,7 +517,7 @@ function paintRoom(s){
  }
  if(sitting.includes(l.phase))return lapPose(s);
  if(flehmenTime(s,'tray')>=0){human(s);return}
- const catInFront=p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
+ const catInFront=l.phase==='heldPawPunch'||p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(s.house.dodge){
   const d=s.house.dodge,{frame,lift}=dodgeFrame(d);
