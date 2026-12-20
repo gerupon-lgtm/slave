@@ -330,6 +330,11 @@ function startTrial(state,showCard=false,check=null){
  if(!trial){if(!fromTitle)save();normal=s}
  switchTrial();trial=JSON.stringify(state);s=state;setCheck(check);close();
  if(!s.flow)draw(s);
+ const spec=deliveryChecks[check?.id];
+ if(spec){
+  pendingChecks.set(s,{spec,left:1.6});
+  flash(spec[0]+'　まもなく届きます。',1.6);
+ }
  if(check&&isPurring(s))startPurr();
  if(check&&s.match)prepareMatchVoice();
  if(showCard)card();

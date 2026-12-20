@@ -148,6 +148,23 @@ function kitchenCheck(v,id){
  }
 }
 const checks=[];
+const deliveryChecks={
+ 'goods-gift':['お迎えのお祝い','small','welcome','tower-up'],
+ 'goods-shop':['グッズ購入','mat','','mat-knead'],
+ 'goods-carton':['グッズより段ボール','mouse','','goods-box']
+};
+const pendingChecks=new WeakMap();
+function tickDeliveryCheck(v,dt){
+ const preview=pendingChecks.get(v);
+ if(!preview||(preview.left-=dt)>0)return;
+ pendingChecks.delete(v);
+ const [,item,grant,story]=preview.spec;
+ if(v.scene!=='room'||v.life.phase!=='rest')return;
+ v.life.pause=0;
+ if(!installGoods(v,item,grant,()=>story==='goods-box'?0:1))return;
+ v.deliveries[0].story=story;
+ announceGoods(item,grant);
+}
 function registerChecks(){
  let group;
  function add(id,name,hint,setup,base='',entry=''){
@@ -331,6 +348,13 @@ function registerChecks(){
    v.p=tease(id)?{x:215,y:204}:{x:94,y:269};
    if(id==='cushion'){v.p={x:324,y:152};v.target={x:142,y:248}}
    startStory(v,id);
+  });
+ }
+ group='猫グッズ';
+ for(const [id,[name,item,grant]] of Object.entries(deliveryChecks)){
+  add(id,name,goodsCatalog[item][1]+(grant?'を受け取って':'を購入して')+'、猫の反応まで自動で進みます。音・BGM・効果音をオンにしてね。',v=>{
+   if(!grant)v.claimedBonuses=['welcome'];
+   v.p={x:94,y:269};
   });
  }
  group='広い家・引っ越し体験';

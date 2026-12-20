@@ -482,6 +482,7 @@ function loop(now){
    if(openingSource&&!openingDownbeat&&audio.currentTime-openingRequested>3)stopOpening();
    if(goodsCues.length||openingSource)dt=Math.min(dt,Math.max(0,.18-s.flow.t));
   }
+  if(currentCheck)tickDeliveryCheck(s,dt);
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
   if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(s.quiz?.phase==='affection'&&s.life.phase==='headRub'&&previousLife!=='headRub')touchSound('nuzzle',1);

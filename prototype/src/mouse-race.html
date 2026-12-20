@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ネズミ争奪戦「下僕、そこ！」｜ 下僕の日常</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#131224;color:#fff1cf;font:bold 16px/1.45 system-ui,sans-serif;display:grid;justify-items:center;align-items:center;min-height:100svh}
+main{width:min(100%,500px,max(310px,100svh - 242px));background:#22203b;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+header,footer,.row{display:flex;align-items:center;gap:6px}
+header,footer{justify-content:space-between;padding:8px 10px}
+header{padding-top:max(8px,env(safe-area-inset-top))}
+h1{margin:0;color:#ffd86d;font-size:clamp(18px,5vw,23px)}
+small,a{color:#93e4d9;font-size:13px}
+button{font:inherit;cursor:pointer;touch-action:manipulation;background:#39375b;color:inherit;border:1px solid #9794ad;border-radius:9px;min-height:43px;box-shadow:0 3px #141324}
+button:enabled:active{transform:translateY(2px)}
+button:disabled{opacity:.55}
+.mint{background:#126960;border-color:#78e6d7}
+.sun{background:#ffda80;color:#392949}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
+#say{display:grid;place-items:center;white-space:pre-line;text-align:center;min-height:58px;color:#ffdf95;font-size:clamp(13px,3.8vw,16px)}
+#panel{display:grid;gap:8px;padding:0 8px;height:102px;text-align:center;align-content:center}
+.row button{flex:1;min-height:46px;padding:0 2px}
+.molePads button{font-size:19px}
+dialog{max-width:min(92%,400px);color:inherit;background:#282640;border:2px solid #ffda80;border-radius:15px;line-height:1.8}
+dialog::backdrop{background:#0b091ccc}
+dialog button{width:100%}
+</style>
+<main>
+<header><div><small>下僕の日常　／　ネズミ争奪戦</small><h1>下僕、そこ！</h1></div><button id="mute" class="mint">音 ON</button></header>
+<canvas width="360" height="360" id="stage" aria-label="左、中央、右の穴からネズミを選ぶ"></canvas>
+<div id="say" role="status"></div><div id="panel"></div>
+<footer><a href="../">‹ 検証室</a><small>単体版 v@VER@</small><button id="help">遊び方</button></footer>
+</main>
+<dialog id="popup"><strong>ネズミ争奪戦　３点先取</strong><p></p><button class="sun">もどる</button></dialog>
+<script>
+@GAME@
+const $=id=>document.getElementById(id),stage=$('stage'),popup=$('popup');
+let g=stage.getContext('2d');
+const sheet=new Image(),home=new Image(),hands=new Image();
+sheet.src='data:image/png;base64,@CAT@';
+home.src='data:image/png;base64,@HOME@';
+hands.src='data:image/png;base64,@HAND@';
+const s=fresh(),settings={sound:true},music=makePlayer({mole:1764000},'@VER@',@AUDIO@);
+s.scene='match';s.match=newMole();
+const press=null;
+let audio=null,last=0,layout='';
+const effectsEnabled=()=>settings.sound;
+function save(){} // Match callbacks have no persistent side effects in the standalone build.
+function unlockScore(){
+ if(!settings.sound)return;
+ try{
+  audio??=new AudioContext();audio.resume();
+  for(const id of ['mole','win','lose'])music.voice(id).catch(()=>{});
+ }catch{}
+}
+function playShort(src,at,duration){src.start(at);src.stop(at+duration)}
+function sound(pitch){
+ if(!audio||!settings.sound)return;
+ const tone=audio.createOscillator(),volume=audio.createGain(),t=audio.currentTime;
+ tone.type='triangle';tone.frequency.value=pitch;tone.frequency.linearRampToValueAtTime(pitch*1.43,t+.095);
+ volume.gain.setValueAtTime(.09,t);volume.gain.exponentialRampToValueAtTime(.001,t+.17);
+ tone.connect(volume).connect(gameOutput());playShort(tone,t,.18);
+}
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const btn=(id,label,style='')=>'<button data-act="'+id+'" class="'+style+'">'+label+'</button>';
+const row=(...items)=>'<div class="row">'+items.join('')+'</div>';
+function hud(){
+ const a=s.match;
+ const next=[a.phase,a.speed,matchLocked(a)].join('/');
+ if(next!==layout){
+  layout=next;
+  $('panel').innerHTML=matchPanel(a);
+  const leave=$('panel').querySelector('[data-act=leave]');
+  if(leave)leave.textContent=a.phase==='ready'?(a.plan?'審議あり ⇄':'通常対戦 ⇄'):a.phase==='end'?'難易度へ':'切り上げる';
+ }
+ updateHandPad(a);
+ const caption=a.phase==='ready'&&a.plan?'審議の確認　最初の先取りで審議になります。':matchCaption(a);
+ if($('say').textContent!==caption)$('say').textContent=caption;
+}
+function pauseRace(){
+ if(popup.open)return;
+ music.stop();popup.querySelector('p').textContent=moleHelp+'　開始前に「通常対戦」を押して「審議あり」にすると、最初の先取りで必ず審議が始まります。';popup.showModal();
+}
+$('help').onclick=pauseRace;
+popup.querySelector('button').onclick=()=>popup.close();
+popup.onclose=()=>{last=0;unlockScore()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&s.match.phase!=='ready')pauseRace()});
+$('mute').onclick=()=>{
+ settings.sound=!settings.sound;
+ $('mute').textContent=settings.sound?'音 ON':'音 OFF';
+ $('mute').className=settings.sound?'mint':'';
+ if(mixOut)mixOut.gain.value=settings.sound?1:0;
+ if(settings.sound)unlockScore();else music.stop();
+};
+$('panel').onclick=e=>{
+ const id=e.target.dataset.act,a=s.match;
+ if(!id||popup.open||id.startsWith('hole-')&&e.detail>0)return;
+ unlockScore();
+ if(id==='menu')return pauseRace();
+ if(id==='leave'&&a.phase==='ready'){a.plan=a.plan?'':'review';layout='';hud();return}
+ if(id==='leave'&&!matchLocked(a)){music.stop(false);s.match=newMole(a.speed)}
+ else if(id==='beginMatch'&&!matchLocked(a)){
+  s.match=newMole(a.speed,a.plan);nextMole(s.match);
+ }else matchAction(id);
+ hud();
+};
+stage.onpointerdown=e=>{
+ const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*360/rect.width,y=(e.clientY-rect.top)*360/rect.height;
+ const i=moleX.findIndex(cx=>Math.abs(cx-x)<=53);
+ if(e.isPrimary&&i>=0&&y>=164&&y<=291)moleInput(i);
+};
+document.addEventListener('keydown',e=>{
+ if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&/^[123]$/.test(e.key))moleInput(+e.key-1);
+});
+function frame(now){
+ const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
+ if(!popup.open&&!document.hidden){
+  const a=s.match,before=a.phase;
+  s.catTime+=dt;tickMatch(s,dt);matchCues(before);
+  if(a.phase==='end'&&before!=='end')music.stop(false);
+  else if(settings.sound&&audio&&!['end','ready'].includes(a.phase))music.play('mole',.42);
+  draw(s);hud();
+ }
+ requestAnimationFrame(frame);
+}
+Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>requestAnimationFrame(frame));
+</script></html>

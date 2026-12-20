@@ -1,13 +1,20 @@
 from pathlib import Path
 import base64
-import sys
+import argparse
 import shutil
 import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.64.5'
-dest = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist'
+version = '0.65.0'
+parser = argparse.ArgumentParser()
+parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
+parser.add_argument('embedded', type=Path, nargs='?')
+parser.add_argument('--race', type=Path, help='ネズミ争奪戦の単体版を出力する別フォルダ')
+args = parser.parse_args()
+dest = args.dest
+if args.race and args.race.resolve() == dest.resolve():
+    parser.error('単体版は本編と別のフォルダを指定してください。')
 dest.mkdir(exist_ok=True, parents=True)
 
 def read(file):
@@ -33,7 +40,19 @@ tracks = sorted((src / 'music').glob('*.mp3'))
 (dest / 'music').mkdir(exist_ok=True)
 for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
-html = (read('index.html').replace('@MODEL@',read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')).replace('@DRAW@',read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('moment-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js'))
+model = read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
+drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('moment-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
+if args.race:
+    # A separate document, with no home UI, storage or service worker.
+    race = args.race
+    race.mkdir(exist_ok=True,parents=True)
+    scripts = [model, drawing, read('music.js'), read('match-effects.js'), read('match-ui.js')]
+    page = (read('mouse-race.html').replace('@GAME@','\n'.join(scripts))
+            .replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png'))
+            .replace('@HAND@',data('hand.png')).replace('@REACTIONS@',data('race-reactions.png'))
+            .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
+    (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
+html = (read('index.html').replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
         .replace('@UI@',read('screen.js')+'\n'+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
@@ -42,6 +61,6 @@ write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).repla
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
     write(path,read(path))
 write('README.md',(root / 'README.md').read_text(encoding='utf-8'))
-if len(sys.argv)>2:
+if args.embedded:
     html = html.replace('@EMBED@',json.dumps({p.stem:data(p) for p in tracks}))
-    Path(sys.argv[2]).write_text(html.replace('@LINKS@','').replace('@SW@','').replace('@VER@',version), encoding='utf-8')
+    args.embedded.write_text(html.replace('@LINKS@','').replace('@SW@','').replace('@VER@',version), encoding='utf-8')

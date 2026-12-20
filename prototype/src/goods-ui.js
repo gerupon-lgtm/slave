@@ -106,6 +106,9 @@ function goodsAction(id){
  // This is still the same room after the transactional save. Let close()
  // apply the normal guard to its newly exposed controls.
  panelOwner=s;
- shopItem='';close();draw(s);flash(goodsCatalog[item][1]+'を置いた。',2.5);hud();
+ shopItem='';close();draw(s);announceGoods(item,grant);
+}
+function announceGoods(item,grant){
+ flash(goodsCatalog[item][1]+'を置いた。',2.5);hud();
  playGoodsCue(!!grant);
 }

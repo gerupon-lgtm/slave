@@ -1182,6 +1182,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(localStorage.getItem(key),savedHome);
   console.log('Per-cat understanding, ranks, manual, 10% boundary, affectionate return, restore and trial isolation OK');
  }
+ // The head and chest both use the vertical offset even before the first pop.
+ for(const phase of ['ready','watchHoles','carry']){
+  const a=newMole();
+  if(phase==='carry')a.mole.result='carry';
+  const rest=moleMotion(a,180,0,0,phase==='carry');
+  assert.equal(rest.extra,0);assert.equal(rest.headX,180);
+ }
  // Edge targets must be reached by stepping over, including both-paw attacks.
  for(const target of moleSlots)for(const reserved of moleSlots)if(target!==reserved){
   for(const kind of ['mouse','block','pin','double','chase']){
@@ -2304,6 +2311,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('check-next');assert.equal(currentCheck.id,'after-tray-groom');
  activate('check-next');assert.equal(currentCheck.id,'ball-skip');
  activate('check-next');assert.equal(currentCheck.id,'groom');
+ for(const [id,[,item,grant,story]] of Object.entries(deliveryChecks)){
+  activate('jump-'+id);
+  for(let attempt=0;attempt<2;attempt++){
+   if(attempt)activate('check-retry');
+   tickDeliveryCheck(s,1);assert(!s.goods);
+   tickDeliveryCheck(s,.61);tickDeliveryCheck(s,2);
+   assert.equal(wallet(s).coins,16-(grant?0:goodsCatalog[item][2]));
+   assert.equal(s.deliveries[0].story,story);assert(valid(s));
+   prepareUntil(s,()=>s.life.phase===story);assert(valid(s));
+  }
+ }
+ activate('jump-groom');
  activate('checks');$('checkQuery').value='すたんぷ';$('checkQuery').oninput();assert(checkShown.some(c=>c.id==='promotion'));
  $('checkGroup').value='膝の上・足元';$('checkGroup').onchange();assert(!checkShown.length);
  activate('check-clear');assert.equal(checkShown.length,checks.length);

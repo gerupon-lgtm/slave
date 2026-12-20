@@ -249,7 +249,7 @@ function grump(x,y){
 function moleMotion(a,homeX,race,contact,active){
  const b=a.mole,pin=b.result==='pin';
  const target=moleX[b.target],side=target<180?-1:1;
- const rest={headX:homeX,lean:0,amount:0};
+ const rest={headX:homeX,lean:0,amount:0,extra:0};
  if(!active||b.kind==='face'||b.result==='carry')return rest;
  const lure=t=>.68*smooth(t,0,.22)*(1-smooth(t,.38,.56));
  if(pin){
