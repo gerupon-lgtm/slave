@@ -1,7 +1,6 @@
 // Adapted from our 0.9.1 dojo. Only the arena is shared. The room supplies
 // the cat, player, score, actions, menus, audio and persistence.
 function drawMatch(s){
- if(s.match.mole&&!reviewing(s.match)&&s.match.phase!=='award')return drawMole(s);
  const a=s.match,catName=s.name,room=home,demo=false,scene=a.phase==='ready'?'menu':a.phase==='reviewDive'?'pounce':a.phase;
  const {me:L,cat:R,kind,t:elapsed,miss,early,open:progress}=a;
  const clock=s.catTime,deadline=matchTime(a),normalReturn=1.42,hopTime=matchHop,idleLimit=10,resultDuration=3.45;
@@ -129,16 +128,10 @@ function arena(){
  const jump=scene==='hop',ready=scene==='stalk',menu=scene==='menu',end=scene==='end',pounce=scene==='pounce',bite=kind==='bite';
  let z=247,y=347,n=Math.floor(clock*3)%8,j=0,d=progress,u=0,hx=0,hy=249+Math.round(2*Math.sin(clock*4)),touch=false,closed=false;
  if(menu){d=.5-.5*Math.cos(3.4*clock);z=250}
- const sulk=end&&L===3,turned=sulk&&t>.96;
+ const sulk=end&&L===3;
  if(end){
   d=0;z=249;n=30;
-  if(sulk){
-   const step=cap((t-.96)/.66);
-   z+=42*ease(step);
-   n=step>0&&step<1?8+Math.floor(step*8):0;
-   j=step>0&&step<1?5*Math.abs(Math.sin(step*Math.PI*2)):0;
-   hx-=28*ease(t/.45);
-  }
+  if(sulk)hx-=28*ease(t/.45);
  }
  if(ready){z=247-8*ease(t/.4);n=t<.23?2:16+Math.round(1.5+1.5*Math.sin(14*t))}
  if(scene==='warn'){z=239;n=20+Math.round(.5+.5*Math.sin(30*t))}
@@ -172,8 +165,8 @@ function arena(){
   matchMouth(mx,my,!closed,box,rect);
  }else{
   hand(hx,hy,d);
-  if(sulk&&n===0)angryCat(z,y,turned,t);
-  else sprite(0,n,z,y,!turned,j);
+  if(sulk)drawSulk(z,y,t);
+  else sprite(0,n,z,y,true,j);
  }
  let cy=202+Math.round(2*Math.sin(clock*4));
  if(menu){bubble('下僕の手',86,cy,cream);bubble(catName,z,cy,cream)}
@@ -197,9 +190,6 @@ function arena(){
   if(R===3){
    if(demo||!showingResult())bubble(catName+'の勝ち！',180,188,gold,true);
    for(let i=0;i<6;i++)heart(43+52*i,268-(t*33+i*23)%52,1+i%2,i%2?red:'#e84b62')
-  }else{
-   bubble(t<.96?'むすっ！':t<2.25?'ぷいっ！':'……ふんっ',Math.min(285,z),222,cream);
-   grump(z+(turned?6:-5),y-10+Math.round(3*Math.sin(9*t)));
   }
  }
 }
@@ -210,6 +200,14 @@ function resultToast(won,t){
  paw(76,y+30,2,accent);paw(284,y+30,2,accent);
  label(won?'YOU WIN!':'YOU LOSE!',180,y+30,28,accent);
  g.restore();
+}
+function drawSulk(x,y,t,aside=false){
+ const step=cap((t-.96)/.66),turned=t>.96;
+ x+=42*ease(step);
+ if(step>0&&step<1)sprite(0,8+Math.floor(step*8),x,y,false,5*Math.abs(Math.sin(step*Math.PI*2)));
+ else angryCat(x,y,turned,t);
+ bubble(t<.96?'むすっ！':t<2.25?'ぷいっ！':'……ふんっ',aside?63:Math.min(285,x),y-(aside?70:125),cream);
+ grump(x+(turned?6:-5),y-10+Math.round(3*Math.sin(9*t)));
 }
 function angryCat(x,y,turned,t){
  // Keep the paws planted. Pivot the striped tip at the bend in the tail.
@@ -229,6 +227,7 @@ function grump(x,y){
  pic(['  #  #  ','  #  #  ','###  ###','        ','###  ###','  #  #  ','  #  #  '],a,b,2,'#f34a4b')
 }
 
+ if(a.mole&&!reviewing(a)&&scene!=='award')return drawMole(s,drawSulk);
  g.save();g.translate(0,-52);arena();g.restore();
  r(0,0,360,65,ink);label(a.mole?'下僕':'下僕の手',73,16,15,cream);label(catName,287,16,15,cream,'center',800,132);
  for(let i=0;i<3;i++)for(let side=0;side<=1;side++){
@@ -284,7 +283,7 @@ function moleArm(m,side,double){
  const bend=side*(14-6*m.amount);
  return {sx,sy,ex:(sx+x)/2+bend,ey:(sy+y)/2-3,x,y};
 }
-function drawMole(s){
+function drawMole(s,drawSulk){
  const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
  const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
  const contact=m==='moleHit'?t:m==='point'?t+.5:0;
@@ -390,7 +389,8 @@ function drawMole(s){
   g.restore();
  }
  if(end){
-  cat(180,245,Math.floor(clock*3)%8,1.16);
+  if(a.me===3)drawSulk(164,254,t,true);
+  else cat(180,245,Math.floor(clock*3)%8,1.16);
   block(52,96,256,44,ink);
   text((a.me===3?'下僕':s.name)+'の勝ち！',180,118,22,gold,238);
   text(a.me+'  対  '+a.cat,180,329,19);return;

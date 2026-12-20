@@ -513,8 +513,8 @@ function registerChecks(){
  ])add('mole-'+kind,title,hint,v=>{
   beginPet(v,'quiet');enterMatch(v);
   const review=kind==='review'||kind==='objection';
-  const a=v.match=newMole(0,kind==='play'?'':review?'review':'finish');
-  if(kind==='play')return;
+  if(kind==='play'){v.match=newMole();return}
+  const a=v.match=newMole(0,review?'review':'finish');
   nextMole(a,kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
   a.mole.chase=a.mole.fumble=false;
   if(!review&&!['tie','carry','pin'].includes(kind))return;
@@ -524,6 +524,13 @@ function registerChecks(){
   if(review)a.me=a.cat=2;
   hitMole(a,a.mole.target);
   if(kind==='objection')tickMatch(v,2.61);
+ });
+ add('mole-sulk','負けて、ぷいっ！','下僕が３点目を先取。猫の表情としっぽに注目。',v=>{
+  beginPet(v,'quiet');enterMatch(v);
+  const a=v.match=newMole();
+  a.me=2;a.cat=1;
+  nextMole(a,'mouse',()=>.5);matchPhase(a,'pop');a.t=.62;
+  hitMole(a,a.mole.target,()=>.5);
  });
  group='ごはん';
  add('pour','器にごはんを出す','ご飯を注ぐところから、押印とカリカリの音まで。',v=>checkMeal(v,'pour'));

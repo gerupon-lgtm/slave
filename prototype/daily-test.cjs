@@ -1171,8 +1171,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  // Three holes, special encounters, review and one-time scoring.
  open('quiet');hud();assert.match($('panel').innerHTML,/ネズミ争奪戦/);
- activate('moleGame');assert.equal(s.match.speed,0);resumeCopy();activate('speed-0');activate('beginMatch');
+ activate('moleGame');assert.equal(s.match.speed,1);resumeCopy();activate('speed-0');activate('beginMatch');
  assert.equal(s.match.phase,'watchHoles');activate('leave');done();
+ activate('jump-mole-play');assert.equal(s.match.speed,1);activate('check-exit');
+ activate('jump-mole-sulk');step(2.2);resumeCopy();
+ assert.equal(s.match.phase,'end');assert.equal(s.match.me,3);assert.equal(s.diary.moleWins,1);
+ step(1.1);draw(s);step(1.4);draw(s);assert.equal(s.diary.moleWins,1);activate('check-exit');
  for(const kind of ['mouse','block','paw','face','wait','carry','pin','tie']){
   activate('jump-mole-'+kind);resumeCopy();
   if(s.match.phase==='watchHoles'){
@@ -1273,7 +1277,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    else activate(choice+'Duel');
    assert(!dojoOffer(s));resumeCopy();
    if(choice==='accept'){
-    assert(s.match.mole);activate('beginMatch');assert.equal(s.match.phase,'watchHoles');
+    assert(s.match.mole);assert.equal(s.match.speed,1);activate('beginMatch');assert.equal(s.match.phase,'watchHoles');
    }else if(id==='wand')assert.equal(s.toy.phase,'wiggle');
    else if(id==='bed'){assert.equal(s.life.phase,'lapHop');step(1.5);assert(inLap(s));resumeCopy()}
    else if(id==='box')assert.equal(s.life.phase,'boxOut');
@@ -1297,8 +1301,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(let speed=0;speed<3;speed++){
   const a=newMole(speed),b=newMole(speed);
   nextMole(a,'mouse',()=>.15,'playful');nextMole(b,'mouse',()=>.15,'sensitive');
-  assert(a.mole.delay>=[1.35,.95,.55][speed]);
+  const [lo,hi]=[[1.125,1.675],[.75,1.175],[.45,.8]][speed];
+  assert.deepEqual(moleRanges[speed],[lo,hi]);
+  assert(a.mole.delay>=lo&&b.mole.delay<=hi);
   const old=JSON.parse(JSON.stringify(a));old.mole.delay=[.9,.55,.35][speed];assert(validMole(old));
+  old.mole.delay=[1.95,1.4,.95][speed];assert(validMole(old));
+  old.mole.delay+=.01;assert(!validMole(old));
   assert(a.mole.delay<b.mole.delay&&a.mole.fumble&&!b.mole.fumble);
   a.me=a.streak=2;nextMole(a,'',()=>.32);assert(a.mole.double);
  }
