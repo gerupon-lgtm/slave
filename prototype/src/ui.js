@@ -743,7 +743,9 @@ function hud(){
  }
  if(room&&s.life.phase!=='rest'){
   const l=s.life;
-  msg=({hop:'ぴょんっ。',approachKnee:'トトトッ。',stand:'ちょい、ちょい。',flee:'サッ……。',lookBack:'……。',peek:'ん？',notice:'……！',window:'タタタッ',chatter:'カカカッ、カカッ。',watchSky:l.time<1.4?'カカッ……':'カ……。',droop:'……行っちゃった。',seekOwner:'とぼ、とぼ……',
+  msg=pawPhases.includes(l.phase)?(l.phase==='heldPawPunch'&&l.time>.2?'ぺしっ。':
+   l.phase==='heldPawLick'?'ぺろ、ぺろ。':l.phase==='pawRun'?'トトトッ。':
+   l.phase.startsWith('heldPaw')?'……。':'とことこ。'):({hop:'ぴょんっ。',approachKnee:'トトトッ。',stand:'ちょい、ちょい。',flee:'サッ……。',lookBack:'……。',peek:'ん？',notice:'……！',window:'タタタッ',chatter:'カカカッ、カカッ。',watchSky:l.time<1.4?'カカッ……':'カ……。',droop:'……行っちゃった。',seekOwner:'とぼ、とぼ……',
    protest:l.time<1.35?'にゃああぁ……！':'下僕「えっ、私に言われても……」',ankle:l.time<.32?'……':'下僕「なんで私！？」',
    toStroke:'とことこ。',toNuzzle:'とことこ。',toNip:'とことこ。',softStroke:'そっと、なでなで。',headRub:'ぐいっ、すりすり。',roomNip:l.time<.32?'……':'かぷっ！',
    fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',

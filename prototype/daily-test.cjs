@@ -2409,6 +2409,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
    for(const phase of ['relief','digging','dashOut'])assert(track.has(phase));
   }
+  if(c.entry==='pawPause'){
+   const kind=c.id.slice(4),phase='heldPaw'+kind[0].toUpperCase()+kind.slice(1);
+   assert(track.has(phase),c.id);
+   const clip=seen('pawPause');
+   assert(clip.frames.some(f=>f[8]===phase));
+   assert.equal(s.diary.album.filter(e=>e.id==='pawPause').length,1);
+  }
   if(c.id==='slipOut'){
    const index=s.diary.album.findIndex(e=>e.id==='slipOut'),entry=s.diary.album[index];
    const len=entry.frames.length;

@@ -81,16 +81,17 @@ def table(t,y,base):
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
     py=base*(.10 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55) else .40)
+    leading=size*(1.26 if num==1 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
-        h=max(map(len,cells))*size*1.4+2*py
+        h=max(map(len,cells))*leading+2*py
         if j==0 or j%2:
             rect(left,y,width,h,ink if j==0 else light)
         x=left
         for k,lines in enumerate(cells):
             for i,line in enumerate(lines):
-                label(x+px,y+py+size*1.4*i,line,size,k==0 or j==0,white if j==0 else teal if k==0 else ink)
+                label(x+px,y+py+leading*i,line,size,k==0 or j==0,white if j==0 else teal if k==0 else ink)
             if draw and num==1 and j and k==0 and rows[0][0]=='章':
                 links.append(((left,y,right,y+h),int(row[-1])-1))
             x+=w[k]

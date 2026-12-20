@@ -312,6 +312,30 @@ function registerChecks(){
  add('left','関所・左から','歩き出した下僕の足を前足で引っかける。',null,'leftPaw','checkpoint');
  add('right','関所・右から','反対側から足を引っかける。左右の向きを比較。',null,'rightPaw','checkpoint');
  add('again','延長戦・横っ跳び','遊びを切り上げた下僕の前へ横っ跳び。勝負を誘い、待つとじゃらしを取りに行きます。',v=>{v.cat={x:112,y:207};v.p={x:174,y:209};v.life.wand={x:100,y:219};v.greeting=20;move(v,243,258)},'againTest','again');
+ group='行き場を失った前足';
+ for(const [i,[kind,name,hint]] of [
+  ['Walk','歩きかけて、ぴたっ','足を浮かせたままひと休み。そのまま歩き出します。'],
+  ['Foot','足元で目が合って','下僕の足を狙ったのかな？　そっと下ろします。'],
+  ['Toy','おもちゃの前で','猫じゃらしに手を伸ばして、やっぱりやめます。'],
+  ['Blank','何もないところで','片足を浮かせたまま、ぼんやり。近づいても試せます。'],
+  ['Food','ごはんを思い出した！','途中で立ち止まり、器へ小走り。'],
+  ['Lower','近づくと、そっと下ろす','下僕が自動で近づきます。何事もなかったような顔。'],
+  ['Punch','近づくと、猫パンチ','下僕が自動で近づきます。足元に、ぺしっ。'],
+  ['Lick','近づくと、ぺろぺろ','下僕が自動で近づきます。浮かせた手をなめてごまかします。'],
+  ['Watch','近づいても、じーっ','下僕が自動で近づきます。片手は宙に浮いたまま。']
+ ].entries()){
+  add('paw-'+kind.toLowerCase(),name,hint,v=>{
+   v.cat={x:174,y:220};v.p={x:62,y:267};v.life.round=i%2;
+   if(kind==='Foot')v.p={x:102,y:222};
+   if(kind==='Toy')v.life.wand={x:246,y:217};
+   const reaction=!pawStops.includes(kind);
+   startPawPause(v,reaction?'Blank':kind,kind==='Blank'?3.8:2.45);
+   if(reaction){
+    v.life.right=false;v.p={x:38,y:217};
+    pawTrials.set(v,kind);move(v,138,217);
+   }
+  },'','pawPause');
+ }
  group='ソファ・追いかけっこ';
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');

@@ -1,6 +1,31 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // A held paw must survive saving without rolling the duration or response again.
+ for(const [index,kind] of ['Walk','Blank','Foot','Toy','Food'].entries()){
+  const v=fresh();v.cat={x:207,y:207};v.p={x:43,y:278};v.life.round=3;v.life.birdIn=-1;
+  const rolls=[.02,(index+.5)/5,.82];
+  assert(tryPawPause(v,()=>rolls.shift()));assert.equal(v.life.phase,'towardPaw'+kind);
+  for(let i=0;i<400&&!v.life.phase.startsWith('heldPaw');i++)tick(v,.02);
+  assert.equal(v.life.phase,'heldPaw'+kind);
+  const w=JSON.parse(JSON.stringify(v));assert(valid(w));
+  for(let i=0;i<50;i++)tick(w,.02);
+  assert.deepEqual(w.cat,v.cat);assert.equal(w.life.pause,v.life.pause);
+  for(let i=0;i<400&&w.life.phase!=='rest';i++)tick(w,.02);
+  assert.equal(w.life.phase,'rest');assert(valid(w));
+  const clip=w.diary.album.find(e=>e.id==='pawPause');assert(clip);
+  assert(clip.frames.some(f=>f[8]==='heldPaw'+kind));
+  if(kind==='Food'){assert.deepEqual(w.cat,bowl);assert.equal(w.meal,'empty');assert.equal(clip.frames.at(-1)[8],'pawRun')}
+  if(kind==='Walk'||kind==='Toy')assert.equal(clip.frames.at(-1)[8],'pawSteps');
+  assert(!tryPawPause(w,()=>0));
+  move(v,105,151,'food');assert.equal(v.life.phase,'rest');
+ }
+ for(const [roll,response] of [[.1,'Punch'],[.42,'Lower'],[.69,'Lick'],[.93,'Watch']]){
+  const v=fresh();v.cat={x:162,y:222};v.p={x:124,y:220};
+  assert.equal(pawResponse(v,roll),response);
+  v.nature='playful';assert.equal(pawResponse(v,.35),'Punch');
+  v.nature='patient';assert.equal(pawResponse(v,.7),'Watch');
+ }
  // The approach point is part of the simulation, including without Canvas.
  for(const age of ['kitten','young','adult']){
   const v=fresh();v.previewAge=age;

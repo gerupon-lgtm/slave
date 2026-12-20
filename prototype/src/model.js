@@ -345,7 +345,84 @@ function roomLife(){
  return {phase:'rest',time:0,pause:5.4+Math.random()*2.8,birdIn:firstBird(),previous:'',round:0,right:false,
   wand:{...rack},goal:{...bowl},cooldown:0};
 }
-const activities=[...extraPhases,...housePhases,'rest','notice','window','chatter','watchSky','fetch','carry','offer',
+// Pause on an unfinished step. The album already records phase, time, feet,
+// facing and round, so it can play the same paw and response without rerolling.
+const pawStops=['Walk','Foot','Toy','Blank','Food'];
+const pawEnd={Walk:'Step',Food:'Run',Toy:'Away',Blank:'Lower',Foot:'Lower'};
+const pawDuration={Punch:.83,Watch:1.75,Lick:1.68,Lower:.56,Step:.36,Run:.36,Away:.7};
+const pawPhases=[...pawStops.flatMap(k=>['towardPaw'+k,'heldPaw'+k]),
+ ...Object.keys(pawDuration).map(k=>'heldPaw'+k),'pawSteps','pawRun'];
+// Fixed choices belong only to isolated event trials.
+const pawTrials=new WeakMap();
+function startPawPause(s,kind,duration){
+ const l=s.life,c=s.cat;
+ l.round++;l.pause=duration;l.pawReadyAt=s.catTime+75;
+ const sign=c.x<180?1:-1;
+ if(kind==='Walk')l.goal={x:c.x+sign*47,y:clamp(c.y,176,262)};
+ if(kind==='Food')l.goal={x:(c.x+bowl.x)/2,y:(c.y+bowl.y)/2};
+ if(kind==='Foot')l.goal={x:s.p.x+(s.p.x<180?1:-1)*46,y:s.p.y+3};
+ if(kind==='Toy')l.goal={x:l.wand.x+(l.wand.x<180?1:-1)*34,y:l.wand.y+5};
+ if(kind==='Blank')l.goal={x:clamp(c.x,119,242),y:clamp(c.y,176,245)};
+ roomPhase(l,'towardPaw'+kind);
+}
+function tryPawPause(s,random=Math.random){
+ const l=s.life;
+ if(s.target||s.intro||l.round<2||s.catTime<(l.pawReadyAt??0)||random()>=.11)return false;
+ const pool=['Walk','Blank','Foot'];
+ if(wandOnFloor(s)&&!l.cooldown)pool.push('Toy');
+ if(s.meal==='empty'&&dist(s.cat,bowl)>105)pool.push('Food');
+ startPawPause(s,pool[Math.floor(random()*pool.length)],1.25+2.75*random());
+ return true;
+}
+function pawResponse(s,roll){
+ const grumpy=s.contact?.tone==='cross',play=s.nature==='playful';
+ const close=Math.abs(s.p.y-s.cat.y)<19&&Math.abs(s.p.x-s.cat.x)<43*lifeSize(s)+6;
+ if(close&&roll<(play?.48:grumpy?.38:.18))return 'Punch';
+ if(roll<(s.nature==='sensitive'?.65:.53))return 'Lower';
+ if(roll<(s.nature==='patient'?.63:.78))return 'Lick';
+ return 'Watch';
+}
+function tickPawPause(s,go){
+ const l=s.life,m=l.phase,t=l.time,c=s.cat;
+ if(m.startsWith('towardPaw')){
+  if(!go(l.goal,88))return;
+  const kind=m.slice('towardPaw'.length);
+  if(kind==='Foot')l.right=s.p.x>c.x;
+  if(kind==='Toy')l.right=l.wand.x>c.x;
+  if(kind==='Walk')l.goal={x:l.right?285:75,y:c.y};
+  if(kind==='Blank')l.right=s.p.x>c.x;
+  roomPhase(l,'heldPaw'+kind);
+  return;
+ }
+ if(m==='pawSteps'||m==='pawRun'){
+  const arrived=go(l.goal,m==='pawRun'?171:84);
+  if(t>=.48||arrived)witness(s,'pawPause');
+  if(arrived)restCat(s,3);
+  return;
+ }
+ const kind=m.slice('heldPaw'.length);
+ if(pawStops.includes(kind)){
+  // A look at the owner's feet is the whole joke in the foot variant.
+  const trial=pawTrials.get(s);
+  const near=dist(c,s.p)<43*lifeSize(s)+6&&Math.abs(s.p.y-c.y)<19;
+  if(t>.52&&near&&kind!=='Foot'){
+   l.right=s.p.x>c.x;
+   roomPhase(l,'heldPaw'+(trial||pawResponse(s,Math.random())));
+   pawTrials.delete(s);
+  }else if(t>=l.pause){
+   roomPhase(l,'heldPaw'+pawEnd[kind]);
+  }
+  return;
+ }
+ if(t<pawDuration[kind])return;
+ note(s,diaryLines.gesture.pawPause);
+ if(kind==='Step')roomPhase(l,'pawSteps');
+ else if(kind==='Run'){l.goal={...bowl};roomPhase(l,'pawRun')}
+ else if(kind==='Away'){
+  l.right=!l.right;l.goal={x:clamp(c.x+(l.right?84:-84),55,305),y:218};roomPhase(l,'pawSteps');
+ }else{witness(s,'pawPause');restCat(s,3)}
+}
+const activities=[...pawPhases,...extraPhases,...housePhases,'rest','notice','window','chatter','watchSky','fetch','carry','offer',
  'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
  'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','afterPetWash','droop','seekOwner','protest','ankle'];
 const touchRoutes={toStroke:'softStroke',toNuzzle:'headRub',toNip:'roomNip'};
@@ -506,6 +583,7 @@ function living(s,dt){
   if(empty)next('returnBowl');
   else restCat(s,2.5+Math.random()*4);
  }
+ if(pawPhases.includes(m)){tickPawPause(s,go);return true}
  if(m==='rest'){
   const bird=l.birdIn===0&&l.previous!=='notice';
   const delivery=pendingDeliveries(s)[0];
@@ -531,6 +609,7 @@ function living(s,dt){
   if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='floor'&&l.round>=2&&Math.random()<.38){
    startStory(s,idleStory(s));return true;
   }
+  if(!offer&&!bird&&tryPawPause(s))return true;
   if(!offer&&!bird&&tryIdleBowl(s))return true;
   if(!offer&&!bird&&!s.target&&!s.intro&&l.previous!=='wormRoll'&&
      c.x>57&&c.x<303&&c.y>155&&c.y<300&&dist(c,s.p)>60&&Math.random()<.16){
@@ -800,6 +879,7 @@ const diaryLines={
   hop:'その場でぴょんと跳ねた。',
   flee:'さっと逃げて、離れたところから見ている。',
   knee:'立ち上がって、膝に前足をちょこんとのせた。',
+  pawPause:'片方の前足が、床につく寸前で止まった。',
   stare:'急に走るのをやめて、何もないところを見ていた。',
   approach:'呼んでいないのに、足元にすり寄ってきた。',
   checkpoint:'足首に前足をちょいと引っ掛けた。',
@@ -1296,7 +1376,7 @@ function valid(s){
  const a=s?.toy,c=s?.touch,l=s?.life,f=s?.contact;
  if(f!==undefined&&!(f&&num(f.trust,1)&&num(f.until)&&num(f.onset,200)&&
   choice(f.tone,'','open','quiet','cross')&&typeof f.rewarded==='boolean'))return false;
- if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&num(l.round)&&num(l.pause)&&
+ if(l!==undefined&&!(l&&activities.includes(l.phase)&&num(l.time)&&(l.pawReadyAt===undefined||num(l.pawReadyAt))&&num(l.round)&&num(l.pause)&&
   (l.birdIn===undefined||l.birdIn===-1||num(l.birdIn,180))&&
   num(l.cooldown)&&typeof l.right==='boolean'&&point(l.wand)&&point(l.goal)&&
   choice(l.previous,'','floor','wormRoll','notice','zoom','rub','wash','fetch')))return false;

@@ -280,8 +280,63 @@ function roomHand(s){
  r(4,-2,5,1,'#ffebbf');r(6,1,4,1,'#ca754f');
  g.restore();
 }
+// Coordinates are relative to planted feet. Keep the hovering paw clear
+// of the chest and its own shadow even at the kitten's scale.
+function unfinishedStep(s){
+ const {cat:c,life:l,p}=s,t=l.time,m=l.phase.slice('heldPaw'.length),z=roomCatScale;
+ const hold=pawStops.includes(m),near=l.round%2===0;
+ const release=m==='Watch'?1.33:m==='Punch'?.52:m==='Lick'?1.38:.02;
+ const lift=hold?smooth(t,0,.22):1-smooth(t,release,release+.28);
+ const punch=m==='Punch'?smooth(t,.08,.23)-smooth(t,.29,.53):0;
+ const groom=m==='Lick'?smooth(t,0,.35)-smooth(t,1.23,1.54):0;
+ const gaze=m==='Foot'?smooth(t,.67,1.35):m==='Watch'?1:0;
+ const sign=l.right?-1:1;
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(sign*z,z);
+ shadow(5,0,37,6);
+ const fur=catStyle.fur,shade=catStyle.shade;
+ // A still body and a small flick at the tip.
+ const tip=5*Math.sin(s.catTime*3.7);
+ for(let edge=0;edge<2;edge++)for(let i=0;i<=22;i++){
+  const u=i/22,x=31+24*Math.sin(u*2.35)+tip*u**4,y=-32-49*u-5*Math.sin(Math.PI*u);
+  const col=edge?tailColour(i):ink;
+  oval(x,y,edge?6:8,edge?6:8,col,col);
+ }
+ const dx=clamp((p.x-c.x)*sign/z+8,-72,-31);
+ const dy=clamp((p.y-c.y)/z-9,-28,-7);
+ const px=-25-17*lift+(dx+42)*punch+5*groom;
+ const py=-5-11*lift+(dy+16)*punch-8*groom;
+ shadow(px,0,8,2);
+ function fore(active,colour){
+  if(!active){limb(-13,-27,-14,-7,8,colour);paw(-16,-5);return}
+  const elbow=-24-12*lift-4*punch;
+  limb(-22,-32,elbow,-18-7*lift,8,colour);
+  limb(elbow,-18-7*lift,px+2,py-3,7,colour);
+  g.save();g.translate(px,py);g.rotate(-.53*lift*(1-punch));paw(0,0);g.restore();
+ }
+ limb(21,-22,14,-7,8,shade);paw(12,-6);
+ fore(!near,shade);
+ oval(5,-33,37,19,fur);oval(-7,-25,21,10,catStyle.bib,catStyle.bib);
+ markCat('sideJump',-41);
+ oval(29,-29,13,16,fur);limb(30,-25,34,-7,8);paw(32,-5);
+ fore(near,fur);
+ oval(-21,-36,15,11,catStyle.bib,catStyle.bib);
+ limb(-35,-37,-9,-37,4,red);oval(-23,-32,3,4,gold);
+ const look=hold?smooth(t,.15,.5):lift;
+ g.save();g.translate(-26-6*groom,-46-3*look+6*groom+3*punch);
+ g.rotate(-.08*look-.13*gaze+.22*groom);
+ face(0,0,groom>.6,0,groom*(1+2*Math.sin(t*16)));
+ if(hold&&l.round%3!==1){g.translate(27,44);slowBlinkFace(replyBlink(t-.36))}
+ g.restore();
+ if(groom>.45)paw(px,py);
+ g.restore();
+}
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
+ if(phase.startsWith('heldPaw'))return unfinishedStep(s);
+ if(pawPhases.includes(phase)){
+  shadow(c.x,c.y,26*lifeSize(s),5);
+  cat(c.x,c.y,8+Math.floor(t*(phase==='pawRun'?17:10))%4,roomCatScale,l.right);return;
+ }
  if(extraPhases.includes(phase))return momentArt(s);
  if(housePhases.includes(phase))return houseCat(s);
  if(phase==='stand')return standAtKnee(s);

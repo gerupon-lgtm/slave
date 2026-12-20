@@ -56,7 +56,7 @@ const endings={
  selfReturn:'ひとりで戻れます',alone:'離れて見守る食卓',
  through:'ちょっと廊下まで',pass:'開けてほしかっただけ',
  nest:'本体は箱',ignore:'今日は、箱より床',silent:'サイレントニャー',
- stare:'そこに何かいる？',chatter:'窓辺のクラッキング',ankle:'とばっちり',protest:'鳥を返して',
+ pawPause:'行き場を失った前足',stare:'そこに何かいる？',chatter:'窓辺のクラッキング',ankle:'とばっちり',protest:'鳥を返して',
  bliss:'ひと吸いのしあわせ',zen:'無の境地',escape:'あと一歩だったのに',
  duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',nose:'鼻ちょん',wash:'仕上げは自分で',
  lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
@@ -466,7 +466,7 @@ function finishSniff(s){
 
 // Record poses, not screenshots or input. A replay has no random decisions,
 // no calls to tick(), no live timers, no audio and no writes to the home.
-const frameMax=46;
+const frameMax=46,pawFrames=67;
 function packSpots(list){return (list||[]).flatMap(p=>[Math.round(p.x),Math.round(p.y)])}
 function unpackSpots(points=[]){
  return Array.from({length:points.length/2},(_,i)=>({x:points[i*2],y:points[i*2+1]}));
@@ -561,7 +561,7 @@ function witness(s,id){
  if(!id||d.album.some(e=>e.id===id))return;
  let end=id==='flehmen'&&s.house.flehmen?flehmenPose(s):pose(s);
  if(s.kitchen?.alone&&['alone',...outcomes].includes(id))end=pose({...s,scene:'room'});
- const maxFrames=id==='wormRoll'?wormFrames:id==='flehmen'?flehmenMax:frameMax;
+ const maxFrames=id==='pawPause'?pawFrames:id==='wormRoll'?wormFrames:id==='flehmen'?flehmenMax:frameMax;
  const frames=(id==='flehmen'?d.reel:d.reel.filter(f=>f[0]===end[0])).slice(1-maxFrames);
  if(id.startsWith('scent-')&&s.scent){
   // Rebuild this short deterministic take, without a previous attempt or idle frames.
@@ -608,7 +608,7 @@ function watchDiary(s,dt,obscured=false){
  d.sample=(d.sample||0)-dt;
  if(d.sample<=0){
   d.sample=Math.max(0,d.sample+.1);d.reel.push(pose(s));
-  const limit=s.life.phase==='wormRoll'?wormFrames:s.life.phase==='relief'&&s.house.afterSniff?flehmenMax:frameMax;
+  const limit=pawPhases.includes(s.life.phase)?pawFrames:s.life.phase==='wormRoll'?wormFrames:s.life.phase==='relief'&&s.house.afterSniff?flehmenMax:frameMax;
   if(d.reel.length>limit)d.reel.splice(0,d.reel.length-limit);
  }
  const l=s.life;

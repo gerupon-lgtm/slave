@@ -141,6 +141,7 @@ function viewEntry(i){
  }
  if(e.thrill)e={...e,frames:Array(Math.ceil((thrillEnd(e.thrill.kind)-thrillStart(e.thrill.kind))*10)).fill(e.frames[0])};
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
+  (e.id==='pawPause'?'<p>何かをしようとしていた気がする。<br>本人も覚えていないかもしれない。</p>':'')+
   '<canvas id="film" width="360" height="360" aria-label="記録したしぐさの再生"></canvas>'+
   '<progress id="elapsed" max="'+e.frames.length+'" value="0"></progress>'+
   row(btn('shootFilm','この一枚を撮影'),(canFilm(stage)?'<button id="filmRecord" data-act="recordFilm">初回を動画に（無音）</button>':''))+
