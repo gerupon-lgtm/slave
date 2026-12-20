@@ -39,9 +39,18 @@ function flehmenFace(jaw){
  if(h>=5)r(-4,7+h,2,1,'#eb868c');
 }
 
+// Odd-width pixel rows leave a single, centered point on each canine.
+function canine(rect,x,y,small=false){
+ x=Math.round(x);y=Math.round(y);
+ if(!small)rect(x-2,y,5,2,cream);
+ rect(x-1,y+(small?0:2),3,2,cream);
+ rect(x,y+(small?2:4),1,small?1:2,cream);
+}
+
 function biteFace(dx,gentle){
-   oval(149-dx,226,9,gentle?3:6,ink);
-   r(142-dx,223,4,5,'#fff1d9');r(153-dx,223,4,5,'#fff1d9');
+ const x=Math.round(149-dx);
+ oval(x,226,9,gentle?3:6,ink);
+ for(const side of [-1,1])canine(r,x+side*5,gentle?224:222,gentle);
 }
 
 function upwardEyes(){
@@ -74,7 +83,8 @@ function angryFace(rect){
 function matchMouth(x,y,open,box,rect){
  x=Math.round(x);y=Math.round(y);
  if(open){
-  box(x-8,y-2,17,12,ink,3);box(x-5,y+3,11,5,'#e77476',2);rect(x-5,y-1,2,4,cream);rect(x+4,y-1,2,4,cream)
+  box(x-8,y-2,17,12,ink,3);box(x-5,y+3,11,5,'#e77476',2);
+  for(const side of [-1,1])canine(rect,x+side*5,y-1,true);
  }else{
   rect(x-8,y,16,3,ink);rect(x-5,y+3,10,2,ink);rect(x-4,y+3,8,1,'#ff9a8c')
  }

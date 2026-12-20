@@ -126,7 +126,7 @@ function drawNapClose(s){
   const bite=kind==='bite',withdraw=smooth(t,bite?.48:.66,1.34);
   const x=bite?118:right?360-p.x:p.x,y=bite?191:p.y;
   sleeve(x+140*withdraw,y-158*withdraw,-.72,1.75);
-  if(bite&&t<.46){spark(120,192,9);r(120,193,3,6,cream)}
+  if(bite&&t<.46){spark(120,192,9);canine(r,121,193)}
  }
  g.restore();
  if(kind==='tail'&&tailHits.some(at=>t>=at&&t<at+.34))
@@ -730,6 +730,10 @@ function pawAlert(x,y,t){
  }
  g.restore();
 }
+// Only the toe of each sock is visible below the hem.
+function sockPeek(side,kick,wiggle){
+ return 7+Math.round(side===1?3*kick+wiggle:kick);
+}
 function blanketFeet(s){
  const {p,life:l}=s;
  if(dist(p,fixtures.seat)>=20)return;
@@ -743,12 +747,12 @@ function blanketFeet(s){
  g.save();g.translate(x,y+25);g.scale(1,cover);g.translate(-x,-y-25);
  // The seated owner faces the viewer. Both socks point down the bed.
  for(const side of [-1,1]){
-  const foot=x+side*12,tip=y+40+Math.round(side===1?9*kick+2*wiggle:2*kick);
+  const foot=x+side*12,tip=y+24+sockPeek(side,kick,wiggle);
   g.save();g.translate(foot,tip);g.scale(side,1);
   r(-6,y+20-tip,12,tip-y-23,ink);
   block(-6,-9,15,10,cream);
   r(-4,y+22-tip,8,tip-y-24,cream);
-  r(-4,-13,8,2,'#d85757');r(-4,-9,8,2,'#d85757');
+  r(-4,-6,8,2,'#d85757');
   r(-3,-4,9,3,'#f6ae8d');
   g.restore();
  }
@@ -770,20 +774,20 @@ function blanketFeet(s){
 }
 // The opening sits below the near shoulder. Mirror the whole reach, including
 // the toes, with the direction in which the cat greeted the player.
-function boxReach(right,t){
+function boxReach(right,t,size=1){
  const side=right?1:-1,cycle=t%1.65;
  const reach=smooth(cycle,.12,.48)*(1-smooth(cycle,.8,1.32));
  const hook=Math.sin(Math.PI*smooth(cycle,.43,.96));
- return {side,hole:side*12,dx:side*(4+18*reach),dy:3+8*reach-5*hook};
+ return {side,hole:side*12,dx:side*(2+8*reach)*size,dy:(1+4*reach-4*hook)*size};
 }
-function boxPaw(x,y,right,t){
- const {side,hole,dx,dy}=boxReach(right,t);
+function boxPaw(x,y,right,t,size){
+ const {side,hole,dx,dy}=boxReach(right,t,size);
  const ox=x+hole,oy=y-5;
  oval(ox,oy,11,9,'#42253a','#ac5936');
  oval(ox,oy,9,7,ink,ink);
- limb(ox,oy,ox+dx,oy+dy,6);
+ limb(ox,oy,ox+dx,oy+dy,5*size);
  g.save();g.translate(ox+dx,oy+dy);g.rotate(Math.atan2(dy,dx)-Math.PI/2);
- paw(0,0);g.restore();
+ g.scale(.78*size,.78*size);paw(0,0);g.restore();
  pawAlert(x+side*12,y-78,t);
 }
 function momentArt(s){
@@ -794,7 +798,7 @@ function momentArt(s){
   cat(x,y-8,16,roomCatScale,l.right);
   if(m==='boxMole')parcel(s.house,true);
   else for(const bx of [104,176,248])block(bx-30,227,60,21,'#e39950');
-  boxPaw(x,y,l.right,t);return;
+  boxPaw(x,y,l.right,t,lifeSize(s));return;
  }
  if(m==='sofaMole'){
   const u=108-61*smooth(t,0,1.25);

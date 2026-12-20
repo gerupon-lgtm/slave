@@ -1156,6 +1156,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   console.log('Wand above strip, offer drag, pass, timeout, fast release and kick OK');
  }
+ // Sample the full reach in both directions, including the little hook.
+ for(const side of [-1,1]){
+  for(const size of [.81,.91,1])for(let i=0;i<=165;i++){
+   const {dx,dy}=boxReach(side>0,i/100,size);
+   assert(dx*side>0&&Math.hypot(dx,dy)<=12*size);
+  }
+  for(const wave of [-1,0,1])assert(sockPeek(side,1,wave)<=11);
+  assert.equal(sockPeek(side,0,0),7);
+ }
  // Entry trials never replace the player's home. Passing also restores play.
  for(const id of ['move','box','sofa','bed','wand']){
   for(const choice of ['pass','timeout','accept']){
