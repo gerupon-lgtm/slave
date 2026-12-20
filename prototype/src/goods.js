@@ -22,13 +22,24 @@ function pendingBonuses(v){
 function availableGrant(v,item){
  return pendingBonuses(v).find(k=>bonusCatalog[k].choices.includes(item))||'';
 }
+// Older saves have a single pending delivery. Keep it until its story finishes.
+function pendingDeliveries(v){
+ return v.deliveries??(v.delivery?[v.delivery]:[]);
+}
 function validGoods(v){
  const {goods,claimedBonuses:claimed,delivery}=v;
  if(claimed!==undefined&&(!Array.isArray(claimed)||new Set(claimed).size!==claimed.length||
     !claimed.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(k))))return false;
  if(goods!==undefined&&(!goods||typeof goods!=='object'||Array.isArray(goods)||
     !Object.entries(goods).every(([slot,id])=>typeof id==='string'&&Object.hasOwn(goodsCatalog,id)&&goodsCatalog[id][0]===slot)))return false;
- if(delivery!==undefined&&(!delivery||typeof delivery.box!=='boolean'||!Object.values(goods||{}).includes(delivery.id)))return false;
+ if(v.deliveries!==undefined&&(!Array.isArray(v.deliveries)||delivery!==undefined))return false;
+ if(delivery!==undefined&&!delivery)return false;
+ const queue=pendingDeliveries(v),installed=Object.values(goods||{});
+ if(queue.length>installed.length||!queue.every(p=>p&&typeof p.box==='boolean'&&installed.includes(p.id)&&
+    (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
+    new Set(queue.map(p=>p.id)).size!==queue.length)return false;
+ const left=v.life?.cartonLeft;
+ if(left!==undefined&&(!Number.isFinite(left)||left<0||left>cartonLinger))return false;
  const event=goodsEvents[v.life?.phase];
  return !event||(event.item?goods?.[event.slot]===event.item:Object.keys(goods||{}).length>0);
 }
@@ -49,7 +60,11 @@ function installGoods(v,id,grant='',random=Math.random){
  else v.budget={...wallet(v),coins:wallet(v).coins-cost};
  v.goods={...v.goods,[slot]:id};
  // Decide at delivery so a save/reload cannot reroll the cat's reaction.
- v.delivery={id,box:random()<(v.nature==='sensitive'?.42:.28)};
+ // A traded-in item cannot be played with. Keep all other arrivals in order.
+ v.deliveries=pendingDeliveries(v).filter(p=>p.id!==old);
+ delete v.delivery;
+ v.deliveries.push({id,box:random()<(v.nature==='sensitive'?.42:.28)});
+ if(v.life.phase==='rest')v.life={...v.life,pause:Math.max(v.life.pause,v.life.time+2.6)};
  note(v,(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
  return true;
 }
@@ -85,10 +100,11 @@ function chooseGoods(id,random=Math.random){
 }
 function tryGoods(v,random=Math.random){
  if(!v.goods||v.target||v.intro||v.house.reply)return false;
- const parcel=v.delivery;
+ const parcel=pendingDeliveries(v)[0];
  if(parcel){
-  delete v.delivery;
-  startStory(v,parcel.box?'goods-box':chooseGoods(parcel.id,random));return true;
+  // The same reaction is retried after interruptions, including across saves.
+  parcel.story??=parcel.box?'goods-box':chooseGoods(parcel.id,random);
+  startStory(v,parcel.story);return true;
  }
  if(v.life.previous==='floor')return false;
  const options=[];
@@ -100,6 +116,21 @@ function tryGoods(v,random=Math.random){
  }
  if(!options.length||random()>=Math.min(.36,.04*options.length))return false;
  startStory(v,chooseGoods(options[Math.floor(random()*options.length)],random));return true;
+}
+function finishDelivery(v,story){
+ const queue=pendingDeliveries(v);
+ if(queue[0]?.story!==story)return;
+ delete v.delivery;
+ if(queue.length>1)v.deliveries=queue.slice(1);
+ else delete v.deliveries;
+}
+const cartonLinger=1.65;
+function tickCarton(l,dt){
+ if(l.phase==='goods-box')l.cartonLeft=cartonLinger;
+ else if(l.cartonLeft!==undefined){
+  l.cartonLeft-=dt;
+  if(l.cartonLeft<=0)delete l.cartonLeft;
+ }
 }
 const towerLevels={small:1,medium:2,large:3,pole:4};
 function towerRise(id,t,end){
@@ -113,6 +144,7 @@ function goodsTick(v,m,t,dt,go){
  const e=goodsEvents[m],c=v.cat,l=v.life,end=goodsStories[m][4];
  if(m==='goods-box'){
   c.y=204-28*Math.sin(Math.PI*smooth(t,.6,1.24))-24*Math.sin(Math.PI*smooth(t,4.7,5.35));
+  c.x=151-55*smooth(t,4.7,5.35);
   l.right=t<.55;return;
  }
  if(e.slot==='tower'){

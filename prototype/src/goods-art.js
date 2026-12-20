@@ -66,10 +66,13 @@ function drawGoods(v){
  if(items.tower)goodsTower(items.tower,225,147);
  if(items.bed)goodsBed(items.bed,198,274);
  if(items.toy)goodsToy(v);
- if(v.life.phase==='goods-box'){
+ if(v.life.phase==='goods-box'||v.life.cartonLeft){
+  g.save();
+  if(v.life.phase!=='goods-box')g.globalAlpha*=smooth(v.life.cartonLeft,0,.75);
   block(122,171,58,37,'#824631');
   for(const x of [113,170])block(x,168,20,9,'#ecac63');
   block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');
+  g.restore();
  }
 }
 function goodsCat(v){

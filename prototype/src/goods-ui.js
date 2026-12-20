@@ -103,5 +103,8 @@ function goodsAction(id){
   return display('goodsError',heading('保存を確認できませんでした')+'<p>'+esc(problem)+'。記録を読み直して残高と設置状況をご確認ください。</p>'+btn('back','戻る'));
  }
  const shown=shownBonuses.get(prior);if(shown)shownBonuses.set(s,shown);
+ // This is still the same room after the transactional save. Let close()
+ // apply the normal guard to its newly exposed controls.
+ panelOwner=s;
  shopItem='';close();draw(s);flash(goodsCatalog[item][1]+'を置いた。',2.5);hud();
 }

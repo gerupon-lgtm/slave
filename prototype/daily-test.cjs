@@ -86,6 +86,40 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(x.log.some(line=>line.includes(goodsStories[id][5])),id);
    assert(checks.some(c=>c.id===id&&c.group==='猫グッズ'),id);
   }
+  for(const id of Object.keys(goodsCatalog)){
+   const x=fresh();x.budget={...wallet(x),coins:100};x.life.pause=0;
+   assert(installGoods(x,id,availableGrant(x,id),()=>0));
+   const advance=n=>{for(let i=0;i<n;i++)tick(x,.02)};
+   advance(125);assert.equal(x.life.phase,'rest');
+   advance(10);assert.equal(x.life.phase,'goods-box');
+   {
+    stopActivity(x);advance(1);assert(x.life.cartonLeft>1);
+    advance(85);assert.equal(x.life.cartonLeft,undefined);
+    assert(valid(copy(x)));assert.equal(x.deliveries[0].story,'goods-box');
+   }
+   advance(200);assert.equal(x.life.phase,'goods-box');
+   advance(365);assert.equal(x.life.phase,'rest');assert(x.life.cartonLeft>0);
+   assert(!pendingDeliveries(x).length);advance(85);assert(!x.life.cartonLeft);
+  }
+  {
+   const x=fresh();x.budget={...wallet(x),coins:100};
+   installGoods(x,'small','welcome',()=>.9);
+   installGoods(x,'mouse','',()=>0);installGoods(x,'mat','',()=>.9);
+   installGoods(x,'medium','',()=>.9);
+   assert.deepEqual(x.deliveries.map(p=>p.id),['mouse','mat','medium']);
+   assert(!valid({...x,deliveries:[x.deliveries[0],x.deliveries[0]]}));
+   assert(!valid({...x,deliveries:[{id:'mat',box:false,story:'tower-up'}]}));
+   const sequence=[];
+   for(let i=0;i<2000&&pendingDeliveries(x).length;i++){
+    const before=x.life.phase;tick(x,.02);
+    if(before==='rest'&&goodsEvents[x.life.phase])sequence.push(x.life.phase);
+   }
+   assert.equal(sequence.length,3);assert.equal(sequence[0],'goods-box');
+   assert.equal(goodsEvents[sequence[1]].item,'mat');assert.equal(sequence[2],'tower-step');
+   const legacy=copy(x);legacy.delivery={id:'medium',box:false};assert(valid(legacy));
+   assert(tryGoods(legacy));stopActivity(legacy);assert(tryGoods(legacy));
+   assert.equal(legacy.life.phase,'tower-step');
+  }
   console.log('Welcome awards, old saves, costs, replacement, relocation and all goods stories OK');
  }
  // Tool overlays share the room, but the scoop, lap and close-ups change view.

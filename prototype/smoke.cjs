@@ -529,6 +529,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   assert.equal(localStorage.getItem(key),before);
   close();activate('estate-menu');activate('bonus-pick-welcome');
   activate('goods-view-mat');activate('goods-commit');
+  assert($('panel').inert);
+  assert.equal(panelReadyAt,performance.now()+panelGuardMs);
   assert.deepEqual(s.claimedBonuses,['welcome']);assert.equal(wallet(s).coins,16);
   assert.equal(JSON.parse(localStorage.getItem(key)).goods.bed,'mat');
   activate('goods-commit');assert.equal(wallet(s).coins,16);assert($('bonusToast').hidden);

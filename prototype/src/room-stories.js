@@ -147,6 +147,7 @@ function storyTick(s,dt){
   delete h.helping;note(s,diaryLines.room.rescue);restCat(s,3);return;
  }
  if(tease(m))h.invitation='watch';else note(s,line);
+ if(goodsEvents[m])finishDelivery(s,m);
  if(m==='new-boxes'&&!s.target&&offerMole(s,'moveMole'))return;
  if(m==='hall-run'){roomPhase(l,'floorRun');l.right=true}
  else restCat(s,3);
