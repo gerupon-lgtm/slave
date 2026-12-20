@@ -44,7 +44,7 @@ function display(k,html){
  stopThriller();
  clearMedia(k);
  viewing=null;
- if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu),k==='estate'?.18:.045);
+ if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu),k==='estate'?.18:musicRelease);
  if(!popup.open&&k!=='title')stopBuzz();
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');

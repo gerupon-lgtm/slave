@@ -182,11 +182,29 @@ async function check(url) {
     await action(page,'continue');
     await page.locator('#popup').waitFor({state:'hidden',timeout:10000});
     await page.locator('header #name').filter({hasText:'うみ'}).waitFor({timeout:10000});
+    // Wait for the player controls, including the end of the close-up transition.
+    const tap = id => page.locator('#panel [data-act="'+id+'"]:enabled').tap({timeout:30000});
+    await tap('skip');
+    await page.waitForFunction(()=>music.track==='room'&&audio.currentTime-music.origin>.5);
+    // Check the actual Web Audio clock during the first day dialog.
+    await page.evaluate(()=>{
+      const ramp=AudioParam.prototype.linearRampToValueAtTime;
+      window.releases=[];
+      AudioParam.prototype.linearRampToValueAtTime=function(level,end){
+        if(level===0&&this.value>0)window.releases.push(end-audio.currentTime);
+        return ramp.call(this,level,end);
+      };
+      window.restoreRamp=()=>{AudioParam.prototype.linearRampToValueAtTime=ramp};
+    });
+    await tap('day');
+    const release=await page.evaluate(()=>{
+      window.restoreRamp();
+      return window.releases.some(d=>Math.abs(d-.15)<.015)&&
+        getComputedStyle(document.querySelector('#popup')).animationDuration==='0.15s';
+    });
+    if(!release)throw Error('翌日への音と表示のフェードが不一致');
+    console.log('翌日へ・BGMとダイアログの150msフェード OK');
     if (local) {
-      // Wait for the player controls, including the end of the close-up transition.
-      const tap = id => page.locator('#panel [data-act="'+id+'"]:enabled').tap({timeout:30000});
-      await tap('skip');
-      await tap('day');
       await action(page,'goFeed');
       await page.locator('#panel [data-act="serve"]').waitFor({timeout:10000});
       await page.locator('#badge:enabled').waitFor({timeout:10000});

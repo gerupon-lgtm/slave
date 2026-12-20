@@ -6,7 +6,8 @@ function effectsEnabled(){return settings.sound&&settings.effects!==false}
 let thrillCue=null,impactSource=null;
 const heardImpact=new WeakSet();
 function stopThriller(){
- thrillCue?.source?.stop();thrillCue=null;
+ if(thrillCue?.source)fadeMusic(thrillCue);
+ thrillCue=null;
  impactSource?.stop();impactSource=null;
 }
 function syncThriller(owner,when=audio?.currentTime??0){
@@ -19,18 +20,19 @@ function syncThriller(owner,when=audio?.currentTime??0){
   if(at<.16)impactSource=touchSound({race:'lid',toy:'swat',nap:'touch'}[kind],0,!!owner.e,when);
  }
  if(!settings.sound||settings.bgm===false||document.hidden||!audio?.decodeAudioData||owner.t>=thrillMusicEnd+pause-thrillPause){
-  thrillCue?.source?.stop();thrillCue=null;return;
+  if(thrillCue?.source)fadeMusic(thrillCue);
+  thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.
  const track=(owner.e?.thrill||owner).track==='classic'?'thriller':'Smooth-Steps';
  if(at<pause){music.voice(track).catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
- thrillCue?.source?.stop();
+ if(thrillCue?.source)fadeMusic(thrillCue);
  const cue=thrillCue={owner};
  music.voice(track).then(buffer=>{
   const offset=owner.t-pause-(track==="Smooth-Steps"?thrillImpact:0);
   if(thrillCue!==cue||offset>=buffer.duration)return;
-  const src=cue.source=audio.createBufferSource(),gain=audio.createGain();
+  const src=cue.source=audio.createBufferSource(),gain=cue.gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
   src.start(0,offset);
  }).catch(()=>{});
@@ -42,10 +44,13 @@ const raceTiming=()=>[0,1,2].includes(settings.raceTiming)?settings.raceTiming:1
 const raceTime=n=>(n.lap-1)*8.4+n.t;
 const raceStarts=new WeakSet();
 let raceCue=null;
-function stopRaceMusic(when=0){
+function stopRaceMusic(when){
  const cue=raceCue;
  raceCue=null;
- for(const source of cue?.sources||[])source.stop(when);
+ for(const part of cue?.sources||[]){
+  if(when!==undefined||part.begin>audio.currentTime)part.source.stop(when??audio.currentTime);
+  else fadeMusic(part);
+ }
 }
 function syncRaceMusic(n){
  const enabled=settings.sound&&settings.bgm!==false&&!document.hidden&&!popup.open&&audio?.decodeAudioData;
@@ -86,7 +91,7 @@ function syncRaceMusic(n){
    gain.gain.setValueAtTime(.59,finish-fade);
    gain.gain.linearRampToValueAtTime(0,finish);
    source.start(when,pos,end-pos);
-   cue.sources.push(source);
+   cue.sources.push({source,gain,begin:when});
    cue.until=finish;
   }
  }).catch(()=>{if(cue===raceCue)cue.failed=true});
@@ -98,14 +103,18 @@ const titleMusicLevel=.42*10**(4.3/20);
 // A transaction cue belongs to the confirmation, never to a saved delivery.
 const goodsCues=[];
 function stopGoodsCue(){
- for(const cue of goodsCues.splice(0))cue.source?.stop();
+ for(const cue of goodsCues.splice(0)){
+  if(!cue.source)continue;
+  if(cue.begin>audio.currentTime)cue.source.stop();
+  else fadeMusic(cue);
+ }
 }
 function nextGoodsCue(){
  const cue=goodsCues[0];
  if(!cue?.buffer||cue.source||openingSource)return;
  if(!effectsEnabled()||document.hidden){stopGoodsCue();return}
  try{
-  const source=cue.source=audio.createBufferSource(),gain=audio.createGain();
+  const source=cue.source=audio.createBufferSource(),gain=cue.gain=audio.createGain();
   source.buffer=cue.buffer;gain.gain.value=titleMusicLevel;
   source.connect(gain);gain.connect(gameOutput());
   source.onended=()=>{
@@ -115,7 +124,8 @@ function nextGoodsCue(){
   };
   // Stop pending loop loads too. Start at sample zero after the last fade.
   const quiet=music.stop(true,.18);
-  source.start(Math.max(quiet,audio.currentTime)+.015);
+  cue.begin=Math.max(quiet,audio.currentTime)+.015;
+  source.start(cue.begin);
  }catch{goodsCues.shift();nextGoodsCue()}
 }
 async function playGoodsCue(free){

@@ -20,34 +20,27 @@ function makePlayer(lengths,version,embedded){
   task.catch(()=>{if(cache.get(id)===task)cache.delete(id)});
   return task;
  }
- function fade(track,at,seconds){
-  const {source,gain}=track;
-  const p=gain.gain;
-  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(at);
-  else{const v=p.value;p.cancelScheduledValues(at);p.setValueAtTime(v,at)}
-  p.linearRampToValueAtTime(0,at+seconds);
-  source.stop(at+seconds+.005);
- }
  function retire(at,seconds){
   if(!current)return;
   tails.add(current);
-  fade(current,at,seconds);
+  fadeMusic(current,at,seconds);
   current=null;
  }
  let quietAt=0;
- function stop(remember=true,seconds=.045){
+ function stop(remember=true,seconds=musicRelease){
   if(!remember)saved=null;
   wanted='';pending=false;
   if(!current)return quietAt;
   const now=audio.currentTime;
-  // A scheduled downbeat must not sound while fading a previous track.
-  if(current.begin>now)seconds=0;
-  quietAt=now+seconds+.005;
-  if(remember)saved={id:current.id,pos:Math.max(0,now+seconds-current.origin)%current.period};
-  // A paired handoff may already be scheduled. Silence the outgoing voice too.
-  for(const track of tails)fade(track,now,seconds);
+  // Cancel only the pending downbeat. The audible track still needs its release.
+  const pendingBeat=current.begin>now;
+  quietAt=now;
+  for(const track of [...tails,current]){
+   if(track.begin>now)track.source.stop(now);
+   else quietAt=Math.max(quietAt,fadeMusic(track,now,seconds));
+  }
   tails.clear();
-  fade(current,now,seconds);
+  if(remember)saved={id:current.id,pos:pendingBeat?0:(now+seconds-current.origin)%current.period};
   current=null;
   return quietAt;
  }
@@ -94,7 +87,7 @@ function makePlayer(lengths,version,embedded){
    gain.gain.linearRampToValueAtTime(volume,attackEnd);
    source.start(begin,offset+pos);
    // Fade the previous track as the new one comes in.
-   retire(begin,Math.max(.045,attack));
+   retire(begin,paired?.045:Math.max(musicRelease,attack));
    current=Object.assign(track,{begin,attackEnd,origin:begin-pos,level:volume});
    pending=false;saved=null;
   }).catch(()=>{
@@ -103,6 +96,22 @@ function makePlayer(lengths,version,embedded){
  }
  return {play,stop,voice:fetchTrack,get track(){return current?.id||''},
   get origin(){return current?.origin??null}};
+}
+
+const musicRelease=.15;
+function fadeMusic(track,at=audio.currentTime,seconds=musicRelease){
+ const p=track.gain.gain;
+ // Anchor the ramp at the button press, even after a long steady note.
+ if(at>audio.currentTime&&p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(at);
+ else{
+  const level=p.value;
+  p.cancelScheduledValues(at);
+  p.setValueAtTime(level,at);
+ }
+ p.linearRampToValueAtTime(0,at+seconds);
+ const end=at+seconds+.005;
+ track.source.stop(end);
+ return end;
 }
 
 // One output for both the speakers and the optional game's audio track.

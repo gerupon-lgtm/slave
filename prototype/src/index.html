@@ -147,6 +147,10 @@ footer:has(#suspend[hidden]){grid-template-columns:148px minmax(0,1fr) 58px}
 #badge{height:100%;justify-content:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 dialog{width:min(94vw,412px);max-height:90dvh;background:#24223b;border:2px solid #e5b67a;border-radius:15px;color:#fff2d5;padding:18px;overscroll-behavior:contain;box-shadow:0 10px 80px #0006}
+@media (prefers-reduced-motion:no-preference){
+ dialog[open],dialog[open]::backdrop{animation:dialogIn 150ms ease-out}
+}
+@keyframes dialogIn{from{opacity:0}to{opacity:1}}
 dialog::backdrop{background:#101024ac}
 dialog button{width:100%;margin:4px 0}
 .carrierRecord{display:flex;justify-content:space-between;font-size:14px;padding:6px 4px}

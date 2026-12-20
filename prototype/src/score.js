@@ -58,7 +58,7 @@ function unlockScore(){
  try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
 }
 function stopScore(){
- try{currentScore?.src?.stop()}catch{}
+ if(currentScore?.src)fadeMusic({source:currentScore.src,gain:currentScore.gain})
  currentScore=null;
 }
 function syncScore(f){
@@ -71,7 +71,8 @@ function syncScore(f){
   const a=scoreSamples(f.kind),b=audio.createBuffer(1,a.length,cueRate);
   b.copyToChannel(a,0);
   const src=cue.src=audio.createBufferSource();
-  src.buffer=b;src.connect(gameOutput());src.start(0,f.t);
+  cue.gain=audio.createGain();
+  src.buffer=b;src.connect(cue.gain);cue.gain.connect(gameOutput());src.start(0,f.t);
  }catch{} // Sound is optional. The visual sequence always runs.
 }
 
@@ -125,10 +126,11 @@ function syncCrunch(s){
 }
 
 // Only the initial title arms this cue. A suspended context gets one gesture retry.
-let openingPending=false,openingSource=null,openingDownbeat=0,openingRequested=0;
+let openingGain=null,openingPending=false,openingSource=null,openingDownbeat=0,openingRequested=0;
 function stopOpening(){
  openingPending=false;
- try{openingSource?.stop()}catch{}
+ if(openingSource&&openingGain)fadeMusic({source:openingSource,gain:openingGain});
+ openingGain=null;
  openingSource=null;
 }
 async function playOpening(gesture=false){
@@ -148,11 +150,11 @@ async function playOpening(gesture=false){
   const buffer=await music.voice('opening');
   if(openingSource!==src)return;
   if(document.hidden||!settings.sound||settings.bgm===false){stopOpening();return}
-  const gain=audio.createGain();
+  const gain=openingGain=audio.createGain();
   gain.gain.value=titleMusicLevel;
   src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
   src.onended=()=>{
-   if(openingSource===src){openingSource=null;nextGoodsCue()}
+   if(openingSource===src){openingSource=openingGain=null;nextGoodsCue()}
    src.disconnect();gain.disconnect();
   };
   const start=audio.currentTime;

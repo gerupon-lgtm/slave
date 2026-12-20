@@ -61,13 +61,25 @@ async function sync(id){
  env.s.scene='pet';await sync('pet');
  assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.045);
  const dt=(tracks.at(-1).begin-toy.begin)*132/60;assert(Math.abs(dt-Math.round(dt))<.00001);
- env.settings.sound=false;await sync('');assert(toy.end<audio.currentTime+.06);
+ const scheduled=tracks.at(-1);
+ env.popup.open=true;await sync('');
+ assert.equal(scheduled.end,audio.currentTime);
+ assert.equal(toy.g.gain.rampAt,audio.currentTime+.15);
+ env.popup.open=false;env.settings.sound=false;await sync('');
  env.settings.sound=true;await sync('pet');audio.currentTime+=2;await sync('pet');
  const pet=tracks.at(-1);env.s.scene='room';audio.currentTime+=1.44;await sync('pet');
  env.s.scene='toy';await sync('toy');
  const reverse=(tracks.at(-1).begin-pet.begin)*132/60;
  assert(Math.abs(reverse-Math.round(reverse))<.00001);
  env.s.scene='room';audio.currentTime+=2;await sync('room');
+ audio.currentTime+=3;
+ const beforeDialog=tracks.at(-1);
+ env.popup.open=true;env.menu='day';await sync('');
+ assert.equal(beforeDialog.g.gain.rampAt,audio.currentTime+.15);
+ assert(beforeDialog.end>beforeDialog.g.gain.rampAt);
+ env.popup.open=false;env.menu='';audio.currentTime+=1;await sync('room');
+ assert(Math.abs(tracks.at(-1).offset-(.2+beforeDialog.g.gain.rampAt-beforeDialog.begin))<.001);
+ assert.equal(tracks.at(-1).g.gain.rampAt,tracks.at(-1).begin+.2);
  // Use the game's own list of hidden poses. The sample keeps the tune on,
  // while normal play switches back on the first frame of the jump or chase.
  vm.runInNewContext(fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8'),env);
