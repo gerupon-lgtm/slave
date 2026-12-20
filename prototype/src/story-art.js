@@ -1,3 +1,27 @@
+// The veranda and the western window have different sills. Keep the scenery
+// visible and clip the visitor behind the sill as it rises and ducks away.
+function windowVisitor(t,sill){
+ const lift=smooth(t,.3,1.4),leave=smooth(t,3.7,4.94);
+ const y=sill-5-Math.round(22*lift)+Math.round(50*leave);
+ const fur='#34304b',light='#50495f';
+ g.save();g.beginPath();g.rect(122,0,54,sill);g.clip();
+ oval(147,y+24,14,17,fur);
+ oval(147,y+15,8,6,ink);
+ shape([132,y,134,y-21,146,y-12,159,y-19,161,y],ink,ink,2);
+ oval(147,y,17,14,ink);
+ shape([135,y-17,136,y-10,141,y-13],light,light,1);
+ shape([157,y-16,152,y-12,158,y-9],light,light,1);
+ for(const x of [140,154]){
+  r(x-3,y-3,6,5,gold);r(x,y-3,2,5,ink);r(x-2,y-3,2,1,cream);
+ }
+ r(146,y+2,3,2,'#ee9174');
+ for(const d of [-1,1]){
+  const x=147+d*10,py=sill-2+Math.round(10*(1-smooth(t,.55,1.1)+smooth(t,3.75,4.15)));
+  oval(x,py,6,5,fur);
+  for(const dx of [-2,1])r(x+dx,py,1,2,light);
+ }
+ g.restore();
+}
 // Scenery below the cat, then foreground folds, paws and reflections.
 function storyRoom(s){
  const {phase:m,time:t}=s.life,h=s.house;
@@ -24,19 +48,14 @@ function storyRoom(s){
   for(let i=0;i<7;i++)r(x-22-i*3,y-33+i*6,64,7,'#fff9ac');
   g.restore();
  }
- if(m==='night-glass'||m==='rain-drop'||m==='window-cat'){
+ if(m==='window-cat')windowVisitor(t,s.residence==='garden'?82:64);
+ if(m==='night-glass'||m==='rain-drop'){
   g.save();g.beginPath();g.rect(120,9,108,77);g.clip();
-  r(120,9,108,77,m==='night-glass'?'#303159':m==='rain-drop'?'#8197b6':'#a5dada');
+  r(120,9,108,77,m==='night-glass'?'#303159':'#8197b6');
   if(m==='night-glass'){
    for(let i=0;i<12;i++)r(121+i*9,14+(19*i)%35,2,2,cream);
    oval(206,25,8,8,'#ffe591');g.globalAlpha=.54;
    if(t)cat(178,86+9*smooth(t,1.6,2),0,roomCatScale,true);
-  }else if(m==='window-cat'){
-   const y=66-19*smooth(t,.3,1.4)+29*smooth(t,3.7,4.9);
-   shape([132,y,134,y-21,146,y-12,159,y-19,161,y],ink,ink,2);
-   oval(147,y,17,14,ink);
-   for(const x of [140,154]){r(x-3,y-3,6,5,gold);r(x,y-3,2,5,ink)}
-   r(146,y+2,3,2,'#ee9174');
   }else for(let i=0;i<19;i++)r(121+i*6,9+(i*37+t*35)%78,2,6,'#c7f2ff');
   if(m==='rain-drop')oval(158,rainY(t),2,3,cream,'#a6dded');
   g.restore();
