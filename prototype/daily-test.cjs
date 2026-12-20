@@ -388,6 +388,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('standUp');activate('riseYes');assert(!inLap(s));done();
  open('rollOver');step(2.1);assert(seen('belly'));done();
  open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
+ // The jaw follows the sprite, never the hand, across the whole bite.
+ for(const id of ['bite','nip']){
+  open(id);stroke(s,s.touch.limit);assert.equal(s.touch.phase,id);
+  const originalCat=cat,originalFace=biteFace;
+  let head,jaw;
+  try{
+   cat=x=>{head=x};biteFace=x=>{jaw=x};
+   for(const t of [0,.08,.16,.25,.4,.52]){
+    s.touch.timer=t;head=jaw=undefined;drawContact(s);
+    assert.equal(jaw,head-(id==='nip'?58:55));
+    if(id==='nip')assert.equal(jaw,146);
+   }
+  }finally{cat=originalCat;biteFace=originalFace}
+  done();
+ }
  open('topBite');assert.equal(biteThought(progress(s.diary).level),'ありがとうございます');done();
  // The caption and the first footfall share a frame. Redraws do not replay it.
  {
@@ -1160,7 +1175,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const side of [-1,1]){
   for(const size of [.81,.91,1])for(let i=0;i<=165;i++){
    const {dx,dy}=boxReach(side>0,i/100,size);
-   assert(dx*side>0&&Math.hypot(dx,dy)<=12*size);
+   assert(dx*side>0&&Math.hypot(dx,dy)<=7*size);
   }
   for(const wave of [-1,0,1])assert(sockPeek(side,1,wave)<=11);
   assert.equal(sockPeek(side,0,0),7);

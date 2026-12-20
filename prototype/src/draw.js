@@ -884,19 +884,22 @@ function drawContact(s){
  const push=quick?Math.sin(Math.min(1,t/.32)*Math.PI):0;
  const shut=m==='stroke'||m==='calm'||nibble||ask&&lifting>.28||s.finger>0;
  shadow(194,292,103,13);
- cat(204-9*push,291-9*lifting,shut?30:quick?16:Math.floor(s.catTime*3)%8,1.85);
+ const catX=Math.round(204-9*push);
+ cat(catX,291-9*lifting,quick?16:shut?30:Math.floor(s.catTime*3)%8,1.85);
  if(ask){
   sleeve(198,156-12*lifting,Math.PI+.12,1.9);
   if(t<1.4)bubble('ぐいっ',166,90);
  }else if(quick||nibble||m==='free'){
   const gentle=a.mood==='nip';
   const retract=m==='free'?Math.min(1,t/(gentle ? .56:.23)):0;
-  const dx=gentle?6*Math.sin(t*8):push*11;
+  const dx=204-catX,mouthX=biteCenter(catX,gentle);
+  // Clear the sprite's smile before laying the fingers over the muzzle.
+  if(m!=='free')r(mouthX-12,223,25,8,catStyle.atlasMuzzle);
   if(a.mood==='wrestle'){
    sleeve(146-dx+208*retract,231+retract*113,.76,1.86);
   }else sleeve(151-dx-205*retract,243+retract*53,Math.PI-.22,1.84);
   if(m!=='free'){
-   biteFace(dx,gentle);
+   biteFace(mouthX,gentle);
    bubble(gentle?'かぷっ':'ガブッ！',135,111);
   }
  }else if(isPurring(s)){

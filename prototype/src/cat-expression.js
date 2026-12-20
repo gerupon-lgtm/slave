@@ -49,10 +49,13 @@ function canine(rect,x,y,small=false,side=1){
  rect(x-side,y+(small?2:3),1,1,cream);
 }
 
-function biteFace(dx,gentle){
- const x=Math.round(149-dx);
- oval(x,226,9,gentle?3:6,ink);
- for(const side of [-1,1])canine(r,x+side*6,gentle?224:223,gentle,side);
+// Nose offsets in the close-up sprites at 1.85x (frames 30 and 16).
+function biteCenter(catX,gentle){return catX-(gentle?58:55)}
+function biteFace(x,gentle){
+ const spread=gentle?7:8;
+ r(x-1,223,2,4,ink);
+ oval(x,229,gentle?10:12,gentle?3:5,ink);
+ for(const side of [-1,1])canine(r,x+side*spread,gentle?228:227,gentle,side);
 }
 
 function upwardEyes(){

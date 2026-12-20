@@ -778,7 +778,7 @@ function boxReach(right,t,size=1){
  const side=right?1:-1,cycle=t%1.65;
  const reach=smooth(cycle,.12,.48)*(1-smooth(cycle,.8,1.32));
  const hook=Math.sin(Math.PI*smooth(cycle,.43,.96));
- return {side,hole:side*12,dx:side*(2+8*reach)*size,dy:(1+4*reach-4*hook)*size};
+ return {side,hole:side*12,dx:side*(1+5*reach)*size,dy:(1+2*reach-3*hook)*size};
 }
 function boxPaw(x,y,right,t,size){
  const {side,hole,dx,dy}=boxReach(right,t,size);
