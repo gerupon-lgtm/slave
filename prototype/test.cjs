@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
+const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
  // The approach point is part of the simulation, including without Canvas.
  for(const age of ['kitten','young','adult']){

@@ -510,6 +510,31 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   run(2);assert(s.life.time>.4);assert($('albumToast').innerHTML);
   saved.revision=s.revision;s=saved;
  }
+ {
+  const saved=s;
+  s=fresh();s.revision=saved.revision;
+  until=0;close();hud();
+  assert.equal($('bonusToast').hidden,false);
+  activate('bonus-later');hud();assert($('bonusToast').hidden);
+  assert.deepEqual(pendingBonuses(s),['welcome']);
+  activate('estate-menu');assert.match(popup.innerHTML,/bonus-pick-welcome/);
+  activate('goods-shop');assert.match(popup.innerHTML,/お祝いで無料/);
+  activate('goods-view-small');assert.match(popup.innerHTML,/コインは減りません/);
+  activate('goods-cancel');assert(!s.goods);
+  activate('bonus-pick-welcome');activate('goods-view-mat');
+  const before=localStorage.getItem(key);
+  localStorage.setItem=()=>{throw new Error('storage full')};
+  try{activate('goods-commit')}finally{localStorage.setItem=write}
+  assert.equal(menu,'goodsError');assert(!s.goods);assert(!s.claimedBonuses);
+  assert.equal(localStorage.getItem(key),before);
+  close();activate('estate-menu');activate('bonus-pick-welcome');
+  activate('goods-view-mat');activate('goods-commit');
+  assert.deepEqual(s.claimedBonuses,['welcome']);assert.equal(wallet(s).coins,16);
+  assert.equal(JSON.parse(localStorage.getItem(key)).goods.bed,'mat');
+  activate('goods-commit');assert.equal(wallet(s).coins,16);assert($('bonusToast').hidden);
+  saved.revision=s.revision;s=saved;
+  console.log('Gift toast, dismissal, free shop, cancellation, storage failure and receipt OK');
+ }
  const newer={...s,revision:s.revision+1};write(key,JSON.stringify(newer));
  activate('suspend');assert.equal(menu,'saveError');assert(blocked);
  assert.equal(localStorage.getItem(key),JSON.stringify(newer));assert(!popup.innerHTML.includes('もう一度保存'));

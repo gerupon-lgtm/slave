@@ -508,7 +508,7 @@ function living(s,dt){
  if(m==='rest'){
   const bird=l.birdIn===0&&l.previous!=='notice';
   if(t<l.pause)return false;
-  if(trySofaHide(s))return true;
+  if(tryGoods(s)||trySofaHide(s))return true;
   const choices=idleChoices(s);
   // Keep an invitation within reach even on a morning without birds.
   const offer=choices.includes('fetch')&&(empty?l.round===1:l.round===0);
@@ -1268,7 +1268,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validCoat(s?.coatId))return false;
- if(!validHousing(s)||!validQuiz(s))return false;
+ if(!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:

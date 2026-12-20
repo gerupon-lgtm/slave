@@ -388,6 +388,7 @@ function activate(id,style=''){
  }
  if(id==='gripMenu')return gripMenu();
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
+ if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
  if(checkAction(id))return;
  if(id.startsWith('quiz-')){
   if(!popup.open&&pickQuiz(s,Number(id.slice(5)))){unlockScore();sound(630);save();hud()}
@@ -485,7 +486,10 @@ function activate(id,style=''){
   if(!draftName||draftName.length>8){
    $('nameError').textContent='名前を１〜８文字で入力してください。';$('catname').focus?.();return;
   }
-  const home=adoptKitten(draftName,choiceId,playerGender);beginFlow(home,'dawn');
+  const home=adoptKitten(draftName,choiceId,playerGender);
+  const gift=$('welcomeGift')?.value;
+  if(gift)installGoods(home,gift,'welcome');
+  beginFlow(home,'dawn');
   if(started)return startTrial(home);
   s=home;fromTitle=false;started=true;save();return tutorial()}
  case 'deferKitchen':
@@ -697,6 +701,7 @@ function hud(){
  }
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
+ bonusToast(performance.now());
  $('name').disabled=!!s.quiz||!room||!!s.flow||!!s.relocation;
  $('name').textContent=(trial?'検証・':'')+s.name;
  const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));

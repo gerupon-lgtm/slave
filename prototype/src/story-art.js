@@ -113,6 +113,7 @@ function storyCat(s){
   shadow(x,y,23,4);cat(x,y-up,frame,z,facing);
  };
  if(!t)return base(stride);
+ if(goodsEvents[m])return goodsCat(s);
  if(m==='dish-ask'){
   const call=t>.85&&t<1.65||t>2.2&&t<3.2;
   base(call?2:0,call?2:0,t>.65&&s.p.x>x);

@@ -32,6 +32,62 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   draw(s);hud();assert(valid(s));
  };
+ // Legacy homes have no receipt. Claiming, buying and moving are independent.
+ {
+  const legacy=fresh(),v=copy(legacy);
+  assert(valid(v));assert.deepEqual(pendingBonuses(v),['welcome']);
+  assert.equal(availableGrant(v,'mat'),'welcome');assert.equal(availableGrant(v,'medium'),'');
+  for(const id of bonusCatalog.welcome.choices){
+   const home=adoptKitten('うみ','yarn','');
+   assert(installGoods(home,id,'welcome',()=>.9));assert(valid(copy(home)));
+   assert.equal(availableGrant(home,id),'');assert.equal(wallet(home).coins,16);assert.equal(pendingBonuses(home).length,0);
+   assert.equal(home.goods[goodsCatalog[id][0]],id);
+  }
+  assert(!installGoods(v,'pole','welcome'));
+  assert(!installGoods(v,'pole'));
+  assert.deepEqual(v,legacy);
+  assert(installGoods(v,'small','welcome',()=>0));assert(valid(copy(v)));
+  assert(tryGoods(v));assert.equal(v.life.phase,'goods-box');
+  for(let i=0;i<440;i++){tick(v,.02);if(i%10===0){draw(v);assert(valid(v))}}
+  assert(v.log.some(x=>x.includes(goodsStories['goods-box'][5])));
+  restCat(v,3);
+  assert(installGoods(v,'medium','',()=>.8));assert.equal(wallet(v).coins,4);
+  assert(!installGoods(v,'mouse','welcome'));assert(!installGoods(v,'medium'));
+  assert(installGoods(v,'mouse','',()=>.9));assert.equal(wallet(v).coins,1);
+  assert(!installGoods(v,'mat'));assert.equal(v.goods.tower,'medium');
+  assert(tomorrow(v,true));assert.equal(wallet(v).coins,7);
+  assert(installGoods(v,'mat'));assert(valid(copy(v)));
+  assert.deepEqual(v.goods,{tower:'medium',toy:'mouse',bed:'mat'});
+  assert(!valid({...v,goods:{bed:'small'}}));assert(!valid({...v,claimedBonuses:['welcome','welcome']}));
+  assert(!valid({...v,delivery:{id:'garbage',box:false}}));
+  const another={name:'別のお祝い',choices:['dome'],eligible:home=>home.day>=2};
+  bonusCatalog.second=another;
+  try{
+   assert(!pendingBonuses({...v,day:1}).length);
+   assert.deepEqual(pendingBonuses(v),['second']);
+   assert(installGoods(v,'dome','second'));assert(!pendingBonuses(v).length);
+  }
+  finally{delete bonusCatalog.second}
+  for(const to of homeIds){
+   const home=copy(v);home.budget.coins=50;
+   if(homeId(home)!==to){
+    assert(beginRelocation(home,to,'own'));home.relocation.stage='depart';arriveHome(home);
+    assert.equal(homeId(home),to);assert.deepEqual(home.goods,v.goods);assert(!pendingBonuses(home).length);
+   }
+  }
+  assert.equal(Object.keys(goodsCatalog).length,10);
+  for(const [id,event] of Object.entries(goodsEvents)){
+   const x=fresh();x.goods={[event.slot]:event.item||'small'};
+   startStory(x,id);
+   for(let i=0;i<550&&x.life.phase===id;i++){
+    tick(x,.02);
+    if(i%25===0){assert(valid(copy(x)),id);draw(x)}
+   }
+   assert(x.log.some(line=>line.includes(goodsStories[id][5])),id);
+   assert(checks.some(c=>c.id===id&&c.group==='猫グッズ'),id);
+  }
+  console.log('Welcome awards, old saves, costs, replacement, relocation and all goods stories OK');
+ }
  // Tool overlays share the room, but the scoop, lap and close-ups change view.
  {
   const v=fresh();

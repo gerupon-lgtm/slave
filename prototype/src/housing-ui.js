@@ -6,6 +6,7 @@ function housingMenu(){
  const letter=b.offer?'<section class="letter"><b>転勤の打診が届いています</b><p>勤務地の近くに２件、空きがあります。断っても不利益はありません。</p>'+
   row(btn('estate-transfer','候補を見る','sun'),btn('estate-decline','今回は断る'))+'</section>':'';
  display('estate','<section class="estate">'+heading('住まいと家計')+ledger+letter+
+  bonusLinks()+btn('goods-shop','猫グッズ　購入・買い替え','mint')+
   (why?'<p>'+why+'</p>':btn('estate-tour','今の家を歩く　'+h.rooms.length+'区画','mint'))+
   btn('estate-own','引っ越し先を探す','sun')+
   '<small>猫が走れる広さや、隠れ場所を見比べられます。内見は無料です。</small>'+btn('back','部屋に戻る','link')+'</section>');

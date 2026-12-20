@@ -146,7 +146,8 @@ function bowlPose(l,response){
  const nap=l.phase==='bowlSleep',t=l.time;
  const tuck=nap?smooth(t,.04,1.16):0;
  const breath=tuck*bowlBreath(t);
- const active=!nap&&scratchStroke(t)>=0&&t<3.5;
+ const knead=response?.kind==='knead';
+ const active=knead?t>.35&&t<4.5:!nap&&scratchStroke(t)>=0&&t<3.5;
  const beat=(t%scratchCycle)/scratchBeat,cycle=beat*Math.PI;
  const sway=active?Math.sin(cycle):0;
  const hip=20+6*sway-7*tuck,top=-35+3*sway+9*tuck+breath;
@@ -171,10 +172,10 @@ function bowlPose(l,response){
   if(d===1&&response?.lift>0)continue;
   const p=(beat+(d===1?1:0))%2;
   const pull=active?Math.sin((p-.5)*Math.PI):0;
-  const x=-23+d*11+13*pull+10*tuck;
+  const x=-23+d*11+(knead?2:13)*pull+10*tuck;
   const y=-4+d*4+4*pull-(active&&p>1?8*Math.sin((p-1)*Math.PI):0);
   limb(-12+d*8,-26+7*tuck,x,y,7);paw(x,y);
-  if(active&&p<.68){
+  if(active&&!knead&&p<.68){
    for(const k of [-1,1])r(x-11,y+3*k,7,2,'#fff2cd');
    r(x-15,y-5,3,3,gold);
   }

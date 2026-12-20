@@ -30,7 +30,8 @@ const roomStories={
  'new-pillow':['見慣れたクッション','匂いを確認すると、緊張が解けて丸くなる。',185,237,5,'いつものクッションでやっと眠れた。'],
  'new-boxes':['荷解きの箱をはしご','空になった箱から次の箱へ。',104,240,5,'荷解きするそばから次々と箱に入った。'],
  'new-protest':['空箱を片付けないで','箱を持ち上げた下僕に抗議する。',162,237,5,'空箱を片付けようとしたら抗議された。'],
- 'new-race':['新居に慣れた大運動会','数日後。今度は堂々と新しい部屋を駆け回る。',59,287,5,'引っ越して数日。新居で初めての大運動会。']
+ 'new-race':['新居に慣れた大運動会','数日後。今度は堂々と新しい部屋を駆け回る。',59,287,5,'引っ越して数日。新居で初めての大運動会。'],
+ ...goodsStories
 };
 const futureHomes=['hall-run','stair-hide','stair-run','balcony-watch','next-room'];
 const gardenStories=['shoji-poke','shoji-head','tatami-bits','tatami-edge','fusuma','cushion','kotatsu','veranda'];
@@ -91,8 +92,10 @@ function storyTick(s,dt){
   if(Math.abs(c.x-x)>1)l.right=c.x<x;
   return walk(c,{x,y},speed,dt);
  };
- if(!l.time&&!go(x,y,120))return;
+ if(m==='mat-first'&&!s.target)walk(s.p,{x:252,y:276},68,dt);
+ if(!l.time&&!go(x,y,m==='mat-first'?189:120))return;
  const t=l.time+=dt;
+ if(goodsEvents[m])goodsTick(s,m,t,dt,go);
  if(tease(m)){
   const at=teaseAt(s);
   if(m==='sofa-tease')l.right=false;
@@ -184,6 +187,7 @@ function storyCaption(s){
  if(m==='inHall'&&canCloseHall(s.life))return '廊下へ出た。扉を閉めてみる？';
  if(!Object.hasOwn(roomStories,m))return '';
  if(!t)return 'とことこ。';
+ if(goodsEvents[m])return goodsCaption(s);
  if(tease(m))return t<teaseAt(s)?'ちらっ。前足が止まった。':m==='shoji-poke'?'ぷすっ。……目が合った。':'バリバリッ！';
  if(m==='curtain-climb')return t<1.8?'よじよじ。':t<6.85?'降りられないみたい。':'すとん。';
  if(m==='shoji-head')return t<2.25?'すんすん……。':'びりっ。こんにちは。';

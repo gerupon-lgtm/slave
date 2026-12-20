@@ -7,7 +7,7 @@ function welcomeScreen(id,content){
  popup.querySelector?.('button')?.focus({preventScroll:true});
 }
 function drawTitleRoom(v,time,occupied){
-   roomBase(v.residence);dish(54,148,.91,0);
+   roomBase(v.residence);drawGoods(v);dish(54,148,.91,0);
    // A folded blanket waits for the new arrival.
    block(115,206,134,47,'#b04346');block(118,203,128,41,'#f8876d');
    for(let x=127;x<238;x+=13)r(x,233,6,3,cream);
@@ -104,7 +104,7 @@ function nameKitten(id){
   '<label>名前<input id="catname" maxlength="8" autocomplete="off" value="'+esc(draftName||'もなか')+'"></label>'+
   '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
    '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-  '<div id="nameError" role="alert"></div>'+(started?'<small>'+trialNotice+'</small>':'')+btn('begin',started?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
+  welcomeGift()+'<div id="nameError" role="alert"></div>'+(started?'<small>'+trialNotice+'</small>':'')+btn('begin',started?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
  $('playerGender').onchange=e=>{playerGender=e.target.value;welcomeFrame=-1};
 }
 function drawWelcome(now){

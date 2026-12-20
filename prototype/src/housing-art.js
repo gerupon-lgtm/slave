@@ -111,7 +111,7 @@ function drawHousing(v){
  const inside=['ready','depart','unpack'].includes(m),walking=dist(j.target,j.owner)>1;
  g.save();g.translate(-Math.round(left),0);
  h.rooms.forEach((name,i)=>{
-  g.save();g.translate(360*i,0);drawHomeSection(id,i);g.restore();
+  g.save();g.translate(360*i,0);drawHomeSection(id,i);if(!i&&j.reason==='tour')drawGoods(v);g.restore();
  });
  if(oldSteps.includes(m)||['unpack','search','shy','explore'].includes(m)){
   packedBox(141,232,m!=='pack');

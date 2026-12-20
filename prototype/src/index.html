@@ -50,6 +50,16 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 }
 /* The overlay is outside the captured canvas and never takes a tap. */
 #playfield{position:relative;min-width:0}
+#bonusToast:not([hidden]){position:absolute;inset:8px 6px auto;margin:auto;max-width:386px;display:flex;align-items:center;gap:5px;background:#211f3df7;color:#ffdf97;border:2px solid #ffc579;border-radius:12px;box-shadow:0 4px #110e2280;padding:6px;z-index:2;font-size:14px}
+#bonusToast div{flex:1}
+#bonusToast small,.product small,.product strong{display:block}
+#bonusToast small{color:#fff2d5;font-size:12px}
+#bonusToast button{font-size:14px;min-height:44px;padding:5px 8px}
+.estate .product{display:flex;gap:12px;align-items:center;text-align:left;justify-content:flex-start;padding:6px 10px;font-size:16px}
+.product canvas{flex:none;width:66px;height:auto;aspect-ratio:auto;image-rendering:pixelated;pointer-events:none}
+.product strong{color:#ffdb87;font-size:14px}
+.product small{font-size:13px;color:#f4e6d3;line-height:1.45;margin:4px 0}
+.estate .product:disabled{opacity:.78}
 #albumToast{position:absolute;inset:clamp(6px,2.4%,12px) 0 auto;width:min(286px,calc(100% - 18px));margin:auto;pointer-events:none}
 .collection{display:flex;align-items:center;gap:10px;color:#fff2d1;background:#1b1b35;border:2px solid #74d9be;border-radius:8px;padding:6px 11px 7px 9px;box-shadow:0 0 0 2px #111129,0 4px #111129b0,inset 0 -3px #103943;line-height:1.25}
 .albumIcon{width:40px;height:40px;flex:none}
@@ -417,6 +427,7 @@ button:enabled:active{background:#49466c}
 <nav id="checkBar" hidden aria-label="イベント確認"></nav>
 <div id="playfield">
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
+<aside id="bonusToast" aria-live="polite" hidden></aside>
 <div id="albumToast" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 <div id="say" role="status"></div><div id="panel"></div>

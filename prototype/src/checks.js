@@ -318,9 +318,12 @@ function registerChecks(){
   v.house.doorPlan='through';v.cat=doorStand(v);v.p={x:257,y:148};roomPhase(v.life,'doorWait');
  });
  for(const [id,[name,hint]] of Object.entries(roomStories)){
-  group=futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
+  group=goodsEvents[id]?'猫グッズ':futureHomes.includes(id)||id.startsWith('new-')?'広い家・引っ越し体験':'部屋・窓辺';
   add(id,name,hint,v=>{
    v.residence=gardenStories.includes(id)?'garden':'studio';
+   if(goodsEvents[id]){
+    const {slot,item}=goodsEvents[id];v.goods={[slot]:item||'small'};
+   }
    if(id==='shoji-head')v.house.paper=1;
    if(id==='tatami-bits')v.house.tatamiMarks=true;
    if(id==='night-glass')v.clock=21*3600;
@@ -330,6 +333,7 @@ function registerChecks(){
    startStory(v,id);
   });
  }
+ group='広い家・引っ越し体験';
  add('kitten-stairs','子猫の階段','一段ずつ、慎重に上がる子猫。',v=>{
   v.previewAge='kitten';startStory(v,'stair-run');
  });
