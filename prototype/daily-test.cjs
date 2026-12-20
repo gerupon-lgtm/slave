@@ -2349,12 +2349,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     try{assert(dayEnabled())}finally{performance.now=now}
    }
   }
-  const track=new Set();let notified=false;
+  const track=new Set();let notified=false,pawTicks=0;
   // The white cat notification can precede the thriller by one notification interval after the dance.
   const frames=c.entry==='thriller'?(s.kitchen?.run?550:230):
    c.id.startsWith('tray-')?850:c.id.startsWith('bowl-')?650:c.id.startsWith('idle-')?330:c.entry==='flehmen'?260:200;
   for(let n=0;n<frames;n++){
    tick(s,.04);
+   if(c.entry==='pawPause'&&pawStops.some(k=>s.life.phase==='heldPaw'+k))pawTicks++;
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);
    track.add(s.touch.phase);track.add(s.match?.phase);
    if(n%10===0){
@@ -2414,6 +2415,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(track.has(phase),c.id);
    const clip=seen('pawPause');
    assert(clip.frames.some(f=>f[8]===phase));
+   const held=clip.frames.filter(f=>pawStops.some(k=>f[8]==='heldPaw'+k));
+   assert(held[0][9]<=10,c.id+' missing paw lift');
+   const seconds=pawTicks*.04-pawRaiseTime;
+   assert(Math.abs(seconds-3.5)<=.04,c.id+' held '+seconds);
+   // Each recorded frame is displayed for 100 ms including the last held frame.
+   assert(Math.abs(held.length*.1-pawRaiseTime-seconds)<=.101,c.id+' replay length');
    assert.equal(s.diary.album.filter(e=>e.id==='pawPause').length,1);
   }
   if(c.id==='slipOut'){

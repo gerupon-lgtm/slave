@@ -9,7 +9,9 @@ vm.runInNewContext(code+'\n('+function tests(){
   for(let i=0;i<400&&!v.life.phase.startsWith('heldPaw');i++)tick(v,.02);
   assert.equal(v.life.phase,'heldPaw'+kind);
   const w=JSON.parse(JSON.stringify(v));assert(valid(w));
-  for(let i=0;i<50;i++)tick(w,.02);
+  assert(w.life.pause-pawRaiseTime>=3&&w.life.pause-pawRaiseTime<=4);
+  for(let i=0;i<160;i++)tick(w,.02);
+  assert.equal(w.life.phase,'heldPaw'+kind);
   assert.deepEqual(w.cat,v.cat);assert.equal(w.life.pause,v.life.pause);
   for(let i=0;i<400&&w.life.phase!=='rest';i++)tick(w,.02);
   assert.equal(w.life.phase,'rest');assert(valid(w));
@@ -25,6 +27,20 @@ vm.runInNewContext(code+'\n('+function tests(){
   assert.equal(pawResponse(v,roll),response);
   v.nature='playful';assert.equal(pawResponse(v,.35),'Punch');
   v.nature='patient';assert.equal(pawResponse(v,.7),'Watch');
+ }
+ // A passing foot is not a target three seconds later.
+ for(const stays of [false,true]){
+  const v=fresh();v.cat={x:170,y:211};v.p={x:134,y:211};
+  startPawPause(v,'Blank',3.5);tick(v,.02);
+  for(let i=0;i<175;i++)tick(v,.02);
+  assert.equal(v.life.phase,'heldPawBlank');
+  if(!stays)v.p={x:60,y:211};
+  const random=Math.random;
+  try{
+   Math.random=()=>.01;
+   for(let i=0;i<13;i++)tick(v,.02);
+  }finally{Math.random=random}
+  assert.equal(v.life.phase,stays?'heldPawPunch':'heldPawLower');
  }
  // The approach point is part of the simulation, including without Canvas.
  for(const age of ['kitten','young','adult']){

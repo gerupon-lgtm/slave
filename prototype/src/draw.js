@@ -286,7 +286,7 @@ function unfinishedStep(s){
  const {cat:c,life:l,p}=s,t=l.time,m=l.phase.slice('heldPaw'.length),z=roomCatScale;
  const hold=pawStops.includes(m),near=l.round%2===0;
  const release=m==='Watch'?1.33:m==='Punch'?.52:m==='Lick'?1.38:.02;
- const lift=hold?smooth(t,0,.22):1-smooth(t,release,release+.28);
+ const lift=hold?smooth(t,0,pawRaiseTime):1-smooth(t,release,release+.28);
  const punch=m==='Punch'?smooth(t,.08,.23)-smooth(t,.29,.53):0;
  const groom=m==='Lick'?smooth(t,0,.35)-smooth(t,1.23,1.54):0;
  const gaze=m==='Foot'?smooth(t,.67,1.35):m==='Watch'?1:0;

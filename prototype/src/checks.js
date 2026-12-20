@@ -329,7 +329,7 @@ function registerChecks(){
    if(kind==='Foot')v.p={x:102,y:222};
    if(kind==='Toy')v.life.wand={x:246,y:217};
    const reaction=!pawStops.includes(kind);
-   startPawPause(v,reaction?'Blank':kind,kind==='Blank'?3.8:2.45);
+   startPawPause(v,reaction?'Blank':kind,3.5);
    if(reaction){
     v.life.right=false;v.p={x:38,y:217};
     pawTrials.set(v,kind);move(v,138,217);

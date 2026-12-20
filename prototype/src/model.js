@@ -347,6 +347,8 @@ function roomLife(){
 }
 // Pause on an unfinished step. The album already records phase, time, feet,
 // facing and round, so it can play the same paw and response without rerolling.
+// Pause duration starts once the toes have cleared the floor.
+const pawRaiseTime=.22;
 const pawStops=['Walk','Foot','Toy','Blank','Food'];
 const pawEnd={Walk:'Step',Food:'Run',Toy:'Away',Blank:'Lower',Foot:'Lower'};
 const pawDuration={Punch:.83,Watch:1.75,Lick:1.68,Lower:.56,Step:.36,Run:.36,Away:.7};
@@ -356,7 +358,7 @@ const pawPhases=[...pawStops.flatMap(k=>['towardPaw'+k,'heldPaw'+k]),
 const pawTrials=new WeakMap();
 function startPawPause(s,kind,duration){
  const l=s.life,c=s.cat;
- l.round++;l.pause=duration;l.pawReadyAt=s.catTime+75;
+ l.round++;l.pause=pawRaiseTime+duration;l.pawReadyAt=s.catTime+75;
  const sign=c.x<180?1:-1;
  if(kind==='Walk')l.goal={x:c.x+sign*47,y:clamp(c.y,176,262)};
  if(kind==='Food')l.goal={x:(c.x+bowl.x)/2,y:(c.y+bowl.y)/2};
@@ -371,7 +373,7 @@ function tryPawPause(s,random=Math.random){
  const pool=['Walk','Blank','Foot'];
  if(wandOnFloor(s)&&!l.cooldown)pool.push('Toy');
  if(s.meal==='empty'&&dist(s.cat,bowl)>105)pool.push('Food');
- startPawPause(s,pool[Math.floor(random()*pool.length)],1.25+2.75*random());
+ startPawPause(s,pool[Math.floor(random()*pool.length)],3+.95*random());
  return true;
 }
 function pawResponse(s,roll){
@@ -402,16 +404,16 @@ function tickPawPause(s,go){
  }
  const kind=m.slice('heldPaw'.length);
  if(pawStops.includes(kind)){
-  // A look at the owner's feet is the whole joke in the foot variant.
-  const trial=pawTrials.get(s);
+  // Even an early approach must leave time to see the paw. Check reach
+  // at the end so a passing owner can't be punched from across the room.
+  if(t<Math.max(l.pause,pawRaiseTime+3))return;
   const near=dist(c,s.p)<43*lifeSize(s)+6&&Math.abs(s.p.y-c.y)<19;
-  if(t>.52&&near&&kind!=='Foot'){
+  const trial=pawTrials.get(s);
+  pawTrials.delete(s);
+  if(near&&kind!=='Foot'){
    l.right=s.p.x>c.x;
    roomPhase(l,'heldPaw'+(trial||pawResponse(s,Math.random())));
-   pawTrials.delete(s);
-  }else if(t>=l.pause){
-   roomPhase(l,'heldPaw'+pawEnd[kind]);
-  }
+  }else roomPhase(l,'heldPaw'+pawEnd[kind]);
   return;
  }
  if(t<pawDuration[kind])return;
