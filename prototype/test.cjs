@@ -150,6 +150,10 @@ vm.runInNewContext(code+'\n('+function tests(){
  for(const [id,k] of Object.entries(kittens)){
   const v=JSON.parse(JSON.stringify(adoptKitten('うみ',id,'female')));
   assert(valid(v));assert.equal(v.coatId,k.coat);
+  const recolored={...v,coatId:'snow',adoption:{...v.adoption,chosenCoat:'snow'}};
+  assert(valid(recolored));assert(!valid({...recolored,coatId:'silver'}));
+  assert(!valid({...v,coatId:'snow'}));assert(tomorrow(recolored,true));
+  assert(valid(recolored));assert.equal(recolored.coatId,'snow');assert.equal(recolored.adoption.id,id);
   assert(!valid({...v,residence:'missing'}));
   for(const extra of [{id:'constructor'},{gender:'invalid'},{stage:'invalid'}])
    assert(!valid({...v,adoption:{...v.adoption,...extra}}));

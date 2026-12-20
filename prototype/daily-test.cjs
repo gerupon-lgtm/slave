@@ -1118,6 +1118,44 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(v.diary.moleWins,1);assert(validMatch(v));
   a.mole.target=a.mole.reserved;assert(!validMatch(v));
  }
+ // The lap shortcut must stay on its requested path even on a bed invitation roll.
+ {
+  const original=Math.random;
+  try{
+   for(let retry=0;retry<2;retry++){
+    if(!retry){
+     for(const id of ['chase','dojo-chase']){
+      Math.random=()=>.05;activate('jump-'+id);assert.equal(currentCheck.id,id);
+      assert.equal(s.life.phase,'playTag');activate('check-exit');
+     }
+    }
+    activate(retry?'check-retry':'jump-lap');
+    Math.random=()=>.05;
+    step(3);assert(inLap(s));assert(!dojoOffer(s));
+    Math.random=original;
+   }
+  }finally{Math.random=original}
+  activate('check-exit');
+ }
+ // The upper end of a tilted handle crosses the edge of the grip strip.
+ {
+  const pointer=(x,y)=>({clientX:x,clientY:y,pointerId:71,preventDefault(){}});
+  for(const mode of ['offer','pass','timeout','quick']){
+   activate('jump-mole-wand');
+   if(mode==='pass')activate('passDuel');
+   if(mode==='timeout')step(8.1);
+   const start=pointer(66,245),end=pointer(175,300);
+   stage.onpointerdown(start);assert(press);assert(s.toy.x<56);
+   if(mode!=='quick')stage.onpointermove(end);
+   stage.onpointerup(end);
+   assert(!press&&!s.toy.offer&&s.toy.x>155);resumeCopy();
+   assert.equal(s.toy.phase,'wiggle');
+   prepareUntil(s,()=>s.toy.phase==='hold');
+   moveGrip(s,265,320);step(.24);assert.equal(s.toy.phase,'kick');resumeCopy();
+   activate('check-exit');
+  }
+  console.log('Wand above strip, offer drag, pass, timeout, fast release and kick OK');
+ }
  // Entry trials never replace the player's home. Passing also restores play.
  for(const id of ['move','box','sofa','bed','wand']){
   for(const choice of ['pass','timeout','accept']){

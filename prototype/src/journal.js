@@ -114,8 +114,7 @@ function book(byKind=false,filter=''){
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
   btn('back','閉じる')+'</div>'+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
-  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+
-  (s.day>=2?btn('replay','記録を残して、最初から試す','link'):'')+'</div>'+
+  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);

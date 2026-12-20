@@ -292,7 +292,7 @@ function registerChecks(){
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
  add('jump','横っ跳びから追いかけっこ','ソファの陰に近寄るところから。',v=>move(v,56,132),'tailTest','sideJump');
  add('chase','追いかけて振り返る','走り出した猫の行き先へ下僕が追いかける。',v=>{
-  move(v,56,132);prepareUntil(v,()=>v.life.phase==='playTag');move(v,v.life.goal.x,v.life.goal.y);
+  skipMoleOffers.add(v);move(v,56,132);prepareUntil(v,()=>v.life.phase==='playTag');move(v,v.life.goal.x,v.life.goal.y);
  },'tailTest','chase');
  add('caught','爪とぎを目撃','前足を交互に引っかけて、お尻をふりふり。ソファの横まで自動で歩きます。',v=>move(v,32,85),'scratchTest','caught');
  add('clue','傷だけを発見','音がやんだあと、左上のソファへ。近づくと、布に残る爪の跡が大きく見えます。',v=>{

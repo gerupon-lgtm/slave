@@ -740,9 +740,19 @@ function pouncePose(x,y,right,t,duration){
  face(-27,-40+low,false,-.06+.025*sway);
  g.restore();
 }
+function toyFurniture(){
+ for(const edge of [0,307]){
+  block(edge,147,53,48,'#995331');block(edge,147,53,9,'#ffbd79');
+  block(edge+5,160,43,30,'#ce824b');r(edge+19,166,15,4,ink);
+ }
+}
 function drawToy(s){
  const a=s.toy,t=s.catTime,m=a.phase,b=shaft(a);
+ // Keep the cabinets behind the paws even during the kick and release.
+ const behind=['watch','wait','wiggle'].includes(m)&&hiddenPlume(a);
+ if(!behind)toyFurniture();
  wandBase(a,t,b);
+ if(behind){plume(b);toyFurniture()}
  if(a.pin){clutch(a,b,t);return}
  let {x,y}=a.origin;
  if(m==='groom'){
@@ -772,14 +782,8 @@ function drawToy(s){
  shadow(x,y,57,9);
  if(m==='wiggle')pouncePose(x,y,right,a.timer,wiggleTime(a));
  else cat(x,y-(a.catches+a.misses?36:53)*Math.sin(j*Math.PI),f,1,right);
- plume(b);
- if(['watch','wait','wiggle'].includes(m)){
-  for(const edge of [0,307]){
-   block(edge,147,53,48,'#995331');block(edge,147,53,9,'#ffbd79');
-   block(edge+5,160,43,30,'#ce824b');r(edge+19,166,15,4,ink);
-  }
-  if(a.offer)bubble('にゃっ！',x,y-109);
- }
+ if(!behind)plume(b);
+ if(a.offer)bubble('にゃっ！',x,y-109);
  if(m==='sleep'||m==='miss'||m==='slip')bubble({sleep:'……すぴー',miss:'すかっ',slip:'すぽっ'}[m],x,y-116);
 }
 // Local axes run from fingertip to cuff. Draw beneath the gripping paws.
@@ -928,7 +932,7 @@ function drawThriller(a,s){
  const away=smooth(t-thrillImpact,.04,.44);
  const wand={...toy(),phase:'miss',x:a.tx+(180-a.tx)*away,y:a.ty+(226-a.ty)*away};
  const b=shaft(wand);
- wandBase(wand,t,b);plume(b);
+ toyFurniture();wandBase(wand,t,b);plume(b);
  const goal={x:a.right?235:125,y:clamp(a.y+20,182,245)};
  const hipX=clamp(a.x+(a.right?-35:35),a.right?70:111,a.right?249:290);
  thrillerPose(t,hipX,a.y,.96,a.right,goal);

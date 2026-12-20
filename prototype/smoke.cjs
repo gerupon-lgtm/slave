@@ -135,7 +135,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('next');assert(!s.flow);activate('skipMeal');assert.equal(menu,'day');activate('back');
  assert(!popup.open);assert.equal(s.day,2);assert.equal(s.meal,'empty');assert(s.visiting);
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
- assert.match(popup.innerHTML,/迎えに来た/);activate('back');
+ assert.match(popup.innerHTML,/迎えに来た/);assert(!popup.innerHTML.includes('data-act="replay"'));activate('back');
+ activate('menu');assert(popup.innerHTML.includes('data-act="replay"'));
  activate('replay');assert(s.intro);let oldHome=localStorage.getItem(key);
  run(88);activate('skip');run(60);assert(!s.intro);assert.equal(localStorage.getItem(key),oldHome);
  activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
@@ -474,6 +475,10 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   assert.equal(s,home);assert.equal(localStorage.getItem(key),beforeMeeting);
  }
  assert(growth.kitten.size<growth.young.size&&growth.young.size<growth.adult.size);
+ assert.equal(menu,'title');assert(!popup.innerHTML.includes('data-act="meet"'));
+ activate('menu');assert(popup.innerHTML.includes('data-act="meet"'));
+ activate('coatPicker');assert.equal(menu,'coatPicker');
+ activate('coat-snow');activate('menu');assert.equal(localStorage.getItem(key),beforeMeeting);
  activate('meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
  assert(trial);assert.equal(s.coatId,'tuxedo');assert.equal(s.name,'よる');
  activate('retry');assert.equal(s.coatId,'tuxedo');run(100);activate('menu');

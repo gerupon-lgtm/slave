@@ -194,11 +194,48 @@ function reflection(){
   btn('next','おやすみなさい','sun')+btn('back','部屋に戻る')+
   row(sceneSoundButton(),btn('purpose','テストの目的','link')));
 }
+function canChooseCoat(){return started&&!trial&&!blocked}
+function coatPicker(id=s.coatId??defaultCoat){
+ const current=s.coatId??defaultCoat;
+ const choices=Object.keys(catCoats).map(k=>btn('coat-'+k,coatFor(k).label,k===id?'mint':''));
+ display('coatPicker',heading(esc(s.name)+'の毛柄を変更')+
+  '<canvas id="coatSample" width="300" height="134" aria-label="'+coatFor(id).label+'の見本"></canvas>'+
+  '<p>現在は'+coatFor(current).label+'　／　選択中は'+coatFor(id).label+'</p>'+
+  row(...choices.slice(0,2))+row(...choices.slice(2))+
+  '<small>名前・性格・成長・日記はそのままです。図鑑は当時の毛柄で再生します。</small>'+
+  (id===current?'<button disabled>現在の毛柄です</button>':btn('applyCoat-'+id,'この毛柄で保存','sun'))+
+  btn('menu','変更せずに戻る'));
+ const canvas=popup.querySelector?.('#coatSample');
+ if(!canvas)return;
+ const previous=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  r(0,0,300,134,'#ffdf9e');r(0,97,300,37,'#e69a58');
+  withCatStyle(id,()=>{shadow(150,124,54,7);cat(150,122,0,.95,false,ageOf(s))});
+ }finally{g=previous}
+}
+function saveCoat(id){
+ const before={coatId:s.coatId,adoption:s.adoption,saved:s.saved};
+ s.coatId=id;
+ // Preserve the original encounter and history across appearance changes.
+ if(s.adoption)s.adoption={...s.adoption,chosenCoat:id};
+ if(!save(true)){
+  Object.assign(s,before);
+  return display('coatError',heading('毛柄を保存できませんでした')+'<p>'+esc(problem)+'</p>'+btn('menu','設定に戻る'));
+ }
+ draw(s);hud();
+ display('coatSaved',heading('毛柄を保存しました')+'<p>'+esc(s.name)+'の毛柄を'+coatFor(id).label+'に変更しました。</p>'+
+  btn('back',fromTitle?'タイトルに戻る':'遊びに戻る','mint')+btn('menu','設定に戻る'));
+}
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  (trial?btn('exit','検証を終了して戻る'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
+ (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','mint')+
+  '<h3>保存しないお試し</h3><small>今の記録は変わりません。「設定」→「検証を終了して戻る」でお試しを終えます。</small>'+
+  (fromTitle?btn('meet','子猫との出会いから試す'):'')+
+  btn('replay','１日目の朝から試す')+'<small>今の猫の名前で１日目の朝を体験します。</small><h3>その他の設定</h3>':'')+
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
@@ -272,6 +309,7 @@ function endTrial(){
  close();
 }
 function startTrial(state,showCard=false,check=null){
+ if(check&&!check.id.startsWith('mole-'))skipMoleOffers.add(state);
  if(showCard||['promotion','rollover','water','quiet-stamp'].includes(check?.id))standardTrials.add(state);
  if(!check&&!state.adoption){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
@@ -342,6 +380,11 @@ function activate(id,style=''){
   return;
  }
  pendingTap=null;
+ if(id==='coatPicker'&&menu==='menu'&&canChooseCoat())return coatPicker();
+ if(menu==='coatPicker'&&canChooseCoat()){
+  if(id.startsWith('coat-')&&knownCoat(id.slice(5)))return coatPicker(id.slice(5));
+  if(id.startsWith('applyCoat-')&&knownCoat(id.slice(10)))return saveCoat(id.slice(10));
+ }
  if(id==='gripMenu')return gripMenu();
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
  if(checkAction(id))return;

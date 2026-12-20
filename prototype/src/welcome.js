@@ -72,8 +72,7 @@ function resumePanel(){
 }
 function title(){
  fromTitle=true;choiceId=draftName=playerGender='';
- const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p><small>'+dwelling(s).name+'</small>'+resumePanel()+
-  btn('meet','記録を残して、出会いから試す','link'):
+ const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p><small>'+dwelling(s).name+'</small>'+resumePanel():
   blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+

@@ -717,6 +717,42 @@ function drawDigging(s){
   r(x-1,y-2,2,2,'white');
  }
 }
+// Gold with a dark pixel outline, like the lid landing in the kitchen.
+function pawAlert(x,y,t){
+ const bounce=Math.sin(Math.PI*Math.min(1,(t%1.65)*3));
+ g.save();g.translate(x,y-5*bounce);g.rotate(.15);
+ block(-5,-16,11,21,gold);block(-4,8,9,9,gold);
+ r(-2,-13,3,11,cream);
+ for(const d of [-1,1]){
+  g.save();g.translate(14*d,-4);g.rotate(.62*d);
+  block(-3,-6,7,13,gold);g.restore();
+ }
+ g.restore();
+}
+function blanketFeet(p,t){
+ const x=p.x,y=p.y,phase=t%2.4;
+ const kick=Math.sin(Math.PI*clamp((phase-.14)/1.35,0,1));
+ const wiggle=Math.sin(phase*13)*kick;
+ // One sock peeks out beyond the hem as the toes push up the quilt.
+ const toe=x+38+11*kick,up=6*kick+3*wiggle;
+ block(x+24,y+10-up,24+11*kick,15,cream);
+ oval(toe+6,y+12-up,10,11,'#ffbc5d');
+ r(toe+2,y+5-up,6,3,cream);r(toe-5,y+12-up,4,11,'#ed8549');
+ block(x-38,y-6,78,31,'#30998e');
+ for(let i=0;i<74;i+=2){
+  const puff=Math.max(0,1-((i-54-5*wiggle)/19)**2);
+  const lift=Math.round((6+13*kick+3*wiggle)*puff);
+  const top=y-6-lift;
+  r(x-36+i,top-2,2,25+lift,ink);
+  r(x-36+i,top,2,28+lift,i%16<4?'#98e4cb':'#57bcb2');
+  r(x-36+i,top,2,5,cream);r(x-36+i,top+5,2,2,'#287a82');
+  r(x-36+i,y+9-Math.round(lift*.6),2,3,'#98e4cb');
+ }
+ if(kick>.28)for(const d of [-1,1]){
+  g.save();g.translate(x+19+21*d,y-23-up);g.rotate(.5*d);
+  block(-2,-6,5,12,gold);g.restore();
+ }
+}
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
@@ -726,9 +762,7 @@ function momentArt(s){
   if(m==='boxMole')parcel(s.house,true);
   else for(const bx of [104,176,248])block(bx-30,227,60,21,'#e39950');
   oval(x-6,y-5,10,8,ink);paw(x-6+7*Math.sin(t*6),y-3);
-  const finger=x+30-21*smooth(t,.35,1.2)+7*Math.sin(t*6);
-  limb(finger,y-3,finger+13,y-3,3,cream);block(finger+11,y-6,12,12,cream);
-  block(finger+20,y-4,6,9,shirt.blue);return;
+  pawAlert(x+10,y-78,t);return;
  }
  if(m==='sofaMole'){
   const u=108-61*smooth(t,0,1.25);
@@ -737,12 +771,14 @@ function momentArt(s){
   cat(x,y,16,roomCatScale,false);bubble('！',x,y-66);return;
  }
  if(m==='bedMole'){
-  const foot=p.x+19+5*Math.sin(t*8);
-  block(p.x-32,p.y-4,72,24,'#38a59b');
-  oval(foot,p.y-3,14,9,'#60c7b6','#38a59b');
-  for(let i=0;i<5;i++)r(p.x-25+i*14,p.y+1,3,17,'#98e4cb');
-  r(p.x-31,p.y+7,70,3,'#98e4cb');
-  cat(x,y,16,roomCatScale,false);bubble('！',x,y-72);return;
+  blanketFeet(p,t);
+  const lean=smooth(t%2.4,.42,.72)*(1-smooth(t%2.4,1.2,1.65));
+  cat(x-6*lean,y,16,roomCatScale,false);
+  if(lean>.05){
+   const reach=x-15-13*lean,tip=y-14+9*lean;
+   limb(x-9,y-14,reach,tip,5);paw(reach,tip);
+  }
+  return;
  }
  if(roomChallenges.includes(m)){
   shadow(x,y+1,25,4);cat(x,y,Math.floor(t*3)%8,roomCatScale,l.right);

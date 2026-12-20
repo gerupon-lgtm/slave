@@ -869,8 +869,11 @@ function pinFeather(a){
  a.result='catch';changeToy(a,'hold');
 }
 function moveGrip(s,x,y,placing=false){
- if(s.toy.offer)return;
  const a=s.toy,tip=tipFor(x,y),delta=dist(tip,a);
+ if(a.offer){
+  if(placing||delta<1)return;
+  passDuel(s);
+ }
  if(a.phase==='wait'){
   if(placing)a.start=0;
   else a.start+=delta;
@@ -1268,7 +1271,8 @@ function valid(s){
  if(!validHousing(s)||!validQuiz(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
-  kittens[adoption.id].coat!==s.coatId||!validGrowth(adoption,s.day)||!['','male','female'].includes(adoption.gender)))return false;
+  (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:
+   !knownCoat(adoption.chosenCoat)||adoption.chosenCoat!==s.coatId)||!validGrowth(adoption,s.day)||!['','male','female'].includes(adoption.gender)))return false;
  if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||
    s.thrill.kind==='race'&&!s.kitchen?.run))return false;
  const choice=(v,...opts)=>opts.includes(v),num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;

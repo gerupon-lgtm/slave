@@ -93,11 +93,13 @@ function updateAlbumToast(){
 function album(){
  const list=s.diary.album;
  const count=list.length;
- display('album',heading('あるある図鑑')+
+ display('album','<section class="notebook albumBook"><div class="bookTitle">'+heading('あるある図鑑')+
+  btn('back','閉じる')+'</div><div id="albumList" tabindex="0" aria-label="集めたしぐさ">'+
   albumProgress(count,'集めたあるある',count===albumSize?'全種類、集めました！':count?'あと '+(albumSize-count)+' 種類':'まだ、まっさら。')+
   (count?'<p>初めて見た日のしぐさを再生できます。</p>':'<p>初めて見たしぐさや結末が、ここに増えていきます。</p>')+
  list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
- journalNav('album')+btn('back','閉じる','mint'));
+ '</div><nav class="row albumNav" aria-label="手帳の移動">'+btn('book','日記','mint')+
+ btn('card','スタンプカード')+btn('catGuide','取扱説明書','sun')+'</nav></section>');
 }
 let viewing=null;
 function viewEntry(i){

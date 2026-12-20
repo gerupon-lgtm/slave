@@ -16,7 +16,10 @@ function newMatch(speed=1,plan=''){
 }
 const challengeDuration=8;
 const moleOffers=['moveMole','boxMole','sofaMole','bedMole','wandMole'];
+// Scripted event checks must reach the requested scene, including during setup.
+const skipMoleOffers=new WeakSet();
 function offerMole(s,kind,roll=Math.random()){
+ if(skipMoleOffers.has(s))return false;
  if(s.action||s.chore||s.quiz||s.relocation||s.thrill||!['empty','done'].includes(s.meal)||
     roll>=(kind==='moveMole'?.65:kind==='boxMole'?.38:kind==='wandMole'?.18:.12))return false;
  if(kind==='wandMole')s.toy.offer=challengeDuration;

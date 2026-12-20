@@ -48,11 +48,16 @@ function interact(pt,down){
  }
  if(s.scene==='toy'){
   if(down){
-   if(wandMode()==='classic'&&pt.y<wand.strip){
+   // The tilted handle can extend above the shaded strip at either edge.
+   const mode=wandMode(),b=shaft(s.toy),h=mode==='direct'?heldTip(s.toy):b.h;
+   const dx=pt.x-h.x,dy=pt.y-h.y;
+   const along=clamp(dx*Math.sin(b.angle)-dy*Math.cos(b.angle),-24,31);
+   const onGrip=dist(h,pt)<29||mode!=='direct'&&
+    Math.hypot(dx-along*Math.sin(b.angle),dy+along*Math.cos(b.angle))<18;
+   if(mode==='classic'&&!onGrip&&pt.y<wand.strip){
     press=null;flash('画面下の黄色い持ち手を動かしてね。');return;
    }
    // A re-grab close to the grip must not kick the feather away.
-   const h=wandMode()==='direct'?heldTip(s.toy):shaft(s.toy).h,onGrip=dist(h,pt)<29;
    press.dx=onGrip?h.x-pt.x:0;press.dy=onGrip?h.y-pt.y:0;
    press.dragged=false;
    press.trail=onGrip?[{x:s.toy.x,y:s.toy.y,at:performance.now()}]:[];
@@ -199,6 +204,11 @@ stage.onpointerup=e=>{
  if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
  // Some touchscreens deliver the last part of a quick sweep only on release.
+ if(press.scene==='toy'&&s.scene==='toy'&&!press.dragged&&e.clientX!=null&&e.clientY!=null){
+  const pt=coord(e);
+  if(dist(press,pt)>4)interact(pt,false);
+  if(!press)return;
+ }
  if(press.lastFloor&&press.scene===s.scene&&e.clientX!=null&&e.clientY!=null){
   const pt=coord(e);
   if(dist(pt,press.lastFloor)>1){
@@ -469,7 +479,7 @@ function loop(now){
    if(s.quiz?.phase==='result')sound(s.quiz.options[s.quiz.pick]===s.quiz.answer?990:410);
    save();
   }
-  if(!previousOffer&&['room','toy'].includes(s.scene)&&dojoOffer(s)){
+  if(!previousOffer&&s.scene==='room'&&dojoOffer(s)){
    // A held direction led to the encounter. Only a new gesture can walk past.
    if(keys.size||press?.stick)s.life.goal={...s.p};
    keys.clear();releasePointer();pendingTap=null;until=0;
