@@ -1,5 +1,26 @@
+// Only the decision belongs in the save. A pending letter gets one reminder
+// on a fresh launch, not every time the player returns to the room.
+const transferNotices=new WeakMap();
+function transferToast(now){
+ const el=$('transferToast'),offer=wallet(s).offer;
+ if(!el)return false;
+ let notice=transferNotices.get(s);
+ const available=offer&&(trial||started&&!fromTitle)&&!popup.open&&!document.hidden&&
+  ownerRoom(s)&&!s.intro&&!s.quiz&&!s.relocation&&!s.thrill&&!s.chore&&!cleanTrayView(s)&&
+  !s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&
+  !recording&&!inLap(s)&&!outside(s.life.phase)&&s.life.phase!=='wormTrap'&&activeBonus?.home!==s;
+ if(available&&notice?.offer!==offer&&!press&&now>=until){
+  notice={offer,until:now+6500};
+  transferNotices.set(s,notice);
+ }
+ const visible=!!available&&notice?.offer===offer&&now<notice.until;
+ el.hidden=!visible;
+ return visible;
+}
 function housingMenu(){
  const b=wallet(s),h=dwelling(s),why=housingBlock(s);
+ if(b.offer)transferNotices.set(s,{offer:b.offer,until:0});
+ $('transferToast').hidden=true;
  const ledger='<div class="ledger"><b>'+h.name+'</b><strong>'+b.coins+' コイン</strong></div>'+
   '<p>翌朝の収入 ＋'+homeIncome+'　家賃 −'+h.rent+'　差引 ＋'+(homeIncome-h.rent)+'</p>'+
   '<small>引っ越し '+b.count+' 回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent:'')+'　食事とお世話は無料です。</small>';

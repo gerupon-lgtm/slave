@@ -616,7 +616,7 @@ function roomActions(){
  if(outside(s.life.phase))return row(control?btn('story-action',control,'mint'):'<button disabled>廊下の様子を見る</button>');
 
  if(s.life.phase==='wormTrap')return row('<button disabled>手が離せない…</button>');
- const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+(offerVacuum()?btn('tray','掃除機','mint'):'')+(s.intro?'':btn('estate-menu',wallet(s).offer?'転勤の話':'住まい','mint'))+'</div>';
+ const signals='<div class="row signals">'+btn('hey','こら！')+btn('call','おいで')+btn('finger','指をさしだす')+(offerVacuum()?btn('tray','掃除機','mint'):'')+(s.intro?'':wallet(s).offer?btn('estate-menu','転勤の話','transferPending'):btn('estate-menu','住まい','mint'))+'</div>';
  if(cleanTrayView(s))return row('<button disabled>お掃除完了</button>');
  if(s.chore)return row(gripButton(),btn('putAway',s.chore==='scoop'?'あとで続ける':s.chore==='mop'?'床拭きをやめる':'掃除機をしまう','mint'));
  if(inLap(s))return row(btn('standUp','立ち上がる','mint'),btn('book','手帳を読む'));
@@ -717,7 +717,9 @@ function hud(){
  }
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
- bonusToast(performance.now());
+ const noticeTime=performance.now();
+ if(!transferToast(noticeTime))bonusToast(noticeTime);
+ else $('bonusToast').hidden=true;
  $('name').disabled=!!s.quiz||!room||!!s.flow||!!s.relocation;
  $('name').textContent=(trial?'検証・':'')+s.name;
  const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));

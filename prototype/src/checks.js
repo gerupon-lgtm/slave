@@ -331,7 +331,7 @@ function registerChecks(){
    const j=v.relocation;j.cat=homeSpot(v);relocatePhase(j,'lure');
   });
  }
- add('moving-offer','転勤を受ける・断る','「転勤の話」から物件を内見するか、今回は断ります。',v=>{v.budget={...wallet(v),offer:1}});
+ add('moving-offer','転勤を受ける・断る','お知らせが消えても「！」付きの「転勤の話」から物件を内見したり、断ったりできます。',v=>{v.budget={...wallet(v),offer:1}});
  add('moving-arrival','新居で猫を探す','２階まで足音を追い、慣れる様子を見守ります。',v=>{
   beginRelocation(v,'house','own');relocatePhase(v.relocation,'depart');arriveHome(v);
  });
