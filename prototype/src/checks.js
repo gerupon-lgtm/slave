@@ -589,12 +589,12 @@ function renderCheckList(){
 function checkMenu(message=''){
  syncCheckLink('#events');
  display('checks','<section class="checkMenu"><div class="checkHeading"><h2 tabindex="-1">イベント確認</h2><small id="checkCount" role="status"></small>'+
- btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'柄は検証用です。通しの記録には残りません。')+'</small>'+
+ btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'選んだ柄はお試し用です。終了すると元の状態に戻ります。')+'</small>'+
  '<div class="checkFilter"><select id="checkGroup" aria-label="種類"><option value="">すべて</option>'+
  [...new Set(checks.map(c=>c.group))].map(g=>'<option>'+g+'</option>').join('')+
  '</select><input id="checkQuery" type="search" aria-label="イベントを検索" placeholder="名前・図鑑で検索" maxlength="64"></div>'+
  '<div id="checkList"></div><div class="checkFoot">'+coatSelector()+'<small>v@VER@</small>'+
- (trial?btn('check-exit','検証を終了'):btn('lab','個別に検証へ'))+'</div></section>');
+ (trial?btn('check-exit','お試しを終了'):btn('lab','個別に検証へ'))+'</div></section>');
  bindCoatSelector();
  const filter=$('checkGroup'),query=$('checkQuery');
  filter.value=checkGroup;query.value=checkQuery;

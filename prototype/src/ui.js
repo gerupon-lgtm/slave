@@ -227,13 +227,14 @@ function saveCoat(id){
  display('coatSaved',heading('毛柄を保存しました')+'<p>'+esc(s.name)+'の毛柄を'+coatFor(id).label+'に変更しました。</p>'+
   btn('back',fromTitle?'タイトルに戻る':'遊びに戻る','mint')+btn('menu','設定に戻る'));
 }
+const trialNotice='お試しを終了すると元の状態に戻ります。お試し中の進行は保存されません。';
 function settingsPage(){
  display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
- (trial?btn('exit','検証を終了して戻る'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
+ (trial?'<p>'+trialNotice+'</p>'+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
  (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','mint')+
-  '<h3>保存しないお試し</h3><small>今の記録は変わりません。「設定」→「検証を終了して戻る」でお試しを終えます。</small>'+
+  '<h3>お試しプレイ</h3><small>'+trialNotice+'</small>'+
   (fromTitle?btn('meet','子猫との出会いから試す'):'')+
   btn('replay','１日目の朝から試す')+'<small>今の猫の名前で１日目の朝を体験します。</small><h3>その他の設定</h3>':'')+
  btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
@@ -245,7 +246,7 @@ function settingsPage(){
  btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
  btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
  '<p><small>おまかせは Smooth Steps 90％、従来曲 10％。図鑑では初めて聞いた曲を再生します。</small></p>'+
- (trial?'<p>個別検証中。通しの記録を保護しています。</p>':
+ (trial?'':
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
  (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
  (blocked?btn('reload','再読み込み'):'') )+btn('back','戻る','mint'))
@@ -284,8 +285,8 @@ function rateSettings(key,reset=false){
 }
 function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
- display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>通しの記録は変わりません。終了すると試した内容は消えます。</small>'+
- (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','検証を終了','mint')):'')+
+ display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>'+trialNotice+'</small>'+
+ (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','お試しを終了','mint')):'')+
  btn('compareHome','成長と住まいを見比べる','mint')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
@@ -701,7 +702,7 @@ function hud(){
  const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
  if($('time').textContent!==time)$('time').title=$('time').textContent=time;
  $('suspend').hidden=!!trial||!started;
- $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'BGM試聴・保存なし':'お試し中・保存なし'):problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
+ $('status').textContent=trial?(s.searchMusic&&s.scene==='room'?'BGM試聴中':'お試し中')+'\n終了で元に戻ります':problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
  let msg=empty?'猫にも触れてみよう。':end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。\n距離や視線を変えてみよう。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;

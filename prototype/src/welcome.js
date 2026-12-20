@@ -104,7 +104,7 @@ function nameKitten(id){
   '<label>名前<input id="catname" maxlength="8" autocomplete="off" value="'+esc(draftName||'もなか')+'"></label>'+
   '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
    '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-  '<div id="nameError" role="alert"></div>'+btn('begin',started?'保存せずにお迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
+  '<div id="nameError" role="alert"></div>'+(started?'<small>'+trialNotice+'</small>':'')+btn('begin',started?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
  $('playerGender').onchange=e=>{playerGender=e.target.value;welcomeFrame=-1};
 }
 function drawWelcome(now){
@@ -187,7 +187,7 @@ function compareHome(){
   '<label>住まい<select id="housePick">'+homeIds.map(id=>'<option value="'+id+'">'+residences[id].name+'</option>').join('')+'</select></label>'+
   '<label>成長段階<select id="agePick">'+
   Object.entries(growth).map(([id,a])=>'<option value="'+id+'"'+(id===v.previewAge?' selected':'')+'>'+a.label+'</option>').join('')+
-  '</select></label><small>試した内容は保存されません。</small>'+
+  '</select></label><small>'+trialNotice+'</small>'+
   btn('tryHome','この部屋で遊ぶ','sun')+btn('back','個別検証に戻る','link')+'</div>');
  $('housePick').onchange=e=>{v.residence=e.target.value;welcomeFrame=-1};
  $('agePick').onchange=e=>{v.previewAge=e.target.value;welcomeFrame=-1};
@@ -218,7 +218,7 @@ function tutorial(page=0){
  const [title,body,hint]=firstSteps[page],last=page===firstSteps.length-1;
  welcomeScreen('tutorial','<div class="lesson"><canvas id="welcomeArt" width="360" height="144" aria-hidden="true"></canvas>'+
   '<div class="welcomeBody"><small>'+esc(s.name)+'との暮らし　'+(page+1)+' / '+firstSteps.length+'</small>'+
-  '<h2 tabindex="-1">'+title+'</h2><p>'+esc(body.replace('○○',()=>s.name))+'</p><p class="tip">'+esc(trial&&last?'お試し中の記録は通常の暮らしに保存されません。':hint)+'</p>'+
+  '<h2 tabindex="-1">'+title+'</h2><p>'+esc(body.replace('○○',()=>s.name))+'</p><p class="tip">'+esc(trial&&last?trialNotice:hint)+'</p>'+
   '<div class="row">'+(page?btn('lesson-prev','前へ'):'')+btn(last?'lesson-end':'lesson-next',last?destination:'次へ','sun')+'</div>'+
   (last?'<small>「遊び方」からいつでも読めます</small>':btn('lesson-end','スキップして'+destination,'link'))+'</div></div>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});

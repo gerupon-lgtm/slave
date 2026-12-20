@@ -409,6 +409,7 @@ function paintRoom(s){
  if(l.phase==='wormTrap'){human(s);wormPose(s);return}
  if(l.phase==='lapDown'){
   seatedOwner(p.x,p.y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
+  blanketFeet(s);
   shadow(c.x,c.y,19,4);
   cat(c.x,c.y-lapLift(l.time),l.time<.12?19:l.time<.39?10:20,roomCatScale,l.right);
   return;

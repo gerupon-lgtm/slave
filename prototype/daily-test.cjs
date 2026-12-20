@@ -1160,6 +1160,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const id of ['move','box','sofa','bed','wand']){
   for(const choice of ['pass','timeout','accept']){
    activate('jump-mole-'+id);resumeCopy();
+   if(['box','move'].includes(id)){
+    const sign=id==='box'?1:-1;
+    assert.equal(s.life.right,sign===1);
+    const out=boxReach(s.life.right,.6),back=boxReach(s.life.right,1.5);
+    assert(out.hole*sign>0&&out.dx*sign>back.dx*sign&&back.dx*sign>0);
+   }
    assert.equal(dojoOffer(s),id+'Mole');assert.match($('panel').innerHTML,/下僕、そこ/);
    if(choice==='timeout')step(8.1);
    else activate(choice+'Duel');
@@ -1167,7 +1173,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(choice==='accept'){
     assert(s.match.mole);activate('beginMatch');assert.equal(s.match.phase,'watchHoles');
    }else if(id==='wand')assert.equal(s.toy.phase,'wiggle');
-   else if(id==='bed')assert.equal(s.life.phase,'lapHop');
+   else if(id==='bed'){assert.equal(s.life.phase,'lapHop');step(1.5);assert(inLap(s));resumeCopy()}
    else if(id==='box')assert.equal(s.life.phase,'boxOut');
    activate('check-exit');
   }

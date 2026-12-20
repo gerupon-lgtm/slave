@@ -137,7 +137,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
  assert.match(popup.innerHTML,/迎えに来た/);assert(!popup.innerHTML.includes('data-act="replay"'));activate('back');
  activate('menu');assert(popup.innerHTML.includes('data-act="replay"'));
- activate('replay');assert(s.intro);let oldHome=localStorage.getItem(key);
+ assert.match(popup.innerHTML,/お試しを終了すると元の状態に戻ります/);
+ activate('replay');assert(s.intro);hud();assert.match($('status').textContent,/終了で元に戻ります/);let oldHome=localStorage.getItem(key);
  run(88);activate('skip');run(60);assert(!s.intro);assert.equal(localStorage.getItem(key),oldHome);
  activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
  activate('lab');activate('sleepy');let data=localStorage.getItem(key);assert.equal(JSON.parse(data).prior,'called');

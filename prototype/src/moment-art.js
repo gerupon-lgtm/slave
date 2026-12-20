@@ -534,6 +534,7 @@ function wormPose(s){
 function lapPose(s){
  const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
  seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
+ blanketFeet(s);
  if(m==='sitDown'||m==='lapHop'){
   const jump=m==='lapHop'?clamp((lapHopTime(l)-.18)/.55,0,1):0;
   const miss=l.retryLap&&t>.18&&t<.62?15*Math.sin(Math.PI*(t-.18)/.44):0;
@@ -729,15 +730,28 @@ function pawAlert(x,y,t){
  }
  g.restore();
 }
-function blanketFeet(p,t){
- const x=p.x,y=p.y,phase=t%2.4;
- const kick=Math.sin(Math.PI*clamp((phase-.14)/1.35,0,1));
- const wiggle=Math.sin(phase*13)*kick;
- // One sock peeks out beyond the hem as the toes push up the quilt.
- const toe=x+38+11*kick,up=6*kick+3*wiggle;
- block(x+24,y+10-up,24+11*kick,15,cream);
- oval(toe+6,y+12-up,10,11,'#ffbc5d');
- r(toe+2,y+5-up,6,3,cream);r(toe-5,y+12-up,4,11,'#ed8549');
+function blanketFeet(s){
+ const {p,life:l}=s;
+ if(dist(p,fixtures.seat)>=20)return;
+ const phase=(s.catTime??0)%2.4,t=l.time;
+ const motion=l.phase==='bedMole'?1:l.phase==='lapHop'?1-smooth(t,0,.32):0;
+ const kick=motion*Math.sin(Math.PI*clamp((phase-.14)/1.35,0,1));
+ const wiggle=Math.sin(phase*13)*kick,up=6*kick+3*wiggle;
+ const cover=l.phase==='sitDown'?smooth(t,0,.4):l.phase==='lapDown'?1-smooth(t,.08,lapFlight):1;
+ if(!cover)return;
+ const x=p.x,y=p.y;
+ g.save();g.translate(x,y+25);g.scale(1,cover);g.translate(-x,-y-25);
+ // The seated owner faces the viewer. Both socks point down the bed.
+ for(const side of [-1,1]){
+  const foot=x+side*12,tip=y+40+Math.round(side===1?9*kick+2*wiggle:2*kick);
+  g.save();g.translate(foot,tip);g.scale(side,1);
+  r(-6,y+20-tip,12,tip-y-23,ink);
+  block(-6,-9,15,10,cream);
+  r(-4,y+22-tip,8,tip-y-24,cream);
+  r(-4,-13,8,2,'#d85757');r(-4,-9,8,2,'#d85757');
+  r(-3,-4,9,3,'#f6ae8d');
+  g.restore();
+ }
  block(x-38,y-6,78,31,'#30998e');
  for(let i=0;i<74;i+=2){
   const puff=Math.max(0,1-((i-54-5*wiggle)/19)**2);
@@ -752,17 +766,35 @@ function blanketFeet(p,t){
   g.save();g.translate(x+19+21*d,y-23-up);g.rotate(.5*d);
   block(-2,-6,5,12,gold);g.restore();
  }
+ g.restore();
+}
+// The opening sits below the near shoulder. Mirror the whole reach, including
+// the toes, with the direction in which the cat greeted the player.
+function boxReach(right,t){
+ const side=right?1:-1,cycle=t%1.65;
+ const reach=smooth(cycle,.12,.48)*(1-smooth(cycle,.8,1.32));
+ const hook=Math.sin(Math.PI*smooth(cycle,.43,.96));
+ return {side,hole:side*12,dx:side*(4+18*reach),dy:3+8*reach-5*hook};
+}
+function boxPaw(x,y,right,t){
+ const {side,hole,dx,dy}=boxReach(right,t);
+ const ox=x+hole,oy=y-5;
+ oval(ox,oy,11,9,'#42253a','#ac5936');
+ oval(ox,oy,9,7,ink,ink);
+ limb(ox,oy,ox+dx,oy+dy,6);
+ g.save();g.translate(ox+dx,oy+dy);g.rotate(Math.atan2(dy,dx)-Math.PI/2);
+ paw(0,0);g.restore();
+ pawAlert(x+side*12,y-78,t);
 }
 function momentArt(s){
  const {life:l,cat:c,p}=s,t=l.time,m=l.phase;
  const x=c.x,y=c.y;
  if(Object.hasOwn(roomStories,m))return storyCat(s);
  if(m==='boxMole'||m==='moveMole'){
-  cat(x,y-8,16,roomCatScale,true);
+  cat(x,y-8,16,roomCatScale,l.right);
   if(m==='boxMole')parcel(s.house,true);
   else for(const bx of [104,176,248])block(bx-30,227,60,21,'#e39950');
-  oval(x-6,y-5,10,8,ink);paw(x-6+7*Math.sin(t*6),y-3);
-  pawAlert(x+10,y-78,t);return;
+  boxPaw(x,y,l.right,t);return;
  }
  if(m==='sofaMole'){
   const u=108-61*smooth(t,0,1.25);
@@ -771,8 +803,8 @@ function momentArt(s){
   cat(x,y,16,roomCatScale,false);bubble('！',x,y-66);return;
  }
  if(m==='bedMole'){
-  blanketFeet(p,t);
-  const lean=smooth(t%2.4,.42,.72)*(1-smooth(t%2.4,1.2,1.65));
+  blanketFeet(s);
+  const phase=s.catTime%2.4,lean=smooth(phase,.42,.72)*(1-smooth(phase,1.2,1.65));
   cat(x-6*lean,y,16,roomCatScale,false);
   if(lean>.05){
    const reach=x-15-13*lean,tip=y-14+9*lean;
