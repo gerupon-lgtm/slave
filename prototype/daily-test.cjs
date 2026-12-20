@@ -1351,7 +1351,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(let speed=0;speed<3;speed++){
   const a=newMole(speed),b=newMole(speed);
   nextMole(a,'mouse',()=>.15,'playful');nextMole(b,'mouse',()=>.15,'sensitive');
-  const [lo,hi]=[[1.125,1.675],[.75,1.175],[.45,.8]][speed];
+  const [lo,hi]=[[1.125,1.675],[.70,1.125],[.45,.8]][speed];
   assert.deepEqual(moleRanges[speed],[lo,hi]);
   assert(a.mole.delay>=lo&&b.mole.delay<=hi);
   const old=JSON.parse(JSON.stringify(a));old.mole.delay=[.9,.55,.35][speed];assert(validMole(old));

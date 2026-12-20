@@ -262,7 +262,7 @@ const moleSlots=[0,1,2];
 function newMole(speed=1,plan=''){
  return {...newMatch(speed,plan),mole:{kind:'mouse',reserved:0,target:1,tap:-1,result:''}};
 }
-const moleRanges=[[1.125,1.675],[.75,1.175],[.45,.8]];
+const moleRanges=[[1.125,1.675],[.70,1.125],[.45,.8]];
 // Accept in-progress rounds saved before the difficulty adjustment.
 const savedMoleRanges=[[.9,1.95],[.55,1.4],[.35,.95]];
 function moleHint(a){
