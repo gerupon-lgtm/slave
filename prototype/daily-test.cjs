@@ -2563,6 +2563,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  {
   const v=fresh();assert(valid(v)&&!v.guests);
   const b=ensureGuests(v),types=b.people.map(p=>p.type);
+  const seed=b.seed,casts=new Set();
+  for(let mask=0;mask<8;mask++){
+   b.seed=mask;
+   const ids=[0,1,2].map(i=>guestColumn(v,i,0));
+   casts.add(ids.join());
+   assert.deepEqual(ids,[mask&1?22:19,mask&2?23:20,mask&4?21:24]);
+   const restored=copy(v);changeGuest(restored,1,'ユキ');
+   assert.deepEqual([0,1,2].map(i=>guestColumn(restored,i,3)),ids);
+  }
+  b.seed=seed;assert.equal(casts.size,8);
+  assert.deepEqual([0,1,2,3].map(k=>guestColumn(v,4,k)),[1,16,17,18]);
+  assert.deepEqual(homeIds.map(residence=>guestColumn({...v,residence},5,0)),[8,9,10,11,12,13]);
   assert.equal([...types.slice(0,6)].sort().join(''),'012345');
   const replay=()=>{assert(valid(v));const w=JSON.parse(JSON.stringify(v));resume(w,w.saved||1);assert(valid(w));draw(w);assert.deepEqual(w.guests.people.map(p=>p.type),types)};
   const act=id=>{assert(guestStep(v,id),id);replay()};

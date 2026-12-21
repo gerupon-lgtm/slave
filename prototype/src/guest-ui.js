@@ -64,23 +64,36 @@ function guestPanel(a){
  }[m];
  return (main?row(main):'')+row(i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
 }
+// Reuse the scene artwork for invitations and naming, without exposing the cat's reaction.
+function guestBadge(i){
+ return '<canvas width="32" height="32" aria-hidden="true" data-visitor="'+i+'"></canvas>';
+}
+function paintGuestBadges(){
+ for(const canvas of popup.querySelectorAll?.('canvas[data-visitor]')||[]){
+  const i=Number(canvas.dataset.visitor),ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  if(i>=9)ctx.drawImage(peopleSheet,(i+7)*80,80,32,32,0,0,32,32);
+  else ctx.drawImage(peopleSheet,guestColumn(s,i,s.guests.people[i].count%4)*80+15,6,50,50,0,0,32,32);
+ }
+}
 function guestBook(){
  const b=ensureGuests(s),i=atDoor(s);
  const entries=b.people.map((p,j)=>{
   const last=p.history.at(-1),label=esc(guestName(s,j));
-  const title=j===5&&s.day<b.next?'<button disabled>ご近所さん　あと'+(b.next-s.day)+'日</button>':btn('guest-invite'+j,label+(j>=9?'を頼む':'を招く'),'mint');
+  const title=j===5&&s.day<b.next?'<button disabled>ご近所さん　あと'+(b.next-s.day)+'日</button>':btn('guest-invite'+j,guestBadge(j)+label+(j>=9?'を頼む':'を招く'),'mint');
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });
  display('guestBook',heading('来客と配達')+(i>=0?btn('guest-invite'+i,'ピンポーン！　玄関へ','sun'):'')+
   '<p>名前はあとから変えられます。</p>'+entries.slice(0,9).join('')+heading('玄関先で受け取る')+entries.slice(9).join('')+
   b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link'));
- save();
+ paintGuestBadges();save();
 }
 function guestNaming(i){
  const p=s.guests.people[i],left=s.visit?.phase==='name';
- display('guestName',heading(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名')+
+ display('guestName',heading(guestBadge(i)+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
   '<label>名前（12文字まで）<input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"></label><p id="guestError"></p>'+
   btn('guest-save'+i,'決定','sun')+(p.name?btn('guest-reset'+i,'「'+guestNames[i]+'」に戻す'):'')+btn('guest-cancel',left?'いまは決めない':'戻る','link'));
+ paintGuestBadges();
 }
 function guestControl(id){
  const a=s.visit;

@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.75.1'
+version = '0.76.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -52,7 +52,7 @@ if args.race:
             .replace('@HAND@',data('hand.png')).replace('@REACTIONS@',data('race-reactions.png'))
             .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
-html = (read('index.html').replace('@DIALOG_STYLE@',read('dialog.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
+html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
         .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'

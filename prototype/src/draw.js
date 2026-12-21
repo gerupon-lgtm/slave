@@ -55,8 +55,21 @@ function dish(x,y,s,food,extra=0){
  }
  g.restore();
 }
-// Shared silhouette details for the side and seated views. Keep the original
-// blue shirt, eyes and mouth so gestures and expressions remain legible.
+// people.png contains 80px cells. The soles end at row 76, independent of hair.
+// Rows: normal, free arms for interactions, blink. The bag variants share a torso.
+const ownerColumn=gender=>gender==='female'?15:gender==='male'?14:25;
+function ownerBody(gender,stride,reaching,grit,time){
+ const sx=ownerColumn(gender)*80,sy=reaching?80:time%4.1>3.97?160:0;
+ g.imageSmoothingEnabled=false;
+ // Move only the legs. Keep the sleeve and hand fixed on the torso.
+ g.drawImage(peopleSheet,sx,sy,80,65,-40,-76,80,65);
+ for(const side of [-1,1]){
+  const x=side===1?40:0,dy=side*stride-(grit&&side===1?9:0);
+  // Match the toe used by swatStep and by the foreground shoe pass.
+  g.drawImage(peopleSheet,sx+x,sy+65,40,5,x-40,-11+Math.min(0,dy),40,5+Math.max(0,dy));
+  ownerShoe(side===1?1:-13,-8+dy);
+ }
+}
 function ownerHair(gender,front=false){
  if(!gender)return;
  g.save();
@@ -93,19 +106,7 @@ function human(s){
   target&&Math.abs(target.x-p.x)>1?Math.sign(target.x-p.x):showClue(s)?-1:look?facing:-facing;
  const stride=target||rounding?Math.round(2.5*Math.sin(s.catTime*19)):0;
  shadow(p.x,p.y,17,5);g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(dir,1);
- for(let side of [-1,1]){
-  let x=side*6-5;
-  g.save();if(side===1&&s.life.phase==='grit')g.translate(4,-9);block(x,-17,11,15+side*stride,'#62415a');
-  ownerShoe(x,-8+side*stride);g.restore()
- }
- block(-12,-36,24,23,shirt.shadow);r(-10,-31,19,8,shirt.light);r(-10,-25,20,3,shirt.stripe);
- if(!reaching){
-  block(-12,-31,11,17,shirt.blue);r(-10,-23,7,2,shirt.stripe);block(-10,-19,10,8,'#ffbf84');
- }
- block(-16,-59,32,28,'#6c3932');block(-5,-52,22,21,'#ffbf84');
- r(-14,-54,18,18,'#743e32');r(-11,-62,21,7,ink);r(-10,-60,19,9,'#86412b');r(-6,-58,12,4,'#b85d36');
- r(2,-55,16,6,'#70342a');r(4,-50,5,6,'#70342a');r(-4,-42,6,7,'#e89160');r(11,-45,3,6,ink);r(9,-38,6,3,'#f68a75');r(15,-36,2,2,ink);
- ownerHair(s.adoption?.gender);
+ ownerBody(s.adoption?.gender,stride,reaching,l.phase==='grit',s.catTime||0);
  if(rescue){
   // Raise the sleeve from the shoulder, then support the descending cat.
   const reach=smooth(l.time,6.85,7.14)-smooth(l.time,7.79,8);

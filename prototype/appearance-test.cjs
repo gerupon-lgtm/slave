@@ -20,7 +20,7 @@ const document={...window,createElement:k=>k==='canvas'?Object.assign(canvas(360
 const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
 const env=vm.createContext({console,atob,clearTimeout,Image,window,document,localStorage,clock,navigator:{},location:{protocol:'file:'},performance:{now:()=>clock.now},requestAnimationFrame(){}});
 vm.runInContext((html.split('<script>')[1].split('</script>')[0]),env);
-await vm.runInContext('Promise.all([sheet.decode(),home.decode(),hands.decode()])',env);
+await vm.runInContext('Promise.all([sheet.decode(),home.decode(),hands.decode(),typeof peopleSheet==="undefined"?null:peopleSheet.decode()])',env);
 const run=expr=>vm.runInContext(expr,env);
 return {canvas,stage,nodes,clock,run,version:html.match(/<footer>.*?<bdi>(v[\d.]+)<\/bdi>/)[1]};
 }

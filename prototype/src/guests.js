@@ -19,6 +19,9 @@ function ensureGuests(v){
  const people=guestNames.map((_,i)=>guestRecord(i<6?pool.splice(Math.floor(Math.random()*pool.length),1)[0]:i));
  return v.guests={people,past:[],next:0,seed:Math.floor(Math.random()*100000),seen:0};
 }
+// The existing uniform 0..99999 seed gives each of the eight casts equal weight.
+// No changes to saved identities, names, behavior types or the random stream.
+function guestFemale(v,i){return !!((v.guests.seed>>i)&1)}
 function guestName(v,i){return v.guests?.people[i]?.name||guestNames[i]}
 function changeGuest(v,i,value){
  if(!Number.isInteger(i)||i<0||i>=3||typeof value!=='string')return false;

@@ -459,6 +459,9 @@ button.sun:enabled:active{background:#ffc251}
  .homeView,.homeView canvas{max-height:none}
  #popup .homeLogo{top:15%;font-size:min(5vw,40px)}
 }
+#popup canvas[data-visitor]{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:5px;image-rendering:pixelated}
+#popup button:has(canvas[data-visitor]){overflow-wrap:anywhere;min-width:0}
+#popup .row button[data-act^="guest-edit"]{flex:0 0 31%}
 </style>
 <main>
 <header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button data-act="camera" id="camera">撮影</button><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
@@ -477,6 +480,8 @@ button.sun:enabled:active{background:#ffc251}
 <script>
 @MODEL@
 @DRAW@
+const peopleSheet=new Image();
+peopleSheet.src='data:image/png;base64,@PEOPLE@';
 const sheet=new Image(),home=new Image(),hands=new Image();
 hands.src='data:image/png;base64,@HAND@';
 sheet.src="data:image/png;base64,@CAT@";

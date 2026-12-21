@@ -634,7 +634,7 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
-Promise.all([sheet.decode(),home.decode(),hands.decode()]).then(()=>{
+Promise.all([sheet.decode(),peopleSheet.decode(),home.decode(),hands.decode()]).then(()=>{
  try{
   const raw=localStorage.getItem(key);
   if(raw){
