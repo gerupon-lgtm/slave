@@ -334,6 +334,9 @@ function signal(id,style){
   (long?'こ〜ら〜。':quick?'こらこらこら！':'こらっ！');
  if(!call&&canWarn(s)&&(s.life.phase==='scratch'||s.life.phase==='sofa-tease'&&s.life.time>=teaseAt(s))){
   // A warning can end the strokes, but cannot undo damage already inflicted.
+  if(s.life.phase==='scratch'&&s.life.time<.88){
+   note(s,diaryLines.room.stopped);witness(s,'caught');
+  }
   if(s.life.phase==='sofa-tease')s.house.invitation='watch';
   s.life.right=s.p.x>s.cat.x;roomPhase(s.life,'lookBack');
   flash(line,1);sound(286);return;

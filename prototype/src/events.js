@@ -106,6 +106,11 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
+ if(s.visit){
+  const pt=coord(e);
+  if(s.visit.phase==='wait'&&(s.visit.kind==='quilt'?pt.y>=170&&pt.y<308&&pt.x>54&&pt.x<300:pt.y>205))activate('visit-offer');
+  return;
+ }
  if(s.relocation){
   const pt=coord(e);moveOwner(s,pt.x+cameraLeft(s),pt.y);return;
  }
@@ -299,7 +304,7 @@ document.addEventListener('keydown',e=>{
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
  }
- if(s.flow||s.thrill||s.quiz)return;
+ if(s.flow||s.thrill||s.quiz||s.visit)return;
  if(s.relocation){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}
   return;
@@ -399,7 +404,10 @@ function roomSounds(s){
  const id=m+(scraping?scratchStroke(t):k);
  if(roomCue===id)return;
  roomCue=id;
- if(scraping){if(scratchStroke(t)>=0)touchSound('brush');return}
+ if(scraping){
+  if(scratchStroke(t)>=0)touchSound('brush',.12,false,undefined,m==='watchFeet'?scratchCue(s):null);
+  return;
+ }
  if(m==='checkpoint'&&t<.12)touchSound('paws');
  if(hit&&k&&t<.5){
   touchSound('nip');
@@ -582,7 +590,7 @@ function loop(now){
    }
   }
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

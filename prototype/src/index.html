@@ -252,6 +252,7 @@ button.link{border:0;box-shadow:none;background:none;color:#97e6d8;text-decorati
 #panel .welcome button{font-size:13px;min-height:35px;padding:3px 9px}
 #panel .choices button{display:flex;justify-content:center;align-items:center;gap:4px;font-size:clamp(13px,3.65vw,16px)}
 .choices svg{width:21px;height:21px;flex:none}
+@media(max-width:430px){#panel .choices:has([data-act="visit-menu"]) svg{display:none}}
 #panel .signals button{font-size:14px}
 #panel .signals button:where(:not(.sun)){background:#282640;border-color:#6b6886}
 #panel .signals:has([data-act="tray"]){grid-template-columns:1fr 1fr 1.35fr 1fr 1.05fr;gap:4px}

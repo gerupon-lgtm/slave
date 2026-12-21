@@ -1260,6 +1260,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 }
 
 function drawScene(s){
+ if(s.visit)return drawVisit(s);
  if(s.thrill)return drawThriller(s.thrill,s);
  g.imageSmoothingEnabled=false;
  if(s.scene==='room'){
@@ -1270,7 +1271,7 @@ function drawScene(s){
   if(showClue(s))scuffDetail();
   if(cleanTrayView(s))return scoopView(s,true);
   if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}
-  else if(s.chore==='vacuum'||s.chore==='mop')floorTool(s.house.head,s.chore==='mop');
+  else if(s.chore==='vacuum'||s.chore==='mop'){floorTool(s.house.head,s.chore==='mop');vacuumReaction(s)}
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}
  }
  else{

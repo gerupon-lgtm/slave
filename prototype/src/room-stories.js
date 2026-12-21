@@ -217,6 +217,7 @@ function doorControl(s){
 }
 function storyControl(s){
  const {phase:m,time:t}=s.life;
+ if(m==='watchFeet')return '音の方へ';
  if(outside(m)||m==='inHall')return doorControl(s);
  if(m==='curtain-climb'&&t>1.8&&t<6.85&&!s.house.helping)return '猫を下ろす';
  if(s.house.paper&&s.residence==='garden'&&ownerRoom(s)&&!s.chore&&!s.action&&!inLap(s)&&m==='rest')return '障子を補修';
@@ -225,6 +226,7 @@ function storyControl(s){
 function storyAction(s){
  const label=storyControl(s);
  if(!label)return;
+ if(s.life.phase==='watchFeet')return findScratch(s);
  if(s.life.phase==='curtain-climb'){
   s.house.helping=true;s.target=rescuePoint(s);
  }else if(s.life.phase==='rest'){

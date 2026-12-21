@@ -219,7 +219,7 @@ function approachForCheck(s,dt){
  if(head.x<105)return true;
  head.x=105;
  // Use the scripted speed even on the final, shortened step.
- avoidTool(s,head,from,()=>demo.kind==='watch'?0:1,speed);
+ avoidTool(s,head,from,()=>demo.kind==='watch'?0:1,speed,demo.kind);
  toolTrials.delete(s);
  return false;
 }
@@ -229,20 +229,34 @@ const toolCooldown=1.35;
 function dodgeDuration(d){
  return d.jump?toolHop.windup+toolHop.flight+toolHop.land:d.wait+toolWalk.reach/toolWalk.speed;
 }
-function avoidTool(s,head,from,roll=Math.random,approachSpeed){
+function avoidTool(s,head,from,roll=Math.random,approachSpeed,forced){
  const kitchen=s.scene==='kitchen',owner=kitchen?s.kitchen:s.house;
  if(kitchen&&owner.outside)return;
  const now=s.catTime,last=toolSamples.get(owner);
  toolSamples.set(owner,now);
  const d=owner.dodge;
- if(d&&d.t<toolCooldown)return;
+ if(d&&(d.reaction||d.t<toolCooldown))return;
  const c=kitchen?kitchenCatPose(owner):s.cat;
  const radius=s.chore==='vacuum'?91:kitchen?69:57;
  const start=from||head;
  if(!sweepHit(start,head,c,radius))return;
  const speed=approachSpeed??dist(start,head)/Math.max(1/60,now-(last??now));
  const jump=speed>330||(!from&&dist(head,c)<34);
- const wait=!jump&&roll()<.22 ? .42 : 0;
+ const mood=jump?1:roll();
+ const wait=mood<.22?.42:0;
+ // A gentle approach leaves time for a curious cat to intercept the nozzle.
+ if(!jump&&s.chore==='vacuum'&&s.life.phase==='scoot'){
+  const curious=s.nature==='playful'?.79:s.nature==='sensitive'?.32:.56;
+  const reaction=forced??(mood>=.22&&mood<curious?(mood<(.22+curious)/2?'block':'bat'):'');
+  if(reaction==='block'||reaction==='bat'){
+   const side=head.x<60?1:head.x>300?-1:c.x<head.x?-1:1;
+   const goal={x:head.x+side*(reaction==='block'?32:21+33*lifeSize(s)),y:clamp(head.y+6,138,303)};
+   if(dist(goal,c)<115&&Math.abs(goal.y-head.y)<=16){
+    owner.dodge={x:c.x,y:c.y,goal,t:0,wait:0,jump:false,right:side<0,moving:true,reaction};
+    return;
+   }
+  }
+ }
  // Choose a landing away from both the head and the path, with room at walls.
  let goal,score=-Infinity;
  const reach=jump?toolHop.reach:toolWalk.reach;
@@ -259,7 +273,7 @@ function avoidTool(s,head,from,roll=Math.random,approachSpeed){
 }
 function validDodge(d){
  const point=p=>p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=360);
- return d===undefined||!!((d.descend===undefined||d.descend===true)&&point(d)&&point(d.goal)&&Number.isFinite(d.t)&&d.t>=0&&
+ return d===undefined||!!((d.reaction===undefined||['block','bat'].includes(d.reaction))&&(d.descend===undefined||d.descend===true)&&point(d)&&point(d.goal)&&Number.isFinite(d.t)&&d.t>=0&&
   [0,.42].includes(d.wait)&&[d.jump,d.right,d.moving].every(v=>typeof v==='boolean'));
 }
 function advanceDodge(d,dt){
@@ -279,9 +293,18 @@ function roomDodge(s,dt){
  const h=s.house,d=h.dodge;
  if(!d)return false;
  if(!['rest','scoot'].includes(s.life.phase)||s.action||s.target){delete h.dodge;return false}
- advanceDodge(d,dt);
+ if(d.reaction){
+  if(s.chore!=='vacuum'){delete h.dodge;return false}
+  d.t+=dt;
+  d.moving=!walk(d,d.goal,186,dt);
+  if(!d.moving&&!d.arrived){
+   d.arrived=d.t;
+   note(s,diaryLines.care[d.reaction]);
+  }
+  if(d.arrived&&d.t-d.arrived>=1.28)delete h.dodge;
+ }else advanceDodge(d,dt);
  s.cat.x=d.x;s.cat.y=d.y;s.life.right=d.right;
- if(d.t>=toolCooldown)delete h.dodge;
+ if(!d.reaction&&d.t>=toolCooldown)delete h.dodge;
  return true;
 }
 function cleanAt(s,pt,old){
@@ -305,8 +328,17 @@ function cleanAt(s,pt,old){
   mopRoom(s,pt,old);
  }else if(s.chore==='vacuum'){
   const head={x:clamp(pt.x,10,350),y:clamp(pt.y,20,350)};
+  const d=h.dodge;
+  // Stop at the obstacle; never vacuum a path through the cat.
+  if(d?.reaction==='block'&&d.arrived){
+   const from=h.head;
+   // Even a single large pointer move must stop. Allow backing away if already touching.
+   if(sweepHit(from,head,d,30)&&(dist(from,d)>30||
+    (head.x-from.x)*(from.x-d.x)+(head.y-from.y)*(from.y-d.y)<0))return;
+  }
   h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
   if(!h.sand.length){
+   if(h.dodge?.reaction)delete h.dodge;
    note(s,diaryLines.care.vacuum);complete(s,'sand');delete s.chore;delete h.head;
    if(s.life.phase==='scoot')restCat(s,2);
   }
@@ -321,6 +353,7 @@ function beginVacuum(s){
 function endChore(s){
  cancelFlehmen(s);
  if(!s.chore)return;
+ if(s.house.dodge?.reaction)delete s.house.dodge;
  delete s.chore;delete s.house.head;restCat(s,3);
 }
 const sofaEdge={x:86,y:106};
@@ -352,6 +385,18 @@ function scratchStroke(t){
 }
 function showClue(s){
  return s.house?.scuffs&&s.diary?.discovery?.id==='clue'&&canAnnounce(s)&&!s.chore;
+}
+// Relative direction only. The caption never marks the hiding spot.
+function scratchCue(s){
+ const dx=s.cat.x-s.p.x,dy=s.cat.y-s.p.y,d=Math.hypot(dx,dy);
+ const level=d<128?2:d<205?1:0;
+ return {level,pan:clamp(dx/185,-.9,.9),gain:[.34,.62,1][level],
+  arrow:Math.abs(dx)<45?'↑':dy< -45?(dx<0?'↖':'↗'):(dx<0?'←':'→')};
+}
+function findScratch(s){
+ if(s.life.phase!=='watchFeet')return;
+ const d=dist(s.cat,s.p),step=Math.min(1,98/Math.max(1,d-84));
+ move(s,s.p.x+(114-s.p.x)*step,s.p.y+(153-s.p.y)*step);
 }
 function startHide(s,tail){
  s.cat={x:54,y:99};s.life.right=true;
@@ -646,7 +691,7 @@ function momentTick(s,dt){
 }
 function checkFloor(s){
  const h=s.house;
- if(h.unseen&&dist(s.p,{x:55,y:114})<100&&dist(s.p,s.cat)<120){
+ if(h.unseen&&!isHidden(s)&&dist(s.p,{x:55,y:114})<100){
   h.unseen=false;note(s,diaryLines.room.clue);witness(s,'clue');
  }
  if(!freeRoom(s)||s.chore||s.action||s.life.phase!=='rest'||!s.target)return;
@@ -657,6 +702,8 @@ function checkFloor(s){
 function validMoments(s){
  if(s.life?.napReply!==undefined&&(!validNapReply(s.life.napReply)||!asleep(s.life)))return false;
  if(!validNap(s)||!validDodge(s.house?.dodge))return false;
+ const d=s.house?.dodge;
+ if(d?.reaction&&(s.chore!=='vacuum'||d.jump||d.t>3||d.arrived!==undefined&&!(Number.isFinite(d.arrived)&&d.arrived>0&&d.arrived<=d.t)))return false;
  const h=s.house,p=s.life?.phase;
  const spot=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=360&&q.y>=0&&q.y<=360;
  if(s.chore!==undefined&&(!['scoop','vacuum','mop'].includes(s.chore)||!(s.chore==='scoop'?canScoop(s):ownerRoom(s))||s.action||s.target||s.flow))return false;
@@ -688,4 +735,62 @@ function validMoments(s){
  if(h.bowlNap!==undefined&&typeof h.bowlNap!=='boolean')return false;
  if(extraPhases.includes(p)&&(!['empty','done'].includes(s.meal)||(s.scene!=='room'&&!s.napTouch)))return false;
  return ['hook','encore','scatter','highSeat','afterSniff','invited','unseen','hiddenOnce','blockedOnce','followed'].every(k=>h[k]===undefined||typeof h[k]==='boolean');
+}
+
+// Decide the response once. A reload or a repeated tap must not consume a second serving.
+const careVisits={
+ snack:{title:'おやつ',action:'手からあげる',results:['eat','refuse']},
+ vine:{title:'またたび',action:'またたびを置く',results:['roll','sniff','pass']},
+ quilt:{title:'布団',action:'布団をめくる',results:['sleep','again']}
+};
+function canVisit(s){
+ return freeRoom(s)&&!s.intro&&!s.chore&&!s.quiz&&!s.relocation&&!s.thrill&&!inLap(s)&&
+  !outside(s.life.phase)&&!dojoOffer(s)&&!s.action&&!s.house.flehmen&&!cleanTrayView(s)&&s.life.phase!=='wormTrap';
+}
+function startVisit(s,kind,roll=Math.random()){
+ if(!canVisit(s)||!Object.hasOwn(careVisits,kind)||kind==='snack'&&s.diary.jobs.includes(s.day+'snack'))return false;
+ ensureNature(s);
+ const shy=s.nature==='sensitive';
+ const result=kind==='snack'?(roll<(s.hearty?.94:shy?.53:.76)?'eat':'refuse'):
+  kind==='vine'?(roll<(s.nature==='playful'?.65:shy?.18:.4)?'roll':roll<(shy?.57:.82)?'sniff':'pass'):
+  roll<.4?'again':'sleep';
+ stopActivity(s);s.action='';s.target=null;s.holding=0;delete s.house.dodge;
+ s.scene='care';s.visit={kind,result,phase:'wait',t:0};
+ return true;
+}
+function visitAction(s,action){
+ const a=s.visit;
+ if(!a||a.phase==='act')return false;
+ if(action==='leave'){
+  delete s.visit;s.scene='room';restCat(s,3);settle(s);return true;
+ }
+ if(action!=='offer'||a.phase!=='wait')return false;
+ a.phase='act';a.t=0;
+ return true;
+}
+function tickVisit(s,dt){
+ const a=s.visit;
+ s.catTime+=dt;s.clock+=6*dt;
+ a.t=Math.min(60,a.t+dt);
+ if(a.phase!=='act')return;
+ if(!a.recorded&&a.t>=1.12){
+  a.recorded=true;
+  note(s,diaryLines.touch[a.result==='again'?'digAgain':a.kind+'_'+a.result]);
+  if(a.result!=='refuse')complete(s,a.kind);
+ }
+ if(a.t<(a.result==='roll'?6.6:a.result==='again'?3.2:2.35))return;
+ if(a.result==='again'){
+  a.result='sleep';a.phase='wait';a.repeat=true;a.t=0;delete a.recorded;
+ }else a.phase='done';
+}
+function validVisit(s){
+ const a=s.visit;
+ if(!a)return s.scene!=='care'&&a===undefined;
+ return s.scene==='care'&&s.diary&&s.house&&s.life?.phase==='rest'&&!s.flow&&!s.target&&!s.action&&!s.chore&&
+  !s.relocation&&!s.quiz&&!s.thrill&&['empty','done'].includes(s.meal)&&
+  Object.hasOwn(careVisits,a.kind)&&careVisits[a.kind].results.includes(a.result)&&
+  ['wait','act','done'].includes(a.phase)&&Number.isFinite(a.t)&&a.t>=0&&a.t<=60&&
+  (a.repeat===undefined||a.repeat===true&&a.kind==='quilt'&&a.result==='sleep')&&
+  (a.recorded===undefined||a.recorded===true)&&!!a.recorded===(a.phase!=='wait'&&a.t>=1.12)&&
+  (a.phase!=='done'||a.recorded&&a.result!=='again');
 }

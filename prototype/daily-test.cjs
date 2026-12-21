@@ -2530,6 +2530,33 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  activate('jump-vacuum');assert(!toolTrials.has(s));hud();assert.match($('say').textContent,/。\nあと5粒/);assert(!toast());
  console.log(captions.size+' captions, album notice for every ending, counts, completion, queue, lens, stamp, replay and retry OK');
+ // Daily care keeps the chosen response and consumes only an accepted snack.
+ for(const id of ['snack-eat','snack-refuse','vine-pass','vine-roll','vine-sniff','quilt-sleep','quilt-again']){
+  activate('jump-'+id);assert.equal(s.visit.kind+'-'+s.visit.result,id);
+  activate('visit-offer');step(.6);resumeCopy();activate('visit-offer');step(.65);
+  assert(s.visit.recorded);resumeCopy();step(5.5);
+  if(id==='quilt-again'){
+   assert(s.visit.repeat&&s.visit.phase==='wait');activate('visit-offer');step(2.5);
+  }
+  assert.equal(s.visit.phase,'done');activate('visit-leave');assert.equal(s.scene,'room');
+  if(id.startsWith('snack'))assert.equal(startVisit(s,'snack',0),id==='snack-refuse');
+ }
+ activate('jump-scratch-hunt');
+ const quiet=scratchCue(s).gain;
+ for(let i=0;i<4&&s.life.phase==='watchFeet';i++){activate('story-action');step(.65)}
+ assert.equal(s.life.phase,'scratch');assert(scratchCue(s).gain>quiet);
+ activate('hey');assert(!s.house.scuffs);assert.notEqual(s.life.phase,'scratch');
+ activate('jump-scratch-hunt');step(5.6);assert(s.house.scuffs&&s.house.unseen);
+ for(const kind of ['block','bat']){
+  activate('jump-vacuum-'+kind);step(1.9);assert.equal(s.house.dodge.reaction,kind);
+  resumeCopy();
+  if(kind==='block'){
+   const h=s.house,from=h.head;
+   cleanAt(s,{x:2*h.dodge.x-from.x,y:2*h.dodge.y-from.y},from);
+   assert.equal(h.head,from);
+  }
+  step(2);assert(!s.house.dodge);assert.equal(s.house.sand.length,5);
+ }
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');

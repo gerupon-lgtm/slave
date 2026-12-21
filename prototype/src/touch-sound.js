@@ -85,7 +85,7 @@ function touchSamples(id,hz=24000){
 }
 let lastTouchState=null;
 const touchTimes=new Map();
-function touchSound(id,cooldown=.12,replay=false,when){
+function touchSound(id,cooldown=.12,replay=false,when,position){
  if(!effectsEnabled()||!audio||document.hidden||(popup.open&&!replay)||audio.state==='suspended')return;
  if(lastTouchState!==s){touchTimes.clear();lastTouchState=s}
  const dt=s.catTime-(touchTimes.get(id)??-Infinity);
@@ -96,7 +96,16 @@ function touchSound(id,cooldown=.12,replay=false,when){
    buffer.copyToChannel(samples,0);touchBuffers.set(id,buffer);
   }
   const src=audio.createBufferSource();src.buffer=touchBuffers.get(id);
-  src.connect(gameOutput());playShort(src,when??audio.currentTime,src.buffer.duration);
+  let output=src;
+  if(position){
+   const gain=audio.createGain();gain.gain.value=position.gain;
+   output.connect(gain);output=gain;
+   if(audio.createStereoPanner){
+    const pan=audio.createStereoPanner();pan.pan.value=position.pan;
+    output.connect(pan);output=pan;
+   }
+  }
+  output.connect(gameOutput());playShort(src,when??audio.currentTime,src.buffer.duration);
   if(!replay)touchTimes.set(id,s.catTime);
   return src;
  }catch{}

@@ -170,6 +170,16 @@ function registerChecks(){
  function add(id,name,hint,setup,base='',entry=''){
   checks.push({id,name,hint,group,entry,base,setup});
  }
+ group='お世話・おやつと布団';
+ for(const [id,label,kind,roll,hint] of [
+  ['snack-eat','おやつをぱくっ','snack',0,'手のひらのおやつを差し出します。'],
+  ['snack-refuse','おやつにぷいっ','snack',1,'食べなかったおやつはしまえます。'],
+  ['vine-roll','またたびでごろごろ','vine',0,'またたびを置いたら、寝返りを見守ります。'],
+  ['vine-sniff','またたびをひと嗅ぎ','vine',.67,'鼻を近づける様子を見てみよう。'],
+  ['vine-pass','またたびを素通り','vine',1,'気分が乗らない日もあります。'],
+  ['quilt-sleep','布団にもぐる','quilt',1,'前足の下の布団をタップします。'],
+  ['quilt-again','もう一度ホリホリ','quilt',0,'めくったら少し待って、二度目のお願いを聞きます。']
+ ])add(id,label,hint,v=>{ensureNature(v);startVisit(v,kind,id==='vine-sniff'&&v.nature==='sensitive'?.35:roll)});
  group='猫スリラー';
  add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);
@@ -271,6 +281,11 @@ function registerChecks(){
    v.house.head={x:40,y:270};
   },'vacuumTest');
  }
+ for(const [kind,title] of [['block','掃除機の前で通せんぼ'],['bat','掃除機にちょっかい']]){
+  add('vacuum-'+kind,title,'ヘッドがゆっくり近づきます。猫が動いたら、横へよけて掃除を続けられます。',v=>{
+   v.cat={x:192,y:270};v.p={x:205,y:173};v.house.head={x:40,y:270};
+  },'vacuumTest');
+ }
  group='バリバリボウル';
  add('idle-claws','気まぐれにバリバリ','ふらっとやってきて爪をとぎ、また歩き出します。',checkIdleBowl('claws'),'','idleClaws');
  add('idle-curl','爪とぎのついでにひと眠り','前足をしまって、そのまま丸くなります。',checkIdleBowl('curl'),'','bowlNap');
@@ -352,6 +367,7 @@ function registerChecks(){
    v=>footTrial(v,kind,i%2===1),'','pawPause');
  }
  group='ソファ・追いかけっこ';
+ add('scratch-hunt','音をたどって爪とぎ捜索','「音の方へ」か床のタップで近づき、見つけたら「こら！」。待ってからソファを調べると傷だけが残ります。',v=>{v.p={x:295,y:264}},'scratchTest');
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');
  add('jump','横っ跳びから追いかけっこ','ソファの陰に近寄るところから。',v=>move(v,56,132),'tailTest','sideJump');

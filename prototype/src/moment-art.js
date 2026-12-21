@@ -879,9 +879,10 @@ function momentArt(s){
    g.save();g.translate(x,y);g.scale(lifeSize(s),lifeSize(s));g.translate(-49,-132);g.globalAlpha=smooth(t,0,.27);scratchPose(t);g.restore();
   }
   if((typeof settings==='undefined'||settings.captions!==false)&&scratchStroke(t)>=0){
-   const near=dist(p,c)<150;
-   block(0,44,near?110:88,25,midnight,gold);
-   printLabel('バリバリ…',near?54:43,57,near?15:12,cream);
+   const {level,arrow}=scratchCue(s),width=98+level*18;
+   const left=c.x<p.x?0:360-width;
+   block(left,40,width,29,midnight,gold);
+   printLabel(m==='watchFeet'?arrow+' バリバリ…':'バリバリ！',left+width/2,55,12+level*2,cream,width-6);
   }
   return;
  }
@@ -940,4 +941,101 @@ function floorPose(c,l){
  if(slide&&t<.9)for(let i=0;i<3;i++)r(45+i*6+(t*93)%14,-6-i*10,24*(1-t),3,cream);
  g.restore();
  if(look)bubble('……？',c.x,c.y-62);
+}
+
+// Close-ups share the cat's coat, scale and facial expressions with the room.
+function drawVisit(s){
+ const {kind,result,phase,t}=s.visit,waiting=phase==='wait',u=waiting?0:t;
+ const bed=kind==='quilt',vine=kind==='vine',roll=result==='roll'&&u>1.1;
+ const lift=smooth(u,0,.62),sniff=smooth(u,.3,1.04)-smooth(u,1.26,1.8);
+ const turn=(result==='refuse'||result==='pass')*smooth(u,1.1,1.78);
+ const tucked=bed?(smooth(u,.4,1.22)-(result==='again'?smooth(u,2.1,3.2):0)):0;
+ const c=catStyle;
+ g.save();
+ r(0,0,360,360,bed?'#686386':'#e6b67c');
+ for(let y=0;y<360;y+=36){
+  r(0,y,360,2,bed?'#595673':'#cf9661');
+  if(!bed)for(let x=(y%72?44:120);x<360;x+=180)r(x,y,2,36,'#cf9661');
+ }
+ block(16,24,328,294,bed?'#fff1d6':'#a13d4d');
+ block(21,29,318,284,bed?'#bcdad9':'#f5bc69');
+ block(26,34,308,274,bed?'#66899f':'#478581');
+ for(let x=40;x<332;x+=20)for(const y of [46,295])shape([x-4,y,x,y-4,x+4,y,x,y+4],cream,null);
+ if(bed){block(58,67,244,120,cream);block(68,76,224,100,'#ffd7ad')}
+ const retreat=result==='pass'?smooth(u,1.1,2.25):0;
+ if(roll){
+  g.save();g.translate(179,246);g.scale(3,3);
+  wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:Math.min(5.5,u-1.1),right:false}});
+  g.restore();
+ }else if(retreat>0){
+  cat(174+275*retreat,265,8+Math.floor(u*12)%4,1.98,true);
+ }else{
+  g.save();g.translate(180+turn*19,246+14*tucked);g.scale(2.13*lifeSize(s),2.13*lifeSize(s));
+  shadow(0,0,44,7);
+  limb(23,-9,48,-18,7);limb(48,-18,53,-31+4*Math.sin(4*t),6,c.stripe);
+  oval(0,-24,35,28,c.fur);oval(0,-20,22,22,c.bib);
+  for(const d of [-1,1]){
+   const dig=bed&&waiting?Math.sin(10*t)*d*5:0;
+   limb(d*14,-22,d*16,-4+dig,8);paw(d*16,-2+dig)
+  }
+  oval(0,-31,21,5,red);oval(0,-25,4,4,gold);
+  const lean=(vine?27:12)*sniff;
+  face(12*turn,-49+lean,tucked>.85||result==='eat'&&u>1.1||vine&&sniff>.76,.23*turn+.04*Math.sin(t*3),result==='eat'&&u>1.1&&u<1.7?2:0);
+  g.restore();
+ }
+ if(bed){
+  const y=261-48*tucked-28*(lift-tucked)+(waiting?3*Math.sin(10*t):0);
+  for(let i=0;i<2;i++){
+   const off=i*22;
+   shape([0,227+off,68,224+off,124,y+off,180,y-6+off,236,y+off,292,224+off,360,227+off,360,366,0,366],i?'#b6465b':'#ffcf96',ink,3);
+  }
+  for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+   const x=i*64+20,y=296+30*j;
+   shape([x-10,y,x,y-8,x+10,y,x,y+8],'#ffcc89',null);
+   r(x-3,y-3,6,6,'#d16560');
+  }
+  if(tucked>.8)printLabel('Z z …',265,109+4*Math.sin(3*t),19,cream,72,1);
+  if(waiting)printLabel('ここをめくる',180,266,14,midnight,150);
+ }else if(vine){
+  const y=292-32*lift;
+  shape([128,y+8,223,y-4],null,ink,13);shape([128,y+8,223,y-4],null,'#bf8044',8);
+  for(let i=0;i<4;i++)r(141+20*i,y+1-3*i,3,7,'#875330');
+  shape([206,y-4,217,y-24,241,y-22,224,y-7],'#9fce59',ink,2);
+  if(u>0&&u<2)for(let i=0;i<5;i++)r(145+i*17,y-12-(u*30+i*11)%42,3,3,gold);
+ }else{
+  const y=309-(93-76*(1-lifeSize(s)))*lift*(1-.76*turn)+18*smooth(u,1.2,1.85);
+  block(154,y+26,64,154,shirt.blue);
+  block(154,y+36,64,11,shirt.stripe);
+  for(let i=0;i<4;i++)limb(153+i*17,y+4,153+i*17,y-19+Math.abs(i-1)*4,10,'#ffbf84');
+  oval(182,y+7,38,26,'#ffbf84');limb(151,y+12,136,y-3,10,'#ffbf84');
+  if(result!=='eat'||u<1.12){
+   oval(180,y-9,10,7,'#ba572b');r(176,y-13,6,3,gold);
+  }else if(u<1.75)for(const d of [-1,1])r(180+18*d,y-17,4,4,gold);
+  if(waiting){
+   g.save();g.translate(68,269);g.rotate(.12*Math.sin(t*8));
+   block(-30,-40,60,79,'#f27346');r(-27,-29,54,6,gold);r(-27,25,54,6,gold);
+   oval(0,3,16,15,cream);shape([-10,4,3,-6,3,9],'#df7757',ink,2);g.restore();
+  }
+ }
+ g.restore();
+}
+
+function vacuumReaction(s){
+ const {dodge:d,head}=s.house;
+ if(!d?.reaction||!d.arrived)return;
+ const t=d.t-d.arrived,z=.54*lifeSize(s),sign=d.right?-1:1;
+ if(d.reaction==='block'){
+  printLabel('……',d.x,d.y-87*z,14,cream,40,1);
+  return;
+ }
+ // Clip the reach to the foreleg even when the player pulls the head away.
+ const hit=smooth(t,.05,.19)-smooth(t,.26,.42)+smooth(t,.52,.65)-smooth(t,.75,.96);
+ const reach=clamp((d.x-head.x)*sign-17,17*z,39*z);
+ const x=d.x-sign*(17*z+(reach-17*z)*hit);
+ const y=d.y-5*z+clamp(head.y-d.y,-9*z,4*z)*hit-5*Math.sin(Math.PI*hit);
+ limb(d.x-sign*12*z,d.y-15*z,x,y,4);
+ g.save();g.translate(x,y);g.scale(sign*z,z);paw(0,0);g.restore();
+ if(hit>.9&&Math.abs(x-head.x)<24&&Math.abs(y-head.y)<13){
+  for(const dir of [-1,1])shape([x+dir*3,y-6,x+dir*6,y-10],null,gold,2);
+ }
 }

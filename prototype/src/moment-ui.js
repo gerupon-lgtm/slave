@@ -58,6 +58,9 @@ function momentCaption(msg){
  if(s.chore==='scoop')return h.bits?'黄色い柄を動かしてすくおう。\n残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'黄色い柄を左右に動かして、\n砂を平らにならそう。';
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(toolTrials.has(s))return '掃除機が近づいてきた。\n猫の様子を見てみよう。';
+ if(s.chore==='vacuum'&&h.dodge?.reaction){
+  return h.dodge.reaction==='block'?'通せんぼ！　少し待つか、横から回ろう。':'ヘッドを狙ってる……ちょいっ！';
+ }
  if(s.chore==='vacuum')return '柄を動かして、ヘッドで砂を吸おう。\nあと'+h.sand.length+'粒';
  if(showClue(s))return 'ソファに爪の跡。\n……でも、現場は見ていない。';
  if(m==='wormTrap'){
@@ -83,7 +86,8 @@ function momentCaption(msg){
   return t<sniffStop?'すん、すん。':t<sniffStop+flehmenBeat.open?'……。':'下僕「自分のだよ？」';
  }
  if(m==='digging'&&!h.scatter)return s.life.time<lookAtSand?'さっ、さっ。':s.life.time<lookUntil?'……ん？':'そっ、そっ。';
- if(m==='watchFeet')return settings.captions===false?'……。':'どこかで音がする。';
+ if(m==='watchFeet')return settings.captions===false?'……。':
+  ['遠くで何かを引っかく音。','少し大きくなった。','すぐそばで聞こえる！'][scratchCue(s).level]+'\n音の方へ歩いてみよう。';
  if(m==='sideJump'&&h.invited)return s.life.time<1.05?'行く手に、ぴょんっ！':'下僕「えっ、まだ遊ぶの？」';
  if(m==='reinvite')return '下僕「よし、そろそろおしまい。」';
  if(m==='bellyUp'&&s.life.time<1.42)return 'もぞもぞ……ころん。';
@@ -280,7 +284,7 @@ function toolInput(pt){
  const mop=s.chore==='mop';
  if(mop||s.chore==='vacuum')pt=guideTool(pt,s.house.head);
  const count=mop?s.kitchen.prints.length:s.house.sand.length,mask=s.house.bits,sum=s.house.raked;
- cleanAt(s,pt,press.tool);press.tool=pt;
+ cleanAt(s,pt,press.tool);press.tool=s.chore==='vacuum'?s.house.head:pt;
  if(count!==(mop?s.kitchen.prints.length:s.house.sand.length)||mask!==s.house.bits||sum!==s.house.raked){
   touchSound('brush');save();
  }
@@ -294,4 +298,33 @@ function fixtureAt(pt){
  if(pt.x>=286&&pt.y>=217&&pt.y<=279)return 'tray';
  if(pt.x<118&&pt.y>=301)return 'seat';
  return '';
+}
+
+function visitCaption(a){
+ if(a.phase==='wait')return a.kind==='snack'?'カサカサッ！　袋の音で振り向いた。\n手のひらから、ひと粒どうぞ。':
+  a.kind==='vine'?'またたびを置いて、様子を見よう。':a.repeat?'出たと思ったら、またホリホリ！\nもう一度、布団をめくってみよう。':'ホリホリ……。\n前足の下の布団をタップしてめくろう。';
+ if(a.t<1.12)return a.kind==='quilt'?'すきま、できたよ。':'すん、すん……';
+ return {eat:'ぱくっ。手のひらまで、ぺろり。',refuse:'ぷいっ。今日は食べないみたい。\nおやつは残っています。',roll:'ころん、くねくね。',sniff:'ひと嗅ぎで満足したみたい。',pass:'すたすた……。素通りです。',sleep:'すやすや……。布団を半分とられた。',again:'あれ？　もう出ちゃうの？'}[a.result];
+}
+function visitMenu(){
+ const used=s.diary.jobs.includes(s.day+'snack');
+ display('careMenu',heading('お世話')+'<p>今日は何をしてあげよう？</p>'+
+  (used?'<button disabled>おやつ　今日は食べました</button>':btn('visit-snack','おやつ　手からひと粒','sun'))+
+  btn('visit-vine','またたび　反応を見守る','mint')+btn('visit-quilt','布団　もぐるお手伝い')+
+  btn('visit-back','部屋に戻る','link'));
+}
+function visitPanel(a){
+ if(a.phase==='act')return row('<button disabled>様子を見る…</button>');
+ const put=a.kind==='snack'&&(a.phase==='wait'||a.result==='refuse');
+ return row(btn('visit-leave',put?'しまう':'部屋に戻る'),a.phase==='wait'?btn('visit-offer',careVisits[a.kind].action,'sun'):'');
+}
+function visitControl(id){
+ if(id==='menu'){if(canVisit(s))visitMenu();return}
+ if(menu==='careMenu'){
+  if(id==='back'){close();return}
+  if(!startVisit(s,id))return;
+  close();if(id==='snack')touchSound('brush');
+ }else if(!visitAction(s,id))return;
+ if(id==='offer')touchSound(s.visit.kind==='quilt'?'fur':'touch');
+ until=0;save();hud();
 }

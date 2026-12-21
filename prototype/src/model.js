@@ -770,6 +770,9 @@ const diaryLines={
   water:'器をすすいで、新しい水を入れた。',
  },
  touch:{
+  snack_eat:'手のひらのおやつをひと粒。ぺろり。',snack_refuse:'おやつに顔を背けた。今日はしまっておこう。',
+  vine_roll:'またたびの隣で、くねくねと寝返り。',vine_sniff:'またたびをひと嗅ぎして満足した。',vine_pass:'またたびの横を素通りした。',
+  quilt_sleep:'布団をめくったら、すきまですやすや。',digAgain:'布団から出たと思ったら、また掘り始めた。',
   ...touchNotes,
   ...Object.fromEntries(Object.entries(scentResponses).map(([k,v])=>['scent_'+k,v[2]])),
   content:'なでていると、満足そうに目を閉じた。',
@@ -829,6 +832,8 @@ const diaryLines={
   rise:'そっと立つと、膝から降りた。',
  },
  care:{
+  block:'掃除機の前に立ちはだかった。そこを掃除したいんだけど。',
+  bat:'掃除機のヘッドを前足でちょいちょい。',
   afterTray:'用を足したあと、自分のにおいで口が開いた。',
   rake:'トイレの砂をならした。',
   vacuum:'床の砂を全部吸い取った。',
@@ -841,6 +846,7 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  stopped:'爪を立てたところで「こら！」。傷が増える前に止めた。',
   again:'扉を閉めたら、すぐに向こうから呼ばれた。',
   hesitate:'開け直したのに、廊下に座っている。',
   patch:'破れた障子に新しい紙を貼った。',
@@ -1294,6 +1300,7 @@ function tickThrill(s,dt){
  else {s.cat={...thrillRest};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
 }
 function tick(s,dt,obscured=false){
+ if(s.visit)return tickVisit(s,dt);
  if(s.quiz)return tickQuiz(s,dt);
  if(s.relocation)return tickHousing(s,dt);
  if(s.thrill)return tickThrill(s,dt);
@@ -1365,7 +1372,7 @@ function validPlay(a,num,point){
   (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
 }
 function valid(s){
- if(!validCoat(s?.coatId))return false;
+ if(!validCoat(s?.coatId)||!validVisit(s))return false;
  if(!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
@@ -1394,7 +1401,7 @@ function valid(s){
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  validScent(s)&&choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  validScent(s)&&choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
