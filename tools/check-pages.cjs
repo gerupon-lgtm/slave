@@ -34,6 +34,29 @@ function httpStatus(url) {
     {encoding:'utf8', stdio:['ignore','pipe','pipe']});
 }
 
+// The signal row and the pressed state both used to override yellow backgrounds.
+async function checkWarningContrast(page) {
+  await page.evaluate(() => runCheck(checks.find(c => c.id === 'tatami-scratch')));
+  const hey = page.locator('#panel [data-act="hey"].sun');
+  await hey.hover({timeout:12000});
+  for (const pressed of [false,true]) {
+    if (pressed) await page.mouse.down();
+    const ratio = await hey.evaluate(button => {
+      const luminance = rgb => rgb.match(/\d+/g).slice(0,3).reduce((sum,c,i) => {
+        const v = Number(c)/255;
+        return sum + [.2126,.7152,.0722][i]*(v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+      },0);
+      const style = getComputedStyle(button);
+      const a = luminance(style.color), b = luminance(style.backgroundColor);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    if (!(ratio >= 4.5)) throw Error('「こら！」のコントラスト不足 '+ratio);
+  }
+  await page.mouse.up();
+  await page.waitForFunction(() => s.life.phase === 'tatamiLook',null,{timeout:3000});
+  console.log('畳で爪とぎ・「こら！」の強調と押下時のコントラスト・反応 OK');
+}
+
 async function check(url) {
   const custom = url === customRoot;
   let chromium;
@@ -246,6 +269,7 @@ async function check(url) {
       await page.locator('#popup').getByText(/食事を見送って、3日目/).waitFor({timeout:5000});
       await action(page,'back');
       console.log('スマホ幅で食事・見送りの取消・猫じゃらし・振り返り・翌朝の保存と再開 OK');
+      await checkWarningContrast(page);
     }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
