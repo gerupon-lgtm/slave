@@ -2,60 +2,63 @@ const meetingLines=[
  ['しゃがんで、指先をそっと。','その顔、初めて見たんですけど。'],
  ['「会いたかったよ〜！」両手を広げて追いかける。','猫パンチされたのに、うれしそう。'],
  ['ゆっくり瞬き。「にゃあ」「にゃあ？」','今、私の話してた？'],
- ['話の途中で、片手でなでなで。','用事があると、あっさり降ろした。'],
- ['「ちょっと、足に何か……！」','膝で寝ちゃった。助ける前に一枚だけ。'],
+ ['下僕との話が続く。猫は聞き耳を立てている。','話の途中で、片手でなでなで。'],
+ ['「こっち、来るのかな……？」','膝で寝ちゃった。助ける前に一枚だけ。'],
  ['同じ方向によけた。もう一度、同じ方へ。','どっちか動いて。']
 ];
-const giftLines=['手のひらにおやつをひと粒。','おやつ片手に追いかける。','おやつを出して、じっと待つ。','「これ、猫ちゃんにあげて」','恐る恐るおやつを差し出す。','下僕におやつを渡し、二歩下がる。'];
+const giftLines=['ひと粒、手のひらにのせた。','おやつを持ったまま、もう前のめり。','おやつを出して、じっと待つ。','「あげるのは任せたよ」','恐る恐るひと粒つまんだ。','下僕に渡して、二歩下がる。'];
 const inventions=['全自動多関節猫じゃらし','自走式ネズミ追跡装置','電動もぐらたたき','自動変形型キャットトンネル'];
 const doorstep=[
  ['猫への挨拶が長い。受領印、まだですか？','玄関でお座り。今日も名前を覚えてた！','受領票に肉球がぺたり。'],
  ['「お届けです！」袋からいい匂い。','袋に鼻を寄せて、すんすん。','空いた配達バッグに入ろうとしてる！'],
- ['大きい箱。開けるまで横を離れない。','中身は小さなブラシ。猫はもう箱の中。','配達完了の写真に、箱の上の猫。']
+ ['大きい箱。開けるまで横を離れない。','中身は小さなブラシ。猫はもう箱の中。','中身は猫用ブラシ。配達写真にも猫が！']
 ];
 function guestScene(v,a){
- const {i,variant:k,phase:m}=a,p=v.guests.people[i],n=p.count,h=guestHomes[homeId(v)];
- if(i<=2)return ['手土産の袋がカサカサ。',giftLines[p.type]];
- if(i===3)return [['だし巻き卵','角煮','おでん','猫用の味付け前の一品'][k]+'を作る大将。','冷蔵庫の残り物でこの味！\n洗い物まで終わってる。'];
- if(i===4)return [n>1&&n%2?'バッグから替え芯が３本！':'お茶のあと、両腕を広げた。','「……はいはい、コロコロね。」\n'+(n%2?'背中まで念入りに。':'あ、替えが切れた。')];
- if(i===5)return [h[0]+'。\n'+(a.door?'「今日は玄関先で失礼！」':h[1]),
-  homeId(v)==='garden'&&v.house.paper?'「障子、破れたの？ 明日、紙を届けるよ」':
-  homeId(v)==='house'&&n%3===0?'袋が違う。今日は……ナスだ！':h[2]];
+ const {i,variant:k}=a,p=v.guests.people[i],n=p.count,h=guestHomes[homeId(v)],item=guestItem(v,a);
+ if(i<=2)return ['「これ、猫ちゃんにどうぞ」\n赤い袋がカサカサ。',item.label+'だ！\n'+giftLines[p.type]];
+ if(i===3)return ['「冷蔵庫、ちょっと借りるよ」\n大将が台所で腕まくり。',item.label+'のできあがり！\n'+(k===3?'味付け前に、猫の分も取り分けてくれた。':'残り物でこの味。洗い物まで終わってる。')];
+ if(i===4)return [n>1&&n%2?'バッグから替え芯が３本！\n今日も両腕を広げて待っている。':'お茶のあと、両腕を広げた。\n「背中もお願いできます？」','「……はいはい、コロコロね。」\n'+(n%2?'背中まで念入りに。':'あ、替えが切れた。')];
+ if(i===5)return [h[0]+'。\n'+(a.door?'「今日は玄関先で失礼！」':item.label==='ナス'?'「今日はちょっと違うよ」':h[1]),
+  item.label+'を受け取った。\n'+(homeId(v)==='garden'&&v.house.paper?'「明日、障子紙も届けるよ」':item.label==='ナス'?'きゅうりはひと休みだ。':a.door?'「それじゃ、またね」':h[2])];
  if(i===6)return ['背筋はぴん。視線だけが猫を追う。',n===1?'「か〜わいいでちゅね〜」':n===2?'ポケットからおやつが出てきた！':'かばんから猫じゃらしまで！'];
  if(i===7)return [(n>1?'改良版・':'')+inventions[k]+'。\n組み立て中の部品に猫が夢中。',['起動した途端、立ち去った。','すっと道を譲った。','電源を切ると穴をのぞいた。','トンネルの箱に入った。'][k]+'はかせは記録中。'];
- return ['猫には高級猫缶、私にはお惣菜。\n'+(n%2?'おそろいの毛布まで！':'「この子、猫大好きなのよ！」'),a.rare?'写真には立派な猫。そっちのお見合い？':n%2?'猫をなでて、私の肩もポンポン。':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」'];
+ return ['「ふたりに、はい、お土産！」\n紫の袋を差し出された。','猫には高級猫缶、私にはお惣菜。\n'+(a.rare||k%2?'今度は写真を取り出した。':'おそろいの毛布まで！')];
 }
 function guestCaption(v,a){
  const {i,phase:m}=a,p=v.guests.people[i],type=p.type,name=guestName(v,i);
  if(m==='arrive'&&i===5&&p.count===1&&v.guests.past.length)return '「はじめまして、ご近所の者です」';
  if(m==='arrive')return (a.absent?'置き配の通知。':'ピンポーン！')+'\n'+name+(a.absent?'から荷物だ。':'が来た。');
+ if(a.found&&a.t<.85&&(m==='special'||m==='meet'&&i<3&&!a.gift))return 'いたいた。そろりと出てきた。';
  if(m==='name')return 'さっきの'+guestNames[i]+'、名前なんだったっけ？';
  if(m==='delivery'||m==='delivered')return m==='delivery'?(a.absent?'もう誰もいない。玄関に大きな箱。':doorstep[i-9][0]):
   i===10&&p.count>1&&!a.rare?'もう食卓で待ってる。匂いでわかった？':doorstep[i-9][a.rare?2:1];
  if(m==='special'||m==='after')return guestScene(v,a)[+(m==='after')];
+ if(m==='photo')return a.rare?'写真には立派な猫。そっちのお見合い？':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」';
  if(m==='return')return '下僕が戻ると、背筋がぴん。\nさっきの声、誰？';
- if(m==='hide')return (a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'あれ、どこに隠れた？')+'\n'+['背もたれの陰がもぞもぞ。','段ボールがカサカサ。','枕の横に、耳がふたつ。'][a.spot];
+ if(m==='hide')return (a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰がもぞもぞ。','窓の下で、耳がぴくっ。','枕の陰で、もぞもぞ。'][a.spot];
  if(m==='hold')return 'そっと抱っこ。　'+a.t.toFixed(1)+' 秒\n嫌がったら離してあげよう。';
  if(m==='happy')return '腕の中で、ふにゃり。\n抱っこ '+a.held.toFixed(1)+' 秒。';
  if(m==='watch')return '少し離れて、猫に任せてみよう。';
  if(m==='away')return guestOutcomes[a.result]+(a.held?'　'+a.held.toFixed(1)+' 秒':'')+'\n少し待ってみる？';
  if(m==='quiet')return type===5&&a.trust?'お互い、この距離がちょうどいい。':'今日はこの距離で、お見送り。';
  if(m==='near'&&type===2)return 'ふたり並んで、窓の外を見ている。';
+ if(m==='near'&&[1,5].includes(type))return '少しずつ近づいて、足元でくんくん。';
  if(m==='near')return '自分から寄っていった！\n'+(meetingLines[type]?.[1]||'すりすり。');
- return (meetingLines[type]?.[0]||['猫にだけ、小さく手を振った。','もう梱包紙で遊んでる。','「あら、ごきげんよう！」'][i-6])+
-  (a.gift&&i>=3&&i<6?'\n'+giftLines[type]:'');
+ return (meetingLines[type]?.[0]||['猫にだけ、小さく手を振った。','電源を切ると、猫が戻ってきた。','「おいで。なでてもいい？」'][i-6])+
+  (a.gift&&i>=3&&i<6?'\n猫用のおやつも。'+giftLines[type]:'');
 }
 function guestPanel(a){
  const {phase:m,i}=a;
  const b=(id,label,style='mint')=>btn('guest-'+id,label,style);
  if(i>=9&&m!=='delivered')return row(b(m==='arrive'?'open':'receive',m==='arrive'?(a.absent?'玄関を見る':'出迎える'):i===11?'箱を開ける':'受け取る','sun'));
+ if(m==='arrive')return row(b('open','出迎える','sun'));
+ if(m==='after'&&i===6)return row(b('back','席に戻る','sun'));
  if(m==='name')return row(b('name','名前を決める','sun'),b('later','いまは決めない',''));
  const main={
-  arrive:b('open',a.absent?'玄関を見る':'出迎える','sun'),
-  special:b('act',['手土産を見る','手土産を見る','手土産を見る','台所をのぞく','コロコロする','話を聞く','席を外す','起動する','贈り物を見る'][i],'sun'),
-  after:i===6?b('back','席に戻る'):a.door?'':b('find','猫を探す'),
-  return:b('find','猫を探す'),
-  hide:b('0','ソファ')+b('1','箱')+b('2','ベッド'),
+  special:b('act',['袋を開ける','袋を開ける','袋を開ける','料理を待つ','コロコロする','受け取る','席を外す','起動する','袋を開ける'][i],'sun'),
+  after:a.door?'':i===8&&(a.rare||a.variant%2)?b('photo','写真を見る'):b('meet','猫の様子を見る'),
+  photo:b('meet','猫の様子を見る'),return:b('meet','猫の様子を見る'),
+  hide:b('0','ソファ')+b('1','窓辺')+b('2','ベッド'),
   meet:b('wait','離れて待つ')+b('hold','抱いてもらう','sun'),
   away:b('wait','離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
  }[m];
@@ -102,12 +105,12 @@ function guestControl(id){
  }else if(a?.kind==='guest'&&!popup.open){
   if(id==='name'&&a.i<3)return guestNaming(a.i);
   if(!guestStep(s,id))return;
-  if(!s.visit&&id==='bye'){
+  if(!s.visit&&id==='bye'&&!['hide','special'].includes(a.phase)){
    const line=a.i===7?'はかせが帰った途端、梱包紙に大興奮！':a.i===6?'忘れ物？ 戻ってきて、猫をもうひとなで。':a.i===8?'「また来るわね！」と肩をポンポン。':'';
    if(line){flash(line,3);save();hud();return}
   }
   if(a.phase==='name'&&s.visit)guestNaming(a.i);
-  if(id==='act'||id==='receive')touchSound('brush');
+  if(id==='act'||id==='receive'||id==='photo')touchSound('brush');
  }else return;
  until=0;save();hud();
 }

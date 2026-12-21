@@ -2570,8 +2570,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const meet=()=>{
    // Exercise the indoor path even when the visitor happens to be the neighbor.
    v.visit.door=false;
-   if(v.visit.phase==='special'){act('act');if(v.visit.i===6)act('back');act('find')}
-   act(String((v.visit.spot+1)%3));assert.equal(v.visit.phase,'hide');act(String(v.visit.spot));
+   if(v.visit.phase==='hide'){
+    act(String((v.visit.spot+1)%3));assert.equal(v.visit.phase,'hide');act(String(v.visit.spot));
+   }
+   if(v.visit.phase==='special'){
+    act('act');if(v.visit.i===6)act('back');
+    if(v.visit.i===8&&(v.visit.rare||v.visit.variant%2))act('photo');
+    act('meet');
+   }
+   assert.equal(v.visit.phase,'meet');
   };
   const go=n=>{for(let i=0;i<n*50;i++)tick(v,.02);replay()};
   for(let i=0;i<3;i++){invite(0);act('bye');assert.equal(v.visit.phase,'name');if(i===2)assert(changeGuest(v,0,'ゆう'));act('later')}
@@ -2590,10 +2597,37 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(const i of [3,4,5,6,7,8,9,10,11]){
    for(let n=0;n<4;n++){
     invite(i,n%2?.8:.08);
+    if(v.visit.phase==='hide')act(String(v.visit.spot));
     if(i<9){
      assert(guestScene(v,v.visit)[0]);act('act');if(i===6)act('back');
     }else{assert(!guestStep(v,'bye'));act('receive');assert.equal(v.visit.result,'drop')}
     assert(!guestCaption(v,v.visit).includes('undefined'));act('bye');assert(!v.visit);
+   }
+  }
+  // Arrival is the sole search decision. Opening a gift cannot start another search.
+  for(const home of homeIds)for(const i of [0,3,4,5,6,7,8,11]){
+   for(const hidden of [true,false]){
+    const w=fresh();w.residence=home;
+    assert(startGuest(w,i,()=>.44));const a=w.visit;
+    a.arrivalRoll=hidden?0:1;a.gift=true;
+    assert(guestStep(w,'open'));
+    if(i<9&&hidden){
+     assert.equal(a.phase,'hide');assert.equal(guestItem(w,a),null);
+     assert(guestStep(w,String(a.spot)));assert(a.found);
+    }
+    assert.equal(a.phase,i===11?'delivery':'special');
+    const before=guestItem(w,a);
+    assert(guestStep(w,i===11?'receive':'act'));
+    if(before){
+     const after=guestItem(w,a);
+     assert(!before.open&&after.open);assert.equal(after.label,before.label);
+     assert(guestCaption(w,a).includes(after.label)||i===8||i===11);
+    }
+    assert(!guestStep(w,'find'));assert(!guestPanel(a).includes('猫を探す'));
+    if(i===6)assert(guestStep(w,'back'));
+    if(i!==11){assert(guestStep(w,'meet'));assert.equal(a.phase,'meet')}
+    if(before)assert.deepEqual(guestItem(w,a),{...before,open:true});
+    assert(valid(w));draw(w);
    }
   }
   const broken=copy(v);broken.guests.people[0].type=types[1];assert(!valid(broken));

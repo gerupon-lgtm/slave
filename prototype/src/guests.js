@@ -54,8 +54,36 @@ function startGuest(v,i,random=Math.random){
  v.visit={kind:'guest',i,phase:'arrive',t:0,spot:Math.floor(random()*3),miss:-1,
   gift:p.gifts||random()<.24,rare,door:i>=9||i===5&&turn>1&&random()<.35/turn,
   absent:i===11&&random()<.65,variant:(turn-1)%4,trust:p.bond,
-  roll:random(),approach:random(),result:i>=9?'drop':'apart',held:0};
+  arrivalRoll:random(),roll:random(),approach:random(),result:i>=9?'drop':'apart',held:0};
  return true;
+}
+// Decide whether the cat retreats at the door. Once found, the cat stays in view.
+function guestGreeting(v,a){
+ const type=v.guests.people[a.i].type;
+ const shy=[.13,.74,.16,.35,.2,.72,.18,.46,.24][type];
+ const chance=shy+(v.nature==='sensitive'?.15:0)-Math.min(.22,a.trust*.045);
+ return !a.door&&a.arrivalRoll<chance?'hide':guestIndoor(a);
+}
+function guestIndoor(a){
+ if(a.i>=9)return 'delivery';
+ return a.i>=3||a.gift?'special':'meet';
+}
+const chefDishes=['だし巻き卵','豚の角煮','おでん','猫用のゆでささみ'];
+function neighborItem(v,a){
+ const n=v.guests.people[5].count;
+ return {studio:'みかん',one:'焼きたてのパン',two:'特売のチラシ',garden:'自家製のお漬物',loft:'星形の置物',house:n%3?'きゅうり':'ナス'}[homeId(v)];
+}
+// Both the caption and the drawing read the same object throughout the visit.
+function guestItem(v,a){
+ const {i,phase:m,variant:k}=a;
+ if(['arrive','hide','name'].includes(m))return null;
+ const open=m!=='special'&&m!=='delivery';
+ if(i<3)return a.gift?{kind:'snack',label:'猫用のおやつ',open}:null;
+ if(i===3)return {kind:'dish',label:chefDishes[k],open};
+ if(i===5)return {kind:'neighbor',label:neighborItem(v,a),open};
+ if(i===8)return {kind:'basket',label:k%2||a.rare?'高級猫缶とお惣菜':'猫缶・お惣菜・おそろいの毛布',open};
+ if(i===11)return {kind:'parcel',label:'猫用のブラシ',open};
+ return null;
 }
 function guestPhase(a,phase){a.phase=phase;a.t=0}
 function recordGuest(v){
@@ -78,12 +106,12 @@ function guestStep(v,id){
   if(id!=='later')return false;
   endGuest(v);
  }else if(id==='bye'){
-  if(i>=9&&m!=='delivered')return false;
+  if(m==='arrive'||i===6&&m==='after'||i>=9&&m!=='delivered')return false;
   if(m==='hold')a.result=a.t>=2?'hug':'slip';
   recordGuest(v);
   if(i<3&&!p.name)go('name');else endGuest(v);
  }else if(m==='arrive'&&id==='open'){
-  go(i>=9?'delivery':i>=3||a.gift?'special':'hide');
+  go(guestGreeting(v,a));
  }else if(m==='delivery'&&id==='receive')go('delivered');
  else if(m==='special'&&id==='act'){
   if(i===3&&a.variant===3)v.guests.specialMeal=v.day+1;
@@ -91,9 +119,13 @@ function guestStep(v,id){
   go('after');
  }
  else if(m==='after'&&id==='back'&&i===6)go('return');
- else if(['after','return'].includes(m)&&id==='find'&&!a.door)go('hide');
+ else if(m==='after'&&i===8&&id==='photo'&&(a.rare||a.variant%2))go('photo');
+ else if((m==='after'&&i!==6&&!(i===8&&(a.rare||a.variant%2))||m==='return'||m==='photo')&&id==='meet'&&!a.door)go('meet');
  else if(m==='hide'&&['0','1','2'].includes(id)){
-  if(+id===a.spot)go('meet');else a.miss=+id;
+  if(+id===a.spot){
+   // Old saves entered the search after the guest's special action.
+   a.found=true;go(a.arrivalRoll===undefined?'meet':guestIndoor(a));
+  }else a.miss=+id;
  }else if(m==='meet'&&id==='hold'){
   const chance=[.94,.18,.78,.54,.82,.09,.86,.43,.74][type]+a.trust*.025-(v.nature==='sensitive'?.07:0);
   if(a.roll>chance){a.result='flee';go('away')}
@@ -119,7 +151,7 @@ function tickGuest(v,dt){
   guestPhase(a,close?'near':'quiet');
  }
 }
-const guestPhases=['arrive','special','after','return','hide','meet','watch','away','near','quiet','hold','happy','name','delivery','delivered'];
+const guestPhases=['photo','arrive','special','after','return','hide','meet','watch','away','near','quiet','hold','happy','name','delivery','delivered'];
 function validGuests(v){
  const b=v.guests,a=v.visit?.kind==='guest'?v.visit:null;
  if(b===undefined)return !a;
@@ -135,7 +167,9 @@ function validGuests(v){
  if(a.approached!==undefined&&a.approached!==true)return false;
  return int(a.i)&&a.i<12&&guestPhases.includes(a.phase)&&
   (a.i>=9?['arrive','delivery','delivered'].includes(a.phase):!['delivery','delivered'].includes(a.phase))&&
-  (a.phase!=='name'||a.i<3)&&int(a.spot)&&a.spot<3&&[-1,0,1,2].includes(a.miss)&&
+  (a.phase!=='photo'||a.i===8)&&(a.phase!=='name'||a.i<3)&&
+  (a.arrivalRoll===undefined||Number.isFinite(a.arrivalRoll)&&a.arrivalRoll>=0&&a.arrivalRoll<=1)&&
+  (a.found===undefined||a.found===true)&&int(a.spot)&&a.spot<3&&[-1,0,1,2].includes(a.miss)&&
   ['rare','door','absent','gift'].every(k=>typeof a[k]==='boolean')&&int(a.variant)&&a.variant<4&&
   int(a.trust)&&a.trust<=10&&Object.hasOwn(guestOutcomes,a.result)&&
   [a.roll,a.approach].every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&
