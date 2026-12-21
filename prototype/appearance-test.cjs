@@ -255,6 +255,21 @@ async function checkLayouts(){
   }
   assert.equal(frames.size,3,id+' ignores growth');
  }
+ // Test the trial transition too. Keep the same cat, time and room in all three renders.
+ for(const id of ['sleep-lap','top-lap','scent-sniffBack','scent-push','nap-push','nap-swat']){
+  const frames=new Set();
+  for(const gender of ['male','female','']){
+   run(`s.previewGender='${gender}';runCheck(checks.find(c=>c.id==='${id}'));
+    if(s.scent)s.scent.t=.96;
+    if(s.diary.sniff)s.diary.sniff.t=1.09;
+    draw(s)`);
+   assert.equal(run('ownerGender(s)'),gender,id+' lost the player selection');
+   frames.add(hash(stage));run('endTrial()');
+  }
+  assert.equal(frames.size,3,id+' ignores the player selection');
+ }
+ run('delete s.previewGender');
+ console.log('6 seated and close-up player comparisons OK');
  console.log('144 window configurations and 9 growth comparisons OK');
 }
 (async()=>{

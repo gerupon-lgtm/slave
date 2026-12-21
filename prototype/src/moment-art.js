@@ -54,23 +54,18 @@ function protestTail(curl,t,hits=tailHits){
  }
 }
 // Anchor the profile at the nose. The shoulders follow a shallower arc.
-function napVisitor(x,y,lean,punch){
+function napVisitor(x,y,lean,punch,gender){
  g.save();g.translate(x,y);g.scale(-1,1);
- const skin='#ffbf89';
+ const skin=shirt.skin;
  g.save();g.translate(10,5);g.rotate(.14*(1-lean));
  shape([-219,-172,-107,-154,-60,-118,-39,-90,-43,-58,-63,-42,-113,-44,-206,-83],shirt.blue,ink,3);
+ shape([-180,-104,-72,-83,-78,-73,-181,-94],shirt.stripe,null);
  shape([-122,-51,-97,-51,-82,-59,-76,-74,-82,-89,-100,-96,-125,-93],shirt.light,shirt.shadow,3);
  shape([-71,-56,-58,-83,-18,-78,-12,-36,-45,-32],skin,ink,3);
  shape([-74,-57,-60,-86,-52,-80,-62,-49],shirt.shadow,ink,2);
  g.restore();
- g.rotate(.68+.43*lean-punch*.33);g.scale(1.36,1.36);g.translate(-3,15);
- oval(-30,-31,32,33,'#743932');
- shape([-41,-41,-8,-36,-3,-20,3,-15,0,-11,-4,-11,-5,-4,-10,0,-28,-3,-40,-16],skin,ink,2);
- shape([-57,-30,-49,-51,-15,-54,1,-40,2,-28,-5,-31,-5,-26,-14,-33,-19,-23,-30,-25,-37,-13,-48,-21], '#743932',ink,2);
- r(-44,-48,22,4,'#ac5735');r(-51,-43,10,4,'#ac5735');
- oval(-33,-18,5,6,skin);r(-21,-12,7,4,'#ee886b');
- shape([-19,-22,-15,-18,-10,-19],null,ink,2);
- r(-12,-6,6,2,ink);
+ g.rotate(.68+.43*lean-punch*.33);
+ ownerProfile(gender,2.5);
  g.restore();
 }
 const bowlBreath=t=>Math.sin(t*2.8);
@@ -101,7 +96,7 @@ function drawNapClose(s){
   const lean=a.tried?smooth(t,.04,.91)*(1-retreat):0;
   const nest=lean*Math.sin(Math.max(0,t-.91)*8);
   const noseX=201+127*(1-lean),noseY=139-145*(1-lean)**2-27*(1-lean)+2*nest;
-  napVisitor(noseX,noseY,lean,kind==='swat'?retreat:0);
+  napVisitor(noseX,noseY,lean,kind==='swat'?retreat:0,ownerGender(s));
   if(lean>.7&&kind!=='swat'&&kind!=='push'){
    for(let j=0;j<3;j++){
     const u=(t*2+j/3)%1;
@@ -132,7 +127,7 @@ function drawNapClose(s){
    g.save();g.translate(180,250-4.12*4);g.scale(4.12*.56,4.12*.56);
    g.translate(-19,Math.round(-28+bowlBreath(2+elapsed)));g.rotate(.31);
    oval(-3,11,5,3,ink);
-   r(-3,10,5,2,'#ffbd88');canine(r,-6,9,true,-1);
+   r(-3,10,5,2,shirt.skin);canine(r,-6,9,true,-1);
    g.restore();spark(137,188,7);
   }
  }
@@ -389,28 +384,21 @@ function floorTool(head,mop){
 function seatedOwner(x,y,devoted,gender){
  g.save();g.translate(x,y);shadow(0,0,35,6);
  block(-19,-48,38,42,shirt.shadow);r(-15,-43,30,31,shirt.blue);
- r(-15,-33,30,4,cream);
+ r(-15,-35,30,6,shirt.stripe);r(-15,-28,30,1,shirt.light);
  for(const sign of [-1,1]){
   const a=sign*22;
-  oval(a,-13,12,14,'#775472');block(a-8,-4,17,9,'#fff1d9');
+  oval(a,-13,12,14,'#374978');block(a-8,-4,17,9,shirt.stripe);r(a-6,0,13,2,'#e6954c');
   // Hands rest on the knees. The thumbs point in towards the lap.
   g.save();g.scale(sign,1);
   limb(21,-41,29,-28,7,shirt.blue);
   shape([24,-27,33,-29],null,shirt.stripe,2);
   shape([25,-25,31,-25,31,-19,28,-15,23,-15,22,-17,23,-20,20,-19,20,-22],
-   '#ffbf89',ink,1.8);
+   shirt.skin,ink,1.8);
   r(26,-24,3,2,'#ffe5b8');r(25,-18,1,3,'#cb7652');r(28,-19,1,3,'#cb7652');
   g.restore();
  }
- block(-18,-73,36,31,'#743932');block(-15,-64,30,23,'#ffbf86');
- r(-15,-66,30,7,'#743932');r(-13,-70,20,3,'#b65f3b');r(-7,-62,6,6,'#743932');
- ownerHair(gender,true);
- for(const a of [-8,7]){
-  r(a-4,-49,7,3,'#fa8668');
-  if(devoted)shape([a-3,-53,a,-56,a+3,-53],null,ink,2);
-  else r(a-1,-55,3,5,ink);
- }
- shape([-3,-48,0,-46,3,-48],null,ink,1.5);
+ g.imageSmoothingEnabled=false;
+ g.drawImage(ownerHead(gender,false,devoted),-24,-75);
  if(devoted){
   shape([19,-61,15,-65,16,-68,19,-67,22,-68,23,-65],'#f45064',ink,1);
  }
@@ -462,7 +450,7 @@ function trapArm(s,bite){
  const cuffX=shoulderX-arm*Math.cos(direction),cuffY=shoulderY-arm*Math.sin(direction);
  limb(shoulderX,shoulderY,cuffX,cuffY,8,shirt.blue);
  g.save();g.translate(cuffX,cuffY);g.rotate(direction);
- block(-25,-8,28,17,'#ffbd88');oval(-23,0,9,8,'#ffbd88');
+ block(-25,-8,28,17,shirt.skin);oval(-23,0,9,8,shirt.skin);
  block(-4,-10,10,21,shirt.blue);r(-2,-8,2,17,shirt.stripe);
  g.restore();
 }
@@ -555,7 +543,7 @@ function wormPose(s){
 }
 function lapPose(s){
  const {p,life:l}=s,t=l.time,m=l.phase,x=p.x,y=p.y;
- seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),s.adoption?.gender);
+ seatedOwner(x,y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),ownerGender(s));
  blanketFeet(s);
  if(m==='sitDown'||m==='lapHop'){
   const jump=m==='lapHop'?clamp((lapHopTime(l)-.18)/.55,0,1):0;
@@ -1006,8 +994,8 @@ function drawVisit(s){
   const y=309-(93-76*(1-lifeSize(s)))*lift*(1-.76*turn)+18*smooth(u,1.2,1.85);
   block(154,y+26,64,154,shirt.blue);
   block(154,y+36,64,11,shirt.stripe);
-  for(let i=0;i<4;i++)limb(153+i*17,y+4,153+i*17,y-19+Math.abs(i-1)*4,10,'#ffbf84');
-  oval(182,y+7,38,26,'#ffbf84');limb(151,y+12,136,y-3,10,'#ffbf84');
+  for(let i=0;i<4;i++)limb(153+i*17,y+4,153+i*17,y-19+Math.abs(i-1)*4,10,shirt.skin);
+  oval(182,y+7,38,26,shirt.skin);limb(151,y+12,136,y-3,10,shirt.skin);
   if(result!=='eat'||u<1.12){
    oval(180,y-9,10,7,'#ba572b');r(176,y-13,6,3,gold);
   }else if(u<1.75)for(const d of [-1,1])r(180+18*d,y-17,4,4,gold);

@@ -313,6 +313,8 @@ function endTrial(){
  close();
 }
 function startTrial(state,showCard=false,check=null){
+ // Use the player's appearance without adding a new adoption to a trial.
+ state.previewGender=ownerGender(normal??s);
  if(check&&!check.id.startsWith('mole-'))skipMoleOffers.add(state);
  if(showCard||['promotion','rollover','water','quiet-stamp'].includes(check?.id))standardTrials.add(state);
  if(!check&&!state.adoption){

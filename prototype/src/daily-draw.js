@@ -154,7 +154,7 @@ function drawSniff(s){
 // A pair of upturned palms. Reflect the whole wrist (including its thumb),
 // then bend the sleeve down towards the player as the cat comes up.
 function cradleHand(x,y,side,tilt,bend){
- const skin='#ffbf89',warm='#ed935e';
+ const skin=shirt.skin,warm='#ed935e';
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(side*1.6,1.6);
  g.rotate(tilt);
  g.save();g.translate(34,0);g.rotate(bend);
@@ -267,19 +267,19 @@ function drawHug(s){
 }
 
 // The origin is the tip of the player's nose. Mirror only the profile.
-function scentProfile(x,y,side,flinch){
+function scentProfile(x,y,side,flinch,gender){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(side,1);g.rotate(-.13*flinch);
- const skin='#ffbf87',hair='#733c35';
- oval(-112,108,63,54,shirt.blue);r(-174,108,125,155,shirt.blue);r(-155,79,94,7,shirt.stripe);
- block(-114,20,56,49,skin);
- shape([-119,-71,-42,-75,-19,-56,-18,-22,-2,-5,0,2,-5,7,-19,8,-20,33,-34,45,-94,44,-126,9],skin,ink,4);
- shape([-137,13,-147,-67,-116,-96,-53,-99,-17,-85,-10,-57,-42,-62,-51,-40,-66,-48,-76,3,-108,2,-115,20],hair,ink,4);
- r(-108,-88,46,8,'#aa5b3d');r(-62,-83,21,7,'#aa5b3d');
- oval(-84,0,14,17,skin);r(-90,-6,8,12,'#e88e62');
- shape([-53,-25,-44,-21,-34,-25],null,ink,4);
- shape([-46,17,-37,23,-27,20],null,ink,4);
- for(let i=0;i<3;i++)r(-58+i*7,-6,4,8,'#fb806b');
- r(-15,1,7,4,'#cf704c');
+ block(-110,18,52,52,shirt.skin);
+ // Step the collar and shoulder in the same four-pixel grid as the face.
+ const shoulder=[-168,230,-168,88,-164,88,-164,76,-156,76,-156,68,
+  -148,68,-148,60,-132,60,-132,56,-116,56,-116,48,-56,48,-56,56,
+  -48,56,-48,64,-40,64,-40,76,-36,76,-36,230];
+ shape(shoulder,shirt.blue,ink,4);
+ r(-116,50,60,8,shirt.shadow);r(-108,58,44,4,shirt.light);
+ r(-52,76,10,154,shirt.shadow);r(-44,80,6,150,shirt.shadow);
+ r(-166,90,114,16,shirt.stripe);r(-166,110,114,4,shirt.light);
+ r(-52,90,14,16,shirt.light);
+ ownerProfile(gender,4);
  g.restore();
 }
 // The elbow stays by the ribs. The forearm lifts toward the viewer,
@@ -376,7 +376,7 @@ function drawScent(s){
  if(part&&lean>0){
   // Keep the human full size, anchored at the nose in the cat's coordinates.
   g.save();g.translate(x,y);g.scale(1/scentScale,1/scentScale);
-  scentProfile(0,0,side,recoil);g.restore();
+  scentProfile(0,0,side,recoil,ownerGender(s));g.restore();
  }
  for(const {u,v,angle,tuck,roll,elbowX,elbowY,wristX,wristY} of arms){
   // The forearm passes in front of the chin as the cat lifts the paw.
