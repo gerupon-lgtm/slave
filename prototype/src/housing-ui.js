@@ -111,6 +111,7 @@ function relocationPanel(){
 function relocationCaption(v){
  const j=v.relocation,m=j.stage,t=j.t;
  const reply={call:'ぴくっ。名前に反応した。',wait:'そっと見守ろう。',finger:'すんすん。',snack:'カリ、カリ。',blanket:'いつもの匂いだ。',stroke:'ごろごろ……。'};
+ if(m==='ready')return '引っ越し前日。ご近所さんが手土産を持って、猫にお別れ。';
  if(j.reply)return reply[j.reply];
  if(m==='lure'&&v.hearty&&t%8>5.8)return 'ごはんの袋が鳴ると、耳がぴん。';
  if(m==='lure'&&t%8>3.5)return ({playful:'手を動かすと、しっぽの先がぴくぴく。',patient:'こちらの声に、片耳を向けている。',sensitive:'距離をとると、少し顔を出した。'})[v.nature];

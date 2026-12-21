@@ -2559,6 +2559,54 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);
+ // Appendix J. Use independent homes so no trial can inherit a guest from the previous one.
+ {
+  const v=fresh();assert(valid(v)&&!v.guests);
+  const b=ensureGuests(v),types=b.people.map(p=>p.type);
+  assert.equal([...types.slice(0,6)].sort().join(''),'012345');
+  const replay=()=>{assert(valid(v));const w=JSON.parse(JSON.stringify(v));resume(w,w.saved||1);assert(valid(w));draw(w);assert.deepEqual(w.guests.people.map(p=>p.type),types)};
+  const act=id=>{assert(guestStep(v,id),id);replay()};
+  const invite=(i,roll=.48)=>{assert(startGuest(v,i,()=>roll));replay();act('open')};
+  const meet=()=>{
+   // Exercise the indoor path even when the visitor happens to be the neighbor.
+   v.visit.door=false;
+   if(v.visit.phase==='special'){act('act');if(v.visit.i===6)act('back');act('find')}
+   act(String((v.visit.spot+1)%3));assert.equal(v.visit.phase,'hide');act(String(v.visit.spot));
+  };
+  const go=n=>{for(let i=0;i<n*50;i++)tick(v,.02);replay()};
+  for(let i=0;i<3;i++){invite(0);act('bye');assert.equal(v.visit.phase,'name');if(i===2)assert(changeGuest(v,0,'ゆう'));act('later')}
+  const original=JSON.stringify(b.people[0].history);
+  assert(changeGuest(v,0,'あお'));assert.equal(JSON.stringify(b.people[0].history),original);
+  invite(0);act('bye');assert(!v.visit);changeGuest(v,0,'');invite(0);act('bye');act('later');
+  assert.equal(b.people[1].name,'');assert(!changeGuest(v,3,'だれ'));
+  for(let i=0;i<6;i++){
+   invite(i);meet();act('wait');go(2);act('bye');if(v.visit)act('later');
+  }
+  const friend=types.indexOf(0),heavy=types.indexOf(1);
+  for(const [who,roll,result] of [[friend,.1,'hug'],[heavy,.1,'slip'],[heavy,.99,'flee']]){
+   invite(who,roll);meet();act('hold');go(3.2);assert.equal(v.visit.result,result);act('bye');if(v.visit)act('later');
+  }
+  invite(friend,.2);meet();act('wait');go(2);assert.equal(v.visit.result,'near');act('bye');if(v.visit)act('later');
+  for(const i of [3,4,5,6,7,8,9,10,11]){
+   for(let n=0;n<4;n++){
+    invite(i,n%2?.8:.08);
+    if(i<9){
+     assert(guestScene(v,v.visit)[0]);act('act');if(i===6)act('back');
+    }else{assert(!guestStep(v,'bye'));act('receive');assert.equal(v.visit.result,'drop')}
+    assert(!guestCaption(v,v.visit).includes('undefined'));act('bye');assert(!v.visit);
+   }
+  }
+  const broken=copy(v);broken.guests.people[0].type=types[1];assert(!valid(broken));
+  for(const home of homeIds){
+   const w=fresh();w.residence=home==='studio'?'one':'studio';
+   const book=ensureGuests(w),prev=book.people[5];w.budget={...wallet(w),coins:99,offer:1};
+   assert(declineTransfer(w));assert.equal(book.people[5],prev);
+   w.relocation={stage:'depart',to:home};arriveHome(w);
+   assert.equal(book.past[0].person,prev);assert.notEqual(book.people[5],prev);
+   assert.equal(book.people[5].type,prev.type);assert.equal(book.next,w.day+3);
+  }
+  console.log('T88–93: six personalities, renaming, visit outcomes, moves and deliveries OK');
+ }
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
  $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
  $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);

@@ -3,7 +3,7 @@
 const topics={
  kitchen:'台所・お風呂',
  food:'ごはん・水',touch:'ふれあい',play:'遊び',rest:'ひざ・休憩',care:'トイレ・掃除',
- room:'部屋・箱',window:'窓辺',gesture:'しぐさ',dojo:'道場',other:'その他'
+ room:'部屋・箱',window:'窓辺',guests:'来客・配達',gesture:'しぐさ',dojo:'道場',other:'その他'
 };
 const topicByText=new Map();
 for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
@@ -13,6 +13,7 @@ for(const [id,story] of Object.entries(roomStories))topicByText.set(story[5],['n
 for(const line of [...Object.values(moveLines),...homeIds.map(arrivalLine)])topicByText.set(line,'room');
 for(const id of Object.keys(carrierTools))for(const won of [true,false])topicByText.set(invitationLine(id,won),'room');
 function topicFor(text){
+ if(text.startsWith('来客　')||text.startsWith('引っ越し前日、ご近所さん'))return 'guests';
  if(text.endsWith(diaryLines.dojo.win)||text.endsWith(diaryLines.dojo.bored))return 'dojo';
  return topicByText.get(text)||'other';
 }

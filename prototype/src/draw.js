@@ -1260,6 +1260,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 }
 
 function drawScene(s){
+ if(s.visit?.kind==='guest')return drawGuest(s);
  if(s.visit)return drawVisit(s);
  if(s.thrill)return drawThriller(s.thrill,s);
  g.imageSmoothingEnabled=false;

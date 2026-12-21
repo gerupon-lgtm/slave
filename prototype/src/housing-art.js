@@ -202,6 +202,7 @@ function drawHousing(v){
  if(m==='shy'){
   block(62,292,236,32,ink);printLabel('安心',91,308,13,cream,48);r(122,304,160,8,'#645c74');r(122,304,160*Math.min(1,j.calm/100),8,'#7adfb6');
  }
+ if(m==='ready'){guestSprite(5,282,230,0,t,id);packedBox(240,236,true);bubble('元気でね',271,111)}
  const shade=m==='depart'?smooth(t,.25,1.4):m==='unpack'?1-smooth(t,0,.9):m==='return'?smooth(t,0,.35):0;
  if(shade){g.globalAlpha=shade;r(0,0,360,360,ink)}
  g.restore();

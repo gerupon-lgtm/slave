@@ -726,7 +726,7 @@ function adoptKitten(name,id,gender){
  ensureNature(v);
  v.hearty=Math.random()<1/3;
  v.coatId=kittens[id].coat;
- v.catId=1;
+ v.catId=1;ensureGuests(v);
  v.adoption={id,gender,stage:'kitten'};
  v.residence='studio';
  return v;
@@ -920,7 +920,9 @@ function tomorrow(s,continueHome=false){
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
- Object.assign(s,n);growOvernight(s);return true;
+ Object.assign(s,n);growOvernight(s);
+ if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
+ return true;
 }
 function move(s,x,y,action=''){
  if(s.quiz)return;
@@ -943,7 +945,9 @@ function move(s,x,y,action=''){
 function serve(s){
  if(s.scene!=='food'||s.meal!=='empty')return false;
  s.scene='room';s.meal='return';s.visiting=false;s.holding=0;
- complete(s,'food');note(s,diaryLines.food.serve);return true;
+ complete(s,'food');note(s,diaryLines.food.serve);
+ if(s.guests?.specialMeal===s.day)note(s,'来客　いつものごはんを前にこちらを見る。大将の料理は昨日だけです。');
+ return true;
 }
 // Extra scoops stay in the bowl. They never reset the meal clock or award
 // a second job. The third scoop is the tallest pile the bowl can show.
@@ -1372,7 +1376,7 @@ function validPlay(a,num,point){
   (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
 }
 function valid(s){
- if(!validCoat(s?.coatId)||!validVisit(s))return false;
+ if(!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
  if(!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||

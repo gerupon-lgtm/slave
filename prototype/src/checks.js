@@ -180,6 +180,14 @@ function registerChecks(){
   ['quilt-sleep','布団にもぐる','quilt',1,'前足の下の布団をタップします。'],
   ['quilt-again','もう一度ホリホリ','quilt',0,'めくったら少し待って、二度目のお願いを聞きます。']
  ])add(id,label,hint,v=>{ensureNature(v);startVisit(v,kind,id==='vine-sniff'&&v.nature==='sensitive'?.35:roll)});
+ group='来客と配達';
+ guestKeys.forEach((key,i)=>add('guest-'+key,guestNames[i]+['の呼び名','の膝でひと眠り','と窓辺でお話','の手料理','とコロコロ','のおすそ分け','とふたりきり','の発明品','のお見合い写真','のお出迎え','のいい匂い','の置き配'][i],
+  i<3?'隠れた猫を探して待つか、抱いてもらいましょう。「見送る」で名前を決められます。':i<9?'出迎えてから、来客のしぐさや猫の反応を見てみよう。':'玄関先で受け取って、猫が何に興味を示すかを見てみよう。',v=>{
+   const b=ensureGuests(v);
+   b.people.forEach((p,j)=>p.type=[0,4,2,1,3,5][j]??j);
+   if(i===8)b.people[i].count=1;
+   startGuest(v,i,()=>.3);
+  }));
  group='猫スリラー';
  add('thriller-nap','猫スリラー・昼寝','眠っていた猫に触れた瞬間から。',v=>{
   napCheck(v);v.life.time=4;tryThrill(v,'nap',Math.random,true);

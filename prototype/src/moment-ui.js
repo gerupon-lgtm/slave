@@ -301,6 +301,7 @@ function fixtureAt(pt){
 }
 
 function visitCaption(a){
+ if(a.kind==='guest')return guestCaption(s,a);
  if(a.phase==='wait')return a.kind==='snack'?'カサカサッ！　袋の音で振り向いた。\n手のひらから、ひと粒どうぞ。':
   a.kind==='vine'?'またたびを置いて、様子を見よう。':a.repeat?'出たと思ったら、またホリホリ！\nもう一度、布団をめくってみよう。':'ホリホリ……。\n前足の下の布団をタップしてめくろう。';
  if(a.t<1.12)return a.kind==='quilt'?'すきま、できたよ。':'すん、すん……';
@@ -311,9 +312,12 @@ function visitMenu(){
  display('careMenu',heading('お世話')+'<p>今日は何をしてあげよう？</p>'+
   (used?'<button disabled>おやつ　今日は食べました</button>':btn('visit-snack','おやつ　手からひと粒','sun'))+
   btn('visit-vine','またたび　反応を見守る','mint')+btn('visit-quilt','布団　もぐるお手伝い')+
+  (atDoor(s)>=0?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
+  btn('guest-list','来客と配達','mint')+
   btn('visit-back','部屋に戻る','link'));
 }
 function visitPanel(a){
+ if(a.kind==='guest')return guestPanel(a);
  if(a.phase==='act')return row('<button disabled>様子を見る…</button>');
  const put=a.kind==='snack'&&(a.phase==='wait'||a.result==='refuse');
  return row(btn('visit-leave',put?'しまう':'部屋に戻る'),a.phase==='wait'?btn('visit-offer',careVisits[a.kind].action,'sun'):'');

@@ -138,7 +138,7 @@ function arriveHome(s){
  if(j?.stage!=='depart')return;
  const b=wallet(s);
  s.budget={...b,count:b.count+1,coins:b.coins-residences[j.to].fee,offer:0};
- s.residence=j.to;
+ guestMove(s);s.residence=j.to;
  // Preserve daily credits and portable items. Dirt and fixture damage belong to the old address.
  const h=s.house,n=furnishings();
  for(const k of ['water','tray','extraFood','invitation','box','boxPlan','thrillSeen','traySniffed'])if(h[k]!==undefined)n[k]=h[k];

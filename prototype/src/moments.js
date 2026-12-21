@@ -772,6 +772,7 @@ function tickVisit(s,dt){
  const a=s.visit;
  s.catTime+=dt;s.clock+=6*dt;
  a.t=Math.min(60,a.t+dt);
+ if(a.kind==='guest')return tickGuest(s,dt);
  if(a.phase!=='act')return;
  if(!a.recorded&&a.t>=1.12){
   a.recorded=true;
@@ -788,9 +789,10 @@ function validVisit(s){
  if(!a)return s.scene!=='care'&&a===undefined;
  return s.scene==='care'&&s.diary&&s.house&&s.life?.phase==='rest'&&!s.flow&&!s.target&&!s.action&&!s.chore&&
   !s.relocation&&!s.quiz&&!s.thrill&&['empty','done'].includes(s.meal)&&
+  (a.kind==='guest'||
   Object.hasOwn(careVisits,a.kind)&&careVisits[a.kind].results.includes(a.result)&&
   ['wait','act','done'].includes(a.phase)&&Number.isFinite(a.t)&&a.t>=0&&a.t<=60&&
   (a.repeat===undefined||a.repeat===true&&a.kind==='quilt'&&a.result==='sleep')&&
   (a.recorded===undefined||a.recorded===true)&&!!a.recorded===(a.phase!=='wait'&&a.t>=1.12)&&
-  (a.phase!=='done'||a.recorded&&a.result!=='again');
+  (a.phase!=='done'||a.recorded&&a.result!=='again'));
 }

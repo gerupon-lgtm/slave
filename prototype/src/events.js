@@ -108,6 +108,11 @@ stage.onpointerdown=e=>{
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
  if(s.visit){
   const pt=coord(e);
+  if(s.visit.phase==='hide'){
+   const i=guestSpots.findIndex(p=>dist(p,pt)<56);
+   if(i>=0)activate('guest-'+i);
+   return;
+  }
   if(s.visit.phase==='wait'&&(s.visit.kind==='quilt'?pt.y>=170&&pt.y<308&&pt.x>54&&pt.x<300:pt.y>205))activate('visit-offer');
   return;
  }
@@ -369,7 +374,12 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',pause);
 // Play only the current syllable, so closing the room cannot queue a whole call.
 let roomCue='';
+const bellDays=new WeakMap();
 function roomSounds(s){
+ if(atDoor(s)>=0&&s.age>8&&canVisit(s)&&s.life.phase==='rest'&&bellDays.get(s)!==s.day){
+  bellDays.set(s,s.day);
+  sound(760);flash('ピンポーン！　「お世話」から玄関へ。',2.8);
+ }
  const {phase:m,time:t}=s.life;
  if(m!=='doorWait'||s.house.door==='shut')reactionSounds(m,t);
  if(m==='wormTrap'){
