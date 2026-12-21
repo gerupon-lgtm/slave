@@ -78,6 +78,9 @@ function ownerHair(gender,front=false){
  }
  g.restore();
 }
+function ownerShoe(x,y){
+ block(x,y,14,9,cream);r(x+2,y+4,10,2,'#d79051');
+}
 function human(s){
  if(s.house?.seated)return seatedOwner(s.p.x,s.p.y,s.devoted??(progress(s.diary).level===titles.length),s.adoption?.gender);
  const {p,look,target,life:l}=s;
@@ -93,7 +96,7 @@ function human(s){
  for(let side of [-1,1]){
   let x=side*6-5;
   g.save();if(side===1&&s.life.phase==='grit')g.translate(4,-9);block(x,-17,11,15+side*stride,'#62415a');
-  block(x,-8+side*stride,14,9,cream);r(x+2,-4+side*stride,10,2,'#d79051');g.restore()
+  ownerShoe(x,-8+side*stride);g.restore()
  }
  block(-12,-36,24,23,shirt.shadow);r(-10,-31,19,8,shirt.light);r(-10,-25,20,3,shirt.stripe);
  if(!reaching){
@@ -301,9 +304,11 @@ function swatStep(c,p,sign,z,near,t){
  const windup=smooth(t,0,.09)-smooth(t,.09,.22);
  const gap=(Math.round(c.x)-Math.round(p.x))*sign;
  const reach=(near?41:47)*z;
- const x=clamp(gap-clamp(gap,6+31*z,11+reach),-22,22);
+ // Aim the far paw at the toe so only its leading edge disappears.
+ const contact=near?11:15;
+ const x=clamp(gap-clamp(gap,(near?6:contact)+31*z,contact+reach),-22,22);
  const y=clamp(Math.round(p.y)-5+15*z-Math.round(c.y),-19,19);
- return {strike,x:Math.round(c.x)+sign*(3*windup-x*strike),y:Math.round(c.y)+y*strike};
+ return {strike,contact,x:Math.round(c.x)+sign*(3*windup-x*strike),y:Math.round(c.y)+y*strike};
 }
 // Coordinates are relative to planted feet. Keep the hovering paw clear
 // of the chest and its own shadow even at the kitten's scale.
@@ -329,7 +334,7 @@ function unfinishedStep(s){
   oval(x,y,edge?6:8,edge?6:8,col,col);
  }
  const {sx,sy,px,py,elbowX,elbowY,wristX,wristY}=raisedForeleg(
-  near,lift,punch,groom,(Math.round(p.x)-x)*sign/z+11,(Math.round(p.y)-5-y)/z);
+  near,lift,punch,groom,((Math.round(p.x)-x)*sign+(step?.contact??0))/z,(Math.round(p.y)-5-y)/z);
  shadow(px,0,8,2);
  function fore(active,colour){
   if(!active){limb(-13,-27,-14,-7,8,colour);paw(-16,-5);return}
@@ -364,6 +369,13 @@ function unfinishedStep(s){
  g.restore();
  if(groom>.45)toes();
  g.restore();
+ // Only the facing shoe occludes the far paw. Keep the rest of the
+ // owner behind the cat, including during the windup and withdrawal.
+ if(step&&!near&&!s.house?.seated){
+  const stride=s.target?Math.round(2.5*Math.sin(s.catTime*19)):0;
+  g.save();g.translate(Math.round(p.x),Math.round(p.y)-Math.abs(stride));g.scale(sign,1);
+  ownerShoe(1,-8+stride);g.restore();
+ }
  if(punch===1){
   const tip=x+sign*px*z,h=y+py*z;
   for(const d of [-1,1]){

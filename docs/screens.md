@@ -1,26 +1,26 @@
 # 画面と入力　基本設計 0.2
 
-## 本編 v0.73.3　行き場を失った前足
+## 本編 v0.73.4　行き場を失った前足
 
 歩きかけた猫が、片方の前足を浮かせたまま、ぴたっ。下僕がすぐに近づいても、前足を上げてから約3〜4秒（イベント確認では3.5秒）待ってから反応します。何をするつもりだったのかは、猫にしかわかりません。初めて見たしぐさは手帳の「あるある図鑑」に残ります。図鑑は全58種類です。
 
-手前の前足を上げると、肩はあごの後ろに隠れ、腕が首輪の鈴を隠します。毛づくろいでは足先だけが口元に重なります。猫パンチでは前足の長さを保ったまま、靴に届くように踏み込みます。足先が靴に触れた瞬間に小さな光が出ます。奥の前足は胸の後ろから出ます。
+手前の前足を上げると、肩はあごの後ろに隠れ、腕が首輪の鈴を隠します。毛づくろいでは足先だけが口元に重なります。猫パンチでは前足の長さを保ったまま、靴に届くように踏み込みます。手前の前足は靴の前に重なり、奥の前足は靴のつま先の後ろに少し隠れます。足先が靴に触れた瞬間に小さな光が出ます。奥の前足は胸の後ろから出ます。
 
 「イベント確認」→「行き場を失った前足」で個別に試せます。
 
-- [歩く途中](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-walk) ／ [猫から足元へ・おまかせ](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-foot) ／ [猫じゃらしの前](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-toy) ／ [何もない場所](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-blank) ／ [ごはんへ向かう途中](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-food)
-- 猫から足元に来たときも性格や気分で反応が変わります。個別に試すには、[そっと下ろす](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-foot-lower) ／ [猫パンチ](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-foot-punch) ／ [前足をなめる](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-foot-lick) ／ [じっと見つめる](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-foot-watch)
-- 下僕が自動で近づくと、[そっと下ろす](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-lower) ／ [猫パンチ](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-punch) ／ [前足をなめる](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-lick) ／ [じっと見つめる](https://cat-slave.sikumilab.com/?v=0.73.3#event=paw-watch)
+- [歩く途中](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-walk) ／ [猫から足元へ・おまかせ](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-foot) ／ [猫じゃらしの前](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-toy) ／ [何もない場所](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-blank) ／ [ごはんへ向かう途中](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-food)
+- 猫から足元に来たときも性格や気分で反応が変わります。個別に試すには、[そっと下ろす](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-foot-lower) ／ [猫パンチ](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-foot-punch) ／ [前足をなめる](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-foot-lick) ／ [じっと見つめる](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-foot-watch)
+- 下僕が自動で近づくと、[そっと下ろす](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-lower) ／ [猫パンチ](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-punch) ／ [前足をなめる](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-lick) ／ [じっと見つめる](https://cat-slave.sikumilab.com/?v=0.73.4#event=paw-watch)
 
 ## 本編 v0.71.3　住まいと猫の大きさ
 
-「イベント確認」→「家具のある住まい」で、タワー・ドーム型ベッド・自動おもちゃを置いた9場面を試せます。[二階建ての階段](https://cat-slave.sikumilab.com/?v=0.73.3#event=furnished-stair-run)、[吹き抜け](https://cat-slave.sikumilab.com/?v=0.73.3#event=furnished-balcony-watch)、[カーテン登り](https://cat-slave.sikumilab.com/?v=0.73.3#event=furnished-curtain-climb)、[こたつ](https://cat-slave.sikumilab.com/?v=0.73.3#event=furnished-kotatsu) を直接開けます。
+「イベント確認」→「家具のある住まい」で、タワー・ドーム型ベッド・自動おもちゃを置いた9場面を試せます。[二階建ての階段](https://cat-slave.sikumilab.com/?v=0.73.4#event=furnished-stair-run)、[吹き抜け](https://cat-slave.sikumilab.com/?v=0.73.4#event=furnished-balcony-watch)、[カーテン登り](https://cat-slave.sikumilab.com/?v=0.73.4#event=furnished-curtain-climb)、[こたつ](https://cat-slave.sikumilab.com/?v=0.73.4#event=furnished-kotatsu) を直接開けます。
 
 住まいごとに窓や階段の位置を調整し、膝寝や爪とぎにも成長に応じた体格を反映しました。図鑑では更新後に記録した部屋の映像に、その時点で設置したグッズが残ります。過去の映像は従来のまま再生できます。
 
 ## 本編 v0.71.2　窓の向こうの猫
 
-[窓の向こうの猫](https://cat-slave.sikumilab.com/?v=0.73.3#event=window-cat) は背景の景色を残し、黒猫が窓や縁側の下から上体をのぞかせて前足をかけます。室内の猫より奥に見えるよう、黒猫の顔幅を約21ドットに調整しました。
+[窓の向こうの猫](https://cat-slave.sikumilab.com/?v=0.73.4#event=window-cat) は背景の景色を残し、黒猫が窓や縁側の下から上体をのぞかせて前足をかけます。室内の猫より奥に見えるよう、黒猫の顔幅を約21ドットに調整しました。
 
 ## 本編 v0.71.0　通販の箱と緑のクッション
 
@@ -28,11 +28,11 @@
 
 膝に猫がいる間も、上の「手帳」から座ったまま日記を読めます。縦に余裕があれば猫の名前と日時を専用の行に表示し、下の操作ボタンを大きくします。ソファでの爪とぎ中は猫やソファのタップで「こら！」。器の中央は食事の操作に使えます。
 
-「イベント確認」→「扉・通販の箱」で [開封](https://cat-slave.sikumilab.com/?v=0.73.3#event=pillow-open)、[箱の横](https://cat-slave.sikumilab.com/?v=0.73.3#event=pillow-floor)、[翌朝](https://cat-slave.sikumilab.com/?v=0.73.3#event=pillow-morning)、[昼寝](https://cat-slave.sikumilab.com/?v=0.73.3#event=pillow-nap)、[引っ越し](https://cat-slave.sikumilab.com/?v=0.73.3#event=pillow-move)、[新居](https://cat-slave.sikumilab.com/?v=0.73.3#event=new-pillow) を個別に試せます。
+「イベント確認」→「扉・通販の箱」で [開封](https://cat-slave.sikumilab.com/?v=0.73.4#event=pillow-open)、[箱の横](https://cat-slave.sikumilab.com/?v=0.73.4#event=pillow-floor)、[翌朝](https://cat-slave.sikumilab.com/?v=0.73.4#event=pillow-morning)、[昼寝](https://cat-slave.sikumilab.com/?v=0.73.4#event=pillow-nap)、[引っ越し](https://cat-slave.sikumilab.com/?v=0.73.4#event=pillow-move)、[新居](https://cat-slave.sikumilab.com/?v=0.73.4#event=new-pillow) を個別に試せます。
 
 ## 本編 v0.70.0　転勤のお知らせ
 
-部屋に転勤の打診が届くと、画面上部に6.5秒間お知らせが出ます。下の「住まい」は「！」付きの金色の「転勤の話」に変わり、内見だけで保留にしても目印が残ります。[転勤を受ける・断る](https://cat-slave.sikumilab.com/?v=0.73.3#event=moving-offer) で試せます。
+部屋に転勤の打診が届くと、画面上部に6.5秒間お知らせが出ます。下の「住まい」は「！」付きの金色の「転勤の話」に変わり、内見だけで保留にしても目印が残ります。[転勤を受ける・断る](https://cat-slave.sikumilab.com/?v=0.73.4#event=moving-offer) で試せます。
 
 ## 本編 v0.69.5　引っ越しで隠れる猫
 
@@ -58,7 +58,7 @@
 
 本編と単体版の「ふつう」「すばやい」で、１試合に最大１回、猫が素早くネズミを狙います。猫が先着または同時なら、くわえて去って猫に１点。先取りできれば通常の判定です。「ゆっくり」と通常の反応時間はそのままです。
 
-未発生時、通常の抽選で「ふつう」は18%（下僕の２連取後30%）で0.26〜0.36秒、「すばやい」は24%（同36%）で0.22〜0.31秒。フライングで出現しなかった回は消費しません。[イベント確認「本気の先取り」](https://cat-slave.sikumilab.com/?v=0.73.3#event=mole-burst)では中央を狙います。
+未発生時、通常の抽選で「ふつう」は18%（下僕の２連取後30%）で0.26〜0.36秒、「すばやい」は24%（同36%）で0.22〜0.31秒。フライングで出現しなかった回は消費しません。[イベント確認「本気の先取り」](https://cat-slave.sikumilab.com/?v=0.73.4#event=mole-burst)では中央を狙います。
 
 ## 本編 v0.68.1　ネズミ争奪戦の動きと審議
 
@@ -70,23 +70,23 @@
 
 本編と単体版で、通常の予告の５％で猫が先に手を出します。そのうち１割は猫による審議で「問題なし」。どちらも得点・連勝・通常の審議権を維持し、仕切り直し直後には連続発生しません。
 
-「イベント確認」→「ネズミ争奪戦」で[猫のフライング](https://cat-slave.sikumilab.com/?v=0.73.3#event=mole-cat-early)と[猫のフライングと審議](https://cat-slave.sikumilab.com/?v=0.73.3#event=mole-cat-inquiry)を個別に選び、押さずに待ちます。猫より先に押した場合は従来どおり猫に１点です。
+「イベント確認」→「ネズミ争奪戦」で[猫のフライング](https://cat-slave.sikumilab.com/?v=0.73.4#event=mole-cat-early)と[猫のフライングと審議](https://cat-slave.sikumilab.com/?v=0.73.4#event=mole-cat-inquiry)を個別に選び、押さずに待ちます。猫より先に押した場合は従来どおり猫に１点です。
 
 ## 本編 v0.67.0　ネズミ争奪戦のフライング
 
-本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.73.3)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.73.4)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
 
-「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.73.3#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
+「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.73.4#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
 
 ## 本編 v0.66.0　段ボールの開封と、まばたきのお返事
 
 猫グッズは毎回、段ボールが届き、ふたが開いてから部屋に現れます。猫が新品か空き箱を確かめた後に箱が片付きます。買い替え前の品は開封まで残ります。購入・受取の記録は確定時に保存し、最初のお迎えではチュートリアルと朝の演出を終えてからジングルと配送が始まります。
 
-「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-carton) の一連の動きを確認できます。
+「イベント確認」→「猫グッズ」で [お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-gift) ／ [購入](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-shop) ／ [買い替え](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-upgrade) ／ [グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-carton) の一連の動きを確認できます。
 
-部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.73.3#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.73.3#event=blink-meow) を個別に再生できます。
+部屋で画面上の名前をタップすると、性格や気分によってこちらを向き、ゆっくり二度まばたきすることがあります。[ゆっくり、うんうん](https://cat-slave.sikumilab.com/?v=0.73.4#event=slow-blink) と [まばたきからサイレントニャー](https://cat-slave.sikumilab.com/?v=0.73.4#event=blink-meow) を個別に再生できます。
 
-寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.73.3#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.73.3#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.73.3#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.73.3#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.73.3#event=sleep-lap) があります。
+寝ているときは寝姿のまま返事をして、また眠ります。「イベント確認」→「バリバリボウル」で [しっぽバタン！](https://cat-slave.sikumilab.com/?v=0.73.4#event=sleep-tail) ／ [眠い目からサイレントニャー](https://cat-slave.sikumilab.com/?v=0.73.4#event=sleep-blink) ／ [耳だけぴくっ](https://cat-slave.sikumilab.com/?v=0.73.4#event=sleep-ear) ／ [そのまま、すやすや](https://cat-slave.sikumilab.com/?v=0.73.4#event=sleep-still) を確認できます。「膝の上・足元」には [膝の上の返事](https://cat-slave.sikumilab.com/?v=0.73.4#event=sleep-lap) があります。
 
 ## 本編 v0.65.2　ネズミ争奪戦の「ふつう」を少し難しく
 
@@ -94,13 +94,13 @@
 
 ## 本編 v0.65.1　ネズミ争奪戦の吹き出し
 
-下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.73.3#event=mole-sulk)と単体版で確認できます。
+下僕が勝つと、猫の向きと移動に合わせて吹き出しが顔の上を追います。勝利表示は少し上へ移しました。[負けて、ぷいっ！](https://cat-slave.sikumilab.com/?v=0.73.4#event=mole-sulk)と単体版で確認できます。
 
 ## 本編 v0.65.0　猫グッズの受け取りとネズミ争奪戦の単体版
 
-「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.73.3#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
+「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.73.4#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.73.3)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.73.4)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 ## 本編 v0.64.5　猫グッズのジングル
 

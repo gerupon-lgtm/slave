@@ -192,7 +192,11 @@ async function checkLayouts(){
    assert(py>=-16,'swat hidden behind chin');
   }
  }
- // At impact, white paw pixels must cover part of the facing shoe.
+ // At impact, the near paw covers the shoe. The far paw must meet
+ // the toe with the shoe's outline intact and some white still visible.
+ const hasWhite=b=>b.some((r,i)=>i%4===0&&r===255&&b[i+1]===255&&b[i+2]===255);
+ run('ownerShoe(0,0)');
+ const shoeFace=pixels(0,2,14,5);
  for(const age of ['kitten','young','adult'])for(const right of [false,true])for(const round of [1,2]){
   const size=run(`growth.${age}.size`);
   for(const gap of [24,36,Math.round(34*size+8),Math.floor(43*size+6)]){
@@ -203,9 +207,13 @@ async function checkLayouts(){
     Object.assign(v.life,{phase:'heldPawPunch',time:.26,round:${round},right:${right}});
     draw(v);
    }`);
-   const shoe=pixels(right?165:181,209,14,8);
-   assert(shoe.some((r,i)=>i%4===0&&r===255&&shoe[i+1]===255&&shoe[i+2]===255),
-    `missed shoe: ${age} right=${right} round=${round} gap=${gap}`);
+   const shoe=pixels(right?165:181,211,14,5);
+   const pose=`${age} right=${right} round=${round} gap=${gap}`;
+   if(round===2)assert(hasWhite(shoe),'near paw missed shoe: '+pose);
+   else{
+    assert(shoe.equals(shoeFace),'far paw covers shoe: '+pose);
+    assert(hasWhite(pixels(right?163:195,210,2,6)),'far paw missing at toe: '+pose);
+   }
   }
  }
  // The raised shoulder must leave the lower cheek identical on either step.
