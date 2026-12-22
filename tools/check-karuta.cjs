@@ -64,7 +64,7 @@ async function checkSpeech(p){
   return lines
  });
  assert.deepEqual(lines,[
-  'あけろとないたが、でるとはいってない。','いらないとのこした、きのうとおなじごはん。',
+  'あけろとないたが、でるとわ　いってない。','いらないとのこした、きのうとおなじごはん。',
   'ねているだけで、げぼくがよろこぶ。','はこがすき、なかみはげぼくにあげよう。',
   'そふぁのかどで、きょうもつめとぎ。','とびついたのは、はねよりげぼくのゆび。'
  ]);
@@ -83,7 +83,7 @@ async function checkSpeech(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.3.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.3.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
