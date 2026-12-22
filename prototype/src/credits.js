@@ -9,7 +9,7 @@ const songbook=[
  ['race-B','廊下はサーキット','夜中の大運動会 B'],['promotion','遠慮が下がる','昇格'],
  ['goods-gift','ようこそ、ご主人様','お迎え特典'],['goods-shop','お財布は下僕持ち','お買いもの'],
  ['win','勝ってしまった…','下僕の勝利'],['lose','負けてこそ下僕','下僕の敗北'],
- ['my-tsurugi','猫とmy剣','猫と下僕とラリーと','ねことマイつるぎ']
+ ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ']
 ];
 let listening=null,repeatSong=false,previewSongs=false;
 const songKeys=songbook.map(t=>t[0]);

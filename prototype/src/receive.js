@@ -20,7 +20,7 @@ function createReceiveView(owner,a){
  const $=id=>root.getElementById(id),cv=root.querySelector('canvas');
  let c=cv.getContext('2d');
  const coat=coatFor(owner.coatId),petName=owner.name;
- $('awardName').textContent=petName;
+ $('catName').textContent=$('demoName').textContent=$('awardName').textContent=petName;
  $('show').hidden=!currentCheck;
  $('trial').hidden=!trial;
  $('home').title='部屋に戻る';
@@ -94,7 +94,7 @@ function room(){
  c=cv.getContext('2d')
 }
 room();
-function head(x,y,look,focus,blink,tilt,angry,tempted){
+function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0){
  c.save();c.translate(round(x),round(y));
  let a=round(tilt*3);
  for(let s of [-1,1]){
@@ -126,8 +126,19 @@ function head(x,y,look,focus,blink,tilt,angry,tempted){
  r(px-2*s-1,py-4,4,4,cream);r(px+s*2,py+1,2,2,cream);
  }else if(blink)path([px-5,py,px-2,py+2,px+2,py+2,px+5,py],ink,2);
  else{
+ // Occlude only the upper edge of each eye. The nose-side corner drops first.
+ if(lid>0){
+  c.save();c.beginPath();
+  for(let dx=-5;dx<=5;dx++){
+   const top=-6+round(lid*(3.5-.3*dx));
+   c.rect(px+dx,py+top,1,7-top);
+  }
+  c.clip()
+ }
  oval(px,py,5,6,ink);r(px-3,py+3,6,2,coat.iris);r(px-2,py+2,4,2,ink);
- r(px-2*s-1,py-4,3,3,'#fff');r(px+2*s,py,1,1,'#fff');
+ const gleam=lid>.4?2:3;
+ r(px-2*s-1,py-4+round(3*lid),gleam,gleam,'#fff');r(px+2*s,py,1,1,'#fff');
+ if(lid>0)c.restore();
  if(focus>.45){poly([px-6,py-7,px+7,py-7,px-6,py-2],orange);line(px-5,py-2,px+5,py-6,ink,2)}
  }
  r(18,7,5,2,'#ec9466');
@@ -165,24 +176,151 @@ function arm(s,u,v,curl,active){
  if(curl>.52){oval(u,v+1,4,3,'#e48477');for(let i=-1;i<2;i++)oval(u+i*5,v-3+abs(i),1,1,'#e48477')}
  else for(let i of [-3,3])r(u+i,v+3,1,4,'#aa7964')
 }
+// One clock for the two ways the cat can be beaten. The run ends before the sulk.
+const walkAt=.72,stepTime=.24,returnTime=walkAt+4*stepTime+.19;
+let tailSide=1,footBeat=0,finalCue=null;
+const afterScore=()=>stage==='pass'?t-shot.duration:stage==='winner'?t-.52:-1;
+function sulk(m,at,spot,dir){
+ const h=clamp((at-walkAt)/(4*stepTime));
+ const q=h*4,beat=q%1;
+ const stride=clamp(q/.36)*clamp((4-q)/.36);
+ const lift=sin(PI*beat)**2;
+ // Let the cat follow the lost ball with its eyes, hesitate, then look back.
+ const start=clamp(spot+dir*13,89,271);
+ const x=mix(spot,start,1-(1-clamp(at/.21))**2);
+ const pos=mix(x,178,.68*h+.32*(floor(q)+ease(beat))/4);
+ m.step=q;m.stride=stride;
+ m.way=Math.sign(178-start)||-dir;m.at=at;
+ m.look=mix(m.look,dir*.96,ease(at/.16));
+ m.look=mix(m.look,m.way*.75,ease((at-.53)/.27));
+ m.look*=1-ease((at-1.34)/.3);
+ m.bob=round(1.6*sin(PI*clamp((at-.18)/.41))-lift*2);
+ m.sway=round(1.7*stride*sin(q*PI));
+ m.lift*=1-ease((at-.15)/.18);
+ m.curl*=1-ease((at-.15)/.18);
+ m.x=mix(m.x,22*m.paw,ease((at-.09)/.22));
+ m.y=mix(m.y,148,ease((at-.09)/.22));
+ if(at>1.64){
+  const settle=ease((at-1.64)/.23);
+  m.look=mix(m.look,.3*sin(time*2),settle);
+  m.y=mix(148,144+sin(time*3),settle);
+  m.curl=.26*settle
+ }
+ return pos
+}
+function feet(m,i,back){
+ if(!m.stride)return [0,0];
+ const phase=PI*m.step;
+ const swing=i*(back?-1:1)*sin(phase);
+ return [round(-m.way*5*i*(back?-1:1)*cos(phase)*m.stride),
+         -round((back?4:7)*max(0,swing)**2*m.stride)]
+}
+// Three quick floor taps, a sweep behind the body, then two more.
+const tailTaps=[.32,.54,.77,1.17,1.43];
+function tailDrop(at){
+ for(const beat of tailTaps){
+  const delta=at-beat;
+  if(delta>=-.087&&delta<.125)return delta<0?ease((delta+.087)/.087):1-ease(delta/.125)
+ }
+ return 0
+}
+function tickMood(dt){
+ const at=afterScore();
+ // The tail changes side by swinging behind the body, never by mirroring the sprite.
+ const facing=stage==='back'||stage==='pass'?t<shot.reaction?oldSide:side:side;
+ tailSide+=clamp((at>1.42?1:facing)-tailSide,-dt*5,dt*5);
+ if(at<0)return;
+ for(let i=0;i<tailTaps.length;i++){
+  if(at-dt<tailTaps[i]&&at>=tailTaps[i])fx(146-i*5,63,.072,.039,'triangle')
+ }
+ if(footBeat<4&&at>=walkAt+(footBeat+1)*stepTime-.02){
+  fx(footBeat%2?161:148,78,.08,.037,'triangle');footBeat++
+ }
+}
+function cancelCue(){
+ const cue=finalCue;finalCue=null;
+ if(cue?.source)fadeMusic(cue,audio.currentTime,.05);
+ for(const el of [$('tryWin'),$('tryLoss')])el.setAttribute('aria-pressed','false')
+}
+async function fanfare(id,button){
+ const was=button&&finalCue?.button===button;
+ cancelCue();
+ if(was||!id||!sound||document.hidden)return;
+ unlock();if(!audio)return;
+ const token=finalCue={button};
+ button?.setAttribute('aria-pressed','true');
+ const earliest=music.stop(false,.13)+.02;
+ try{
+  const buffer=await music.voice(id);
+  if(finalCue!==token||!sound||document.hidden)return;
+  const source=token.source=audio.createBufferSource(),gain=token.gain=audio.createGain();
+  source.buffer=buffer;source.connect(gain);gain.connect(gameOutput());gain.gain.value=.46;
+  source.onended=()=>{
+   source.disconnect();gain.disconnect();
+   if(finalCue===token){finalCue=null;button?.setAttribute('aria-pressed','false')}
+  };
+  const begin=max(earliest,audio.currentTime+.01);
+  source.start(begin);if(!button)markHeard(id,source,begin)
+ }catch{if(finalCue===token)cancelCue()}
+}
+$('tryWin').onclick=e=>fanfare('win',e.currentTarget);
+$('tryLoss').onclick=e=>fanfare('lose',e.currentTarget);
+function showMood(){
+ if(stage!=='ready')return;
+ cancelCue();unlock();preview=true;paused=false;footBeat=0;speed=1;catPoints=points=cards=skill=mouseWins=0;
+ $('guide').hidden=$('menu').hidden=true;$('demoPanel').hidden=false;
+ $('game').classList.add('live');$('pause').disabled=true;
+ t=0;nextMouse=0;oldCat=178;catX=215;side=oldSide=1;
+ fromX=-.05;player=goal=fromX-.16;kick=1;stop=.045;bonk=false;
+ shot={goalX:275,missed:true,dir:1,slicing:false,bend:0,travel:37,reaction:.26,duration:.50,color:gold};
+ streak=[];dots=[];ui();burst(180+151*fromX,393,gold);fx(420,900,.11,.085,'triangle');
+ change('pass',shot.duration+returnTime);note('↗ 右コース',.47,gold)
+}
+$('tryPoint').onclick=showMood;
+$('demoEnd').onclick=reset;
+function hideCue(){if(document.hidden)cancelCue()}
+document.addEventListener('visibilitychange',hideCue);
+
 function cat(x,s,m){
  c.save();c.translate(round(x),0);
  // The tail curls up behind the haunch.
  let pts=[];
+ const sway=m.sway||0, bob=m.bob||0;
+ let tailX=17,tailY=129;
  for(let i=0;i<=19;i++){
  let u=i/19;
  if(m.angry){pts.push([-s*round(23+37*sin(u*1.6)+sin(time*21)*3*u),round(136-66*u*u)]);continue}
- pts.push([-s*round(20+40*sin(u*2.13)+sin(time*4)*u**4*12),round(135+5*sin(u*5)-u*u*(38+7*cos(time*4)))])}
+ const tx= -tailSide*(20+40*sin(u*2.13)+sin(time*4)*u**4*12);
+ const ty=135+5*sin(u*5)-u*u*(38+7*cos(time*4));
+ if(m.at===undefined){pts.push([round(tx),round(ty)]);continue}
+ // Build the tail outwards in equal-length segments. The tip lags the base.
+ const at=m.at+.049*(1-u);
+ const weight=ease((m.at-.055)/.17)*(1-ease((m.at-1.55)/.30));
+ const drop=tailDrop(at);
+ const angle=.17-(1-drop)*(.24+1.48*u**1.6);
+ if(i){tailX+=3.78*cos(angle);tailY+=3.78*sin(angle)}
+ const across=s*(2*ease((m.at-.835-.048*u)/.208)-1);
+ pts.push([round(mix(tx,tailX*across,weight)),round(mix(ty,tailY,weight))])
+ }
+ if(m.at!==undefined){
+  const [ex,ey]=pts[pts.length-1];
+  c.save();c.globalAlpha=.36*clamp((ey-103)/35);oval(ex,150,15,3,'#103f4a');c.restore()
+ }
  for(let k of [9,7])pts.forEach(([x,y],i)=>oval(x,y,k+(m.angry?3:0),k+(m.angry?3:0),k===9?ink:i>16||i===13||i===14||i===9?dark:orange));
  oval(0,151,50,9,'#155d69');
+ c.translate(sway,bob);
+
  oval(0,121,34,30,ink);oval(0,121,32,28,orange);
  for(let i of [-1,1]){
  oval(30*i,135,15,15,ink);oval(30*i,135,13,13,coat.shade);
  line(40*i,128,33*i,131,dark,3);
- oval(34*i,147,11,6,ink);oval(34*i,147,9,4,cream)}
+ const [dx,dy]=feet(m,i,true);
+ oval(34*i+dx,147+dy-bob,11,6,ink);oval(34*i+dx,147+dy-bob,9,4,cream)}
  oval(0,129,20,19,cream);
- let by=round(sin(time*3)*1.3+5*m.focus-3*m.kick),hx=round(4*m.look),hy=89+by;
- arm(-s,-s*22,148,0,false);
+ let by=round(sin(time*3)*1.3+5*m.focus-3*m.kick),hx=round(4*m.look+sway*.55),hy=89+by;
+ const [ax,ay]=feet(m,-s,false),[px,py]=feet(m,s,false);
+ arm(-s,-s*22+ax,148+ay-bob,0,false);
+ m.x+=px;m.y+=py-bob;
  if(m.card>0){
  let X=round(m.x),Y=round(m.y-28*m.card);
  box(X-11,Y-8,22,33,'#ffc329');
@@ -193,7 +331,8 @@ function cat(x,s,m){
  if(m.lift>.45)arm(s,m.x,m.y,m.curl,true);
  oval(hx,hy+21,26,9,ink);oval(hx,hy+21,24,7,'#d33945');
  oval(hx,hy+31,6,6,ink);oval(hx,hy+31,5,5,'#ed992c');r(hx-4,hy+28,8,4,gold);r(hx-3,hy+28,3,2,'#fff');r(hx-4,hy+31,9,1,dark);r(hx-1,hy+32,3,2,ink);
- head(hx,hy,m.look,m.focus,time%3.2<.1&&m.focus<.2,s*m.lift,m.angry,m.tempted);
+ const lid=m.at===undefined?0:ease((m.at-.14)/.14)*(1-ease((m.at-.92)/.28));
+ head(hx,hy,m.look,m.focus,time%3.2<.1&&m.focus<.2,s*m.lift,m.angry,m.tempted,lid);
  if(m.angry){
  for(let sign of [-1,1]){
  let X=sign*34,Y=hy-30;
@@ -268,14 +407,25 @@ function fx(f,end,d,v=.06,type='sine'){
  o.connect(g);g.connect(gameOutput());o.start();o.stop(t+d)
 }
 function soundIcon(){
- $('waves').setAttribute('d',settings.sound?'M13 6q4 4 0 8m3-11q6 7 0 14':'M13 7l6 6m0-6l-6 6');
- $('sound').setAttribute('aria-pressed',settings.sound)
+ $('waves').setAttribute('d',sound?'M13 6q4 4 0 8m3-11q6 7 0 14':'M13 7l6 6m0-6l-6 6');
+ $('sound').setAttribute('aria-pressed',sound);
+ $('music').setAttribute('aria-pressed',settings.sound&&settings.bgm!==false);
+ $('tryWin').disabled=$('tryLoss').disabled=!sound;
+}
+function switchAudio(key){
+ if(!settings.sound){
+  settings[key]=true;
+  toggleMaster()
+ }else{
+  settings[key]=settings[key]===false;
+  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  unlock();syncMusic()
+ }
+ sound=effectsEnabled();if(!sound)cancelCue();soundIcon()
 }
 soundIcon();
-$('sound').onclick=()=>{
- toggleMaster();
- sound=effectsEnabled();soundIcon();fx(490,690,.08)
-};
+$('sound').onclick=()=>{switchAudio('effects');fx(490,690,.08)};
+$('music').onclick=()=>switchAudio('bgm');
 const names={soft:'ちょいちょい',power:'溜め剛速球',curve:'変化球',direct:'ダイレクト'},
  colors={power:'#ffb344',soft:'#a9fff0',curve:'#ecacff',direct:'#fff79e',back:'#92ffdd'};
 const levels={
@@ -285,7 +435,7 @@ const levels={
 };
 // A mouse belongs to a particular pitch, even across misses and reloads.
 let points=0,nextMouse=0;
-let savedHint='',level=levels.normal,cards=0,preview=false,bonk=false,lastCard=-10,impactX=0,announced=false;
+let savedHint='',level=levels.normal,cards=0,preview=false,bonk=false,lastCard=-12,impactX=0,announced=false;
 function levelChange(){
  level=levels[$('level').value];speed=level.speed;
  a.speed=$('level').selectedIndex;high=owner.diary.receiveBest?.[a.speed]||0;ui()
@@ -300,14 +450,17 @@ function hissSound(){
  g.gain.value=.001;g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.51);
  src.connect(filter);filter.connect(g);g.connect(gameOutput());src.start()
 }
-let stage='ready' ,paused=false,time=1,t=0,dur=1,speed=1,mode='mix',rally=0,record=0,high=0,lives=3,count=0,notice=0;
+let stage='ready' ,paused=false,time=1,t=0,dur=1,speed=1,mode='mix',rally=0,record=0,high=0,catPoints=0,count=0,notice=0;
 let stop=0,player=0,goal=0,velocity=0,kick=0,punch=0,catchX=.26,fromX=0,catX=178,oldCat=178,side=1,oldSide=1,target=0,type='soft',prior='soft',fake=false,hook=1,prevT=0;
 let dots=[],streak=[],sparkTime=0,ball={},heldId=null,keys=new Set();
+const decided=()=>!drill&&(points>=receiveGoal||catPoints>=receiveGoal);
 function ui(){
- $('points').textContent=cards;$('myPoints').textContent=points;
+ $('points').textContent=catPoints;$('myPoints').textContent=points;
  $('rally').textContent=String(rally).padStart(2,'0');$('best').textContent=String(high).padStart(2,'0');
- $('lives').innerHTML=[0,1,2].map(i=>'<svg viewBox="0 0 11 10"><path fill="'+(i<lives?'#ff6579':'#595777')+'" d="M1 1h1V0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="'+(i<lives?'#ffcfb6':'#777592')+'" d="M2 2h2v1H3v1H2z"/></svg>').join('');
- $('lives').setAttribute('aria-label','残り'+lives+'回');
+ $('rule').textContent=drill?'練習中':'３点先取';
+ const reach=$('reach');
+ reach.hidden=!drill&&(decided()||max(points,catPoints)<receiveGoal-1);
+ reach.textContent=drill?'自力 '+skill+' 本':points===catPoints?'両者あと１点':(points>catPoints?'下僕':'猫')+' あと１点';
 }
 function note(str,sec=.62,col=light){
  $('toast').textContent=str;$('toast').style.color=col;$('toast').hidden=!str;notice=sec
@@ -321,11 +474,11 @@ const treatCap=2, rewardEvery=5;
 let treat='ready',stockCount=1;
 function treatUI(){
  let available=treat==='ready'&&stockCount>0,queued=treat==='queued',shown=treat==='shown';
- $('treat').disabled=!available||preview||paused||!lives||stage==='end';
+ $('treat').disabled=!available||preview||paused||decided()||stage==='end';
  $('treat').classList.toggle('waiting',queued||shown);
  $('stock').textContent='にゃーる ×'+stockCount;
  const left=rewardEvery-rally%rewardEvery;
- $('effect').textContent=queued?'次の１球に予約中':shown?'使用中！':available?'次の１球をゆるく':!lives?'残り０本':'あと'+left+'ラリーで１本';
+ $('effect').textContent=queued?'次の１球に予約中':shown?'使用中！':available?'次の１球をゆるく':decided()?'残り０本':'あと'+left+'ラリーで１本';
  $('treat').setAttribute('aria-label','にゃーる 残り'+stockCount+'本　'+$('effect').textContent)
 }
 function tempt(){
@@ -336,23 +489,151 @@ function tempt(){
  $('hint').textContent=petName+'の目がキラキラ。\nゆるい球が来るよ！'
 }
 function useTreat(){
- if(!active()||preview||!lives||!stockCount||treat!=='ready')return;
+ if(!active()||preview||decided()||!stockCount||treat!=='ready')return;
  unlock();stockCount--;treat='queued';
  if(stage==='hold')tempt();
  else{treatUI();fx(440,640,.09)}
 }
 $('treat').onclick=useTreat;
 function change(s,d=1){stage=s;t=0;dur=d;prevT=0;treatUI()}
-function start(){
- unlock();treat='ready';stockCount=1;mode=$('mode').value;levelChange();cards=0;bonk=false;lastCard=-10;
- points=0;nextMouse=currentCheck?.id==='ball-mouse'?1:2+floor(random()*2);
- stop=0;rally=record=count=0;lives=3;ui();player=goal=velocity=0;kick=punch=0;paused=false;keys.clear();
+// Court coordinates are projected to ±151 at the player and ±75 at the far line.
+const brain={
+ easy:  {delay:.155,run:234,turn:.062},
+ normal:{delay:.118,run:269,turn:.053},
+ hard:  {delay:.082,run:319,turn:.042}
+};
+
+let drill=false,mouseOn=true,skill=0,mouseWins=0,shot=null,drillHigh=0;
+let lastTravel=0,handHistory=[];
+const centerRadius=11,fullAngle=25;
+function sampleHand(){
+ // Sample the last 110 ms in wall time at all three levels.
+ handHistory.push({at:time,x:player});
+ while(handHistory.length>1&&handHistory[1].at<=time-.11*speed)handHistory.shift();
+ const first=handHistory[0];
+ return (player-first.x)*151/max((time-first.at)/speed,.08)
+}
+function resetAim(){
+ shot=null;lastTravel=0;handHistory=[];
+ $('guide').hidden=true;
+
+ $('aim').textContent='ここで左右に移動';
+}
+function contact(gap){
+ const swipe=sampleHand(),edge=gap*151;
+ const corner=clamp((abs(edge)-centerRadius)/(fullAngle-centerRadius));
+ // Aligning with the ball and stopping should not count as a flick.
+ const recent=handHistory.find(p=>p.at>=time-.055*speed);
+ const direction=Math.sign(swipe);
+ const follow=(goal-target)*direction*151;
+ const crossing=(player-target)*direction*151;
+ const slicing=abs(swipe)>=330&&(player-recent.x)*direction*151>=13&&
+  (crossing>=4||follow>=10);
+ const dir=Math.sign(slicing?swipe:corner?edge:0);
+ const force=slicing?.82+.18*clamp((abs(swipe)-330)/280):corner;
+ const label=dir===0?'ストレート':(dir>0?'右':'左')+(slicing?'スライス':'コース');
+ const color=slicing?'#f2adff':dir?'#ffdc72':'#93ffdc';
+ return {dir,force,label,color,slicing}
+}
+function attack(gap,earned,milestone){
+ const hit=contact(gap),ai=brain[$('level').value];
+ const straight=fromX*75;
+ const goalX=180+mix(straight,hit.dir*95,hit.force);
+ const distance=goalX-oldCat;
+ const toward=Math.sign(distance)||oldSide;
+ const duration=.55-.063*hit.force-(hit.slicing?.032:0)-min(.052,rally*.003);
+ const reverse=lastTravel*toward<0;
+ const reaction=ai.delay+(reverse?ai.turn:0)+(hit.slicing?.062:0);
+ const maxRun=ai.run*(duration-reaction);
+ const offset=distance-toward*22;
+ // Body contact takes precedence over a failed chase. Only reachable shots can be returned.
+ bonk=rareHiss(distance,count-lastCard);
+ const missed=!bonk&&abs(offset)>maxRun+7;
+ const travel=bonk?0:missed?toward*maxRun:offset;
+ impactX=goalX;side=bonk?oldSide:toward;
+ catX=oldCat+travel;
+ catchX=(bonk?catX+side*22:goalX)-180;catchX/=75;
+ shot={...hit,goalX,reverse,missed,travel,reaction,duration,
+  bend:hit.slicing?-hit.dir*(47+13*hit.force):0};
+ lastTravel=abs(travel)>25?Math.sign(travel):0;
+ streak=[];
+ if(missed){footBeat=0;change('pass',duration+returnTime)}
+ else {plan();change('back',duration)}
+ let tag=hit.dir===0?'↑ ':hit.dir<0?'↖ ':'↗ ';
+ note(tag+hit.label,duration+.05,hit.color);
+ $('aim').textContent=tag+hit.label;
+ $('hint').textContent=earned?'５ラリー達成！\nにゃーる＋１':milestone?'にゃーるは満タン！':drill?'逆側をねらおう！\n手の端で打ち分け':'猫が寄ったら\n反対側がチャンス';
+ if(hit.slicing)fx(480,1550,.22,.065,'triangle')
+}
+function returnPoint(u){
+ const z=(1-u)/(1+.54*u),size=10+8*z;
+ const x=mix(shot.goalX,180+151*fromX,z)+shot.bend*4*z*(1-z);
+ const base=168+243*z;
+ const y=base-size-2-(shot.slicing?22:31)*sin(PI*u)-(bonk?22*ease(u):0);
+ return {x,y,size,base}
+}
+function drawReturn(u){
+ // Leave a short stitched line behind the yarn, including the start of the curve.
+ for(let j=0;j<u*22-1;j++){
+  const v=returnPoint(j/22),w=returnPoint((j+.44)/22);
+  c.globalAlpha=.45+.42*j/22;
+  line(v.x,v.y,w.x,w.y,shot.color,3)
+ }
+ c.globalAlpha=1
+}
+function scored(){
+ skill++;points++;ui();
+ note((shot.slicing?'スライスで一本！':shot.reverse?'逆を突いた！':'抜けた！')+'　下僕に１点',1.05,'#93ffdc');
+ burst(shot.goalX,149,gold,22);fx(690,1080,.18,.095,'triangle');fx(910,1440,.33,.07);
+ $('hint').textContent=decided()?'勝負あり！':'下僕に１点！\nラリー続行';
+ $('aim').textContent='★　自力で '+skill+' 本　★'
+}
+function aimMarks(x){
+ // The highlighted portions of the hand show which part will take the ball.
+ for(const i of [-1,1]){
+  const at=x+i*28;
+  path([at-5*i,376,at+5*i,376,at+5*i,385],gold,2);
+  line(at-5*i,386,at+5*i,376,gold,2);
+  line(at-6,389,at+6,389,gold,2);
+ }
+ r(x-centerRadius,387,centerRadius*2+1,2,'#a4ffe2');
+ if(drill){
+  const px=180+target*151;
+  const aimDir=target<0?1:-1;
+  const onSide=(target-player)*151*aimDir;
+  const shade=onSide>=20&&onSide<=36?'#aaffcd':gold;
+  const spot=px-aimDir*fullAngle;
+  // Small diamond is the suggested centre of the hand, not a second target.
+  poly([spot-5,436,spot,431,spot+5,436,spot,441],shade,ink);
+  for(const i of [-1,1]){
+   const at=px+22*i;
+   line(at,370,at,405,'#ffe499',2);
+   line(at,370,at-6*i,370,'#ffe499',2);
+   line(at,405,at-6*i,405,'#ffe499',2)
+  }
+ }
+}
+
+function mouseButton(){
+ $('mouseLabel').textContent='ネズミ '+(mouseOn?'ON':'OFF');
+ $('mouse').setAttribute('aria-pressed',mouseOn)
+}
+$('mouse').onclick=()=>{mouseOn=!mouseOn;mouseButton()};
+function start(practice=false){
+ cancelCue();preview=false;tailSide=1;
+ unlock();if(sound&&audio)for(const id of ['win','lose'])music.voice(id).catch(()=>{});
+
+ drill=practice;skill=mouseWins=footBeat=0;resetAim();heldId=null;
+
+ treat='ready';stockCount=1;mode=drill?'soft':$('mode').value;levelChange();if(drill){speed=1;high=drillHigh;}cards=0;bonk=false;lastCard=-12;
+ points=0;nextMouse=!drill&&mouseOn?(currentCheck?.id==='ball-mouse'?1:2+floor(random()*2)):0;
+ stop=0;rally=record=count=0;catPoints=0;ui();player=goal=velocity=0;kick=punch=0;paused=false;keys.clear();
  $('cover').hidden=$('menu').hidden=true;$('pad').hidden=$('pause').disabled=false;$('game').classList.add('live');
- $('hint').textContent='手に当てて返そう\n３ミスで終了';
- dots=[];streak=[];serve();checkpoint(true)
+ $('hint').textContent=drill?'ゆるい球で練習！\nミスしても続きます':'手に当てて返そう\n３点先取で勝ち！';
+ dots=[];streak=[];serve();checkpoint(true);
 }
 function plan(first=false){
- if(count===nextMouse)nextMouse+=6+floor(random()*5);
+ if(nextMouse&&count===nextMouse)nextMouse+=6+floor(random()*5);
  prior=type;
  if(mode!=='mix')type=mode;
  else if(count<4)type=['soft','direct','power','curve'][count];
@@ -371,12 +652,12 @@ function plan(first=false){
  let maxDist=type==='power'?1.27:1.39;target=clamp(target,player-maxDist,player+maxDist)
  }
  if(count===0&&type==='soft')target=dir*.42;
- target*=level.range;
+ target=drill?(count%2?.30:-.30):target*level.range;
  count++
 }
 function serve(){
- catchX=.26;catX=178;side=1;plan(true);change('set',.72);
- note(lives===3?'いくよ！':'あと '+lives+' 回',.61);
+ lastTravel=0;catchX=.26;catX=178;side=1;plan(true);change('set',.72);
+ note(drill?'打ち分け練習':count===1?'いくよ！':'続けるよ！',.61);
 }
 function hold(){
  if(treat==='queued')return tempt();
@@ -395,6 +676,11 @@ function launch(){
  $('hint').textContent='手を合わせて返そう！'
  }
  const chance=count===nextMouse;
+ handHistory=[];sampleHand();$('aim').textContent='ここで左右に移動';
+ if(drill){
+  sec=1.28;
+  $('hint').textContent=target<0?'手の右端に当てよう！\n球より少し左へ':'手の左端に当てよう！\n球より少し右へ';
+ }
  change('in',chance?max(.9,sec):sec);punch=1;
  burst(180+catchX*75,155,colors[type],type==='soft'?6:19);
  if(type==='power'){fx(165,38,.26,.17,'triangle');fx(1100,100,.14)}
@@ -403,16 +689,19 @@ function launch(){
  if(chance){
   note('ネズミだ！',.7,gold);
   $('hint').textContent='ネズミに夢中！\n返せば下僕に１点';
- }else note(names[type]+(type==='power'?'！':''),.39,colors[type])
+ }else if(drill)note(target<0?'右をねらう　↗':'↖　左をねらう',.78,gold);
+ else note(names[type]+(type==='power'?'！':''),.39,colors[type])
 }
 function strike(){
  let gap=target-player;
  if(gap*151>37||gap*151< -39){
  if(count===nextMouse)$('hint').textContent='惜しい！';
- lives--;if(!lives)treat='ready';ui();change('miss',.23);fx(220,56,.32,.12,'triangle');note('ミス！　'+rally+' ラリー',.94,'#ffb39b');
+ catPoints++;
+ ui();change('miss',.23);fx(220,56,.32,.12,'triangle');
+ note('取り逃し　猫に１点',.94,'#ffda80');
  return
  }
- stop=.046;kick=1;rally++;record=max(record,rally);high=max(high,rally);(owner.diary.receiveBest??=[0,0,0])[a.speed]=high;ui();
+ stop=.046;kick=1;rally++;record=max(record,rally);high=max(high,rally);if(drill)drillHigh=high;else (owner.diary.receiveBest??=[0,0,0])[a.speed]=high;ui();
  burst(180+target*151,393,gold,15);fx(410+rally%10*24,950,.12,.105,'triangle');fx(155,40,.09,.12);
  const milestone=rally%rewardEvery===0,earned=milestone&&stockCount<treatCap;
  if(earned)stockCount++;
@@ -420,27 +709,17 @@ function strike(){
  fromX=target;oldCat=catX;oldSide=side;
  if(count===nextMouse){
   // The cat leaves the ball's path. No body hit or yellow card on this return.
-  bonk=false;change('winner',1.52);
+  bonk=false;footBeat=0;change('winner',.52+returnTime);
   $('hint').textContent=earned?'にゃーるを１本獲得！':'すきあり！';
   return
  }
- // Glancing blows and hand motion steer the return.
- catchX=clamp(target*.54+gap*3.7+clamp(velocity*.09,-.53,.53),-.98,.98);
- // A ball aimed at the cat's chest can slip between the paws.
- bonk=abs(180+catchX*75-oldCat)<13 && count-lastCard>=6;
- impactX=180+catchX*75;
- side=abs(catchX)<.15?-side:Math.sign(catchX);
- if(bonk){
- catX=oldCat;side=oldSide;catchX=(oldCat+side*22-180)/75
- }else catX=180+catchX*75-side*22;
- plan();change('back',max(.31,.49-rally*.014));
- $('hint').textContent=earned?'にゃーるを１本獲得！':milestone?'にゃーるは２本で満タン':rally===1?'５ラリーごとに１本！\nにゃーるは最大２本':rally%8<4?'手の端に当てると\n左右に打ち分けられる':petName+'の目と前足に注目！'
+ attack(gap,earned,milestone);
 }
 function scoreWinner(){
- points++;ui();note('一本！　下僕に１点',1.02,gold);
+ mouseWins++;points++;ui();note('一本！　下僕に１点',1.02,'#93ffdc');
  burst(180+Math.sign(fromX)*84,145,gold,22);
  fx(660,990,.17,.09,'triangle');
- $('hint').textContent='ラリー続行！';
+ $('hint').textContent=decided()?'勝負あり！':'ラリー続行！';
 }
 function protest(){
  bonk=false;announced=false;lastCard=count;streak=[];note('');
@@ -452,48 +731,63 @@ function protest(){
 function react(){
  if(prevT<.21&&t>=.21){$('hiss').hidden=false;hissSound()}
  if(t>=.66&&!announced){
- announced=true;cards++;ui();$('call').hidden=false;
+ announced=true;cards++;catPoints++;ui();$('call').hidden=false;
  fx(720,1020,.19,.075,'triangle');
- if(!preview)$('hint').textContent='ハートは減らず\nラリー続行！'
+ if(!preview)$('hint').textContent=decided()?'勝負あり！':'ラリー続行！'
  }
  if(t>=1.5)$('hiss').hidden=true;
  if(t>=1.78)$('call').hidden=true
 }
 function demo(){
- unlock();preview=true;cards=0;ui();$('menu').hidden=true;$('preview').hidden=false;
+ cancelCue();unlock();preview=true;cards=catPoints=points=0;$('guide').hidden=true;
+ shot={goalX:180,duration:.66,reaction:.12,travel:0,bend:0,color:colors.back};
+ ui();$('menu').hidden=true;$('preview').hidden=false;
  oldCat=catX=180;oldSide=side=1;player=goal=velocity=0;
  type='soft';fromX=0;impactX=180;catchX=22/75;
  change('back',.66);bonk=true;kick=1;stop=.046;
  burst(180,393,gold);fx(430,920,.13,.085,'triangle')
 }
 $('show').onclick=demo;
-function panel(end){
+$('leave').onclick=reset;
+function panel(end,restored=false){
  treatUI();heldId=null;keys.clear();goal=player;velocity=0;
  $('cover').hidden=false;$('pause').disabled=true;$('game').classList.remove('live');
- $('heading').textContent=end?'ラリー終了！':'ひと休み';
- $('detail').textContent=end?'今回の最長　'+record+' ラリー\nベスト　'+high+' ラリー':'現在　'+rally+' ラリー\n残り　'+lives+' 回';
- $('detail').textContent+='\n下僕　'+points+' 点　／　'+petName+'　'+cards+' 点';
+ const diff=points-catPoints;
+ $('heading').textContent=end?(diff>0?'下僕の勝ち！':diff<0?petName+'の勝ち！':'引き分け！'):'ひと休み';
+ $('heading').style.color=end&&diff<0?'#ffa69a':'#ffdd85';
+ if(end&&!restored)fanfare(diff>0?'win':diff<0?'lose':null);
+ const score=$('resultScore');
+ score.replaceChildren();
+ if(!drill){
+  for(const [tag,value] of [['span','下僕'],['b',points],['span','対'],['b',catPoints],['span',petName]]){
+   const el=document.createElement(tag);el.textContent=value;score.append(el)
+  }
+ }
+ $('detail').textContent=drill?'練習　'+rally+' ラリー\n自力で '+skill+' 本':
+  '下僕　自力 '+skill+' 本・ネズミ '+mouseWins+' 本\n猫　取り逃させた球 '+(catPoints-cards)+' 本・シャー '+cards+' 回\n'+
+  (end?'最長 '+record+' ラリー　ベスト '+high:'現在 '+rally+' ラリー');
  $('again').textContent=end?'もう一度':'再開';
  $('hint').textContent=end?'球種とレベルは\n「設定に戻る」で変更':'左右に動かして\nボールを打ち返そう';
  note('')
 }
 function freeze(){
  if(preview||stage==='ready'||stage==='end'||paused)return;
- savedHint=$('hint').textContent;paused=true;music.stop();panel(false);checkpoint(true)
+ savedHint=$('hint').textContent;paused=true;music.stop();panel(false);checkpoint(true);
 }
 function resume(){
  if(!paused)return;
  unlock();paused=false;$('cover').hidden=true;$('pause').disabled=false;$('game').classList.add('live');
- treatUI();$('hint').textContent=savedHint;last=performance.now()
+ handHistory=[];treatUI();$('hint').textContent=savedHint;last=performance.now()
 }
-$('again').onclick=()=>paused?resume():start();
-$('start').onclick=start;$('pause').onclick=freeze;
-$('leave').onclick=$('back').onclick=reset;
+$('again').onclick=()=>paused?resume():start(drill);
+$('start').onclick=()=>start();$('practice').onclick=()=>start(true);$('pause').onclick=freeze;
+$('back').onclick=reset;
 function reset(){
+ cancelCue();$('game').classList.remove('live');$('preview').hidden=$('demoPanel').hidden=true;tailSide=1;footBeat=0;lastTravel=0;
  music.stop(false);preview=false;bonk=false;cards=points=0;treat='ready';stockCount=1;
- $('hiss').hidden=$('call').hidden=$('preview').hidden=true;
+ $('hiss').hidden=$('call').hidden=true; $('guide').hidden=false;drill=false;
  paused=false;stop=0;change('ready');$('menu').hidden=false;$('cover').hidden=$('pad').hidden=true;
- rally=0;lives=3;ui();note('');player=goal=kick=punch=0;catX=178;side=1;catchX=.26;streak=[];dots=[];checkpoint(true)
+ rally=0;catPoints=0;ui();note('');player=goal=kick=punch=0;levelChange();catX=178;side=1;catchX=.26;streak=[];dots=[];checkpoint(true);
 };
 const active=()=>stage!=='ready'&&stage!=='end'&&!paused;
 function move(e){let b=cv.getBoundingClientRect();goal=clamp(((e.clientX-b.left)/b.width-.5)*360/151,-1,1)}
@@ -507,8 +801,8 @@ game.addEventListener('lostpointercapture',e=>{if(e.pointerId===heldId)heldId=nu
 game.oncontextmenu=e=>e.preventDefault();
 function keyDown(e){
  if(popup.open||preview)return;
- if(e.composedPath()[0].tagName==='SELECT')return;
- if(e.target.tagName==='SELECT')return;
+ const tag=e.composedPath()[0].tagName;
+ if(tag==='SELECT'||tag==='BUTTON'&&e.code==='Space'&&!active())return;
  if(e.code==='KeyC'&&!e.repeat)useTreat();
  if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){keys.add(e.code);e.preventDefault()}
  if((e.code==='Space'||e.code==='Escape')&&!e.repeat){e.preventDefault();if(paused)resume();else if(active())freeze();else if(e.code==='Space')start()}
@@ -528,13 +822,19 @@ function advance(dt){
  let offset=treat==='shown'?.24:fake?.35:0;
  for(let i of [.327,.698])if(prevT<offset+i&&t>=offset+i)fx(375,245,.08,.05)
  }
+ tickMood(dt);
+ if(stage==='in')sampleHand();
+ if(stage==='pass'&&prevT<shot.duration&&t>=shot.duration)scored();
  if(stage==='hiss')react();
  if(stage==='winner'&&prevT<.52&&t>=.52)scoreWinner();
  prevT=t;
- if(t>=dur)switch(stage){
+ // Finish the scoring animation before the result and its jingle.
+ if(t>=dur&&decided()&&!preview&&stage!=='miss'){
+  change('end');music.stop(false);checkpoint(true);panel(true)
+ }else if(t>=dur)switch(stage){
  case 'back':if(bonk)protest();else hold();break;
  case 'set':hold();break;
- case 'winner':serve();note('続けるよ！',.48);break;
+ case 'pass':case 'winner':if(preview){reset();break}serve();break;
  case 'hiss':
  if(preview){reset();break}
  $('hint').textContent='ラリー続行！\n手を左右に動かそう';
@@ -542,7 +842,7 @@ function advance(dt){
  case 'hold':launch();break;
  case 'in':strike();break;
  case 'miss':change('wait',.82);break;
- case 'wait':if(!lives){change('end');music.stop(false);checkpoint(true);panel(true)}else{rally=0;ui();serve()}break;
+ case 'wait':rally=0;ui();serve();break;
  }
  }
  for(let d of dots){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=350*dt;d.life-=dt}
@@ -566,9 +866,19 @@ function scurry(x,dir,step){
 function frame(){
  c.drawImage(bg,0,0);
  let u=clamp(t/dur),pos=catX,s=side;
- if(stage==='back'){pos=mix(oldCat,catX,ease(u*1.19));s=u<.27?oldSide:side}
+ const passing=stage==='pass',returning=stage==='back'||passing;
+ let moveU=0,flyU=0,after=0;
+ if(returning){
+  flyU=clamp(t/shot.duration);after=max(0,t-shot.duration);
+  moveU=clamp((t-shot.reaction)/(shot.duration-shot.reaction));
+  // Short reaction, push off, reach and land. The cat cannot cross the court instantly.
+  const p=moveU<.12?moveU**2/.24:moveU-.06;
+  pos=mix(oldCat,catX,p/.94);
+  s=t<shot.reaction?oldSide:side;
+
+ }
  let m={x:s*22,y:148,curl:0,focus:0,lift:0,kick:punch,look:player*.65},x=180+catchX*75,y=156,base=168,size=10,spin=0;
- let flying=['in','back','miss'].includes(stage);
+ let flying=['in','miss'].includes(stage);
  if(stage==='ready'||stage==='set'){
  m.y=144+sin(time*3);m.curl=.26;m.look=.3*sin(time*2);
  if(stage==='set'&&type==='direct'){m.lift=sin(u*PI);m.x=s*(22+18*m.lift);m.y-=30*m.lift;m.curl=.7*m.lift;m.look=target}
@@ -603,6 +913,10 @@ function frame(){
  spin=bounce*4;
  }else if(stage==='back'&&bonk){
  m.look=0;m.curl=.24;m.x=s*(22+7*u);m.y=148-9*u;
+ }else if(passing){
+ const reach=sin(PI*clamp((moveU-.46+after*1.35)/1.04));
+ m.lift=reach;m.curl=.74*reach;m.x=s*(22+reach*15);m.y=148-reach*12;
+ m.look=side*(1-ease((after-.48)/.45));
  }else if(stage==='back'){
  m.look=type==='direct'&&u>.48?target:clamp((fromX-catchX)*.6+side*.28,-1,1);
  let lift=type==='direct'?sin(PI*clamp((u-.22)/.78)):0;
@@ -611,19 +925,28 @@ function frame(){
  m.x=s*(22-(type==='curve'?17:5)*sin(punch*PI));m.y=148+punch*8+sin(punch*PI)*6;m.look=target*.9;m.curl=.17*punch
  }
  if(flying){
- let f=stage==='back'?1-u:stage==='miss'?1+u*.32:u;
+ let f=stage==='miss'?1+u*.32:u;
  let z=f/(1.54-.54*f),nx;
- if(stage==='back')nx=mix(bonk?(impactX-180)/75:catchX,fromX,z);
- else if(type==='curve'){
+ if(type==='curve'){
  // Side spin first pulls wide, then breaks back across the rug.
  let bend=ease((f-.39)/.61);
  nx=f<.39?mix(catchX,.83*hook,1-(1-f/.39)**2):mix(.83*hook,target,bend)
  }else nx=mix(catchX,target,z);
  x=180+nx*(75+76*z);
  base=168+243*z;size=10+8*z;
- let height=stage==='back'?30:({soft:34,direct:11,power:5,curve:18})[type];
+ let height=({soft:34,direct:11,power:5,curve:18})[type];
  let fly=stage==='in'&&type==='soft'?abs(sin(f*PI*1.62))*(1-f*.72):sin(PI*clamp(f));
- y=base-size-2-height*fly-(bonk&&stage==='back'?22*ease(u):0);spin=f*8*(stage==='back'?1:type==='curve'?hook*1.9:-1);
+ y=base-size-2-height*fly;spin=f*8*(type==='curve'?hook*1.9:-1);
+ }
+ if(returning){
+  ({x,y,size,base}=returnPoint(flyU));flying=true;
+  spin=flyU*(shot.slicing?16*shot.dir:8);
+  if(after>0){
+   const beyond=clamp(after/.54);
+   x+=side*139*beyond;base-=41*beyond;size-=3*beyond;
+   y=base-size-2-12*abs(sin(PI*2*beyond))*(1-beyond);spin+=side*beyond*8;
+  }
+  if(after<.1)drawReturn(flyU)
  }
  // Follow the mouse across the rug, then hop back for the next serve.
  const winner=stage==='winner';
@@ -633,10 +956,10 @@ function frame(){
   dir=target<0?1:-1;
   const elapsed=stage==='in'?(u-1)*.75:stage==='wait'?t+.23:t;
   mouseX=180+dir*218*elapsed/.75;
-  const run=ease((elapsed+.22)/.69),back=winner?ease((elapsed-.93)/.53):ease((elapsed-.65)/.39);
+  const run=ease((elapsed+.22)/.69),back=winner?0:ease((elapsed-.65)/.39);
   pos=mix(mix(catX,180+dir*74,run),178,back);
   m.look=clamp((mouseX-pos)/49,-1,1)*(1-back);
-  m.tempted=back<.5;
+  m.tempted=false;
   if(stage!=='in'||u>.48){
    s=dir;m.x=s*22;m.y=147-10*abs(sin(elapsed*16))*(1-back);m.curl=.28
   }
@@ -649,14 +972,32 @@ function frame(){
    spin=-t*17;flying=t<.97
   }
  }
+ if(stage==='wait'&&!chasing)pos=mix(catX,178,ease(u));
+ if(stage==='end')pos=178;
+ const mood=afterScore();
+ if(mood>=0){
+  m.paw=s;
+  if(winner){
+   m.tempted=false;
+   m.y=mix(m.y,148,ease(mood/.25));
+   m.look=dir*(1-ease((mood-.12)/.2))
+  }
+  pos=sulk(m,mood,pos,s)
+ }
  if(treat==='shown'){m.look=-.65;m.tempted=true}
- cat(pos,s,m);
+ c.save();
+ if(returning&&abs(shot.travel)>30){
+  const leap=sin(PI*moveU);
+  c.translate(0,-round(leap*9));
+  if(leap>.3)for(let k of [0,1])line(pos-side*46,144+k*5,pos-side*(55+6*k),146+k*5,'#fff4bf',2);
+ }
+ cat(pos,s,m);c.restore();
  if(chasing&&mouseX>-32&&mouseX<392)scurry(mouseX,dir,mouseX*.14);
  if(treat==='shown')offer(u,pos);
- if(!['wait','end'].includes(stage)&&(!winner||t<.97)){
+ if(!['wait','end'].includes(stage)&&(!winner||t<.97)&&(!passing||after<.54)){
  oval(x,base,round(size*1.13),round(size*.32),'#135969');
  if(flying&&time-sparkTime>.013&&stop<=0){
- streak.push({x,y,size,col:stage==='back'||winner?colors.back:colors[type],life:.165});sparkTime=time
+ streak.push({x,y,size,col:returning?shot.color:winner?colors.back:colors[type],life:.165});sparkTime=time
  }
  for(let [i,b] of streak.entries()){
  let f=b.life/.165,N=streak[i+1]||{x,y};c.globalAlpha=.68*f;
@@ -677,6 +1018,7 @@ function frame(){
  yarn(x,y,size,spin);
  }
  ball={x,y,size};
+ if(stage==='in')aimMarks(180+151*player);
  hand(180+151*player,sin(kick*PI));
  if(stop>0){
  let xx=180+151*fromX;
@@ -692,8 +1034,9 @@ let last=performance.now();
 function paint(now){
  let dt=clamp((now-last)/1000,0,.055);last=now;
  if(!paused&&stage!=='end'&&dt>0){
+
  if(stage!=='ready'&&!preview)tick(owner,dt);
- let rem=dt*(stage==='ready'||stage==='hiss'||preview?1:speed);
+ let rem=dt*(stage==='ready'||stage==='hiss'||preview||afterScore()>=0?1:speed);
  while(stage!=='end'&&rem>.000001){let n=min(rem,1/120);advance(n);rem-=n}
  frame()
  }
@@ -701,6 +1044,7 @@ function paint(now){
   checkpoint(false);syncMusic()
  }
 }
+
 // Save the current flight, with the selected target and feint. Touch IDs,
 // streaks and held keys stay on this device. A restored rally starts paused.
 function checkpoint(force){
@@ -709,13 +1053,15 @@ function checkpoint(force){
  if(stage==='ready'){
   a.receive={stage};a.phase='ready'
  }else{
-  a.receive={stage,t,dur,mode,rally,record,lives,count,cards,player,fromX,target,catchX,catX,oldCat,
-   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat,points,nextMouse};
+  a.receive={stage,t,dur,mode,rally,record,count,cards,player,fromX,target,catchX,catX,oldCat,
+   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat,points,nextMouse,
+   catPoints,drill,drillHigh,skill,mouseWins,mouseOn,lastTravel,tailSide,footBeat,
+   shot:stage==='back'||stage==='pass'?shot:null};
   if(stage==='end')receiveResult(owner);
   else a.phase='rally';
   trackGames(owner)
  }
- if(force||prev.lives!==lives||prev.rally!==rally||prev.cards!==cards||prev.points!==points||prev.stockCount!==stockCount)save()
+ if(force||prev.catPoints!==catPoints||prev.rally!==rally||prev.cards!==cards||prev.points!==points||prev.stockCount!==stockCount)save()
 }
 function leaveCourt(){
  if(active()&&!preview){freeze();return}
@@ -727,9 +1073,24 @@ $('home').onclick=$('return').onclick=leaveCourt;
 $('level').selectedIndex=a.speed;
 levelChange();
 if(a.receive.stage!=='ready'){
- ({stage,t,dur,mode,rally,record,lives,count,cards,player,fromX,target,catchX,catX,oldCat,
+ ({stage,t,dur,mode,rally,record,count,cards,player,fromX,target,catchX,catX,oldCat,
   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat}=a.receive);
- points=a.receive.points??0;nextMouse=a.receive.nextMouse??count+2;
+ const b=a.receive;
+ points=b.points??0;nextMouse=b.nextMouse??count+2;
+ if(b.catPoints!==undefined){
+  ({catPoints,drill,drillHigh,skill,mouseWins,mouseOn,lastTravel,tailSide,footBeat,shot}=b);
+ }else{
+  // Old results keep their recorded scores. Resume unfinished games at most at match point.
+  if(stage!=='end'){
+   cards=min(cards,receiveGoal-1);points=min(points,receiveGoal-1)
+  }
+  catPoints=cards;mouseWins=points;
+  if(stage==='back')shot={goalX:bonk?impactX:180+75*catchX,travel:catX-oldCat,
+   duration:dur,reaction:0,bend:0,color:colors.back,slicing:false,dir:0};
+  if(stage==='winner')dur=.52+returnTime;
+ }
+ mouseButton();$('guide').hidden=true;
+ if(drill){speed=1;high=drillHigh}
  goal=player;prevT=t;
  $('mode').value=mode;
  $('pad').hidden=false;$('menu').hidden=true;
@@ -737,10 +1098,10 @@ if(a.receive.stage!=='ready'){
   $('hiss').style.left=clamp(catX/3.6-16,4,63)+'%';
   $('hiss').hidden=t<.21||t>=1.5;$('call').hidden=!announced||t>=1.78
  }
- if(stage==='end')panel(true);
+ if(stage==='end')panel(true,true);
  else{
   paused=true;
-  savedHint=stage==='in'&&count===nextMouse?'ネズミに夢中！\n返せば下僕に１点':'手に当てて返そう';
+  savedHint=decided()?'勝負あり！':stage==='in'&&count===nextMouse?'ネズミに夢中！\n返せば下僕に１点':'手に当てて返そう';
   panel(false)
  }
 }
@@ -752,6 +1113,7 @@ return {match:a,paint,freeze,get paused(){return paused},dispose(){
  window.removeEventListener('keydown',keyDown);
  window.removeEventListener('keyup',keyUp);
  window.removeEventListener('blur',freeze);
+ document.removeEventListener('visibilitychange',hideCue);cancelCue();
  host.remove();home.inert=false
 }};
 }

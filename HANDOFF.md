@@ -1,12 +1,12 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.79.0。
+2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.80.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.79.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
-## v0.79.0 の確認方法
+## v0.80.0 の確認方法
 
-本編で `python3 prototype/build.py` と `python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-receive.cjs /tmp/cat-normal` を実行する。誘い、にゃーる、再開、完走、再戦、扉の表示に加え、専用曲の解放とネズミが横切ったときの返球・空振りを確認する。旧ルールの途中セーブと検証項目を維持する。
+本編で `python3 prototype/build.py` と `python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-receive.cjs /tmp/cat-normal` を実行する。誘い、にゃーる、再開、完走、再戦、扉の表示に加え、専用曲の解放とネズミが横切ったときの返球・空振りを確認する。練習の途中再開、自力の３対０、２対３、勝敗のジングルとレアな「シャー」も確認する。旧ルールの途中セーブと検証項目を維持する。
 
 ## v0.77.0 の確認方法
 

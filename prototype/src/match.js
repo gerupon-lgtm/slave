@@ -201,30 +201,59 @@ function newReceive(){
  return {...newBall(),receive:{stage:'ready'}};
 }
 function receiveCount(n){return Number.isSafeInteger(n)&&n>=0&&n<=1e9}
+const receiveGoal=3;
+function rareHiss(distance,since,roll=Math.random){
+ return Math.abs(distance)<10&&since>=12&&roll()<.08;
+}
+function validFlight(shot){
+ return shot&&Number.isFinite(shot.goalX)&&shot.goalX>=0&&shot.goalX<=360&&
+  Number.isFinite(shot.duration)&&shot.duration>0&&shot.duration<=1&&
+  Number.isFinite(shot.reaction)&&shot.reaction>=0&&shot.reaction<shot.duration&&
+  [-1,0,1].includes(shot.dir)&&typeof shot.slicing==='boolean'&&
+  Number.isFinite(shot.travel)&&Math.abs(shot.travel)<=360&&
+  Number.isFinite(shot.bend)&&Math.abs(shot.bend)<=60&&/^#[0-9a-f]{6}$/i.test(shot.color);
+}
 function validReceive(a){
  const b=a.receive;
  if(!b||a.mole!==undefined||!a.ball||a.ball.kind!=='roll'||a.ball.contact!==0||a.held||
     a.me!==0||a.cat!==0||a.t!==0||![0,1,2].includes(a.speed))return false;
  if(b.stage==='ready')return a.phase==='ready';
+ const legacy=b.catPoints===undefined;
+ if(legacy){
+  if(![0,1,2,3].includes(b.lives)||b.stage==='pass'||
+     (b.stage==='end'?b.lives!==0:!b.lives&&!['wait','miss'].includes(b.stage)))return false;
+ }else{
+  const top=Math.max(b.points,b.catPoints),done=!b.drill&&top===receiveGoal;
+  if(typeof b.drill!=='boolean'||typeof b.mouseOn!=='boolean'||
+     ![b.catPoints,b.skill,b.mouseWins,b.drillHigh].every(receiveCount)||
+     b.points!==b.skill+b.mouseWins||b.cards>b.catPoints||
+     ![-1,0,1].includes(b.lastTravel)||!Number.isFinite(b.tailSide)||Math.abs(b.tailSide)>1||
+     ![0,1,2,3,4].includes(b.footBeat)||
+     (b.drill?(b.mode!=='soft'||b.drillHigh<b.record||b.mouseWins||b.stage==='end'):
+      (top>receiveGoal||Math.min(b.catPoints,b.points)>=receiveGoal))||
+     (done?!['pass','winner','hiss','miss','wait','end'].includes(b.stage):b.stage==='end')||
+     (['back','pass'].includes(b.stage)?!validFlight(b.shot):b.shot!==null))return false;
+ }
  // v0.78 saves predate the mouse and the player's score.
- if(b.points!==undefined||b.nextMouse!==undefined||b.stage==='winner'){
+ if(!legacy||b.points!==undefined||b.nextMouse!==undefined||b.stage==='winner'){
   if(!receiveCount(b.points)||b.points>b.count||!receiveCount(b.nextMouse)||
-     b.nextMouse<b.count||b.nextMouse>b.count+10||
+     (legacy||b.mouseOn&&!b.drill?b.nextMouse<b.count||b.nextMouse>b.count+10:b.nextMouse!==0)||
+     b.stage==='pass'&&(b.bonk||!b.rally)||
      b.stage==='winner'&&(b.nextMouse!==b.count||b.bonk||!b.rally))return false;
  }
- if(!['set','back','hold','in','miss','wait','hiss','winner','end'].includes(b.stage)||
+ if(!['set','back','pass','hold','in','miss','wait','hiss','winner','end'].includes(b.stage)||
    a.phase!==(b.stage==='end'?'result':'rally')||
    !['mix','soft','power','direct','curve'].includes(b.mode)||
    !['soft','power','direct','curve'].includes(b.type)||
    !['ready','queued','shown'].includes(b.treat)||b.treat==='shown'&&b.stage!=='hold'||
    ![b.rally,b.record,b.count,b.cards].every(receiveCount)||b.record<b.rally||
-   ![0,1,2].includes(b.stockCount)||![0,1,2,3].includes(b.lives)||
-   (b.stage==='end'?b.lives!==0:!b.lives&&!['wait','miss'].includes(b.stage)))return false;
+   ![0,1,2].includes(b.stockCount))return false;
  return ['fake','bonk','announced'].every(k=>typeof b[k]==='boolean')&&
    ['side','oldSide','hook'].every(k=>[1,-1].includes(b[k]))&&
-   ['player','fromX','target','catchX'].every(k=>Number.isFinite(b[k])&&Math.abs(b[k])<=1)&&
+   Number.isFinite(b.catchX)&&Math.abs(b.catchX)<=(legacy?1:2)&&
+   ['player','fromX','target'].every(k=>Number.isFinite(b[k])&&Math.abs(b[k])<=1)&&
    ['catX','oldCat','impactX'].every(k=>Number.isFinite(b[k])&&b[k]>=0&&b[k]<=360)&&
-   Number.isInteger(b.lastCard)&&b.lastCard>=-10&&b.lastCard<=b.count&&
+   Number.isInteger(b.lastCard)&&b.lastCard>=-12&&b.lastCard<=b.count&&
    b.dur>0&&b.dur<4&&Number.isFinite(b.dur)&&Number.isFinite(b.t)&&b.t>=0&&b.t<=b.dur;
 }
 function receiveResult(v){
@@ -232,7 +261,8 @@ function receiveResult(v){
  if(a?.phase!=='rally'||a.receive?.stage!=='end')return;
  a.phase='result';
  complete(v,'ball',0);
- note(v,'猫と下僕とラリーと　最長'+a.receive.record+'ラリー。下僕は'+(a.receive.points??0)+'点、'+v.name+'は'+a.receive.cards+'点。');
+ const {points,catPoints,record}=a.receive;
+ note(v,'猫と下僕とラリーと　下僕 '+points+' 対 '+catPoints+' '+v.name+'。'+(points>catPoints?'下僕':v.name)+'の勝ち！　最長'+record+'ラリー。');
 }
 
 // Bounce catch. The selected return and contact time survive pause and restore.

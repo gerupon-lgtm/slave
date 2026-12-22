@@ -586,7 +586,7 @@ function registerChecks(){
   prepareUntil(v,()=>v.quiz.phase==='result');
  });
  group='猫と下僕とラリーと';
- add('ball-play','猫と下僕とラリーと','左右に動いて返球。にゃーるは５ラリーで１本。３ミスで終了。',v=>{
+ add('ball-play','猫と下僕とラリーと','左右に動いて返球。相手が逃したら１点。「シャー」も猫に１点。３点先取で勝ち！',v=>{
   inviteDuel(v,'rollBall');enterMatch(v);
  });
  add('ball-mouse','ネズミに夢中','最初の１球でネズミが横切ります。手に当てて返せば下僕に１点。',v=>{
