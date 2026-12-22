@@ -85,7 +85,7 @@ async function checkSpeech(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
@@ -184,7 +184,9 @@ async function checkSpeech(p){
    });
    assert.deepEqual(times,[normal,duel].map(([a,b])=>[a,a+(b-a)/4,b]))
   }
+  const boardTop=()=>p.locator('#table').evaluate(el=>el.getBoundingClientRect().top);
   await p.locator('#go').tap();
+  const sixTop=await boardTop();
   assert(await p.evaluate(()=>duration===3000&&$('levels').hidden&&buttons.every(b=>b.disabled)));
   for(const digit of ['3','2','1']){
    await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
@@ -192,6 +194,7 @@ async function checkSpeech(p){
   }
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
+  assert(Math.abs(await boardTop()-sixTop)<1);
   assert.deepEqual(await p.evaluate(()=>notes),[[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   assert(await p.evaluate(()=>new Set(order).size===6&&order.every(i=>buttons[i].isConnected)&&$('sizes').hidden));
   await p.locator('#pause').tap();
@@ -256,6 +259,7 @@ async function checkSpeech(p){
   await p.locator('#sound').tap();
   await p.evaluate(()=>{notes.length=0});
   await p.locator('#go').tap();
+  const nineTop=await boardTop();
   assert(await p.evaluate(()=>count===9&&duration===5000&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
   await p.locator('#pause').tap();
   const frozen=await p.evaluate(()=>remaining);
@@ -263,6 +267,7 @@ async function checkSpeech(p){
   assert.equal(await p.evaluate(()=>remaining),frozen);
   await p.locator('#pause').tap();
   await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
+  assert(Math.abs(await boardTop()-nineTop)<1);
   assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   await p.locator('#sound').tap();
   assert(await p.evaluate(()=>{
