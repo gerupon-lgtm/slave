@@ -49,6 +49,7 @@ function card(page){
   todayStamps(d,s.day)+'<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+sniffGuide(p)+
   '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p><small>猫吸いの成功や、道場で愛猫が勝つと増えます。猫の満足度は道場で愛猫が勝った回数です。</small>'+
   (d.moleCatWins||d.moleWins?'<h3>下僕、そこ！</h3><p>'+esc(s.name)+'　'+(d.moleCatWins||0)+'勝　／　下僕　'+(d.moleWins||0)+'勝</p>':'')+
+  (d.receiveBest?'<h3>猫と下僕とラリーと　最長ラリー</h3><p>'+['やさしい','ふつう','むずかしい'].map((label,i)=>label+'　'+d.receiveBest[i]+' 回').join('<br>')+'</p>':'')+
   (d.ballCatWins||d.ballWins?'<h3>バウンドキャッチボール</h3><p>'+esc(s.name)+'　'+(d.ballCatWins||0)+'勝　／　下僕　'+(d.ballWins||0)+'勝</p>':'')+
   (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
   (history?'<h3>'+esc(s.name)+'の査定記録</h3>'+history:'')+

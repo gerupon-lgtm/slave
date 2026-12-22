@@ -218,7 +218,7 @@ function doorControl(s){
  const m=s.life.phase;
  if(m==='hallClosed')return s.life.time>=.45?'扉を開け直す':'';
  if(s.house.door!=='shut')return '扉を閉める';
- return m==='doorWait'||s.diary.jobs.includes(s.day+'door')?'扉を開ける':'';
+ return m==='doorWait'?'扉を開ける':'';
 }
 function storyControl(s){
  const {phase:m,time:t}=s.life;

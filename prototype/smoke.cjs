@@ -88,7 +88,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('lesson-prev');assert.equal(lesson,0);
  for(let i=0;i<3;i++)activate('lesson-next');
  assert.match(popup.innerHTML,/ねこぱんち道場/);assert.match(popup.innerHTML,/もなかと遊ぶ/);activate('lesson-next');
- assert.match(popup.innerHTML,/バウンドキャッチボール/);assert.match(popup.innerHTML,/左の輪/);
+ assert.match(popup.innerHTML,/猫と下僕とラリーと/);assert.match(popup.innerHTML,/にゃーる/);
  assert.doesNotMatch(popup.innerHTML,/長押し/);activate('lesson-next');
  assert.match(popup.innerHTML,/手帳/);assert.equal(JSON.stringify(s),atStart);
  activate('lesson-end');assert(!popup.open);
@@ -225,6 +225,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  for(const grip of [true,false]){
   activate('replay');data=localStorage.getItem(key);
+  // Keep the wand fixture free of a random hunger request on returning.
+  mealPlan(s).next=s.clock+3600;
   for(let t=0;t<1080&&s.life.phase!=='offer';t++)run(1);
   assert.equal(s.life.phase,'offer');assert.equal(s.scene,'room');assert(!popup.open);
   const {tip,dx,dy}=floorWand(s);

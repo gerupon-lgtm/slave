@@ -317,6 +317,7 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
+ if(receiveView&&!popup.open)return;
  if(!popup.open&&(e.key.startsWith('Arrow')||e.key===' '||e.key==='Enter'))dismissResume();
  screenLight.retry();
  resetTitleIdle();
@@ -370,6 +371,7 @@ $('file').onchange=async e=>{
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(receiveView&&!popup.open){receiveView.freeze();save();return}
  if(handSource!=null)handUp(handSource,true);
  stopGoodsCue();
  stopThriller();
@@ -491,6 +493,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}
  if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
  if(popup.open&&menu==='view')playEntry(now);

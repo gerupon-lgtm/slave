@@ -585,9 +585,14 @@ function registerChecks(){
   pickQuiz(v,v.quiz.options.indexOf('sofa-tease'),()=>0);
   prepareUntil(v,()=>v.quiz.phase==='result');
  });
- group='バウンドキャッチボール';
+ group='猫と下僕とラリーと';
+ add('ball-play','猫と下僕とラリーと','左右に動いて返球。にゃーるは５ラリーで１本。３ミスで終了。',v=>{
+  inviteDuel(v,'rollBall');enterMatch(v);
+ });
+ add('ball-invite','足もとにボール','勝負を受けて遊び、部屋に戻ったら「あそぶ」を確認。',v=>inviteDuel(v,'rollBall'));
+ group='旧・バウンドキャッチボール';
  for(const [kind,title,hint] of [
-  ['play','通常の対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],
+  ['classic','旧ルールの対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],
   ['roll','ころころ返球','転がってくる球を左の輪でキャッチ。'],
   ['drive','強い返球','前足で弾く速い球。左の輪に注目。'],
   ['delay','時間差の返球','振り上げた前足が止まります。返ってくるまで待とう。'],
@@ -598,9 +603,9 @@ function registerChecks(){
   ['review','２対２・捕球の審議','キャッチ成功直後から。「異議あり！」と見送りを試せます。']
  ])add('ball-'+kind,title,hint,v=>{
   beginPet(v,'quiet');enterMatch(v);
-  const a=v.match=newBall(1,kind==='review'?'review':kind==='play'?'':'finish');
+  const a=v.match=newBall(1,kind==='review'?'review':kind==='classic'?'':'finish');
   matchPhase(a,'serveBall');
-  if(kind==='play')return;
+  if(kind==='classic')return;
   if(kind==='leave')a.cat=1;
   if(kind==='draw')a.me=1;
   if(kind==='review')a.me=a.cat=2;

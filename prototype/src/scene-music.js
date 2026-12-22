@@ -166,7 +166,7 @@ function syncMusic(){
   music.stop();return;
  }
  if(s.match){
-  if(['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
+  if(s.match.receive||['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
   else music.play(s.match.mole?'mole':'dojo',.42);
   return;
  }

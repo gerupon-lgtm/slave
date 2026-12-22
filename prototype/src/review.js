@@ -90,7 +90,7 @@ function clockMeal(v,m){
 function replayGame(id){
  if(!experiencedGames(s).includes(id)||!freeRoom(s)||s.relocation||s.quiz||s.chore||inLap(s))return;
  stopActivity(s);stopBuzz();keys.clear();press=null;s.target=null;s.action='';s.touch=newTouch();
- s.scene='match';s.match=id==='mole'?newMole():id==='ball'?newBall():newMatch();
+ s.scene='match';s.match=id==='mole'?newMole():id==='ball'?newReceive():newMatch();
  prepareMatchVoice();save();hud();
 }
 const winkState=new WeakMap();

@@ -432,6 +432,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
  assert.equal(s.house.door,'shut');step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
  assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
+ // Keep the day-two hallway test independent of unsolicited walk-in guests.
+ s.guests.seed=3;assert.equal(atDoor(s),-1);
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
  activate('door');step(12);assert(seen('through'));assert.equal(progress(s.diary).level,1);
  activate('box');step(2);activate('box');step(1.1);activate('desk');step(5);
@@ -944,7 +946,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(doorControl(s),'扉を開ける');
    point(338,59);step(12);assert.equal(s.house.door,plan);
    const count=s.diary.jobs.length;
-   activate('door');step(2);resumeCopy();assert.equal(s.house.door,'shut');
+   activate('door');step(2);resumeCopy();assert.equal(s.house.door,'shut');assert.equal(doorControl(s),'');
    activate('door');step(2);assert.equal(s.house.door,'open');
    assert.equal(s.diary.jobs.length,count);done();
   }
@@ -1564,8 +1566,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(s.match.cat,1);assert.equal(s.match.me,0);resumeCopy();activate('check-exit');
  console.log('Mole races, personality, five invitations, timeout and restore OK');
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
- open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/ボール遊び/);
- activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');
+ open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/猫と下僕とラリーと/);
+ activate('ballGame');assert(s.match.receive);resumeCopy();s.match=newBall();activate('speed-0');activate('beginMatch');
  assert.equal(s.match.phase,'serveBall');assert.equal(s.match.speed,0);
  handDown('space');assert.equal(s.match.phase,'toss');handUp('space');
  activate('ballInput');assert(s.match.early);step(.5);assert.equal(s.match.cat,1);
@@ -2583,7 +2585,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(w.visit.absent&&w.visit.missed&&!w.guests.dish);
    assert(guestPanel(w.visit).includes(['不在票を取る','袋を受け取る','箱を開ける'][i-9]));
    assert(guestStep(w,'receive'));assert.equal(w.guests.dish?.i,i===10?10:undefined);
-   assert(guestStep(w,'bye'));assert(valid(w));useObject(w,'door');useObject(w,'door');
+   assert(guestStep(w,'bye'));assert(valid(w));useObject(w,'door');
+   assert.equal(doorControl(w),'');useObject(w,'door');
    assert(!w.visit);
   }
  }

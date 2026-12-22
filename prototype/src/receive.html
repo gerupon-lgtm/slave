@@ -1,0 +1,92 @@
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:host{position:fixed;inset:0;z-index:100;background:#121224;color:#fff4d9;font: bold 16px/1.25 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+:host{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:repeating-linear-gradient(45deg,#15152a 0 12px,#17172d 12px 24px);touch-action:none}
+main{width:min(100%,calc((100vh - 4px)*.52),470px);width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 4px)*.52),470px);container-type:inline-size;background:#23223e;box-shadow:0 0 0 3px #100e24,0 12px 45px #080817ad;position:relative}
+header,.row,.scores,.group,button,.slider{display:flex;align-items:center;justify-content:center}
+header,.scores{justify-content:space-between;padding:0 3.8cqw}
+header{height:12.8cqw;background:#23213c}
+h1{display:flex;align-items:center;gap:2cqw;margin:0;font-size:4.95cqw;letter-spacing:.04em;color:#ffdd85;text-shadow:0 .6cqw #101028}
+svg{width:5.5cqw;height:5.5cqw;fill:currentColor}
+h1 svg{color:#ffbd63;width:6.5cqw;height:6.5cqw}
+.group{gap:2cqw}
+button,select{color:#fff1d6;font:inherit;font-size:3.8cqw;border:1px solid #79769b;box-shadow:0 .65cqw #111028,inset 0 -.6cqw #0003;border-radius:2cqw;background:#39385a;height:9cqw;cursor:pointer}
+button{gap:1.6cqw;padding:0 3cqw}
+button:active{transform:translateY(.5cqw);box-shadow:inset 0 .6cqw #0003}
+button[disabled]{opacity:.45}
+header button{width:9cqw;padding:0}
+.scores{height:10.5cqw;background:#17172e;border-top:1px solid #45435f;font-size:3.5cqw;letter-spacing:.07em}
+.scores span{display:flex;align-items:center;gap:2cqw}
+.scores b{font:900 6.2cqw monospace;color:#82efcf}
+#best{color:#ffdf89;font-size:5cqw}
+#lives{gap:1.3cqw}
+#lives svg{width:5.2cqw;height:5.2cqw}
+#field{position:relative;overflow:hidden}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#toast{position:absolute;top:4%;left:50%;transform:translateX(-50%);padding:1.3cqw 4cqw;border-radius:1.5cqw;color:#fff3c8;font-size:4.4cqw;white-space:nowrap;text-align:center;letter-spacing:.09em;background:#181730ed;border:2px solid #ffdf99;box-shadow:0 .6cqw #14132988}
+#cover{position:absolute;inset:0;background:#14132b85;display:grid;place-items:center}
+.panel{background:#22213ff7;border:2px solid #ffe1a1;box-shadow:0 1.2cqw #17152b;padding:6cqw;text-align:center;border-radius:3cqw;min-width:74%;font-size:4cqw}
+#heading{color:#ffdd85;font-size:6cqw;letter-spacing:.05em}
+#detail{margin:4cqw auto 5cqw;white-space:pre-line;line-height:1.7}
+[hidden]{display:none!important}
+footer{height:37.4cqw;padding:2.4cqw 3.7cqw 3cqw;box-shadow:inset 0 .55cqw #464361;text-align:center;font-size:4cqw}
+p{margin:0;line-height:6cqw}
+em{color:#88ebd3;font-style:normal}
+.row{gap:2cqw;margin:2cqw 0 2.4cqw}
+label{display:flex;align-items:center;justify-content:space-between;gap:1.5cqw;font-size:3.6cqw;color:#e5dbfb}
+select{padding:0 1.5cqw;background:#343354}
+#level{width:29cqw}
+#mode{width:32cqw}
+#show{height:11.5cqw;color:#ffe69e;font-size:3.7cqw;padding:0 2.3cqw}
+#catPoint{gap:1.3cqw}
+#catPoint b{color:#ffdc60;font-size:5cqw}
+#catPoint:before{content:"";display:inline-block;height:4.2cqw;width:3cqw;background:#ffde49;border-radius:.35cqw;transform:rotate(-10deg);box-shadow:0 2px #ae6734}
+#call{position:absolute;left:50%;top:43%;transform:translateX(-50%);text-align:center;padding:2.4cqw 4cqw;border:2px solid #ffdc65;background:#231f3bf5;border-radius:2cqw;box-shadow:0 1cqw #15223980;font-size:4.3cqw;line-height:1.6;color:#fff5d9;white-space:nowrap}
+#call strong{display:block;color:#ffdc65;font-size:4.9cqw}
+#hiss{position:absolute;top:3%;font-size:6.5cqw;transform:rotate(-8deg);color:#fff3bb;letter-spacing:.08em;text-shadow:2px 2px #281e37,-2px 2px #281e37,2px -2px #281e37,-2px -2px #281e37,0 4px #ac393a}
+#preview{height:100%;display:grid;align-content:center;gap:4cqw}
+#preview button{width:55%;margin:auto}
+.primary{height:11.5cqw;flex:1;background:#ffcf67;color:#31233c;border-color:#fff3a3;box-shadow:inset 0 -1cqw #dc8839,0 .7cqw #121127;font-size:4.8cqw;letter-spacing:.08em}
+#start{width:100%}
+#pad{height:100%;display:grid;align-content:center;gap:1.7cqw}
+#tools{display:flex;align-items:center;gap:2.5cqw}
+#hint{flex:1;font-size:3.6cqw;line-height:5.25cqw;white-space:pre-line}
+#treat{width:40cqw;height:13cqw;gap:1.6cqw;padding:0 1cqw;background:#943658;border-color:#ffbb9c;color:#fff8d6;line-height:1.25;font-size:4cqw}
+#treat small{display:block;color:#ffe6c2;font-size:3.15cqw;margin-top:.45cqw}
+#treat svg{width:6.6cqw;height:10.5cqw}
+#treat:disabled{opacity:1;cursor:default;background:#393856;border-color:#6e6d8b;color:#c1bfd6}
+#treat:disabled svg{filter:grayscale(1);opacity:.65}
+#treat:disabled small{color:inherit}
+#treat.waiting{background:#20665f;border-color:#88e5c7;color:#fff5c7}
+#treat.waiting svg{filter:none;opacity:1}
+.slider{height:17cqw;border:1px solid #777399;border-radius:2.4cqw;color:#a7f0dc;background:repeating-linear-gradient(90deg,#363551 0 4.7%,#3f3d5d 4.7% 5%);font-size:4.3cqw;position:relative;justify-content:space-around;text-shadow:0 2px #13122e}
+#cursor{position:absolute;bottom:1cqw;width:7cqw;height:1cqw;background:#ffd576}
+main.live{cursor:ew-resize}
+#return{margin:3.5cqw auto 0;width:100%}
+#hint{overflow-wrap:anywhere;font-size:3.45cqw}
+#home{color:#9cf2d8}
+#trial{color:#ffda78;font-size:3.6cqw}
+</style>
+<main id="game">
+<header><h1><svg viewBox="0 0 16 16"><path d="M1 5h3v4H1zM4 1h3v5H4zM9 1h3v5H9zM12 5h3v4h-3zM6 7h4v1h1v2h2v4h-1v1H9v-1H7v1H4v-1H3v-4h2V8h1z"/></svg>猫と下僕とラリーと</h1>
+<div class="group"><button id="home" aria-label="部屋に戻る"><svg viewBox="0 0 20 20"><path d="M2 9L10 1L18 9V18H12V12H8V18H2Z"/></svg></button><button id="sound" aria-label="音の切り替え"><svg viewBox="0 0 20 20"><path d="M1 7h4l5-5v16l-5-5H1z"/><path id="waves" d="M13 6q4 4 0 8m3-11q6 7 0 14" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="pause" aria-label="一時停止" disabled><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button></div></header>
+<div class="scores"><span>ラリー <b id="rally">00</b></span><span>ベスト <b id="best">00</b></span><span id="catPoint">猫様 <b id="points">0</b></span><span id="lives"></span></div>
+<div id="field"><canvas width="360" height="470" aria-label="部屋の奥の猫が手前の下僕に向けてボールを打つ"></canvas>
+<div id="hiss" hidden>シャーッ！</div>
+<div id="call" hidden role="status"><strong>下僕にイエローカード！</strong><span id="awardName"></span>に１点！</div>
+<div id="toast" hidden></div>
+<div id="cover" hidden><div class="panel"><div id="heading"></div><div id="detail"></div><div class="group"><button id="back">設定に戻る</button><button class="primary" id="again"></button></div><button id="return">部屋に戻る</button></div></div>
+</div>
+<footer>
+<section id="menu"><p><span id="trial" hidden>お試し　</span>指を<em>左右にスライド</em>。手に当てて返そう！</p>
+<div class="row"><label>球種<select id="mode"><option value="mix">おまかせ</option><option value="soft">ちょいちょい</option><option value="power">溜め剛速球</option><option value="direct">ダイレクト</option><option value="curve">変化球</option></select></label><label>レベル<select id="level"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select></label></div>
+<div class="group"><button class="primary" id="start">▶ ラリー開始</button><button id="show">シャー！を見る</button></div></section>
+<section id="preview" hidden><p>演出のお試し　<em>記録には残りません</em></p><button id="leave">設定に戻る</button></section>
+<section id="pad" hidden><div id="tools"><button id="treat" aria-label="にゃーるを見せて次の１球をゆるくする">
+<svg viewBox="0 0 18 32" aria-hidden="true"><g transform="rotate(16,9,16)">
+<path fill="#301c38" d="M3 1h12v30H3z"/><path fill="#ff5c61" d="M4 2h10v28H4z"/>
+<path fill="#ffd987" d="M4 3h10v2H4zM4 27h10v2H4z"/><path fill="#ffefcb" d="M4 10h10v11H4z"/>
+<path fill="#d84655" d="M5 15l2-2h3l2 2v-2h1v5h-1v-2l-2 2H7l-2-2z"/><path fill="#fff" d="M5 6h1v3H5zM5 22h1v4H5z"/>
+</g></svg><span><span id="stock">にゃーる ×１</span><small id="effect">次の１球をゆるく</small></span></button>
+<p id="hint">ボールを逃すとミス。３ミスで終了</p></div><div class="slider">◀︎　　ここで左右に移動　　▶︎<i id="cursor"></i></div></section>
+</footer></main>

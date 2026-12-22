@@ -650,9 +650,9 @@ vm.runInNewContext(code+'\n('+function tests(){
   const v=fresh();v.age=70;mealPlan(v).next=v.clock+1000;tickPace(v);
   assert.equal(dojoOffer(v),'rollBall');assert(enterMatch(v)&&v.match.ball);
   trackGames(v);assert(!experiencedGames(v).length);
-  matchPhase(v.match,'serveBall');trackGames(v);assert(!experiencedGames(v).length);
+  assert(v.match.receive);v.match=newBall();matchPhase(v.match,'serveBall');trackGames(v);assert(!experiencedGames(v).length);
   throwBall(v.match,'roll');trackGames(v);assert.deepEqual(experiencedGames(v),['ball']);
-  exitMatch(v);trackGames(v);assert.equal(v.playHint,'ボール遊び');
+  exitMatch(v);trackGames(v);assert.equal(v.playHint,'猫と下僕とラリーと');
   v.catTime+=5;trackGames(v);assert(!v.playHint);assert(valid(v));
   assert(!valid({...v,house:{...v.house,pace:{}}}));
   assert(!valid({...v,diary:{...v.diary,games:['mole','mole']}}));

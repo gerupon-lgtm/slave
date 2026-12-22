@@ -122,7 +122,7 @@ function challengePanel(kind){
  const pass=kind==='gateDuel'?'通り過ぎる':kind==='kickDuel'?'なでる画面へ':'見送る';
  return '<div class="versus"><span>下僕</span><b>VS</b><span>'+esc(s.name)+'</span></div>'+
   row(btn('acceptDuel','勝負を受ける','sun'),btn('passDuel',pass))+
-  '<small class="duelNote">'+(kind==='rollBall'?'ボール遊び':moleOffers.includes(kind)?'下僕、そこ！':'ねこぱんち道場')+'　・　そのまま待つと見送り</small>';
+  '<small class="duelNote">'+(kind==='rollBall'?'猫と下僕とラリーと':moleOffers.includes(kind)?'下僕、そこ！':'ねこぱんち道場')+'　・　そのまま待つと見送り</small>';
 }
 function matchAction(id){
  if(id==='passDuel'||id==='acceptDuel'){
@@ -139,7 +139,7 @@ function matchAction(id){
  if(/^hole-[012]$/.test(id)){moleInput(Number(id.at(-1)));return true}
  if(id==='ballGame'||id==='moleGame'){
   if(s.scene==='pet'&&!dojoOffer(s)&&enterMatch(s)){
-   stopBuzz();press=null;until=0;s.match=id==='moleGame'?newMole():newBall();save();
+   stopBuzz();press=null;until=0;s.match=id==='moleGame'?newMole():newReceive();save();
   }
   return true;
  }
@@ -221,6 +221,7 @@ function updateHandPad(a){
  if(pad.textContent!==label)pad.textContent=label;
 }
 function matchCaption(a){
+ if(a.receive)return receiveHelp;
  if(a.mole){
   if(a.phase==='verdict')return '先に触ったのは猫だそうです。\nあと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
   if(a.phase==='review')return '審議中……　前足を確認しています。';

@@ -58,7 +58,7 @@ function enterMatch(s,plan=''){
   if(offer==='wandMole')s.toy=toy();
   stopActivity(s);s.target=null;s.action='';
  }else if(s.scene!=='pet'||petLocked(s.touch))return false;
- s.touch=newTouch();s.pet=0;s.scene='match';s.match=offer==='rollBall'?newBall():moleOffers.includes(offer)?newMole():newMatch(1,plan);return true;
+ s.touch=newTouch();s.pet=0;s.scene='match';s.match=offer==='rollBall'?newReceive():moleOffers.includes(offer)?newMole():newMatch(1,plan);return true;
 }
 function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
@@ -143,6 +143,7 @@ function judgeHand(s){
 }
 function tickMatch(s,dt){
  const a=s.match,m=a.phase;
+ if(a.receive)return;
  a.t+=dt;
  if(a.mole&&!reviewing(a))return tickMole(s);
  if(a.ball&&!reviewing(a))return tickBall(s);
@@ -178,7 +179,9 @@ function exitMatch(s){
 function validMatch(s){
  const a=s.match,d=s.diary;
  if(!['sulks','catWins','myWins','ballCatWins','ballWins','moleWins','moleCatWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
+ if(d.receiveBest!==undefined&&(!Array.isArray(d.receiveBest)||d.receiveBest.length!==3||!d.receiveBest.every(receiveCount)))return false;
  if(s.scene!=='match')return a===undefined;
+ if(a?.receive!==undefined)return validReceive(a)&&['empty','done'].includes(s.meal);
  if(!a||!(a.mole?moleScenes:a.ball?ballScenes:matchScenes).includes(a.phase)||!['','bored','finish','review'].includes(a.plan)||!['empty','done'].includes(s.meal)||
   ![0,1,2].includes(a.speed)||!['tap','bite','double'].includes(a.kind)||
   !['t','load','wait','open','windup'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<1e9)||
@@ -191,6 +194,39 @@ function validMatch(s){
  if(a.phase==='award'&&(!a.reviewed||a.miss||a.early||!a.cat||a.me===3))return false;
  if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.mole?(a.me===3?'moleWins':'moleCatWins'):a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
  return a.phase!=='end';
+}
+
+// Saved games from before v0.78 and the original T84 checks keep the old rules.
+function newReceive(){
+ return {...newBall(),receive:{stage:'ready'}};
+}
+function receiveCount(n){return Number.isSafeInteger(n)&&n>=0&&n<=1e9}
+function validReceive(a){
+ const b=a.receive;
+ if(!b||a.mole!==undefined||!a.ball||a.ball.kind!=='roll'||a.ball.contact!==0||a.held||
+    a.me!==0||a.cat!==0||a.t!==0||![0,1,2].includes(a.speed))return false;
+ if(b.stage==='ready')return a.phase==='ready';
+ if(!['set','back','hold','in','miss','wait','hiss','end'].includes(b.stage)||
+   a.phase!==(b.stage==='end'?'result':'rally')||
+   !['mix','soft','power','direct','curve'].includes(b.mode)||
+   !['soft','power','direct','curve'].includes(b.type)||
+   !['ready','queued','shown'].includes(b.treat)||b.treat==='shown'&&b.stage!=='hold'||
+   ![b.rally,b.record,b.count,b.cards].every(receiveCount)||b.record<b.rally||
+   ![0,1,2].includes(b.stockCount)||![0,1,2,3].includes(b.lives)||
+   (b.stage==='end'?b.lives!==0:!b.lives&&!['wait','miss'].includes(b.stage)))return false;
+ return ['fake','bonk','announced'].every(k=>typeof b[k]==='boolean')&&
+   ['side','oldSide','hook'].every(k=>[1,-1].includes(b[k]))&&
+   ['player','fromX','target','catchX'].every(k=>Number.isFinite(b[k])&&Math.abs(b[k])<=1)&&
+   ['catX','oldCat','impactX'].every(k=>Number.isFinite(b[k])&&b[k]>=0&&b[k]<=360)&&
+   Number.isInteger(b.lastCard)&&b.lastCard>=-10&&b.lastCard<=b.count&&
+   b.dur>0&&b.dur<4&&Number.isFinite(b.dur)&&Number.isFinite(b.t)&&b.t>=0&&b.t<=b.dur;
+}
+function receiveResult(v){
+ const a=v.match;
+ if(a?.phase!=='rally'||a.receive?.stage!=='end')return;
+ a.phase='result';
+ complete(v,'ball',0);
+ note(v,'猫と下僕とラリーと　最長'+a.receive.record+'ラリー。'+v.name+'は'+a.receive.cards+'点。');
 }
 
 // Bounce catch. The selected return and contact time survive pause and restore.

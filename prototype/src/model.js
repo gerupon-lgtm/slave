@@ -1404,7 +1404,7 @@ function trackGames(v){
   }
  }else if(v.scene==='room'&&!v.flow&&!v.intro){
   if(d.newGame&&!d.stamp&&!d.discovery&&!v.visit&&!v.quiz&&!v.guests?.bell){
-   v.playHint=({dojo:'ねこぱんち道場',ball:'ボール遊び',mole:'ネズミ争奪戦'})[d.newGame];
+   v.playHint=({dojo:'ねこぱんち道場',ball:'猫と下僕とラリーと',mole:'ネズミ争奪戦'})[d.newGame];
    v.hintUntil=v.catTime+4;delete d.newGame;
   }
   if(v.playHint&&v.catTime>=v.hintUntil){delete v.playHint;delete v.hintUntil}
@@ -1417,7 +1417,7 @@ function validReview(v){
  if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>31))return false;
  if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>3||d.games.some(k=>!games77.includes(k))||new Set(d.games).size!==d.games.length))return false;
  if(d?.newGame!==undefined&&!games77.includes(d.newGame))return false;
- if(v.playHint!==undefined&&(!['ねこぱんち道場','ボール遊び','ネズミ争奪戦'].includes(v.playHint)||!num(v.hintUntil)))return false;
+ if(v.playHint!==undefined&&(!['ねこぱんち道場','ボール遊び','猫と下僕とラリーと','ネズミ争奪戦'].includes(v.playHint)||!num(v.hintUntil)))return false;
  if(h?.memory!==undefined&&!['early','called','selfReturn'].includes(h.memory))return false;
  if([h?.remembered,h?.ateCake,v.life?.i2Quiet,v.life?.i2Shy].some(flag=>flag!==undefined&&typeof flag!=='boolean'))return false;
  if(h?.ballAt!==undefined&&!num(h.ballAt))return false;

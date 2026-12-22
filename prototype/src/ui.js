@@ -693,7 +693,7 @@ function restingCaption(){
  if(x>110&&x<230&&y<145)return '窓辺で、ひと休み。';
  return 'のんびり、ひと休み。';
 }
-const playTitles={dojo:'ねこぱんち道場',ball:'ボール遊び',mole:'ネズミ争奪戦'};
+const playTitles={dojo:'ねこぱんち道場',ball:'猫と下僕とラリーと',mole:'ネズミ争奪戦'};
 function replayChoices(){return typeof experiencedGames==='function'?experiencedGames(s):[]}
 function playMenu(){
  const list=replayChoices();
@@ -923,6 +923,7 @@ function highlightCaption(el,text){
  ],{duration:680});
 }
 function hud(){
+ if(s.match?.receive)return;
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
  const rank=progress(s.diary);
  const badge=$('badge');
