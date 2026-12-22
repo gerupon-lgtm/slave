@@ -21,6 +21,8 @@ function createReceiveView(owner,a){
  let c=cv.getContext('2d');
  const coat=coatFor(owner.coatId),petName=owner.name;
  $('catName').textContent=$('demoName').textContent=$('awardName').textContent=petName;
+ $('start').textContent=petName+'と遊ぶ';
+ $('start').classList.toggle('long',Array.from(petName).length>6);
  $('show').hidden=!currentCheck;
  $('trial').hidden=!trial;
  $('home').title='部屋に戻る';
@@ -276,7 +278,7 @@ function showMood(){
  streak=[];dots=[];ui();burst(180+151*fromX,393,gold);fx(420,900,.11,.085,'triangle');
  change('pass',shot.duration+returnTime);note('↗ 右コース',.47,gold)
 }
-$('tryPoint').onclick=showMood;
+$('tryPoint').onclick=()=>{$('rules').close();showMood()};
 $('demoEnd').onclick=reset;
 function hideCue(){if(document.hidden)cancelCue()}
 document.addEventListener('visibilitychange',hideCue);
@@ -407,25 +409,16 @@ function fx(f,end,d,v=.06,type='sine'){
  o.connect(g);g.connect(gameOutput());o.start();o.stop(t+d)
 }
 function soundIcon(){
- $('waves').setAttribute('d',sound?'M13 6q4 4 0 8m3-11q6 7 0 14':'M13 7l6 6m0-6l-6 6');
- $('sound').setAttribute('aria-pressed',sound);
- $('music').setAttribute('aria-pressed',settings.sound&&settings.bgm!==false);
+ $('sound').textContent=settings.sound?'音 ON':'音 OFF';
+ $('sound').setAttribute('aria-pressed',settings.sound);
  $('tryWin').disabled=$('tryLoss').disabled=!sound;
 }
-function switchAudio(key){
- if(!settings.sound){
-  settings[key]=true;
-  toggleMaster()
- }else{
-  settings[key]=settings[key]===false;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
-  unlock();syncMusic()
- }
- sound=effectsEnabled();if(!sound)cancelCue();soundIcon()
-}
 soundIcon();
-$('sound').onclick=()=>{switchAudio('effects');fx(490,690,.08)};
-$('music').onclick=()=>switchAudio('bgm');
+$('sound').onclick=()=>{
+ toggleMaster();sound=effectsEnabled();
+ if(!sound)cancelCue();
+ soundIcon();fx(490,690,.08)
+};
 const names={soft:'ちょいちょい',power:'溜め剛速球',curve:'変化球',direct:'ダイレクト'},
  colors={power:'#ffb344',soft:'#a9fff0',curve:'#ecacff',direct:'#fff79e',back:'#92ffdd'};
 const levels={
@@ -436,11 +429,14 @@ const levels={
 // A mouse belongs to a particular pitch, even across misses and reloads.
 let points=0,nextMouse=0;
 let savedHint='',level=levels.normal,cards=0,preview=false,bonk=false,lastCard=-12,impactX=0,announced=false;
-function levelChange(){
- level=levels[$('level').value];speed=level.speed;
- a.speed=$('level').selectedIndex;high=owner.diary.receiveBest?.[a.speed]||0;ui()
+const speedButtons=Array.from($('speeds').children);
+function levelChange(index=a.speed){
+ a.speed=index;
+ level=levels[speedButtons[index].dataset.speed];speed=level.speed;
+ speedButtons.forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
+ high=owner.diary.receiveBest?.[index]||0;ui()
 }
-$('level').onchange=levelChange;
+speedButtons.forEach((button,i)=>button.onclick=()=>levelChange(i));
 function hissSound(){
  if(!sound||!audio||audio.state!=='running')return;
  let t=audio.currentTime,b=audio.createBuffer(1,round(audio.sampleRate*.51),audio.sampleRate),samples=b.getChannelData(0);
@@ -536,7 +532,7 @@ function contact(gap){
  return {dir,force,label,color,slicing}
 }
 function attack(gap,earned,milestone){
- const hit=contact(gap),ai=brain[$('level').value];
+ const hit=contact(gap),ai=brain[speedButtons[a.speed].dataset.speed];
  const straight=fromX*75;
  const goalX=180+mix(straight,hit.dir*95,hit.force);
  const distance=goalX-oldCat;
@@ -614,26 +610,22 @@ function aimMarks(x){
  }
 }
 
-function mouseButton(){
- $('mouseLabel').textContent='ネズミ '+(mouseOn?'ON':'OFF');
- $('mouse').setAttribute('aria-pressed',mouseOn)
-}
-$('mouse').onclick=()=>{mouseOn=!mouseOn;mouseButton()};
 function start(practice=false){
  cancelCue();preview=false;tailSide=1;
  unlock();if(sound&&audio)for(const id of ['win','lose'])music.voice(id).catch(()=>{});
 
  drill=practice;skill=mouseWins=footBeat=0;resetAim();heldId=null;
 
- treat='ready';stockCount=1;mode=drill?'soft':$('mode').value;levelChange();if(drill){speed=1;high=drillHigh;}cards=0;bonk=false;lastCard=-12;
- points=0;nextMouse=!drill&&mouseOn?(currentCheck?.id==='ball-mouse'?1:2+floor(random()*2)):0;
+ treat='ready';stockCount=1;mode=drill?'soft':'mix';levelChange();if(drill){speed=1;high=drillHigh;}cards=0;bonk=false;lastCard=-12;
+ points=0;nextMouse=drill?0:currentCheck?.id==='ball-mouse'?1:rallyMousePitch();
+ mouseOn=nextMouse>0;
  stop=0;rally=record=count=0;catPoints=0;ui();player=goal=velocity=0;kick=punch=0;paused=false;keys.clear();
  $('cover').hidden=$('menu').hidden=true;$('pad').hidden=$('pause').disabled=false;$('game').classList.add('live');
  $('hint').textContent=drill?'ゆるい球で練習！\nミスしても続きます':'手に当てて返そう\n３点先取で勝ち！';
  dots=[];streak=[];serve();checkpoint(true);
 }
 function plan(first=false){
- if(nextMouse&&count===nextMouse)nextMouse+=6+floor(random()*5);
+ if(nextMouse&&count===nextMouse){nextMouse=0;mouseOn=false}
  prior=type;
  if(mode!=='mix')type=mode;
  else if(count<4)type=['soft','direct','power','curve'][count];
@@ -747,7 +739,14 @@ function demo(){
  change('back',.66);bonk=true;kick=1;stop=.046;
  burst(180,393,gold);fx(430,920,.13,.085,'triangle')
 }
-$('show').onclick=demo;
+$('show').onclick=()=>{$('rules').close();demo()};
+$('help').onclick=()=>{
+ if(preview||closing)return;
+ freeze();
+ $('demos').hidden=stage!=='ready';
+ $('rules').showModal()
+};
+$('rules').onclose=()=>{if(finalCue?.button)cancelCue()};
 $('leave').onclick=reset;
 // Use real time for the result, independently of the level and the ball clock.
 const retryDelay=600,fadeMs=260;
@@ -804,7 +803,8 @@ function panel(end,restored=false){
  $('cover').inert=resultSince!==null;
  $('again').disabled=resultSince!==null;
  $('again').textContent=end?'もう一度':'再開';
- $('hint').textContent=end?'球種とレベルは\n「設定に戻る」で変更':'左右に動かして\nボールを打ち返そう';
+ $('back').textContent=end?'難易度へ':'切り上げる';
+ $('hint').textContent=end?'もう一度、同じ速さで\n勝負できるよ！':'左右に動かして\nボールを打ち返そう';
  note('')
 }
 function freeze(){
@@ -837,7 +837,7 @@ game.addEventListener('pointermove',e=>{if(!preview&&active()&&(heldId===e.point
 game.addEventListener('lostpointercapture',e=>{if(e.pointerId===heldId)heldId=null});
 game.oncontextmenu=e=>e.preventDefault();
 function keyDown(e){
- if(popup.open||preview||closing)return;
+ if(popup.open||$('rules').open||preview||closing)return;
  if(stage==='end'&&$('again').disabled&&e.code==='Space'){e.preventDefault();return}
  const tag=e.composedPath()[0].tagName;
  if(tag==='SELECT'||tag==='BUTTON'&&e.code==='Space'&&!active())return;
@@ -1071,6 +1071,7 @@ function frame(){
 let last=performance.now();
 function paint(now){
  let dt=clamp((now-last)/1000,0,.055);last=now;
+ if($('rules').open)return;
  if(stage==='end'){paintResult();return}
  if(!paused&&dt>0){
  if(stage!=='ready'&&!preview)tick(owner,dt);
@@ -1107,14 +1108,13 @@ function leaveCourt(){
  dayReadyAt=performance.now()+420;
  save();lastPanel='';hud();syncMusic()
 }
-$('home').onclick=$('return').onclick=()=>leaveResult(leaveCourt);
-$('level').selectedIndex=a.speed;
+$('home').onclick=()=>leaveResult(leaveCourt);
 levelChange();
 if(a.receive.stage!=='ready'){
  ({stage,t,dur,mode,rally,record,count,cards,player,fromX,target,catchX,catX,oldCat,
   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat}=a.receive);
  const b=a.receive;
- points=b.points??0;nextMouse=b.nextMouse??count+2;
+ points=b.points??0;nextMouse=b.nextMouse??0;mouseOn=nextMouse>0;
  if(b.catPoints!==undefined){
   ({catPoints,drill,drillHigh,skill,mouseWins,mouseOn,lastTravel,tailSide,footBeat,shot}=b);
  }else{
@@ -1127,10 +1127,9 @@ if(a.receive.stage!=='ready'){
    duration:dur,reaction:0,bend:0,color:colors.back,slicing:false,dir:0};
   if(stage==='winner')dur=.52+returnTime;
  }
- mouseButton();$('guide').hidden=true;
+ $('guide').hidden=true;
  if(drill){speed=1;high=drillHigh}
  goal=player;prevT=t;
- $('mode').value=mode;
  $('pad').hidden=false;$('menu').hidden=true;
  if(stage==='hiss'){
   $('hiss').style.left=clamp(catX/3.6-16,4,63)+'%';

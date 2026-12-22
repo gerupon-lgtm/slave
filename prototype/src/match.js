@@ -202,6 +202,10 @@ function newReceive(){
 }
 function receiveCount(n){return Number.isSafeInteger(n)&&n>=0&&n<=1e9}
 const receiveGoal=3;
+// Schedule at most one distraction. A short match can end before it arrives.
+function rallyMousePitch(roll=Math.random){
+ return roll()<1/3?6+Math.floor(roll()*5):0;
+}
 function rareHiss(distance,since,roll=Math.random){
  return Math.abs(distance)<10&&since>=12&&roll()<.08;
 }

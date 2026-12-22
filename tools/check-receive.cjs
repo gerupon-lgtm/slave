@@ -17,23 +17,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(()=>popup.open);
   const shadow=p.locator('#receiveHost'),tap=id=>shadow.locator('#'+id).tap();
   const shot=async name=>{if(process.env.COURT_SHOTS)await p.screenshot({path:path.join(process.env.COURT_SHOTS,name+'.png')})};
-  // Keep 16 straight returns reproducible, with two mouse chances and no random cards.
+  // Keep 16 straight returns reproducible, with one mouse chance and no random cards.
   await p.addInitScript(()=>{Math.random=()=>.5});
   await run("Math.random=()=>.5;close();started=true;fromTitle=false;s=fresh('くるみ');s.coatId='silver';settings.sound=false;inviteDuel(s,'rollBall');hud()");
   await p.locator('[data-act=acceptDuel]').tap();
   await shadow.waitFor();
   assert.equal(await shadow.locator("h1").textContent(),"猫と下僕とラリーと");
   assert(await run("valid(s)&&!experiencedGames(s).includes('ball')"));
-  assert((await shadow.locator('#menu').textContent()).includes('猫のMy剣'));
+  assert.equal(await shadow.locator('#start').textContent(),'くるみと遊ぶ');
+  assert.equal(await shadow.locator('select,#mouse').count(),0);
+  assert.equal(await shadow.locator('#speeds [aria-pressed=true]').textContent(),'ふつう');
+  assert(await run("rallyMousePitch(()=>0)===6&&rallyMousePitch(()=>.34)===0&&(()=>{let r=[.3,.99];return rallyMousePitch(()=>r.shift())===10})()"));
   assert(await run("songbook.some(t=>t[0]==='my-tsurugi'&&t[1]==='猫のMy剣'&&t[3]==='ねこのマイつるぎ')"));
   assert(await run("rareHiss(0,12,()=>.079)&&!rareHiss(0,12,()=>.08)&&!rareHiss(10,20,()=>0)&&!rareHiss(0,11,()=>0)"));
   await shot('court');
   await tap('sound');
   assert(await run("settings.sound&&!canListen('my-tsurugi')"));
-  await tap('start');
+  await run("Math.random=()=>.1");await tap('start');await run("Math.random=()=>.5");
   await p.waitForFunction(()=>s.match.receive.stage==='hold');
   await p.waitForFunction(()=>music.track==='my-tsurugi'&&settings.heard?.includes('my-tsurugi'));
-  assert(await run("s.match.receive.nextMouse>=2&&s.match.receive.nextMouse<=3"));
+  assert(await run("s.match.receive.mode==='mix'&&s.match.receive.nextMouse===6"));
   await tap('treat');await p.waitForTimeout(350);await shot('nyaru');
   await tap('pause');
   assert(await run("!music.track&&(()=>{let v=structuredClone(s);let b=v.match.receive;b.lives=3;for(const k of ['catPoints','skill','drill','mouseOn','mouseWins','shot','drillHigh','footBeat','tailSide','lastTravel'])delete b[k];if(!valid(v))return false;delete b.points;delete b.nextMouse;return valid(v)})()"));
@@ -52,7 +55,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    while((hits||misses)&&n++<2000){
     let b=s.match.receive;
     if(b.stage==='in'){
-     const offset=angle==='body'?-.105:angle?(b.count%2?.17:-.17):0;
+     let offset=angle?(b.count%2?.17:-.17):0;
+     if(angle==='body'){
+      // Aim at the chest even when the fast pitch is clamped to the previous hand position.
+      const straight=b.target*75,delta=b.catX-180-straight,dir=Math.sign(delta);
+      offset=dir*(11+14*delta/(dir*95-straight))/151;
+     }
      const x=hits?b.target-offset:(b.target<0?1:-1);
      el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:box.left+box.width*(.5+x*151/360)}));
     }
@@ -68,27 +76,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await run(steer);
   await p.waitForFunction(()=>music.track==='my-tsurugi');
   await run('walkCourt(5)');
-  assert(await run("s.match.receive.points===1&&s.match.receive.catPoints===0"));
+  assert(await run("s.match.receive.points===0&&s.match.receive.catPoints===0"));
   assert(await run("s.match.receive.stockCount===1&&s.match.receive.rally===5"));
   await shot('five');
   await run("walkCourt(10)");
-  assert(await run("s.match.receive.stockCount===2&&s.match.receive.rally===15"));
+  assert(await run("s.match.receive.stockCount===2&&s.match.receive.rally===15&&s.match.receive.mouseWins===1&&!s.match.receive.nextMouse"));
   await tap('treat');await run("walkCourt(1,3)");
   await p.waitForFunction(()=>s.match.phase==='result');
   assert(await run("valid(s)&&s.diary.receiveBest[1]===16&&s.diary.jobs.includes(s.day+'ball')&&save(true)"));
-  assert(await run("s.match.receive.points===2&&s.match.receive.catPoints===3&&!music.track"));
+  assert(await run("s.match.receive.points===1&&s.match.receive.catPoints===3&&!music.track"));
   assert(await shadow.locator('#again').isDisabled());
   await p.keyboard.press('Space');
   await p.waitForFunction(()=>!$('receiveHost').shadowRoot.getElementById('again').disabled);
   assert(await run("s.match.phase==='result'"));
   await p.waitForFunction(()=>settings.heard.includes('lose'));
   assert.equal(await shadow.locator('#heading').textContent(),'くるみの勝ち！');
-  await shot('result');await tap('return');
+  await shot('result');await tap('home');
   await shadow.waitFor({state:'detached'});
   assert(await run("s.scene==='room'&&valid(s)&&experiencedGames(s).includes('ball')"));
   await run("replayGame('ball')");
   assert.equal(await shadow.locator('#best').textContent(),'16');
-  await tap('tryPoint');await p.waitForTimeout(850);await shot('mood');
+  await tap('help');await shot('rules');await tap('tryPoint');await p.waitForTimeout(850);await shot('mood');
   assert(await run("s.match.receive.stage==='ready'&&valid(s)"));
   await tap('demoEnd');assert(await shadow.locator('#guide').isVisible());
   await tap('practice');await run('walkCourt(2,0,true)');
@@ -98,7 +106,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await run(steer);await tap('again');await run('walkCourt(6,4,true)');
   assert(await run("s.match.receive.skill===4&&s.match.receive.catPoints===4&&s.diary.receiveBest[1]===16&&valid(s)"));
   await tap('pause');await tap('back');
-  await tap('mouse');await shadow.locator('#mode').selectOption('soft');
+  assert.equal(await shadow.locator('#speeds [aria-pressed=true]').textContent(),'ふつう');
   await tap('start');await run("walkCourt(6,0,true)");
   await p.waitForFunction(()=>s.match.receive.points===3);
   await tap('pause');await tap('again');
@@ -134,16 +142,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await tap('pause');await tap('back');await tap('start');
    await run('walkCourt(0,1)');
    assert(await run("s.match.receive.points===0&&s.match.receive.catPoints===1"));
-   await tap('pause');await tap('return');await shadow.waitFor({state:'detached'});
+   await tap('pause');await tap('home');await shadow.waitFor({state:'detached'});
    await run("endTrial();runCheck(checks.find(c=>c.id==='ball-play'))");
    const before=await run("localStorage.getItem(key)");
-   await shot('trial');await tap('show');await p.waitForTimeout(1550);await shot('penalty');
+   await shot('trial');await tap('help');await tap('show');await p.waitForTimeout(1550);await shot('penalty');
    await tap('leave');await tap('home');await shadow.waitFor({state:'detached'});
    // Compare before the first live frame can perform its next autosave.
    assert.equal(await run("endTrial();localStorage.getItem(key)"),before);
   }
   assert.deepEqual(errors,[]);
-  console.log(dir,'invite, music, mouse, scoring, item, restore, 16 hits, drill, directional shots, 3–0 win, 2–3 loss, stamp, best, replay and door OK');
+  console.log(dir,'invite, music, mouse, scoring, item, restore, 16 hits, drill, directional shots, 3–0 win, 1–3 loss, stamp, best, replay and door OK');
   await p.close();
  }
  }finally{await browser.close()}
