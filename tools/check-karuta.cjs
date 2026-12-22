@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
