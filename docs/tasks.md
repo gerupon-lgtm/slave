@@ -2,11 +2,11 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
-## 本編 v0.80.4　F-069・T84、F-016・T06
+## 本編 v0.80.5　F-064・T78、F-069・T84、F-016・T06
 
 「猫と下僕とラリーと」は足もとの誘いから開始。検証版は ball-invite と ball-play、初球にネズミが走る ball-mouse で直接確認。本編も単体版も「ふつう」が初期値で球種は自動。ネズミは試合開始時に３分の１で６〜10球目のいずれかに１回だけ予定。練習中は出ない。相手に取り逃させれば１点、まれな「シャー」も猫に１点で３点先取。中央は左右11ドットまで、端は25ドットで最大角。横払いはスライス。練習中は勝敗・最高記録・完走スタンプを付けない。専用曲「猫のMy剣」は180 BPM、48秒ループ。match.js と receive.js でセーブ、判定、３段階の記録を扱う。tools/check-receive.cjs で再開と補充、完走と再戦を確認。旧版からの途中再開と個別の審議は daily-test.cjs でも確認する。
 
-試合後の選択肢は本編が「部屋に戻る」「もう一度」、単体版が「難易度へ」「もう一度」。本編と単体版でラリーとネズミ争奪戦の再戦待ちを共通化。勝敗演出の開始から２秒後に、ラリーは「もう一度」が黄色になり、ネズミ争奪戦は「もう一回」が現れる。ラリーの結果は0.26秒かけて表示する。結果を閉じるときも0.26秒かけ、消えてから次の試合を開始。休憩からの再開に待ち時間はない。単体版の公開確認は tools/check-rally.cjs。
+試合後の選択肢は本編が「部屋に戻る」「もう一度」、単体版が「難易度へ」「もう一度」。本編と単体版でラリー、ネズミ争奪戦、ねこぱんち道場の再戦待ちを共通化。勝敗演出の開始から２秒後に、ラリーは「もう一度」、ネズミ争奪戦とねこぱんち道場は「もう一回」を受け付ける。ラリーの結果は0.26秒かけて表示する。結果を閉じるときも0.26秒かけ、消えてから次の試合を開始。休憩からの再開に待ち時間はない。単体版の公開確認は tools/check-rally.cjs。
 
 廊下の「扉を開ける」は猫が待つ間だけ出す。開けた日のお世話記録は残し、閉じた後や再開後のボタン表示に使わない。
 
@@ -127,7 +127,7 @@
 
 ## 本編 v0.67.0　ネズミ争奪戦のフライング
 
-本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.4)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.5)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
 
 「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.77.0#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
 
@@ -153,7 +153,7 @@
 
 「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.4)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.5)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 ## 本編 v0.64.5　猫グッズのジングル
 
@@ -319,7 +319,7 @@
 
 旧ルールは途中セーブとイベント確認から遊べます。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
 
-イベント確認から[旧ルールの対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.4#event=ball-classic)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+イベント確認から[旧ルールの対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.5#event=ball-classic)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
 
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 

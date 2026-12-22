@@ -1110,7 +1110,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   exchange(dodge);resumeCopy();exchange(dodge);exchange(dodge);
   assert.equal(s.match.phase,'end');assert(matchLocked(s.match));activate('leave');assert(s.match);
   assert.equal(s.diary[dodge?'myWins':'catWins'],1);assert.equal(progress(s.diary).happy,dodge?0:1);
-  assert.equal(s.diary.sulks,dodge?3:0);resumeCopy();step(3.6);activate('beginMatch');
+  assert.equal(s.diary.sulks,dodge?3:0);resumeCopy();
+  step(1.95-s.match.t);activate('beginMatch');assert.equal(s.match.phase,'end');
+  step(.1);activate('beginMatch');
   assert.equal(s.match.phase,'intro');assert.equal(s.diary[dodge?'myWins':'catWins'],1);
   step(3.2);handDown(9);handUp(9);step(.66);assert.equal(s.match.cat,1);assert(s.match.early);
   activate('leave');assert.equal(s.scene,'room');assert(!s.match);done();
@@ -1307,12 +1309,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
  }
- // Only mouse race shares the rally retry delay. Other matches keep their own timing.
+ // Dojo and mouse race share the rally delay. Only legacy catch keeps its old timing.
  for(const newGame of [newMole,newMatch,newBall]){
   const a=newGame();a.me=3;matchPhase(a,'end');
   a.t=1.999;assert(matchLocked(a));assert.doesNotMatch(matchPanel(a),/beginMatch/);
-  a.t=2;assert.equal(matchLocked(a),!a.mole);
-  if(a.mole)assert.match(matchPanel(a),/beginMatch/);
+  a.t=2;assert.equal(matchLocked(a),!!a.ball);
+  if(!a.ball)assert.match(matchPanel(a),/beginMatch/);
  }
  // Three holes, special encounters, review and one-time scoring.
  open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/ネズミ争奪戦/);

@@ -65,13 +65,14 @@ function matchPhase(a,k){a.phase=k;a.t=0}
 function matchFinal(a){return a.me===3||a.cat>=3}
 // The result can be certain before the score animation catches up.
 function nextHandPending(a){return a.phase==='point'||a.phase==='award'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
-// Mouse race and rally share the wait from the start of the result scene.
+// Dojo, mouse race and rally count from the start of the result scene.
 const rematchDelaySeconds=2;
+function matchResultDuration(a){return a.ball?3.45:rematchDelaySeconds}
 function matchLocked(a){
  if(a.phase==='moleHit'||reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
  if(a.phase==='hop')return a.cat===2;
  if(a.phase==='pounce'&&a.miss)return a.me===2;
- return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<(a.mole?rematchDelaySeconds:3.45));
+ return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<matchResultDuration(a));
 }
 function handAvailable(a){
  return !matchLocked(a)&&(a.phase==='intro'||a.phase==='invite'||nextHandPending(a));
