@@ -259,10 +259,7 @@ function yarn(x,y,a,spin){
  oval(x-a*.38,y-a*.49,a*.23,a*.12,'#fff9d4');r(x-a*.7,y-a*.25,2,2,'#fff');
 }
 let sound=effectsEnabled();
-function unlock(){
- if(!sound)return;
- unlockScore()
-}
+function unlock(){unlockScore()}
 function fx(f,end,d,v=.06,type='sine'){
  if(!sound||!audio||audio.state!=='running')return;
  let t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
@@ -271,14 +268,12 @@ function fx(f,end,d,v=.06,type='sine'){
  o.connect(g);g.connect(gameOutput());o.start();o.stop(t+d)
 }
 function soundIcon(){
- $('waves').setAttribute('d',sound?'M13 6q4 4 0 8m3-11q6 7 0 14':'M13 7l6 6m0-6l-6 6');
- $('sound').setAttribute('aria-pressed',sound)
+ $('waves').setAttribute('d',settings.sound?'M13 6q4 4 0 8m3-11q6 7 0 14':'M13 7l6 6m0-6l-6 6');
+ $('sound').setAttribute('aria-pressed',settings.sound)
 }
 soundIcon();
 $('sound').onclick=()=>{
- if(!settings.sound)toggleMaster();
- if(settings.effects===false&&!sound){settings.effects=true;try{localStorage.setItem(config,JSON.stringify(settings))}catch{}unlockScore()}
- else if(sound)toggleMaster();
+ toggleMaster();
  sound=effectsEnabled();soundIcon();fx(490,690,.08)
 };
 const names={soft:'ちょいちょい',power:'溜め剛速球',curve:'変化球',direct:'ダイレクト'},
@@ -288,6 +283,8 @@ const levels={
  normal:{speed:1,range:1,cap:.22,fake:.46},
  hard:{speed:1.16,range:1,cap:.26,fake:.67}
 };
+// A mouse belongs to a particular pitch, even across misses and reloads.
+let points=0,nextMouse=0;
 let savedHint='',level=levels.normal,cards=0,preview=false,bonk=false,lastCard=-10,impactX=0,announced=false;
 function levelChange(){
  level=levels[$('level').value];speed=level.speed;
@@ -307,7 +304,7 @@ let stage='ready' ,paused=false,time=1,t=0,dur=1,speed=1,mode='mix',rally=0,reco
 let stop=0,player=0,goal=0,velocity=0,kick=0,punch=0,catchX=.26,fromX=0,catX=178,oldCat=178,side=1,oldSide=1,target=0,type='soft',prior='soft',fake=false,hook=1,prevT=0;
 let dots=[],streak=[],sparkTime=0,ball={},heldId=null,keys=new Set();
 function ui(){
- $('points').textContent=cards;
+ $('points').textContent=cards;$('myPoints').textContent=points;
  $('rally').textContent=String(rally).padStart(2,'0');$('best').textContent=String(high).padStart(2,'0');
  $('lives').innerHTML=[0,1,2].map(i=>'<svg viewBox="0 0 11 10"><path fill="'+(i<lives?'#ff6579':'#595777')+'" d="M1 1h1V0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="'+(i<lives?'#ffcfb6':'#777592')+'" d="M2 2h2v1H3v1H2z"/></svg>').join('');
  $('lives').setAttribute('aria-label','残り'+lives+'回');
@@ -348,12 +345,14 @@ $('treat').onclick=useTreat;
 function change(s,d=1){stage=s;t=0;dur=d;prevT=0;treatUI()}
 function start(){
  unlock();treat='ready';stockCount=1;mode=$('mode').value;levelChange();cards=0;bonk=false;lastCard=-10;
+ points=0;nextMouse=currentCheck?.id==='ball-mouse'?1:2+floor(random()*2);
  stop=0;rally=record=count=0;lives=3;ui();player=goal=velocity=0;kick=punch=0;paused=false;keys.clear();
  $('cover').hidden=$('menu').hidden=true;$('pad').hidden=$('pause').disabled=false;$('game').classList.add('live');
  $('hint').textContent='手に当てて返そう\n３ミスで終了';
  dots=[];streak=[];serve();checkpoint(true)
 }
 function plan(first=false){
+ if(count===nextMouse)nextMouse+=6+floor(random()*5);
  prior=type;
  if(mode!=='mix')type=mode;
  else if(count<4)type=['soft','direct','power','curve'][count];
@@ -395,16 +394,21 @@ function launch(){
  sec=1.12;treat='ready';
  $('hint').textContent='手を合わせて返そう！'
  }
- change('in',sec);punch=1;
+ const chance=count===nextMouse;
+ change('in',chance?max(.9,sec):sec);punch=1;
  burst(180+catchX*75,155,colors[type],type==='soft'?6:19);
  if(type==='power'){fx(165,38,.26,.17,'triangle');fx(1100,100,.14)}
  else if(type==='curve')fx(730,190,.32,.08,'triangle');
  else fx(type==='soft'?530:810,160,.13,.09);
- note(names[type]+(type==='power'?'！':''),.39,colors[type])
+ if(chance){
+  note('ネズミだ！',.7,gold);
+  $('hint').textContent='ネズミに夢中！\n返せば下僕に１点';
+ }else note(names[type]+(type==='power'?'！':''),.39,colors[type])
 }
 function strike(){
  let gap=target-player;
  if(gap*151>37||gap*151< -39){
+ if(count===nextMouse)$('hint').textContent='惜しい！';
  lives--;if(!lives)treat='ready';ui();change('miss',.23);fx(220,56,.32,.12,'triangle');note('ミス！　'+rally+' ラリー',.94,'#ffb39b');
  return
  }
@@ -414,6 +418,12 @@ function strike(){
  if(earned)stockCount++;
  if(milestone)note(rally+' ラリー！'+(earned?'　にゃーる＋１':''),.8,gold);
  fromX=target;oldCat=catX;oldSide=side;
+ if(count===nextMouse){
+  // The cat leaves the ball's path. No body hit or yellow card on this return.
+  bonk=false;change('winner',1.52);
+  $('hint').textContent=earned?'にゃーるを１本獲得！':'すきあり！';
+  return
+ }
  // Glancing blows and hand motion steer the return.
  catchX=clamp(target*.54+gap*3.7+clamp(velocity*.09,-.53,.53),-.98,.98);
  // A ball aimed at the cat's chest can slip between the paws.
@@ -425,6 +435,12 @@ function strike(){
  }else catX=180+catchX*75-side*22;
  plan();change('back',max(.31,.49-rally*.014));
  $('hint').textContent=earned?'にゃーるを１本獲得！':milestone?'にゃーるは２本で満タン':rally===1?'５ラリーごとに１本！\nにゃーるは最大２本':rally%8<4?'手の端に当てると\n左右に打ち分けられる':petName+'の目と前足に注目！'
+}
+function scoreWinner(){
+ points++;ui();note('一本！　下僕に１点',1.02,gold);
+ burst(180+Math.sign(fromX)*84,145,gold,22);
+ fx(660,990,.17,.09,'triangle');
+ $('hint').textContent='ラリー続行！';
 }
 function protest(){
  bonk=false;announced=false;lastCard=count;streak=[];note('');
@@ -456,25 +472,25 @@ function panel(end){
  $('cover').hidden=false;$('pause').disabled=true;$('game').classList.remove('live');
  $('heading').textContent=end?'ラリー終了！':'ひと休み';
  $('detail').textContent=end?'今回の最長　'+record+' ラリー\nベスト　'+high+' ラリー':'現在　'+rally+' ラリー\n残り　'+lives+' 回';
- $('detail').textContent+='\n'+petName+'　'+cards+' 点';
+ $('detail').textContent+='\n下僕　'+points+' 点　／　'+petName+'　'+cards+' 点';
  $('again').textContent=end?'もう一度':'再開';
  $('hint').textContent=end?'球種とレベルは\n「設定に戻る」で変更':'左右に動かして\nボールを打ち返そう';
  note('')
 }
 function freeze(){
  if(preview||stage==='ready'||stage==='end'||paused)return;
- savedHint=$('hint').textContent;paused=true;panel(false);checkpoint(true)
+ savedHint=$('hint').textContent;paused=true;music.stop();panel(false);checkpoint(true)
 }
 function resume(){
  if(!paused)return;
- paused=false;$('cover').hidden=true;$('pause').disabled=false;$('game').classList.add('live');
+ unlock();paused=false;$('cover').hidden=true;$('pause').disabled=false;$('game').classList.add('live');
  treatUI();$('hint').textContent=savedHint;last=performance.now()
 }
 $('again').onclick=()=>paused?resume():start();
 $('start').onclick=start;$('pause').onclick=freeze;
 $('leave').onclick=$('back').onclick=reset;
 function reset(){
- preview=false;bonk=false;cards=0;treat='ready';stockCount=1;
+ music.stop(false);preview=false;bonk=false;cards=points=0;treat='ready';stockCount=1;
  $('hiss').hidden=$('call').hidden=$('preview').hidden=true;
  paused=false;stop=0;change('ready');$('menu').hidden=false;$('cover').hidden=$('pad').hidden=true;
  rally=0;lives=3;ui();note('');player=goal=kick=punch=0;catX=178;side=1;catchX=.26;streak=[];dots=[];checkpoint(true)
@@ -513,10 +529,12 @@ function advance(dt){
  for(let i of [.327,.698])if(prevT<offset+i&&t>=offset+i)fx(375,245,.08,.05)
  }
  if(stage==='hiss')react();
+ if(stage==='winner'&&prevT<.52&&t>=.52)scoreWinner();
  prevT=t;
  if(t>=dur)switch(stage){
  case 'back':if(bonk)protest();else hold();break;
  case 'set':hold();break;
+ case 'winner':serve();note('続けるよ！',.48);break;
  case 'hiss':
  if(preview){reset();break}
  $('hint').textContent='ラリー続行！\n手を左右に動かそう';
@@ -524,12 +542,26 @@ function advance(dt){
  case 'hold':launch();break;
  case 'in':strike();break;
  case 'miss':change('wait',.82);break;
- case 'wait':if(!lives){change('end');checkpoint(true);panel(true)}else{rally=0;ui();serve()}break;
+ case 'wait':if(!lives){change('end');music.stop(false);checkpoint(true);panel(true)}else{rally=0;ui();serve()}break;
  }
  }
  for(let d of dots){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=350*dt;d.life-=dt}
  dots=dots.filter(d=>d.life>0);
  for(let b of streak)b.life-=dt;streak=streak.filter(b=>b.life>0);
+}
+// The race and the court use the same mouse on separate canvases.
+function scurry(x,dir,step){
+ const y=193+round(sin(step)*2);
+ oval(x,208,21,4,'#165861');
+ c.save();c.translate(round(x),y);c.scale(-dir,1);
+ c.imageSmoothingEnabled=false;
+ for(let i of [-1,1]){
+  const foot=i*(10+round(4*cos(step)));
+  oval(foot,12,5,3,ink);oval(foot,12,3,1,'#ffafae');
+  line(24,4*i,32+round(4*sin(step*i)),4*i,'#96e5d9',2);
+ }
+ const main=g;
+ try{g=c;drawRaceMouse(0,0)}finally{g=main;c.restore()}
 }
 function frame(){
  c.drawImage(bg,0,0);
@@ -593,13 +625,38 @@ function frame(){
  let fly=stage==='in'&&type==='soft'?abs(sin(f*PI*1.62))*(1-f*.72):sin(PI*clamp(f));
  y=base-size-2-height*fly-(bonk&&stage==='back'?22*ease(u):0);spin=f*8*(stage==='back'?1:type==='curve'?hook*1.9:-1);
  }
+ // Follow the mouse across the rug, then hop back for the next serve.
+ const winner=stage==='winner';
+ const chasing=count===nextMouse&&['in','miss','wait','winner'].includes(stage);
+ let mouseX,dir;
+ if(chasing){
+  dir=target<0?1:-1;
+  const elapsed=stage==='in'?(u-1)*.75:stage==='wait'?t+.23:t;
+  mouseX=180+dir*218*elapsed/.75;
+  const run=ease((elapsed+.22)/.69),back=winner?ease((elapsed-.93)/.53):ease((elapsed-.65)/.39);
+  pos=mix(mix(catX,180+dir*74,run),178,back);
+  m.look=clamp((mouseX-pos)/49,-1,1)*(1-back);
+  m.tempted=back<.5;
+  if(stage!=='in'||u>.48){
+   s=dir;m.x=s*22;m.y=147-10*abs(sin(elapsed*16))*(1-back);m.curl=.28
+  }
+  if(winner){
+   const f=clamp(t/.52),past=clamp((t-.52)/.45);
+   x=mix(180+151*fromX,180-dir*84,f)-dir*124*past;
+   base=mix(411,158,1-(1-f)**1.4)-33*past;
+   size=18-8*f-3*past;
+   y=base-size-2-31*sin(PI*f)-10*abs(sin(2*PI*past))*(1-past);
+   spin=-t*17;flying=t<.97
+  }
+ }
  if(treat==='shown'){m.look=-.65;m.tempted=true}
  cat(pos,s,m);
+ if(chasing&&mouseX>-32&&mouseX<392)scurry(mouseX,dir,mouseX*.14);
  if(treat==='shown')offer(u,pos);
- if(!['wait','end'].includes(stage)){
+ if(!['wait','end'].includes(stage)&&(!winner||t<.97)){
  oval(x,base,round(size*1.13),round(size*.32),'#135969');
  if(flying&&time-sparkTime>.013&&stop<=0){
- streak.push({x,y,size,col:stage==='back'?colors.back:colors[type],life:.165});sparkTime=time
+ streak.push({x,y,size,col:stage==='back'||winner?colors.back:colors[type],life:.165});sparkTime=time
  }
  for(let [i,b] of streak.entries()){
  let f=b.life/.165,N=streak[i+1]||{x,y};c.globalAlpha=.68*f;
@@ -640,7 +697,9 @@ function paint(now){
  while(stage!=='end'&&rem>.000001){let n=min(rem,1/120);advance(n);rem-=n}
  frame()
  }
-  if(!preview&&!paused&&stage!=='ready'&&stage!=='end')checkpoint(false);
+ if(!preview&&!paused&&stage!=='ready'&&stage!=='end'){
+  checkpoint(false);syncMusic()
+ }
 }
 // Save the current flight, with the selected target and feint. Touch IDs,
 // streaks and held keys stay on this device. A restored rally starts paused.
@@ -651,12 +710,12 @@ function checkpoint(force){
   a.receive={stage};a.phase='ready'
  }else{
   a.receive={stage,t,dur,mode,rally,record,lives,count,cards,player,fromX,target,catchX,catX,oldCat,
-   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat};
+   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat,points,nextMouse};
   if(stage==='end')receiveResult(owner);
   else a.phase='rally';
   trackGames(owner)
  }
- if(force||prev.lives!==lives||prev.rally!==rally||prev.cards!==cards||prev.stockCount!==stockCount)save()
+ if(force||prev.lives!==lives||prev.rally!==rally||prev.cards!==cards||prev.points!==points||prev.stockCount!==stockCount)save()
 }
 function leaveCourt(){
  if(active()&&!preview){freeze();return}
@@ -670,6 +729,7 @@ levelChange();
 if(a.receive.stage!=='ready'){
  ({stage,t,dur,mode,rally,record,lives,count,cards,player,fromX,target,catchX,catX,oldCat,
   side,oldSide,type,fake,hook,bonk,lastCard,impactX,announced,stockCount,treat}=a.receive);
+ points=a.receive.points??0;nextMouse=a.receive.nextMouse??count+2;
  goal=player;prevT=t;
  $('mode').value=mode;
  $('pad').hidden=false;$('menu').hidden=true;
@@ -678,13 +738,17 @@ if(a.receive.stage!=='ready'){
   $('hiss').hidden=t<.21||t>=1.5;$('call').hidden=!announced||t>=1.78
  }
  if(stage==='end')panel(true);
- else{paused=true;savedHint='手に当てて返そう';panel(false)}
+ else{
+  paused=true;
+  savedHint=stage==='in'&&count===nextMouse?'ネズミに夢中！\n返せば下僕に１点':'手に当てて返そう';
+  panel(false)
+ }
 }
 ui();frame();
 window.addEventListener('keydown',keyDown);
 window.addEventListener('keyup',keyUp);
 window.addEventListener('blur',freeze);
-return {match:a,paint,freeze,dispose(){
+return {match:a,paint,freeze,get paused(){return paused},dispose(){
  window.removeEventListener('keydown',keyDown);
  window.removeEventListener('keyup',keyUp);
  window.removeEventListener('blur',freeze);

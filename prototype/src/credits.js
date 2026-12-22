@@ -8,7 +8,8 @@ const songbook=[
  ['thriller','ふたたび、覚醒','猫スリラー・レア曲'],['race-A','深夜二時の号砲','夜中の大運動会 A'],
  ['race-B','廊下はサーキット','夜中の大運動会 B'],['promotion','遠慮が下がる','昇格'],
  ['goods-gift','ようこそ、ご主人様','お迎え特典'],['goods-shop','お財布は下僕持ち','お買いもの'],
- ['win','勝ってしまった…','下僕の勝利'],['lose','負けてこそ下僕','下僕の敗北']
+ ['win','勝ってしまった…','下僕の勝利'],['lose','負けてこそ下僕','下僕の敗北'],
+ ['my-tsurugi','猫とmy剣','猫と下僕とラリーと','ねことマイつるぎ']
 ];
 let listening=null,repeatSong=false,previewSongs=false;
 const songKeys=songbook.map(t=>t[0]);
@@ -50,7 +51,7 @@ function songsPage(preview=false){
  '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'暮らしの中で聴いた曲を、ここでもう一度。')+'</p>'+
  '<div id="tuneStatus" role="status">♪　'+songKeys.filter(canListen).length+' / '+songbook.length+' 曲</div>'+
  row(btn('stopSong','停止'),btn('loopSong','リピート '+(repeatSong?'入':'切')))+
- '<div class="songs">'+songbook.map(([id,name,where],i)=>canListen(id)?btn('listen-'+id,'<small>'+(i+1)+'　'+where+'</small><br>▶　'+name):
+ '<div class="songs">'+songbook.map(([id,name,where,reading],i)=>canListen(id)?btn('listen-'+id,'<small>'+(i+1)+'　'+where+'</small><br>▶　'+name+(reading?' <small>（'+reading+'）</small>':'')):
  '<button disabled>'+(i+1)+'　？？？</button>').join('')+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
 }
 async function playSong(id){

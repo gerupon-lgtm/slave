@@ -1,6 +1,7 @@
-// Original BGM MP3s have 200 ms of cyclic padding on both sides of the musical loop.
+// Except for direct starts, loop MP3s have 200 ms of cyclic padding on both sides of the musical loop.
 // Durations are sample counts at the original 44.1 kHz, independent of device rate.
 function makePlayer(lengths,version,embedded){
+ const directStart=id=>['welcome','mole','my-tsurugi'].includes(id);
  const cache=new Map(),tails=new Set();
  let current=null,wanted='',pending=false,retryAt=0,saved=null,volume=0;
  function fetchTrack(id){
@@ -12,7 +13,7 @@ function makePlayer(lengths,version,embedded){
       return r.arrayBuffer();
      });
   const task=bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
-   if(id in lengths&&buffer.duration<lengths[id]/44100+(id==='welcome'||id==='mole'?-.001:.19))throw Error('Incomplete track');
+   if(id in lengths&&buffer.duration<lengths[id]/44100+(directStart(id)?-.001:.19))throw Error('Incomplete track');
    return buffer;
   });
   cache.set(id,task);
@@ -63,8 +64,8 @@ function makePlayer(lengths,version,embedded){
    const source=audio.createBufferSource(),gain=audio.createGain();
    source.buffer=buffer;source.loop=true;
    const period=lengths[id]/44100;
-   // Welcome and the 24-bar swing begin directly on the downbeat.
-   const offset=id==='welcome'||id==='mole'?0:.2;
+   // Some masters start directly on the downbeat.
+   const offset=directStart(id)?0:.2;
    source.loopStart=offset;source.loopEnd=offset+period;
    source.connect(gain);gain.connect(gameOutput());
    const track={id,source,gain,period};

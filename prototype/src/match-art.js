@@ -307,6 +307,15 @@ function moleArm(m,side,double){
  const bend=side*(14-6*m.amount);
  return {sx,sy,ex:(sx+x)/2+bend,ey:(sy+y)/2-3,x,y};
 }
+function drawRaceMouse(x,y,z=1){
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(z,z);
+ limb(9,4,23,1,3,'#ff929f');limb(23,1,26,-6,3,'#ff929f');
+ oval(0,0,18,13,'#86dce7');oval(-9,-3,13,12,'#b4f2f3');
+ oval(-5,-14,8,8,'#ffafae');oval(-5,-14,4,4,'#e26473','#e26473');
+ oval(-20,0,4,4,'#fc7471');r(-15,-7,5,6,ink);r(-14,-7,2,2,cream);
+ for(let i=0;i<3;i++)r(3+i*4,-7+i*2,3,6,'#4183a9');
+ g.restore();
+}
 function drawMole(s,drawSulk){
  const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
  const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
@@ -326,15 +335,6 @@ function drawMole(s,drawSulk){
  function text(str,x,y,size,color=cream,width=330){
   g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
   g.font='bold '+size+'px sans-serif';g.fillText(str,x,y,width);
- }
- function mouse(x,y,z=1){
-  g.save();g.translate(Math.round(x),Math.round(y));g.scale(z,z);
-  limb(9,4,23,1,3,'#ff929f');limb(23,1,26,-6,3,'#ff929f');
-  oval(0,0,18,13,'#86dce7');oval(-9,-3,13,12,'#b4f2f3');
-  oval(-5,-14,8,8,'#ffafae');oval(-5,-14,4,4,'#e26473','#e26473');
-  oval(-20,0,4,4,'#fc7471');r(-15,-7,5,6,ink);r(-14,-7,2,2,cream);
-  for(let i=0;i<3;i++)r(3+i*4,-7+i*2,3,6,'#4183a9');
-  g.restore();
  }
  function forepaw(x,y,z){
   g.save();g.translate(x,y);g.scale(z,z);
@@ -420,7 +420,7 @@ function drawMole(s,drawSulk){
   if(end||early)continue;
   g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
   const y=237+75*(1-rise+down+(carry&&i===b.reserved?smooth(contact,0,.35):0));
-  if(ready&&i===1)mouse(x,223+3*drift,1.25);
+  if(ready&&i===1)drawRaceMouse(x,223+3*drift,1.25);
   if(active&&molePaw(b,i)&&(!carry||contact<.35)){
    // A blocking paw withdraws into its own hole before the overhead swipe.
    const tuck=b.double?smooth(race,0,moleStrike(a)*.55):
@@ -430,7 +430,7 @@ function drawMole(s,drawSulk){
   }
   if(active&&i===b.target){
    if(faceUp)gaze(x,y-17+30*down,0,1.45);
-   else if(!carry&&!taken)mouse(x,y-237+mouseY,1.36);
+   else if(!carry&&!taken)drawRaceMouse(x,y-237+mouseY,1.36);
   }
   g.restore();
  }
@@ -445,11 +445,11 @@ function drawMole(s,drawSulk){
  if(carry){
   const {grip,travel}=motion;
   gaze(headX,headY,dir*(1-grip)+travel,1.65);
-  mouse(target+(headX-target)*grip,mouseY*(1-grip)+(headY+21)*grip,1.36-.52*grip);
+  drawRaceMouse(target+(headX-target)*grip,mouseY*(1-grip)+(headY+21)*grip,1.36-.52*grip);
  }
  if(taken&&contact<.225){
   const y=mouseY+170*moleTake(contact);
-  mouse(target,y,1.36);
+  drawRaceMouse(target,y,1.36);
   sleeve(target,y+6,1.45,1.15);
  }
  if(!carry&&!taken&&contact&&b.tap>=0&&contact<1.68){

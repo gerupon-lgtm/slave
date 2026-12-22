@@ -589,6 +589,9 @@ function registerChecks(){
  add('ball-play','猫と下僕とラリーと','左右に動いて返球。にゃーるは５ラリーで１本。３ミスで終了。',v=>{
   inviteDuel(v,'rollBall');enterMatch(v);
  });
+ add('ball-mouse','ネズミに夢中','最初の１球でネズミが横切ります。手に当てて返せば下僕に１点。',v=>{
+  inviteDuel(v,'rollBall');enterMatch(v);
+ });
  add('ball-invite','足もとにボール','勝負を受けて遊び、部屋に戻ったら「あそぶ」を確認。',v=>inviteDuel(v,'rollBall'));
  group='旧・バウンドキャッチボール';
  for(const [kind,title,hint] of [

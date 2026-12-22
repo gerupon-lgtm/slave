@@ -1,5 +1,5 @@
 // Keep the first hint specific to the controls currently on screen.
-const receiveHelp='左右にスライドして手に当てると返球。３ミスで終了。にゃーるで次の１球が緩くなります。最初に１本、５ラリーごとに１本、最大２本。猫に当たると下僕にイエローカードで猫に１点。ラリーは続きます。PCは左右キー、にゃーるはＣキー。';
+const receiveHelp='左右にスライドして手に当てると返球。３ミスで終了。にゃーるで次の１球が緩くなります。最初に１本、５ラリーごとに１本、最大２本。ネズミに気を取られた隙に返すと下僕に１点。猫に当たると下僕にイエローカードで猫に１点。ラリーは続きます。PCは左右キー、にゃーるはＣキー。';
 function movingHelp(j){
  if(!readyForBoxes(j))return '準備が終わると、次のボタンが使えます。';
  return ({

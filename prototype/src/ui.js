@@ -299,7 +299,7 @@ function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
  display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>'+trialNotice+'</small>'+
  (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','お試しを終了','mint')):'')+
- btn('allSongs','全17曲を確認する')+btn('compareHome','成長と住まいを見比べる','mint')+
+ btn('allSongs','全'+songbook.length+'曲を確認する')+btn('compareHome','成長と住まいを見比べる','mint')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
  dailyLab()+'<h3>部屋でのしぐさ</h3>'+btn('roomTouch','猫に触ってみる')+row(btn('protest','鳥のあと・抗議'),btn('ankle','鳥のあと・がぶっ'))+

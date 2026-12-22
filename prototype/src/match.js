@@ -206,7 +206,13 @@ function validReceive(a){
  if(!b||a.mole!==undefined||!a.ball||a.ball.kind!=='roll'||a.ball.contact!==0||a.held||
     a.me!==0||a.cat!==0||a.t!==0||![0,1,2].includes(a.speed))return false;
  if(b.stage==='ready')return a.phase==='ready';
- if(!['set','back','hold','in','miss','wait','hiss','end'].includes(b.stage)||
+ // v0.78 saves predate the mouse and the player's score.
+ if(b.points!==undefined||b.nextMouse!==undefined||b.stage==='winner'){
+  if(!receiveCount(b.points)||b.points>b.count||!receiveCount(b.nextMouse)||
+     b.nextMouse<b.count||b.nextMouse>b.count+10||
+     b.stage==='winner'&&(b.nextMouse!==b.count||b.bonk||!b.rally))return false;
+ }
+ if(!['set','back','hold','in','miss','wait','hiss','winner','end'].includes(b.stage)||
    a.phase!==(b.stage==='end'?'result':'rally')||
    !['mix','soft','power','direct','curve'].includes(b.mode)||
    !['soft','power','direct','curve'].includes(b.type)||
@@ -226,7 +232,7 @@ function receiveResult(v){
  if(a?.phase!=='rally'||a.receive?.stage!=='end')return;
  a.phase='result';
  complete(v,'ball',0);
- note(v,'猫と下僕とラリーと　最長'+a.receive.record+'ラリー。'+v.name+'は'+a.receive.cards+'点。');
+ note(v,'猫と下僕とラリーと　最長'+a.receive.record+'ラリー。下僕は'+(a.receive.points??0)+'点、'+v.name+'は'+a.receive.cards+'点。');
 }
 
 // Bounce catch. The selected return and contact time survive pause and restore.

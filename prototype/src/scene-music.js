@@ -1,4 +1,4 @@
-const music=makePlayer({mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
+const music=makePlayer({'my-tsurugi':2116800,mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
 // The album and live scene share one non-looping cue. A late fetch
@@ -166,7 +166,11 @@ function syncMusic(){
   music.stop();return;
  }
  if(s.match){
-  if(s.match.receive||['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
+  if(s.match.receive){
+   if(s.match.phase!=='rally')music.stop(false);
+   else if(receiveView?.paused)music.stop();
+   else music.play('my-tsurugi',s.match.receive.stage==='hiss'&&effectsEnabled() ? .13 : .35);
+  }else if(['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
   else music.play(s.match.mole?'mole':'dojo',.42);
   return;
  }
