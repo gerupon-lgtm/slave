@@ -422,9 +422,9 @@ $('sound').onclick=()=>{
 const names={soft:'ちょいちょい',power:'溜め剛速球',curve:'変化球',direct:'ダイレクト'},
  colors={power:'#ffb344',soft:'#a9fff0',curve:'#ecacff',direct:'#fff79e',back:'#92ffdd'};
 const levels={
- easy:{speed:.78,range:.76,cap:.12,fake:.18,extraFlight:.05},
- normal:{speed:1,range:1,cap:.22,fake:.46,extraFlight:.06},
- hard:{speed:1.16,range:1,cap:.26,fake:.67,extraFlight:.035}
+ easy:{speed:.78,range:.76,cap:.08,fake:.18,extraFlight:.05,reach:7},
+ normal:{speed:1,range:1,cap:.16,fake:.46,extraFlight:.06,reach:5},
+ hard:{speed:1.16,range:1,cap:.26,fake:.67,extraFlight:.035,reach:0}
 };
 // A mouse belongs to a particular pitch, even across misses and reloads.
 let points=0,nextMouse=0;
@@ -494,9 +494,9 @@ $('treat').onclick=useTreat;
 function change(s,d=1){stage=s;t=0;dur=d;prevT=0;treatUI()}
 // Court coordinates are projected to ±151 at the player and ±75 at the far line.
 const brain={
- easy:  {delay:.155,run:234,turn:.10},
- normal:{delay:.118,run:269,turn:.093},
- hard:  {delay:.082,run:319,turn:.068}
+ easy:  {delay:.17,run:200,turn:.14,turnAfter:14},
+ normal:{delay:.135,run:216,turn:.125,turnAfter:16},
+ hard:  {delay:.082,run:319,turn:.068,turnAfter:25}
 };
 
 let drill=false,mouseOn=true,skill=0,mouseWins=0,shot=null,drillHigh=0;
@@ -551,7 +551,7 @@ function attack(gap,earned,milestone){
  catchX=(bonk?catX+side*22:goalX)-180;catchX/=75;
  shot={...hit,goalX,reverse,missed,travel,reaction,duration,
   bend:hit.slicing?-hit.dir*(47+13*hit.force):0};
- lastTravel=abs(travel)>25?Math.sign(travel):0;
+ lastTravel=abs(travel)>ai.turnAfter?Math.sign(travel):0;
  streak=[];
  if(missed){footBeat=0;change('pass',duration+returnTime)}
  else {plan();change('back',duration)}
@@ -685,9 +685,14 @@ function launch(){
  }else if(drill)note(target<0?'右をねらう　↗':'↖　左をねらう',.78,gold);
  else note(names[type]+(type==='power'?'！':''),.39,colors[type])
 }
+// A small reach at the fingertips. Keep the slide and shot angle under player control.
+function handReach(edge){
+ return Math.sign(edge)*level.reach*ease((abs(edge)-fullAngle)/12)
+}
 function strike(){
- let gap=target-player;
- if(gap*151>37||gap*151< -39){
+ const gap=target-player,edge=gap*151;
+ const contactGap=edge-handReach(edge);
+ if(contactGap>37||contactGap< -39){
  if(count===nextMouse)$('hint').textContent='惜しい！';
  catPoints++;
  ui();change('miss',.23);fx(220,56,.32,.12,'triangle');
@@ -1062,8 +1067,11 @@ function frame(){
  yarn(x,y,size,spin);
  }
  ball={x,y,size};
- if(stage==='in')aimMarks(180+151*player);
- hand(180+151*player,sin(kick*PI));
+ const reach=stage==='in'?handReach((target-player)*151)*ease((t-dur+.12)/.12):
+  kick>0?handReach((fromX-player)*151)*kick:0;
+ const handX=180+151*player+reach;
+ if(stage==='in')aimMarks(handX);
+ hand(handX,sin(kick*PI));
  if(stop>0){
  let xx=180+151*fromX;
  for(let i of [-1,1]){

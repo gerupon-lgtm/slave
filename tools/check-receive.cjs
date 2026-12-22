@@ -56,12 +56,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     let b=s.match.receive;
     if(b.stage==='in'){
      let offset=angle?(b.count%2?.17:-.17):0;
+     if(Array.isArray(angle))offset=angle[b.count-1]/151;
      if(angle==='body'){
       // Aim at the chest even when the fast pitch is clamped to the previous hand position.
       const straight=b.target*75,delta=b.catX-180-straight,dir=Math.sign(delta);
       offset=dir*(11+14*delta/(dir*95-straight))/151;
      }
-     const x=hits?b.target-offset:(b.target<0?1:-1);
+     const x=hits||Array.isArray(angle)?b.target-offset:(b.target<0?1:-1);
      el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:box.left+box.width*(.5+x*151/360)}));
     }
     r.paint(now+=48);
@@ -110,7 +111,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert(await run("s.match.receive.skill===4&&s.match.receive.catPoints===4&&s.diary.receiveBest[1]===16&&valid(s)"));
   await tap('pause');await tap('back');
   assert.equal(await shadow.locator('#speeds [aria-pressed=true]').textContent(),'ふつう');
-  await tap('start');await run("walkCourt(6,0,true)");
+  // A return 41 pixels off centre should get past the cat on Easy, be
+  // chased on Normal, and miss the player's hand on Hard.
+  for(const [level,outcome] of [['easy','pass'],['hard','miss'],['normal','back']]){
+   await shadow.locator('[data-speed="'+level+'"]').tap();
+   await tap('start');
+   await run(outcome==='miss'?'walkCourt(0,1,[41])':'walkCourt(1,0,[41])');
+   assert.equal(await run('s.match.receive.stage'),outcome);
+   await tap('pause');await tap('back');
+  }
+  // A moderate cross-court shot should beat the cat after drawing it wide.
+  await tap('start');await run("walkCourt(2,0,[22.65,-18.5])");
+  assert(await run("s.match.receive.stage==='pass'&&s.match.receive.shot.reverse"));
+  await run("walkCourt(4,0,true)");
   await p.waitForFunction(()=>s.match.receive.points===3);
   await tap('pause');await tap('again');
   await p.waitForFunction(()=>s.match.phase==='result'&&settings.heard.includes('win'));
