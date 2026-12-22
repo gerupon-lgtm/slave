@@ -12,7 +12,7 @@ function receiveFrame(now){
  receiveView.paint(now);
  return true;
 }
-function createReceiveView(owner,a){
+function createReceiveView(owner,a,{standalone=false}={}){
  const host=document.createElement('div'),home=document.querySelector('main');
  host.id='receiveHost';
  const root=host.attachShadow({mode:'open'});
@@ -803,7 +803,10 @@ function panel(end,restored=false){
  $('cover').inert=resultSince!==null;
  $('again').disabled=resultSince!==null;
  $('again').textContent=end?'もう一度':'再開';
- $('back').textContent=end?'難易度へ':'切り上げる';
+ const returnToRoom=end&&!standalone;
+ $('home').hidden=returnToRoom;
+ $('back').textContent=returnToRoom?'部屋に戻る':end?'難易度へ':'切り上げる';
+ $('back').onclick=()=>leaveResult(returnToRoom?leaveCourt:reset);
  $('hint').textContent=end?'もう一度、同じ速さで\n勝負できるよ！':'左右に動かして\nボールを打ち返そう';
  note('')
 }
@@ -818,7 +821,6 @@ function resume(){
 }
 $('again').onclick=retry;
 $('start').onclick=()=>start();$('practice').onclick=()=>start(true);$('pause').onclick=freeze;
-$('back').onclick=()=>leaveResult(reset);
 function reset(){
  cancelCue();$('game').classList.remove('live');$('preview').hidden=$('demoPanel').hidden=true;tailSide=1;footBeat=0;lastTravel=0;
  music.stop(false);preview=false;bonk=false;cards=points=0;treat='ready';stockCount=1;

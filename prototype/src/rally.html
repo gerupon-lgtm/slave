@@ -58,7 +58,7 @@ function syncMusic(){
  }
  music.play('my-tsurugi',s.match.receive.stage==='hiss'&&effectsEnabled() ? .13 : .35)
 }
-receiveView=createReceiveView(s,s.match);
+receiveView=createReceiveView(s,s.match,{standalone:true});
 const court=document.getElementById('receiveHost').shadowRoot;
 const home=court.getElementById('home');
 home.textContent='‹ 検証室';home.title='検証室へ戻る';

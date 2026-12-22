@@ -91,7 +91,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert(await run("s.match.phase==='result'"));
   await p.waitForFunction(()=>settings.heard.includes('lose'));
   assert.equal(await shadow.locator('#heading').textContent(),'くるみの勝ち！');
-  await shot('result');await tap('home');
+  assert.equal(await shadow.locator('#back').textContent(),'部屋に戻る');
+  assert.equal(await shadow.locator('#again').textContent(),'もう一度');
+  assert(await shadow.locator('#home').isHidden());
+  await shot('result');await tap('back');
   await shadow.waitFor({state:'detached'});
   assert(await run("s.scene==='room'&&valid(s)&&experiencedGames(s).includes('ball')"));
   await run("replayGame('ball')");
@@ -113,6 +116,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(()=>s.match.phase==='result'&&settings.heard.includes('win'));
   assert(await run("s.match.receive.skill===3&&s.match.receive.catPoints===0&&s.match.receive.nextMouse===0&&valid(s)"));
   assert.equal(await shadow.locator('#heading').textContent(),'下僕の勝ち！');
+  assert.equal(await shadow.locator('#back').textContent(),'部屋に戻る');
   await shot('win');
   // 0–2, then a rare body hit. The card must end the game exactly once.
   await tap('again');await p.waitForFunction(()=>s.match.receive.stage==='set');
@@ -121,7 +125,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await tap('pause');await tap('again');
   await p.waitForFunction(()=>s.match.phase==='result');
   assert(await run("s.match.receive.catPoints===3&&s.match.receive.cards===1&&valid(s)"));
-  await shot('cardResult');await tap('back');await tap('home');await shadow.waitFor({state:'detached'});
+  await shot('cardResult');await tap('back');await shadow.waitFor({state:'detached'});
   await run("roomPhase(s.life,'doorWait');s.house.door='shut';complete(s,'door');hud()");
   assert(await p.locator('#doorTool').isVisible());
   await run("restCat(s,10);hud()");

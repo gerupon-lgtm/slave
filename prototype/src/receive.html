@@ -47,7 +47,7 @@ em{color:#88ebd3;font-style:normal}
 #start{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
 #start.long{font-size:3.7cqw;white-space:normal;overflow-wrap:anywhere;line-height:1.12}
 nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:1.7cqw;height:9.7cqw}
-nav small{font-size:3.35cqw;color:#b8b8dd}
+nav small{grid-column:2;font-size:3.35cqw;color:#b8b8dd}
 nav button{font-size:3.7cqw;height:9.7cqw;padding:0 2.8cqw}
 #help{justify-self:end}
 #pause,#home{justify-self:start}
@@ -117,7 +117,7 @@ main.live{cursor:ew-resize}
 <div id="hiss" hidden>シャーッ！</div>
 <div id="call" hidden role="status"><strong>下僕にイエローカード！</strong><span id="awardName"></span>に１点！</div>
 <div id="toast" hidden></div>
-<div id="cover" hidden><div class="panel"><div id="heading"></div><div id="resultScore"></div><div id="detail"></div><div class="group"><button id="back">難易度へ</button><button class="primary" id="again"></button></div></div></div>
+<div id="cover" hidden><div class="panel"><div id="heading"></div><div id="resultScore"></div><div id="detail"></div><div class="group"><button id="back"></button><button class="primary" id="again"></button></div></div></div>
 </div>
 <footer>
 <section id="menu">
