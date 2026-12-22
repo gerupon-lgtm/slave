@@ -70,7 +70,20 @@ const version=new URL(manifest.start_url,base).searchParams.get('v');
   assert.equal(await by('back').textContent(),'切り上げる');
   assert(await p.evaluate(()=>receiveView.paused&&!music.track));
   await tap('again');
-  const remaining=await p.evaluate(()=>3-s.match.receive.catPoints);
+  // Measure both edges in the page so test-runner latency doesn't affect the delay.
+  const remaining=await p.evaluate(()=>{
+   const button=court.getElementById('again');
+   window.retryTiming=new Promise(resolve=>{
+    let start;
+    const observer=new MutationObserver(()=>{
+     if(button.disabled){start=performance.now();return}
+     observer.disconnect();
+     resolve({elapsed:performance.now()-start,color:getComputedStyle(button).backgroundColor})
+    });
+    observer.observe(button,{attributes:true,attributeFilter:['disabled']})
+   });
+   return 3-s.match.receive.catPoints
+  });
   for(let i=0;i<remaining;i++)await steer(false);
   await p.waitForFunction(()=>s.match.phase==='result');
   assert(await by('again').isDisabled());
@@ -79,6 +92,9 @@ const version=new URL(manifest.start_url,base).searchParams.get('v');
   await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
   await p.keyboard.press('Space');
   await p.waitForFunction(()=>!court.getElementById('again').disabled);
+  const timing=await p.evaluate(()=>window.retryTiming);
+  assert(timing.elapsed>=1990&&timing.elapsed<2500,JSON.stringify(timing));
+  assert.equal(timing.color,'rgb(255, 207, 103)');
   assert(await p.evaluate(()=>s.match.phase==='result'&&!court.getElementById('game').inert));
   assert.equal(await by('heading').textContent(),'もなかの勝ち！');
   assert.equal(await by('points').textContent(),'3');

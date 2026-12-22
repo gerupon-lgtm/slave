@@ -749,7 +749,7 @@ $('help').onclick=()=>{
 $('rules').onclose=()=>{if(finalCue?.button)cancelCue()};
 $('leave').onclick=reset;
 // Use real time for the result, independently of the level and the ball clock.
-const retryDelay=600,fadeMs=260;
+const retryDelayMs=rematchDelaySeconds*1000,fadeMs=260;
 let resultSince=null,closing=null;
 function leaveResult(action){
  if(closing)return;
@@ -778,7 +778,7 @@ function paintResult(){
   const elapsed=now-resultSince;
   cover.style.opacity=ease(elapsed/fadeMs);
   if(elapsed>=fadeMs)cover.inert=false;
-  if(elapsed>=retryDelay){resultSince=null;$('again').disabled=false}
+  if(elapsed>=retryDelayMs){resultSince=null;$('again').disabled=false}
  }
 }
 function panel(end,restored=false){

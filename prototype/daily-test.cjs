@@ -1307,6 +1307,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
  }
+ // Only mouse race shares the rally retry delay. Other matches keep their own timing.
+ for(const newGame of [newMole,newMatch,newBall]){
+  const a=newGame();a.me=3;matchPhase(a,'end');
+  a.t=1.999;assert(matchLocked(a));assert.doesNotMatch(matchPanel(a),/beginMatch/);
+  a.t=2;assert.equal(matchLocked(a),!a.mole);
+  if(a.mole)assert.match(matchPanel(a),/beginMatch/);
+ }
  // Three holes, special encounters, review and one-time scoring.
  open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/ネズミ争奪戦/);
  activate('moleGame');assert.equal(s.match.speed,1);resumeCopy();activate('speed-0');activate('beginMatch');

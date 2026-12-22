@@ -17,11 +17,11 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.80.3。
+2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.80.4。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.3)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.4)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
-[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.80.3)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.80.3#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
+[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.80.4)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.80.4#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)
@@ -138,7 +138,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 本編 v0.67.0　ネズミ争奪戦のフライング
 
-本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.75.1)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.4)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
 
 「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.77.0#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
 
@@ -164,7 +164,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.75.1)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.4)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 ## 本編 v0.64.5　猫グッズのジングル
 
