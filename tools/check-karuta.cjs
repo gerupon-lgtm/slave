@@ -22,7 +22,7 @@ async function checkSpeech(p){
   check(spoken.length===1&&spoken[0].text===''&&spoken[0].volume===0&&cancelled===1,'初回タップで音声を準備');
   spoken.length=cancelled=0;
   const showCard=i=>{
-   mine=[];theirs=[];order=[i];ready(false);read();
+   mine=[];theirs=[];order=[i];arrange([i]);ready(false);read();
    const [kana,a,b]=deck[i];
    check($('verse').innerText==='「'+kana+'」 '+a+'\n　'+b,'読み札の文字');
    check(!buttons[i].disabled,'読み始めからタップ可能')
@@ -63,12 +63,14 @@ async function checkSpeech(p){
   showCard(4);advance();advance();check(phase==='result','API 非対応でも決着');
   return lines
  });
- assert.deepEqual(lines,[
+ assert.equal(lines.length,24);
+ assert(lines.every(line=>/^[ぁ-んー、　]+。$/.test(line)));
+ assert.deepEqual(lines.slice(0,6),[
   'あけろとないたが、でるとわ　いってない。','いらないとのこした、きのうとおなじごはん。',
   'ねているだけで、げぼくがよろこぶ。','はこがすき、なかみはげぼくにあげよう。',
   'そふぁのかどで、きょうもつめとぎ。','とびついたのは、はねよりげぼくのゆび。'
  ]);
- console.log('模擬音声で６枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
+ console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
 }
 (async()=>{
  const local=process.argv[2],base=local?'http://localhost/':'https://gerupon-lgtm.github.io/sikumilab-tests/';
@@ -83,7 +85,7 @@ async function checkSpeech(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.4.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
@@ -112,7 +114,7 @@ async function checkSpeech(p){
    let leftEyePixels;
    const saved={phase,play,duration,remaining};
    phase='show';duration=1150;
-   for(const [index,b] of buttons.entries()){
+   for(const [index,b] of buttons.slice(0,6).entries()){
     play={index,player:false,delay:0,returnMs:0,start:1};
     remaining=duration-115;drawPaws();
     const scale=180/paws.clientWidth;
@@ -130,6 +132,39 @@ async function checkSpeech(p){
    return seen
   });
   assert.deepEqual(reach,[true,true,true,true,true,true]);
+  const sizes=p.locator('#sizes button');
+  assert.deepEqual(await sizes.allTextContents(),['６枚','９枚']);
+  assert.equal(await sizes.first().getAttribute('aria-pressed'),'true');
+  await sizes.last().tap();
+  for(const [width,height] of [[320,568],[390,844],[430,932],[740,360],[375,740]]){
+   await p.setViewportSize({width,height});
+   const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
+   assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
+  }
+  assert(await p.evaluate(()=>{
+   if(deck.length!==24||new Set(deck.map(d=>d[0])).size!==24||$('cards').childElementCount!==9)return false;
+   const pictures=new Set(buttons.map(b=>b.querySelector('canvas').toDataURL()));
+   if(pictures.size!==24||deck.some(d=>!d[4].startsWith(d[0])))return false;
+   const saved={phase,play,duration,remaining};
+   phase='show';duration=1150;
+   for(const b of $('cards').children){
+    const index=buttons.indexOf(b);
+    play={index,player:false,delay:0,returnMs:0,start:1};
+    remaining=duration-115;drawPaws();
+    const scale=180/paws.clientWidth;
+    const x=Math.round((b.offsetLeft-paws.offsetLeft+b.offsetWidth*.6)*scale);
+    const y=Math.round((b.offsetTop+b.offsetHeight*.42)*scale);
+    if(ctx.getImageData(x,y,1,1).data[0]!==255)throw Error('前足が届かない '+index);
+    remaining=duration-900;drawPaws();b.classList.remove('claimed')
+   }
+   ({phase,play,duration,remaining}=saved);drawPaws();return true
+  }));
+  await sizes.first().tap();
+  await p.evaluate(()=>{
+   window.notes=[];
+   const startOsc=OscillatorNode.prototype.start;
+   OscillatorNode.prototype.start=function(...args){notes.push([this.frequency.value,$('count')?.textContent??null]);return startOsc.apply(this,args)}
+  });
   const choices=p.locator('#levels button');
   assert.deepEqual(await choices.allTextContents(),['ゆっくり','ふつう','すばやい']);
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true');
@@ -157,6 +192,8 @@ async function checkSpeech(p){
   }
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
+  assert.deepEqual(await p.evaluate(()=>notes),[[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
+  assert(await p.evaluate(()=>new Set(order).size===6&&order.every(i=>buttons[i].isConnected)&&$('sizes').hidden));
   await p.locator('#pause').tap();
   assert(await p.evaluate(()=>paused));
   await p.locator('#sound').tap();
@@ -197,13 +234,13 @@ async function checkSpeech(p){
   assert(await p.evaluate(()=>duration>=550&&duration<=1050&&$('table').classList.contains('duel')));
   await shot('duel');await tap(false);
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
-  assert(await choices.first().isVisible()&&await choices.first().isDisabled());
+  assert(await choices.first().isVisible()&&await choices.first().isDisabled()&&await sizes.last().isDisabled());
   assert(await p.evaluate(()=>mine.length===2&&theirs.length===4&&new Set([...mine,...theirs]).size===6));
   await choices.first().tap();
   await p.locator('#go:enabled').tap();await phaseIs('ready');
   assert(await p.evaluate(()=>speed===0&&mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
   await p.evaluate(()=>{
-   Math.random=()=>.75;mine=[1,2];theirs=[3,4,5];order=[0];ready(false);pause(true);choose(0)
+   Math.random=()=>.75;arrange([0,1,2,3,4,5]);mine=[1,2];theirs=[3,4,5];order=[0];ready(false);pause(true);choose(0)
   });
   assert(await p.evaluate(()=>duration===2400&&phase==='ready'&&buttons[0].disabled));
   await p.locator('#pause').tap();
@@ -215,6 +252,33 @@ async function checkSpeech(p){
   await phaseIs('result');
   assert(await p.evaluate(()=>mine.length+theirs.length===6));
   console.log('難易度３段階・反応時間の抽選・３秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
+  await sizes.last().tap();
+  await p.locator('#sound').tap();
+  await p.evaluate(()=>{notes.length=0});
+  await p.locator('#go').tap();
+  assert(await p.evaluate(()=>count===9&&duration===5000&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
+  await p.locator('#pause').tap();
+  const frozen=await p.evaluate(()=>remaining);
+  await p.waitForTimeout(150);
+  assert.equal(await p.evaluate(()=>remaining),frozen);
+  await p.locator('#pause').tap();
+  await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
+  assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
+  await p.locator('#sound').tap();
+  assert(await p.evaluate(()=>{
+   window.requestAnimationFrame=()=>{};
+   const advance=()=>{remaining=1;loop(last+20)};
+   const all=new Set(order);
+   for(let n=0;n<9;n++){
+    if(phase!=='read'||buttons[target].disabled)return false;
+    if(n%2)advance();else choose(target);
+    advance();
+    if(n<8)advance()
+   }
+   if(phase!=='result'||mine.length!==5||theirs.length!==4||new Set([...mine,...theirs]).size!==9||[...mine,...theirs].some(i=>!all.has(i)))return false;
+   notes.length=0;start();advance();return phase==='read'&&notes.length===0
+  }));
+  console.log('全24種類の抽選・９枚の前足と決着・６枚と９枚のカウント音と表示・消音 OK');
   await checkSpeech(p);
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・６位置の前足・黒目の大きさと視線・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
