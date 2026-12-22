@@ -35,7 +35,7 @@ function stopSong(){
 function creditsScreen(){
  const link=(url,label)=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+'</a>';
  display('credits','<section class="credits">'+heading('下僕の日常')+'<small>猫と暮らす日々　／　v@VER@</small>'+
- '<h3>企画・制作</h3><dl>'+[['発案','黒台ゆかり'],['構成・ゲームデザイン','シクミラボ'],['開発','シクミラボ'],['グラフィック','シクミラボ'],['音楽・効果音','シクミラボ']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
+ '<h3>企画・制作</h3><dl>'+[['発案','ぴちょんくん'],['構成・ゲームデザイン','シクミラボ'],['開発','シクミラボ'],['グラフィック','シクミラボ'],['音楽・効果音','シクミラボ']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
  '<p>作成支援ツール<br><strong>NotePort by シクミラボ</strong><br>'+link('https://noteport.sikumilab.com/','https://noteport.sikumilab.com/')+'</p>'+
  '<h3>SPECIAL THANKS</h3><p>すべての猫と、その下僕たち</p>'+btn('songs','サウンドテスト','mint')+
  '<details><summary>使用音源・ライセンス</summary><p>Salamander Grand Piano<br>© Alexander Holm　'+link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')+'</p>'+

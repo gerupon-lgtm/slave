@@ -1,8 +1,8 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.77.0。
+2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.77.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
 ## v0.77.0 の確認方法
 
@@ -773,7 +773,7 @@ v0.11.0では部屋で猫を１回タップして遊び、２回続けてタッ�
 
 
 
-2026年12月17日　要件定義書 第0.8版まで　／　発案者　黒台ゆかり　／　構成・開発　シクミラボ
+2026年12月17日　要件定義書 第0.8版まで　／　発案者　ぴちょんくん　／　構成・開発　シクミラボ
 
 ## 旧版の参照箇所
 

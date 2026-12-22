@@ -1,6 +1,6 @@
 # 下僕の日常
 
-発案者　黒台ゆかり　／　構成・開発　シクミラボ
+発案者　ぴちょんくん　／　構成・開発　シクミラボ
 
 初めての朝、猫がこちらを見て鳴いた。どうしたんだろう？
 
@@ -17,9 +17,9 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.77.0。
+2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.77.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全56ページ](docs/要件定義書_下僕の日常.pdf)

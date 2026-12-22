@@ -20,7 +20,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(await run('key'),normal?'sikumilab.cat-days.home.1':'sikumilab.cat-days.run.1');
   assert.equal(await p.locator((await run('popup.open')?'#popup ':'')+'[data-act=lab]').count(),normal?0:1);
   await tap('menu');if(normal)assert.doesNotMatch(await p.locator('#popup').innerText(),/検証|お試し|イベント確認/);
-  await tap('credits');
+  const checkCredit=async()=>{
+   await tap('credits');
+   assert.equal(await p.locator('.credits dt').filter({hasText:/^発案$/}).locator('+ dd').innerText(),'ぴちょんくん');
+  };
+  await checkCredit();
   assert.equal(await p.locator('a[href="https://noteport.sikumilab.com/"]').innerText(),'https://noteport.sikumilab.com/');
   await tap('songs');
   assert.equal(await p.locator('.songs button').count(),17);
@@ -39,6 +43,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.waitForFunction(()=>!popup.open&&!s.flow);
   await p.waitForFunction(()=>settings.heard?.includes('room'));
   assert(!await run("settings.heard.includes('lose')"));
+  await tap('menu');await checkCredit();await tap('menu');await tap('back');
   console.log(normal?'Normal':'Test','sound and credits OK',await run('settings.heard'));
   await run("enterRoom(s);s.lessonFlags=31;s.greeting=20;s.life.pause=20;s.life.birdIn=-1;note(s,'いつもの場所。');for(const k of ['wash','chatter','wash','scratch','fetch']){roomPhase(s.life,k);s.life.time=1;collectMoment(s)}roomPhase(s.life,'rest');reflection()");
   assert.equal(await p.locator('.shotGrid button').count(),3);

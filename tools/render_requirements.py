@@ -194,7 +194,7 @@ for num,body in enumerate(pages,1):
     rect(left,43,width,.8,rule)
     end=layout(body,base)
     rect(left,796,width,.8,rule)
-    label(left,805,'発案者　黒台ゆかり　　 構成・開発　シクミラボ',9,True)
+    label(left,805,'発案者　ぴちょんくん　　 構成・開発　シクミラボ',9,True)
     label(right-37,804,f'{num:02} / {len(pages):02}',10,True,teal)
     print(num,base,round(end))
 
