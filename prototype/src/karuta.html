@@ -82,14 +82,15 @@ dialog button{width:100%;background:#12665c}
 <div id="table"><div id="cards"></div><canvas id="paws" width="180" height="160" aria-hidden="true"></canvas></div>
 <p id="note" role="status"></p>
 <div class="actions"><button id="pause" hidden>ひと休み</button><button id="go" disabled>勝負する</button></div>
-<footer><a href="../">‹ 検証室</a><span>試作 v0.2.3　／　本編の記録は変わりません</span></footer>
+<footer><a href="../">‹ 検証室</a><span>試作 v0.3.0　／　本編の記録は変わりません</span></footer>
 </main>
 <dialog id="rules">
 <h2>もなかより先に取ろう！</h2>
 <p>読み札の最初のひらがなと同じ絵札をタップ。黄色い線がなくなる前にもなかより先に取りましょう。同時なら、もなかの札です。</p>
 <p>お手つきは、持ち札を１枚献上。０枚なら、その回の正解札をもなかに譲ります。</p>
 <p>もなかは間違えても「お気に入り」として、その札をもらいます。</p>
-<p>６枚取り終えたら、持ち札の多いほうが勝ち。音を消しても遊べます。</p>
+<p>６枚取り終えたら、持ち札の多いほうが勝ち。</p>
+<p>「音 ON」で読み札を声でも読みます。音を消したときや日本語の音声が使えないときも、画面の文字で遊べます。</p>
 <form method="dialog"><button>閉じる</button></form>
 </dialog>
 <script>
@@ -97,13 +98,14 @@ dialog button{width:100%;background:#12665c}
 const $=id=>document.getElementById(id);
 const sheet=new Image();
 sheet.src='data:image/png;base64,@CAT@';
+// The last field is spoken as one verse. The printed initial is only a visual hint.
 const deck=[
- ['あ','開けろと鳴いたが','出るとは言ってない','扉'],
- ['い','いらないと残した','昨日と同じごはん','ごはん'],
- ['ね','寝ているだけで','下僕が喜ぶ','お昼寝'],
- ['は','箱が好き','中身は下僕にあげよう','段ボール'],
- ['そ','ソファの角で','今日も爪とぎ','爪とぎ'],
- ['と','飛びついたのは','羽より下僕の指','猫じゃらし']
+ ['あ','開けろと鳴いたが','出るとは言ってない','扉','あけろとないたが、でるとはいってない。'],
+ ['い','いらないと残した','昨日と同じごはん','ごはん','いらないとのこした、きのうとおなじごはん。'],
+ ['ね','寝ているだけで','下僕が喜ぶ','お昼寝','ねているだけで、げぼくがよろこぶ。'],
+ ['は','箱が好き','中身は下僕にあげよう','段ボール','はこがすき、なかみはげぼくにあげよう。'],
+ ['そ','ソファの角で','今日も爪とぎ','爪とぎ','そふぁのかどで、きょうもつめとぎ。'],
+ ['と','飛びついたのは','羽より下僕の指','猫じゃらし','とびついたのは、はねよりげぼくのゆび。']
 ];
 const ink='#38213a',paper='#fff0c6';
 function pose(g,f,x,y,w,right=false){
@@ -449,9 +451,62 @@ function drawPaws(){
 }
 new ResizeObserver(drawPaws).observe($('table'));
 
-let audio,on=true;
+let audio,on=true,reading=null,speechPrepared=false;
+function prepareSpeech(){
+ // The first card appears after a delay. Mobile WebKit needs a call to
+ // speak() during the tap itself to allow later speech without another tap.
+ if(speechPrepared)return;
+ try{
+  const synth=window.speechSynthesis;
+  if(!synth||!window.SpeechSynthesisUtterance)return;
+  synth.getVoices();
+  if(navigator.maxTouchPoints&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)){
+   const silent=new SpeechSynthesisUtterance('');
+   silent.lang='ja-JP';silent.volume=0;
+   synth.speak(silent);synth.cancel()
+  }
+  speechPrepared=true
+ }catch{}
+}
+function stopReading(){
+ if(!reading)return;
+ const {synth,timer}=reading;
+ reading=null;
+ clearTimeout(timer);
+ try{synth.cancel()}catch{}
+}
+function speakVerse(){
+ stopReading();
+ if(!on||paused||phase!=='read')return;
+ try{
+  const synth=window.speechSynthesis;
+  if(!synth||!window.SpeechSynthesisUtterance)return;
+  const voices=synth.getVoices();
+  const japanese=voices.filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));
+  // Some mobile browsers initially return an empty list but honour lang.
+  if(voices.length&&!japanese.length)return;
+  const utterance=new SpeechSynthesisUtterance(deck[target][4]);
+  utterance.lang='ja-JP';
+  if(japanese.length)utterance.voice=japanese.find(v=>v.localService)||japanese[0];
+  utterance.rate=.95;
+  const current=reading={synth,utterance,timer:0};
+  // A delayed or missing browser callback must never block the next card.
+  const limit=ms=>{
+   clearTimeout(current.timer);
+   current.timer=setTimeout(()=>{if(reading===current)stopReading()},ms)
+  };
+  utterance.onstart=()=>{if(reading===current)limit(6500)};
+  utterance.onend=utterance.onerror=()=>{
+   clearTimeout(current.timer);
+   if(reading===current)reading=null
+  };
+  limit(1800);
+  synth.speak(utterance)
+ }catch{stopReading()}
+}
 function enableSound(){
  if(!on)return;
+ prepareSpeech();
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
  try{
@@ -468,8 +523,11 @@ function tone(hz,d=.09,delay=0){
 }
 $('sound').onclick=()=>{
  on=!on;
- if(on){enableSound();tone(660)}
- else if(audio){audio.close().catch(()=>{});audio=null}
+ if(on){enableSound();tone(660);speakVerse()}
+ else{
+  stopReading();
+  if(audio){audio.close().catch(()=>{});audio=null}
+ }
  $('sound').textContent=on?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(on))
 };
 let phase='idle',target,order=[],mine=[],theirs=[],remaining=0,duration=0,paused=false,usedFavorite=false,last=0;
@@ -491,6 +549,7 @@ function enter(next,ms){
  update()
 }
 function ready(first){
+ stopReading();
  play=null;
  buttons.forEach(b=>{b.classList.remove('take','wrong','moving','claimed');b.style.transform=''});
  drawPaws();
@@ -512,7 +571,8 @@ function read(){
  const [kana,a,b]=deck[target];
  $('verse').innerHTML='<div><strong>「'+kana+'」</strong> '+a+'<br>　'+b+'</div>';
  portrait(16);note('もなかより先に！');tone(784);
- enter('read',1100+order.length*120+Math.random()*260)
+ enter('read',1100+order.length*120+Math.random()*260);
+ speakVerse()
 }
 function choose(i){
  if(phase!=='read'||paused||!order.includes(i))return;
@@ -547,6 +607,7 @@ function settle(who,i){
  enter('show',who==='wrong'||taken!==target?1750:1150);drawPaws()
 }
 function finish(){
+ stopReading();
  play=null;drawPaws();
  const diff=mine.length-theirs.length;
  $('pause').hidden=true;$('go').hidden=false;$('go').disabled=true;$('go').textContent='もう一度';
@@ -556,8 +617,10 @@ function finish(){
  enter('result',1000)
 }
 function pause(value){
+ if(paused===value)return;
  if(!value)enableSound();
  paused=value;last=performance.now();
+ if(paused)stopReading();else speakVerse();
  $('pause').textContent=paused?'再開':'ひと休み';
  $('table').style.visibility=paused?'hidden':'';
  $('verse').style.visibility=paused?'hidden':'';
@@ -570,11 +633,14 @@ $('help').onclick=()=>{
  $('rules').showModal()
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pause').hidden)pause(true)});
+window.addEventListener('pagehide',stopReading);
 function loop(now){
  if(!paused&&!$('rules').open&&remaining>0){
   remaining-=Math.max(0,Math.min(100,now-last));
   if(phase==='read')$('bar').style.transform='scaleX('+Math.max(0,remaining/duration)+')';
   if(phase==='show'||phase==='read'&&remaining<450)drawPaws();
+  // Only hold the completed take. Taps and the cat's deadline always use the original clock.
+  if(phase==='show'&&reading&&remaining<=0)remaining=1;
   if(remaining<=0){
    if(phase==='ready')read();
    else if(phase==='read')settle('cat');
