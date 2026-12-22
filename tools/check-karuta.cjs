@@ -83,12 +83,12 @@ async function checkSpeech(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.3.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.4.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
   const phaseIs=x=>p.waitForFunction(x=>phase===x,x,{timeout:5000});
-  for(const [width,height] of [[390,844],[320,568],[740,360],[375,740]]){
+  for(const [width,height] of [[390,844],[320,568],[740,360],[414,700],[375,740]]){
    await p.setViewportSize({width,height});await shot('start'+width);
    const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
    assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
@@ -130,7 +130,31 @@ async function checkSpeech(p){
    return seen
   });
   assert.deepEqual(reach,[true,true,true,true,true,true]);
+  const choices=p.locator('#levels button');
+  assert.deepEqual(await choices.allTextContents(),['ゆっくり','ふつう','すばやい']);
+  assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true');
+  for(const [index,normal,duel] of [[0,[1800,3200],[850,1500]],[2,[800,1900],[380,820]],[1,[1150,2450],[550,1050]]]){
+   await choices.nth(index).tap();
+   assert.equal(await choices.nth(index).getAttribute('aria-pressed'),'true');
+   const times=await p.evaluate(()=>{
+    const random=Math.random;
+    try{
+     return [false,true].map(lastCard=>{
+      wasQuick=false;Math.random=()=>0;
+      const min=nextTakeTime(lastCard),afterQuick=nextTakeTime(lastCard);
+      Math.random=()=>.999999;
+      return [min,afterQuick,Math.round(nextTakeTime(lastCard))]
+     })
+    }finally{Math.random=random;wasQuick=false}
+   });
+   assert.deepEqual(times,[normal,duel].map(([a,b])=>[a,a+(b-a)/4,b]))
+  }
   await p.locator('#go').tap();
+  assert(await p.evaluate(()=>duration===3000&&$('levels').hidden&&buttons.every(b=>b.disabled)));
+  for(const digit of ['3','2','1']){
+   await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
+   await shot('count'+digit)
+  }
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
   await p.locator('#pause').tap();
@@ -165,11 +189,32 @@ async function checkSpeech(p){
   await phaseIs('show');
   assert.match(await p.locator('#note').textContent(),/お気に入り/);
   assert(await p.evaluate(()=>play.index===theirs.at(-1)&&!play.player));
-  for(let i=0;i<2;i++){await phaseIs('read');await tap(false)}
+  await phaseIs('read');await tap(false);
+  await phaseIs('ready');
+  assert(await p.evaluate(()=>duration===1200&&order.length===1&&!buttons[target].disabled&&!reading&&!$('table').classList.contains('duel')));
+  await shot('wait');
+  await phaseIs('read');
+  assert(await p.evaluate(()=>duration>=550&&duration<=1050&&$('table').classList.contains('duel')));
+  await shot('duel');await tap(false);
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
+  assert(await choices.first().isVisible()&&await choices.first().isDisabled());
   assert(await p.evaluate(()=>mine.length===2&&theirs.length===4&&new Set([...mine,...theirs]).size===6));
+  await choices.first().tap();
   await p.locator('#go:enabled').tap();await phaseIs('ready');
-  assert(await p.evaluate(()=>mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
+  assert(await p.evaluate(()=>speed===0&&mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
+  await p.evaluate(()=>{
+   Math.random=()=>.75;mine=[1,2];theirs=[3,4,5];order=[0];ready(false);pause(true);choose(0)
+  });
+  assert(await p.evaluate(()=>duration===2400&&phase==='ready'&&buttons[0].disabled));
+  await p.locator('#pause').tap();
+  const card=await p.locator('.card:enabled').boundingBox();
+  await p.mouse.move(card.x+card.width/2,card.y+card.height/2);
+  await p.mouse.down();
+  assert(await p.evaluate(()=>phase==='show'&&$('verse').textContent.includes('お手つき')&&mine.length===2&&theirs.length===4&&theirs.at(-1)===0&&order.length===0));
+  await p.mouse.up();await shot('early');
+  await phaseIs('result');
+  assert(await p.evaluate(()=>mine.length+theirs.length===6));
+  console.log('難易度３段階・反応時間の抽選・３秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
   await checkSpeech(p);
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・６位置の前足・黒目の大きさと視線・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
