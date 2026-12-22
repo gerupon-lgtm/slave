@@ -2,7 +2,7 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
-## 本編 v0.80.9　F-064・T78、F-069・T84、F-016・T06
+## 本編 v0.80.10　F-064・T78、F-069・T84、F-016・T06
 
 「猫と下僕とラリーと」は足もとの誘いから開始。検証版は ball-invite と ball-play、初球にネズミが走る ball-mouse で直接確認。本編も単体版も「ふつう」が初期値で球種は自動。ネズミは試合開始時に３分の１で６〜10球目のいずれかに１回だけ予定。練習中は出ない。相手に取り逃させれば１点、まれな「シャー」も猫に１点で３点先取。「ゆっくり」「ふつう」は猫の横移動と切り返しを遅くし、長いラリーでの球速上昇を抑える。手の端に届く球にはそれぞれ最大７ドット、５ドット手を伸ばす。「すばやい」は従来のまま。中央は左右11ドットまで、端は25ドットで最大角。横払いはスライス。練習中は勝敗・最高記録・完走スタンプを付けない。専用曲「猫のMy剣」は180 BPM、48秒ループ。match.js と receive.js でセーブ、判定、３段階の記録を扱う。tools/check-receive.cjs で再開と補充、完走と再戦を確認。旧版からの途中再開と個別の審議は daily-test.cjs でも確認する。
 
@@ -321,7 +321,7 @@
 
 旧ルールは途中セーブとイベント確認から遊べます。速さを選び、ボールを投げたら、返球が左の輪に入った瞬間に画面かボタンをタップ。PCはスペースキーも使えます。３点先取で、「手帳」→「スタンプ」に道場と別の勝数が残ります。
 
-イベント確認から[旧ルールの対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.9#event=ball-classic)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
+イベント確認から[旧ルールの対戦](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.10#event=ball-classic)、[時間差](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-delay)、[見送り](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-skip)、[捕球の審議](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.77.0#event=ball-review)など９場面を試せます。通常対戦の審議は捕球成功ごとに0.5％、１試合１回まで。「異議あり！」による追加失点はありません。
 
 ## 本編 v0.50.1　住まいの表記と審議の頻度
 

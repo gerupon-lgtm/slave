@@ -31,6 +31,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(await p.locator('.songs button:enabled').count(),await run('settings.heard?.length||0'));
   if(!normal){
    await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');
+   assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'7　ねこぱんち道場');
+   assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
    for(const id of await run('songKeys')){
     await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
     assert.equal(await run('listening.source.buffer.duration>0'),true);
