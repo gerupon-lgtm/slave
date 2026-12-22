@@ -93,7 +93,7 @@ const version=new URL(manifest.start_url,base).searchParams.get('v');
   await p.keyboard.press('Space');
   await p.waitForFunction(()=>!court.getElementById('again').disabled);
   const timing=await p.evaluate(()=>window.retryTiming);
-  assert(timing.elapsed>=1990&&timing.elapsed<2500,JSON.stringify(timing));
+  assert(timing.elapsed>=990&&timing.elapsed<1500,JSON.stringify(timing));
   assert.equal(timing.color,'rgb(255, 207, 103)');
   assert(await p.evaluate(()=>s.match.phase==='result'&&!court.getElementById('game').inert));
   assert.equal(await by('heading').textContent(),'もなかの勝ち！');

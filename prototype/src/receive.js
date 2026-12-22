@@ -422,9 +422,9 @@ $('sound').onclick=()=>{
 const names={soft:'ちょいちょい',power:'溜め剛速球',curve:'変化球',direct:'ダイレクト'},
  colors={power:'#ffb344',soft:'#a9fff0',curve:'#ecacff',direct:'#fff79e',back:'#92ffdd'};
 const levels={
- easy:{speed:.78,range:.76,cap:.12,fake:.18},
- normal:{speed:1,range:1,cap:.22,fake:.46},
- hard:{speed:1.16,range:1,cap:.26,fake:.67}
+ easy:{speed:.78,range:.76,cap:.12,fake:.18,extraFlight:.05},
+ normal:{speed:1,range:1,cap:.22,fake:.46,extraFlight:.06},
+ hard:{speed:1.16,range:1,cap:.26,fake:.67,extraFlight:.035}
 };
 // A mouse belongs to a particular pitch, even across misses and reloads.
 let points=0,nextMouse=0;
@@ -494,9 +494,9 @@ $('treat').onclick=useTreat;
 function change(s,d=1){stage=s;t=0;dur=d;prevT=0;treatUI()}
 // Court coordinates are projected to ±151 at the player and ±75 at the far line.
 const brain={
- easy:  {delay:.155,run:234,turn:.062},
- normal:{delay:.118,run:269,turn:.053},
- hard:  {delay:.082,run:319,turn:.042}
+ easy:  {delay:.155,run:234,turn:.10},
+ normal:{delay:.118,run:269,turn:.093},
+ hard:  {delay:.082,run:319,turn:.068}
 };
 
 let drill=false,mouseOn=true,skill=0,mouseWins=0,shot=null,drillHigh=0;
@@ -660,7 +660,8 @@ function hold(){
 function launch(){
  let pace=1-min(level.cap,rally*.023);
  let sec={soft:.92,power:.465,direct:.61,curve:.84}[type]*pace;
- // A few extra frames on the two hardest shots in Normal only.
+ // Give the player time to line up a return without slowing the wind-up.
+ if(type!=='soft')sec+=level.extraFlight;
  if(level===levels.normal)sec+=type==='power'?.035:type==='curve'?.05:0;
  if(type==='direct'&&count===1)sec=.72;
  if(treat==='shown'){
@@ -774,7 +775,9 @@ function paintResult(){
   const {action}=closing;
   closing=null;resultSince=null;$('game').inert=false;
   cover.hidden=true;cover.inert=false;action();
- }else if(resultSince!==null){
+ }else if($('again').disabled){
+  // Start the clock on the first result frame, after the last court render.
+  resultSince??=now;
   const elapsed=now-resultSince;
   cover.style.opacity=ease(elapsed/fadeMs);
   if(elapsed>=fadeMs)cover.inert=false;
@@ -798,10 +801,11 @@ function panel(end,restored=false){
  $('detail').textContent=drill?'練習　'+rally+' ラリー\n自力で '+skill+' 本':
   '下僕　自力 '+skill+' 本・ネズミ '+mouseWins+' 本\n猫　取り逃させた球 '+(catPoints-cards)+' 本・シャー '+cards+' 回\n'+
   (end?'最長 '+record+' ラリー　ベスト '+high:'現在 '+rally+' ラリー');
- resultSince=end&&!restored?performance.now():null;
- $('cover').style.opacity=resultSince===null?1:0;
- $('cover').inert=resultSince!==null;
- $('again').disabled=resultSince!==null;
+ const waitForRetry=end&&!restored;
+ resultSince=null;
+ $('cover').style.opacity=waitForRetry?0:1;
+ $('cover').inert=waitForRetry;
+ $('again').disabled=waitForRetry;
  $('again').textContent=end?'もう一度':'再開';
  const returnToRoom=end&&!standalone;
  $('home').hidden=returnToRoom;
