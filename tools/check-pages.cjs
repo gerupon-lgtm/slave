@@ -57,6 +57,32 @@ async function checkWarningContrast(page) {
   console.log('畳で爪とぎ・「こら！」の強調と押下時のコントラスト・反応 OK');
 }
 
+async function checkToyCues(page) {
+  await page.evaluate(() => {
+    runCheck(checks.find(c => c.id === 'toy-grip'));
+    const original=bubble, sounds=[], band=$('ribbon'), say=$('say');
+    bubble=(text,...args)=>{sounds.push(text);original(text,...args)};
+    try {
+      for(const [phase,t,expected] of [
+        ['miss',.2,'すかっ'],['sleep',1,'……すぴー'],['slip',.1,'すぽっ'],
+        ['kick',.5,'ケリケリッ'],['walk',.6,'すたすた'],['groom',1,'ぺろぺろ'],
+        ['walk',1.5,'下僕'],['groom',2.5,'下僕']
+      ]){
+        const a=s.toy=toy();
+        if(phase==='kick')pinFeather(a);
+        if(phase==='slip')a.release={x:a.x,y:a.y};
+        changeToy(a,phase);a.timer=t;
+        sounds.length=0;draw(s);hud();
+        const lines=[...sounds,band.hidden?'':band.textContent,
+          say.classList.contains('besideCat')?'':say.textContent].filter(Boolean);
+        if(lines.length!==1||!lines[0].startsWith(expected)||!!sounds.length===(expected==='下僕'))
+          throw Error('猫じゃらしの表示 '+phase+' '+lines.join(' / '));
+      }
+    } finally {bubble=original}
+  });
+  console.log('猫じゃらしの擬音と下僕の心の声を一度ずつ表示 OK');
+}
+
 async function check(url) {
   const custom = url === customRoot;
   let chromium;
@@ -270,6 +296,7 @@ async function check(url) {
       await action(page,'back');
       console.log('スマホ幅で食事・見送りの取消・猫じゃらし・振り返り・翌朝の保存と再開 OK');
       await checkWarningContrast(page);
+      await checkToyCues(page);
     }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');

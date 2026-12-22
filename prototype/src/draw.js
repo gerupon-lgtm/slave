@@ -851,7 +851,7 @@ function flehmenMotion(t){
  return {withdraw,lift:withdraw*hold,jaw:smooth(t,b.part,b.open)*hold,
   zoom:smooth(t,b.zoom,b.enlarged)*hold};
 }
-function clutch(a,b,t,hand=false,announce=true){
+function clutch(a,b,t,hand=false){
  const kicking=a.phase==='kick',sign=a.right?-1:1;
  const swing=kicking?Math.sin(a.timer*25):0;
  const bob=kicking?2*swing:Math.sin(t*4);
@@ -892,9 +892,6 @@ function clutch(a,b,t,hand=false,announce=true){
   for(let i=0;i<3;i++)r(foot-16-i*2,14+i*5,7,2,cream);
  }
  g.restore();
- if(hand||!announce)return;
- if(kicking)bubble('ケリケリッ',x+46*sign,y-84);
- else if(a.timer<.63)bubble('がしっ！',x+43*sign,y-85);
 }
 // Paint opaque pixel rows at native resolution, then shrink the complete
 // pose once. Scaling individual rows would blend the orange fur with ink.
@@ -1012,19 +1009,51 @@ function toyFurniture(){
   block(edge+5,160,43,30,'#ce824b');r(edge+19,166,15,4,ink);
  }
 }
+// The canvas and the caption share one cue. Let the motion finish before
+// showing the owner's reaction, even if the wand is still moving.
+function toyCue(s){
+ const a=s.toy,t=a.timer;
+ if(a.offer)return {sound:'にゃっ！'};
+ // The second watch lasts only 0.32 s. Keep the thought through the crouch.
+ if(a.catches&&(a.phase==='watch'||a.phase==='wiggle'))return {thought:'下僕「……また狙ってる。」'};
+ switch(a.phase){
+ case 'watch':return {sound:'ぴくっ'};
+ case 'wiggle':return {sound:'ふりふり……'};
+ case 'jump':return {sound:'ぴょんっ！'};
+ case 'miss':return {sound:'すかっ'};
+ case 'sleep':return {sound:'……すぴー'};
+ case 'hold':
+  if(t<.63)return {sound:'がしっ！'};
+  return a.catches===1&&!a.tugs?{}:{sound:'ぎゅうう……'};
+ case 'kick':return {sound:'ケリケリッ'};
+ case 'slip':return {sound:'すぽっ'};
+ case 'walk':
+  if(t>=1.25)return {thought:'下僕「もう、おしまい？」'};
+  return t>.25?{sound:'すたすた'}:{};
+ case 'groom':
+  if(flehmenTime(s,'groom')>=0)return {};
+  if(t>=2.3)return {thought:'下僕「今、毛づくろい？」'};
+  return t>.39?{sound:'ぺろぺろ'}:{};
+ default:return {};
+ }
+}
 function drawToy(s){
- const a=s.toy,t=s.catTime,m=a.phase,b=shaft(a);
+ const a=s.toy,t=s.catTime,m=a.phase,b=shaft(a),{sound}=toyCue(s);
  // Keep the cabinets behind the paws even during the kick and release.
  const behind=['watch','wait','wiggle'].includes(m)&&hiddenPlume(a);
  if(!behind)toyFurniture();
  wandBase(a,t,b);
  if(behind){plume(b);toyFurniture()}
- if(a.pin){clutch(a,b,t);return}
+ if(a.pin){
+  clutch(a,b,t);
+  if(sound)bubble(sound,b.x+(a.right?-46:46),b.y-85);
+  return;
+ }
  let {x,y}=a.origin;
  if(m==='groom'){
   const reaction=flehmenTime(s,'groom');
   plume(b);wash(x,y,a.timer,x<180,1,reaction);
-  if(reaction<0&&a.timer>.39&&a.timer<2.3)bubble('ぺろぺろ',x,y-111);
+  if(sound)bubble(sound,x,y-119);
   return;
  }
  if(m==='walk'){
@@ -1032,7 +1061,7 @@ function drawToy(s){
   const d=a.timer<.28?0:(a.timer-.28)*111;
   x+=a.right?d:-d;y-=Math.min(45,d*.34);
   shadow(x,y,50,8);cat(x,y+2*Math.sin(t*19),8+Math.floor(t*9)%4,1,a.right);
-  if(a.timer>.25&&a.timer<1.25)bubble('すたすた',x,y-114);
+  if(sound)bubble(sound,x,y-130);
   return;
  }
  const right=m==='jump'||m==='miss'?a.right:aimRight(a);
@@ -1049,8 +1078,10 @@ function drawToy(s){
  if(m==='wiggle')pouncePose(x,y,right,a.timer,wiggleTime(a));
  else cat(x,y-(a.catches+a.misses?36:53)*Math.sin(j*Math.PI),f,1,right);
  if(!behind)plume(b);
- if(a.offer)bubble('にゃっ！',x,y-109);
- if(m==='sleep'||m==='miss'||m==='slip')bubble({sleep:'……すぴー',miss:'すかっ',slip:'すぽっ'}[m],x,y-116);
+ if(m==='jump'){
+  // Stay on the takeoff side, clear of the ears at the top of the leap.
+  bubble(sound,a.origin.x+(right?-112:112),20);
+ }else if(sound)bubble(sound,x,y-(m==='wiggle'?137:121));
 }
 // Local axes run from fingertip to cuff. Draw beneath the gripping paws.
 function sleeve(x,y,angle,scale){

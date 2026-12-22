@@ -96,9 +96,10 @@ function room(){
  c=cv.getContext('2d')
 }
 room();
-function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0){
+function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0,pride=0){
  c.save();c.translate(round(x),round(y));
  let a=round(tilt*3);
+ const chin=round(3*pride);
  for(let s of [-1,1]){
  c.save();c.scale(s,1);
  if(angry){
@@ -118,6 +119,7 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0){
  poly([31,-6,32,-1,21,-3],dark);poly([32,2,34,6,23,4],dark);
  poly([0,-10,4,-3,7,5,13,9,20,10,31,8,29,11,32,12,21,19,10,22,0,23],cream);
  path([5,22,13,21,22,18,28,14],'#ebccad',2);
+ c.translate(0,-chin);
  let px=14+round(look*s*3),py=-1+round(focus*2);
  if(angry){
  oval(15,0,7,5,ink);oval(15,0,5,4,coat.iris);oval(14,0,1,4,ink);
@@ -128,24 +130,24 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0){
  r(px-2*s-1,py-4,4,4,cream);r(px+s*2,py+1,2,2,cream);
  }else if(blink)path([px-5,py,px-2,py+2,px+2,py+2,px+5,py],ink,2);
  else{
- // Occlude only the upper edge of each eye. The nose-side corner drops first.
- if(lid>0){
+ // A level half-lid for a win, a slanted squint for a lost point.
+ if(lid||pride){
   c.save();c.beginPath();
   for(let dx=-5;dx<=5;dx++){
-   const top=-6+round(lid*(3.5-.3*dx));
+   const top=-6+round(pride?5*pride:lid*(3.5-.3*dx));
    c.rect(px+dx,py+top,1,7-top);
   }
   c.clip()
  }
  oval(px,py,5,6,ink);r(px-3,py+3,6,2,coat.iris);r(px-2,py+2,4,2,ink);
- const gleam=lid>.4?2:3;
- r(px-2*s-1,py-4+round(3*lid),gleam,gleam,'#fff');r(px+2*s,py,1,1,'#fff');
- if(lid>0)c.restore();
+ const gleam=max(lid,pride)>.4?2:3;
+ r(px-2*s-1,py-4+round(3*lid+4*pride),gleam,gleam,'#fff');r(px+2*s,py,1,1,'#fff');
+ if(lid||pride)c.restore();
  if(focus>.45){poly([px-6,py-7,px+7,py-7,px-6,py-2],orange);line(px-5,py-2,px+5,py-6,ink,2)}
  }
  r(18,7,5,2,'#ec9466');
  line(24,10,40,8,ink);line(24,12,38,16,ink);
- if(!angry)path([0,10,3,13,6,13,8,11],ink,2);
+ if(!angry)path([0,10,3,13,6,13,8+round(pride),11-round(2*pride)],ink,2);
  c.restore()}
  if(angry){
  poly([-9,13,-5,10,5,10,9,13,6,19,3,20,-3,20,-6,19],'#cb485c','#783248');
@@ -156,6 +158,7 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0){
  poly([s*3,12,s*7,13,s*5,17],'#fffdf2');
  }
  }
+ c.translate(0,-chin);
  poly([-4,7,4,7,1,10,-1,10],'#db7768',ink);r(-1,8,2,1,'#ffb9af');
  c.restore()
 }
@@ -341,8 +344,9 @@ function cat(x,s,m){
   lid=ease((m.at-.14)/.14);
   if(!lost)lid*=1-ease((m.at-.92)/.28)
  }
- const blink=!lost&&time%3.2<.1&&m.focus<.2;
- head(hx,hy,m.look,m.focus,blink,s*m.lift,m.angry,m.tempted,lid);
+ const pride=m.pride||0;
+ const blink=!lost&&!pride&&time%3.2<.1&&m.focus<.2;
+ head(hx,hy-round(3*pride),m.look,m.focus,blink,s*m.lift,m.angry,m.tempted,lid,pride);
  if(m.angry){
  for(let sign of [-1,1]){
  let X=sign*34,Y=hy-30;
@@ -764,7 +768,7 @@ $('rules').onclose=()=>{if(finalCue?.button)cancelCue()};
 $('leave').onclick=reset;
 // Use real time for the result, independently of the level and the ball clock.
 const retryDelayMs=rematchDelaySeconds*1000,fadeMs=260;
-let resultSince=null,closing=null,resultTailTime=0;
+let resultSince=null,closing=null,resultTailTime=0,resultPride=0;
 function leaveResult(action){
  if(closing)return;
  if(stage!=='end'){action();return}
@@ -798,6 +802,10 @@ function paintResult(dt){
   // Start the clock on the first result frame, after the last court render.
   resultSince??=now;
   const elapsed=now-resultSince;
+  if(catPoints>points&&resultPride<1){
+   resultPride=ease(elapsed/420);
+   frame()
+  }
   cover.style.opacity=ease(elapsed/fadeMs);
   if(elapsed>=fadeMs)cover.inert=false;
   if(elapsed>=retryDelayMs){resultSince=null;$('again').disabled=false}
@@ -822,6 +830,7 @@ function panel(end,restored=false){
   (end?'最長 '+record+' ラリー　ベスト '+high:'現在 '+rally+' ラリー');
  const waitForRetry=end&&!restored;
  resultSince=null;resultTailTime=0;
+ resultPride=end&&restored&&catPoints>points?1:0;
  $('cover').style.opacity=waitForRetry?0:1;
  $('cover').inert=waitForRetry;
  $('again').disabled=waitForRetry;
@@ -1039,6 +1048,7 @@ function frame(fade=0){
  if(stage==='end'){
   pos=178;
   if(points>catPoints){m.resultTail=resultTailTime;m.fade=fade}
+  if(catPoints>points)m.pride=resultPride*(1-fade);
  }
  const mood=afterScore();
  if(mood>=0){

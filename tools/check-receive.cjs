@@ -16,6 +16,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.goto('http://localhost/');
   await p.waitForFunction(()=>popup.open);
   const shadow=p.locator('#receiveHost'),tap=id=>shadow.locator('#'+id).tap();
+  // Track the pink nose highlight on the 360px court, allowing for breathing.
+  const chinRaised=()=>shadow.locator('canvas').evaluate(el=>{
+   const data=el.getContext('2d').getImageData(168,90,20,3).data;
+   for(let i=0;i<data.length;i+=4){
+    if(data[i]===255&&data[i+1]===185&&data[i+2]===175)return true;
+   }
+   return false;
+  });
   const shot=async name=>{if(process.env.COURT_SHOTS)await p.screenshot({path:path.join(process.env.COURT_SHOTS,name+'.png')})};
   // Keep 16 straight returns reproducible, with one mouse chance and no random cards.
   await p.addInitScript(()=>{Math.random=()=>.5});
@@ -92,6 +100,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert(await run("s.match.phase==='result'"));
   await p.waitForFunction(()=>settings.heard.includes('lose'));
   assert.equal(await shadow.locator('#heading').textContent(),'くるみの勝ち！');
+  assert(await chinRaised(),'Cat holds its chin up after a winning shot');
   assert.equal(await shadow.locator('#back').textContent(),'部屋に戻る');
   assert.equal(await shadow.locator('#again').textContent(),'もう一度');
   assert(await shadow.locator('#home').isHidden());
@@ -145,6 +154,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    return moved&&pixels(154,67,48,42).every((v,j)=>v===face[j])&&before===JSON.stringify(s.match)
   });
   assert(motion,'Only the tail should move on the cat’s loss screen');
+  assert(!await chinRaised());
   await shot('win');
   // 0–2, then a rare body hit. The card must end the game exactly once.
   await tap('again');await p.waitForFunction(()=>s.match.receive.stage==='set');
@@ -153,6 +163,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await tap('pause');await tap('again');
   await p.waitForFunction(()=>s.match.phase==='result');
   assert(await run("s.match.receive.catPoints===3&&s.match.receive.cards===1&&valid(s)"));
+  await shadow.locator('#again:enabled').waitFor();
+  assert(await chinRaised(),'Winning on a card also settles into the victory pose');
   await shot('cardResult');await tap('back');await shadow.waitFor({state:'detached'});
   await run("roomPhase(s.life,'doorWait');s.house.door='shut';complete(s,'door');hud()");
   assert(await p.locator('#doorTool').isVisible());

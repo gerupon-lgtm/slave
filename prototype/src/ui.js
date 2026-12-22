@@ -981,12 +981,11 @@ function hud(){
  if(s.match)msg=matchCaption(s.match);
  if(s.scene==='sniff')msg=sniffCaption();
  if(room&&s.afterToy>0&&!s.target&&s.life.phase==='rest')msg='下僕「？？？」';
- if(s.scene==='toy'){
-  msg={wait:wandMode()==='direct'?'羽をドラッグしてみよう。':wandMode()==='classic'?'下の黄色い持ち手をドラッグしてみよう。':'黄色い持ち手をドラッグしてみよう。',watch:a.catches?'……また狙ってる。':'耳が、ぴくっ。',
-   wiggle:'おしり、ふりふり……',jump:'ぴょんっ！',miss:'すかっ。',sleep:'……すぴー。',
-   hold:a.catches===1&&!a.tugs?(wandMode()==='direct'?'むぎゅっ。羽を引っ張ってみよう。':'むぎゅっ。持ち手を引っ張ってみよう。'):'ぎゅうう……',
-   kick:'ケリケリケリッ！',slip:'すぽっ！',walk:a.timer<.7?'……':'下僕「？？？」',
-   groom:a.timer<.7?'……':'下僕「？？？」'}[a.phase];
+ const cue=s.scene==='toy'?toyCue(s):null;
+ if(cue){
+  msg=cue.thought||cue.sound||'';
+  if(a.phase==='wait')msg=wandMode()==='direct'?'羽をドラッグしてみよう。':wandMode()==='classic'?'下の黄色い持ち手をドラッグしてみよう。':'黄色い持ち手をドラッグしてみよう。';
+  if(a.phase==='hold'&&a.catches===1&&!a.tugs)msg=wandMode()==='direct'?'羽を引っ張ってみよう。':'持ち手を引っ張ってみよう。';
  }
  if(s.scene==='food')msg=empty?'器をタップして、ご飯を出せます。':
   s.house.extraFood===maxScoops?'もう山盛り。まだ足すの？':
@@ -1052,12 +1051,15 @@ function hud(){
  $('camera').disabled=!!mode&&!recording;
  $('stage').style.cursor=mode||s.quiz?'default':'pointer';
  const say=$('say');
- const ribbonText=(quiet||s.scene==='toy'&&!challenge&&!s.thrill&&performance.now()>=until&&!readingResume(s))&&
+ const roomRibbon=quiet&&
   !instruction&&!notice&&!playTip&&message&&!s.quizInvite&&(detail?message.length<=46:message.length<=23)&&!/[「」\n]|押|タップ|選|ドラッグ|引っ張|試して|してみ|見よう|見てみ|できます|しよう|歩こう|持ち手|替え|なぞ|引いて|へ。/.test(message)?message:'';
  $('roomTools').inert=guarding||!!mode;
  $('panel').setAttribute('data-fixed',room&&!s.quiz&&!s.relocation&&!s.visit&&!challenge&&!s.chore&&!cleanTrayView(s)&&!inLap(s)?'yes':'no');
+ const ribbonText=cue&&message===cue.thought?message:roomRibbon;
  const floating=floatingLabels(roaming,s.scene==='toy',ribbonText);
- say.classList?.toggle('besideCat',!!floating);
+ // Keep the canvas sound available to screen readers without painting it twice.
+ const inBubble=!!cue?.sound&&message===cue.sound;
+ say.classList?.toggle('besideCat',floating||inBubble);
  if(say.textContent!==message){
   say.textContent=message;
   // Wait for the actual caption, including when another notice took priority.
@@ -1067,7 +1069,7 @@ function hud(){
     hug.result==='slipOut'&&message===liquidLine(s.name)?'toroC':null;
    if(cue){soundedHugs.add(hug);touchSound(cue,0)}
   }
-  if(!message){sayPulse?.cancel();sayPulse=null}
+  if(!message||inBubble){sayPulse?.cancel();sayPulse=null}
   else if(!mode&&!popup.open)highlightCaption(floating?$('ribbon'):say,message);
   say.scrollTop=0;
   // Prefer natural clause boundaries on small displays. Very long instructions

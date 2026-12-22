@@ -382,7 +382,7 @@ function demoWand(t,round,age,size){
  if(jump===1){
   // Keep the caption in screen coordinates above the paws.
   g.save();g.translate(b.x,b.y);g.scale(size,size);
-  clutch(a,{x:0,y:0,angle:b.angle,h:{x:b.h.x-b.x,y:b.h.y-b.y}},t,false,false);
+  clutch(a,{x:0,y:0,angle:b.angle,h:{x:b.h.x-b.x,y:b.h.y-b.y}},t);
   g.restore();
   if(a.timer<.85)bubble('がしっ！',b.x+68,b.y-86*size+32);
  }else{
