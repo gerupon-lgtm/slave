@@ -77,6 +77,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(()=>s.match.phase==='result');
   assert(await run("valid(s)&&s.diary.receiveBest[1]===16&&s.diary.jobs.includes(s.day+'ball')&&save(true)"));
   assert(await run("s.match.receive.points===2&&s.match.receive.catPoints===3&&!music.track"));
+  assert(await shadow.locator('#again').isDisabled());
+  await p.keyboard.press('Space');
+  await p.waitForFunction(()=>!$('receiveHost').shadowRoot.getElementById('again').disabled);
+  assert(await run("s.match.phase==='result'"));
   await p.waitForFunction(()=>settings.heard.includes('lose'));
   assert.equal(await shadow.locator('#heading').textContent(),'くるみの勝ち！');
   await shot('result');await tap('return');
@@ -103,7 +107,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await shadow.locator('#heading').textContent(),'下僕の勝ち！');
   await shot('win');
   // 0–2, then a rare body hit. The card must end the game exactly once.
-  await tap('again');await run("walkCourt(0,2);Math.random=()=>.01;walkCourt(1,0,'body');Math.random=()=>.5");
+  await tap('again');await p.waitForFunction(()=>s.match.receive.stage==='set');
+  await run("walkCourt(0,2);Math.random=()=>.01;walkCourt(1,0,'body');Math.random=()=>.5");
   await p.waitForFunction(()=>s.match.receive.stage==='hiss'&&s.match.receive.announced);
   await tap('pause');await tap('again');
   await p.waitForFunction(()=>s.match.phase==='result');

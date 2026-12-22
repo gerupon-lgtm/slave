@@ -1,10 +1,16 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.80.0。
+2026年12月22日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.80.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.0](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.0#neko-punch)
 
-## v0.80.0 の確認方法
+## ラリー単体版 v0.80.1
+
+[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.80.1)は、ラリーの画面と判定、ネズミ、BGMと勝敗ジングルを本編と共有する。記録は単体版専用の音設定と難易度別ベストのみ。検証室の入口から直接遊べる。「？」で遊び方を表示。音楽は単体版の music/ から読み込む。
+
+本編のルートで `python3 prototype/build.py --rally ../lab/neko-rally` を実行し、検証室の入口と版をそろえる。`node tools/check-rally.cjs ../lab` で検証室の入口からプレイを確認する。公開後は引数なしで `node tools/check-rally.cjs` を実行する。
+
+## v0.80.1 の確認方法
 
 本編で `python3 prototype/build.py` と `python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-receive.cjs /tmp/cat-normal` を実行する。誘い、にゃーる、再開、完走、再戦、扉の表示に加え、専用曲の解放とネズミが横切ったときの返球・空振りを確認する。練習の途中再開、自力の３対０、２対３、勝敗のジングルとレアな「シャー」も確認する。旧ルールの途中セーブと検証項目を維持する。
 

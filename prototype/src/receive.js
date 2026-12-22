@@ -749,6 +749,39 @@ function demo(){
 }
 $('show').onclick=demo;
 $('leave').onclick=reset;
+// Use real time for the result, independently of the level and the ball clock.
+const retryDelay=600,fadeMs=260;
+let resultSince=null,closing=null;
+function leaveResult(action){
+ if(closing)return;
+ if(stage!=='end'){action();return}
+ const cover=$('cover');
+ closing={at:performance.now(),opacity:Number(cover.style.opacity),player,action};
+ $('game').inert=true;
+}
+function retry(){
+ if(paused)return resume();
+ if(stage!=='end'||$('again').disabled)return;
+ leaveResult(()=>start(drill))
+}
+function paintResult(){
+ const cover=$('cover'),now=performance.now();
+ if(closing){
+  const fade=ease((now-closing.at)/fadeMs);
+  cover.style.opacity=closing.opacity*(1-fade);
+  player=mix(closing.player,0,fade);
+  frame();
+  if(fade<1)return;
+  const {action}=closing;
+  closing=null;resultSince=null;$('game').inert=false;
+  cover.hidden=true;cover.inert=false;action();
+ }else if(resultSince!==null){
+  const elapsed=now-resultSince;
+  cover.style.opacity=ease(elapsed/fadeMs);
+  if(elapsed>=fadeMs)cover.inert=false;
+  if(elapsed>=retryDelay){resultSince=null;$('again').disabled=false}
+ }
+}
 function panel(end,restored=false){
  treatUI();heldId=null;keys.clear();goal=player;velocity=0;
  $('cover').hidden=false;$('pause').disabled=true;$('game').classList.remove('live');
@@ -766,6 +799,10 @@ function panel(end,restored=false){
  $('detail').textContent=drill?'練習　'+rally+' ラリー\n自力で '+skill+' 本':
   '下僕　自力 '+skill+' 本・ネズミ '+mouseWins+' 本\n猫　取り逃させた球 '+(catPoints-cards)+' 本・シャー '+cards+' 回\n'+
   (end?'最長 '+record+' ラリー　ベスト '+high:'現在 '+rally+' ラリー');
+ resultSince=end&&!restored?performance.now():null;
+ $('cover').style.opacity=resultSince===null?1:0;
+ $('cover').inert=resultSince!==null;
+ $('again').disabled=resultSince!==null;
  $('again').textContent=end?'もう一度':'再開';
  $('hint').textContent=end?'球種とレベルは\n「設定に戻る」で変更':'左右に動かして\nボールを打ち返そう';
  note('')
@@ -779,9 +816,9 @@ function resume(){
  unlock();paused=false;$('cover').hidden=true;$('pause').disabled=false;$('game').classList.add('live');
  handHistory=[];treatUI();$('hint').textContent=savedHint;last=performance.now()
 }
-$('again').onclick=()=>paused?resume():start(drill);
+$('again').onclick=retry;
 $('start').onclick=()=>start();$('practice').onclick=()=>start(true);$('pause').onclick=freeze;
-$('back').onclick=reset;
+$('back').onclick=()=>leaveResult(reset);
 function reset(){
  cancelCue();$('game').classList.remove('live');$('preview').hidden=$('demoPanel').hidden=true;tailSide=1;footBeat=0;lastTravel=0;
  music.stop(false);preview=false;bonk=false;cards=points=0;treat='ready';stockCount=1;
@@ -800,12 +837,13 @@ game.addEventListener('pointermove',e=>{if(!preview&&active()&&(heldId===e.point
 game.addEventListener('lostpointercapture',e=>{if(e.pointerId===heldId)heldId=null});
 game.oncontextmenu=e=>e.preventDefault();
 function keyDown(e){
- if(popup.open||preview)return;
+ if(popup.open||preview||closing)return;
+ if(stage==='end'&&$('again').disabled&&e.code==='Space'){e.preventDefault();return}
  const tag=e.composedPath()[0].tagName;
  if(tag==='SELECT'||tag==='BUTTON'&&e.code==='Space'&&!active())return;
  if(e.code==='KeyC'&&!e.repeat)useTreat();
  if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){keys.add(e.code);e.preventDefault()}
- if((e.code==='Space'||e.code==='Escape')&&!e.repeat){e.preventDefault();if(paused)resume();else if(active())freeze();else if(e.code==='Space')start()}
+ if((e.code==='Space'||e.code==='Escape')&&!e.repeat){e.preventDefault();if(paused)resume();else if(active())freeze();else if(e.code==='Space'){if(stage==='end')retry();else start()}}
 }
 function keyUp(e){keys.delete(e.code)}
 function advance(dt){
@@ -1033,8 +1071,8 @@ function frame(){
 let last=performance.now();
 function paint(now){
  let dt=clamp((now-last)/1000,0,.055);last=now;
- if(!paused&&stage!=='end'&&dt>0){
-
+ if(stage==='end'){paintResult();return}
+ if(!paused&&dt>0){
  if(stage!=='ready'&&!preview)tick(owner,dt);
  let rem=dt*(stage==='ready'||stage==='hiss'||preview||afterScore()>=0?1:speed);
  while(stage!=='end'&&rem>.000001){let n=min(rem,1/120);advance(n);rem-=n}
@@ -1069,7 +1107,7 @@ function leaveCourt(){
  dayReadyAt=performance.now()+420;
  save();lastPanel='';hud();syncMusic()
 }
-$('home').onclick=$('return').onclick=leaveCourt;
+$('home').onclick=$('return').onclick=()=>leaveResult(leaveCourt);
 $('level').selectedIndex=a.speed;
 levelChange();
 if(a.receive.stage!=='ready'){

@@ -6,16 +6,18 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.80.0'
+version = '0.80.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
 parser.add_argument('--race', type=Path, help='ネズミ争奪戦の単体版を出力する別フォルダ')
+parser.add_argument('--rally', type=Path, help='猫と下僕とラリーとの単体版を出力する別フォルダ')
 parser.add_argument('--normal',action='store_true',help='個別検証のない通常版を別の保存領域で作成')
 args = parser.parse_args()
 dest = args.dest
-if args.race and args.race.resolve() == dest.resolve():
-    parser.error('単体版は本編と別のフォルダを指定してください。')
+outputs = [p.resolve() for p in (dest, args.race, args.rally) if p]
+if len(set(outputs)) != len(outputs):
+    parser.error('本編と各単体版には別々のフォルダを指定してください。')
 dest.mkdir(exist_ok=True, parents=True)
 
 def read(file):
@@ -56,6 +58,16 @@ if args.race:
 edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
 checks = read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
 receive = read('receive.js').replace("'@RECEIVE_VIEW@'",json.dumps(read('receive.html'),ensure_ascii=False))
+if args.rally:
+    # Share the court, mouse sprite, rules and music player without booting the home.
+    args.rally.mkdir(exist_ok=True, parents=True)
+    scripts = [read(name+'.js') for name in ('cat-appearance', 'match', 'draw', 'match-art', 'music')]
+    music = args.rally / 'music'
+    music.mkdir(exist_ok=True)
+    for track in ('my-tsurugi.mp3','win.mp3','lose.mp3'):
+        shutil.copyfile(src / 'music' / track, music / track)
+    page = read('rally.html').replace('@GAME@','\n'.join([*scripts, receive])).replace('@VER@',version)
+    (args.rally / 'index.html').write_text(page, encoding='utf-8')
 html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('review.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
         .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+read('events.js')))

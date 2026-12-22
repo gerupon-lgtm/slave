@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>猫と下僕とラリーと ｜ 単体版 v@VER@</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#14142b;color:#fff4d9;font:bold 16px/1.65 system-ui,sans-serif}
+dialog{box-sizing:border-box;width:min(90vw,390px);padding:18px 22px;color:inherit;background:#23213c;border:2px solid #ffdd85;border-radius:14px;box-shadow:0 5px #111028}
+dialog::backdrop{background:#0b091cd9}
+h2{margin:0;font-size:1.25rem;color:#ffdd85}
+p{margin:12px 0;font-size:.92rem}
+em,a{color:#8af1d6;font-style:normal}
+button{font:inherit;display:block;width:100%;border:1px solid #fff3a3;border-radius:9px;background:#ffcf67;color:#31233c;min-height:46px;box-shadow:inset 0 -3px #dc8839,0 3px #121127}
+small{display:block;text-align:center;color:#ccc9e8;margin:12px 0 0;font-size:.75rem}
+</style>
+<main><noscript>JavaScript が使えるブラウザーで開いてください。</noscript></main>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle">先に３点取ったら勝ち！</h2>
+<p>相手がボールを逃すと<em>１点</em>。たまに猫に当たって「シャー」となると、猫に１点です。</p>
+<p>画面を左右にスライド。手の<em>中央</em>でまっすぐ、<em>端</em>で左右に打ち分けます。横にサッと払うとスライス。猫が寄ったら反対側を狙おう！</p>
+<p><em>にゃーる</em>で次の１球がゆるくなります。５ラリーごとに１本、最大２本。ネズミが走ったら、返すだけで１点のチャンス！</p>
+<p>パソコンは左右キーで移動、Ｃでにゃーる、スペースで一時停止・再開。</p>
+<form method="dialog"><button autofocus>閉じる</button></form>
+<small>下僕の日常　／　単体版 v@VER@</small>
+</dialog>
+<script>
+'use strict';
+@GAME@
+const popup=document.getElementById('help');
+const music=makePlayer({'my-tsurugi':2116800},'@VER@');
+const currentCheck=null,trial=false;
+let audio=null,g=null;
+const config='sikumilab-rally-audio',records='sikumilab-rally-best';
+function load(key){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+const prefs=load(config),best=load(records);
+const settings={sound:true,bgm:prefs?.bgm!==false,effects:prefs?.effects!==false};
+const s={name:'もなか',coatId:defaultCoat,match:newReceive(),diary:{
+ receiveBest:Array.isArray(best)&&best.length===3&&best.every(receiveCount)?best:[0,0,0]
+}};
+let saved=JSON.stringify(s.diary.receiveBest);
+function save(){
+ const scores=JSON.stringify(s.diary.receiveBest);
+ if(scores===saved)return;
+ saved=scores;
+ try{localStorage.setItem(records,scores)}catch{}
+}
+// The standalone court has no household clock, unlocks, stamps or diary.
+function tick(){}
+function trackGames(){}
+function complete(){}
+function note(){}
+function markHeard(){}
+function effectsEnabled(){return settings.effects}
+function unlockScore(){
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume().catch(()=>{})
+ }catch{}
+}
+function syncMusic(){
+ if(!audio||!settings.bgm||document.hidden||popup.open||receiveView.paused||s.match.phase!=='rally'){
+  music.stop();return
+ }
+ music.play('my-tsurugi',s.match.receive.stage==='hiss'&&effectsEnabled() ? .13 : .35)
+}
+receiveView=createReceiveView(s,s.match);
+const court=document.getElementById('receiveHost').shadowRoot;
+const help=court.getElementById('home');
+help.textContent='？';
+help.title='遊び方';
+help.setAttribute('aria-label','遊び方');
+help.onclick=()=>{
+ receiveView.freeze();popup.showModal()
+};
+court.getElementById('return').remove();
+const badge=court.getElementById('trial');
+badge.hidden=false;badge.textContent='単体版';
+function suspend(){
+ receiveView.freeze();music.stop()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+window.addEventListener('pagehide',suspend);
+function loop(now){
+ if(!document.hidden&&!popup.open)receiveView.paint(now);
+ requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop);
+</script>
+</html>
