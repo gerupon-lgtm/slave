@@ -4,7 +4,7 @@
 
 [猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.81.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-## カルタ単体試作１
+## カルタ単体試作２
 
 本編のルートで `python3 prototype/build.py --karuta ../lab/neko-karuta` を実行。公開前は `node tools/check-karuta.cjs ../lab`、公開後は `node tools/check-karuta.cjs` で、検証室からの起動、６枚の取り合い、再戦と保存の分離を確認する。
 

@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.1.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
@@ -23,32 +23,48 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
    assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
   }
+  assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
   await p.locator('#go').tap();
+  await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
   await p.locator('#pause').tap();
-  assert(await p.evaluate(()=>paused));await p.locator('#pause').tap();
+  assert(await p.evaluate(()=>paused));
+  await p.locator('#sound').tap();
+  assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'false');
+  await p.locator('#pause').tap();
   const tap=async wrong=>{
    const kana=await p.evaluate(w=>deck[order[w?1:0]][0],wrong);
    await p.locator('.card[aria-label^="'+kana+'"]').tap();
    await phaseIs('show');
   };
-  await tap(true);await shot('wrong');
+  await tap(true);
+  await p.waitForFunction(()=>phase==='show'&&duration-remaining>240);
+  assert(await p.evaluate(()=>play.index===theirs[0]&&buttons[theirs[0]].classList.contains('moving')));
+  await shot('wrong');
+  await p.waitForFunction(()=>buttons[theirs[0]].getBoundingClientRect().top<buttons[theirs[0]].offsetTop+$('table').getBoundingClientRect().top-12);
+  await shot('pull');
   assert(await p.evaluate(()=>theirs.length===1&&mine.length===0&&order.length===5));
   await phaseIs('read');await tap(false);
   assert(await p.evaluate(()=>mine.length===1&&order.length===4));
+  await p.waitForFunction(()=>phase==='show'&&duration-remaining>210);
+  assert(await p.evaluate(()=>play.player&&play.index===mine[0]));
+  await shot('miss');
   await phaseIs('read');await tap(true);
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===2&&order.length===4));
   await phaseIs('read');await p.evaluate(()=>{remaining=20;choose(target)});
   assert.match(await p.locator('#note').textContent(),/同時/);
-  await phaseIs('read');await p.evaluate(()=>{Math.random=()=>0});
+  await p.evaluate(()=>{Math.random=()=>0});
+  await phaseIs('read');
+  assert(await p.evaluate(()=>play.index===order[1]));
   await phaseIs('show');
   assert.match(await p.locator('#note').textContent(),/お気に入り/);
+  assert(await p.evaluate(()=>play.index===theirs.at(-1)&&!play.player));
   for(let i=0;i<2;i++){await phaseIs('read');await tap(false)}
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
   assert(await p.evaluate(()=>mine.length===2&&theirs.length===4&&new Set([...mine,...theirs]).size===6));
   await p.locator('#go:enabled').tap();await phaseIs('ready');
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
   assert.deepEqual(errors,[]);
-  console.log(p.url(),'６枚・消音・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
+  console.log(p.url(),'初期音ON・消音・前足・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
