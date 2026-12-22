@@ -159,6 +159,6 @@ async function playOpening(gesture=false){
   };
   const start=audio.currentTime;
   openingDownbeat=start+buffer.duration+.015;
-  src.start(start);if(typeof markHeard==='function')markHeard('opening',src,start);
+  src.start(start);
  }catch{stopOpening()}
 }

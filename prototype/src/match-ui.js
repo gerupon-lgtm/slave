@@ -49,7 +49,6 @@ async function speakMatch(a,id){
   const src=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.46;src.connect(gain);gain.connect(gameOutput());src.buffer=buffer;
   playShort(src,audio.currentTime,buffer.duration);
-  if(typeof markHeard==='function')markHeard(id,src,audio.currentTime);
  }catch{}
 }
 function matchCues(phase){

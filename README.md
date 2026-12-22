@@ -17,11 +17,11 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.80.10。
+2026年12月22日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.81.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.10)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.81.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.80.10)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.80.10#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
+[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.81.0#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)
@@ -33,7 +33,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 時計は実時間２分で１時間が目安。愛猫の催促と下僕の食事は別々です。「手帳」の図鑑に未発見のヒントを最大３件表示し、就寝前には「今日の一枚」を選べます。初昇格後は「しぐさ」からゆっくりまばたきができます。
 
-「設定・復元」または「設定」から「クレジット・サウンドテスト」へ。暮らしの中で聴いた曲から試聴できます。作成支援ツールは [NotePort by シクミラボ](https://noteport.sikumilab.com/)。
+「設定・復元」または「設定」から「クレジット・サウンドテスト」へ。本編で体験した場面の曲を試聴できます。消音でも解放されます。作成支援ツールは [NotePort by シクミラボ](https://noteport.sikumilab.com/)。
 
 ## 本編 v0.76.1　座り姿と接写の下僕
 

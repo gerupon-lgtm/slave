@@ -50,6 +50,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
  settings.flehmen={finger:0,food:0,tray:0,groom:0};
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
+ assert.deepEqual(settings.heard,['opening']);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
  assert.equal($('masterAudio').textContent,'音 ON');assert.equal($('masterAudio')['aria-checked'],'true');
  // Autoplay suspended. Retry once on the initial title, then never on returning.
@@ -70,6 +71,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
  activate('purpose');assert.match(popup.innerHTML,/食事中の接し方が、翌朝のしぐさ/);
  activate('guideBack');assert.equal(menu,'title');activate('meet');assert.equal(menu,'meet');
+ assert(!settings.sound&&canListen('welcome'));
  activate('choose-yarn');assert.equal(menu,'naming');
  $('catname').value='  ';activate('begin');assert(!started&&!localStorage.getItem(key));
  $('catname').value='もなか';activate('meet');activate('choose-lace');
@@ -537,20 +539,62 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   activate('goods-view-small');assert.match(popup.innerHTML,/コインは減りません/);
   activate('goods-cancel');assert(!s.goods);
   activate('bonus-pick-welcome');activate('goods-view-mat');
+  const priorSettings=settings;
+  settings={sound:false,effects:false,bgm:false,audioDefault:1};
   const before=localStorage.getItem(key);
   localStorage.setItem=()=>{throw new Error('storage full')};
   try{activate('goods-commit')}finally{localStorage.setItem=write}
   assert.equal(menu,'goodsError');assert(!s.goods);assert(!s.claimedBonuses);
+  assert(!canListen('goods-gift'));
   assert.equal(localStorage.getItem(key),before);
   close();activate('estate-menu');activate('bonus-pick-welcome');
   activate('goods-view-mat');activate('goods-commit');
   assert($('panel').inert);
   assert.equal(panelReadyAt,performance.now()+panelGuardMs);
   assert.deepEqual(s.claimedBonuses,['welcome']);assert.equal(wallet(s).coins,16);
+  assert(canListen('goods-gift'));
+  settings.heard=['race-B'];
+  restoreSongs(JSON.parse(localStorage.getItem(key)));
+  assert(canListen('goods-gift')&&canListen('welcome')&&canListen('race-B'));
+  assert(!canListen('goods-shop')&&!canListen('race-A'));
+  settings=priorSettings;write(config,JSON.stringify(settings));
   assert.equal(JSON.parse(localStorage.getItem(key)).goods.bed,'mat');
   activate('goods-commit');assert.equal(wallet(s).coins,16);assert($('bonusToast').hidden);
   saved.revision=s.revision;s=saved;
   console.log('Gift toast, dismissal, free shop, cancellation, storage failure and receipt OK');
+ }
+ {
+  const prior=settings,v=fresh();
+  settings={sound:false,effects:false,bgm:false,heard:['opening']};
+  trial='test';unlockSongs('goods-gift');trackSceneSongs(v);trial=null;
+  assert.deepEqual(settings.heard,['opening']);
+  v.claimedBonuses=['welcome'];v.log=['1日目　4コインでねこ座布団を置いた。'];
+  v.diary.jobs=Array.from({length:20},(_,i)=>(i+1)+'food');
+  restoreSongs(v);
+  assert(canListen('promotion')&&canListen('goods-shop'));
+  for(const scene of ['toy','sniff','room']){v.scene=scene;trackSceneSongs(v)}
+  v.life.phase='underSofa';trackSceneSongs(v);
+  for(const track of ['step','classic']){
+   v.thrill={track};trackSceneSongs(v);
+   if(track==='step')assert(canListen('Smooth-Steps')&&!canListen('thriller'));
+  }
+  delete v.thrill;v.scene='kitchen';
+  for(const track of ['A','B']){
+   v.kitchen={run:{track}};trackSceneSongs(v);
+   if(track==='A')assert(canListen('race-A')&&!canListen('race-B'));
+  }
+  v.scene='match';
+  for(const a of [newMatch(),newMole(),newReceive()]){
+   v.match=a;trackSceneSongs(v);assert(!canListen(matchSong(a)));
+   a.phase=a.receive?'rally':a.mole?'watchHoles':'intro';trackSceneSongs(v);
+  }
+  assert(!canListen('win')&&!canListen('lose'));
+  v.match.phase='result';Object.assign(v.match.receive,{points:3,catPoints:2});
+  trackSceneSongs(v);assert(canListen('win')&&!canListen('lose'));
+  v.match={...newMole(),phase:'end',cat:3};trackSceneSongs(v);
+  assert.deepEqual(JSON.parse(localStorage.getItem(config)).heard.sort(),[...songKeys].sort());
+  settings=prior;write(config,JSON.stringify(settings));
+  console.log('All 18 songs while muted, legacy receipts, random variants and trial isolation OK');
  }
  const newer={...s,revision:s.revision+1};write(key,JSON.stringify(newer));
  activate('suspend');assert.equal(menu,'saveError');assert(blocked);

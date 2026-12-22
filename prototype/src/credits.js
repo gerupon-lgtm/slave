@@ -1,5 +1,3 @@
-// A decoded buffer can be a preload. Unlock only once the audio clock reaches
-// an actual playback, in a real household. Never share progress with trials.
 const songbook=[
  ['opening','下僕の朝は早い','オープニング'],['welcome','きみと目が合った','子猫のお迎え'],
  ['room','ひなたの指定席','部屋と食事'],['toy','とれるもんなら','猫じゃらし'],['pet','あと、ひとなで','なでる・抱っこ'],
@@ -13,21 +11,67 @@ const songbook=[
 ];
 let listening=null,repeatSong=false,previewSongs=false;
 const songKeys=songbook.map(t=>t[0]);
-function markHeard(id,source,time){
- if(trial||!songKeys.includes(id)||settings.heard?.includes?.(id))return;
- const wanted=settings,clock=audio;
- let ended=false;
- function heard(){
-  if(ended||!clock||clock.state!=='running'||document.hidden||trial||wanted!==settings||!settings.sound)return;
-  if(clock.currentTime<time+.03){setTimeout(heard,60);return}
-  if(!Array.isArray(settings.heard))settings.heard=[];
-  if(!settings.heard.includes(id))settings.heard.push(id);
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+// Keep the existing key so previously unlocked songs survive the change
+// from playback to events. Auditions and trials never count as play.
+function unlockSongs(...ids){
+ if(trial)return;
+ const songs=Array.isArray(settings.heard)?settings.heard:[];
+ let changed=false;
+ for(const id of ids){
+  if(!id||songs.includes(id)||!songKeys.includes(id))continue;
+  songs.push(id);changed=true;
  }
- if(source.addEventListener){
-  source.addEventListener('ended',()=>{ended=true},{once:true});
-  setTimeout(()=>{if(!ended)heard()},Math.max(60,(time+.06-clock.currentTime)*1000));
+ if(!changed)return;
+ settings.heard=songs;
+ try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+}
+function trackSceneSongs(v){
+ if(trial||!started)return;
+ const a=v.match;
+ if(a){
+  if(a.phase==='ready')return;
+  const result=a.receive?a.phase==='result':a.phase==='end';
+  const margin=a.receive?a.receive.points-(a.receive.catPoints??a.receive.cards):a.me-a.cat;
+  unlockSongs(matchSong(a),result&&margin?(margin>0?'win':'lose'):null);
+  return;
  }
+ if(v.diary?.stamp?.up)unlockSongs('promotion');
+ const race=v.scene==='kitchen'&&v.kitchen?.run;
+ if(race?.track)unlockSongs('race-'+race.track);
+ if(v.thrill)unlockSongs(thrillSong(v.thrill));
+ else if(!race&&!v.flow)unlockSongs(careSong(v));
+}
+// Only infer past events for which the accepted save still has evidence.
+// Never infer a random variant from today's settings or a different race.
+function restoreSongs(v){
+ const d=v.diary,earned=new Set(['welcome']);
+ if(v.claimedBonuses?.includes('welcome'))earned.add('goods-gift');
+ if(v.played)earned.add('toy');
+ if(d){
+  const jobs=new Set(d.jobs.map(jobKind));
+  if(progress(d).level>1)earned.add('promotion');
+  if(jobs.has('toy'))earned.add('toy');
+  if(jobs.has('pet')||jobs.has('hold')||d.attempts.length)earned.add('pet');
+  for(const game of experiencedGames(v))if(game!=='ball')earned.add(game);
+  if(d.receiveBest?.some(n=>n>0))earned.add('my-tsurugi');
+  if(d.myWins||d.moleWins||d.ballWins)earned.add('win');
+  if(d.catWins||d.moleCatWins||d.ballCatWins)earned.add('lose');
+  for(const e of d.album){
+   if(e.thrill?.track)earned.add(thrillSong(e.thrill));
+   if(['tail','caught','clue'].includes(e.id))earned.add('search');
+  }
+ }
+ for(const row of v.log){
+  const line=row.replace(/^\d+日目　/,'');
+  if(/^\d+コインで/.test(line))earned.add('goods-shop');
+  const score=/^猫と下僕とラリーと　下僕 (\d+) 対 (\d+) /.exec(line);
+  if(score){
+   earned.add('my-tsurugi');
+   if(+score[1]!==+score[2])earned.add(+score[1]>+score[2]?'win':'lose');
+  }
+ }
+ unlockSongs(...earned);
+ trackSceneSongs(v);
 }
 function stopSong(){
  const old=listening;listening=null;
@@ -48,7 +92,7 @@ function canListen(id){return previewSongs||Array.isArray(settings.heard)&&setti
 function songsPage(preview=false){
  previewSongs=testEdition&&preview;
  display('songs','<section class="credits">'+heading('サウンドテスト')+
- '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'暮らしの中で聴いた曲を、ここでもう一度。')+'</p>'+
+ '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'その場面を体験すると、音を消していても曲が増えます。')+'</p>'+
  '<div id="tuneStatus" role="status">♪　'+songKeys.filter(canListen).length+' / '+songbook.length+' 曲</div>'+
  row(btn('stopSong','停止'),btn('loopSong','リピート '+(repeatSong?'入':'切')))+
  '<div class="songs">'+songbook.map(([id,name,where,reading],i)=>canListen(id)?btn('listen-'+id,'<small>'+(i+1)+'　'+where+'</small><br>▶　'+name+(reading?' <small>（'+reading+'）</small>':'')):

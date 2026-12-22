@@ -1,10 +1,10 @@
 # ねこぱんち道場から『下僕の日常』本編への引き継ぎ
 
-2026年12月17日　初版。現在の対象は本編 v0.80.10、単体版 v0.10.2。要件 F-064、実装区分 D11、試験 T78。
+2026年12月17日　初版。現在の対象は本編 v0.81.0、単体版 v0.10.2。要件 F-064、実装区分 D11、試験 T78。
 
 **本編の道場には試聴版Bを組み込み済み。** 同じ合成音声で「レディーーー」と伸ばし、約0.18秒空けて「Fight!」。対戦曲「一撃必敗」の長さ、既存の「Fight!」の位置、長押しを受け付ける時点はそのまま。
 
-[本編を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.80.10) ・ [単体版を選ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch) ・ [採用した試聴版BのMP3](../references/audio/neko-punch-ready-B.mp3)
+[本編を開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.81.0) ・ [単体版を選ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch) ・ [採用した試聴版BのMP3](../references/audio/neko-punch-ready-B.mp3)
 
 ## 対戦曲の編集用データ
 

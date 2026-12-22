@@ -6,16 +6,17 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.80.10'
+version = '0.81.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
 parser.add_argument('--race', type=Path, help='ネズミ争奪戦の単体版を出力する別フォルダ')
 parser.add_argument('--rally', type=Path, help='猫と下僕とラリーとの単体版を出力する別フォルダ')
+parser.add_argument('--karuta', type=Path, help='カルタ試作を出力する別フォルダ')
 parser.add_argument('--normal',action='store_true',help='個別検証のない通常版を別の保存領域で作成')
 args = parser.parse_args()
 dest = args.dest
-outputs = [p.resolve() for p in (dest, args.race, args.rally) if p]
+outputs = [p.resolve() for p in (dest, args.race, args.rally, args.karuta) if p]
 if len(set(outputs)) != len(outputs):
     parser.error('本編と各単体版には別々のフォルダを指定してください。')
 dest.mkdir(exist_ok=True, parents=True)
@@ -45,6 +46,10 @@ for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
 model = read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
 drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('moment-art.js')+'\n'+read('guest-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
+if args.karuta:
+    args.karuta.mkdir(exist_ok=True, parents=True)
+    page = read('karuta.html').replace('@CAT@',data('monaka.png'))
+    (args.karuta / 'index.html').write_text(page, encoding='utf-8')
 if args.race:
     # A separate document, with no home UI, storage or service worker.
     race = args.race

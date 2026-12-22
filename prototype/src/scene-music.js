@@ -10,6 +10,7 @@ function stopThriller(){
  thrillCue=null;
  impactSource?.stop();impactSource=null;
 }
+const thrillSong=event=>event.track==='classic'?'thriller':'Smooth-Steps';
 function syncThriller(owner,when=audio?.currentTime??0){
  const at=owner.t-thrillImpact,pause=thrillDelay((owner.e?.thrill||owner).kind);
  if(at<0)return;
@@ -24,7 +25,7 @@ function syncThriller(owner,when=audio?.currentTime??0){
   thrillCue=null;return;
  }
  // Decode in the gap but never start the cue before the reflex is visible.
- const track=(owner.e?.thrill||owner).track==='classic'?'thriller':'Smooth-Steps';
+ const track=thrillSong(owner.e?.thrill||owner);
  if(at<pause){music.voice(track).catch(()=>{});return}
  if(thrillCue?.owner===owner)return;
  if(thrillCue?.source)fadeMusic(thrillCue);
@@ -34,7 +35,7 @@ function syncThriller(owner,when=audio?.currentTime??0){
   if(thrillCue!==cue||offset>=buffer.duration)return;
   const src=cue.source=audio.createBufferSource(),gain=cue.gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
-  src.start(0,offset);if(typeof markHeard==='function')markHeard(track,src,audio.currentTime);
+  src.start(0,offset);
  }).catch(()=>{});
 }
 // Both scores cover two 8.4 s laps. Remove or repeat a whole phrase
@@ -90,7 +91,7 @@ function syncRaceMusic(n){
    gain.gain.linearRampToValueAtTime(.59,when+fade);
    gain.gain.setValueAtTime(.59,finish-fade);
    gain.gain.linearRampToValueAtTime(0,finish);
-   source.start(when,pos,end-pos);if(typeof markHeard==='function')markHeard('race-'+n.track,source,when);
+   source.start(when,pos,end-pos);
    cue.sources.push({source,gain,begin:when});
    cue.until=finish;
   }
@@ -125,7 +126,7 @@ function nextGoodsCue(){
   // Stop pending loop loads too. Start at sample zero after the last fade.
   const quiet=music.stop(true,.18);
   cue.begin=Math.max(quiet,audio.currentTime)+.015;
-  source.start(cue.begin);if(typeof markHeard==='function')markHeard(cue.id,source,cue.begin);
+  source.start(cue.begin);
  }catch{goodsCues.shift();nextGoodsCue()}
 }
 async function playGoodsCue(free){
@@ -147,6 +148,11 @@ async function playGoodsCue(free){
 function welcoming(page){
  return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
 }
+function careSong(v){
+ return ['sniff','hug'].includes(v.scene)?'pet':v.scene==='toy'||v.scene==='pet'?v.scene:
+  (v.scene==='search'||(v.life&&isHidden(v))||(trial&&v.searchMusic&&v.scene==='room'))?'search':'room';
+}
+const matchSong=a=>a.receive?'my-tsurugi':a.mole?'mole':'dojo';
 function syncMusic(){
  if(goodsCues.length){nextGoodsCue();if(goodsCues.length)return}
  if(popup.open&&welcoming(menu)){
@@ -169,9 +175,9 @@ function syncMusic(){
   if(s.match.receive){
    if(s.match.phase!=='rally')music.stop(false);
    else if(receiveView?.paused)music.stop();
-   else music.play('my-tsurugi',s.match.receive.stage==='hiss'&&effectsEnabled() ? .13 : .35);
+   else music.play(matchSong(s.match),s.match.receive.stage==='hiss'&&effectsEnabled() ? .13 : .35);
   }else if(['ready','end','leave','retired'].includes(s.match.phase))music.stop(false);
-  else music.play(s.match.mole?'mole':'dojo',.42);
+  else music.play(matchSong(s.match),.42);
   return;
  }
  const flow=s.flow?.kind;
@@ -179,8 +185,7 @@ function syncMusic(){
   lastCare='';music.stop(false);return;
  }
  if((flow==='focus'||flow==='pour')&&effectsEnabled()){music.stop();return}
- let id=['sniff','hug'].includes(s.scene)?'pet':s.scene==='toy'||s.scene==='pet'?s.scene:
-  (s.scene==='search'||(s.life&&isHidden(s))||(trial&&s.searchMusic&&s.scene==='room'))?'search':'room';
+ let id=careSong(s);
  if(id==='pet'||id==='toy'){
   lastCare=id;handoffUntil=audio.currentTime+1.5;
  }else if(s.scene==='room'&&!flow&&lastCare&&(audio.currentTime<handoffUntil||s.action==='pet')){

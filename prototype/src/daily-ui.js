@@ -319,7 +319,6 @@ function stampAudio(){
   shortSounds.add(src);src.onended=()=>shortSounds.delete(src);
   const time=audio.currentTime+Math.max(beat-a.t,0);
   src.start(time,Math.max(0,a.t-beat));
-  if(typeof markHeard==='function')markHeard('promotion',src,time);
  }catch{}
 }
 const liquidLine=name=>name+'は えきたいになった！';

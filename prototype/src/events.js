@@ -544,7 +544,10 @@ function loop(now){
   if(typeof doorstepSounds==='function')doorstepSounds(s);
   if(reply?.kind==='tail'&&replyTime<napHit&&reply.t>=napHit)touchSound('thump',.65);
   // One cue per arrival, including gifts revealed after the tutorial and dawn.
-  if(waiting&&parcel.elapsed>0&&(!blocked||trial)){playGoodsCue(parcel.gift);save()}
+  if(waiting&&parcel.elapsed>0&&(!blocked||trial)){
+   unlockSongs(parcel.gift?'goods-gift':'goods-shop');
+   playGoodsCue(parcel.gift);save();
+  }
   if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(s.quiz?.phase==='affection'&&s.life.phase==='headRub'&&previousLife!=='headRub')touchSound('nuzzle',1);
   if(previousQuiz!==s.quiz?.phase){
@@ -619,6 +622,7 @@ function loop(now){
     }
    }
   }
+  trackSceneSongs(s);
   syncScore(s.flow);syncCrunch(s);syncMusic();
   const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
@@ -668,6 +672,8 @@ Promise.all([sheet.decode(),peopleSheet.decode(),home.decode(),hands.decode()]).
    settings={...settings,...cfg,sound:cfg.audioDefault===1?cfg.sound!==false:true,audioDefault:1};
   }
  }catch{if(!blocked)problem='端末保存不可・設定で書き出し'}
+ unlockSongs('opening');
+ if(started)restoreSongs(s);
  screenLight.start();
  updateSoundSwitch();draw(s);hud();title();openCheckLink();
  openingPending=menu==='title';playOpening();

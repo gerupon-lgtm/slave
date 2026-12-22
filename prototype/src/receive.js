@@ -10,6 +10,7 @@ function receiveFrame(now){
   receiveView=createReceiveView(s,match);
  }
  receiveView.paint(now);
+ trackSceneSongs(s);
  return true;
 }
 function createReceiveView(owner,a,{standalone=false}={}){
@@ -265,7 +266,7 @@ async function fanfare(id,button){
    if(finalCue===token){finalCue=null;button?.setAttribute('aria-pressed','false')}
   };
   const begin=max(earliest,audio.currentTime+.01);
-  source.start(begin);if(!button)markHeard(id,source,begin)
+  source.start(begin);
  }catch{if(finalCue===token)cancelCue()}
 }
 $('tryWin').onclick=e=>fanfare('win',e.currentTarget);

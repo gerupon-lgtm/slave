@@ -125,7 +125,7 @@ function suspendGame(){
  screenLight.sync();
 }
 function dump(){
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({...s,unlockedSongs:songKeys.filter(id=>settings.heard?.includes?.(id))})],{type:'application/json'}));
  link.download='cat-days-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 let candidate=null,source=null;
@@ -143,8 +143,11 @@ function replace(){
   if(localStorage.getItem(key)!==source||!valid(candidate))throw Error();
   if(source)localStorage.setItem(backup,source);
   const next={...candidate,revision:Math.max(s.revision,candidate.revision)+1};
+  const songs=Array.isArray(next.unlockedSongs)?songKeys.filter(id=>next.unlockedSongs.includes(id)):[];
+  delete next.unlockedSongs;
   resume(next,Date.now());localStorage.setItem(key,JSON.stringify(next));
-  s=next;fromTitle=false;problem='';blocked=false;started=true;candidate=null;resumeBoard()
+  s=next;fromTitle=false;problem='';blocked=false;started=true;candidate=null;
+  unlockSongs(...songs);restoreSongs(s);resumeBoard()
  }catch{errorPage('保存先の空き、または別画面の更新を確認してください。復元は中止しました。')}
 }
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
@@ -466,7 +469,7 @@ function activate(id,style=''){
  }
  if(id==='meet'||id.startsWith('choose-')){
   if(!fromTitle||blocked||trial)return;
-  if(id==='meet')return meetKittens();
+  if(id==='meet'){if(!started)unlockSongs('welcome');return meetKittens()}
   if(menu==='meet'&&Object.hasOwn(kittens,id.slice(7)))nameKitten(id.slice(7));
   return;
  }
@@ -550,7 +553,7 @@ function activate(id,style=''){
    return;
   }
   s=home;fromTitle=false;started=true;
-  save(!!received);
+  if(save(!!received)&&received)unlockSongs('goods-gift');
   close();
   return;
  }

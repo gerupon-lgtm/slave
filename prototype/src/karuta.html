@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201e39">
+<title>それ、もなかの。｜猫あるあるカルタ</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{background:#141327;color:#fff5da;font:bold 16px/1.45 system-ui,sans-serif;--gold:#ffda74;--mint:#83f4d6;--pad:clamp(6px,1.3dvh,13px)}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{width:min(100vw,480px);background:#221f3c;user-select:none;-webkit-user-select:none;touch-action:manipulation;text-align:center;container-type:inline-size}
+header,footer,.score,.actions{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:var(--pad) 3.5%}
+header{border-bottom:2px solid #111128}
+h1,h2,p{margin:0}
+h1{font-size:clamp(17px,5.4cqw,26px);color:var(--gold);text-align:left;letter-spacing:.04em}
+h1 small{display:block;font:700 11px/1.25 system-ui;color:#ffecc9;letter-spacing:.15em}
+button,a{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:1px solid #9998bc;background:#393659;border-radius:9px;box-shadow:inset 0 -3px #0003,0 2px #111128;padding:7px 11px;min-height:42px}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:2px}
+button:disabled{cursor:default}
+button:enabled:active{transform:translateY(2px)}
+header button{font-size:clamp(12px,3.6cqw,15px);padding-inline:9px}
+#help{margin-left:auto}
+#sound[aria-pressed=true]{background:#11655b}
+.score{background:#17162e;padding:4px 5%;font-size:clamp(14px,4cqw,18px);color:var(--mint)}
+.score span{display:flex;align-items:center;gap:6px}
+.score span:last-child{color:var(--gold)}
+.score b{font-size:1.6em;font-variant-numeric:tabular-nums}
+#left{font-size:.83em;color:#e4e0fb}
+#reader{display:grid;grid-template-columns:19% 1fr;align-items:center;padding:var(--pad) 3%;text-align:left;gap:3%}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#reader canvas{transform:scaleX(-1)}
+#verse{padding:4px 1%;font-size:clamp(15px,4.55cqw,22px);line-height:1.55;min-height:3.1em;white-space:pre-line;display:flex;align-items:center}
+#verse strong{color:var(--gold);font-size:1.18em;line-height:1}
+#meter{background:#111228;height:5px}
+#bar{height:100%;background:#ffce63;transform-origin:left;transform:scaleX(0)}
+#table{position:relative;background:repeating-linear-gradient(90deg,#0000 0 5px,#173d392a 5px 6px),repeating-linear-gradient(#80ae87 0 2px,#90bc90 2px 4px,#719e7b 4px 5px);padding:4% 5%;border-block:5px solid #335652;box-shadow:inset 0 0 0 2px #bdd197,inset 0 0 0 6px #285754,inset 0 0 0 8px #deb867}
+#cards{margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,2.5cqw,12px);max-width:min(100%,54dvh)}
+.card{position:relative;padding:3px;border:2px solid #39243a;border-radius:5px;box-shadow:0 3px #463141,0 5px #224b445c,inset 0 0 0 2px #fff6d9;background:#ffe9b7;color:#332335;aspect-ratio:4/5;min-width:0;overflow:hidden;container-type:inline-size}
+.card canvas{height:100%;border:1px solid #936944}
+.kana{position:absolute;left:6%;top:5%;border:2px solid #fff3c4;background:#bc343e;box-shadow:0 1px 0 #6d3742;color:white;border-radius:50%;width:32%;aspect-ratio:1;display:grid;place-items:center;line-height:1;font-size:21cqw;font-family:serif}
+.card em{display:none;position:absolute;bottom:8%;left:0;width:100%;font-style:normal;font-size:15cqw;padding:2px 0;background:#13564e;color:white}
+.card[data-side] canvas,.card[data-side] .kana{filter:brightness(.56) saturate(.7)}
+.card[data-side] em{display:block}
+.card[data-side=cat] em{background:#693039;color:#ffeaab}
+.card.take{outline:3px solid #fff3a9;outline-offset:1px;animation:take .32s ease-out}
+.card.wrong{outline:3px solid #b11e39;animation:shake .25s}
+@keyframes take{40%{transform:translateY(-5px) rotate(-4deg)}}
+@keyframes shake{30%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#note{min-height:3.5em;font-size:clamp(14px,4cqw,18px);padding:5px 3%;display:grid;place-items:center;color:var(--gold);white-space:pre-line}
+.actions{padding-top:0}
+.actions button{flex:1;min-height:clamp(42px,6.5dvh,57px)}
+#go{background:var(--gold);color:#382039;border-color:#ffe699;font-size:1.12rem}
+#go:disabled{background:#454362;color:#d0cde2;border-color:#696486}
+footer{border-top:1px solid #44405f;font-size:12px;color:#cbc8df}
+a{color:var(--mint);text-decoration:none;padding:3px}
+dialog{width:min(92%,390px);padding:20px;border:2px solid var(--gold);border-radius:13px;color:#fff5da;background:#272440;text-align:left}
+dialog::backdrop{background:#0f0d23ba}
+dialog h2{color:var(--gold);font-size:1.18rem}
+dialog p{margin:12px 0;font-size:.95rem}
+dialog button{width:100%;background:#12665c}
+[hidden]{display:none!important}
+@media(max-height:690px){:root{--pad:5px}#cards{max-width:45dvh}#reader canvas{width:82%}footer{padding-block:2px}#note{min-height:3em}#table{padding-block:12px}}
+@media(orientation:landscape) and (max-height:540px){
+ main{width:min(100%,820px);display:grid;grid-template-columns:51% 49%;align-items:center}
+ #table{grid-area:1/1/8/2;padding:10px 16px}#cards{max-width:100dvh;gap:8px}
+ h1{font-size:17px}header button{font-size:13px}#verse,#note,.score{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+<header><h1><small>猫あるあるカルタ</small>それ、もなかの。</h1><button id="help">遊び方</button><button id="sound" aria-pressed="false">音 OFF</button></header>
+<div class="score"><span>下僕 <b id="me">0</b></span><div id="left">残り 6 枚</div><span><b id="cat">0</b> もなか</span></div>
+<div id="reader"><canvas width="152" height="136" id="monaka" aria-hidden="true"></canvas><div id="verse" aria-live="polite"></div></div>
+<div id="meter"><div id="bar"></div></div>
+<div id="table"><div id="cards"></div></div>
+<p id="note" role="status"></p>
+<div class="actions"><button id="pause" hidden>ひと休み</button><button id="go" disabled>勝負する</button></div>
+<footer><a href="../">‹ 検証室</a><span>試作 １　／　本編の記録は変わりません</span></footer>
+</main>
+<dialog id="rules">
+<h2>もなかより先に取ろう！</h2>
+<p>読み札の最初のひらがなと同じ絵札をタップ。黄色い線がなくなると、もなかが動きます。同時なら、もなかの札です。</p>
+<p>お手つきは、持ち札を１枚献上。０枚なら、その回の正解札をもなかに譲ります。</p>
+<p>もなかは間違えても「お気に入り」として、その札をもらいます。</p>
+<p>６枚取り終えたら、持ち札の多いほうが勝ち。音を消しても遊べます。</p>
+<form method="dialog"><button>閉じる</button></form>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const sheet=new Image();
+sheet.src='data:image/png;base64,@CAT@';
+const deck=[
+ ['あ','開けろと鳴いたが','出るとは言ってない','扉'],
+ ['い','いらないと残した','昨日と同じごはん','ごはん'],
+ ['ね','寝ているだけで','下僕が喜ぶ','お昼寝'],
+ ['は','箱が好き','中身は下僕にあげよう','段ボール'],
+ ['そ','ソファの角で','今日も爪とぎ','爪とぎ'],
+ ['と','飛びついたのは','羽より下僕の指','猫じゃらし']
+];
+const ink='#38213a',paper='#fff0c6';
+function pose(g,f,x,y,w,right=false){
+ g.save();g.imageSmoothingEnabled=false;g.translate(x,y);g.scale(right?-1:1,1);
+ g.drawImage(sheet,f%8*152,Math.floor(f/8)*136,152,136,-Math.round(w/2),-Math.round(w*127/152),w,Math.round(w*136/152));g.restore();
+}
+function portrait(frame){
+ const g=$('monaka').getContext('2d');
+ g.clearRect(0,0,152,136);pose(g,frame,76,127,152)
+}
+// Each miniature uses a pose from the same sprite sheet as the room.
+function paint(cv,i){
+ const g=cv.getContext('2d');
+ const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const box=(x,y,w,h,c)=>{r(x,y,w,h,ink);r(x+2,y+2,w-4,h-4,c)};
+ const wall=['#ffcb8a','#86d4c4','#5865a0','#ffe5a2','#ffb49c','#96dcef'][i];
+ r(0,0,96,120,wall);
+ for(let x=3;x<96;x+=12)r(x,0,2,72,'#fff4d533');
+ r(0,71,96,49,'#efae60');r(0,70,96,5,'#a45a39');
+ for(let y=78;y<120;y+=13){r(0,y,96,1,'#bf7947');r(y%7*11,y,1,13,'#bf7947');r(y%9*7,y+5,10,1,'#ffd98b')}
+ if(i===0){
+  box(39,3,59,89,'#c6713d');box(46,10,45,32,'#85cfd2');
+  r(67,10,3,32,'#91413b');r(46,24,45,3,'#91413b');box(46,59,45,27,'#e59650');
+  box(79,46,9,9,'#ffe473');pose(g,16,38,108,89,true);
+ }else if(i===1){
+  box(56,6,31,24,paper);r(61,10,21,16,'#d5856b');
+  r(66,16,9,3,paper);r(74,14,3,8,paper);
+  pose(g,6,53,92,101);box(9,95,42,14,'#cd3945');r(12,98,36,3,'#ff9c84');
+  for(let k=0;k<8;k++)box(12+k*4,92-k%3*2,7,6,'#aa5d27')
+ }else if(i===2){
+  box(10,4,77,55,'#34316c');
+  for(const [x,y] of [[43,17],[31,37],[73,43],[55,36]]){r(x,y-3,1,7,paper);r(x-2,y,5,1,paper)}
+  for(let n=0;n<2;n++){
+   g.fillStyle=n?'#34316c':'#ffdc80';g.beginPath();g.arc(66+n*5,20-n*4,11,0,7);g.fill()
+  }
+  r(47,4,3,55,ink);box(3,73,90,37,'#318889');
+  for(let x=9;x<90;x+=14)r(x,77,3,29,'#7acbb2');
+  pose(g,31,48,97,103)
+ }else if(i===3){
+  box(13,47,69,48,'#985934');pose(g,0,55,100,99);
+  box(8,73,77,37,'#d8934d');box(8,73,77,10,'#ffca82');
+  r(42,75,10,33,'#b97139');r(61,89,17,11,paper);
+  for(let k=0;k<4;k++)r(63+k*4,91,2,6,ink)
+ }else if(i===4){
+  box(-7,34,56,64,'#147573');box(-6,64,55,12,'#30a89e');box(18,45,28,52,'#249897');
+  for(let k=0;k<3;k++)for(let y=0;y<14;y++)r(23+k*6+Math.floor(y/4),56+y,2,2,paper);
+  pose(g,22,62,106,90)
+ }else{
+  box(-4,79,104,38,'#2e898a');r(0,85,96,2,'#7ed2bb');pose(g,23,39,92,95,true);
+  for(let k=0;k<28;k++)r(66+k,36-Math.floor(k*.86),4,4,ink);
+  for(let k=0;k<26;k++)r(68+k,37-Math.floor(k*.86),2,2,'#efaa4e');
+  box(59,25,9,16,'#de4466');box(69,31,8,15,paper);box(61,39,11,9,'#ffce45')
+ }
+}
+const buttons=deck.map(([kana,,,label],i)=>{
+ const b=document.createElement('button');
+ b.className='card';b.disabled=true;b.setAttribute('aria-label',kana+'　'+label);
+ b.innerHTML='<canvas width="96" height="120"></canvas><span class="kana">'+kana+'</span><em></em>';
+ b.onclick=()=>choose(i);
+ $('cards').append(b);return b;
+});
+function shuffle(list){
+ for(let j=list.length-1;j>0;j--){
+  const k=Math.floor(Math.random()*(j+1));[list[j],list[k]]=[list[k],list[j]]
+ }
+ return list
+}
+let audio,on=false;
+function tone(hz,d=.09,delay=0){
+ if(!on||!audio)return;
+ const src=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+delay;
+ src.type='triangle';src.frequency.value=hz;src.connect(gain);gain.connect(audio.destination);
+ gain.gain.setValueAtTime(.14,at);gain.gain.exponentialRampToValueAtTime(.001,at+d);
+ src.start(at);src.stop(at+d);
+}
+$('sound').onclick=()=>{
+ on=!on;
+ if(on){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(Audio){audio??=new Audio();audio.resume();tone(660)}
+ }
+ $('sound').textContent=on?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(on))
+};
+let phase='idle',target,order=[],mine=[],theirs=[],remaining=0,duration=0,paused=false,usedFavorite=false,last=0;
+function say(text){$('verse').textContent=text}
+function note(text){$('note').textContent=text}
+function update(){
+ $('me').textContent=mine.length;$('cat').textContent=theirs.length;
+ $('left').textContent='残り '+order.length+' 枚';
+ for(const [i,b] of buttons.entries()){
+  const side=mine.includes(i)?'me':theirs.includes(i)?'cat':'';
+  if(side)b.dataset.side=side;else delete b.dataset.side;
+  b.querySelector('em').textContent=side==='cat'?'もなか':side?'下僕':'';
+  b.disabled=!!side||paused||phase!=='read';
+ }
+}
+function enter(next,ms){
+ phase=next;duration=remaining=ms;last=performance.now();
+ $('bar').style.transform='scaleX('+(phase==='read'?1:0)+')';
+ update()
+}
+function ready(first){
+ buttons.forEach(b=>b.classList.remove('take','wrong'));
+ target=order[0];portrait(2);say(first?'札の場所を覚えよう。':'次の札……');
+ note('最初のひらがなを見て取ろう');
+ enter('ready',first?1900:700)
+}
+function start(){
+ order=shuffle(deck.map((_,i)=>i));mine=[];theirs=[];usedFavorite=false;
+ shuffle(buttons.slice()).forEach(b=>$('cards').append(b));
+ $('go').hidden=true;$('pause').hidden=false;
+ ready(true)
+}
+function read(){
+ const [kana,a,b]=deck[target];
+ $('verse').innerHTML='<div><strong>「'+kana+'」</strong> '+a+'<br>　'+b+'</div>';
+ portrait(16);note('もなかより先に！');tone(784);
+ enter('read',1100+order.length*120+Math.random()*260)
+}
+function choose(i){
+ if(phase!=='read'||paused||!order.includes(i))return;
+ // Settle close taps in the cat's favour, even between animation frames.
+ const left=remaining-(performance.now()-last);
+ if(left<=45)return settle(left>0?'tie':'cat');
+ settle(i===target?'me':'wrong',i)
+}
+function settle(who,i){
+ let taken=target,remove=true;
+ if(who==='me'){
+  mine.push(target);note('お見事！　下僕が１枚');portrait(6);tone(660);tone(990,.15,.08)
+ }else{
+  if(who==='wrong'){
+   buttons[i].classList.add('wrong');
+   if(mine.length){
+    taken=mine.pop();remove=false;
+    note('お手つき！　「'+deck[taken][0]+'」を献上\n正解札は場に残ります')
+   }else note('お手つき！　持ち札が０枚なので\n正解札をもなかに献上')
+  }else if(who==='cat'&&!usedFavorite&&order.length>1&&Math.random()<.18){
+   usedFavorite=true;taken=order[1];note('もなかは「'+deck[taken][0]+'」がお気に入り\n違う札でも、もなかのもの')
+  }else note(who==='tie'?'同時！　もなかの札です':'もなかが１枚、先取り！');
+  theirs.push(taken);portrait(5);tone(392);tone(294,.15,.09)
+ }
+ if(remove)order.splice(order.indexOf(taken),1);
+ if(order.length>1&&order[0]===target)order.push(order.shift());
+ buttons[taken].classList.add('take');
+ enter('show',who==='wrong'||taken!==target?1750:1150)
+}
+function finish(){
+ const diff=mine.length-theirs.length;
+ $('pause').hidden=true;$('go').hidden=false;$('go').disabled=true;$('go').textContent='もう一度';
+ say(diff>0?'下僕の勝ち！':diff<0?'もなかの勝ち！':'引き分け！');
+ note('下僕 '+mine.length+' 枚　対　もなか '+theirs.length+' 枚');
+ portrait(diff<0?5:0);tone(523);tone(diff>0?784:392,.28,.14);
+ enter('result',1000)
+}
+function pause(value){
+ paused=value;last=performance.now();
+ $('pause').textContent=paused?'再開':'ひと休み';
+ $('table').style.visibility=paused?'hidden':'';
+ $('verse').style.visibility=paused?'hidden':'';
+ $('note').style.visibility=paused?'hidden':'';
+ update()
+}
+$('pause').onclick=()=>pause(!paused);
+$('help').onclick=()=>{
+ if(!$('pause').hidden)pause(true);
+ $('rules').showModal()
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pause').hidden)pause(true)});
+function loop(now){
+ if(!paused&&!$('rules').open&&remaining>0){
+  remaining-=Math.max(0,Math.min(100,now-last));
+  if(phase==='read')$('bar').style.transform='scaleX('+Math.max(0,remaining/duration)+')';
+  if(remaining<=0){
+   if(phase==='ready')read();
+   else if(phase==='read')settle('cat');
+   else if(phase==='show')order.length?ready(false):finish();
+   else if(phase==='result')$('go').disabled=false
+  }
+ }
+ last=now;requestAnimationFrame(loop)
+}
+$('go').onclick=start;
+say('最初のひらがなと同じ絵札を\nもなかより先に取ろう。');
+note('６枚取り終えて、多く取った方が勝ち');
+sheet.decode().then(()=>{
+ buttons.forEach((b,i)=>paint(b.querySelector('canvas'),i));portrait(0);
+ $('go').disabled=false;requestAnimationFrame(loop);
+}).catch(()=>note('絵札を読み込めませんでした。再読み込みしてください。'));
+</script>
+</html>
