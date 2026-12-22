@@ -73,6 +73,45 @@ async function checkSpeech(p){
  ]);
  console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
 }
+// Exercise the real decoded tracks with a controlled Japanese utterance.
+async function checkMusic(p){
+ await p.evaluate(()=>{
+  window.requestAnimationFrame=()=>{};
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+   getVoices:()=>[],speak(u){u.onstart()},cancel(){}
+  }});
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{}});
+  if(!on)$('sound').click();
+  start()
+ });
+ await p.waitForFunction(()=>music?.parts.length===2&&audio.currentTime>music.begin+.2,null,{timeout:12000});
+ assert(await p.evaluate(()=>music.parts.every(({source})=>source.loop&&
+  Math.abs(source.loopEnd-source.loopStart-57.6)<.00001&&Math.abs(source.buffer.duration-58)<.05)));
+ const levels=()=>p.evaluate(()=>music.parts.map(part=>Math.round(part.gain.gain.value*100)));
+ assert.deepEqual(await levels(),[47,0]);
+ await p.evaluate(()=>{window.firstMusic=music;read()});
+ await p.waitForFunction(()=>music.parts[1].gain.gain.value>.466);
+ assert.deepEqual(await levels(),[0,47]);
+ await p.evaluate(()=>reading.utterance.onend());
+ await p.waitForFunction(()=>music.parts[0].gain.gain.value>.466);
+ assert.deepEqual(await levels(),[47,0]);
+ assert(await p.evaluate(()=>music===firstMusic));
+ await p.locator('#pause').tap();
+ const pos=await p.evaluate(()=>!music&&musicPosition);
+ assert(pos>0);
+ await p.locator('#pause').tap();
+ await p.waitForFunction(()=>music?.parts.length===2);
+ assert(await p.evaluate(pos=>music!==firstMusic&&musicPosition===pos,pos));
+ await p.locator('#sound').tap();
+ assert(await p.evaluate(()=>!music&&!audio&&!reading));
+ await p.locator('#sound').tap();
+ await p.waitForFunction(()=>music?.parts.length===2);
+ assert(await p.evaluate(()=>{finish();return !music&&!musicPosition}));
+ await p.evaluate(()=>start());
+ await p.waitForFunction(()=>music?.parts.length===2&&musicPosition===0);
+ await p.evaluate(()=>{finish();$('sound').click()});
+ console.log('第５稿の２音源、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
+}
 (async()=>{
  const local=process.argv[2],base=local?'http://localhost/':'https://gerupon-lgtm.github.io/sikumilab-tests/';
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
@@ -82,11 +121,13 @@ async function checkSpeech(p){
   const shot=async name=>{if(process.env.KARUTA_SHOTS)await p.screenshot({path:path.join(process.env.KARUTA_SHOTS,name+'.png'),fullPage:true})};
   if(local)await p.route(base+'**',r=>{
    const file=new URL(r.request().url()).pathname;
+   if(['/neko-karuta/music/otetsuki.mp3','/neko-karuta/music/otetsuki-reading.mp3'].includes(file))
+    return r.fulfill({path:path.join(local,file)});
    return ['/','/neko-karuta/'].includes(file)?r.fulfill({path:path.join(local,file,'index.html')}):r.abort();
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.3');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),9);
@@ -266,6 +307,7 @@ async function checkSpeech(p){
    advance();return phase==='read'&&notes.length===0
   }));
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
+  await checkMusic(p);
   await checkSpeech(p);
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');

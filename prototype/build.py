@@ -7,6 +7,7 @@ import json
 root = Path(__file__).resolve().parent
 src = root / 'src'
 version = '0.81.0'
+karuta_version = '0.6.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -48,7 +49,12 @@ model = read('cat-appearance.js')+'\n'+read('match.js')+'\n'+read('housing.js')+
 drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('moment-art.js')+'\n'+read('guest-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
 if args.karuta:
     args.karuta.mkdir(exist_ok=True, parents=True)
-    page = read('karuta.html').replace('@CAT@',data('monaka.png'))
+    music = args.karuta / 'music'
+    music.mkdir(exist_ok=True)
+    for name in ('otetsuki.mp3', 'otetsuki-reading.mp3'):
+        shutil.copyfile(src / 'karuta-music' / name, music / name)
+    page = (read('karuta.html').replace('@CAT@',data('monaka.png'))
+            .replace('@KARUTA_VER@',karuta_version))
     (args.karuta / 'index.html').write_text(page, encoding='utf-8')
 if args.race:
     # A separate document, with no home UI, storage or service worker.
