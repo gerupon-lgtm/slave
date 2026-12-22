@@ -130,6 +130,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert(await run("s.match.receive.skill===3&&s.match.receive.catPoints===0&&s.match.receive.nextMouse===0&&valid(s)"));
   assert.equal(await shadow.locator('#heading').textContent(),'下僕の勝ち！');
   assert.equal(await shadow.locator('#back').textContent(),'部屋に戻る');
+  await shadow.locator('#again:enabled').waitFor();
+  // The tail keeps moving after the retry unlock, without advancing the match.
+  const motion=await p.evaluate(()=>{
+   const ctx=$('receiveHost').shadowRoot.querySelector('canvas').getContext('2d');
+   const pixels=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data;
+   const tail=pixels(78,78,50,80),face=pixels(154,67,48,42);
+   const before=JSON.stringify(s.match);
+   let moved=false,now=performance.now();
+   for(let i=0;i<32&&!moved;i++){
+    receiveView.paint(now+=50);
+    moved=pixels(78,78,50,80).some((v,j)=>v!==tail[j]);
+   }
+   return moved&&pixels(154,67,48,42).every((v,j)=>v===face[j])&&before===JSON.stringify(s.match)
+  });
+  assert(motion,'Only the tail should move on the cat’s loss screen');
   await shot('win');
   // 0–2, then a rare body hit. The card must end the game exactly once.
   await tap('again');await p.waitForFunction(()=>s.match.receive.stage==='set');
