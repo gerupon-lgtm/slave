@@ -22,7 +22,7 @@ async function checkSpeech(p){
   check(spoken.length===1&&spoken[0].text===''&&spoken[0].volume===0&&cancelled===1,'初回タップで音声を準備');
   spoken.length=cancelled=0;
   const showCard=i=>{
-   mine=[];theirs=[];order=[i];arrange([i]);ready(false);read();
+   mine=[];theirs=[];order=[i];arrange([i]);ready();read();
    const [kana,a,b]=deck[i];
    check($('verse').innerText==='「'+kana+'」 '+a+'\n　'+b,'読み札の文字');
    check(!buttons[i].disabled,'読み始めからタップ可能')
@@ -64,7 +64,8 @@ async function checkSpeech(p){
   return lines
  });
  assert.equal(lines.length,24);
- assert(lines.every(line=>/^[ぁ-んー、　]+。$/.test(line)));
+ assert.equal(lines[11],'まどのとり、ねこわかかかか、あれ？　どこだ？');
+ assert(lines.every(line=>/^[ぁ-んー、　？]+[。？]$/.test(line)));
  assert.deepEqual(lines.slice(0,6),[
   'あけろとないたが、でるとわ　いってない。','いらないとのこした、きのうとおなじごはん。',
   'ねているだけで、げぼくがよろこぶ。','はこがすき、なかみはげぼくにあげよう。',
@@ -85,18 +86,21 @@ async function checkSpeech(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.5.2');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
-  assert.equal(await p.locator('.card').count(),6);
+  assert.equal(await p.locator('.card').count(),9);
+  assert.equal(await p.locator('#sizes').count(),0);
+  assert(await p.evaluate(()=>deck.length===24&&new Set(deck.map(d=>d[0])).size===24&&
+   new Set(buttons.map(b=>b.querySelector('canvas').toDataURL())).size===24&&deck.every(d=>d[4].startsWith(d[0]))));
   const phaseIs=x=>p.waitForFunction(x=>phase===x,x,{timeout:5000});
-  for(const [width,height] of [[390,844],[320,568],[740,360],[414,700],[375,740]]){
+  for(const [width,height] of [[390,844],[320,568],[740,360],[414,700],[430,932],[375,740]]){
    await p.setViewportSize({width,height});await shot('start'+width);
    const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
    assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
   }
   assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
-  // The same six positions can hold any card after shuffling. Check the
+  // The same nine positions can hold any card after shuffling. Check the
   // actual paw canvas at contact and after the cat has pulled back.
   const reach=await p.evaluate(()=>{
    const seen=[];
@@ -114,56 +118,29 @@ async function checkSpeech(p){
    let leftEyePixels;
    const saved={phase,play,duration,remaining};
    phase='show';duration=1150;
-   for(const [index,b] of buttons.slice(0,6).entries()){
-    play={index,player:false,delay:0,returnMs:0,start:1};
+   for(const [index,b] of Array.from($('cards').children).entries()){
+    play={index:buttons.indexOf(b),player:false,delay:0,returnMs:0,start:1};
     remaining=duration-115;drawPaws();
     const scale=180/paws.clientWidth;
-    const x=Math.round((b.offsetLeft+b.offsetWidth*.60)*scale);
+    const x=Math.round((b.offsetLeft-paws.offsetLeft+b.offsetWidth*.60)*scale);
     const y=Math.round((b.offsetTop+b.offsetHeight*.42)*scale);
     const white=ctx.getImageData(x,y,1,1).data[0]===255;
     const eyes=iris();
-    if(index===3)leftEyePixels=eyes;
-    const mirrored=index!==5||eyes.every(p=>leftEyePixels.includes(p+179-2*(p%180)));
+    if(index===6)leftEyePixels=eyes;
+    const mirrored=index!==8||eyes.every(p=>leftEyePixels.includes(p+179-2*(p%180)));
     remaining=duration-900;drawPaws();
-    seen.push(white&&eyes.length===[0,0,0,22,17,22][index]&&mirrored&&iris().length===0);
+    seen.push(white&&(index<6||eyes.length===[22,17,22][index-6])&&mirrored&&iris().length===0);
     b.classList.remove('claimed')
    }
    ({phase,play,duration,remaining}=saved);drawPaws();
    return seen
   });
-  assert.deepEqual(reach,[true,true,true,true,true,true]);
-  const sizes=p.locator('#sizes button');
-  assert.deepEqual(await sizes.allTextContents(),['６枚','９枚']);
-  assert.equal(await sizes.first().getAttribute('aria-pressed'),'true');
-  await sizes.last().tap();
-  for(const [width,height] of [[320,568],[390,844],[430,932],[740,360],[375,740]]){
-   await p.setViewportSize({width,height});
-   const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
-   assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
-  }
-  assert(await p.evaluate(()=>{
-   if(deck.length!==24||new Set(deck.map(d=>d[0])).size!==24||$('cards').childElementCount!==9)return false;
-   const pictures=new Set(buttons.map(b=>b.querySelector('canvas').toDataURL()));
-   if(pictures.size!==24||deck.some(d=>!d[4].startsWith(d[0])))return false;
-   const saved={phase,play,duration,remaining};
-   phase='show';duration=1150;
-   for(const b of $('cards').children){
-    const index=buttons.indexOf(b);
-    play={index,player:false,delay:0,returnMs:0,start:1};
-    remaining=duration-115;drawPaws();
-    const scale=180/paws.clientWidth;
-    const x=Math.round((b.offsetLeft-paws.offsetLeft+b.offsetWidth*.6)*scale);
-    const y=Math.round((b.offsetTop+b.offsetHeight*.42)*scale);
-    if(ctx.getImageData(x,y,1,1).data[0]!==255)throw Error('前足が届かない '+index);
-    remaining=duration-900;drawPaws();b.classList.remove('claimed')
-   }
-   ({phase,play,duration,remaining}=saved);drawPaws();return true
-  }));
-  await sizes.first().tap();
+  assert.deepEqual(reach,Array(9).fill(true));
   await p.evaluate(()=>{
-   window.notes=[];
+   window.notes=[];window.beats=[];
+   document.querySelector('#go').addEventListener('click',()=>{window.startAt=performance.now()},{capture:true});
    const startOsc=OscillatorNode.prototype.start;
-   OscillatorNode.prototype.start=function(...args){notes.push([this.frequency.value,$('count')?.textContent??null]);return startOsc.apply(this,args)}
+   OscillatorNode.prototype.start=function(...args){beats.push(performance.now()-startAt);notes.push([this.frequency.value,$('count')?.textContent??null]);return startOsc.apply(this,args)}
   });
   const choices=p.locator('#levels button');
   assert.deepEqual(await choices.allTextContents(),['ゆっくり','ふつう','すばやい']);
@@ -186,17 +163,19 @@ async function checkSpeech(p){
   }
   const boardTop=()=>p.locator('#table').evaluate(el=>el.getBoundingClientRect().top);
   await p.locator('#go').tap();
-  const sixTop=await boardTop();
-  assert(await p.evaluate(()=>duration===3000&&$('levels').hidden&&buttons.every(b=>b.disabled)));
-  for(const digit of ['3','2','1']){
+  const startTop=await boardTop();
+  assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&notes.length===0&&$('levels').hidden&&buttons.every(b=>b.disabled)));
+  for(const digit of ['5','4','3','2','1']){
    await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
    await shot('count'+digit)
   }
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
-  assert(Math.abs(await boardTop()-sixTop)<1);
-  assert.deepEqual(await p.evaluate(()=>notes),[[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
-  assert(await p.evaluate(()=>new Set(order).size===6&&order.every(i=>buttons[i].isConnected)&&$('sizes').hidden));
+  assert(Math.abs(await boardTop()-startTop)<1);
+  assert(await p.evaluate(()=>beats[0]>=590&&beats[5]-beats[0]>=4980));
+  console.log('開始から第１音まで',await p.evaluate(()=>Math.round(beats[0])),'ms');
+  assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
+  assert(await p.evaluate(()=>new Set(order).size===9&&order.every(i=>buttons[i].isConnected)));
   await p.locator('#pause').tap();
   assert(await p.evaluate(()=>paused));
   await p.locator('#sound').tap();
@@ -213,14 +192,14 @@ async function checkSpeech(p){
   await shot('wrong');
   await p.waitForFunction(()=>buttons[theirs[0]].getBoundingClientRect().top<buttons[theirs[0]].offsetTop+$('table').getBoundingClientRect().top-12);
   await shot('pull');
-  assert(await p.evaluate(()=>theirs.length===1&&mine.length===0&&order.length===5));
+  assert(await p.evaluate(()=>theirs.length===1&&mine.length===0&&order.length===8));
   await phaseIs('read');await tap(false);
-  assert(await p.evaluate(()=>mine.length===1&&order.length===4));
+  assert(await p.evaluate(()=>mine.length===1&&order.length===7));
   await p.waitForFunction(()=>phase==='show'&&duration-remaining>210);
   assert(await p.evaluate(()=>play.player&&play.index===mine[0]));
   await shot('miss');
   await phaseIs('read');await tap(true);
-  assert(await p.evaluate(()=>mine.length===0&&theirs.length===2&&order.length===4));
+  assert(await p.evaluate(()=>mine.length===0&&theirs.length===2&&order.length===7));
   await phaseIs('read');await p.evaluate(()=>{remaining=20;choose(target)});
   assert.match(await p.locator('#note').textContent(),/同時/);
   await p.evaluate(()=>{Math.random=()=>0});
@@ -229,7 +208,7 @@ async function checkSpeech(p){
   await phaseIs('show');
   assert.match(await p.locator('#note').textContent(),/お気に入り/);
   assert(await p.evaluate(()=>play.index===theirs.at(-1)&&!play.player));
-  await phaseIs('read');await tap(false);
+  for(let i=0;i<4;i++){await phaseIs('read');await tap(false)}
   await phaseIs('ready');
   assert(await p.evaluate(()=>duration===1200&&order.length===1&&!buttons[target].disabled&&!reading&&!$('table').classList.contains('duel')));
   await shot('wait');
@@ -237,34 +216,35 @@ async function checkSpeech(p){
   assert(await p.evaluate(()=>duration>=550&&duration<=1050&&$('table').classList.contains('duel')));
   await shot('duel');await tap(false);
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
-  assert(await choices.first().isVisible()&&await choices.first().isDisabled()&&await sizes.last().isDisabled());
-  assert(await p.evaluate(()=>mine.length===2&&theirs.length===4&&new Set([...mine,...theirs]).size===6));
+  assert(await choices.first().isVisible()&&await choices.first().isDisabled());
+  assert(await p.evaluate(()=>mine.length===5&&theirs.length===4&&new Set([...mine,...theirs]).size===9));
   await choices.first().tap();
-  await p.locator('#go:enabled').tap();await phaseIs('ready');
-  assert(await p.evaluate(()=>speed===0&&mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
+  await p.locator('#go:enabled').tap();await phaseIs('prepare');
+  assert(await p.evaluate(()=>speed===0&&mine.length===0&&theirs.length===0&&order.length===9&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
   await p.evaluate(()=>{
-   Math.random=()=>.75;arrange([0,1,2,3,4,5]);mine=[1,2];theirs=[3,4,5];order=[0];ready(false);pause(true);choose(0)
+   Math.random=()=>.75;arrange([0,1,2,3,4,5,6,7,8]);mine=[1,2,6];theirs=[3,4,5,7,8];order=[0];ready();pause(true);choose(0)
   });
   assert(await p.evaluate(()=>duration===2400&&phase==='ready'&&buttons[0].disabled));
   await p.locator('#pause').tap();
   const card=await p.locator('.card:enabled').boundingBox();
   await p.mouse.move(card.x+card.width/2,card.y+card.height/2);
   await p.mouse.down();
-  assert(await p.evaluate(()=>phase==='show'&&$('verse').textContent.includes('お手つき')&&mine.length===2&&theirs.length===4&&theirs.at(-1)===0&&order.length===0));
+  assert(await p.evaluate(()=>phase==='show'&&$('verse').textContent.includes('お手つき')&&mine.length===3&&theirs.length===6&&theirs.at(-1)===0&&order.length===0));
   await p.mouse.up();await shot('early');
   await phaseIs('result');
-  assert(await p.evaluate(()=>mine.length+theirs.length===6));
-  console.log('難易度３段階・反応時間の抽選・３秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
-  await sizes.last().tap();
+  assert(await p.evaluate(()=>mine.length+theirs.length===9));
+  console.log('難易度３段階・反応時間の抽選・５秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
+  await p.waitForSelector('#go:enabled');
   await p.locator('#sound').tap();
   await p.evaluate(()=>{notes.length=0});
   await p.locator('#go').tap();
   const nineTop=await boardTop();
-  assert(await p.evaluate(()=>count===9&&duration===5000&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
+  assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
   await p.locator('#pause').tap();
   const frozen=await p.evaluate(()=>remaining);
   await p.waitForTimeout(150);
   assert.equal(await p.evaluate(()=>remaining),frozen);
+  assert(await p.evaluate(()=>phase==='prepare'&&notes.length===0));
   await p.locator('#pause').tap();
   await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
   assert(Math.abs(await boardTop()-nineTop)<1);
@@ -281,11 +261,13 @@ async function checkSpeech(p){
     if(n<8)advance()
    }
    if(phase!=='result'||mine.length!==5||theirs.length!==4||new Set([...mine,...theirs]).size!==9||[...mine,...theirs].some(i=>!all.has(i)))return false;
-   notes.length=0;start();advance();return phase==='read'&&notes.length===0
+   notes.length=0;start();advance();
+   if(phase!=='ready'||$('count').textContent!=='5'||duration!==5000)return false;
+   advance();return phase==='read'&&notes.length===0
   }));
-  console.log('全24種類の抽選・９枚の前足と決着・６枚と９枚のカウント音と表示・消音 OK');
+  console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
   await checkSpeech(p);
   assert.deepEqual(errors,[]);
-  console.log(p.url(),'初期音ON・消音・６位置の前足・黒目の大きさと視線・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
+  console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
