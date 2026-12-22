@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.2');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.3');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
@@ -28,8 +28,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   // actual paw canvas at contact and after the cat has pulled back.
   const reach=await p.evaluate(()=>{
    const seen=[];
-   const hasEyes=()=>ctx.getImageData(0,0,180,paws.height).data.some((v,i,a)=>
-    i%4===0&&v===180&&a[i+1]===204&&a[i+2]===100);
+   // Count the two green iris shades. Larger pupils obscure more of
+   // the iris, and the side poses must be mirror images of each other.
+   const iris=()=>{
+    const data=ctx.getImageData(0,0,180,paws.height).data;
+    const points=[];
+    for(let i=0;i<data.length;i+=4){
+     const rgb=(data[i]<<16)|(data[i+1]<<8)|data[i+2];
+     if(rgb===0xb4cc64||rgb===0x8c9f4d)points.push(i/4)
+    }
+    return points
+   };
+   let leftEyePixels;
    const saved={phase,play,duration,remaining};
    phase='show';duration=1150;
    for(const [index,b] of buttons.entries()){
@@ -39,9 +49,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     const x=Math.round((b.offsetLeft+b.offsetWidth*.60)*scale);
     const y=Math.round((b.offsetTop+b.offsetHeight*.42)*scale);
     const white=ctx.getImageData(x,y,1,1).data[0]===255;
-    const face=hasEyes();
+    const eyes=iris();
+    if(index===3)leftEyePixels=eyes;
+    const mirrored=index!==5||eyes.every(p=>leftEyePixels.includes(p+179-2*(p%180)));
     remaining=duration-900;drawPaws();
-    seen.push(white&&face===(index>=3)&&!hasEyes());
+    seen.push(white&&eyes.length===[0,0,0,22,17,22][index]&&mirrored&&iris().length===0);
     b.classList.remove('claimed')
    }
    ({phase,play,duration,remaining}=saved);drawPaws();
@@ -89,6 +101,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.locator('#go:enabled').tap();await phaseIs('ready');
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
   assert.deepEqual(errors,[]);
-  console.log(p.url(),'初期音ON・消音・６位置の前足と顔・前足・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
+  console.log(p.url(),'初期音ON・消音・６位置の前足・黒目の大きさと視線・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
