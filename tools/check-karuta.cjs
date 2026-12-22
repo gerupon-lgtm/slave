@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.2.2');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),6);
@@ -24,6 +24,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
   }
   assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
+  // The same six positions can hold any card after shuffling. Check the
+  // actual paw canvas at contact and after the cat has pulled back.
+  const reach=await p.evaluate(()=>{
+   const seen=[];
+   const hasEyes=()=>ctx.getImageData(0,0,180,paws.height).data.some((v,i,a)=>
+    i%4===0&&v===180&&a[i+1]===204&&a[i+2]===100);
+   const saved={phase,play,duration,remaining};
+   phase='show';duration=1150;
+   for(const [index,b] of buttons.entries()){
+    play={index,player:false,delay:0,returnMs:0,start:1};
+    remaining=duration-115;drawPaws();
+    const scale=180/paws.clientWidth;
+    const x=Math.round((b.offsetLeft+b.offsetWidth*.60)*scale);
+    const y=Math.round((b.offsetTop+b.offsetHeight*.42)*scale);
+    const white=ctx.getImageData(x,y,1,1).data[0]===255;
+    const face=hasEyes();
+    remaining=duration-900;drawPaws();
+    seen.push(white&&face===(index>=3)&&!hasEyes());
+    b.classList.remove('claimed')
+   }
+   ({phase,play,duration,remaining}=saved);drawPaws();
+   return seen
+  });
+  assert.deepEqual(reach,[true,true,true,true,true,true]);
   await p.locator('#go').tap();
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
@@ -65,6 +89,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.locator('#go:enabled').tap();await phaseIs('ready');
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===0&&order.length===6&&localStorage.getItem('sikumilab.cat-days.run.1')==='untouched'));
   assert.deepEqual(errors,[]);
-  console.log(p.url(),'初期音ON・消音・前足・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
+  console.log(p.url(),'初期音ON・消音・６位置の前足と顔・前足・引き寄せ・空振り・６枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
