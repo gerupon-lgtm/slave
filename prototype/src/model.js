@@ -58,7 +58,7 @@ const records = {
  selfReturn:'呼びに来た。待っていると、ひとりで器に戻った。',
  alone:'離れたところで、最後まで食べた。'
 };
-const bowl={x:88,y:158}, side={x:143,y:167}, desk={x:253,y:286};
+const bowl={x:88,y:158}, side={x:124,y:163}, desk={x:253,y:286};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function walk(p,to,speed,dt){
@@ -438,6 +438,7 @@ function offended(s){
 }
 function roomPhase(l,phase){
  delete l.napReply;
+ delete l.i2Quiet;delete l.i2Shy;
  delete l.closeAfterCross;
  if(l.retryLap)delete l.retryLap;
  if(l.bowlVisit&&!bowlPhases.includes(phase))delete l.bowlVisit;
@@ -627,7 +628,8 @@ function living(s,dt){
   l.right=c.x<176;
   if(t>.83)next('window');
  }else if(m==='window'){
-  if(go({x:161,y:139},145))next('chatter');
+  const w=roomWindow(s),x=clamp(161,w.left+26,w.right-28);
+  if(aroundWater(c,{x,y:111},go,145))next('chatter');
  }else if(m==='chatter'){
   l.right=t<2.1;
   if(t>.4)note(s,diaryLines.window.chatter);
@@ -640,7 +642,7 @@ function living(s,dt){
  }else if(m==='seekOwner'){
   // Approach at a walk. A moving player may get away from the ambush.
   const right=sideFor(s.p,c);
-  if(go(atSide(s.p,right,38),109)){
+  if(aroundWater(c,atSide(s.p,right,38),go,109)){
    l.right=right;
    next(s.birdEnding||(Math.random()<.32?'ankle':'protest'));
   }else if(t>4.3)finish();
@@ -796,6 +798,8 @@ const diaryLines={
   bliss:'あごを預けてくれた。ふわっと、おひさまの匂い。',
   escape:'顔を寄せると、ひらりと逃げた。',
   duck:'手を伸ばすと、腕の下をすり抜けた。',
+  belly:'腕の中で、ごろんとおなかを見せてくれた。',
+  resist:'前足で胸を押されたので、そっと下ろした。',
   slipOut:'抱き上げたはずなのに、腕の中からするり。',
   cuddle:'抱き上げると、腕に体を預けてきた。',
   wash:'そっと手を引くと、その場で毛づくろいを始めた。',
@@ -908,7 +912,10 @@ function note(s,msg){
 }
 function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
- const n=fresh(s.name,s.outcome,s.range,s.gaze,s.sleepy);
+ const n=fresh(s.name,s.house.memory||s.outcome,s.range,s.gaze,s.sleepy);
+ clearDoorstep(s);
+ delete s.playHint;delete s.hintUntil;
+ delete s.quizInvite;
  n.coatId=s.coatId??defaultCoat;
  n.budget=nextBudget(s);
  if(ownsPillow(s.house))n.house.sofaPillow=true;
@@ -954,6 +961,9 @@ function serve(s){
 const maxScoops=3;
 function addScoop(s){
  if(s.scene!=='food'||s.meal==='empty')return false;
+ if(s.meal==='done'&&s.house.pace?.asking&&!s.house.extraFood){
+  s.scene='room';anotherMeal(s);note(s,diaryLines.food.serve);return true;
+ }
  s.house.extraFood=Math.min(maxScoops,(s.house.extraFood||0)+1);
  note(s,s.meal==='done'?diaryLines.food.second:diaryLines.food.extra);
  s.scene='room';
@@ -1163,7 +1173,10 @@ function eating(s,dt){
  if(!s.remaining){
   if(!s.outcome){s.outcome=s.near?'stayed':'alone';note(s,records[s.outcome])}
   s.contact.trust=Math.min(1,s.contact.trust+.12);
-  s.meal='done';s.life.round=0;restCat(s,1.8);note(s,s.house.extraFood?diaryLines.food.left:diaryLines.food.empty);
+  s.meal='done';s.life.round=0;
+  if(['called','selfReturn','early'].includes(s.outcome))s.house.memory=s.outcome;
+  resetHunger(s);
+  restCat(s,1.8);note(s,s.house.extraFood?diaryLines.food.left:diaryLines.food.empty);
   if(s.chore==='vacuum')roomPhase(s.life,'scoot');
   else if(s.house.seated&&s.house.trayCleanedAt===undefined)roomPhase(s.life,'sitDown');
   delete s.house.seated;
@@ -1213,7 +1226,7 @@ function validFlow(s){
  if(f.kind==='dawn')return s.scene==='room'&&s.meal==='empty';
  const after=f.t>=flowCut[f.kind],room=f.kind==='focus'?!after:after;
  if(s.scene!==(room?'room':'food'))return false;
- if(f.extra)return f.kind!=='pour'||!after||!!s.house.extraFood;
+ if(f.extra)return f.kind!=='pour'||!after||!!s.house.extraFood||s.meal==='return';
  return s.meal===(after&&f.kind==='pour'?'return':'empty');
 }
 function settle(s){
@@ -1303,7 +1316,121 @@ function tickThrill(s,dt){
  if(a.kind==='toy'){s.scene='room';s.toy=toy();s.afterToy=2.5}
  else {s.cat={...thrillRest};s.life.right=false;s.life.bowlReadyAt=s.catTime+60;restCat(s,4)}
 }
+// Clock acceleration applies only during active play, never to input windows.
+const guidedTrials=new WeakSet();
+const wallRate=30;
+function advanceWallTime(v,dt){
+ v.clock+=wallRate*dt;
+ v.lead+=(wallRate-1)*dt;
+}
+function aroundWater(c,goal,go,speed){
+ if(Math.min(c.y,goal.y)<125&&Math.max(c.y,goal.y)>122){
+  const bank=c.x<163?110:215;
+  if(c.y>154&&goal.y<125){
+   if(c.x>110&&c.x<215){go({x:bank,y:c.y},speed);return false}
+  }
+  if(c.y<125&&goal.y>153&&c.x>110&&c.x<215){
+   go({x:bank,y:111},speed);return false;
+  }
+  if(goal.y<125&&c.y>111){go({x:bank,y:111},speed);return false}
+  if(goal.y>153&&c.y<155){go({x:bank,y:155},speed);return false}
+ }
+ return go(goal,speed);
+}
+function mealPlan(v){
+ const h=v.house;
+ if(!h.pace){
+  const day=Math.floor(v.clock/86400)*86400;
+  const at=hour=>Math.random()<.2?null:day+hour*3600+Math.floor(Math.random()*121)*60;
+  h.pace={lunch:at(11),supper:at(17),next:v.clock+(v.meal==='done'?14400+Math.random()*7200:480+Math.random()*420),tries:0,asking:false};
+ }
+ return h.pace;
+}
+function resetHunger(v){
+ const p=mealPlan(v);
+ p.next=v.clock+14400+Math.random()*7200;p.tries=0;p.asking=false;
+}
+function anotherMeal(v){
+ stopActivity(v);
+ Object.assign(v,{meal:'return',outcome:'',remaining:13,visiting:false,holding:0,solo:false,called:false,away:false,wait:0});
+ mealPlan(v).asking=false;
+}
+function tickPace(v){
+ const h=v.house;
+ if(v.scene!=='room'||v.intro||v.flow||v.visit||v.thrill||v.quiz||v.relocation||v.chore||v.action||v.target||
+    v.cue||v.holding||v.quizInvite||v.guests?.bell||v.life.phase!=='rest'||v.age<3||h.dodge||h.flehmen||h.reply||h.seated||mealInProgress(v))return;
+ const p=mealPlan(v);
+ if(v.clock>=p.next){
+  if(h.extraFood){
+   h.extraFood--;anotherMeal(v);note(v,'器に残っていたごはんを食べ始めた。');return;
+  }
+  ensureNature(v);
+  const level=p.tries++%5,active=v.nature==='playful',careful=v.nature==='sensitive';
+  p.asking=true;
+  // Pause between visits. A shy cat retreats for longer after looking up.
+  p.next=v.clock+(active?(level===4?2400:780):careful?(level%2?3360:2100):2400);
+  if(active&&(level>=2||level===1&&Math.random()<.45)){
+   v.holding=level<=2?3:5;
+   note(v,level<=2?'ごはんを待ちきれず、足もとまで呼びに来た。':'ごはんの時間。足もとにまとわりついている。');
+  }else{
+   const opening=v.life.round===1&&v.meal==='empty';
+   startStory(v,'dish-ask');
+   if(opening)v.life.round=1;
+   v.life.i2Quiet=careful||(!active&&level%2===0);
+   if(careful)v.life.i2Shy=true;
+  }
+ }else if(!v.quizInvite&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
+  h.ballAt=v.age+160+Math.random()*90;
+  inviteDuel(v,'rollBall');
+ }
+}
+const games77=['dojo','ball','mole'];
+function experiencedGames(v){
+ const d=v.diary;
+ if(!d)return [];
+ if(!d.games){
+  const legacy=[d.catWins||d.myWins||v.log.some(l=>l.endsWith(diaryLines.dojo.bored)),d.ballWins||d.ballCatWins,d.moleWins||d.moleCatWins];
+  return games77.filter((_,i)=>legacy[i]);
+ }
+ return d.games;
+}
+function trackGames(v){
+ const a=v.match,d=v.diary;
+ if(a){
+  const k=a.mole?'mole':a.ball?'ball':'dojo';
+  const played=a.me+a.cat>0||!['ready','intro','invite','serveBall','leave'].includes(a.phase);
+  if(played&&!experiencedGames(v).includes(k)){
+   d.games=[...experiencedGames(v),k];d.newGame=k;
+  }
+ }else if(v.scene==='room'&&!v.flow&&!v.intro){
+  if(d.newGame&&!d.stamp&&!d.discovery&&!v.visit&&!v.quiz&&!v.guests?.bell){
+   v.playHint=({dojo:'ねこぱんち道場',ball:'ボール遊び',mole:'ネズミ争奪戦'})[d.newGame];
+   v.hintUntil=v.catTime+4;delete d.newGame;
+  }
+  if(v.playHint&&v.catTime>=v.hintUntil){delete v.playHint;delete v.hintUntil}
+ }
+}
+function validReview(v){
+ if(!v)return false;
+ const d=v.diary,h=v.house,p=h?.pace;
+ const num=n=>Number.isFinite(n)&&n>=0&&n<=1e12;
+ if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>31))return false;
+ if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>3||d.games.some(k=>!games77.includes(k))||new Set(d.games).size!==d.games.length))return false;
+ if(d?.newGame!==undefined&&!games77.includes(d.newGame))return false;
+ if(v.playHint!==undefined&&(!['ねこぱんち道場','ボール遊び','ネズミ争奪戦'].includes(v.playHint)||!num(v.hintUntil)))return false;
+ if(h?.memory!==undefined&&!['early','called','selfReturn'].includes(h.memory))return false;
+ if([h?.remembered,h?.ateCake,v.life?.i2Quiet,v.life?.i2Shy].some(flag=>flag!==undefined&&typeof flag!=='boolean'))return false;
+ if(h?.ballAt!==undefined&&!num(h.ballAt))return false;
+ if(p!==undefined&&(!p||![p.lunch,p.supper].every(n=>n===null||num(n))||!num(p.next)||!Number.isSafeInteger(p.tries)||p.tries<0||typeof p.asking!=='boolean'))return false;
+ return true;
+}
+
 function tick(s,dt,obscured=false){
+ if(!obscured&&s.house&&s.diary){
+  if(!standardTrials.has(s))tickDoorstep(s,dt);
+  if(!guidedTrials.has(s)&&!standardTrials.has(s)&&!skipMoleOffers.has(s))tickPace(s);
+  trackGames(s);
+ }
  if(s.visit)return tickVisit(s,dt);
  if(s.quiz)return tickQuiz(s,dt);
  if(s.relocation)return tickHousing(s,dt);
@@ -1330,7 +1457,7 @@ function tick(s,dt,obscured=false){
 }
 function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);
- if(s.scene!=='kitchen'||!s.kitchen.run){s.clock+=6*dt;s.lead+=5*dt}
+ if(s.scene!=='kitchen'||!s.kitchen.run){advanceWallTime(s,dt)}
  s.catTime+=dt;
  if(s.scene!=='room')delete s.house.dodge;
  if(s.scene==='kitchen')return tickKitchen(s,dt);
@@ -1376,7 +1503,7 @@ function validPlay(a,num,point){
   (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
 }
 function valid(s){
- if(!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
+ if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
  if(!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||

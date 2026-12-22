@@ -1,7 +1,7 @@
 // The narrator's card stays clear of the cat. No speech bubble on the cat.
 function drawQuiz(s){
  const q=s.quiz;
- if(q.phase==='act')return;
+ if(q.phase==='act'||q.phase==='clue')return;
  if(q.phase==='affection'){
   if(s.life.phase==='headRub'){
    const t=s.life.time;
@@ -142,4 +142,50 @@ function quizAction(s){
   }
   if(call)bubble(topic==='meows'?call+'　にゃあ！':'にゃあ！',clamp(x,55,305),Math.max(26,y-66));
  }
+}
+
+// Clues are previews, with no writes to the story, position or answer.
+function drawClue(v){
+ const q=v.quiz,{topic,answer:id,t}=q,z=roomCatScale,offset=quizOffset(v);
+ const at=(x,y,right=false,frame=0)=>{shadow(x,y,23,4);cat(x,y,frame,z,right)};
+ if(topic==='meows'){
+  human(v);
+  const call=quizCall(q);
+  at(v.cat.x,v.cat.y-(call?3:0),v.p.x>v.cat.x,call?16:0);
+  if(call)bubble('にゃあ！',clamp(v.cat.x,52,308),Math.max(25,v.cat.y-68));
+  return;
+ }
+ if(['where','jump','taste'].includes(topic)){
+  const target=quizItemX(q,id);
+  const k=clamp(Math.floor(t/1.12),0,2),food=topic==='taste';
+  const x=food?quizItemX(q,q.options[k])+20:target+(target>=180?-48:48);
+  const y=food?238+offset:266+offset;
+  quizAction({...v,cat:{x:-180,y:-100},quiz:{...q,show:undefined}});
+  const sniff=food&&k===q.options.indexOf(id)&&t%1.12>.27;
+  at(x,y,!food&&target>=180,sniff?17:!food&&t>1.55?19:0);
+  if(sniff)heart(x-14,y-60);
+  return;
+ }
+ human(v);
+ const dest=topic==='want'?quizDestination(v):{x:roomStories[id][2],y:roomStories[id][3]};
+ if(id==='window-cat')dest.x=roomWindow(v).left+16;
+ const u=smooth(t,.05,1.28);
+ const x=v.cat.x+(dest.x-v.cat.x)*u,y=v.cat.y+(dest.y-v.cat.y)*u;
+ if(u<1){at(x,y,dest.x>v.cat.x,8+Math.floor(t*10)%4);return}
+ if(id==='door'){drawDoorPose(v,x,y,t-.17,t<1.92||t>2.72);return}
+ if(id==='play'||id==='sofa-tease'||id==='shoji-poke'){
+  reachPose(x,y,t,id==='play'?v.life.wand.x>x:id==='shoji-poke',24,-10,smooth(t,1.3,2.3));return;
+ }
+ at(x,y,id==='window-cat'||id==='curtain-hide',id==='meal'||id==='dish-ask'?17:id==='drift'||id==='sun-patch'?19:0);
+}
+function clueReview(q){
+ const label=quizLabel(q,q.answer);
+ if(q.topic==='where'||q.topic==='jump')return label+'の方に体を向けていたね。';
+ if(q.topic==='meows')return '口を開いたのは'+label+'だったね。';
+ if(q.topic==='taste')return label+'にだけ鼻を寄せていたね。';
+ if(q.topic==='yesterday')return '昨日の日記に、'+label+'のことが残っていたね。';
+ return ({meal:'器に鼻を寄せていたね。',door:'扉と下僕を交互に見ていたね。',play:'猫じゃらしに前足を伸ばしていたね。',
+  'sofa-tease':'ソファの角に前足を伸ばしていたね。','dish-ask':'器に鼻を寄せていたね。','sun-patch':'ひなたで腰を下ろしていたね。',
+  'curtain-hide':'カーテンのそばに近づいたね。','window-cat':'窓の外に目を向けていたね。',drift:'走る前に低く身構えたね。',
+  'shoji-poke':'障子に前足を伸ばしていたね。',fusuma:'ふすまの前で立ち止まったね。',kotatsu:'こたつに近づいていたね。'})[q.answer];
 }

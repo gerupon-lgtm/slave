@@ -26,8 +26,13 @@ function guestScene(v,a){
 }
 function guestCaption(v,a){
  const {i,phase:m}=a,p=v.guests.people[i],type=p.type,name=guestName(v,i);
- if(m==='arrive'&&i===5&&p.count===1&&v.guests.past.length)return '「はじめまして、ご近所の者です」';
- if(m==='arrive')return (a.absent?'置き配の通知。':'ピンポーン！')+'\n'+name+(a.absent?'から荷物だ。':'が来た。');
+ if(m==='arrive'){
+  if(a.self)return i===2?'カチャッ。':i===4?'ピンポン、ピンポン、ピンポーン！':'ピンポーン！';
+  return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
+ }
+ if(a.entering)return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':name+'が遊びに来た。';
+ if(a.missed&&i===9)return m==='delivery'?'玄関先に不在票が置いてある。':'不在票を取った。';
+ if(a.missed&&i===10)return m==='delivery'?'ユーバーイーツの袋だ。いい匂いがする。':'料理の袋を受け取った。鼻を寄せて、すんすん。';
  if(a.found&&a.t<.85&&(m==='special'||m==='meet'&&i<3&&!a.gift))return 'いたいた。そろりと出てきた。';
  if(m==='name')return 'さっきの'+guestNames[i]+'、名前なんだったっけ？';
  if(m==='delivery'||m==='delivered')return m==='delivery'?(a.absent?'もう誰もいない。玄関に大きな箱。':doorstep[i-9][0]):
@@ -35,7 +40,7 @@ function guestCaption(v,a){
  if(m==='special'||m==='after')return guestScene(v,a)[+(m==='after')];
  if(m==='photo')return a.rare?'写真には立派な猫。そっちのお見合い？':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」';
  if(m==='return')return '下僕が戻ると、背筋がぴん。\nさっきの声、誰？';
- if(m==='hide')return (a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰がもぞもぞ。','窓の下で、耳がぴくっ。','枕の陰で、もぞもぞ。'][a.spot];
+ if(m==='hide')return (a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰で、耳がぴくっ。','窓辺で、耳がぴくっ。','布団の端が、もぞもぞ。'][a.spot];
  if(m==='hold')return 'そっと抱っこ。　'+a.t.toFixed(1)+' 秒\n嫌がったら離してあげよう。';
  if(m==='happy')return '腕の中で、ふにゃり。\n抱っこ '+a.held.toFixed(1)+' 秒。';
  if(m==='watch')return '少し離れて、猫に任せてみよう。';
@@ -50,6 +55,8 @@ function guestCaption(v,a){
 function guestPanel(a){
  const {phase:m,i}=a;
  const b=(id,label,style='mint')=>btn('guest-'+id,label,style);
+ if(a.entering||m==='arrive'&&a.self)return '<div class="welcome">カチャッ……</div>';
+ if(a.missed&&m==='delivery')return row(b('receive',['不在票を取る','袋を受け取る','箱を開ける'][i-9],'sun'));
  if(i>=9&&m!=='delivered')return row(b(m==='arrive'?'open':'receive',m==='arrive'?(a.absent?'玄関を見る':'出迎える'):i===11?'箱を開ける':'受け取る','sun'));
  if(m==='arrive')return row(b('open','出迎える','sun'));
  if(m==='after'&&i===6)return row(b('back','席に戻る','sun'));
@@ -59,7 +66,7 @@ function guestPanel(a){
   after:a.door?'':i===8&&(a.rare||a.variant%2)?b('photo','写真を見る'):b('meet','猫の様子を見る'),
   photo:b('meet','猫の様子を見る'),return:b('meet','猫の様子を見る'),
   hide:b('0','ソファ')+b('1','窓辺')+b('2','ベッド'),
-  meet:b('wait','離れて待つ')+b('hold','抱いてもらう','sun'),
+  meet:b('wait','離れて待つ')+b('hold','抱いてもらう'),
   away:b('wait','離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
  }[m];
  return (main?row(main):'')+row(i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
@@ -77,13 +84,13 @@ function paintGuestBadges(){
  }
 }
 function guestBook(){
- const b=ensureGuests(s),i=atDoor(s);
+ const b=ensureGuests(s);
  const entries=b.people.map((p,j)=>{
   const last=p.history.at(-1),label=esc(guestName(s,j));
   const title=j===5&&s.day<b.next?'<button disabled>ご近所さん　あと'+(b.next-s.day)+'日</button>':btn('guest-invite'+j,guestBadge(j)+label+(j>=9?'を頼む':'を招く'),'mint');
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });
- display('guestBook',heading('来客と配達')+(i>=0?btn('guest-invite'+i,'ピンポーン！　玄関へ','sun'):'')+
+ display('guestBook',heading('来客と配達')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','mint'):'')+
   '<p>名前はあとから変えられます。</p>'+entries.slice(0,9).join('')+heading('玄関先で受け取る')+entries.slice(9).join('')+
   b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link'));
  paintGuestBadges();save();
@@ -99,12 +106,13 @@ function guestControl(id){
  const a=s.visit;
  if(id==='list'&&canVisit(s))return guestBook();
  if(id==='close'&&menu==='guestBook'){close();return}
- if(id==='door'&&menu==='careMenu'){
-  if(!startGuest(s,atDoor(s)))return;
-  close();sound(720);
+ if(['doorstep','door'].includes(id)&&(!popup.open||['careMenu','guestBook'].includes(menu))){
+  const q=s.guests?.bell;
+  if(!q||!doorPrompt(s)||!startGuest(s,q.i,Math.random,q))return false;
+  if(popup.open)close();
  }else if(id.startsWith('invite')&&menu==='guestBook'){
   if(!startGuest(s,+id.slice(6)))return;
-  close();sound(720);
+  close();if(!s.visit.self)sound(760);
  }else if(id.startsWith('edit')&&menu==='guestBook')return guestNaming(+id.slice(4));
  else if(menu==='guestName'){
   if(id!=='cancel'){
@@ -116,6 +124,7 @@ function guestControl(id){
   if(!a)return guestBook();
   close();if(a.phase==='name')endGuest(s);
  }else if(a?.kind==='guest'&&!popup.open){
+  if(a.entering||a.phase==='arrive'&&a.self)return;
   if(id==='name'&&a.i<3)return guestNaming(a.i);
   if(!guestStep(s,id))return;
   if(!s.visit&&id==='bye'&&!['hide','special'].includes(a.phase)){
@@ -125,5 +134,27 @@ function guestControl(id){
   if(a.phase==='name'&&s.visit)guestNaming(a.i);
   if(id==='act'||id==='receive'||id==='photo')touchSound('brush');
  }else return;
- until=0;save();hud();
+ until=0;save();hud();return true;
+}
+
+// Keep the sound cursor out of saves. A resumed visit cannot queue old rings.
+const heardAtDoor=new WeakMap();
+function doorstepSounds(v){
+ const b=v.guests,q=b?.bell,a=v.visit;
+ if(q){
+  const beat=q.left<=waitAtDoor(q.i)/2?2:1;
+  if(heardAtDoor.get(q)!==beat){
+   heardAtDoor.set(q,beat);
+   if(q.left>waitAtDoor(q.i)/beat-.2)sound(760);
+   save();
+  }
+ }else if(b?.gone&&b.gone>3.85&&heardAtDoor.get(b)!==v.day){
+  heardAtDoor.set(b,v.day);save();
+ }
+ if(a?.kind!=='guest'||a.phase!=='arrive'||!a.self||a.i===2)return;
+ const beat=a.i===4?Math.min(2,Math.floor(a.t/.22)):0;
+ if(heardAtDoor.get(a)!==beat){
+  heardAtDoor.set(a,beat);
+  if(a.t-beat*.22<.2)sound(760);
+ }
 }

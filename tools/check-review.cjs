@@ -1,0 +1,67 @@
+// Run after build.py and build.py <normal folder> --normal. Use fresh profiles.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+ try{
+ for(const normal of [true,false]){
+  const dir=normal?process.argv[2]:path.join(__dirname,'../prototype/dist');
+  const p=await browser.newPage({serviceWorkers:'block',hasTouch:true,viewport:{width:360,height:580}}),errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  p.setDefaultTimeout(16000);
+  await p.route('http://localhost/**',route=>{
+   const f=new URL(route.request().url()).pathname;
+   return f==='/'||/^\/music\/[\w-]+\.mp3$/.test(f)?route.fulfill({path:path.join(dir,f==='/'?'index.html':f)}):route.abort();
+  });
+  const run=x=>p.evaluate(x),tap=async id=>{await p.locator((await run('popup.open')?'#popup ':'')+'[data-act="'+id+'"]:visible').first().tap();await p.waitForTimeout(180)};
+  await p.goto('http://localhost/'+(normal?'#event=guest-friend':''));
+  await p.locator((await run('popup.open')?'#popup ':'')+'[data-act="meet"]').waitFor();
+  assert.equal(await run('testEdition'),!normal);
+  assert.equal(await run('key'),normal?'sikumilab.cat-days.home.1':'sikumilab.cat-days.run.1');
+  assert.equal(await p.locator((await run('popup.open')?'#popup ':'')+'[data-act=lab]').count(),normal?0:1);
+  await tap('menu');if(normal)assert.doesNotMatch(await p.locator('#popup').innerText(),/検証|お試し|イベント確認/);
+  await tap('credits');
+  assert.equal(await p.locator('a[href="https://noteport.sikumilab.com/"]').innerText(),'https://noteport.sikumilab.com/');
+  await tap('songs');
+  assert.equal(await p.locator('.songs button').count(),17);
+  assert.equal(await p.locator('.songs button:enabled').count(),await run('settings.heard?.length||0'));
+  if(!normal){
+   await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');
+   for(const id of await run('songKeys')){
+    await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
+    assert.equal(await run('listening.source.buffer.duration>0'),true);
+   }
+   await tap('loopSong');assert(await run('listening.source.loop'));
+   await tap('stopSong');assert(await run('!listening'));
+  }
+  await tap('credits');if(normal)await tap('menu');await tap('back');
+  await tap('meet');await tap('choose-lace');await p.locator('#catname').fill('くるみ');await tap('begin');
+  await p.waitForFunction(()=>!popup.open&&!s.flow);
+  await p.waitForFunction(()=>settings.heard?.includes('room'));
+  assert(!await run("settings.heard.includes('lose')"));
+  console.log(normal?'Normal':'Test','sound and credits OK',await run('settings.heard'));
+  await run("enterRoom(s);s.lessonFlags=31;s.greeting=20;s.life.pause=20;s.life.birdIn=-1;note(s,'いつもの場所。');for(const k of ['wash','chatter','wash','scratch','fetch']){roomPhase(s.life,k);s.life.time=1;collectMoment(s)}roomPhase(s.life,'rest');reflection()");
+  assert.equal(await p.locator('.shotGrid button').count(),3);
+  await tap('pasteShot');assert(await run('valid(s)&&pasted(1)?.kind==="wash"'));
+  await tap('shot-1');await tap('pasteShot');assert(await run('s.diary.photos.length===1&&pasted(1)?.kind==="chatter"'));
+  await tap('pasteShot');assert(await run('!s.diary.photos.length'));
+  await tap('shot-2');await tap('pasteShot');await tap('book');
+  assert.equal(await p.locator('.journalRows').first().innerText().then(t=>t.includes('いつもの場所。')),true);
+  assert.equal(await p.locator('.dayShot img').count(),1);
+  await tap('back');await tap('next');
+  await p.waitForFunction(()=>s.day===2&&!s.flow);
+  assert(await run("!s.house.moments?.length&&pasted(1).kind==='scratch'&&valid(s)"));
+  console.log('Diary photo size',await run("new Blob([JSON.stringify(s.diary.photos)]).size"));
+  await run("s.life.time=1;s.life.pause=30;s.house.quizAt=0;s.greeting=20;until=0;offerQuiz(s);reviewFrame();hud()");
+  await p.waitForTimeout(400);await tap("join-quiz");await p.waitForFunction(()=>s.quiz?.phase==='ask');
+  assert(await run("valid(s)&&$('panel').scrollHeight<=$('panel').clientHeight+1"));
+  await p.waitForTimeout(400);const q=await run('s.quiz.answer');await tap('quiz-again');
+  assert(await run("s.quiz.phase==='clue'"));assert.equal(await run('s.quiz.answer'),q);
+  await p.waitForTimeout(350);await tap("quiz-pass");assert(await run('!s.quiz&&!insight(s)'));
+  await run("s.diary.games=['ball'];hud()");
+  await p.waitForTimeout(350);await tap("playMenu");await tap('play-ball');
+  assert(await run('!!s.match?.ball&&valid(s)'));assert.deepEqual(errors,[]);
+  console.log('Photo swap, diary, quiz, replay OK');await p.close();
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

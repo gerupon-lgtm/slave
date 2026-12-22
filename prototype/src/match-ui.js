@@ -49,6 +49,7 @@ async function speakMatch(a,id){
   const src=audio.createBufferSource(),gain=audio.createGain();
   gain.gain.value=.46;src.connect(gain);gain.connect(gameOutput());src.buffer=buffer;
   playShort(src,audio.currentTime,buffer.duration);
+  if(typeof markHeard==='function')markHeard(id,src,audio.currentTime);
  }catch{}
 }
 function matchCues(phase){
@@ -112,7 +113,7 @@ function startHand(){
  s.match=newMatch(a.speed,a.plan==='review'?'':a.plan);matchPhase(s.match,'intro');save();
 }
 function challengeText(kind){
- return {moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
+ return {rollBall:'足もとに、ころころ。ボールで遊ぶ？',moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
   bedMole:'布団がもぞもぞ。下僕のつま先を狙ってる！',wandMole:'勝負する？　持ち手を動かすと遊びを続けます。',
   gateDuel:'足首に、ちょいっ。ここを通りたければ勝負！',againDuel:'横っ跳びで戻ってきた。もう一戦？',
   chaseDuel:'追いついた！　今度は手を狙ってる。',kickDuel:'ケリケリの次は、ねこぱんち？'}[kind];
@@ -121,7 +122,7 @@ function challengePanel(kind){
  const pass=kind==='gateDuel'?'通り過ぎる':kind==='kickDuel'?'なでる画面へ':'見送る';
  return '<div class="versus"><span>下僕</span><b>VS</b><span>'+esc(s.name)+'</span></div>'+
   row(btn('acceptDuel','勝負を受ける','sun'),btn('passDuel',pass))+
-  '<small class="duelNote">'+(moleOffers.includes(kind)?'下僕、そこ！':'ねこぱんち道場')+'　・　そのまま待つと見送り</small>';
+  '<small class="duelNote">'+(kind==='rollBall'?'ボール遊び':moleOffers.includes(kind)?'下僕、そこ！':'ねこぱんち道場')+'　・　そのまま待つと見送り</small>';
 }
 function matchAction(id){
  if(id==='passDuel'||id==='acceptDuel'){
@@ -211,7 +212,8 @@ function updateHandPad(a){
  else if(nextHandPending(a)){
   label=(a.held?'次のパー　受付済み':'次のパーを押しておく')+
    '\n次の一本まで '+nextHandSeconds(a)+' 秒　'+(a.held?'離すと取消':'長押しで待機');
- }else if(a.phase==='intro'&&a.held)label='パー　受付済み\nそのまま長押し';
+ }else if(a.phase==='intro'&&a.t<fightCue)label=a.held?'長押し受付済み\nそのまま長押し':'準備中…\n長押しで待機';
+ else if(a.phase==='intro'&&a.held)label='パー　受付済み\nそのまま長押し';
  else label=a.held?'パー　手を開く\n離すと手を引く':'グー　手を閉じる\n押し続けて手を出す';
  const style='holdPad '+(a.held?'mint':'sun');
  if(pad.disabled!==disabled)pad.disabled=disabled;
@@ -233,8 +235,8 @@ function matchCaption(a){
  if(a.phase==='verdict')return '爪の先が触れていたそうです。\n'+s.name+'に１本！　あと'+Math.ceil(verdictTime-a.t)+'秒で見送り';
  if(a.phase==='objection')return a.t<.8?'下僕は異議を申し立てた。':s.name+'は反対の前足をなめ始めた。';
  if(a.phase==='award')return '判定確定　'+s.name+'に１本！';
- if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n手を開いて待つ。「！」で離すと、かわせる。';
- if(a.phase==='end')return a.cat===3?s.name+'の勝ち！\n満足度 ＋１　下僕の幸福度 ＋１':'下僕の勝ち！　……そっぽを向かれた。';
+ if(a.phase==='ready')return 'ねこぱんち道場　３本先取\n準備中から長押し。「！」で離してかわそう。';
+ if(a.phase==='end')return a.cat===3?s.name+'の勝ち！\n'+['まだ、じっと手を見ている。','満足そうに目を細めた。','ぴょん、ぴょん！　うれしそう。'][a.me]:'下僕の勝ち！　……そっぽを向かれた。';
  if(a.phase==='leave')return s.name+'は あきた。　勝敗なし';
  if(a.phase==='point')return a.early?'グーが早かった！':a.miss?'かわした！　……むすっ。':a.kind==='double'?'ぺしぺしっ！　これでも１本。':a.kind==='bite'?'かぷっ！':'ぺしっ！';
  return ({intro:a.t<fightCue?'いざ、勝負。':'Fight!',invite:'長押しで手を出そう。',stalk:'じーっ。',warn:'じり、じり……',fake:'ぴくっ。',pounce:a.miss?'スカッ！':'！',hop:'ぴょんっ！'})[a.phase];
@@ -250,10 +252,13 @@ document.addEventListener('pointerdown',e=>{
   e.preventDefault();ballInput();return;
  }
  if(!isHandPad(e))return;
- e.target.setPointerCapture?.(e.pointerId);handDown(e.pointerId);
+ // The pad may be rebuilt when a hybrid device switches input type.
+ // Keep capture on the panel, which survives both that change and Fight.
+ $('panel').setPointerCapture?.(e.pointerId);handDown(e.pointerId);
 });
 document.addEventListener('pointerup',e=>handUp(e.pointerId));
 document.addEventListener('pointercancel',e=>handUp(e.pointerId,true));
+document.addEventListener('lostpointercapture',e=>handUp(e.pointerId,true));
 document.addEventListener('contextmenu',e=>{if(isHandPad(e))e.preventDefault()});
 
 const ballHelp='投げたら、返球が左の輪に入った瞬間にタップ。前足だけ動いたら待とう。画面・ボタン・スペースキーで遊べます。';

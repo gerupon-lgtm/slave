@@ -76,7 +76,8 @@ function roomWindow(s){
 }
 const curtainCatch={x:215,y:135};
 function curtainX(s){
- return displayedGoods(s).tower?161:layoutFor(s).curtain;
+ const room=layoutFor(s);
+ return displayedGoods(s).tower||['loft','house'].includes(homeId(s))?Math.min(161,room.window.right-27):room.curtain;
 }
 function rescuePoint(s){return {x:curtainX(s)-26,y:curtainCatch.y}}
 function storyLift(s){
@@ -119,7 +120,10 @@ function stopTease(s,how){
 function storyTick(s,dt){
  const l=s.life,m=l.phase,c=s.cat,h=s.house;
  let [,,x,y,end,line]=roomStories[m];
+ if(m==='dish-ask'&&l.i2Quiet)line='器の前で、こちらを何度も見ていた。';
+ if(m==='dish-ask'&&l.i2Shy){x=105;y=191;line='器から少し離れたところで、ちらちらこちらを見ていた。'}
  const layout=layoutFor(s);
+ if(m==='balcony-watch')x=194;
  if(m==='curtain-climb'||m==='curtain-hide')x=curtainX(s);
  if(m==='stair-run'||m==='stair-hide')({x,y}=layout.stairs[0]);
  if(goodsEvents[m]?.slot==='tower')x=layout.tower;
@@ -128,7 +132,7 @@ function storyTick(s,dt){
  if(m==='shoji-poke'||m==='shoji-head'){
   x=100+25*lifeSize(s);y=72+46*lifeSize(s);
  }else if(m==='rain-drop'){
-  x=158+23*lifeSize(s);y=layout.window.sill-4+43*lifeSize(s);
+  x=Math.min(158,layout.window.right-17)+23*lifeSize(s);y=layout.window.sill-4+43*lifeSize(s);
  }else if(m==='fusuma')x=188+25*lifeSize(s);
  const go=(x,y,speed)=>{
   if(Math.abs(c.x-x)>1)l.right=c.x<x;
@@ -145,6 +149,7 @@ function storyTick(s,dt){
   c.x=x+(pillowSeat.x-x)*u;
   c.y=y+(pillowSeat.y-y)*u-20*Math.sin(Math.PI*u);
  }
+ if(m==='dish-ask'&&l.i2Shy&&t>2.85)go(81,204,46);
  if(goodsEvents[m])goodsTick(s,m,t,dt,go);
  if(tease(m)){
   const at=teaseAt(s);

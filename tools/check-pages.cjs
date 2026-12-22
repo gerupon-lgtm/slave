@@ -37,7 +37,7 @@ function httpStatus(url) {
 // The signal row and the pressed state both used to override yellow backgrounds.
 async function checkWarningContrast(page) {
   await page.evaluate(() => runCheck(checks.find(c => c.id === 'tatami-scratch')));
-  const hey = page.locator('#panel [data-act="hey"].sun');
+  const hey = page.locator('#roomTools [data-act="hey"].sun');
   await hey.hover({timeout:12000});
   for (const pressed of [false,true]) {
     if (pressed) await page.mouse.down();
@@ -121,7 +121,7 @@ async function check(url) {
     if (opening.length!==1 || welcome.length!==1 || welcome[0].offset!==0 ||
         welcome[0].when<opening[0].when+opening[0].duration-.001) throw Error('起動とお迎えの音楽が重複、または開始位置が異なります');
     console.log('起動ジングル１回・お迎え曲の開始位置とループ設定 OK');
-    await page.locator('#popup [data-act="lesson-end"]').click({timeout:10000});
+    if (await page.locator('#popup[open] [data-act=lesson-end]').isVisible()) throw Error('お迎え直後に操作案内が開きました');
     await page.locator('[data-act="skip"]').waitFor({timeout:10000});
     const action = (tab, id) => tab.locator('#popup [data-act="'+id+'"]').click({timeout:10000});
     const toTitle = async tab => {
@@ -207,7 +207,7 @@ async function check(url) {
     await page.locator('header #name').filter({hasText:'うみ'}).waitFor({timeout:10000});
     // Wait for the player controls, including the end of the close-up transition.
     const tap = id => page.locator('#panel [data-act="'+id+'"]:enabled').tap({timeout:30000});
-    await tap('skip');
+    await page.locator('#skipGuide').tap();
     await page.waitForFunction(()=>music.track==='room'&&audio.currentTime-music.origin>.5);
     // Check the actual Web Audio clock during the first day dialog.
     await page.evaluate(()=>{

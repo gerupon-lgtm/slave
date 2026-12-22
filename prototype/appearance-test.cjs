@@ -41,7 +41,7 @@ async function exercise(path,baseline=false){
    const visitor=t=>run("storyRoom({residence:'"+id+"',house:{},life:{phase:'window-cat',time:"+t+"}})");
    visitor(5);assert.deepEqual(pixels(120,0,108,88),view);
    visitor(2);assert.deepEqual(pixels(159,0,69,88),side);
-   for(let y=sill-13;y<sill;y++)assert(pixels(145,y,1,1)[0]<80,id+' gap at '+y);
+   for(let y=sill-13;y<sill;y++)assert(pixels(run("visitorX(roomWindow({residence:'"+id+"'}))-2"),y,1,1)[0]<80,id+' gap at '+y);
   }
   // Compare the owner after the lid lands with an ordinary last lap at the same age.
   const faces=new Set(),surprised=new Set();
@@ -236,8 +236,9 @@ async function checkLayouts(){
  }
  for(const home of run('homeIds'))for(const age of ['kitten','young','adult'])for(const furnished of [false,true]){
   const setup={residence:home,previewAge:age,goods:furnished?{tower:'pole',bed:'dome',toy:'auto'}:{}};
-  const {left,right,top,sill}=run(`s=Object.assign(fresh(),${JSON.stringify(setup)});roomWindow(s)`);
+  const view=run(`s=Object.assign(fresh(),${JSON.stringify(setup)});roomWindow(s)`);
   for(const m of ['rain-drop','night-glass','window-cat','chatter']){
+   const {left,right,top,sill}=['rain-drop','night-glass'].includes(m)?run('windowGlass(s.residence)'):view;
    run(`s.life.phase='${m}';s.life.time=1.5;roomBase(s.residence);drawGoods(s)`);
    const outside=()=>Buffer.concat([pixels(0,sill,360,360-sill),pixels(right,0,360-right,sill),pixels(0,0,left,sill)]);
    const before=outside(),inside=pixels(left,top,right-left,sill-top);

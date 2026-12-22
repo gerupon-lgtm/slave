@@ -46,7 +46,7 @@ function interact(pt,down){
   activate('toy');return;
  }
  if(s.intro&&down&&dist(pt,{x:s.cat.x,y:s.cat.y-16})>=34&&!(pt.x<75&&pt.y>114&&pt.y<174)&&!(pt.y>297&&pt.x>199)){
-  move(s,pt.x,pt.y);save();return;
+  walkTo(pt.x,pt.y);save();return;
  }
  if(s.scene==='toy'){
   if(down){
@@ -79,7 +79,7 @@ function interact(pt,down){
   const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
   if(!down&&prev&&inFur){
    press.dragged=true;
-   const length=dist(pt,prev);
+   const length=dist(pt,prev);if(length>0)learn(learnedTouch|learnedStroke);
    if(stroke(s,length,pt)){
     if(s.napTouch?.pet==='bite')touchSound('nip');
     if(isPurring(s))startPurr();
@@ -91,7 +91,7 @@ function interact(pt,down){
  }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food','dish');
  else if(down&&pt.y>297&&pt.x>199)activate('desk');
  else if(down&&s.scene==='room'&&!s.intro)press.floorAt=s.catTime;
- else move(s,pt.x,pt.y);
+ else walkTo(pt.x,pt.y);
 }
 // A short tap keeps the familiar destination. Hold still to steer from
 // this spot, without walking toward the thumb while it is at rest.
@@ -100,16 +100,31 @@ function steer(){
  if(!press.stick&&s.catTime-press.floorAt<.24)return;
  const stick=press.stick??={x:0,y:0};
  if(Math.hypot(stick.x,stick.y)<5){s.target=null;s.action='';return}
- move(s,s.p.x+stick.x,s.p.y+stick.y);
+ walkTo(s.p.x+stick.x,s.p.y+stick.y);
 }
+// A second contact must not move the owner or operate another tool.
+let toolPointer=null;
+document.addEventListener('pointerdown',e=>{
+ const tool=e.target.closest?.('#roomTools button');
+ if(toolPointer!=null||tool&&press){
+  e.preventDefault();e.stopImmediatePropagation();return;
+ }
+ if(tool){
+  toolPointer=e.pointerId;
+  tool.setPointerCapture?.(toolPointer);
+ }
+},true);
+function endToolPress(e){if(toolPointer===e.pointerId)toolPointer=null}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,endToolPress,true);
 stage.onpointerdown=e=>{
+ if(toolPointer!=null)return;
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
  if(s.visit){
   const pt=coord(e);
-  if(s.visit.phase==='hide'){
-   const i=guestSpots.findIndex(p=>dist(p,pt)<56);
+  if(s.visit.phase==='hide'&&!s.visit.entering){
+   const i=guestSearchIndex(s,pt);
    if(i>=0)activate('guest-'+i);
    return;
   }
@@ -184,7 +199,7 @@ stage.onpointerdown=e=>{
  const repeat=again&&dist(press,pendingTap)<28;
  pendingTap=null;
  if(s.scene==='room'&&(repeat||catHit(press))){
-  press.catTap=true;press.twice=!!again;
+  learn(learnedTouch);press.catTap=true;press.twice=!!again;
   press.fur={x:press.x,y:press.y};press.since=s.catTime;
   if(!repeat&&s.life.phase!=='bowlSleep')touchSound('touch',.24);
   return;
@@ -251,7 +266,7 @@ stage.onpointerup=e=>{
   if(!end.dragged&&!popup.open&&(e.clientX==null||dist(end,coord(e))<=14))collectDrop(end.drop);
   return;
  }
- if(end.floorAt!==undefined&&!end.stick&&s.scene==='room'&&!s.flow&&!s.chore&&!inLap(s)&&!popup.open)move(s,end.x,end.y);
+ if(end.floorAt!==undefined&&!end.stick&&s.scene==='room'&&!s.flow&&!s.chore&&!inLap(s)&&!popup.open)walkTo(end.x,end.y);
  if(!end.catTap||s.scene!=='room'||s.flow||popup.open)return;
  if(end.dragged||(e.clientX!=null&&dist(end,coord(e))>=11)){
   if(end.dragged)countCatTouch();
@@ -348,13 +363,14 @@ window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=
  if(menu==='gripMenu')gripMenu();
  if(handSource!=null)handUp(handSource,true);
 });
-window.addEventListener('blur',()=>{signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
+window.addEventListener('blur',()=>{toolPointer=null;signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
 popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(handSource!=null)handUp(handSource,true);
  stopGoodsCue();
  stopThriller();
  if(recording)finishClip(false);
@@ -368,20 +384,20 @@ function pause(){
 }
 document.addEventListener('visibilitychange',()=>{
  resetTitleIdle();
- if(document.hidden){pause();if(openingSource)stopOpening()}
+ if(document.hidden){pause();if(openingSource)stopOpening();if(menu==='songs')creditAction('stopSong')}
  else playOpening();
 });
 window.addEventListener('pagehide',pause);
 // Play only the current syllable, so closing the room cannot queue a whole call.
 let roomCue='';
-const bellDays=new WeakMap();
 function roomSounds(s){
- if(atDoor(s)>=0&&s.age>8&&canVisit(s)&&s.life.phase==='rest'&&bellDays.get(s)!==s.day){
-  bellDays.set(s,s.day);
-  sound(760);flash('ピンポーン！　「お世話」から玄関へ。',2.8);
- }
  const {phase:m,time:t}=s.life;
  if(m!=='doorWait'||s.house.door==='shut')reactionSounds(m,t);
+ if(m==='dish-ask'&&!s.life.i2Quiet){
+  const beat=t>=2.2?2:t>=.85?1:0;
+  if(beat&&roomCue!==m+beat)touchSound('meow');
+  roomCue=m+beat;return;
+ }
  if(m==='wormTrap'){
   const beat=t>=trapBite?7:t>=trapKick?Math.min(6,1+Math.floor((t-trapKick)/.2)):t>=.3?0:-1;
   if(beat>=0&&roomCue!==m+beat){
@@ -496,7 +512,7 @@ function loop(now){
   steer();
   if(!s.thrill&&!s.flow&&s.scene==='room'&&!s.chore&&!cleanTrayView(s)&&!inLap(s)&&keys.size){
    const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
-   move(s,s.p.x+dx*8,s.p.y+dy*8)
+   walkTo(s.p.x+dx*8,s.p.y+dy*8)
   }
   const previousLife=s.life.phase,previousQuiz=s.quiz?.phase,previousCall=s.quiz&&quizCall(s.quiz);
   const previousOffer=dojoOffer(s);
@@ -522,6 +538,7 @@ function loop(now){
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(typeof doorstepSounds==='function')doorstepSounds(s);
   if(reply?.kind==='tail'&&replyTime<napHit&&reply.t>=napHit)touchSound('thump',.65);
   // One cue per arrival, including gifts revealed after the tutorial and dawn.
   if(waiting&&parcel.elapsed>0&&(!blocked||trial)){playGoodsCue(parcel.gift);save()}
@@ -630,7 +647,7 @@ function loop(now){
    lastEvent=state;save()
   }
   if(now-savedAt>2500){save();savedAt=now}
-  drawLive(now);hud()
+  reviewFrame();drawLive(now);hud()
  }
  requestAnimationFrame(loop)
 }

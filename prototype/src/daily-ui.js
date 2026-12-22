@@ -31,7 +31,7 @@ function card(page){
   const grade=d.grades?.[id];
   if(at===end&&Math.floor(at/cardSize)===page){
    const answer=grade?.appeal;
-   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'<br>気分を害したのでスタンプなし'+
+   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'<br>今はスタンプを押す気分じゃないみたい。'+
     (answer==='open'&&!d.jobs.includes(s.day+'mercy')?btn('appeal-'+id,'異議あり！'):answer==='yes'?'（再審査で１個）':answer==='no'?'（却下）':'')+'</span><b>０</b></div>'+history;
   }
   if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+(grade?.value>chores[jobKind(id)][1]?'（気まぐれ＋'+(grade.value-chores[jobKind(id)][1])+'）':'')+'</span><b>＋'+count+'</b></div>'+history;
@@ -47,7 +47,7 @@ function card(page){
   (!past&&p.next?'<p>次の昇格まであと '+p.left+' 個　満タン '+p.cards+' / '+p.need+' 枚</p>':'')+
   (p.zeros?'<p>'+(p.zeros>=10?'特別称号「無償の愛」　':'')+'０個査定　累計 '+p.zeros+' 回</p>':'')+
   todayStamps(d,s.day)+'<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+sniffGuide(p)+
-  '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p>'+
+  '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p><small>猫吸いの成功や、道場で愛猫が勝つと増えます。猫の満足度は道場で愛猫が勝った回数です。</small>'+
   (d.moleCatWins||d.moleWins?'<h3>下僕、そこ！</h3><p>'+esc(s.name)+'　'+(d.moleCatWins||0)+'勝　／　下僕　'+(d.moleWins||0)+'勝</p>':'')+
   (d.ballCatWins||d.ballWins?'<h3>バウンドキャッチボール</h3><p>'+esc(s.name)+'　'+(d.ballCatWins||0)+'勝　／　下僕　'+(d.ballWins||0)+'勝</p>':'')+
   (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
@@ -97,7 +97,7 @@ function album(){
   btn('back','閉じる')+'</div><div id="albumList" tabindex="0" aria-label="集めたしぐさ">'+
   albumProgress(count,'集めたあるある',count===albumSize?'全種類、集めました！':count?'あと '+(albumSize-count)+' 種類':'まだ、まっさら。')+
   (count?'<p>初めて見た日のしぐさを再生できます。</p>':'<p>初めて見たしぐさや結末が、ここに増えていきます。</p>')+
- list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
+ fieldHints(list)+list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
  '</div><nav class="row albumNav" aria-label="手帳の移動">'+btn('book','日記','mint')+
  btn('card','スタンプカード')+btn('catGuide','取扱説明書','sun')+'</nav></section>');
 }
@@ -195,7 +195,7 @@ function paintAlbumFrame(v,f,copy,i){
 }
 const dailyTrials={
  doorPass:'扉を開けても…',doorThrough:'廊下へ出る',boxNest:'本体は箱',boxIgnore:'箱を素通り',
- smellBliss:'あごを預ける',smellZen:'無の境地',smellEscape:'顔をそむける',silentName:'サイレントニャー',sky:'空中凝視',hugDuck:'抱く前に逃げる',hugSlip:'腕から抜ける',hugRest:'身を預ける'
+ smellBliss:'あごを預ける',smellZen:'無の境地',smellEscape:'顔をそむける',silentName:'サイレントニャー',sky:'空中凝視',hugDuck:'抱く前に逃げる',hugSlip:'腕から抜ける',hugRest:'身を預ける',hugBelly:'腕の中で腹見せ',hugResist:'いやいや'
 };
 function seedPrints(v,points){
  standardTrials.add(v);
@@ -221,7 +221,7 @@ function dailyState(id){
  const v=fresh(s.name);
  v.p={...side};v.life.birdIn=-1;v.life.pause=15;
  if(id.startsWith('hug')){
-  beginPet(v,'quiet');beginHug(v,{hugDuck:'duck',hugSlip:'slipOut',hugRest:'cuddle'}[id]);
+  beginPet(v,'quiet');beginHug(v,{hugDuck:'duck',hugSlip:'slipOut',hugRest:'cuddle',hugBelly:'belly',hugResist:'resist'}[id]);
  }else if(id.startsWith('smell')){
   v.house.door='through';v.house.doorPlan='through';
   complete(v,'food');complete(v,'door');v.diary.stamp=null;
@@ -291,6 +291,15 @@ function dailyAction(id){
  if(id==='lean'&&leanIn(s)){touchSound('sniff');save()}
 }
 let currentStamp=null,rankBuffer=null;
+function promotionSound(){
+  if(!rankBuffer){
+   const raw=Uint8Array.from(atob('@RANK@'),c=>c.charCodeAt(0)),pcm=new DataView(raw.buffer);
+   const data=new Float32Array(raw.length/2);
+   for(let i=0;i<data.length;i++)data[i]=pcm.getInt16(i*2,true)/32768;
+   rankBuffer=audio.createBuffer(1,data.length,24000);rankBuffer.copyToChannel(data,0);
+  }
+ return rankBuffer;
+}
 function stampAudio(){
  const a=s.diary.stamp;
  if(!a||!canStamp(s)||press?.catTap){
@@ -303,22 +312,21 @@ function stampAudio(){
  const beat=rankBeat(s.diary);
  if(!a.up||!effectsEnabled()||!audio||a.t>=beat+2.85)return;
  try{
-  if(!rankBuffer){
-   const raw=Uint8Array.from(atob('@RANK@'),c=>c.charCodeAt(0)),pcm=new DataView(raw.buffer);
-   const data=new Float32Array(raw.length/2);
-   for(let i=0;i<data.length;i++)data[i]=pcm.getInt16(i*2,true)/32768;
-   rankBuffer=audio.createBuffer(1,data.length,24000);rankBuffer.copyToChannel(data,0);
-  }
+  promotionSound();
   const src=audio.createBufferSource();src.buffer=rankBuffer;currentStamp.voice=src;
   const vol=audio.createGain();vol.gain.value=.54;vol.connect(gameOutput());src.connect(vol);
   shortSounds.add(src);src.onended=()=>shortSounds.delete(src);
-  src.start(audio.currentTime+Math.max(beat-a.t,0),Math.max(0,a.t-beat));
+  const time=audio.currentTime+Math.max(beat-a.t,0);
+  src.start(time,Math.max(0,a.t-beat));
+  if(typeof markHeard==='function')markHeard('promotion',src,time);
  }catch{}
 }
 const liquidLine=name=>name+'は えきたいになった！';
 function hugCaption(){
  const {t,result}=s.diary.hug;
  if(t<.56)return 'そっと両手を伸ばした。';
+ if(result==='belly')return t<1?'そっと抱き上げた。':'腕の中で、おなかまで見せてくれた。';
+ if(result==='resist')return t<1.5?'そっと抱き上げた。':t<3.2?'両手で胸を押された。そっと下ろそう。':'足もとから、すたすた。';
  if(result==='duck')return escapeLine(s.name);
  if(t<1.64)return 'よいしょ。';
  if(result==='cuddle')return '……ぽすん。腕に重みが伝わってくる。';
@@ -327,7 +335,8 @@ function hugCaption(){
 function hugPanel(){
  const {t,result}=s.diary.hug;
  if(result==='duck'&&t>.8)return row(btn('leave','見送る'),btn('round','回り込む','mint'));
- return row(btn('leave',result==='duck'&&t>.56||result==='slipOut'&&t>2.12?'部屋に戻る':t<.8?'手を引く':'そっと下ろす','mint'));
+ if(result==='resist'&&t>=1.5&&t<3.97)return '<p>そっと下ろしている。</p>';
+ return row(btn('leave',result==='resist'&&t>=3.97||result==='duck'&&t>.56||result==='slipOut'&&t>2.12?'部屋に戻る':t<.8?'手を引く':'そっと下ろす','mint'));
 }
 function signal(id,style){
  const call=id==='call',long=style==='long',quick=style==='repeat';
@@ -362,7 +371,7 @@ function scentCaption(a){
  if(a.t<.58)return '下僕「ちょっとだけ……」';
  if(a.t<scentHit)return 'すん、すん……';
  const [sound,reply]=scentResponses[a.result];
- return a.t<1.54?sound:reply+'　♥＋1';
+ return a.t<1.54?sound:reply;
 }
 function scentPanel(a){
  if(a.part&&a.t<scentEnd)return row('<button disabled>すんすん…</button>');

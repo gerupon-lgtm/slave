@@ -1,0 +1,19 @@
+.credits{text-align:center}
+.credits a{color:#95ece1;text-underline-offset:3px;overflow-wrap:anywhere}
+.credits dl{display:grid;grid-template-columns:auto auto;gap:.45em;font-size:.9em}
+.credits dt{text-align:right;color:#ffe599}
+.credits dd{margin:0;text-align:left}
+.credits summary{cursor:pointer;padding:12px}
+.songs{max-height:45dvh;overflow:auto;overscroll-behavior:contain;margin:8px 0}
+.songs button{width:100%;text-align:left;padding-left:1em}
+.songs small,#tuneStatus{color:#ffdf94}
+.dayShot{margin:6px auto;text-align:center;color:#ffdf94}
+.dayShot img,.shotGrid img{display:block;margin:auto;width:100%;max-width:min(220px,32dvh);image-rendering:pixelated}
+.shotGrid{display:flex;gap:6px}
+.shotGrid button{flex:1;min-width:0;padding:4px;font-size:13px}
+.shotGrid img{max-width:92px}
+.guideHint{display:flex;align-items:center;gap:8px;line-height:1.45;font-size:14px;margin-bottom:5px}
+.guideHint img{width:52px;image-rendering:pixelated}
+#reviewInvite[hidden]{display:none}
+#panel .quizChoices{grid-row:span 2;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}
+#panel .quizChoices button{flex-direction:column;align-items:center;justify-content:center;padding:2px 3px;gap:4px;font-size:clamp(13px,3.8vw,16px)}

@@ -87,6 +87,7 @@ function journalList(start=0){
    continue;
   }
   html+='<details'+(i===first?' open':'')+'><summary>'+label+counter+'</summary>'+
+   (!byKind&&pasted(rows[0].day)?photoCard(pasted(rows[0].day)):'')+
    '<div class="journalRows">'+journalRows(i)+'</div></details>';
  }
  if(stop<groups.length)html+=btn('journal-days-'+stop,'もっと前の日を見る（残り'+(groups.length-stop)+'日）','journalMore');

@@ -12,12 +12,13 @@ const homeId=v=>v.residence??'studio';
 const dwelling=v=>residences[homeId(v)];
 // Logical room coordinates shared by actors, scenery and pointer targets.
 const roomLayouts=Object.fromEntries(homeIds.map(id=>{
- const garden=id==='garden',annex=!garden&&id!=='studio';
+ const garden=id==='garden',annex=['loft','house'].includes(id);
  return [id,{
-  window:{left:garden?121:132,right:garden?253:annex?190:229,top:garden?6:0,sill:garden?82:64},
-  curtain:annex?161:241,tower:annex?251:225,bed:{x:198,y:274},
-  stairs:Array.from({length:7},(_,i)=>({x:181+i*5,y:112-i*7})),
-  rail:{left:108,right:189,y:86}
+  window:annex?{left:id==='loft'?83:73,right:id==='loft'?149:136,top:3,sill:64}:
+   {left:garden?121:132,right:garden?253:229,top:garden?6:0,sill:garden?82:64},
+  curtain:annex?161:241,tower:annex?249:225,bed:{x:198,y:274},
+  stairs:Array.from({length:7},(_,i)=>({x:184+i*3,y:116-i*12})),
+  rail:{left:171,right:215,y:42}
  }];
 }));
 const layoutFor=v=>roomLayouts[homeId(v)];

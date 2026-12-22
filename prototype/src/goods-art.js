@@ -7,7 +7,7 @@ function goodsTower(id,x,y){
  for(let k=top+3;k<y-6;k+=5)r(x-5,k,10,2,'#fff0be');
  if(n===4)block(x-16,0,32,7,'#985334');
  for(let i=1;i<=n;i++){
-  const dx=i===n?0:i%2?-8:8,ty=y-step*i;
+  const dx=i===n?0:i%2?-5:5,ty=y-step*i;
   block(x-24+dx,ty,48,10,'#ad6545');r(x-21+dx,ty+2,42,3,'#ffc38b');
   block(x-25+dx,ty-4,50,8,i===n?'#2a998e':'#e88856');
   r(x-21+dx,ty-3,42,2,i===n?'#98e4cb':'#ffcf84');

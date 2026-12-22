@@ -28,8 +28,45 @@ function flourBag(x,y,angle){
  block(-23,-48,46,51,'#fff7de');block(-24,-50,48,9,'#ec6261');r(-20,-6,40,6,'#eb7357');
  printLabel('小麦粉',0,-22,12,teal,38);g.restore();
 }
+// One costume and head palette for the stove and the last lap at midnight.
+function kitchenOwner(gender,x,y,pose,grip=null){
+ const {kneel=0,lean=0,smile=false,shock=false,tears=0,blink=false,stride=0}=pose;
+ shadow(x,y,32,6);
+ g.save();g.translate(x,y);g.scale(-1.85,1.85);g.imageSmoothingEnabled=false;
+ for(const i of [-11,1]){
+  const step=(i<0?-1:1)*stride;
+  block(i,-21+11*kneel,11,17-10*kneel+step,'#3a4372');
+  if(kneel<.5)ownerShoe(i-1,-8+step);
+  else oval(i+5,-4,6,5,'#3a4372');
+ }
+ g.translate(0,11*kneel);g.rotate(lean);
+ block(-14,-43,28,26,shirt.blue)
+ for(const i of [-38,-28])r(-12,i,24,4,shirt.stripe)
+ limb(-13,-37,-15,-23,5,shirt.blue);r(-18,-32,7,3,cream);oval(-15,-20,4,5,shirt.skin)
+ for(const i of [-9,5])r(i,-43,4,15,'#ffcf88')
+ shape([-9,-38,8,-38,9,-29,13,-14,-12,-14,-9,-30],'#e56348',ink,2)
+ r(-10,-28,20,3,'#ffce80');r(-6,-23,12,6,'#ffc378');r(-4,-22,8,4,'#ec8353')
+ g.drawImage(ownerHead(gender,false,smile||blink||tears>0),-23,-75);
+ if(shock){
+  for(const dx of [-6,7]){
+   oval(dx,-53,4,5,cream);r(dx-1,-54,2,4,ink);
+   r(dx-3,-60,6,1,ink);
+  }
+  r(-3,-49,8,4,shirt.skin);oval(1,-48,2,2,ink);
+ }else if(tears){
+  for(const dx of [-7,8])r(dx,-52,2,Math.ceil(8*tears),'#68ddff');
+  r(-3,-49,8,4,shirt.skin);
+  r(-2,-48,6,1,ink);r(-3,-47,2,1,ink);r(3,-47,2,1,ink);
+ }
+ const tx=grip?(x-grip.x)/1.85:15,ty=grip?(grip.y-y)/1.85:-20;
+ const ex=grip?(tx+12)/2+3:16,ey=grip?(ty-36)/2+3:-28;
+ limb(12,-36,ex,ey,5,shirt.blue);limb(ex,ey,tx,ty,5,shirt.blue);
+ shape([ex-3,ey,ex+3,ey],null,shirt.stripe,2);
+ if(!grip)oval(tx,ty,4,5,shirt.skin);
+ g.restore();
+}
 // All timing uses the saved kitchen clock. No cookware remains on the race route.
-function pancakeScene(k){
+function pancakeScene(k,gender=ownerGender(s)){
  const t=k.phase==='idle'?0:k.t;
  if(k.phase!=='idle'&&k.phase!=='mix')return;
  const hot=t>0&&t<bake.off;
@@ -38,6 +75,11 @@ function pancakeScene(k){
  const serve=smooth(t,bake.serve,bake.serve+.72);
  const flip=smooth(t,bake.flip,bake.flip+.87);
  const toss=Math.sin(Math.PI*flip);
+ const panX=172+250*away,panY=108-20*lift-4*toss,angle=.09*toss+.14*away;
+ const grip={x:panX+69*Math.cos(angle),y:panY+69*Math.sin(angle)};
+ const retreat=smooth(t,bake.plate,bake.plate+.85);
+ const stride=away>0&&away<1||retreat>0&&retreat<1?Math.round(Math.sin(34*t)*2):0;
+ kitchenOwner(gender,287+250*(away-retreat),206,{stride,smile:t>bake.butter},t<bake.plate?grip:null);
  if(away<1){
   g.save();g.translate(0,15*away);g.globalAlpha=1-away;
   block(122,118,100,16,'#435163');r(129,123,10,4,hot?red:'#29263a');r(147,123,10,4,cream);
@@ -45,11 +87,12 @@ function pancakeScene(k){
   g.restore();
  }
  if(t<bake.plate){
-  g.save();g.translate(172+250*away,108-20*lift-4*toss);
-  g.rotate(.09*toss+.14*away);
+  g.save();g.translate(panX,panY);
+  g.rotate(angle);
   block(35,-4,47,10,'#44334a');r(49,-2,29,3,'#ae7150');
   oval(0,3,44,15,'#514859');oval(0,-2,44,14,'#9690a0');oval(0,-2,41,12,ink);
   g.restore();
+  toolFingers(grip,1.68,angle);
  }
  // Slide the blue-rimmed dish under the cake as the pan lifts away.
  if(lift>0&&serve<1){
@@ -103,7 +146,7 @@ function pancakeScene(k){
  }
 }
 const sillY=89,lidShelf={x:113,y:sillY-6};
-function stove(k,afterMidnight=false,thrill=null,size=1){
+function stove(k,afterMidnight=false,thrill=null,size=1,gender=ownerGender(s)){
  const n=k.run,t=k.t,night=k.night||n||afterMidnight;
  r(0,0,360,360,'#e89d60');
  for(let i=0;i<8;i++){
@@ -171,7 +214,7 @@ function stove(k,afterMidnight=false,thrill=null,size=1){
    if(k.dirt)powder(x,y,.39);
   }
  }
- pancakeScene(k);
+ if(!n&&!thrill&&k.mode!=='sweep')pancakeScene(k,gender);
 }
 function powder(x,y,size=1){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(size,size);
@@ -433,38 +476,21 @@ function raceExitPose(k){
 }
 const raceReactions=new Image();
 raceReactions.src='data:image/png;base64,@REACTIONS@';
-// Use the standing sprite as a base for the startled expression.
-function startledOwner(x,y,t){
- g.save();g.translate(x,y);g.scale(117/94,158/126);
- const dark='#291f35';
- for(const eye of [25,44]){
-  r(eye-4,27,8,4,'#ffc999');
-  r(eye-4,25,8,2,'#834436');
-  r(eye-6,31,12,10,'#fff9de');r(eye-4,29,8,14,'#fff9de');
-  r(eye-3,33,4,6,dark);
- }
- r(29,43,12,6,'#ffc999');
- r(30,44,10,6,dark);r(32,42,6,10,dark);r(32,48,6,2,'#ed8069');
- if(t<.55){
-  for(const [dx,dy] of [[-4,10],[6,-4],[22,-10]]){
-   g.save();g.translate(dx,dy);g.rotate(-.85+dx*.03);
-   r(-4,-13,8,18,dark);r(-2,-11,4,14,gold);g.restore();
+function drawRaceReaction(k,elapsed,thriller=false,gender=ownerGender(s)){
+ const result=raceOutcome(k),j=Math.round(elapsed*30);
+ const since=elapsed-thrillImpact,startled=thriller&&since>=0;
+ const lost=!startled&&result==='lost',kneel=lost?smooth(j,7,22):0;
+ const shock=startled||result==='partial'&&!(j>=127&&j<130);
+ const y=298+1.25*Math.sin(j*.13)-(startled?10*Math.sin(Math.PI*clamp(since/.26,0,1)):0);
+ const x=313+92*(1-smooth(j,0,8));
+ kitchenOwner(gender,x,y,{kneel,lean:lost?smooth(j,14,28)*.23:0,smile:!startled&&result==='intact',
+  shock,blink:!shock&&!startled&&result==='partial',tears:lost?smooth(j,7,13):0});
+ if(startled&&since<.55){
+  for(const sign of [-1,0,1]){
+   g.save();g.translate(x+sign*20,y-150+6*Math.abs(sign));g.rotate(.4*sign);
+   block(-3,-12,6,14,gold);g.restore();
   }
  }
- g.restore();
-}
-function drawRaceReaction(k,elapsed,thriller=false){
- if(!raceReactions.naturalWidth)return;
- const result=raceOutcome(k),j=Math.round(elapsed*30);
- const startled=thriller&&elapsed>=thrillImpact;
- const since=elapsed-thrillImpact;
- const frame=startled?1:result==='intact'?0:result==='partial'?(j>=127&&j<130?2:1):3+clamp(j-7,0,21);
- const x=271+92*(1-smooth(j,0,8));
- const offset=result==='lost'?26*smooth(j,7,22):result==='intact'?4*smooth(j,0,15):0;
- const y=151+1.25*Math.sin(j*.13)+(startled?offset*(1-smooth(since,0,.12))-10*Math.sin(Math.PI*clamp(since/.26,0,1)):offset);
- shadow(x+42,298,37,7);
- g.drawImage(raceReactions,frame%6*94,Math.floor(frame/6)*126,94,126,Math.round(x-16),Math.round(y),117,158);
- if(startled)startledOwner(Math.round(x-16),Math.round(y),since);
 }
 function drawRaceHands(n){
  const t=n.t;
@@ -506,7 +532,7 @@ function drawRaceHands(n){
  }
 
 }
-function drawRace(k,thrill,size=1){
+function drawRace(k,thrill,size=1,gender=ownerGender(s)){
  const n=k.run,t=n.t;
  if(thrill)looseLid(t,thrill.t);
  if(n.plate==='fall'){
@@ -540,9 +566,9 @@ function drawRace(k,thrill,size=1){
   // Delay the first dance step without delaying the startle or the return walk.
   const clock=age>=thrillReturn+lidPause-thrillPause?age-lidPause+thrillPause:age-.16-clamp(age-2.02,0,.88);
   thrillerPose(clock,192,292,.78*size,false,{...raceRest(k),scale:.82*size,landing:age},k.dirt);
-  drawRaceReaction(k,age,thrill.kind==='race');return;
+  drawRaceReaction(k,age,thrill.kind==='race',gender);return;
  }
- if(n.lap===n.laps&&t>=6.4)drawRaceReaction(k,t-6.4);
+ if(n.lap===n.laps&&t>=6.4)drawRaceReaction(k,t-6.4,false,gender);
  if(!thrill&&t>6.82){
   const p=raceExitPose(k);
   shadow(p.x,p.y,39,6);raceCat(p.x,p.y,p.frame,p.z,p.right);return;
@@ -557,8 +583,8 @@ function drawKitchen(s){
  const k=state.pausedRun&&!state.alone?{...state,run:state.pausedRun}:state,t=k.t;
  if(!['room','sweep'].includes(k.mode))return bathView(s);
  const size=lifeSize(s);
- stove(k,s.clock<4*3600,null,size);drawDebris(k);
- if(k.run)return drawRace(k,null,size);
+ stove(k,s.clock<4*3600,null,size,ownerGender(s));drawDebris(k);
+ if(k.run)return drawRace(k,null,size,ownerGender(s));
  if(!k.alone&&k.phase==='fall'&&(!k.night||t<2.45)){
   if(t<.68){
    const u=t/.68;
@@ -573,6 +599,7 @@ function drawKitchen(s){
  if(k.floor&1)powder(97,244,1.48);
  for(let i=1;i<6;i++)if(k.floor&1<<i)flourPrint(flourSpots[i]);
  for(const p of k.extra||[])flourPrint(p);
+ if(k.mode==='sweep')cleaningOwner(s,k.hand||{x:179,y:242},true);
  if(k.alone){
   markDrops(k);
   if(k.mode==='sweep')floorTool(k.hand||{x:179,y:242},true);

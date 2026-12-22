@@ -1,10 +1,12 @@
 // The veranda and the western window have different sills. Keep the scenery
 // visible and clip the visitor behind the sill as it rises and ducks away.
-function windowVisitor(t,sill){
+const visitorX=view=>Math.min(147,view.right-17);
+const rainX=view=>Math.min(158,view.right-17);
+function windowVisitor(t,sill,x=147){
  const lift=smooth(t,.3,1.4),leave=smooth(t,3.7,4.94);
  const y=sill-5-Math.round(22*lift)+Math.round(50*leave);
  const fur='#34304b',light='#50495f';
- g.save();g.beginPath();g.rect(122,0,54,sill);g.clip();
+ g.save();g.translate(x-147,0);g.beginPath();g.rect(122,0,54,sill);g.clip();
  // Keep the paws anchored to the sill while scaling the more distant cat.
  g.translate(147,sill);g.scale(.60,.60);g.translate(-147,-sill);
  oval(147,y+24,14,17,fur);
@@ -56,18 +58,18 @@ function storyRoom(s){
   g.restore();
  }
  const view=roomWindow(s);
- if(m==='window-cat')windowVisitor(t,view.sill);
+ if(m==='window-cat')windowVisitor(t,view.sill,visitorX(view));
  if(m==='night-glass'||m==='rain-drop'){
-  const {left,top,right,sill}=view,w=right-left,height=sill-top;
-  g.save();g.beginPath();g.rect(left,top,w,height);g.clip();
+  throughWindow(s.residence,m==='night-glass',({left,top,right,sill,mid})=>{
+  const w=right-left,height=sill-top;
   r(left,top,w,height,m==='night-glass'?'#303159':'#8197b6');
   if(m==='night-glass'){
    for(let i=0;i<12;i++)r(left+i*11%w,top+4+(19*i)%35,2,2,cream);
-   oval(right-14,top+13,8,8,'#ffe591');g.globalAlpha=.54;
-   if(t)cat(169,sill+7*smooth(t,1.6,2),0,roomCatScale,true);
-  }else for(let i=0;i<19;i++)r(left+i*7%w,top+(i*37+t*35)%height,2,6,'#c7f2ff');
-  if(m==='rain-drop')oval(158,rainY(t,view),2,3,cream,'#a6dded');
-  g.restore();
+   oval(mid+Math.round(w*.22),top+13,8,8,'#ffe591');g.globalAlpha=.54;
+   if(t)cat(mid<130?mid+18:mid-34,sill+7*smooth(t,1.6,2),0,roomCatScale,true);
+  }else for(let i=0;i<29;i++)r(left+i*7%w,top+(i*37+t*35)%height,2,6,'#c7f2ff');
+  if(m==='rain-drop')oval(rainX(view),rainY(t,view),2,3,cream,'#a6dded');
+  });
  }
  if(m==='cushion'||m==='new-pillow'&&!h.sofaPillow){
   const x=m==='cushion'?108:141,y=m==='cushion'?179:212;
@@ -165,6 +167,11 @@ function storyCat(s){
  }
  if(goodsEvents[m])return goodsCat(s);
  if(m==='dish-ask'){
+  if(s.life.i2Quiet){
+   const look=(t>.53&&t<1.16)||(t>1.83&&t<2.64);
+   base(look?0:17,look?2:0,look&&s.p.x>x);
+   return;
+  }
   const call=t>.85&&t<1.65||t>2.2&&t<3.2;
   base(call?2:0,call?2:0,t>.65&&s.p.x>x);
   if(call)bubble('にゃ〜！',x+18,y-62);
@@ -219,7 +226,7 @@ function storyCat(s){
  if(m==='rain-drop'){
   const view=roomWindow(s),drop=rainY(t,view),bat=smooth(drop,view.sill-22,view.sill-8)*(1-smooth(drop,view.sill-7,view.sill-3));
   const reach=bat*smooth(t,0,.35)*(1-smooth(t,4.68,5));
-  return reachPose(x,y,t,false,x-158,drop-y,reach);
+  return reachPose(x,y,t,false,x-rainX(view),drop-y,reach);
  }
  if(m==='cool-floor'||m==='new-explore'){
   g.save();g.translate(x,y);g.scale(1.12,m==='cool-floor'?.64:.78);
@@ -284,7 +291,12 @@ function storyCat(s){
  }
  if(m==='balcony-watch'){
   const {left,right,y:rail}=layoutFor(s).rail;
-  base(0,storyLift(s),s.p.x>x);block(left,rail,right-left,8,'#a35037');
+  base(0,storyLift(s),s.p.x>x);
+  if(s.residence==='loft'){
+   // Leave the centre of the railing open for the ladder.
+   block(left,12,8,7,'#ec9551');block(right-6,12,7,7,'#ec9551');return;
+  }
+  block(left,rail,right-left,8,'#a35037');
   for(let i=left+4;i<right-5;i+=16)block(i,rail+8,6,18,'#cc7d44');return;
  }
  if(m==='stair-hide'&&t<2.2){base(0);block(x-19,y-12,38,12,'#914a39');return}

@@ -29,7 +29,7 @@ const quizTopics={
  where:['どこに隠れる？','はどこに隠れるでしょうか？',{carton:'段ボール箱',bag:'紙袋',basket:'洗濯かご'}],
  jump:['どれに飛びつく？','はどれに飛びつくでしょうか？',{ball:'ボール',feather:'羽根じゃらし',mouse:'おもちゃのネズミ'}],
  want:['何を要求している？','のお願いは何でしょうか？',{meal:'ごはんがほしい',door:'扉を開けて',play:'遊んでほしい'}],
- meows:['何回鳴く？','は何回鳴くでしょうか？',{one:'１回',two:'２回',three:'３回'}],
+ meows:['何回鳴く？','は何回鳴いた？',{one:'１回',two:'２回',three:'３回'}],
  taste:['好きな食べ物は？','の好きな食べ物はどれ？',{dry:'カリカリ',fish:'おさかな',paste:'ペーストおやつ'}],
  yesterday:['昨日、何を壊した？','が昨日、最初に壊したものは？',{plate:'お皿',paper:'障子',sofa:'ソファ'}]
 };
@@ -81,6 +81,7 @@ function quizDestination(s){
 function quizItemX(q,id){return 83+94*q.options.indexOf(id)}
 function quizCalls(q){return q.topic==='meows'?['one','two','three'].indexOf(q.answer)+1:q.topic==='want'?1:0}
 function quizCall(q){
+ if(q.phase==='clue'&&q.topic==='meows')return quizCall({...q,phase:'act',show:q.t});
  if(q.phase!=='act'||q.show===undefined)return 0;
  const t=q.show-.4,i=Math.floor(t/.93);
  return i>=0&&i<quizCalls(q)&&t-i*.93<.55?i+1:0;
@@ -147,6 +148,7 @@ function startQuiz(s,forced='',random=Math.random,topic=''){
  return true;
 }
 function offerQuiz(s,random=Math.random){
+ if(s.day<2||s.quizInvite||s.guests?.bell||s.playHint)return false;
  if(s.quiz||!freeRoom(s)||s.relocation||s.thrill||s.intro||s.action||s.target||s.chore||
     s.life.phase!=='rest'||s.holding||s.cue||s.house.dodge||s.house.flehmen||
     s.diary.stamp||s.diary.discovery||s.greeting<2.5)return false;
@@ -154,12 +156,23 @@ function offerQuiz(s,random=Math.random){
  h.quizAt??=s.age+35+random()*35;
  if(s.age<h.quizAt||s.life.time<.25)return false;
  h.quizAt=s.age+120+random()*90;
+ s.quizInvite=s.catTime+9;
+ s.life.pause=Math.max(s.life.pause,s.life.time+9);
+ return true;
+}
+function joinQuiz(s,random=Math.random){
+ if(!s.quizInvite||s.quizInvite<s.catTime||s.scene!=='room'||s.life.phase!=='rest'||s.target||s.action||s.quiz||s.flow||!freeRoom(s))return false;
+ delete s.quizInvite;
+ const h=s.house;
  const topics=['',...Object.keys(quizTopics)].filter(id=>id!==h.lastQuiz&&quizEligible(s,id));
  const topic=topics.includes('yesterday')?'yesterday':topics[Math.floor(random()*topics.length)];
  if(!startQuiz(s,'',random,topic))return false;
- h.lastQuiz=topic;
+ h.lastQuiz=topic;watchClue(s.quiz);
  if(topic==='yesterday')h.recalled=true;
  return true;
+}
+function watchClue(q){
+ if(q.topic!=='yesterday'){q.phase='clue';q.t=0}
 }
 function pickQuiz(s,i,random=Math.random){
  const q=s.quiz;
@@ -171,6 +184,11 @@ function pickQuiz(s,i,random=Math.random){
 function tickQuiz(s,dt){
  const q=s.quiz;
  if(q.phase==='ask')return;
+ if(q.phase==='clue'){
+  q.t+=dt;
+  if(q.t>=(q.topic==='meows'?1+quizCalls(q)*.93:q.topic==='taste'?4.3:3.45)){q.t=0;q.phase='ask'}
+  return;
+ }
  q.t+=dt;s.catTime+=dt;
  if(q.phase==='reveal'&&q.t>=1.15){
   if(!q.topic)startStory(s,q.answer);
@@ -195,7 +213,9 @@ function validQuiz(s){
  if(!validGuides(s))return false;
  const at=s.house?.quizAt;
  if(at!==undefined&&(!Number.isFinite(at)||at<0))return false;
+ if(s.quizInvite!==undefined&&(!Number.isFinite(s.quizInvite)||s.quizInvite<0))return false;
  const q=s.quiz;if(q===undefined)return true;
+ if(q?.phase==='clue'&&(q.cuddle||q.topic==='yesterday'))return false;
  if(q?.catId!==undefined&&q.catId!==residentId(s))return false;
  if(q?.cuddle!==undefined&&(q.cuddle!==true||q.phase==='ask'||q.options?.[q.pick]!==q.answer))return false;
  if(q?.phase==='affection'&&(!q.cuddle||!insight(s)))return false;
@@ -206,10 +226,10 @@ function validQuiz(s){
  }
  return !!q&&s.scene==='room'&&!!s.house&&!s.flow&&!s.relocation&&!s.thrill&&!s.chore&&
   !s.target&&!s.action&&!s.intro&&['empty','done'].includes(s.meal)&&
-  ['ask','reveal','act','result','affection'].includes(q.phase)&&Number.isFinite(q.t)&&q.t>=0&&q.t<30&&
+  ['clue','ask','reveal','act','result','affection'].includes(q.phase)&&Number.isFinite(q.t)&&q.t>=0&&q.t<30&&
   Array.isArray(q.options)&&q.options.length===3&&new Set(q.options).size===3&&
   q.options.every(id=>typeof id==='string'&&(q.topic?Object.hasOwn(quizTopics[q.topic][2],id):Object.hasOwn(quizMoves,id)&&storyFits(s,id)))&&
-  q.options.includes(q.answer)&&Number.isInteger(q.pick)&&(q.phase==='ask'?q.pick===-1:q.pick>=0&&q.pick<3)&&
+  q.options.includes(q.answer)&&Number.isInteger(q.pick)&&(['clue','ask'].includes(q.phase)?q.pick===-1:q.pick>=0&&q.pick<3)&&
   (q.phase==='affection'?['toNuzzle','headRub'].includes(s.life?.phase):
    s.life?.phase===(q.phase==='act'&&!q.topic?q.answer:'rest'));
 }

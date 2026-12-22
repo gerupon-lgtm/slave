@@ -99,7 +99,7 @@ function checkMatch(v,kind){
  if(kind==='review'||kind==='clean'){
   a.me=a.cat=2;
   if(kind==='review')a.plan='review';
- }else if(kind==='dodge')a.me=2;else a.cat=kind==='bored'?1:2;
+ }else if(kind==='dodge')a.me=2;else if(kind==='bored')a.me=1;else a.cat=2;
  holdHand(a);a.feint=false;a.wait=.64;a.windup=.42;
  if(['dodge','review','clean'].includes(kind)){
   prepareUntil(v,()=>a.phase==='pounce');pullHand(a);
@@ -509,7 +509,7 @@ function registerChecks(){
    stroke(v,['more','quiet','cross','sudden'].includes(id)?100:v.touch.limit);
   },id);
  }
- for(const [id,base] of [['duck','hugDuck'],['slipOut','hugSlip'],['cuddle','hugRest']]){
+ for(const [id,base] of [['duck','hugDuck'],['slipOut','hugSlip'],['cuddle','hugRest'],['bellyHug','hugBelly'],['resist','hugResist']]){
   add(id,dailyTrials[base],'両手を伸ばして抱き上げようとする瞬間から。',null,base,id);
  }
  add('around','逃げる先へ回り込む','抱っこをかわした猫と下僕の追いかけっこ。',v=>{
@@ -556,7 +556,7 @@ function registerChecks(){
   ['review','２対２・猫による審議','回避後の審議で「異議あり！」か「見送る」を選べます。'],
   ['cat','猫の３本目','手を出した状態から、猫が３本先取。'],
   ['dodge','下僕の３本目','回避直後から、下僕が３本先取。'],
-  ['bored','２本で飽きる','２本目を取った猫が立ち去る。'],
+  ['bored','２本で飽きる','１対１のあと、猫が飽きて立ち去る。'],
   ['idle','手を出さずに待つ','10秒のうち残り３秒。手を出さずにいると勝敗なし。']
  ])add('dojo-'+id,name,hint,v=>checkMatch(v,id),id==='bored'?'trialBored':'trialMatch');
  group='うちの子クイズ';
@@ -568,14 +568,14 @@ function registerChecks(){
  ])add('quiz-'+id,title,'このあと何をする？　三択で予想したら、実際の行動を見届けよう。',v=>{
   v.nature=s.nature||'playful';v.hearty=!!s.hearty;v.sleepy=s.sleepy;
   v.residence=forced?'studio':homeId(s);
-  startQuiz(v,forced);
+  startQuiz(v,forced);watchClue(v.quiz);
  });
  for(const [topic,[title]] of Object.entries(quizTopics)){
   add('quiz-'+topic,title,topic==='yesterday'?'昨日お皿を割った見本で、思い出を再生します。':'三択で予想し、猫の動きで答え合わせ。',v=>{
    v.nature=s.nature||'playful';v.hearty=!!s.hearty;v.sleepy=s.sleepy;
    v.residence=homeId(s);
    if(topic==='yesterday'){note(v,kitchenLines.broken);tomorrow(v)}
-   startQuiz(v,'',Math.random,topic);
+   startQuiz(v,'',Math.random,topic);watchClue(v.quiz);
   });
  }
  add('quiz-cuddle','正解後の甘え・すりすり','爪とぎを当てた直後から。30回目の正解で称号を獲得し、必ず甘えに来ます。手帳の取扱説明書も確認できます。',v=>{

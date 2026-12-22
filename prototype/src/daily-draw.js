@@ -64,7 +64,7 @@ function parcel(h,front=false){
 }
 function houseCat(s){
  const l=s.life,m=l.phase,t=l.time,c=s.cat,h=s.house;
- if(m==='doorWait'&&h.door==='shut')return askDoor(c,t);
+ if(m==='doorWait'&&h.door==='shut')return askDoor(c,t,s);
  if(m==='slowBlink'||m==='blinkMeow'){
   const closed=replyBlink(t);
   shadow(c.x,c.y,25,5);
@@ -151,121 +151,282 @@ function drawSniff(s){
   if(!retreat&&t>1.1)heart(254,141-15*Math.min(2,t-1.1));
  }else if(t>1.1)bubble(retreat?'ぷいっ':blank?'……':'すりっ',165,119);
 }
-// A pair of upturned palms. Reflect the whole wrist (including its thumb),
-// then bend the sleeve down towards the player as the cat comes up.
-function cradleHand(x,y,side,tilt,bend){
- const skin=shirt.skin,warm='#ed935e';
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(side*1.6,1.6);
- g.rotate(tilt);
- g.save();g.translate(34,0);g.rotate(bend);
- block(-3,-10,163,22,shirt.blue);r(0,5,157,5,shirt.shadow);r(4,-8,150,3,shirt.light);
- block(-5,-12,11,26,shirt.blue);r(-1,-10,3,22,shirt.stripe);
- g.restore();
- // Four staggered fingertips, a cupped palm and a separate, raised thumb.
- shape([31,-8,26,-10,23,-17,19,-20,16,-18,16,-15,18,-9,6,-12,3,-11,
-  3,-8,0,-8,-1,-5,0,-3,2,-2,1,0,2,3,5,4,5,7,9,9,18,11,25,10,31,8],skin,ink,2);
- shape([7,6,17,8,24,7,30,4,30,8,24,9,18,10,9,8],warm,null);
- for(const [a,b] of [[3,-7],[2,-2],[5,3]])shape([a,b,11,b+2,15,b+2],null,'#bf694c',1.3);
- shape([18,-9,22,-6,23,-3],null,'#b7533d',1.4);
- shape([18,-17,20,-15,21,-12],null,'#ffdfae',2);
- r(5,-10,4,2,'#ffdfae');r(2,-6,3,2,'#ffdfae');
+// A mirrored thumb and palm rotate around the cuff.
+function cradleHand(x,y,side,tilt){
+ g.save();g.translate(x,y);g.scale(side*1.6,1.6);g.scale(-.7625,.7625);g.rotate(tilt);
+  shape([-3,-12,8,-14,15,-23,20,-23,21,-20,19,-14,34,-19,39,-17,39,-13,44,-13,46,-10,44,-6,46,-2,42,2,41,6,35,10,23,14,12,14,-3,11],shirt.skin,ink,2.6)
+  shape([1,7,15,10,30,9,38,6,32,10,23,13,13,13,1,10],'#ed935e',null)
+  for(let j of [0,1,2])shape([24,-7+6*j,37,-11+6*j,41,-12+6*j],null,'#c86b4b',1.5)
  g.restore();
 }
-// The pelvis sinks first. Front feet stay on the palms until the shoulders
-// fold through. Once grounded the cat can spread sideways, not through the rug.
+// Keep the descending hips, chest and chin on separate clocks.
 function slipPose(t){
- const lift=smooth(t,.81,1.61),hang=smooth(t,1.51,2.12);
- const hip=smooth(t,2.12,2.98),chest=smooth(t,2.53,3.56),head=smooth(t,2.78,3.75);
- const spread=smooth(t,3.03,3.91),run=smooth(t,4.04,4.94);
- const floor=282-80*lift,arch=hip-chest;
- return {lift,hang,hip,chest,head,spread,run,floor,arch,
-  hx:144+22*hip-63*spread,hy:floor-78+10*hang+18*hip+96*head-6*smooth(t,3.74,4.02),
-  sx:166+12*hip-32*spread,sy:floor-53+5*hang+11*hip+91*chest,
-  px:224-31*hip+46*spread,py:floor-55+7*hang+102*hip+4*spread,
-  open:smooth(t,2.12,2.73),withdraw:smooth(t,3.16,4.06)};
-}
-function drawSlip(t){
- const a=slipPose(t),c=catStyle;
- const {hx,hy,sx,sy,py,hip,chest,spread,hang,run,arch}=a;
- const px=a.px+20*Math.sin(run*Math.PI*2)*Math.sin(run*Math.PI);
- const gap=154-143*smooth(t,0,.72)+21*a.open+9*chest+98*a.withdraw;
- const handY=a.floor-9+65*(1-smooth(t,0,.72))+9*hip+111*a.withdraw;
- const tilt=.73-.39*smooth(t,0,.72)+.18*chest;
- const slide=379*run,step=slide/15;
- const wave=Math.sin(step)*Math.min(1,run*9);
- shadow(192-slide,286,96-30*a.lift+28*hip+33*spread,10);
- for(const sign of [-1,1])cradleHand(188+sign*gap,handY,sign,tilt,.06+.4*a.lift-.29*a.withdraw);
- g.save();g.translate(-slide,0);
- // A lingering tail follows the hips and the tip is the last part to leave.
- const tail=[],sink=smooth(t,2.64,3.96),tip=smooth(t,3.12,4.12);
- for(let i=0;i<=28;i++){
-  const u=i/28,b=u*u;
-  tail.push(px+(99+6*sink)*u-(62+13*u)*b*(1-tip)+12*Math.sin(t*4+u*3)*b,
-   py-89*u+9*Math.sin(5*u)*(1-sink)+sink*78*u+tip*22*b+9*Math.sin(t*4-4*u)*b);
- }
- shape(tail,null,ink,23);shape(tail,null,c.fur,16);
- for(const i of [6,14,22])shape(tail.slice(i*2,i*2+6),null,c.tailBand,15);
- shape(tail.slice(-8),null,c.stripe,16);
- const leg=(front,near)=>{
-  const down=front?smooth(t,near?2.99:2.8,near?3.64:3.43):smooth(t,near?2.15:2.24,near?2.8:2.9);
-  const x=front?sx:px,y=front?sy:py;
-  const stride=wave*(front?1:-1)*(near?1:-1);
-  const drape=a.open*(1-down);
-  const toeX=x+(front?(near?5:-30)-drape*(near?27:24)-spread*(near?71:82)
-   :(near?8:-21)+spread*18)+stride*14;
-  const toeY=Math.min(near?276:269,a.floor-(near?4:15)+hang*7+down*93)-Math.max(0,stride)*12;
-  const kneeX=front?x+(near?4:-16)-drape*16:x-10+9*spread;
-  const path=[x,y,kneeX,(y+toeY)*.5,toeX,toeY-7];
-  shape(path,null,ink,front?26:31);shape(path,null,near?c.fur:c.shade,front?20:25);
-  oval(toeX,toeY,14,10,c.socks);
-  for(const j of [-6,1])r(toeX+j,toeY+2,2,6,c.toes);
- };
- leg(false,false);leg(true,false);
- // Sample the curved spine so the waist can narrow independently of the ribs.
- const spine=[];
- for(let i=0;i<=26;i++){
-  const u=i/26,m=Math.sin(Math.PI*u);
-  spine.push([sx+(px-sx)*u+arch*11*Math.sin(2*Math.PI*u),sy+(py-sy)*u+m*(-6+15*hang-15*spread)+wave*4*m,
-    30-5*spread-(5+7*arch)*m]);
- }
- for(const edge of [true,false])for(const [x,y,w] of spine){
-  g.beginPath();g.arc(x,y,w+(edge?3:0),0,2*Math.PI);g.fillStyle=edge?ink:c.fur;g.fill();
- }
- for(const i of [9,15,21]){
-  const [x,y,w]=spine[i];
-  const mark=1-smooth(arch,.16,.58);
-  if(mark>0)shape([x-6*mark,y-w+2,x+1,y-w+2+12*mark,x+4*mark,y-w+2],c.stripe,null);
- }
- leg(false,true);leg(true,true);
- for(const [x,y,radius] of [[px,py,16],[sx,sy,13]]){
-  g.fillStyle=c.fur;g.beginPath();g.arc(x,y,radius,0,2*Math.PI);g.fill();
- }
- g.save();g.translate(hx,hy+wave*3);g.scale(1.78,1.78);
- face(0,0,t>2.2&&t<3.87,-.12*hang-.24*arch+.1*spread);g.restore();
- g.restore();
+ const hip=smooth(t,2.12,3),chest=smooth(t,2.55,3.6),head=smooth(t,3.1,3.96);
+ const spread=smooth(t,3.33,4.06),run=smooth(t,4.09,4.95);
+ const lift=smooth(t,.78,1.63);
+ return {hip,chest,head,spread,run,px:228-41*hip+32*chest+21*spread,
+  hx:115+9*hip-23*chest-32*spread,
+  hy:263-71*lift+5*hip+135*chest+27*spread+24*head};
 }
 function drawHug(s){
- const {t,result}=s.diary.hug;
- if(result==='slipOut')return drawSlip(t);
- const duck=result==='duck',cozy=result==='cuddle';
- const stretch=smooth(t,0,.72),lift=duck?0:smooth(t,.81,1.61);
- const bolt=duck?smooth(t,.56,1.41):0;
- const settle=cozy?smooth(t,1.51,2.24):0;
- const breathe=(5+3*Math.sin(t*4))*settle;
- const x=192-326*bolt,y=282-80*lift+breathe;
- const withdraw=duck?smooth(t,1.24,1.96):0;
- const reach=stretch*(1-.64*withdraw);
- const gap=154-(duck?107:143)*reach;
- const handY=338-(duck?30:65)*reach-80*lift+breathe;
- const tilt=.73-.39*reach,bend=.06+.4*lift-.23*withdraw;
- if(bolt<1)shadow(x,286,96-28*lift,11);
- for(const side of [-1,1])cradleHand(188+side*gap,handY,side,tilt,bend);
- cat(x,y,bolt?8+Math.floor(t*12)%4:duck&&t>.34?19:settle>.63?30:0,1.78);
- if(settle>.78)heart(107,56+3*Math.sin(t*5));
- if(duck&&t>.52&&t<1.8)bubble('サッ！',132,128);
- if(cozy&&t>1.95&&t<3.7)bubble('……♪',209,73);
-}
+ const {t,result}=s.diary.hug,gender=ownerGender(s),c=catStyle;
+ const belly=result==='belly',no=result==='resist',slip=result==='slipOut',duck=result==='duck';
+ const reach=smooth(t,.03,.75)*(duck?.51:1),liquid=slipPose(slip?t:0);
+ const roll=belly?smooth(t,1.45,2.95):0,shake=no?smooth(t,1.35,1.89)*(1-smooth(t,2.42,3.02)):0
+ const lower=no?smooth(t,2.48,3.19):0,leave=no?smooth(t,3.19,3.97):duck?smooth(t,.56,1.41):0
+ const lift=duck?0:smooth(t,.78,1.63)*(1-lower),settle=belly?smooth(t,2.15,2.89):result==='cuddle'?smooth(t,1.56,2.15):0
+ const {hip:slide,chest:drop,head:land,spread,run:out}=liquid;
+ const release=slip?smooth(t,2.12,2.88):0;
+ const tilt=shake*Math.sin(t*17),unhand=slip?smooth(t,3.04,3.79):leave
+ const emotion=Math.max(shake,slide,leave)
+ const track=slip?115*(.94*slide+.06*drop):0
+ const lean=(1-lift)*(36+8*reach),sway=1.5*settle*Math.sin(t*4)
+ const yo=Math.round(lean+sway+10*drop),y=287-66*lift+5*settle+sway,py=y+(no||belly?9:0)*lift
+ g.save();g.imageSmoothingEnabled=false;
+ g.translate(0,-track);g.drawImage(home,-112,-22,584,584);
+ if(slip){
+   for(const d of [-1,1]){block(180+(d<0?-75:2),364,73,152,'#393c62');r(180+(d<0?-70:7),374,60,122,'#474772')}
+ }
 
+ const S=shirt
+ const neck=140+yo
+ g.save();g.translate(180,neck)
+ shape([-80,238,-81,56,-76,31,-63,17,-26,8,26,8,63,17,76,31,81,56,80,238],S.blue,ink,5)
+ for(let sign of [-1,1]){
+  r(sign<0?-77:64,42,13,193,S.shadow)
+  shape([sign*66,26,sign*48,20,sign*29,17],null,S.light,7)
+ }
+ for(let h of [48,110,172])r(-77,h,154,20,S.stripe)
+ oval(0,10,38,23,S.shadow)
+ oval(0,7,34,21,S.stripe)
+ oval(0,2,25,20,S.skin)
+ g.restore()
+ if(no||duck){
+  block(-20,320,400,100,"#366e79");r(0,325,360,2,"#76b8ae");if(duck||lower>.68)shadow(184-385*leave,342,Math.round(duck?96:96*lower),9)
+ }
+ const hands=[]
+ for(const sign of [-1,1]){
+  const sx=180+sign*71,sy=neck+44
+  const wx=184+12*shake+sign*(62+17*(1-reach)+28*release+17*unhand+7*roll-5*shake),wy=(sign<0?y:py)+31+6*(1-reach)+10*roll+18*release-16*unhand-15*leave+(sign<0?-6:15)*shake
+  const ex=180+sign*(105+6*(1-lift)+12*unhand),ey=neck+126+24*(1-reach)+5*lift
+  const path=[sx,sy,ex,ey,wx,wy]
+  shape(path,null,ink,54);shape(path,null,S.blue,46)
+  shape([sx+sign*13,sy+2,ex+sign*13,ey-3],null,S.light,7)
+  shape([sx-sign*13,sy+6,ex-sign*13,ey-5],null,S.shadow,8)
+  shape([ex,ey,wx,wy],null,ink,51)
+  shape([ex,ey,wx,wy],null,S.blue,43)
+  shape([ex-6*sign,ey+14,wx,wy+14],null,S.shadow,8)
+  const ang=Math.atan2(wy-ey,sign*(ex-wx))
+  g.save();g.translate(wx,wy);g.scale(-sign,1);g.rotate(ang);block(-10,-26,18,52,S.blue);r(-5,-24,6,48,S.stripe);g.restore()
+  hands.push([wx,wy,sign])
+ }
+ g.save();g.translate(185,yo+78);g.rotate(.028+.053*settle-.07*emotion);g.scale(4.25,4.25);g.drawImage(ownerHead(gender,false,settle>.5),-24,-16)
+ if(settle<=.5)for(const x of [-8,5]){
+   r(x-1,3,5,7,S.skin);r(x-1,5,3,4,ink)
+ }
+ else for(const x of [-10,6]){r(x,8,2,1,'#f39270');r(x+3,8,1,1,'#f39270')}
+ if(emotion>.34){
+   r(-4,9,10,5,S.skin);r(-1,10,4,2,ink);r(0,10,2,1,'#b94c44')
+   for(let x of [-9,4])r(x,1,4,1,ink)
+ }
+ g.restore()
+ if(slip){
+  block(-20,358,400,151,'#366e79');r(0,364,360,3,'#76b8ae')
+  for(let x=0;x<360;x+=22)r(x,372,13,3,cream)
+  if(slide>.7)shadow(179-out*385,439,Math.round(58*slide+54*drop),Math.round(6*slide+5*drop))
+ }
+ function palms(){
+  for(const [wx,wy,sign] of hands)cradleHand(wx,wy,sign,-.30*release+.14*roll);
+ }
+ if(slide>.56||leave>.02)palms()
+ g.save();g.translate(-385*(out+leave),0)
+ const run=out+leave,step=Math.sin(36*run)*Math.min(1,run*10)
+ if(slip){
+ const sy=y+13*slide+135*drop+27*spread+step*4,sx=148+9*slide-23*drop-17*spread
+ const hy=py+114*slide+26*drop+25*spread-step*3,hx=liquid.px
+ const hx2=liquid.hx,hy2=liquid.hy+step*4
+ const f=lift*(1-land)
+ const path=[hx+13,hy,hx+35,hy-8+10*f-26*slide,hx+52,hy-29+53*f-60*slide+35*land,
+  hx+70,hy-58+111*f-96*slide+101*land,hx+85,hy-62+117*f-114*slide+116*land,
+  hx+102,hy-58+103*f+4*Math.sin(t*4)-116*slide+125*land]
+ shape(path,null,ink,23);shape(path,null,c.fur,17)
+ for(const i of [2,4,6])shape([path[i],path[i+1],(path[i]+path[i+2])*.5,(path[i+1]+path[i+3])*.5],null,c.tailBand,16)
+ shape(path.slice(-4),null,c.stripe,16)
+ function leg(front,near){
+  let x=front?sx:hx,v=front?sy:hy
+  const mix=(l,r,w)=>l+(r-l)*w
+  let u=x+(front?-1:1)*(near?6:-25)+(front?-10:4)*lift
+  let h=v+(near?51:40)+(front?26:16)*lift
+  let j=x+(near?0:(front?14:-14)),a=(x+u)*.5,b=v+32
+  if(slide){
+   let sink=front?drop:slide
+   u=mix(u,x+(front?near?-16:-43:near?11:-21)+(front?-15:12)*spread,sink)
+   h=Math.min(h+(front?0:17)*slide,near?429:419)
+   a=(x+u)*.5;b=(v+h)*.5
+  }
+  if(run){let dir=(near?1:-1)*(front?1:-1);u+=step*dir*17;h-=Math.max(0,step*dir)*12}
+  const line=[j,v+1,a,b,u,h-6]
+  const w=front?27:31
+  shape(line,null,ink,w);shape(line,null,near?c.fur:c.shade,w-6)
+  oval(u-2,h,14,10,c.socks);for(let n of [-6,1])r(u-2+n,h+2,2,6,c.toes)
+ }
+ leg(false,false);leg(true,false);
+ const spine=[]
+ function section(u){
+  const m=Math.sin(Math.PI*u)
+  return [sx+(hx-sx)*u+10*(slide-drop)*Math.sin(2*Math.PI*u),sy+(hy-sy)*u+m*(-4+5*lift-5*spread),33-5*m-6*(slide-drop)*m-7*spread]
+ }
+ for(let j=0;j<=28;j++)spine.push(section(j/28))
+ for(const edge of [true,false]){
+  g.fillStyle=edge?ink:c.fur
+  for(const [a,b,w] of spine){g.beginPath();g.arc(a,b,w+(edge?3:0),0,Math.PI*2);g.fill()}
+ }
+ for(let i=0;i<4;i++){
+  const [a,b,w]=section(.31+i*.185),l=(1-.73*(slide-drop))
+  if(l>.1)shape([a-6*l,b-w,a+6*l,b-w,a+3*l,b-w+9*l,a,b-w+16*l,a-4*l,b-w+9*l],c.stripe,null)
+ }
+ oval(sx-1,sy+3,22,22,c.bib,c.bib)
+ if(slide<=.56&&leave<=.02){g.save();g.translate(385*run,0);palms();g.restore()}
+ leg(false,true);leg(true,true)
+ for(const [x,v,w] of [[sx,sy+1,13],[hx,hy+2,16]])oval(x,v,w,w,c.fur,c.fur)
+ g.save();g.translate(hx2+18+10*spread,hy2+33-7*spread);g.rotate(-.23*roll-.65*spread)
+ oval(0,0,24,6,red);oval(-6,7,7,7,gold);r(-8,6,5,2,ink);g.restore()
+ g.save();g.translate(hx2,hy2);g.scale(1.85,1.85);face(0,0,settle>.45||slide>.56&&out<.04,-.09*lift+.1*land);g.restore()
+ }else{
+ const sin=Math.sin,cos=Math.cos,pi=Math.PI
+ const mix=(l,r,w)=>l+(r-l)*w
+ const chest=belly?smooth(t,1.46,2.83):0,hip=belly?smooth(t,1.68,3.03):0
+ const shoulderAngle=2.12*chest,hipAngle=2.02*hip
+ const sx=148+20*shake+3*tilt-2*chest,sy=y-15*shake+9*chest+step*4
+ const hx=228+13*shake+8*hip,hy=py+12*shake+5*hip-step*3
+ const hx2=sx-33-3*shake-17*chest-8*sin(pi*chest)+5*tilt,hy2=sy-24-5*lift+29*chest-16*shake+2*tilt
+ const aHead=-.09*lift-.77*chest+.14*shake+.16*tilt
+ const taillift=lift-1.08*shake
+ const path=[hx+13,hy,hx+35,hy-8+10*taillift-5*hip,hx+52,hy-29+53*taillift-12*hip,
+  hx+70,hy-58+111*taillift-20*hip,hx+85,hy-62+117*taillift-29*hip,
+  hx+100,hy-58+103*taillift+4*sin(t*4)-34*hip]
+ shape(path,null,ink,23);shape(path,null,c.fur,17)
+ for(const i of [2,4,6])shape([path[i],path[i+1],(path[i]+path[i+2])*.5,(path[i+1]+path[i+3])*.5],null,c.tailBand,16)
+ shape(path.slice(-4),null,c.stripe,16)
+ function foot(x,y,ang,pad,near){
+  g.save();g.translate(x,y);g.rotate(ang)
+  const rY=Math.round(10+4*pad)
+  oval(0,0,14,rY,near?c.socks:c.bib)
+  if(pad<1){g.globalAlpha=1-pad;for(let n of [-6,1])r(n,2,2,6,c.toes);g.globalAlpha=1}
+  if(pad>0){g.globalAlpha=pad;oval(0,2,5,4,c.pad,c.pad);for(let d of [-6,0,6])oval(d,-5-(d===0?2:0),2,2,c.toePad,c.toePad)}
+  g.restore()
+ }
+ function limbData(front,near){
+  const x=front?sx:hx,v=front?sy:hy
+  const a=front?shoulderAngle:hipAngle,u=front?chest:hip
+  const nearSign=near?1:-1
+  const side=front?-1:1
+  const raise=sin(a),turn=sin(pi*u)
+  let baseX=x+(near?0:(front?14:-14)),baseY=v+1
+  let px=x+side*(near?6:-25)+side*(front?10:4)*lift-2
+  let py=v+(near?51:40)+(front?26:16)*lift
+  let ex=(px+x)/2,ey=v+32,kx,ky
+  let angle=0,pad=0
+  if(belly){
+   const centerY=(h,z)=>v+h*cos(a)-nearSign*z*sin(a)
+   baseY=centerY(1,18)
+   baseX+=side*3*raise
+   const len=py-v
+   py=centerY(len-(front?16:8)*u,near?21:24)
+   px=mix(px,x+(front?near?11:32:near?18:-6),u)+side*(near?13:4)*turn
+   ex=mix(ex,x+(front?near?6:11:near?13:-1),u)+side*9*turn
+   ey=centerY(32,near?18:17);if(!near)ey-=11*turn
+   if(front&&near){px+=20*turn;ex+=17*turn}
+   if(front&&!near){px+=12*turn;ex+=13*turn}
+   if(!front){kx=baseX-7+4*turn;ky=centerY(16,17)}
+   pad=smooth(a,.52,1.55)
+   angle=side*(near?.28:-.28)*raise
+  }else if(no||duck){
+   const push=duck?0:!front?shake:near?smooth(t,1.31,1.77)*(1-smooth(t,2.51,3.03)):smooth(t,1.47,1.88)*(1-smooth(t,2.37,2.87))
+   if(front){
+    const brace=near?94:113
+    px=mix(px,brace+7*lower,push)-(near?12:0)*sin(pi*push)
+    py=mix(py,(near?258:223)+43*lower,push)
+    ex=mix(ex,x-16+tilt*2,push);ey=mix(ey,v+(near?29:4),push)
+    angle=.58*push
+   }else{
+    px=mix(px,x+(near?-19:-41)+4*tilt,push)
+    py=mix(py,v+(near?60:45)+4*tilt,push)
+    kx=baseX-9*push;ky=v+19
+    ex=mix(ex,x+(near?1:-21),push);ey=mix(ey,v+40,push)
+    angle=.22*push
+   }
+   if(run){const dir=(near?1:-1)*(front?1:-1);px+=step*dir*17;py-=Math.max(0,step*dir)*12}
+  }
+  const line=[baseX,baseY]
+  if(kx!==undefined)line.push(kx,ky)
+  line.push(ex,ey,px,py-5*cos(a))
+  const width=front?26:30
+  function paint(){
+   shape(line,null,ink,width);shape(line,null,near?c.fur:c.shade,width-6)
+   if(near)oval(baseX,baseY,width/2+1,width/2+1,c.fur,c.fur)
+   foot(px,py,angle,pad,near)
+  }
+  return {paint,px,py,line,front,near,a,angle,pad}
+ }
+ const legs=[limbData(false,false),limbData(true,false),limbData(false,true),limbData(true,true)]
+ const body=(u)=>[mix(sx,hx,u),mix(sy,hy,u)+sin(pi*u)*(-4+5*lift+6*roll),33-4*sin(pi*u)]
+ for(const l of legs)if(!l.near)l.paint()
+ for(const edge of [true,false]){
+  g.fillStyle=edge?ink:c.fur
+  for(let j=0;j<=32;j++){
+   let [x,y,r]=body(j/32);g.beginPath();g.arc(x,y,r+(edge?3:0),0,2*pi);g.fill()
+  }
+ }
+ for(let i=0;i<4;i++){
+  const u=.29+i*.187,[x,y,r]=body(u),a=mix(shoulderAngle,hipAngle,u)
+  const z=Math.max(0,1-a/1.08)
+  if(z>0)shape([x-6,y-r,x+6,y-r,x+3,y-r+9*z,x-1,y-r+16*z,x-5,y-r+9*z],c.stripe,null)
+ }
+ // The light belly sweeps from the lower silhouette towards the upper edge.
+ const top=[],bottom=[]
+ for(let i=0;i<=42;i++){
+  const u=i/42,[bx,by,w]=body(u),a=mix(shoulderAngle,hipAngle,u)
+  const breadth=(.89+.17*cos(pi*u))*Math.sqrt(1-(2*u-1)**2)
+  let x=bx-7+9*u
+  top.push(x,by+(w-1)*cos(Math.min(pi,a+breadth)))
+  bottom.unshift(x,by+(w-1)*cos(Math.max(0,a-breadth)))
+ }
+ shape([...top,...bottom],c.bib,null)
+ oval(sx-1,sy+2+12*cos(shoulderAngle),20,18,c.bib,c.bib)
+ if(hip>.33){g.save();g.globalAlpha=smooth(hip,.33,.6);const [x,y,w]=body(.63);oval(x,y+cos(hipAngle)*w,7,4,c.belly,c.belly);r(x-2,y+cos(hipAngle)*w-1,4,2,c.navel);g.restore()}
+ if(leave<=.02){g.save();g.translate(385*run,0);palms();g.restore()}
+ if(no&&shake>.15){
+  const l=legs[1],end=l.line.slice(-2),[tx,ty]=end;
+  const p=[mix(tx,l.line[2],smooth(shake,.2,.82)),mix(ty,l.line[3],smooth(shake,.2,.82)),tx,ty]
+  shape(p,null,ink,25);shape(p,null,c.shade,19)
+  foot(l.px,l.py,l.angle,0,false)
+ }
+ for(const l of legs)if(l.near)l.paint()
+ g.save();g.translate(hx2+22+10*chest,hy2+32-18*chest);g.rotate(-.9*chest)
+ oval(0,0,24,6,red);oval(-6,7,7,7,gold);r(-8,6,5,2,ink);g.restore()
+ g.save();g.translate(hx2,hy2);g.scale(1.85,1.85);face(0,0,settle>.45,aHead);g.restore()
+ if(belly)for(const l of legs){
+  if(l.near||l.a<.23)continue
+  const [bx,by,ex,ey,tx,ty]=l.line.slice(-6),amount=smooth(l.a,.23,.78)
+  const joinX=mix(tx,ex,amount),joinY=mix(ty,ey,amount)
+  const p=[joinX,joinY,tx,ty]
+  if(amount>0){
+   shape(p,null,ink,l.front?26:30);shape(p,null,c.fur,l.front?20:24)
+   if(amount>.12){
+    const w=Math.round((l.front?10:12)*smooth(amount,.12,.92))
+    if(w>0){const startX=l.front?sx+17:hx-11,startY=l.front?sy+9:hy+9;shape([startX,startY,joinX,joinY],null,c.fur,2*w)}
+   }
+  }
+  foot(l.px,l.py,l.angle,l.pad,l.near)
+ }
+ if(belly)for(const l of legs)if(l.near&&l.a>.33)foot(l.px,l.py,l.angle,l.pad,true)
+ }
+ if(shake>.5)for(let sign of [-1,1]){const ax=63+12*shake,ay=y-68+sign*10;shape([ax,ay,ax-8,ay+sign*5],null,ink,6);shape([ax,ay,ax-8,ay+sign*5],null,cream,3)}
+ g.restore()
+ if(settle>.6){g.save();g.translate(271,104-7*settle);g.scale(1.5,1.5);heart(0,0);g.restore()}
+ g.restore()
+}
 // The origin is the tip of the player's nose. Mirror only the profile.
 function scentProfile(x,y,side,flinch,gender){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(side,1);g.rotate(-.13*flinch);
@@ -407,32 +568,8 @@ function drawScent(s){
  if(t>1.58&&t<2.54)heart(right?319:71,101-30*(t-1.58));
 }
 
-// Anchor the paw to the knob in room coordinates, even for a kitten.
-function askDoor(c,t){
- const z=roomCatScale,rise=doorHeight(t);
- const reach=rise*(1-.24*(smooth(t,2,2.24)-smooth(t,2.24,2.46)));
- const jaw=smooth(t,.24,.41)-smooth(t,.61,.82);
- shadow(c.x,c.y,21,4);
- g.save();g.translate(c.x,c.y);g.scale(-z,z);
- const hip=-20-13*rise,shoulder=-34-48*rise;
- const tail=[11,hip,27,hip+7,37,-9,49,-7,57,-12+5*Math.sin(6*t)];
- shape(tail,null,ink,13);shape(tail,null,catStyle.fur,9);shape(tail.slice(-4),null,catStyle.stripe,8);
- limb(9,hip,-9,shoulder,18);oval(10,hip,21,19,catStyle.fur);
- markCat('bowl',10,hip);
- for(const d of [-1,1]){
-  limb(11+d*9,hip,11+d*12,-6,8);paw(11+d*12,-6);
- }
- oval(-11,shoulder,16,14,catStyle.bib);
- oval(-12,shoulder-4,14,4,red);
- for(const d of [-1,1]){
-  if(d===1)face(-14+26*rise,shoulder-21,false,.32,0,jaw);
-  const u=d===1?reach:rise*.68;
-  const x=(-20+8*d)*(1-u)+(c.x-338)*u/z;
-  const y=-6*(1-u)+(59-c.y)*u/z;
-  const sx=-16+d*6,sy=shoulder+5;
-  const elbow=(sx+x)/2+7*rise;
-  limb(sx,sy,elbow,(sy+y)/2,6);limb(elbow,(sy+y)/2,x,y,5);paw(x,y);
- }
- g.restore();
- if(t>.24&&t<1.19)bubble('にゃあ〜',c.x-53,c.y-65);
+// The feet stay still while the shoulders rise and the distant paw reaches the knob.
+function askDoor(c,t,v){
+ drawDoorPose(v,c.x,c.y,t,t>1.58&&t<2.95);
+ if(t>.24&&t<1.19)bubble('にゃあ〜',c.x-64,Math.max(28,c.y-67));
 }

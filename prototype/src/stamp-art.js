@@ -12,7 +12,11 @@ function printLabel(str,x,y,size,color,width=320,border=0){
  g.textAlign='center';g.textBaseline='middle';
  if(border){
   g.lineJoin='round';
-  for(const [c,b] of [[midnight,2.8],[vellum,1.67]]){
+  g.fillStyle=color;
+  const hex=g.fillStyle;
+  const light=hex==='white'||/^#[0-9a-f]{6}$/i.test(hex)&&
+   .299*parseInt(hex.slice(1,3),16)+.587*parseInt(hex.slice(3,5),16)+.114*parseInt(hex.slice(5,7),16)>147;
+  for(const [c,b] of light?[[midnight,2.8]]:[[midnight,2.8],[vellum,1.67]]){
    g.strokeStyle=c;g.lineWidth=border*b;g.strokeText(str,x,y,width);
   }
  }

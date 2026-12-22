@@ -58,7 +58,7 @@ function enterMatch(s,plan=''){
   if(offer==='wandMole')s.toy=toy();
   stopActivity(s);s.target=null;s.action='';
  }else if(s.scene!=='pet'||petLocked(s.touch))return false;
- s.touch=newTouch();s.pet=0;s.scene='match';s.match=moleOffers.includes(offer)?newMole():newMatch(1,plan);return true;
+ s.touch=newTouch();s.pet=0;s.scene='match';s.match=offer==='rollBall'?newBall():moleOffers.includes(offer)?newMole():newMatch(1,plan);return true;
 }
 function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
@@ -72,7 +72,7 @@ function matchLocked(a){
  return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<3.45);
 }
 function handAvailable(a){
- return !matchLocked(a)&&(a.phase==='intro'&&a.t>=fightCue||a.phase==='invite'||nextHandPending(a));
+ return !matchLocked(a)&&(a.phase==='intro'||a.phase==='invite'||nextHandPending(a));
 }
 function nextHandSeconds(a){
  const delay=a.phase==='hop'?matchHop:a.phase==='pounce'?matchTime(a):0;
@@ -118,6 +118,8 @@ function judgeHand(s){
  if(award)a.miss=false;
  if(a.miss)a.me++;else a.cat+=a.mole?.result==='paw'?2:1;
  matchPhase(a,award?'award':'point');
+ // Only a settled score spends the day's reward, never a walk-off.
+ if(matchFinal(a)&&(a.ball||a.mole))complete(s,a.ball?'ball':'mole',0);
  if(a.mole){
   a.streak=a.miss?(a.streak||0)+1:0;
   if(matchFinal(a)){
@@ -145,7 +147,10 @@ function tickMatch(s,dt){
  if(a.mole&&!reviewing(a))return tickMole(s);
  if(a.ball&&!reviewing(a))return tickBall(s);
  const exposing=m==='pounce'||m==='hop'||m==='point'&&a.t<(a.miss?.26:.64);
- a.open=clamp(a.open+((exposing?!a.miss&&!a.early:a.held)?1:-1)*dt*7.5,0,1);
+ // A hold before Fight is only a reservation. The cat still waits for firstServe.
+ const reach=exposing?!a.miss&&!a.early:a.held;
+ const handDt=m==='intro'?clamp(a.t-fightCue,0,dt):dt;
+ a.open=clamp(a.open+(reach?1:-1)*handDt*7.5,0,1);
  if(m==='intro'&&a.t>=firstServe){if(a.held)serveHand(a);else matchPhase(a,'invite')}
  else if(m==='invite'&&a.t>=10)matchPhase(a,'leave');
  else if(m==='stalk'&&a.t>=a.wait)matchPhase(a,'warn');
@@ -157,7 +162,7 @@ function tickMatch(s,dt){
  else if(m==='verdict'&&a.t>=verdictTime||m==='objection'&&a.t>=2.2)judgeHand(s);
  else if((m==='point'||m==='award')&&a.t>=matchCool(a)){
   if(matchFinal(a))matchPhase(a,'end');
-  else if(a.cat===2&&!a.miss&&(a.plan==='bored'||a.plan===''&&Math.random()<.14)){
+  else if(a.cat===1&&a.me===1&&(a.plan==='bored'||a.plan===''&&Math.random()<.14)){
    a.held=false;matchPhase(a,'leave');s.house.encore=true;
   }else if(a.held)serveHand(a);
   else matchPhase(a,'invite');
@@ -218,7 +223,8 @@ function returnTimeBall(a){return [1.32,1,.8][a.speed]*(a.ball.kind==='drive'?.6
 function canCatch(a){return a.phase==='returnBall'&&a.t>=catchStart*returnTimeBall(a)&&a.t<returnTimeBall(a)}
 function throwBall(a,forced=''){
  if(a.phase!=='serveBall')return;
- const roll=Math.random(),canLeave=a.me+a.cat>0;
+ const roll=Math.random(),canLeave=a.me+a.cat>0&&Math.max(a.me,a.cat)<2;
+ if(forced==='leave'&&!canLeave)forced='keep';
  a.ball.kind=forced||(roll<.32?'roll':roll<.59?'drive':roll<.77?'delay':roll<.91?'skip':
   roll>=.97&&canLeave?'leave':'keep');
  a.wait=.36+.48*Math.random()+(a.ball.kind==='delay'?.85:0);

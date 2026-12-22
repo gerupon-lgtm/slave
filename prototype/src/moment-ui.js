@@ -112,7 +112,7 @@ function askToRise(intent){
  if(popup.open||!inLap(s))return;
  riseIntent=intent;
  const no=progress(s.diary).level===titles.length;
- const choice=(id,label,initial)=>btn(id,(initial?'▶　':'')+label,initial?'sun':'');
+ const choice=(id,label,initial)=>btn(id,(initial?'▶　':'')+label,'mint');
  display('rise',heading(esc(s.name)+'が ねている。')+'<p>ほんとうに たちあがりますか？</p>'+
   row(choice('riseYes','はい',!no),choice('riseNo','いいえ',no)));
  popup.querySelector?.('[data-act='+(no?'riseNo':'riseYes')+']')?.focus({preventScroll:true});
@@ -309,12 +309,14 @@ function visitCaption(a){
 }
 function visitMenu(){
  const used=s.diary.jobs.includes(s.day+'snack');
- display('careMenu',heading('お世話')+'<p>今日は何をしてあげよう？</p>'+
-  (used?'<button disabled>おやつ　今日は食べました</button>':btn('visit-snack','おやつ　手からひと粒','sun'))+
-  btn('visit-vine','またたび　反応を見守る','mint')+btn('visit-quilt','布団　もぐるお手伝い')+
-  (atDoor(s)>=0?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
-  btn('guest-list','来客と配達','mint')+
-  btn('visit-back','部屋に戻る','link'));
+ const ready=canVisit(s),bell=typeof doorPrompt==='function'&&doorPrompt(s);
+ const choice=(id,label,enabled=ready)=>enabled?btn(id,label,'mint'):'<button disabled>'+label+'</button>';
+ display('careMenu',heading('お世話')+
+  (bell?btn('guest-doorstep','ピンポーン！　玄関へ','mint discovered'):'')+
+  row(btn('desk','机へ','mint'),btn('estate-menu',wallet(s).offer?'住まい・転勤の話':'住まい','mint'))+
+  choice('visit-snack',used?'おやつ　今日は食べました':'おやつ　手からひと粒',ready&&!used)+
+  choice('visit-vine','またたび　反応を見守る')+choice('visit-quilt','布団　もぐるお手伝い')+
+  choice('guest-list','来客と配達')+btn('visit-back','部屋に戻る'));
 }
 function visitPanel(a){
  if(a.kind==='guest')return guestPanel(a);
@@ -323,7 +325,7 @@ function visitPanel(a){
  return row(btn('visit-leave',put?'しまう':'部屋に戻る'),a.phase==='wait'?btn('visit-offer',careVisits[a.kind].action,'sun'):'');
 }
 function visitControl(id){
- if(id==='menu'){if(canVisit(s))visitMenu();return}
+ if(id==='menu'){if(!popup.open&&s.scene==='room'&&!s.flow&&!s.relocation&&!s.visit&&!s.quiz&&!s.chore&&!inLap(s)&&!outside(s.life.phase))visitMenu();return}
  if(menu==='careMenu'){
   if(id==='back'){close();return}
   if(!startVisit(s,id))return;

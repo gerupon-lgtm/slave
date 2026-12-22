@@ -624,6 +624,41 @@ vm.runInNewContext(code+'\n('+function tests(){
   assert(!valid({...fresh(),flow:bad}));
  }
  console.log('Fade cuts, resumed meals, one day change and all four visible morning gestures OK');
+ // Daily time never advances the input timeouts. These are real seconds.
+ {
+  const a=fresh(),initial=a.clock;
+  advanceWallTime(a,120);assert.equal(a.clock-initial,3600);
+  const plan=mealPlan(a);
+  assert(plan.next>=a.clock+480&&plan.next<=a.clock+900);
+  resetHunger(a);assert(plan.next>=a.clock+14400&&plan.next<=a.clock+21600);
+  for(const nature of ['sensitive','patient','playful']){
+   const home=fresh();home.nature=nature;home.age=10;home.life.birdIn=-1;
+   const p=mealPlan(home);p.next=home.clock;
+   tickPace(home);assert.equal(home.life.phase,'dish-ask');
+   assert.equal(home.life.i2Quiet,nature!=='playful');
+   assert.equal(!!home.life.i2Shy,nature==='sensitive');
+   assert(valid(JSON.parse(JSON.stringify(home))));
+   restCat(home,5);p.tries=2;p.next=home.clock;tickPace(home);
+   assert.equal(home.holding>0,nature==='playful');
+  }
+  const saved=fresh();saved.meal='done';saved.outcome='stayed';saved.remaining=0;
+  saved.house.memory='called';saved.house.extraFood=1;saved.age=60;
+  mealPlan(saved).next=saved.clock;tickPace(saved);
+  assert.equal(saved.meal,'return');assert.equal(saved.house.extraFood,0);assert(valid(saved));
+  saved.p={...side};run(saved,14);
+  assert.equal(saved.meal,'done');assert(tomorrow(saved));assert.equal(saved.prior,'called');
+  const v=fresh();v.age=70;mealPlan(v).next=v.clock+1000;tickPace(v);
+  assert.equal(dojoOffer(v),'rollBall');assert(enterMatch(v)&&v.match.ball);
+  trackGames(v);assert(!experiencedGames(v).length);
+  matchPhase(v.match,'serveBall');trackGames(v);assert(!experiencedGames(v).length);
+  throwBall(v.match,'roll');trackGames(v);assert.deepEqual(experiencedGames(v),['ball']);
+  exitMatch(v);trackGames(v);assert.equal(v.playHint,'ボール遊び');
+  v.catTime+=5;trackGames(v);assert(!v.playHint);assert(valid(v));
+  assert(!valid({...v,house:{...v.house,pace:{}}}));
+  assert(!valid({...v,diary:{...v.diary,games:['mole','mole']}}));
+  assert(!valid({...v,diary:{...v.diary,photos:[{day:1}]}}));
+ }
+ console.log('Wall clock, hunger by temperament, repeat serving, morning memory and first game unlock OK');
  const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
  resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));

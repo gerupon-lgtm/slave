@@ -1,4 +1,83 @@
-const guestSpots=[{x:55,y:83},{x:171,y:84},{x:53,y:312}];
+// The visible clues and hit targets follow the same sill in all six layouts.
+function guestSearchSpots(v){
+ const w=roomWindow(v);
+ return [{x:36,y:44},{x:w.left+24,y:w.sill},{x:72,y:331}];
+}
+function guestSearchIndex(v,point){
+ const distances=guestSearchSpots(v).map(spot=>dist(spot,point));
+ const nearest=Math.min(...distances);
+ return nearest<56?distances.indexOf(nearest):-1;
+}
+function guestClue(v,a){
+ const wave=Math.sin(a.t*5),{x,y}=guestSearchSpots(v)[a.spot];
+ if(a.spot===2){
+  // Lift just the folded edge above the moving cat, keeping the woven stripes.
+  for(let d=-27;d<=27;d++){
+   const rise=Math.round((1-d*d/729)**2*(13+2*wave));
+   r(x+d,y-rise,1,rise+2,ink);
+   r(x+d,y-rise+2,1,rise+9,'#28ad9c');
+   r(x+d,y+7-rise,1,3,'#91dbc2');
+   if((x+d-22)%15<2)r(x+d,y-rise+3,1,rise+7,'#91dbc2');
+  }
+  return;
+ }
+ g.save();g.beginPath();g.rect(x-24,y-28,48,28);g.clip();
+ g.translate(x,y+6+Math.round(wave));g.scale(.66*lifeSize(v),.66*lifeSize(v));
+ face(0,0,false,.10*wave);g.restore();
+}
+function visitorShade(){
+ // Frosted panes only. Leave the wooden bars clear.
+ g.save();g.beginPath();
+ for(const x of [298,320])for(const y of [22,36])g.rect(x,y,18,y===22?10:9);
+ g.clip();
+ r(298,22,40,24,'#a0d6d4');
+ oval(318,32,9,10,'#537785','#537785');
+ oval(318,47,17,8,'#547988','#547988');
+ r(298,28,40,2,'#dffffd42');r(303,21,3,24,'#e5f6df55');
+ g.restore();
+}
+function guestThreshold(a){
+ g.save();g.translate(326,a.i===9?99:96);
+ const k=a.i===11?.54:.67;
+ g.scale(k,k);shadow(0,13,30,5);guestProp(a,0,0);g.restore();
+}
+function drawDoorstep(v){
+ const b=v.guests;
+ if(b.revealed&&v.house.door!=='shut')guestThreshold({i:b.leftAtDoor,phase:'delivery',t:0});
+ if(!b.gone)return;
+ // Everyone leaves the same trail. A parcel stays invisible behind the door.
+ const elapsed=4-b.gone;
+ for(let step=0;step<4;step++){
+  const t=elapsed-step*.36;
+  if(t<0||t>1.1)continue;
+  const x=310+step*9,y=109-step*11+(step%2)*6;
+  g.save();g.translate(x,y);g.rotate(.55);g.globalAlpha=1-smooth(t,.44,1.1);
+  block(-4,-6,9,10,cream);block(-4,4,9,6,gold);
+  g.restore();
+ }
+}
+function guestRoom(v,open,ownerX,ownerY){
+ drawRoomInterior({...v,house:{...v.house,door:open?'through':'shut'}});
+ if(ownerX)human({...v,p:{x:ownerX,y:ownerY},cat:{x:260,y:214},look:true});
+}
+function guestSearchCat(v,a,progress,fromX,fromY,returning=false){
+ const {x,y}=guestSearchSpots(v)[a.spot],bed=a.spot===2;
+ if(progress>=.992){guestClue(v,a);return}
+ // Run across the floor first. The last part of the hop is behind the
+ // sill or backrest. Trace that same path out when the player finds the cat.
+ const approach=smooth(progress,0,.82),turn=smooth(progress,.32,.91);
+ const hop=smooth(progress,.45,.98);
+ const cx=fromX+(x-fromX)*approach;
+ const cy=bed?fromY+(y-19-fromY)*turn+81*smooth(progress,.81,1):
+  fromY+(120-fromY)*turn+(y-72)*hop-62*Math.sin(Math.PI*hop);
+ g.save();
+ if(progress>.72){
+  g.beginPath();g.rect(0,0,360,y);g.clip();
+ }
+ cat(cx,cy,8+Math.floor(a.t*10)%4,.54*lifeSize(v),returning,ageOf(v));
+ g.restore();
+ if(bed&&progress>.7)guestClue(v,a);
+}
 // The three friends have two appearances each. A move only replaces the neighbor.
 function guestColumn(v,i,variant){
  if(i<3)return (guestFemale(v,i)?[22,23,21]:[19,20,24])[i];
@@ -54,8 +133,8 @@ function guestBag(x,y,c,open){
 function guestTable(v,a,item){
  const {kind,label,open}=item,k=a.variant;
  const dish=kind==='dish',basket=kind==='basket';
- const y=a.door?265:294;
- g.save();g.translate(180,y);
+ const y=a.door?265:279;
+ g.save();g.translate(180,y);g.scale(.87,.87);
  block(-78,-12,156,37,'#82402e');block(-81,-19,162,36,'#e4a060');
  r(-76,10,152,3,'#b86139');
  if(dish){
@@ -148,61 +227,68 @@ function guestProp(a,x,y){
  g.restore();
 }
 function drawGuest(v){
- const a=v.visit,{phase:m,i,t}=a,p=v.guests.people[i],type=p.type,home=homeId(v);
+ const a=v.visit,{phase:m,i,t}=a,p=v.guests.people[i],type=p.type;
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
- const entry=a.door||m==='arrive',after=m==='after',teacher=after&&i===6;
- const u=smooth(t,0,1),wave=Math.sin(t*5);
- const x=entry?298:close&&type===2?206:249+(meet&&type===1?-38*u:meet&&type===5?29*u:close&&type===4?22*u:0);
- const y=entry?142:close&&type===2?155:221;
+ const arriving=m==='arrive',entering=!!a.entering,entry=a.door,after=m==='after',teacher=after&&i===6;
+ const u=smooth(t,0,1),wave=Math.sin(t*5),step=smooth(t,.34,1.26);
+ const x=entry?313:close&&type===2?196:251+(meet&&type===1?-22*u:meet&&type===5?14*u:close&&type===4?12*u:0);
+ const y=entry?137:close&&type===2?176:224;
  g.save();g.imageSmoothingEnabled=false;
- roomBase(home);hallway({door:entry?'through':'shut'});sofaAndPillow(v);
- const item=guestItem(v,a);
- if(!teacher){
-  const ox=entry?118:77,oy=entry?192:244;
-  g.save();g.translate(ox,oy);g.scale(1.25,1.25);g.translate(-ox,-oy);
-  human({...v,p:{x:ox,y:oy},cat:{x:255,y:220},look:true,target:null});g.restore();
+ const inside=arriving?0:entering?(hiding&&a.spot===1?smooth(t,.77,1.31):step):entry?0:1;
+ guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher?0:entry?136:209-78*inside,entry?208:181+31*inside);
+ if(arriving){
+  if(!a.absent)visitorShade();
+  shadow(260,233,24,4);cat(260,233,0,.54*lifeSize(v),true,ageOf(v));
+  g.restore();return;
  }
+ const item=guestItem(v,a);
  // Once the item is on the table or doorstep it is no longer in the visitor's arms.
  const armsUp=(close&&type===4)||(meet&&type===1)||(i===4&&(after||m==='special'));
- const emptyHands=([5,8,11].includes(i)&&m!=='arrive')||
+ const emptyHands=[5,8,11].includes(i)||
   (m==='delivered'&&(i===9||i===10&&a.rare));
  const pose=holding?'hold':armsUp?'up':teacher||meet&&type===0?'reach':emptyHands?'rest':'';
- if(!a.absent&&m!=='name')guestSprite(v,x,y,pose);
- if(hiding){
-  const q=guestSpots[a.spot];
-  g.save();g.beginPath();g.rect(q.x-30,q.y-41,60,34);g.clip();
-  g.translate(q.x,q.y-14+wave*3);g.scale(.48,.48);face(0,0,false,.06);g.restore();
-  if(a.spot===1)block(142,66,58,17,'#aa5b39');
-  if(a.spot===0)block(26,62,58,20,'#137978');
-  if(a.spot===2)block(21,302,67,18,cream);
-  if(a.miss>=0)bubble('…',guestSpots[a.miss].x,guestSpots[a.miss].y-26);
- }else{
+ const spots=guestSearchSpots(v);
+ if(entering){
+  guestSprite(v,313+(x-313)*step,137+(y-137)*step-3*Math.abs(Math.sin(t*11))*step,'');
+  if(hiding)guestSearchCat(v,a,smooth(t,.14,1.19),260,233);
+  else{
+   const cx=260-81*step,cy=233+5*step;
+   shadow(cx,cy,23,4);cat(cx,cy,step>0&&step<1?8+Math.floor(t*10)%4:0,.54*lifeSize(v),step===0||step===1,ageOf(v));
+  }
+ }else if(!a.absent&&m!=='name')guestSprite(v,x,y,pose);
+ if(hiding&&!entering){
+  guestClue(v,a);
+  if(a.miss>=0)bubble('…',spots[a.miss].x,spots[a.miss].y-26);
+ }else if(!entering){
   const delivered=m==='delivered',box=delivered&&i===11,meal=delivered&&i===10&&a.trust&&!a.rare;
-  const prop=entry?208:190,py=entry?151:i===7?262:235;
-  if(m==='delivery'||delivered||i===4&&m==='special'||i===7&&m!=='arrive'||m==='photo')guestProp(a,prop,py);
+  const prop=entry?218:190,py=entry?176:i===7?262:235;
+  if(a.absent&&m==='delivery')guestThreshold(a);
+  else if(a.missed&&i===9)guestProp(a,240,180);
+  else if(m==='delivery'||delivered||i===4&&m==='special'||i===7||m==='photo')guestProp(a,prop,py);
   const jump=holding?smooth(t,0,.48):0;
   const moving=(['away','near','meet','delivered'].includes(m)||after&&(i===6||i===7))&&t<1;
-  const startX=i===7?96:i===6?204:140;
-  const meetX=[194,119,186,167,186,121,173,161,169][type];
+  const startX=i===7?96:i===6?204:179;
+  const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
   const cx=m==='photo'&&!a.rare?190:holding?x-41:
    close?waitingX+((type===2?148:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
-   delivered?meal?194+87*u:box?208:i===9&&!a.rare?245:183:
-   entry?a.trust?210:145:teacher?140+64*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:140;
-  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:holding?232-(m==='happy'?45:45*jump):entry?delivered?meal?277:box?151:177:209:close&&type===4?226-37*u:246;
+   delivered?meal?240+30*u:box?prop:i===9&&!a.rare?259:244:
+   entry?254:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
+  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:holding?232-(m==='happy'?45:45*jump):entry?delivered?meal?267:box?py:210:226:close&&type===4?226-37*u:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
-  const origin=guestSpots[a.spot],px=emerge?origin.x+(cx-origin.x)*u:cx;
-  const floorY=item&&item.kind!=='parcel'?Math.min(cy,231):cy;
-  const pyCat=emerge?origin.y+(floorY-origin.y)*u:floorY;
-  if(!holding&&!box&&!(close&&type===4))shadow(px,pyCat,25,5);
-  cat(px,pyCat,moving||emerge&&u<1?8+Math.floor(t*10)%4:close&&type===4?30:holding?19:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),cx<x&&!['away'].includes(m)&&!(meet&&type===1),ageOf(v));
-  if(delivered&&i===9){block(83,149,40,29,'#f4b765');r(99,150,7,9,cream);courierMark(9,88,158,true)}
-  if(delivered&&a.rare&&i===9)limb(cx+12,cy-15,211,151,4);
-  if(delivered&&a.rare&&i===10){block(155,144,58,35,'#247667');courierMark(i,176,151,true)}
+  const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
+  if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
+  else{
+   if(!holding&&!box&&!(close&&type===4))shadow(cx,pyCat,25,5);
+   cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:holding?19:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
+  }
+  if(delivered&&i===9&&!a.missed){block(169,174,40,29,'#f4b765');r(185,175,7,9,cream);courierMark(9,174,183,true)}
+  if(delivered&&!a.missed&&a.rare&&i===9)limb(cx-12,cy-15,219,173,4);
+  if(delivered&&!a.missed&&a.rare&&i===10){block(247,180,58,35,'#247667');courierMark(i,268,187,true)}
   if(box&&a.rare){noticeBox(135,61,144,127,cream,ink,.04);printLabel('配達完了',207,75,14,ink,115)}
-  if(box){block(177,141,62,28,'#ed9951');courierMark(11,200,147,true)}
+  if(box){block(prop-31,py-10,62,28,'#ed9951');courierMark(11,prop-8,py-4,true)}
   if(after&&i===4){
    const rollY=y-26+wave*10;
    r(x+19,rollY,3,24,ink);block(x+7,rollY-5,24,12,cream);
@@ -210,7 +296,7 @@ function drawGuest(v){
   if(holding)visitorSleeve(i===4?1:guestColumn(v,i,a.variant),x,y,1,x-23,Math.min(y-10,pyCat-4));
   if(m==='photo'&&!a.rare)bubble('あら！',236,102);
   if(meet&&type===2)bubble('にゃあ？',239,96);
-  if(meet&&type===1)bubble('しゃーっ！',117,187);
+  if(meet&&type===1)bubble('しゃーっ！',166,128);
   if(teacher&&p.count>1){block(176,199,16,10,gold);if(p.count>2)limb(182,199,215,185,3,cream)}
   if(teacher)bubble('にゃ〜ん♡',239,95);
   if(after&&i===7)bubble('……メモ。',246,98);
@@ -220,7 +306,6 @@ function drawGuest(v){
    block(hand-8,y-37,16,22,'#ffae5d');r(hand-6,y-33,12,4,cream);
    if(type===0||type===4)block(hand-15,y-22,8,7,gold);
   }
-  if(m==='arrive')bubble(a.absent?'ピロン♪':'ピンポーン',150,96);
   if(close&&type===4)bubble('た、助けて…',263,94);
   if(m==='watch')bubble('……',143,180);
  }
@@ -229,7 +314,8 @@ function drawGuest(v){
   g.drawImage(peopleSheet,(16+i-9)*80,112,72,13,51,15,144,26);
   printLabel(p.count+'回目',224,28,13,ink,48);
  }else{
-  block(10,10,213,34,midnight);printLabel(guestName(v,i)+'　'+p.count+'回目',116,27,15,cream,194);
+  const left=hiding?135:10,top=hiding?288:10;
+  block(left,top,213,34,midnight);printLabel(guestName(v,i)+'　'+p.count+'回目',left+106,top+17,15,cream,194);
  }
  g.restore();
 }

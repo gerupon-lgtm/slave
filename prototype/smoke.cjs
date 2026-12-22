@@ -83,7 +83,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   assert.equal($('say').textContent,line);assert(!$('albumToast').innerHTML);
   run(1);assert(!readingResume(s));
  }
- assert.equal(menu,'tutorial');const atStart=JSON.stringify(s);run(10);
+ assert(!popup.open);assert.equal(s.flow.kind,'dawn');tutorial();assert.equal(menu,'tutorial');const atStart=JSON.stringify(s);run(10);
  assert.match(popup.innerHTML,/床をタップ/);activate('lesson-next');assert.match(popup.innerHTML,/器に出す/);
  activate('lesson-prev');assert.equal(lesson,0);
  for(let i=0;i<3;i++)activate('lesson-next');
@@ -93,8 +93,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/手帳/);assert.equal(JSON.stringify(s),atStart);
  activate('lesson-end');assert(!popup.open);
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
- activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('panel').innerHTML,/床をタップ/);
- assert(!document.getElementById('panel').innerHTML.includes('ごはん'));
+ activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('say').textContent,/床をタップ/);
+ assert(document.getElementById('panel').innerHTML.includes('ごはん'));
  activate('help');assert.equal((popup.innerHTML.match(/<details>/g)||[]).length,12);
  assert.match(popup.innerHTML,/今の画面の操作/);assert.match(popup.innerHTML,/操作案内をとばす/);
  assert.match(popup.innerHTML,/夜中の大運動会/);assert.match(popup.innerHTML,/退避|復元する/);

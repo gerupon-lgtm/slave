@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await cached(build);
   assert.equal(await p.inputValue('#catname'),'みるく');
-  await tap('begin');await tap('lesson-end');await tap('skip');
+  await tap('begin');await tap('skip');
   await tap('menu');await tap('saveTitle');await at(build);
   await p.locator('#popup').getByText('みるく',{exact:true}).first().waitFor();
   console.log('Foreground check, defer during naming, saved title update OK');

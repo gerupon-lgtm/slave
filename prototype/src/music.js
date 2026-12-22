@@ -85,7 +85,7 @@ function makePlayer(lengths,version,embedded){
    const attack=pos>0&&id!=='dojo'&&id!=='mole' ? .2 : paired ? .045 : .01;
    const attackEnd=begin+attack;
    gain.gain.linearRampToValueAtTime(volume,attackEnd);
-   source.start(begin,offset+pos);
+   source.start(begin,offset+pos);if(typeof markHeard==='function')markHeard(id,source,begin);
    // Fade the previous track as the new one comes in.
    retire(begin,paired?.045:Math.max(musicRelease,attack));
    current=Object.assign(track,{begin,attackEnd,origin:begin-pos,level:volume});

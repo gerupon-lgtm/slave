@@ -115,10 +115,10 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 #panel[data-scene=kitchen]>.row:only-child:has([data-act="kit-back"].sun){grid-row:2;margin-inline:6%}
 .quizChoices,.quizResult{grid-row:span 3;display:grid;gap:var(--gap)}
 .quizChoices{grid-template-rows:repeat(3,minmax(0,1fr))}
-#panel .quizChoices button{gap:12px;font-size:clamp(14px,4vw,17px);background:#383457;border-color:#998fc1;justify-content:flex-start;padding:2px 12%}
-.quizChoices b{background:#ffda83;color:#352131;padding:3px 6px;border-radius:5px}
-.quizChoices button:nth-child(2) b{background:#9ce9d9}
-.quizChoices button:nth-child(3) b{background:#ffafa0}
+#panel .quizChoices button:active{background:#0c544e}
+#panel .quizChoices button{gap:12px;font-size:clamp(14px,4vw,17px);background:#12695f;border-color:#6cc3ab;justify-content:flex-start;padding:2px 12%}
+ .quizChoices b{background:#d2fff2;color:#094038;padding:3px 6px;border-radius:5px}
+
 .quizResult{align-content:center;text-align:center;background:#302b4c;border-radius:8px;font-size:14px}
 .quizResult strong{font-size:17px;color:#ffda83}
 .quizWin{gap:2px;line-height:1.24}.quizWin small{color:#a3f2dc;font-size:13px}
@@ -298,7 +298,7 @@ button.sun:enabled:active{background:#ffc251}
 #popup .entry{font-size:14px;text-align:left}
 #film{cursor:default;touch-action:auto;max-width:48dvh;margin:0 auto}
 #elapsed{width:100%;height:6px;accent-color:#81e4c8}
-#panel .row .sniff{padding-block:1px;font-size:14px;line-height:1.2;white-space:pre-line;color:#ffda83;border-color:#dcad72}
+#panel .row .sniff{padding-block:1px;font-size:14px;line-height:1.2;white-space:pre-line;color:#fff4d9;border-color:#6cc3ab}
 #panel button.holdPad{white-space:pre-line;font-size:clamp(12px,3.8vw,16px);font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-touch-callout:none}
 #postcard,#take{display:block;max-height:40dvh;width:100%;aspect-ratio:auto;object-fit:contain;cursor:default;touch-action:pan-y}
 .labels label{font-size:13px;padding:8px 0}.labels input{width:auto;margin-right:6px}
@@ -388,7 +388,7 @@ button.sun:enabled:active{background:#ffc251}
  #playfield[data-room=yes] #stage{width:100%;position:relative;bottom:max(0px,calc((var(--field) - var(--available)) * .09))}
  header{grid-area:1/2}
  #checkBar{grid-area:2/2}
- #say{grid-area:3/2}
+ #caption{grid-area:3/2}
  #panel{grid-area:4/2}
  footer{grid-area:5/2}
  .checkMenu{height:calc(90dvh - 44px)}
@@ -430,7 +430,7 @@ button.sun:enabled:active{background:#ffc251}
 .roomSample .homeLogo small{font-size:min(12px,2dvh)}
 .roomSample+.welcomeBody{padding-top:0}
 .roomSample+.welcomeBody label{margin:4px 0}
-#popup .homeLogo{position:absolute;top:20%;left:0;right:0;margin:0;color:#fff4cf;font-weight:1000;letter-spacing:.05em;font-size:clamp(34px,11.6vw,50px);paint-order:stroke fill;-webkit-text-stroke:.16em #352134;text-shadow:0 .13em #352134,0 .19em #a24a35}
+#popup .homeLogo{position:absolute;top:20%;left:0;right:0;margin:0;color:#fff4cf;font-weight:1000;letter-spacing:.05em;font-size:clamp(34px,11.6vw,50px);paint-order:stroke fill;-webkit-text-stroke:.16em #201e36;text-shadow:0 .09em #201e36}
 .homeLogo span{font-size:.74em;color:#ffcc5b}
 .homeLogo small{display:table;margin:8px auto 0;padding:3px 15px;background:#322037;color:#ffdc93;font-size:13px;letter-spacing:.06em;text-shadow:none;-webkit-text-stroke:0;border-radius:4px}
 #popup .welcome>h2{margin:14px 0;font-size:21px}
@@ -462,17 +462,94 @@ button.sun:enabled:active{background:#ffc251}
 #popup canvas[data-visitor]{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:5px;image-rendering:pixelated}
 #popup button:has(canvas[data-visitor]){overflow-wrap:anywhere;min-width:0}
 #popup .row button[data-act^="guest-edit"]{flex:0 0 31%}
+/* The three-by-two room grid reserves exactly the same space for every label. */
+main:has(#panel[data-fixed=yes]){--panel:calc(2 * (var(--key) + var(--gap)))}
+#panel[data-fixed=yes]{grid-template-rows:repeat(2,var(--key))}
+#panel .choices svg{width:18px;height:18px}
+#panel .choices .sun svg{filter:drop-shadow(0 1px 1px #6c3b29)}
+#panel button.discovered,button.discovered{border:2px solid #ffe393;box-shadow:inset 0 -3px #073d43,0 0 5px #ffc45b}
+#panel button.transferPending{position:relative;border-color:#ffcb76}
+#panel button.transferPending::after{top:1px;right:1px}
+.playOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+.playOptions button{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.3;font-size:clamp(13px,3.5vw,15px);padding-inline:3px;margin:0}
+.firstNote{color:#ffd888}
+#caption{display:flex;grid-area:auto;align-items:center;height:var(--caption);min-width:0}
+#say{flex:1;scrollbar-width:thin;scroll-snap-type:y proximity}
+#say.dense{white-space:normal;font-size:12px;text-wrap:pretty}
+#status{min-height:0;max-height:100%;align-content:safe center;overflow:auto;overflow-wrap:anywhere;line-height:1.25}
+#say.besideCat{clip-path:inset(50%);pointer-events:none}
+#skipGuide,#reviewInvite button{font-size:12px;padding:2px 5px;line-height:1.22;min-height:0;height:min(44px,var(--caption));margin-right:5px}
+#roomTools{pointer-events:none}
+#roomTools button:not([hidden]),#ribbon:not([hidden]){
+ position:absolute;display:flex;align-items:center;justify-content:center;gap:4px;white-space:pre-line;
+ min-height:42px;padding:4px 7px;line-height:1.1;border:2px solid #fff4ce;background:#075751df;
+ color:#fff9e4;box-shadow:0 1px 1px 2px #201c34c9;font-size:clamp(13px,3.6vw,16px);pointer-events:auto
+}
+#roomTools button:not([hidden]):active{background:#08413f}
+#roomTools button svg{width:20px;height:20px;flex:none}
+#roomTools #bellTool{border-color:#ffda83;font-variant-numeric:tabular-nums}
+#roomTools #warnTool{background:#ffda83ef;color:#352131}
+#roomTools #warnTool:active{background:#ffc251}
+#ribbon:not([hidden]){
+ pointer-events:none;min-height:30px;padding:5px 9px;text-align:center;line-height:1.35;
+ border-radius:7px;background:#211d36db;border:1px solid #ffdb7b99;
+ font-size:clamp(12px,3.5vw,15px);max-width:min(88%,390px);text-wrap:balance;box-shadow:0 1px 3px #16172b70;
+}
+@media(prefers-reduced-motion:reduce){
+ #ribbon:not([hidden]){border:2px solid #ffdb7b}
+ #say:not(:empty){box-shadow:inset 0 1px #ffdb7b,inset 0 -1px #ffdb7b}
+}
+button.mint:enabled:active{background:#0c544e;color:#fff9ea}
+#panel button:disabled,button:disabled,#popup button:disabled{
+ background:#48485d;border-color:#727288;color:#e2e0e8;opacity:1;box-shadow:none;cursor:default
+}
+button:disabled :is(strong,small){color:inherit}
+#panel button:is([data-act=kit-back],[data-act=leave],[data-act=scent-back]){
+ color:#fff4d9;background:#363659;border-color:#9393ae;box-shadow:inset 0 -3px #17142b
+}
+#panel button:is([data-act=kit-back],[data-act=leave],[data-act=scent-back]):active{background:#49466c;box-shadow:none}
+#panel button:is([data-act=kit-door],[data-act=kit-bag],[data-act=kit-vase]):enabled{
+ color:#fff9ea;background:#12695f;border-color:#6cc3ab;box-shadow:inset 0 -3px #073d43
+}
+@media(orientation:portrait){
+ main{min-width:min(100vw,250px)}
+}
+@media(orientation:portrait) and (max-height:680px){
+ main{--caption:calc(2 * var(--line) + 8px);--key:42px}
+ main:has(#panel[data-fixed=yes]){--head:47px;--line:16px;--key:44px;--gap:4px;--foot:43px}
+ main:has(#checkBar:not([hidden])){--tools:39px}
+ #say{font-size:12.5px}
+ #panel .row button{font-size:clamp(12px,3.5vw,14px)}
+}
+@media(orientation:portrait) and (max-height:620px){
+ main:has(#checkBar:not([hidden])){--head:42px;--line:16px;--gap:3px;--key:38px;--foot:33px}
+}
+@media(orientation:landscape) and (min-width:540px){
+ #caption{grid-area:3/2}
+}
+@media(orientation:landscape) and (max-width:635px){
+ #roomTools button:not([hidden]){min-height:37px;padding:3px 4px;font-size:12px}
+ #roomTools button svg{width:16px;height:16px}
+}
 </style>
 <main>
 <header id="top"><div id="topControls"><div><button id="name" data-act="nameCall" title="名前で呼ぶ"></button><small id="time"></small></div><button data-act="book">手帳</button><button data-act="help">遊び方</button><button data-act="menu">設定</button></div><button data-act="camera" id="camera">撮影</button><button type="button" id="masterAudio" data-act="masterAudio" role="switch" aria-label="音全体" aria-checked="true">音 ON</button></header>
 <nav id="checkBar" hidden aria-label="イベント確認"></nav>
 <div id="playfield">
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
-<aside id="transferToast" role="status" hidden><strong>転勤の打診が届きました</strong><br>下の「転勤の話」で確認できます</aside>
+<div id="ribbon" aria-hidden="true" hidden></div>
+<div id="roomTools" hidden>
+<button hidden id="bellTool" data-act="guest-doorstep"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="#ffdb75" d="M9 1h2v2h3v2h2v7h2v3H2v-3h2V5h2V3h3zM8 16h4v2H8z"/><path fill="#fff4ce" d="M6 6h2v6H6z"/></svg><span></span></button>
+<button hidden id="warnTool" class="sun" data-act="hey"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="#8a3035" d="M8 2h4v10H8zM8 14h4v4H8z"/></svg><span></span></button>
+<button hidden id="doorTool" data-act="door"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="#fff4ce" d="M3 1h14v18H3z"/><path fill="#da7655" d="M5 3h10v14H5z"/><path fill="#ffdc78" d="M11 9h3v3h-3z"/></svg><span></span></button>
+<button hidden id="storyTool" data-act="story-action"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="#ffda83" d="M9 1h2v5h3v3h5v2h-5v3h-3v5H9v-5H6v-3H1V9h5V6h3z"/></svg><span></span></button>
+<button hidden id="cleanTool" data-act="tray"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="none" stroke="#fff4ce" stroke-width="2" d="M4 16l2-9q3-10 7 0v5"/><path fill="#74e6d3" d="M8 10h10v6H8zM1 15h6v3H1z"/><path fill="#ffb352" d="M10 13h8v4h-8z"/></svg><span></span></button>
+</div>
+<aside id="transferToast" role="status" hidden><strong>転勤の打診が届きました</strong><br>「お世話」→「住まい・転勤の話」へ</aside>
 <aside id="bonusToast" aria-live="polite" hidden></aside>
 <div id="albumToast" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
-<div id="say" role="status"></div><div id="panel"></div>
+<div id="caption"><div id="say" role="status"></div><button id="skipGuide" data-act="skip" hidden>操作案内を<br>とばす</button><span id="reviewInvite"></span></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><span id="status"></span><span><bdi>v@VER@</bdi><button id="suspend" data-act="suspend" aria-label="保存して中断">中断</button></span></footer>
 </main>
 <canvas id="pawFlight" hidden aria-hidden="true"></canvas>

@@ -9,7 +9,7 @@ const guestHomes={
  loft:['夜更かしの自由人','これ、何かに使えると思って。','で、どっちが上？'],
  house:['家庭菜園が趣味の人','今朝も採れたてのきゅうり！','昨日の分、まだあるよ。']
 };
-const guestOutcomes={apart:'離れたまま見送った。',near:'猫の方から寄ってきた。',flee:'手を伸ばすと逃げた。',slip:'抱っこから抜け出した。',hug:'抱っこでくつろいだ。',drop:'玄関先で受け取った。'};
+const guestOutcomes={slipNote:'玄関先の不在票を取った。',apart:'離れたまま見送った。',near:'猫の方から寄ってきた。',flee:'手を伸ばすと逃げた。',slip:'抱っこから抜け出した。',hug:'抱っこでくつろいだ。',drop:'玄関先で受け取った。'};
 function guestRecord(type){
  return {type,name:'',gifts:Math.random()<.5,count:0,bond:0,history:[]};
 }
@@ -36,28 +36,104 @@ function guestMove(v){
  book.past.push({home:homeId(v),day:v.day,person:old});
  book.people[5]=guestRecord(old.type);
  book.next=v.day+3;delete book.paper;
+ // The replacement neighbor cannot greet us at the old address.
+ if(book.bell?.i===5){delete book.bell;book.seen=v.day}
  note(v,'引っ越し前日、ご近所さんが立派な包みを持って猫にお別れに来た。');
 }
 // The doorbell is stable for the game day, including after a reload.
 function atDoor(v){
  const b=v.guests;
  if(!b||v.day<2||b.seen===v.day)return -1;
+ if(b.bell?.day===v.day)return b.bell.i;
  const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8,9,9,10,10,11,11,-1,-1,-1];
  if(b.next===v.day)return 5;
  const i=options[(b.seed+v.day*11)%options.length];
  return i===5&&b.next>v.day?-1:i;
 }
-function startGuest(v,i,random=Math.random){
+// Ringing is independent of collection. Only useObject or the confirmation
+// screen opens the front door. Neither a menu nor a reload rerolls a visitor.
+function waitAtDoor(i){return i===11?10:i>=9?20:30}
+const walkInChance={1:.5,2:.7,4:.8};
+function walksIn(i,random){return Object.hasOwn(walkInChance,i)&&random()<walkInChance[i]}
+function clearDoorstep(v){
+ const b=v.guests;
+ if(!b)return;
+ delete b.bell;delete b.gone;delete b.revealed;
+ if(b.leftAtDoor===-1)delete b.leftAtDoor;
+}
+function doorPrompt(v){
+ const q=v.guests?.bell;
+ if(!q||q.day!==v.day||!canVisit(v))return '';
+ return '玄関へ'+(q.left<=5?'\nあと'+Math.ceil(q.left)+'秒':'');
+}
+function doorNotice(v){
+ const b=v.guests,q=b?.bell;
+ if(!canVisit(v))return '';
+ if(b?.gone)return '足音が遠ざかっていった。もう誰もいないみたい。';
+ if(!q||q.day!==v.day)return '';
+ const total=waitAtDoor(q.i),elapsed=total-q.left;
+ if(elapsed<2.8)return 'ピンポーン！　玄関へ。';
+ if(elapsed>=total/2&&elapsed<total/2+2.8)return 'ピンポーン！　もう一度、チャイムが鳴った。';
+ return '';
+}
+function tickDoorstep(v,dt,random=Math.random){
+ const b=v.guests;
+ if(!b||!canVisit(v))return;
+ if(b.revealed&&v.life.phase==='rest'&&!v.target)return revealDoorstep(v);
+ if(b.gone&&!v.diary.stamp){
+  b.gone-=dt;
+  if(b.gone<=0)delete b.gone;
+ }
+ if(!b.bell){
+  const i=atDoor(v);
+  if(i<0||v.age<=8||v.life.phase!=='rest'||v.target||v.diary.stamp)return;
+  if(walksIn(i,random))return startGuest(v,i,random,{self:true});
+  b.bell={day:v.day,i,left:waitAtDoor(i),absent:i===11&&random()<.65};
+  return;
+ }
+ const q=b.bell;
+ q.left-=dt;
+ if(q.left>1e-8)return;
+ // A later caller must not replace an earlier, uncollected delivery.
+ if(q.i>=9){
+  if(b.leftAtDoor>=9)(b.queue??=[]).push(q.i);
+  else b.leftAtDoor=q.i;
+ }else b.leftAtDoor??=-1;
+ b.seen=v.day;b.gone=4;
+ delete b.bell;
+}
+function revealDoorstep(v){
+ const b=v.guests;
+ if(b?.leftAtDoor===undefined)return false;
+ const i=b.leftAtDoor;
+ if(i===-1){delete b.leftAtDoor;b.gone=4;return false}
+ const action=v.action;
+ if(action==='door')v.action='';
+ if(!startGuest(v,i,Math.random,{missed:true})){
+  v.action=action;b.revealed=true;return false;
+ }
+ delete b.leftAtDoor;delete b.revealed;
+ if(b.queue?.length)b.leftAtDoor=b.queue.shift();
+ if(!b.queue?.length)delete b.queue;
+ guestStep(v,'open');
+ return true;
+}
+function startGuest(v,i,random=Math.random,arrival=null){
  if(!Number.isInteger(i)||!guestNames[i]||!canVisit(v))return false;
  const b=ensureGuests(v),p=b.people[i];
  if(i===5&&b.next>v.day)return false;
  stopActivity(v);v.holding=0;v.target=null;delete v.house.dodge;
- v.scene='care';b.seen=v.day;p.count++;
+ v.scene='care';p.count++;
+ if(!arrival&&b.bell?.i===i)arrival=b.bell;
+ if(!arrival?.missed&&(!b.bell||b.bell.i===i)){b.seen=v.day;delete b.bell}
+ delete b.gone;
  const turn=p.count,rare=random()<.14;
  v.visit={kind:'guest',i,phase:'arrive',t:0,spot:Math.floor(random()*3),miss:-1,
   gift:p.gifts||random()<.24,rare,door:i>=9||i===5&&turn>1&&random()<.35/turn,
-  absent:i===11&&random()<.65,variant:(turn-1)%4,trust:p.bond,
+  absent:!!arrival?.missed||(arrival?.absent??(i===11&&random()<.65)),variant:(turn-1)%4,trust:p.bond,
   arrivalRoll:random(),roll:random(),approach:random(),result:i>=9?'drop':'apart',held:0};
+ if(arrival?.missed)v.visit.missed=true;
+ if(arrival?arrival.self:walksIn(i,random))v.visit.self=true;
  return true;
 }
 // Decide whether the cat retreats at the door. Once found, the cat stays in view.
@@ -104,7 +180,7 @@ function guestStep(v,id){
  const a=v.visit;
  if(a?.kind!=='guest')return false;
  const {phase:m,i}=a,p=v.guests.people[i],type=p.type;
- const go=phase=>guestPhase(a,phase);
+ const go=phase=>{delete a.entering;guestPhase(a,phase)};
  if(m==='name'){
   if(id!=='later')return false;
   endGuest(v);
@@ -115,8 +191,14 @@ function guestStep(v,id){
   if(i<3&&!p.name)go('name');else endGuest(v);
  }else if(m==='arrive'&&id==='open'){
   go(guestGreeting(v,a));
- }else if(m==='delivery'&&id==='receive')go('delivered');
+  if(!a.door)a.entering=1.35;
+ }else if(m==='delivery'&&id==='receive'){
+  if(i===9&&a.missed)a.result='slipNote';
+  if(i===10)v.guests.dish={day:v.day,i,label:'ユーバーイーツの料理'};
+  go('delivered');
+ }
  else if(m==='special'&&id==='act'){
+  if(i===8||i===3&&a.variant!==3)v.guests.dish={day:v.day,i,label:i===8?'マダムのお惣菜':chefDishes[a.variant]};
   if(i===3&&a.variant===3)v.guests.specialMeal=v.day+1;
   if(i===5&&homeId(v)==='garden'&&v.house.paper)v.guests.paper=v.day+1;
   go('after');
@@ -143,6 +225,15 @@ function guestStep(v,id){
 }
 function tickGuest(v,dt){
  const a=v.visit,p=v.guests.people[a.i];
+ if(a.phase==='arrive'&&a.self&&a.t>=(a.i===4?.76:.42))return guestStep(v,'open');
+ if(a.entering){
+  a.entering-=dt;
+  if(a.entering<=0){
+   delete a.entering;a.t=0;
+   if(v.house.door!=='shut')shutDoor(v);
+  }
+  return;
+ }
  if(a.phase==='hold'){
   a.held=a.t;
   const slips=a.roll>.39+a.trust*.025||[1,5].includes(p.type);
@@ -166,7 +257,21 @@ function validGuests(v){
   !b.people.every(person)||new Set(b.people.map(p=>p.type)).size!==12||!Array.isArray(b.past)||
   !b.past.every(h=>h&&int(h.day)&&homeIds.includes(h.home)&&person(h.person,5)))return false;
  if(![b.specialMeal,b.paper].every(n=>n===undefined||int(n)))return false;
+ const q=b.bell;
+ if(q!==undefined&&(!q||q.day!==v.day||q.day<=1||b.seen===v.day||!int(q.i)||q.i>11||
+   !Number.isFinite(q.left)||q.left<=0||q.left>waitAtDoor(q.i)||typeof q.absent!=='boolean'||q.absent&&q.i!==11))return false;
+ if(b.gone!==undefined&&(!Number.isFinite(b.gone)||b.gone<=0||b.gone>4))return false;
+ if(b.leftAtDoor!==undefined&&![-1,9,10,11].includes(b.leftAtDoor))return false;
+ if(b.revealed!==undefined&&(b.revealed!==true||!(b.leftAtDoor>=9)))return false;
+ if(b.queue!==undefined&&(!(b.leftAtDoor>=9)||!Array.isArray(b.queue)||!b.queue.every(n=>[9,10,11].includes(n))))return false;
+ const dish=b.dish;
+ if(dish!==undefined&&(!dish||!int(dish.day)||dish.day<1||dish.day>v.day||!int(dish.i)||
+  !({3:chefDishes.slice(0,3),8:['マダムのお惣菜'],10:['ユーバーイーツの料理']})[dish.i]?.includes(dish.label)))return false;
  if(!a)return true;
+ if(a.self!==undefined&&(a.self!==true||!Object.hasOwn(walkInChance,a.i)))return false;
+ if(a.missed!==undefined&&(a.missed!==true||!a.absent||!a.door||a.i<9||a.phase==='arrive'))return false;
+ if(a.result==='slipNote'&&(!a.missed||a.i!==9||a.phase!=='delivered'))return false;
+ if(a.entering!==undefined&&(!Number.isFinite(a.entering)||a.entering<=0||a.entering>1.35||a.door||!['hide','meet','special'].includes(a.phase)))return false;
  if(a.approached!==undefined&&a.approached!==true)return false;
  return int(a.i)&&a.i<12&&guestPhases.includes(a.phase)&&
   (a.i>=9?['arrive','delivery','delivered'].includes(a.phase):!['delivery','delivered'].includes(a.phase))&&

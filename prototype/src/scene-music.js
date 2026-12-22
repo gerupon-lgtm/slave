@@ -34,7 +34,7 @@ function syncThriller(owner,when=audio?.currentTime??0){
   if(thrillCue!==cue||offset>=buffer.duration)return;
   const src=cue.source=audio.createBufferSource(),gain=cue.gain=audio.createGain();
   gain.gain.value=.66;src.buffer=buffer;src.connect(gain);gain.connect(gameOutput());
-  src.start(0,offset);
+  src.start(0,offset);if(typeof markHeard==='function')markHeard(track,src,audio.currentTime);
  }).catch(()=>{});
 }
 // Both scores cover two 8.4 s laps. Remove or repeat a whole phrase
@@ -90,7 +90,7 @@ function syncRaceMusic(n){
    gain.gain.linearRampToValueAtTime(.59,when+fade);
    gain.gain.setValueAtTime(.59,finish-fade);
    gain.gain.linearRampToValueAtTime(0,finish);
-   source.start(when,pos,end-pos);
+   source.start(when,pos,end-pos);if(typeof markHeard==='function')markHeard('race-'+n.track,source,when);
    cue.sources.push({source,gain,begin:when});
    cue.until=finish;
   }
@@ -125,7 +125,7 @@ function nextGoodsCue(){
   // Stop pending loop loads too. Start at sample zero after the last fade.
   const quiet=music.stop(true,.18);
   cue.begin=Math.max(quiet,audio.currentTime)+.015;
-  source.start(cue.begin);
+  source.start(cue.begin);if(typeof markHeard==='function')markHeard(cue.id,source,cue.begin);
  }catch{goodsCues.shift();nextGoodsCue()}
 }
 async function playGoodsCue(free){
@@ -134,7 +134,7 @@ async function playGoodsCue(free){
  if(!audio)return;
  // Cancel a scheduled welcome downbeat before the clip is decoded.
  music.stop(true,.18);
- const cue={requested:audio.currentTime};
+ const cue={id:free?'goods-gift':'goods-shop',requested:audio.currentTime};
  goodsCues.push(cue);
  try{
   cue.buffer=await music.voice(free?'goods-gift':'goods-shop');

@@ -18,7 +18,7 @@ function drawTitleRoom(v,time,occupied){
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 // Use the same destination on the title, after an interruption and in the guide.
 function playContext(){
- if(s.visit?.kind==='guest')return [guestName(s,s.visit.i),guestCaption(s,s.visit)];
+ if(s.visit?.kind==='guest')return [s.visit.phase==='arrive'?'玄関':guestName(s,s.visit.i),guestCaption(s,s.visit)];
  if(s.visit)return [careVisits[s.visit.kind].title,visitCaption(s.visit)];
  if(s.quiz)return [s.name+'クイズ',quizCaption(s)];
  if(dojoOffer(s))return ['勝負の誘い',challengeText(dojoOffer(s))];
@@ -44,7 +44,7 @@ function playContext(){
  if(story)return ['部屋',story];
  if(busyKitchen(s.kitchen))return ['部屋','台所の続きは、赤いお鍋をタップ。'];
  if(s.meal==='done')return ['部屋','食事はおしまい。「翌日へ」で今日を振り返れます。'];
- return ['部屋',s.meal==='empty'?'床をタップして歩こう。猫にも触れます。':'ごはんの時間。そばにいてほしいかな？'];
+ return ['部屋',s.meal==='empty'?(walkHint()||restingCaption()):'ごはんの時間。そばにいてほしいかな？'];
 }
 function resumeCaption(current){
  const [place,hint]=playContext();
@@ -80,11 +80,11 @@ function title(){
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
   titleMark+'<div class="demoHint" hidden><span>お手本</span><b></b></div></div>'+
   '<div class="welcomeBody">'+status+'<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div>'+
-  '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ　／　検証版 v@VER@</small></div>');
+  '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ'+(testEdition?'　／　検証版 v@VER@':'')+'</small></div>');
 }
 function meetKittens(){
  const buttons=Object.entries(kittens).map(([id,k])=>
-  btn('choose-'+id,coatFor(k.coat).label+'<small>'+k.place+'</small>',choiceId===id?'sun':''));
+  btn('choose-'+id,(choiceId===id?'✓ ':'')+coatFor(k.coat).label+'<small>'+k.place+'</small>','mint'));
  welcomeScreen('meet','<h2>どの子を迎えよう？</h2>'+
   '<div class="litter"><canvas id="welcomeArt" width="360" height="196" aria-hidden="true"></canvas>'+
   '<div class="row">'+buttons.join('')+'</div></div>'+
@@ -207,10 +207,10 @@ function toggleSampleLogo(){
 // The guide uses a separate canvas. No simulated taps or changes to the saved room.
 const firstSteps=[
  ['床をタップして歩こう','青い服の人があなたです。床をタップして猫のそばへ。猫は自由に動きます。','猫を１回タップして、どんな反応をするか見てみましょう。'],
- ['ごはんを出そう','「ごはん」を押して、器が大きく映ったら「器に出す」をタップ。','食べるのをやめたら、少し離れたり「猫を見る」「目をそらす」を試したりしてみましょう。'],
+ ['ごはんを出そう','「ごはん」を押して、器が大きく映ったら「器に出す」をタップ。','食べるのをやめたら、少し離れたり「しぐさ」の「猫を見る」「目をそらす」を試したりしてみましょう。'],
  ['そっと、なでてみよう','猫を２回続けてタップするか「なでる」を押して、頭や背中をゆっくりなぞります。','食事中になでたり猫じゃらしで遊んだりすると、ごはんはひと休み。部屋に戻ると再開します。'],
- ['ねこぱんち道場','食事の前後に「なでる」→「ねこぱんち」。速さを選んで「○○と遊ぶ」を押します。','「Fight!」で長押し。「！」が出たら離します。猫から誘われたときは「勝負を受ける」でも遊べます。'],
- ['バウンドキャッチボール','食事の前後に「なでる」→「ボール遊び」。速さを選んで「○○と遊ぶ」を押します。','「ボールを投げる」をタップ。返ってきたボールが左の輪に入ったら、もう一度タップ！'],
+ ['ねこぱんち道場','初回は猫の誘いに「勝負を受ける」。遊んだあとは「あそぶ」から。速さを選んで「○○と遊ぶ」を押します。','「準備中…」から長押しできます。「Fight!」まで押し続けて手を開き、「！」が出たら離します。'],
+ ['バウンドキャッチボール','足もとにボールが転がってきたら遊びのお誘い。遊んだあとは「あそぶ」→「ボール遊び」。速さを選んで「○○と遊ぶ」を押します。','「ボールを投げる」をタップ。返ってきたボールが左の輪に入ったら、もう一度タップ！'],
  ['今日のことを手帳に','「手帳」で今日の出来事を確認。「翌日へ」で振り返り、「おやすみなさい」で次の朝へ。食事前はごはんを出すか見送るか選べます。','続きはまた今度、というときは右下の「中断」で保存できます。']
 ];
 let lesson=0;

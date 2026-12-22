@@ -8,6 +8,7 @@ const chores={
  toy:['猫じゃらし',1,'ひと遊びした！'],tray:['トイレ',2,'砂をならした！'],water:['水',1,'水を替えた！']
 };
 const extras={
+ ball:['ボール遊び・完走',1,'最後まで遊んだ！'],mole:['ネズミ争奪戦・完走',1,'最後まで遊んだ！'],
  snack:['おやつ',1,'手から食べた！'],vine:['またたび',1,'またたびを置いた！'],quilt:['布団',1,'すきまを作った！'],
  service:['完璧な給仕',2,'最後まで付き添った！'],returning:['食事の付き添い',1,'食卓に戻った！'],
  pet:['なでて満足',1,'満足そうに目を閉じた！'],laprest:['膝を貸す',1,'動かずに耐えた！'],hold:['抱っこ',1,'腕に身を預けた！'],
@@ -59,7 +60,7 @@ const endings={
  nest:'本体は箱',ignore:'今日は、箱より床',silent:'サイレントニャー',
  pawPause:'行き場を失った前足',stare:'そこに何かいる？',chatter:'窓辺のクラッキング',ankle:'とばっちり',protest:'鳥を返して',
  bliss:'ひと吸いのしあわせ',zen:'無の境地',escape:'あと一歩だったのに',
- duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',nose:'鼻ちょん',wash:'仕上げは自分で',
+ duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',bellyHug:'おなかまでおまかせ',resist:'そろそろ下ろして',nose:'鼻ちょん',wash:'仕上げは自分で',
  lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
  checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦'
 };
@@ -77,7 +78,7 @@ function doorHeight(t){
 const doorAt={x:313,y:137},boxAt={x:42,y:259};
 function doorStand(s){
  const size=lifeSize(s);
- return {x:338-14*size,y:59+61*size};
+ return {x:338-45*.54*size,y:59+61*size};
 }
 const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAway'];
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
@@ -198,8 +199,9 @@ function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
  if(d.stamp)d.stamp.index=stampIndex(d);
- const fixed=kind.startsWith('album')||['collection','mercy','improve'].includes(kind);
- const bonus=grade??(fixed||standardTrials.has(s)?0:catGrade());
+ const fixed=kind.startsWith('album')||['collection','mercy','improve','ball','mole'].includes(kind);
+ const rolled=grade??(fixed||standardTrials.has(s)?0:catGrade());
+ const bonus=kind==='dojo'||kind==='champ'?Math.max(0,rolled):rolled;
  const value=bonus<0?0:chores[kind][1]+bonus;
  (d.grades??={})[id]={value,appeal:!value&&Math.random()<.2?'open':''};
  d.jobs.push(id);
@@ -249,7 +251,7 @@ function tickReply(s,dt){
  if(!a)return false;
  a.left-=dt;
  if(a.left<=0){delete s.house.reply;return false}
- if(a.kind==='approach'&&dist(s.cat,s.p)>48)walk(s.cat,s.p,67,dt);
+ if(a.kind==='approach'&&dist(s.cat,s.p)>29)walk(s.cat,s.p,67,dt);
  return true;
 }
 function inspect(s,kind){
@@ -290,7 +292,7 @@ function useObject(s,kind){
  if(kind==='door'&&h.door==='shut'){
   h.door='open';
   h.doorPlan||=Math.random()<(s.nature==='playful'?.68:.48)?'through':'pass';
-  note(s,diaryLines.room.open);complete(s,'door');
+  note(s,diaryLines.room.open);complete(s,'door');if(revealDoorstep(s))return;
  }else if(kind==='box'&&h.box==='sealed'){
   h.box='unpacked';note(s,h.sofaPillow?diaryLines.room.cover:diaryLines.room.unpack);
  }else if(kind==='box'&&h.box==='unpacked'){
@@ -620,6 +622,11 @@ function watchDiary(s,dt,obscured=false){
  if(l.phase==='afterPetWash'&&l.time>2.42)witness(s,'wash');
  if(['ankle','protest'].includes(l.phase)&&l.time>1.04)witness(s,l.phase);
 }
+const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱のほうが好きみたい',bowlSleep:'まあるくなって、お昼寝',
+ onLap:'ひざの上でひと休み',bellyUp:'おなかを見せてごろん',wash:'せっせと毛づくろい',slowBlink:'ゆっくり、まばたき',
+ 'dish-ask':'器の前でおねだり','sun-patch':'ひなたぼっこ',scratch:'爪とぎに夢中',fetch:'遊びに行こう',
+ 'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',
+ belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から'};
 function validDiary(s){
  const d=s.diary,h=s.house;
  if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
@@ -629,6 +636,7 @@ function validDiary(s){
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const bit=v=>v===0||v===1;
+ if(h.hugs!==undefined&&(!Number.isInteger(h.hugs)||!num(h.hugs,10)))return false;
  if(h.sofaPillow!==undefined&&h.sofaPillow!==true||h.pillowAt!==undefined&&!num(h.pillowAt))return false;
  if(h.traySniffed!==undefined&&h.traySniffed!==true||d.flehmenWait!==undefined&&!num(d.flehmenWait,60))return false;
  if(h.flehmen!==undefined){
@@ -674,6 +682,11 @@ function validDiary(s){
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&
    num(f[16],1300)&&['','alone',...outcomes].includes(f[17])&&num(f[19],2000);
  });
+ const shot=m=>m&&Number.isInteger(m.day)&&m.day>0&&m.day<=s.day&&Number.isSafeInteger(m.clock)&&m.clock>=0&&
+  knownCoat(m.coat)&&typeof m.stage==='string'&&Object.hasOwn(growth,m.stage)&&typeof m.kind==='string'&&
+  Object.hasOwn(photoLabels,m.kind)&&['room','hug'].includes(m.frame?.[0])&&frames([m.frame]);
+ if(h.moments!==undefined&&(!Array.isArray(h.moments)||h.moments.length>3||!h.moments.every(m=>shot(m)&&m.day===s.day)))return false;
+ if(d.photos!==undefined&&(!Array.isArray(d.photos)||!d.photos.every(shot)||new Set(d.photos.map(m=>m.day)).size!==d.photos.length))return false;
  const legacy=d.mornings===undefined;
  if(legacy?s.day>2||d.legacy!==undefined:!Number.isSafeInteger(d.mornings)||d.mornings!==s.day-1)return false;
  if(d.priorCards!==undefined&&(!Number.isSafeInteger(d.priorCards)||d.priorCards<0||d.priorCards>8))return false;
@@ -724,13 +737,18 @@ function validDiary(s){
 }
 
 // The decision is made once, before the hands enter the frame.
-const hugs=['duck','slipOut','cuddle'];
+const hugs=['duck','slipOut','cuddle','belly','resist'];
 function beginHug(s,forced=''){
  if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!['empty','done'].includes(s.meal))return false;
  const f=s.contact,roll=Math.random();
  const duck=f.tone==='cross'?.72:s.nature==='sensitive'?.38:.21;
  const rest=clamp(.18+f.trust*.46+(f.tone==='open'?.12:0),.1,.72);
- const result=forced||(roll<duck?'duck':roll>1-rest?'cuddle':'slipOut');
+ const recent=s.house.hugs||0;
+ const willing=roll>1-rest;
+ const struggle=Math.min(.76,.07+recent*.075+(f.tone==='cross'?.3:0)+(s.nature==='playful'?.1:0));
+ const result=forced||(roll<duck?'duck':willing?(Math.random()<.08+.43*f.trust?'belly':'cuddle'):
+  Math.random()<struggle?'resist':'slipOut');
+ s.house.hugs=Math.min(10,recent+1);
  s.diary.hug={t:0,result};s.diary.reel=[];s.diary.sample=0;
  s.scene='hug';s.touch=newTouch();s.pet=0;
  return true;
@@ -738,15 +756,15 @@ function beginHug(s,forced=''){
 function tickHug(s,dt){
  const a=s.diary.hug;
  a.t=Math.min(5,a.t+dt);
- const at={duck:1.55,slipOut:3.05,cuddle:2.5}[a.result];
+ const at={duck:1.55,slipOut:3.05,cuddle:2.5,belly:3.03,resist:3.97}[a.result];
  if(a.t>=at&&a.t-dt<at){
   note(s,diaryLines.touch[a.result]);
-  witness(s,a.result);if(a.result==='cuddle')complete(s,'hold');
+  witness(s,a.result==='belly'?'bellyHug':a.result);if(['cuddle','belly'].includes(a.result))complete(s,'hold');
  }
 }
 function finishHug(s){
  const {t,result}=s.diary.hug;
- const escaped=result==='duck'&&t>=.56||result==='slipOut'&&t>=2.12;
+ const escaped=result==='duck'&&t>=.56||result==='slipOut'&&t>=2.12||result==='resist'&&t>=3.19;
  if(escaped){
   s.life.goal={x:s.cat.x>180?65:287,y:232};
   s.life.right=s.cat.x<180;roomPhase(s.life,'flee');

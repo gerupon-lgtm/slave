@@ -51,7 +51,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     drawRoom({...v,previewAge:age});
     if(furnished){
      assert(layout.tower-33>=curtainX(s)+26);
-     assert(layout.tower-33>=layout.rail.right);
+     if(home==='loft')assert(layout.tower-33>=layout.rail.right);
     }
    }
    for(let i=0;i<100;i++){
@@ -393,7 +393,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  activate('meet');activate('choose-shelf');$('playerGender').value='female';
  $('catname').value='そら';activate('begin');
- assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');assert.equal(menu,'tutorial');activate('lesson-end');step(5);activate('skip');
+ assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');assert(!popup.open);assert.equal(s.flow.kind,'dawn');step(5);activate('skip');
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));
@@ -453,17 +453,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(id.startsWith('door')){point(310,53);step(12)}
   if(id.startsWith('box')){point(32,246);step(1.7);point(32,246);step(.7);activate('desk');step(6)}
   if(id.startsWith('smell')){step(1.4);activate('lean');step(.46);s=copy(s);step(2.1);activate('leave')}
-  if(id.startsWith('hug')){step(1.05);s=copy(s);step(2.65);activate('leave')}
+  if(id.startsWith('hug')){step(1.05);s=copy(s);step(id==='hugResist'?3.05:2.65);activate('leave')}
   if(id==='sky'||id==='silentName')step(4.65);
   const expected={doorPass:'pass',doorThrough:'through',boxNest:'nest',boxIgnore:'ignore',smellBliss:'bliss',
-   smellEscape:'escape',smellZen:'zen',hugDuck:'duck',hugRest:'cuddle',hugSlip:'slipOut',silentName:'silent',sky:'stare'}[id];
+   smellEscape:'escape',smellZen:'zen',hugDuck:'duck',hugRest:'cuddle',hugBelly:'bellyHug',hugResist:'resist',hugSlip:'slipOut',silentName:'silent',sky:'stare'}[id];
   assert(seen(expected),id);assert(seen(expected).frames.length>=10,id);
   if(expected==='stare')assert(seen(expected).frames.some(f=>f[8]==='dash'));
   if(expected==='zen')assert.equal(progress(s.diary).happy,2);
   watchAll();activate('retry');assert(!s.diary.album.length);activate('exit');
   assert.equal(localStorage.getItem(key),checkpoint);
  }
- console.log('All 12 daily trials, replay to end, retry and save isolation OK');
+ console.log('All 14 daily trials, replay to end, retry and save isolation OK');
  const b={dataset:{act:'call'},closest(k){return k==='header'?null:b}};
  events.pointerdown({target:b,timeStamp:100});events.click({target:b,timeStamp:780});assert.equal(banner,'おいで〜。');
  events.pointerdown({target:b,timeStamp:900});events.click({target:b,timeStamp:920});assert.match(banner,/そら、/);
@@ -804,8 +804,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    resumeCopy();
    assert.equal(new Set(s.house.sand.map(p=>p.x+','+p.y)).size,30);
    assert.equal(frameState(pose(s),s.day).house.sand.length,30);
-   hud();assert.match($('panel').innerHTML,/data-act="tray"[^>]*>掃除機/);
-   assert.match($('panel').innerHTML,/data-act="estate-menu"/);
+   hud();assert(offerVacuum());assert(!$('roomTools').hidden);
+   assert.match($('panel').innerHTML,/data-act="visit-menu"/);
    activate('tray');assert.equal(s.chore,'vacuum');
    for(const q of spray)if(s.chore)point(floorHandle(q).x,q.y-96);
    assert(!s.chore);assert.equal(s.house.sand.length,0);
@@ -1080,7 +1080,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  step(12.82);assert.equal(s.scene,'room');assert(!s.diary.catWins&&!s.diary.myWins);done();
  open('trialMatch');activate('beginMatch');
  const pad=$('handPad');
- step(2.3);handDown(1);assert(pad.disabled&&!s.match.held);
+ step(2.3);handDown(1);assert(!pad.disabled&&s.match.held&&s.match.open===0);assert.match(pad.textContent,/受付済み/);handUp(1);assert(!s.match.held);
  step(.02);assert.equal(matchCaption(s.match),'Fight!');assert(!pad.disabled);
  handDown(1);assert(s.match.held);step(.8);assert.equal(s.match.phase,'stalk');
  while(s.match.phase!=='pounce')tick(s,.02);
@@ -1142,7 +1142,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(reviewChance,.005);
   dodge(.005);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,1);
   dodge(.00499);tickMatch(v,.4);tickMatch(v,2.7);judgeHand(v);assert.equal(a.cat,1);
-  assert(holdHand(a));tickMatch(v,1.5);assert.equal(a.phase,'stalk');
+  a.plan='finish';assert(holdHand(a));tickMatch(v,1.5);assert.equal(a.phase,'stalk');
   dodge(0);assert.equal(a.phase,'pounce');tickMatch(v,.4);assert.equal(a.me,2);
  }
  console.log('Dojo review, objection, pass, timeout, restore, ordinary win and once per match OK');
@@ -1152,8 +1152,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const options=['dish-ask','curtain-hide','drift'];
   assert.equal(quizAnswer(v,options,.32),'curtain-hide');
   v.hearty=true;assert.equal(quizAnswer(v,options,.32),'dish-ask');
-  assert(!offerQuiz(v,()=>0));v.age=36;v.target={x:21,y:122};assert(!offerQuiz(v));
-  v.target=null;assert(offerQuiz(v,()=>0));assert(valid(v));assert(quizCaption(v).includes('こはく'));
+  assert(!offerQuiz(v,()=>0));assert(tomorrow(v));v.life.time=1;assert(!offerQuiz(v,()=>0));v.age=36;v.target={x:21,y:122};assert(!offerQuiz(v));
+  v.target=null;assert(offerQuiz(v,()=>0));assert(!v.quiz);assert(joinQuiz(v,()=>0));assert(valid(v));assert(quizCaption(v).includes('こはく'));
   const bad=copy(v);bad.quiz.options[0]=bad.quiz.options[1];assert(!valid(bad));
   const bad2=copy(v);bad2.quiz.answer='bogus';assert(!valid(bad2));
   for(const home of ['studio','garden']){
@@ -1168,7 +1168,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
  }
  for(const win of [true,false]){
-  activate('jump-quiz-scratch');hud();assert.equal(s.quiz.phase,'ask');
+  activate('jump-quiz-scratch');hud();assert.equal(s.quiz.phase,'clue');step(3.6);assert.equal(s.quiz.phase,'ask');
   const order=s.quiz.options.join();assert.equal(new Set(s.quiz.options).size,3);
   assert.match($('panel').innerHTML,/quiz-2/);resumeCopy();assert.equal(s.quiz.options.join(),order);
   const correct=s.quiz.options.indexOf('sofa-tease'),pick=win?correct:(correct+1)%3;
@@ -1215,7 +1215,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   function checkQuizLink(topic){
    activate('jump-quiz-'+topic);assert.equal(s.quiz.topic,topic);hud();resumeCopy();
-   activate('quiz-1');step(1.74);resumeCopy();
+   prepareUntil(s,()=>s.quiz.phase==='ask');activate('quiz-1');step(1.74);resumeCopy();
    prepareUntil(s,()=>s.quiz.phase==='result');resumeCopy();activate('check-exit');
   }
   const v=fresh();v.nature='patient';v.hearty=true;
@@ -1223,9 +1223,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(topicAnswer(v,'taste',.3),'paste');
   note(v,kitchenLines.saved);note(v,kitchenLines.broken);note(v,roomStories['sofa-tease'][5]);assert(tomorrow(v));
   assert.equal(topicAnswer(v,'taste',.98),'paste');assert.equal(yesterdayDamage(v),'plate');
-  v.life.time=1;v.house.quizAt=0;assert(offerQuiz(v));assert.equal(v.quiz.topic,'yesterday');
+  v.life.time=1;v.house.quizAt=0;assert(offerQuiz(v));assert(joinQuiz(v));assert.equal(v.quiz.topic,'yesterday');
   pickQuiz(v,0);prepareUntil(v,()=>!v.quiz);assert(!quizEligible(v,'yesterday'));
-  v.house.quizAt=0;v.life.time=1;assert(offerQuiz(v));assert.notEqual(v.quiz.topic,'yesterday');
+  v.house.quizAt=0;v.life.time=1;assert(offerQuiz(v));assert(joinQuiz(v));assert.notEqual(v.quiz.topic,'yesterday');
   const bad=copy(v);bad.quiz.topic='unknown';assert(!valid(bad));
   const saved=preview('jump','ball');saved.quiz.options[0]='meal';assert(!valid(saved));
   console.log('Six quiz topics: all 18 actions, calls, history isolation, save and direct checks OK');
@@ -1306,7 +1306,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
  }
  // Three holes, special encounters, review and one-time scoring.
- open('quiet');hud();assert.match($('panel').innerHTML,/ネズミ争奪戦/);
+ open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/ネズミ争奪戦/);
  activate('moleGame');assert.equal(s.match.speed,1);resumeCopy();activate('speed-0');activate('beginMatch');
  assert.equal(s.match.phase,'watchHoles');activate('leave');done();
  activate('jump-mole-play');assert.equal(s.match.speed,1);activate('check-exit');
@@ -1564,7 +1564,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(s.match.cat,1);assert.equal(s.match.me,0);resumeCopy();activate('check-exit');
  console.log('Mole races, personality, five invitations, timeout and restore OK');
  // Ball timing, fake-outs, isolated scores, replay and review recovery.
- open('quiet');hud();assert.match($('panel').innerHTML,/ボール遊び/);
+ open('quiet');hud();assert.doesNotMatch($('panel').innerHTML,/ボール遊び/);
  activate('ballGame');assert(s.match.ball);activate('speed-0');activate('beginMatch');
  assert.equal(s.match.phase,'serveBall');assert.equal(s.match.speed,0);
  handDown('space');assert.equal(s.match.phase,'toss');handUp('space');
@@ -1613,7 +1613,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(valid(v));a.ball.contact=4;assert(!valid(v));
  }
  console.log('Bounce catch: entry, 3 returns, early/late, skip, claim, departure, all reviews, 0.5% and restore OK');
- open('trialBored');activate('beginMatch');step(3.21);exchange();exchange();assert.equal(s.match.phase,'leave');
+ open('trialBored');activate('beginMatch');step(3.21);exchange(true);exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
  // The old format stores one sentence per observation. Make sure grouping
@@ -1696,6 +1696,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // Neither the two impacts nor a silent beat should flash the empty area.
  {
   const say=$('say'),pulses=[];
+  const oldNow=performance.now;let mockTime=10000;performance.now=()=>mockTime;lastLight=-Infinity;lastLightText="";
   let reduced=false;
   globalThis.matchMedia=query=>({matches:reduced&&query==='(prefers-reduced-motion: reduce)'});
   say.animate=(frames,timing)=>{
@@ -1709,16 +1710,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    return {cancel(){}};
   };
   open('hugRound');step(1.25);activate('round');step(.3);
-  pulses.length=0;
+  pulses.length=0;mockTime+=2000;
   step(1.2);assert.equal(say.textContent,'');assert.equal(sayPulse,null);assert(!pulses.length);
   step(1.1);assert.deepEqual(pulses,['しかし、まわりこまれてしまった！']);
   done();
   const roll=fresh();seedPrints(roll,119);complete(roll,'box');roll.house.box='nest';
-  startTrial(roll);homeSave=localStorage.getItem(key);pulses.length=0;
+  startTrial(roll);homeSave=localStorage.getItem(key);pulses.length=0;mockTime+=2000;
   step(3.5);assert.deepEqual(pulses,['空き箱を置いた。　肉球 ＋2']);
-  step(4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
-  reduced=true;step(6);assert.equal(pulses.length,2);assert.equal(sayPulse,null);
-  done();delete say.animate;delete globalThis.matchMedia;
+  mockTime+=4000;step(4);hud();assert.equal(pulses.length,2);assert.match(pulses[1],/繰り越した/);
+  reduced=true;mockTime+=6000;step(6);assert.equal(pulses.length,2);assert.equal(sayPulse,null);
+  done();delete say.animate;delete globalThis.matchMedia;performance.now=oldNow;lastLight=-Infinity;
   console.log('Caption pulse, quiet pause, rollover, promotion and reduced motion OK');
  }
  // A normal award uses the overlay even if an older save requested paper.
@@ -2559,6 +2560,41 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  activate('check-exit');assert.equal(s,original);assert(!trial&&$('checkBar').hidden);
  const saveBefore=localStorage.getItem(key);
+// The bell, answer, timeout and item retrieval are distinct save points.
+{
+ function ring(i,roll=.99){
+  const v=fresh('もなか','alone'),b=ensureGuests(v);v.age=12;
+  for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
+  assert.equal(atDoor(v),i);tickDoorstep(v,.01,()=>roll);assert(valid(v));return v;
+ }
+ for(const [i,wait] of [[3,30],[9,20],[10,20],[11,10]]){
+  const v=ring(i);assert.equal(doorPrompt(v),'玄関へ');
+  startVisit(v,'quilt');tickDoorstep(v,50);assert.equal(v.guests.bell.left,wait);
+  delete v.visit;v.scene='room';tickDoorstep(v,wait/2);assert.match(doorNotice(v),/もう一度/);
+  tickDoorstep(v,wait/2-5);assert.match(doorPrompt(v),/あと5秒/);
+  const w=copy(v);resume(w,1);assert(valid(w)&&doorPrompt(w));
+  assert(startGuest(v,i));tick(v,35);assert.equal(v.visit.phase,'arrive');
+  assert(!doorPrompt(v)&&!guestCaption(v,v.visit).includes(guestName(v,i)));draw(v);
+  tickDoorstep(w,5);assert(!doorPrompt(w)&&!w.guests.dish);assert.equal(atDoor(w),-1);
+  assert.equal(doorNotice(w),'足音が遠ざかっていった。もう誰もいないみたい。');
+  useObject(w,'door');assert(valid(w));draw(w);
+  if(i===3)assert(!w.visit);
+  else{
+   assert(w.visit.absent&&w.visit.missed&&!w.guests.dish);
+   assert(guestPanel(w.visit).includes(['不在票を取る','袋を受け取る','箱を開ける'][i-9]));
+   assert(guestStep(w,'receive'));assert.equal(w.guests.dish?.i,i===10?10:undefined);
+   assert(guestStep(w,'bye'));assert(valid(w));useObject(w,'door');useObject(w,'door');
+   assert(!w.visit);
+  }
+ }
+ for(const [i,cut] of [[1,.5],[2,.7],[4,.8]]){
+  const v=ring(i,cut-.001);assert(v.visit.self&&!doorPrompt(v));tick(v,1);
+  assert(v.visit.entering);tick(v,2);assert(valid(v)&&!v.visit.entering);
+  assert(doorPrompt(ring(i,cut)));
+ }
+ console.log('U6/V7 timeout, discovery, once-only pickup and self-entry OK');
+}
+
  // Appendix J. Use independent homes so no trial can inherit a guest from the previous one.
  {
   const v=fresh();assert(valid(v)&&!v.guests);

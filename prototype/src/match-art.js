@@ -54,14 +54,6 @@ function leavingStage(t){
 }
 // All positions use the arena's floor coordinates. Time and the catch gate
 // share the very same travel fraction, including on a delayed return.
-function yarn(x,y,angle){
- x=Math.round(x);y=Math.round(y);
- g.save();g.translate(x,y);g.rotate(angle);
- box(-13,-13,26,26,ink,5);box(-11,-11,22,22,'#bb3949',4);
- box(-11,-11,20,18,'#ff7057',4);
- rect(-8,-6,14,3,'#ffbe72');rect(-10,0,20,3,'#ffdf8c');
- rect(-5,-9,6,3,'#fff6c3');rect(-4,7,9,2,'#922747');g.restore();
-}
 function ballArena(){
  const t=elapsed,b=a.ball,flight=scene==='returnBall',hit=canCatch(a);
  const caught=scene==='caught'||scene==='checkCatch'||scene==='point'&&miss;
@@ -71,13 +63,13 @@ function ballArena(){
  const from=198,to=61,edge=mix(from,to,catchStart),cx=(edge+to)/2;
  const wind=scene==='aim'?cap(t/a.wait):0;
  if(scene==='walkOff'||scene==='retired'){
-  leavingStage(scene==='retired'?3:t);yarn(205,331,1);return;
+  leavingStage(scene==='retired'?3:t);drawYarnBall(205,331,1);return;
  }
  const zone=hit?gold:'#96eee0';
  g.save();g.beginPath();g.arc(cx,326,(edge-to)/2,0,Math.PI*2);
  g.fillStyle=hit?'#ffdc695f':'#83efda21';g.fill();
  g.lineWidth=3;g.strokeStyle=zone;g.stroke();g.restore();
- if(serving)printLabel('ここで捕る',cx,253,13,cream,108,2);
+ if(serving)printLabel('ここで捕る',cx,249,15,cream,108,2);
  let x=from,y=326;
  if(serving){x=90;y=288+3*Math.sin(clock*4)}
  // A premature reach must not teleport an airborne ball to the cat.
@@ -102,9 +94,9 @@ function ballArena(){
  else sprite(0,n,247,347,true);
  if(scene==='claim'){x+=18*ease(t/.2);y=330}
  g.fillStyle='#14293f80';g.beginPath();g.ellipse(x,334,12,4,0,0,Math.PI*2);g.fill();
- yarn(x,y,(x-90)/14);
+ drawYarnBall(x,y,(x-90)/14);
  if(scene==='aim')bubble('……',245,202);
- if(scene==='claim')bubble('わたしの。',245,202,gold);
+ if(scene==='claim')bubble('ぎゅっ。',245,202,gold);
  if(scene==='passBall')bubble('ぺろぺろ',245,202);
  if(hit)bubble('いま！',cx,223,gold,true);
  if(caught)for(let i=0;i<5;i++)sparkle(66+17*i,257-12*Math.sin(i*.8),i%2?gold:cream,1);
@@ -132,6 +124,13 @@ function arena(){
  if(end){
   d=0;z=249;n=30;
   if(sulk)hx-=28*ease(t/.45);
+  else if(!a.ball){
+   if(L===0)n=16+Math.floor(t*2)%3;
+   if(L===2&&t<1.48){
+    const beat=(t%.74)/.74;
+    j=24*Math.sin(Math.PI*beat);n=8+Math.floor(beat*8);
+   }
+  }
  }
  if(ready){z=247-8*ease(t/.4);n=t<.23?2:16+Math.round(1.5+1.5*Math.sin(14*t))}
  if(scene==='warn'){z=239;n=20+Math.round(.5+.5*Math.sin(30*t))}
@@ -170,7 +169,7 @@ function arena(){
  }
  let cy=202+Math.round(2*Math.sin(clock*4));
  if(menu){bubble('下僕の手',86,cy,cream);bubble(catName,z,cy,cream)}
- if(scene==='invite')bubble(!demo&&elapsed>=idleLimit-3?'…まだ？':'じーっ…',z,cy);
+ if(scene==='invite')bubble(!demo&&elapsed>=idleLimit-3?'にゃ？':'じーっ…',z,cy);
  if(ready)bubble('……',z,cy);
  if(jump)bubble('ぴょんっ',254,178,blue);
  if(scene==='warn')bubble('……',z-13,cy,cream);
@@ -189,7 +188,8 @@ function arena(){
   if(!demo&&showingResult())resultToast(L===3,t);
   if(R===3){
    if(demo||!showingResult())bubble(catName+'の勝ち！',180,188,gold,true);
-   for(let i=0;i<6;i++)heart(43+52*i,268-(t*33+i*23)%52,1+i%2,i%2?red:'#e84b62')
+   const hearts=a.ball?6:L===0?0:L===1?3:9;
+   for(let i=0;i<hearts;i++)heart(43+Math.round(260*i/(hearts-1)),260-(t*33+i*23)%52,1+i%2,i%2?red:'#e84b62');
   }
  }
 }
@@ -239,7 +239,7 @@ function grump(x,y){
  label('VS',180,21,20,gold);label(a.ball||a.mole?'３点先取':'３本先取',180,45,12,cream);
  if(scene==='pounce'&&!miss)bubble('！',205,200,gold,true);
  if(scene==='review'&&elapsed>.5)printLabel('審議中……',180,138,25,gold,300,3);
- if(scene==='verdict')bubble(a.ball?'床についたにゃ。':'爪、かすったにゃ。',226,202,gold);
+ if(scene==='verdict')printLabel(a.ball?'判定　先に床に触れた':'判定　爪の先が触れた',180,138,21,gold,312,3);
  if(scene==='objection')printLabel(elapsed<1.35?'異議あり！':'お手つき！',180,138,27,elapsed<1.35?gold:red,300,3);
  if(a.ball&&scene==='menu')printLabel('バウンドキャッチボール',180,138,22,gold,328,3);
  if(scene==='intro')printLabel(elapsed>=fightCue?'Fight!':'ねこぱんち道場',180,138,27,gold,300,3);
@@ -476,7 +476,7 @@ function drawMole(s,drawSulk){
  if(returning){text('見送り成功！',180,329,17,gold);return}
  if(court){
   const verdict=m==='verdict',appeal=m==='objection',award=m==='award';
-  const label=verdict?'先にさわったにゃ。':appeal?(t<1.35?'異議あり！':'お手つき！'):
+  const label=verdict?'先に触れたのは猫':appeal?(t<1.35?'異議あり！':'お手つき！'):
    award?'判定確定　猫 ＋１':'猫による審議'+'・'.repeat(1+Math.floor(t*3)%3);
   if(contact<.86)return;
   block(58,211,244,44,award?'#12695e':ink);
@@ -514,4 +514,25 @@ function drawMole(s,drawSulk){
  }
  const result=early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
  text(ready?'ネズミを先にタップ！':watch?'出る前に押すとお手つき！':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold,contact&&b.tap===1?144:330);
+}
+
+// Same ball and markings in the invitation and in the arena.
+function drawYarnBall(x,y,angle,scale=1){
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);g.rotate(angle);
+ function patch(x,y,w,h,c,b=4){
+  r(x+b,y,w-2*b,h,c);r(x,y+b,w,h-2*b,c);r(x+2,y+2,w-4,h-4,c);
+ }
+ patch(-13,-13,26,26,ink,5);patch(-11,-11,22,22,'#bb3949');
+ patch(-11,-11,20,18,'#ff7057');
+ r(-8,-6,14,3,'#ffbe72');r(-10,0,20,3,'#ffdf8c');
+ r(-5,-9,6,3,'#fff6c3');r(-4,7,9,2,'#922747');g.restore();
+}
+function drawRollBall(s){
+ const {x,y}=s.cat,t=s.life.time,side=s.life.right?1:-1;
+ const progress=smooth(t,.34,1.72),start=x+side*26*lifeSize(s);
+ const bx=start+(s.p.x-side*20-start)*progress,by=y+(s.p.y+4-y)*progress;
+ shadow(x,y+1,25,4);
+ cat(x,y,t<.56?21+Math.floor(6*t):Math.floor(t*3)%8,roomCatScale,s.life.right);
+ shadow(bx,by,10,3);drawYarnBall(bx,by-8,(bx-start)/8,.68);
+ if(t>1.6)bubble('にゃっ',x,y-78);
 }

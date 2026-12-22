@@ -6,11 +6,12 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.76.1'
+version = '0.77.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
 parser.add_argument('--race', type=Path, help='ネズミ争奪戦の単体版を出力する別フォルダ')
+parser.add_argument('--normal',action='store_true',help='個別検証のない通常版を別の保存領域で作成')
 args = parser.parse_args()
 dest = args.dest
 if args.race and args.race.resolve() == dest.resolve():
@@ -52,14 +53,18 @@ if args.race:
             .replace('@HAND@',data('hand.png')).replace('@REACTIONS@',data('race-reactions.png'))
             .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
-html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
+edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
+checks = read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
+html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('review.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+read('checks.js')+'\n'+read('events.js')))
+        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
+if args.normal:
+    html = html.replace('</style>','footer bdi{display:none!important}</style>',1)
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
-    write(path,read(path))
+    write(path,read(path).replace('sikumilab-cat-days-','sikumilab-public-days-') if args.normal else read(path))
 write('README.md',(root / 'README.md').read_text(encoding='utf-8'))
 if args.embedded:
     html = html.replace('@EMBED@',json.dumps({p.stem:data(p) for p in tracks}))

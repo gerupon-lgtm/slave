@@ -1,26 +1,76 @@
 // The living room keeps all care stations. The adjoining rooms scroll at the same scale.
-function homeTrim(id){
- if(!id||id==='studio'||id==='garden')return;
- const color=residences[id].wall;
- const {stairs,window}=roomLayouts[id],left=window.right;
- block(left,11,29,86,color);r(left+2,16,25,76,'#ffdb98');
- if(id==='house'){
-  for(const {x,y} of stairs)block(x-9,y,18,6,color);
- }else if(id==='loft'){
-  for(let i=0;i<6;i++)block(left+3,81-i*11,22,5,color);
-  for(const x of [left+2,left+23])r(x,20,4,70,ink);
- }else{
-  const count=id==='two'?2:1,w=Math.floor(24/count);
-  for(let i=0;i<count;i++){
-   const x=left+3+w*i;block(x,23,w-1,68,color);r(x+3,52,4,5,gold);
-   r(x+2,28,w-5,12,'#91d4cc');
+function homeTrim(id,furnished){
+ const dark='#592f35',wood='#a95433',light='#ec9551',rim='#ffca78',beige='#ffdd9b'
+ const loft=id==='loft',house=id==='house'
+ const left=55,right=house?153:166,w=right-left
+ // Wall, plinth and parquet meet at the same level as the front hallway.
+ r(0,0,278,94,beige)
+ for(let x=0;x<278;x+=14){r(x,0,2,86,'#f3a767');r(x+2,0,1,86,'#fff1c1')}
+ r(0,82,278,13,wood);r(0,82,278,2,rim);r(0,84,278,6,'#cd7543');r(0,93,278,2,dark)
+ block(left,-8,w,79,dark)
+ r(left+3,0,w-6,66,wood)
+ r(left+6,0,w-12,63,'#66c2ea')
+ r(left+2,64,w-4,3,light);r(left+3,65,w-6,1,rim)
+ for(let d of [-1,1]){
+  g.save();g.translate(d===1?left-2:right+2,0);g.scale(d,1)
+  shape([0,-3,28,-3,22,10,13,25,8,40,17,74,4,76,0,75], '#b92849',ink,2)
+  shape([6,-2,18,-2,5,33,3,34],'#ec5163',null)
+  shape([25,-2,27,-2,15,21,8,34,11,23],'#f36770',null)
+  shape([5,44,11,73,6,74,2,46],'#f3576b',null)
+  block(-1,37,12,6,gold);g.restore()
+ }
+ // keep the sofa sprite intact
+ g.save()
+ g.beginPath();g.moveTo(0,43);g.lineTo(71,43);g.lineTo(78,49);g.lineTo(78,60);g.lineTo(85,60);g.lineTo(89,64);g.lineTo(89,99);g.lineTo(82,99);g.lineTo(82,105);g.lineTo(0,105);g.closePath();g.clip()
+ g.drawImage(home,0,0,360,144,0,0,360,110);g.restore()
+ if(furnished){g.save();g.translate(-131,0)}
+ {
+  block(223,82,52,27,wood);r(226,85,46,20,'#683137')
+  for(let i=0;i<7;i++)r(227+i*6,87+i%3*2,5,17-i%3*2,[red,cream,aqua,gold][i%4])
+  block(221,78,55,6,light);r(223,79,51,2,rim)
+  if(furnished)g.restore();else{
+  if(!loft){
+   block(234,17,31,28,dark);block(236,19,27,24,'#ed9e58');r(239,22,21,18,cream)
+   for(let [x,y] of [[241,28],[245,25],[251,25],[255,28]])r(x,y,3,4,wood)
+   r(245,34,9,4,wood);r(247,31,5,4,wood)
   }
+  block(239,66,16,12,'#c5593f');block(237,64,20,6,'#fb8957');r(241,65,9,2,rim)
+  shape([246,64,235,60,233,54,238,54,244,58,245,49,250,49,250,59,257,54,261,54,259,60,252,64],'#62a34e',dark,2)
+  r(246,52,2,8,'#bada69')
+ }
+ }
+ if(loft){
+  const edge=furnished?228:276
+  block(171,-4,edge-171,42,'#75443b')
+  r(174,0,edge-177,32,'#4c3348')
+  r(175,0,edge-179,5,'#68403c')
+  for(let x=180;x<edge-4;x+=18)r(x,0,2,26,'#5e3842')
+  for(let x=211;x<edge-4;x+=14)block(x,16,6,20,light)
+  block(171,16,6,20,light)
+  block(209,12,edge-208,7,light);r(211,13,edge-212,1,rim);block(169,12,10,7,light)
+  block(169,32,edge-168,10,wood);r(171,33,edge-172,3,rim)
+  for(let i=0;i<6;i++){let y=42+i*11,x=188-i*2;block(x,y,27,6,light);r(x+2,y+1,23,2,rim)}
+  for(let x of [185,210]){
+   shape([x,34,x-15,106],null,ink,8);shape([x,34,x-15,106],null,'#ac6139',5);shape([x-1,34,x-16,104],null,rim,2)
+  }
+ }else{
+  block(162,-5,55,101,wood);r(166,0,47,94,'#5a3745')
+  r(165,0,3,94,light)
+  for(let i=0;i<10;i++){
+   const x=194-4*i,y=18+i*10;
+   block(x,y,216-x,12,'#b45a32')
+   r(x+3,y+2,211-x,6,'#d47741')
+   block(x-1,y-2,218-x,6,light);r(x+1,y-1,215-x,2,rim)
+  }
+  for(let i=0;i<4;i++)block(157+i*8,81-i*20,5,29,light)
+  shape([159,82,191,2],null,ink,8);shape([159,82,191,2],null,light,5);shape([158,81,190,1],null,rim,2)
+  block(154,78,10,10,wood);r(156,80,6,3,rim)
  }
 }
 const stepY=n=>210-12*n;
-function drawHomeSection(id,index){
+function drawHomeSection(id,index,v=s){
  const h=residences[id],name=h.rooms[index];
- if(index===0){roomBase(id);hallway({door:'shut'});return}
+ if(index===0){roomBase(id,0,v);hallway({door:'shut'});return}
  if(name==='縁側'){
   gardenRoom();
   for(let i=0;i<8;i++){r(0,112+23*i,360,22,'#df9654');r(0,112+23*i,360,3,'#fbc47a')}
@@ -148,7 +198,7 @@ function drawHousing(v){
  const inside=['ready','depart','unpack'].includes(m),walking=dist(j.target,j.owner)>1;
  g.save();g.translate(-Math.round(left),0);
  h.rooms.forEach((name,i)=>{
-  g.save();g.translate(360*i,0);drawHomeSection(id,i);if(!i&&j.reason==='tour'){drawGoods(v);sofaAndPillow(v)}g.restore();
+  g.save();g.translate(360*i,0);drawHomeSection(id,i,v);if(!i&&j.reason==='tour'){drawGoods(v);sofaAndPillow(v)}g.restore();
  });
  // The box and its occupant share the tread, including the final approach.
  const spotLift=floorLift(h,spot);

@@ -113,9 +113,9 @@ function startFloorEvent(s){
  s.life.previous='floor';s.life.round++;
  roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
 }
-const roomChallenges=['moveMole','boxMole','sofaMole','bedMole','gateDuel','againDuel','chaseDuel'];
+const roomChallenges=['rollBall','moveMole','boxMole','sofaMole','bedMole','gateDuel','againDuel','chaseDuel'];
 const extraPhases=[...roomChallenges,...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
-const fixtures={seat:{x:94,y:295},water:{x:194,y:153},tray:{x:245,y:220}};
+const fixtures={seat:{x:94,y:295},water:{x:204,y:157},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
 // Timing follows the eager cat in shot/src/catwalk.js. Contact, sound,
@@ -135,11 +135,11 @@ const sandFlight=.43;
 // Three grains per stroke fan out beyond the lip after the glance.
 // Drawing, floor clutter, saving and vacuuming share the same landing points.
 const spray=[
- [281,258],[237,297],[325,283], [299,295],[264,239],[196,283],
- [226,262],[312,315],[272,279], [335,303],[253,313],[210,273],
- [279,296],[228,284],[319,276], [214,305],[258,256],[293,311],
- [273,267],[244,276],[301,280], [204,295],[267,309],[289,284],
- [315,296],[242,244],[252,291], [229,315],[265,288],[337,287]
+ [281,258],[216,244],[325,283], [303,292],[261,242],[196,283],
+ [226,262],[318,294],[272,279], [346,281],[206,258],[210,273],
+ [278,287],[193,241],[319,276], [184,264],[257,261],[238,229],
+ [273,267],[241,273],[301,280], [178,288],[267,225],[289,284],
+ [313,279],[242,244],[253,287], [231,284],[263,280],[335,293]
 ].map(([x,y],i)=>{
  const launch=strokes[6+Math.floor(i/3)].launch+(i%3)*.045;
  const flight=.46+(i*7%5)*.052;
@@ -770,7 +770,7 @@ function visitAction(s,action){
 }
 function tickVisit(s,dt){
  const a=s.visit;
- s.catTime+=dt;s.clock+=6*dt;
+ s.catTime+=dt;advanceWallTime(s,dt);
  a.t=Math.min(60,a.t+dt);
  if(a.kind==='guest')return tickGuest(s,dt);
  if(a.phase!=='act')return;
