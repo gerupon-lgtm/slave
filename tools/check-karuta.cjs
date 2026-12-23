@@ -72,7 +72,9 @@ async function checkSpeech(p){
  const actual=await p.evaluate(()=>deck.map(([k,a,b,label])=>[k,a+'　'+b,label]));
  assert.deepEqual(actual,rows.map(([k,text,,label])=>[k,text,label]));
  assert.deepEqual(lines,rows.map(([,,spoken])=>spoken));
- assert(lines.every(line=>/^[ぁ-んー、　？]+[。？]$/.test(line)));
+ assert(lines.every(line=>/^[ぁ-んー]+(、[ぁ-んー]+)+[。？]$/.test(line)));
+ assert(lines.includes('にくきゅうで、げぼくの、はなに、ふたをする。'));
+ assert(lines.includes('まどのとり、ねこわかかかか、あれ、どこだ？'));
  assert.deepEqual(rows.find(([k])=>k==='さ'),['さ','さっきの掃除　見ているそばから　砂の道','さっきのそうじ、みているそばから、すなのみち。','猫砂']);
  console.log('全24枚の画面表示・発声用ひらがな・絵札の目印と資料の一致 OK');
  console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
@@ -172,6 +174,9 @@ async function checkResults(p){
     Math.abs(resultCue.gain.gain.value-.46)<.001
   },id));
   await p.waitForSelector('#go:enabled');
+  assert(await p.evaluate(win=>ending.proud===!win&&$('table').dataset.result===(win?'cross':'proud')&&
+   ending.ms>=950&&[...$('cards').children].every(b=>b.style.transform&&b.disabled)&&
+   mine.length===(win?5:4)&&theirs.length===(win?4:5),i===0));
   assert(await p.evaluate(n=>cues.length===n&&!cues.at(-1).ended,i+1));
   if(i===1){
    await p.waitForFunction(()=>cues.at(-1).ended&&!resultCue,null,{timeout:4500})
@@ -241,7 +246,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.7.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   await p.locator('#help').tap();
@@ -353,6 +358,7 @@ async function checkMusic(p){
    await phaseIs('show');
   };
   await tap(true);
+  assert(await p.evaluate(()=>!play.gift&&$('gift').hidden&&!$('score').dataset.giving));
   assert(await p.evaluate(()=>$('note').dataset.rule==='お手つき'&&$('note').textContent.includes('持ち札が０枚')&&
    $('note').textContent.includes('正解「'+deck[target][0]+'」')&&buttons[target].dataset.mark==='正解'&&
    buttons[order[0]].dataset.mark==='押した札'));
@@ -371,7 +377,20 @@ async function checkMusic(p){
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===2&&order.length===7));
   assert(await p.evaluate(()=>buttons[theirs.at(-1)].dataset.mark==='献上'&&order.at(-1)===target&&
    $('note').textContent.includes('持ち札「'+deck[theirs.at(-1)][0]+'」を献上')&&buttons[target].dataset.mark==='正解'));
+  await p.waitForFunction(()=>$('score').dataset.giving==='leaving');
+  assert(await p.evaluate(()=>play.gift&&!$('gift').hidden&&$('me').textContent==='0'&&$('cat').textContent==='1'&&
+   $('gift').querySelector('i').textContent===deck[theirs.at(-1)][0]&&
+   $('gift').querySelector('canvas').toDataURL()===buttons[theirs.at(-1)].querySelector('canvas').toDataURL()));
+  const from=await p.locator('#gift').boundingBox();
+  await p.waitForFunction(()=>$('score').dataset.giving==='giving');
+  const to=await p.locator('#gift').boundingBox();
+  assert(to.x>from.x);
+  await shot('giving');
+  await p.waitForFunction(()=>$('score').dataset.giving==='received');
+  assert(await p.evaluate(()=>$('gift').hidden&&$('me').textContent==='0'&&$('cat').textContent==='2'));
+  await shot('received');
   await phaseIs('read');await p.evaluate(()=>{remaining=20;choose(target)});
+  assert(await p.evaluate(()=>!$('score').dataset.giving&&$('gift').hidden));
   assert.match(await p.locator('#note').textContent(),/同時/);
   assert(await p.evaluate(()=>$('note').dataset.rule==='猫の特権'&&buttons[target].dataset.mark==='同時取り'&&theirs.at(-1)===target));
   await p.evaluate(()=>{Math.random=()=>0});
@@ -428,6 +447,7 @@ async function checkMusic(p){
   await p.locator('#go').tap();
   const nineTop=await boardTop();
   assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
+  assert(await p.evaluate(()=>!ending&&!$('table').dataset.result&&buttons.every(b=>!b.style.transform&&!b.style.zIndex)));
   await p.locator('#pause').tap();
   const frozen=await p.evaluate(()=>remaining);
   await p.waitForTimeout(150);
