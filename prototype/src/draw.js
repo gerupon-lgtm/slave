@@ -1161,6 +1161,20 @@ function drawGreeting(s){
 function bittenHand(catX,withdraw=0,drop=0){
  sleeve(catX-53-withdraw,243+drop,Math.PI-.22,1.84);
 }
+// Assemble the arched tail on the atlas pixel grid before rotating it.
+// Rotating two separate crops exposes a hairline seam across the stripe.
+const archedTails=new WeakMap();
+function archedTail(sheet){
+ if(!archedTails.has(sheet)){
+  const tile=document.createElement('canvas');
+  tile.width=48;tile.height=55;
+  const ctx=tile.getContext('2d');
+  ctx.drawImage(sheet,546,136,48,44,0,0,48,44);
+  ctx.drawImage(sheet,562,180,32,11,16,44,32,11);
+  archedTails.set(sheet,tile);
+ }
+ return archedTails.get(sheet);
+}
 function reverseTail(sheet,puffed,time){
  // Pivot the striped tail behind the rump, overlapping the root by a few
  // pixels so that a fast change of direction never opens a gap.
@@ -1169,9 +1183,12 @@ function reverseTail(sheet,puffed,time){
  const angle=puffed?-.1+.58*swing:-.15+.78*swing;
  g.save();
  if(puffed){
-  g.translate(119,58);g.rotate(angle);
-  g.drawImage(sheet,546,136,48,44,-29,-58,48,44);
-  g.drawImage(sheet,562,180,32,17,-13,-14,32,17);
+  oval(120,55,14,14,catStyle.atlasStripe);
+  g.save();g.translate(120,55);g.rotate(angle);
+  g.drawImage(archedTail(sheet),-30,-55);
+  g.restore();
+  oval(120,55,12,12,catStyle.fur,catStyle.fur);
+  g.drawImage(sheet,562,195,32,12,106,59,32,12);
  }else{
   // Keep the rump and root stationary. A round joint joins both outlines
   // without swinging a corner of the back sprite outside the silhouette.
@@ -1265,7 +1282,7 @@ function drawReverse(s){
    g.drawImage(sheet,456,207,152,31,0,71,152,31);
    g.drawImage(sheet,511,238,97,34,55,102,97,34);
    g.drawImage(sheet,510,180,52,13,54,44,52,13);
-   g.drawImage(sheet,510,193,98,14,54,57,98,14);
+   g.drawImage(sheet,510,193,52,14,54,57,52,14);
    // Cover the original tucked ear behind the tilted one.
    r(61,58,18,15,catStyle.fur);r(70,73,8,3,catStyle.fur);
    r(71,69,2,6,ink);r(73,74,2,5,ink);
