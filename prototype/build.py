@@ -7,7 +7,7 @@ import json
 root = Path(__file__).resolve().parent
 src = root / 'src'
 version = '0.81.0'
-karuta_version = '0.6.0'
+karuta_version = '0.6.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -54,6 +54,7 @@ if args.karuta:
     for name in ('otetsuki.mp3', 'otetsuki-reading.mp3'):
         shutil.copyfile(src / 'karuta-music' / name, music / name)
     page = (read('karuta.html').replace('@CAT@',data('monaka.png'))
+            .replace('@KARUTA_INTRO@',data('karuta-music/otetsuki-intro.mp3'))
             .replace('@KARUTA_VER@',karuta_version))
     (args.karuta / 'index.html').write_text(page, encoding='utf-8')
 if args.race:

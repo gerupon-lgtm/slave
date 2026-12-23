@@ -694,13 +694,28 @@ let audio,on=true,reading=null,speechPrepared=false;
 // お手つき御免 第５稿. The two mixes have identical timing and 200 ms
 // of cyclic padding. Keep both running so narration can start on any beat.
 const period=57.6,pad=.2;
-let music=null,musicBuffers=null,musicPosition=0;
-async function loadMix(ctx,suffix){
- const response=await fetch('./music/otetsuki'+suffix+'.mp3?v=@KARUTA_VER@');
- if(!response.ok)throw Error('BGM '+response.status);
- const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
- if(buffer.duration<period+pad)throw Error('Incomplete BGM');
+let music=null,musicPosition=0;
+const mixes=new Map();
+async function decodeMix(ctx,name){
+ // The first four bars are in the page, available even on a cold cache.
+ let bytes;
+ if(name==='intro'){
+  bytes=Uint8Array.from(atob('@KARUTA_INTRO@'),c=>c.charCodeAt(0)).buffer
+ }else{
+  const suffix=name==='reading'?'-reading':'';
+  const response=await fetch('./music/otetsuki'+suffix+'.mp3?v=@KARUTA_VER@');
+  if(!response.ok)throw Error('BGM '+response.status);
+  bytes=await response.arrayBuffer()
+ }
+ const buffer=await ctx.decodeAudioData(bytes);
+ if(buffer.duration<pad+(name==='intro'?9.6:period))throw Error('Incomplete BGM');
  return buffer
+}
+function loadMix(ctx,name){
+ if(!mixes.has(name)){
+  mixes.set(name,decodeMix(ctx,name).catch(()=>{mixes.delete(name);return null}))
+ }
+ return mixes.get(name)
 }
 function balanceMusic(initial=false){
  if(!music?.parts.length)return;
@@ -711,29 +726,45 @@ function balanceMusic(initial=false){
   gain.gain.setTargetAtTime(levels[i],at,initial ? .006 : reading ? .032 : .13)
  })
 }
-async function startMusic(){
+function fadePart({source,gain},at,seconds){
+ const level=gain.gain.value;
+ gain.gain.cancelScheduledValues(at);
+ gain.gain.setValueAtTime(level,at);
+ gain.gain.linearRampToValueAtTime(0,at+seconds);
+ source.stop(at+seconds+.005)
+}
+function startMusic(){
  if(music||!on||!audio||paused||phase==='idle'||phase==='result')return;
- const ctx=audio,current=music={parts:[]};
- try{
-  musicBuffers??=Promise.all([loadMix(ctx,''),loadMix(ctx,'-reading').catch(()=>null)]);
-  const buffers=await musicBuffers;
-  if(music!==current)return;
-  const begin=current.begin=ctx.currentTime+(phase==='prepare'?remaining/1000:.01);
-  for(const buffer of buffers.filter(Boolean)){
-   const source=ctx.createBufferSource(),gain=ctx.createGain();
-   source.buffer=buffer;source.loop=true;
-   source.loopStart=pad;source.loopEnd=pad+period;
-   gain.gain.value=0;
-   source.connect(gain);gain.connect(ctx.destination);
-   source.onended=()=>{source.disconnect();gain.disconnect()};
-   source.start(begin,pad+musicPosition);
-   current.parts.push({source,gain})
-  }
-  balanceMusic(true)
- }catch{
-  // Neither a network error nor an unsupported codec should delay a card.
-  if(music===current){musicBuffers=null;stopMusic()}
+ const ctx=audio,current=music={parts:[],begin:null};
+ function attach(buffer,name){
+  if(!buffer||music!==current)return;
+  const intro=name==='intro',voice=name==='reading';
+  if(intro&&current.parts.length)return;
+  const at=ctx.currentTime+.012;
+  current.begin??=at;
+  const position=(musicPosition+at-current.begin)%period;
+  const source=ctx.createBufferSource(),gain=ctx.createGain();
+  source.buffer=buffer;source.loop=!intro;
+  if(!intro){source.loopStart=pad;source.loopEnd=pad+period}
+  gain.gain.value=0;
+  source.connect(gain);gain.connect(ctx.destination);
+  source.onended=()=>{source.disconnect();gain.disconnect()};
+  source.start(at,pad+position);
+  // Both encodes use the same downbeat. Join at the running playhead,
+  // even if either network request took longer than the countdown.
+  const i=voice?1:0;
+  if(current.parts[i])fadePart(current.parts[i],ctx.currentTime,.025);
+  current.parts[i]={source,gain};
+  if(!voice||reading)balanceMusic(!voice)
  }
+ if(musicPosition<9.5){
+  loadMix(ctx,'intro').then(buffer=>attach(buffer,'intro'))
+ }
+ const normal=loadMix(ctx,'normal'),quiet=loadMix(ctx,'reading');
+ normal.then(buffer=>{
+  attach(buffer,'normal');
+  if(buffer)quiet.then(other=>attach(other,'reading'))
+ })
 }
 function stopMusic(remember=false){
  const old=music;
@@ -742,29 +773,50 @@ function stopMusic(remember=false){
  if(!old?.parts.length)return;
  const now=audio.currentTime;
  if(remember)musicPosition=(musicPosition+Math.max(0,now-old.begin))%period;
- for(const {source,gain} of old.parts){
-  const level=gain.gain.value;
-  gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(level,now);
-  gain.gain.linearRampToValueAtTime(0,now+.12);
-  source.stop(old.begin>now?now:now+.13)
- }
+ for(const part of old.parts)fadePart(part,now,.12)
+}
+function japaneseVoice(synth){
+ const voices=synth.getVoices();
+ const japanese=voices.filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));
+ // An empty voice list is common during startup. Let the OS resolve ja-JP.
+ return japanese.find(v=>v.localService)||japanese[0]||(voices.length?null:undefined)
+}
+function japaneseLine(synth,text){
+ const voice=japaneseVoice(synth);
+ if(voice===null)return null;
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang='ja-JP';u.rate=.95;
+ if(voice)u.voice=voice;
+ return u
+}
+// Request the voice list before the first gesture, without speaking.
+try{window.speechSynthesis?.getVoices()}catch{}
+let warming=null;
+function stopWarmup(){
+ if(!warming)return;
+ const {synth,timer}=warming;
+ warming=null;clearTimeout(timer);
+ try{synth.cancel()}catch{}
 }
 function prepareSpeech(){
- // The first card appears after a delay. Mobile WebKit needs a call to
- // speak() during the tap itself to allow later speech without another tap.
- if(speechPrepared)return;
+ if(speechPrepared||warming||reading)return;
  try{
   const synth=window.speechSynthesis;
   if(!synth||!window.SpeechSynthesisUtterance)return;
-  synth.getVoices();
-  if(navigator.maxTouchPoints&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)){
-   const silent=new SpeechSynthesisUtterance('');
-   silent.lang='ja-JP';silent.volume=0;
-   synth.speak(silent);synth.cancel()
-  }
+  // A non-empty, muted syllable lets the selected voice initialise during
+  // memorisation. Do not cancel it immediately or queue a verse behind it.
+  const u=japaneseLine(synth,'あ');
+  if(!u)return;
+  u.volume=0;
+  const job=warming={synth,u,timer:setTimeout(stopWarmup,4200)};
+  u.onend=u.onerror=()=>{
+   if(warming!==job)return;
+   clearTimeout(job.timer);warming=null
+  };
+  if(synth.paused)synth.resume();
+  synth.speak(u);
   speechPrepared=true
- }catch{}
+ }catch{stopWarmup()}
 }
 function stopReading(){
  if(!reading)return;
@@ -774,19 +826,14 @@ function stopReading(){
  try{synth.cancel()}catch{}
 }
 function speakVerse(){
- stopReading();
+ stopWarmup();stopReading();
  if(!on||paused||phase!=='read')return;
  try{
   const synth=window.speechSynthesis;
   if(!synth||!window.SpeechSynthesisUtterance)return;
-  const voices=synth.getVoices();
-  const japanese=voices.filter(v=>/^ja(?:[-_]|$)/i.test(v.lang));
-  // Some mobile browsers initially return an empty list but honour lang.
-  if(voices.length&&!japanese.length)return;
-  const utterance=new SpeechSynthesisUtterance(deck[target][4]);
-  utterance.lang='ja-JP';
-  if(japanese.length)utterance.voice=japanese.find(v=>v.localService)||japanese[0];
-  utterance.rate=.95;
+  const utterance=japaneseLine(synth,deck[target][4]);
+  if(!utterance)return;
+  if(synth.paused)synth.resume();
   const current=reading={synth,utterance,timer:0};
   balanceMusic();
   // A delayed or missing browser callback must never block the next card.
@@ -803,18 +850,59 @@ function speakVerse(){
   synth.speak(utterance)
  }catch{stopReading()}
 }
-function enableSound(){
- if(!on)return;
- prepareSpeech();
- const Audio=window.AudioContext||window.webkitAudioContext;
- if(!Audio)return;
+// On supported mobile browsers use the same media output from the
+// first tap, rather than waiting for the OS speech voice to open it.
+let previousSession=null;
+function playback(active){
  try{
-  audio??=new Audio();
-  if(audio.state!=='running')audio.resume().catch(()=>{})
- }catch{} // The cards also work without Web Audio.
+  const session=navigator.audioSession;
+  if(!session)return;
+  if(active&&previousSession===null){
+   previousSession=session.type;
+   session.type='playback'
+  }else if(!active&&previousSession!==null){
+   session.type=previousSession;
+   previousSession=null
+  }
+ }catch{} // Audio Session is optional.
+}
+let warmUntil=0,outputAt=0;
+function resumeOutput(){
+ if(!on||!audio)return;
+ try{audio.resume().catch(()=>{})}catch{}
+}
+function enableSound(inGame=true){
+ if(!on)return;
+ if(inGame)playback(true);
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(Audio)try{
+  if(!audio||audio.state==='closed'){
+   audio=new Audio();
+   audio.onstatechange=()=>{
+    if(audio?.state==='interrupted'&&!document.hidden&&!paused)resumeOutput()
+   }
+  }
+  // Open Web Audio inside the gesture, before starting speech on mobile.
+  resumeOutput();
+  const prime=audio.createBufferSource();
+  prime.buffer=audio.createBuffer(1,128,audio.sampleRate);
+  prime.connect(audio.destination);prime.start();
+  outputAt=audio.currentTime;
+  warmUntil=performance.now()+2000
+ }catch{} // Devices without Web Audio still get the cards and speech.
+ prepareSpeech()
+}
+// A later gesture can recover an interrupted mobile audio session.
+document.addEventListener('pointerup',()=>{
+ if(audio&&audio.state!=='running'&&!paused)resumeOutput()
+},{capture:true,passive:true});
+function waitingForOutput(now){
+ if(!on||!audio||now>=warmUntil)return false;
+ // Some devices report "running" before rendering the first samples.
+ return audio.state!=='running'||audio.currentTime-outputAt<.08
 }
 function tone(hz,d=.09,delay=0){
- if(!on||!audio)return;
+ if(!on||!audio||audio.state!=='running')return;
  const src=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+delay;
  src.type='triangle';src.frequency.value=hz;src.connect(gain);gain.connect(audio.destination);
  gain.gain.setValueAtTime(.14,at);gain.gain.exponentialRampToValueAtTime(.001,at+d);
@@ -822,11 +910,12 @@ function tone(hz,d=.09,delay=0){
 }
 $('sound').onclick=()=>{
  on=!on;
- if(on){enableSound();tone(660);speakVerse();startMusic()}
+ if(on){enableSound(!paused&&!$('pause').hidden);tone(660);speakVerse();startMusic()}
  else{
-  stopReading();
+  stopWarmup();stopReading();
   stopMusic(true);
   if(audio){audio.close().catch(()=>{});audio=null}
+  playback(false)
  }
  $('sound').textContent=on?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(on))
 };
@@ -885,15 +974,6 @@ function start(){
  order=shuffle(deck.map((_,i)=>i)).slice(0,cardCount);mine=[];theirs=[];usedFavorite=false;
  arrange(shuffle(order.slice()));
  $('go').hidden=true;$('pause').hidden=false;
- // Open the audio path during the tap. The same short lead-in runs
- // on the game clock even when audio is disabled or unavailable.
- if(on&&audio){
-  try{
-   const silent=audio.createBufferSource();
-   silent.buffer=audio.createBuffer(1,1,audio.sampleRate);
-   silent.connect(audio.destination);silent.start()
-  }catch{}
- }
  resetRound();say('札の場所を覚えよう');
  enter('prepare',beforeCountdownMs);startMusic()
 }
@@ -966,7 +1046,7 @@ function pause(value){
  if(paused===value)return;
  if(!value)enableSound();
  paused=value;last=performance.now();
- if(paused){stopMusic(true);stopReading()}else{speakVerse();startMusic()}
+ if(paused){stopMusic(true);stopWarmup();stopReading();playback(false)}else{speakVerse();startMusic()}
  $('pause').textContent=paused?'再開':'ひと休み';
  $('table').style.visibility=paused?'hidden':'';
  $('verse').style.visibility=paused?'hidden':'';
@@ -979,9 +1059,12 @@ $('help').onclick=()=>{
  $('rules').showModal()
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pause').hidden)pause(true)});
-window.addEventListener('pagehide',()=>{stopMusic(true);stopReading()});
+window.addEventListener('pagehide',()=>{stopMusic(true);stopWarmup();stopReading();playback(false)});
 function loop(now){
  if(!paused&&!$('rules').open&&remaining>0){
+  if(phase==='prepare'&&waitingForOutput(now)){
+   last=now;requestAnimationFrame(loop);return
+  }
   remaining-=Math.max(0,Math.min(100,now-last));
   if(phase==='ready'&&remaining>0&&$('count'))countBeat();
   if(phase==='read')$('bar').style.transform='scaleX('+Math.max(0,remaining/duration)+')';
@@ -994,6 +1077,7 @@ function loop(now){
    else if(phase==='read')settle('cat');
    else if(phase==='show')order.length?ready():finish();
    else if(phase==='result'){
+    playback(false);
     $('go').disabled=false;speedButtons.forEach(b=>b.disabled=false)
    }
   }

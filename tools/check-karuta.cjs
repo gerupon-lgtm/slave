@@ -19,7 +19,8 @@ async function checkSpeech(p){
   on=true;usedFavorite=true;
   Object.defineProperty(navigator,'userAgent',{value:'iPhone'});
   speechPrepared=false;prepareSpeech();prepareSpeech();
-  check(spoken.length===1&&spoken[0].text===''&&spoken[0].volume===0&&cancelled===1,'初回タップで音声を準備');
+  check(spoken.length===1&&spoken[0].text==='あ'&&spoken[0].volume===0&&cancelled===0&&spoken[0].voice.localService,'最初のタップで日本語音声を準備');
+  spoken[0].onend();check(!warming,'音声の準備完了');
   spoken.length=cancelled=0;
   const showCard=i=>{
    mine=[];theirs=[];order=[i];arrange([i]);ready();read();
@@ -72,6 +73,57 @@ async function checkSpeech(p){
   'そふぁのかどで、きょうもつめとぎ。','とびついたのわ、はねよりげぼくのゆび。'
  ]);
  console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
+}
+// Hold both network mixes and the device clock on a fresh visit. Inspect
+// real decoded samples, not just whether start() was called on a source.
+async function checkFirstTap(browser,html){
+ const p=await browser.newPage({isMobile:true,hasTouch:true});
+ try{
+  await p.route('http://localhost/**',r=>r.request().url().endsWith('.html')?
+   r.fulfill({path:html}):r.abort());
+  await p.goto('http://localhost/first.html');
+  await p.locator('#go:enabled').waitFor();
+  await p.evaluate(async()=>{
+   audio=new AudioContext();
+   await audio.suspend();
+   Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}});
+   window.release=audio.resume.bind(audio);
+   audio.resume=async()=>{};
+   window.calls=[];
+   Object.defineProperty(window,'speechSynthesis',{value:{
+    getVoices:()=>[{lang:'ja-JP',localService:true}],
+    speak(u){
+     calls.push([u.volume,u.text,phase,$('verse').innerText]);
+     u.onstart?.();setTimeout(()=>u.onend?.(),u.volume===0?1100:50)
+    },cancel(){}
+   }});
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text;this.volume=1}}});
+   window.pings=[];
+   const start=OscillatorNode.prototype.start;
+   OscillatorNode.prototype.start=function(...args){
+    pings.push([this.frequency.value,audio.state]);return start.apply(this,args)
+   }
+  });
+  await p.locator('#go').tap();
+  await p.waitForTimeout(850);
+  assert(await p.evaluate(()=>phase==='prepare'&&navigator.audioSession.type==='playback'&&!$('count')&&!pings.length&&calls.length===1&&calls[0][0]===0));
+  await p.evaluate(async()=>{
+   window.meter=audio.createAnalyser();
+   music.parts[0].gain.connect(meter);
+   await release()
+  });
+  await p.waitForFunction(()=>{
+   const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data);
+   return data.some(v=>Math.abs(v)>.005)
+  },null,{timeout:1500});
+  await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
+  assert(await p.evaluate(()=>calls.length===2&&calls[1][1]===deck[target][4]&&
+    calls[1][2]==='read'&&calls[1][3].includes(deck[target][1])));
+  assert.deepEqual(await p.evaluate(()=>pings),[523,523,523,523,523,1046].map(h=>[h,'running']));
+  await p.locator('#sound').tap();
+  assert(await p.evaluate(()=>!audio&&!music&&navigator.audioSession.type==='auto'));
+  console.log('初回の音声出力遅延・通信なしの冒頭の波形・全カウント音・日本語の準備と１枚目の発声指示 OK')
+ }finally{await p.close()}
 }
 // Exercise the real decoded tracks with a controlled Japanese utterance.
 async function checkMusic(p){
@@ -127,7 +179,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),9);
@@ -214,7 +266,7 @@ async function checkMusic(p){
   await phaseIs('read');await shot('read');
   assert(Math.abs(await boardTop()-startTop)<1);
   assert(await p.evaluate(()=>beats[0]>=590&&beats[5]-beats[0]>=4980));
-  console.log('開始から第１音まで',await p.evaluate(()=>Math.round(beats[0])),'ms');
+  console.log('開始から最初のカウント音まで',await p.evaluate(()=>Math.round(beats[0])),'ms');
   assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   assert(await p.evaluate(()=>new Set(order).size===9&&order.every(i=>buttons[i].isConnected)));
   await p.locator('#pause').tap();
@@ -309,6 +361,7 @@ async function checkMusic(p){
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
   await checkMusic(p);
   await checkSpeech(p);
+  if(local)await checkFirstTap(b,path.join(local,'neko-karuta/index.html'));
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
  }finally{await b.close()}
