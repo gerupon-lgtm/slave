@@ -210,6 +210,19 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  rub();assert.equal(voices.length,1);pause();assert(voices[0].stopped);assert.equal(timers.size,0);
  activate('continue');run(2);assert(!voice);activate('leave');
  activate('more');run(2);
+ // Count the four lit segments, including the pause between strokes.
+ const rect=r;
+ function lights(level,t,active=true){
+  let count=0;
+  r=(x,y,w,h)=>{if(y===6&&h===3&&w===19)count++};
+  try{drawReverseMeter({settle:5},level,t,active,0)}finally{r=rect}
+  return count;
+ }
+ assert.equal(lights(0,-1),0);
+ for(let n=1;n<=4;n++)assert.equal(lights(n,.7),n);
+ assert.equal(lights(2,0,false),2);
+ assert.equal(lights(3,-.4),3);
+ assert.equal(lights(4,reverseTiming.bite),0);
  const originalSleeve=sleeve;
  const handFrames=[];
  sleeve=(x,y,...rest)=>{

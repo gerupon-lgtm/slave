@@ -1178,6 +1178,49 @@ function reverseTail(sheet,puffed,time){
  }
  g.restore();
 }
+// The meter follows the cat's reaction, including the pauses in album playback.
+function drawReverseMeter(c,b,t,active,time){
+ if(!b)return;
+ const full=b===4,still=reduceMotion();
+ const age=active&&t>=0?t:Infinity;
+ const fade=full?1-smooth(t,reverseTiming.bite-.34,reverseTiming.bite):
+  !active&&c.settle!=null?smooth(c.settle,0,.6):1;
+ if(!fade)return;
+ const enter=b===1?smooth(age,0,.22):1;
+ const fill=still?1:smooth(age,.06,.38);
+ const pulse=still?0:Math.sin(time*(full?32:13));
+ const shake=full?Math.round(2*pulse):0;
+ g.save();
+ g.globalAlpha*=fade*enter;
+ g.translate(122+shake,Math.round(44+(still?0:6*(1-enter))));
+ // Two ears above the mystery symbol, then four inset lights.
+ block(0,0,116,24,cream);
+ for(const x of [3,17]){
+  r(x,-5,6,7,ink);r(x+2,-3,2,5,cream);
+ }
+ const color=[gold,'#ffa847','#f57438','#ef4155'];
+ const mark=full?red:ink;
+ const glyph=full?['010','010','010','000','010']:['111','001','011','000','010'];
+ glyph.forEach((row,y)=>{
+  for(let x=0;x<3;x++)if(row[x]==='1')r(9+x*3,5+y*3,3,3,mark);
+ });
+ r(26,4,86,16,ink);
+ for(let i=0;i<4;i++){
+  const x=28+i*21;
+  r(x,6,19,12,'#58465b');
+  if(i===3&&b===3){
+   g.save();g.globalAlpha*=.35+.26*pulse;
+   r(x,6,19,12,color[3]);g.restore();
+  }
+  const w=i<b-1?19:i===b-1?Math.round(19*fill):0;
+  if(w){
+   r(x,6,w,12,color[i]);
+   r(x,6,w,3,cream);
+   r(x,16,w,2,'#8f293c');
+  }
+ }
+ g.restore();
+}
 function drawReverse(s){
  const c=s.touch,{level,t,active}=reversePose(c);
  const b=t<0?level-1:level,angry=b===4;
@@ -1233,6 +1276,7 @@ function drawReverse(s){
   }
   g.restore();
  }else cat(x,291,0,z);
+ drawReverseMeter(c,b,t,active,s.catTime);
  if(!active)return;
  // Only the album needs a cue. In play the pointer is the owner's hand.
  if(c.showStrokes&&t<0){

@@ -511,7 +511,7 @@ function registerChecks(){
   },base,id);
  }
  group='なでる・抱っこ';
- add('sakanade','さかなで','しっぽ側から頭へ背中をなでて、指を離そう。反応が落ち着いたらもう一度。４回続けてみよう。',v=>{
+ add('sakanade','さかなで','背中をなでたときの、ちょっとした変化に注目。',v=>{
   beginPet(v,'more');
  },'','sakanade');
  add('nose','指に鼻ちょん','指を差し出した瞬間から。音と振動も確認。',v=>{beginPet(v,'sated');offerFinger(v)},'boop','nose');
