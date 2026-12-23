@@ -104,7 +104,7 @@ dialog button{width:100%;background:#12665c}
 </main>
 <dialog id="rules">
 <h2>もなかより先に取ろう！</h2>
-<p>全24種類から毎回９枚を抽選。５秒で札の場所を覚えよう。最後の高い音で曲が始まり、最初の読み札が出ます。もなかが取りに来るタイミングは毎回変わります。</p>
+<p>全24種類から毎回９枚を抽選。３秒で札の場所を覚えよう。最後の高い音で曲が始まり、最初の読み札が出ます。もなかが取りに来るタイミングは毎回変わります。</p>
 <p>読み札の最初のひらがなと同じ絵札をタップ。黄色い線がなくなる前にもなかより先に取りましょう。同時なら、もなかの札です。</p>
 <p>違う札を取るとお手つきで、持ち札を１枚献上。０枚なら、その回の正解札をもなかに譲ります。</p>
 <p>最後の１枚は早取り勝負！　読み札が出て、絵札が黄色く縁取られたらタップ。先に触れるとお手つきで、最後の１枚はもなかのもの。</p>
@@ -119,32 +119,7 @@ const $=id=>document.getElementById(id);
 const sheet=new Image();
 sheet.src='data:image/png;base64,@CAT@';
 // The last field is spoken as one verse. The printed initial is only a visual hint.
-const deck=[
- ['あ','開けろと鳴いたが','出るとは言ってない','扉','あけろとないたが、でるとわ　いってない。'],
- ['い','いらないと残した','昨日と同じごはん','ごはん','いらないとのこした、きのうとおなじごはん。'],
- ['ね','寝ているだけで','下僕が喜ぶ','お昼寝','ねているだけで、げぼくがよろこぶ。'],
- ['は','箱が好き','中身は下僕にあげよう','段ボール','はこがすき、なかみわげぼくにあげよう。'],
- ['そ','ソファの角で','今日も爪とぎ','爪とぎ','そふぁのかどで、きょうもつめとぎ。'],
- ['と','飛びついたのは','羽より下僕の指','猫じゃらし','とびついたのわ、はねよりげぼくのゆび。'],
- ['ふ','布団の真ん中','当然わたし','布団','ふとんのまんなか、とうぜんわたし。'],
- ['も','もなかのものは','もなかのもの','ネズミのおもちゃ','もなかのものわ、もなかのもの。'],
- ['げ','下僕のものも','もなかのもの','下僕の椅子','げぼくのものも、もなかのもの。'],
- ['し','しっぽだけ','かくれんぼに不参加','カーテンのしっぽ','しっぽだけ、かくれんぼにふさんか。'],
- ['ひ','ひざに乗る','お茶が冷めても動けない','ひざと湯のみ','ひざにのる、おちゃがさめてもうごけない。'],
- ['ま','窓の鳥　猫はカカカカ','あれ？どこだ？','窓辺の小鳥','まどのとり、ねこわかかかか、あれ？　どこだ？'],
- ['お','おなかをなでたら','四本足でつかまった','下僕の手をつかむ猫','おなかをなでたら、よんほんあしでつかまった。'],
- ['か','壁のすみ','何がいるのか教えてよ','天井のすみ','かべのすみ、なにがいるのかおしえてよ。'],
- ['く','くんくんと','嗅いだ顔のまま固まった','靴下','くんくんと、かいだかおのままかたまった。'],
- ['こ','声はしないが','口はたしかにニャーだった','サイレントニャー','こえわしないが、くちわたしかににゃあだった。'],
- ['さ','さっき掃いたのに','もう砂の道','猫砂','さっきはいたのに、もうすなのみち。'],
- ['す','すり抜けた','抱っこの腕に毛が残る','すり抜ける猫','すりぬけた、だっこのうでにけがのこる。'],
- ['せ','関所あり','通行料は足に一発','足首に猫パンチ','せきしょあり、つうこうりょうわあしにいっぱつ。'],
- ['た','立ち上がると','食べるのをやめる','食事の付き添い','たちあがると、たべるのをやめる。'],
- ['に','肉球で','下僕の鼻にふたをする','肉球と鼻','にくきゅうで、げぼくのはなにふたをする。'],
- ['へ','へそ天で','夏の開きのできあがり','へそ天','へそてんで、なつのひらきのできあがり。'],
- ['み','耳だけで','返事を済ませる昼下がり','片耳でお返事','みみだけで、へんじをすませるひるさがり。'],
- ['よ','横っ跳び','驚かせたのはそっちだよ','横っ跳び','よこっとび、おどろかせたのわそっちだよ。']
-];
+const deck=@KARUTA_VERSES@;
 const ink='#38213a',paper='#fff0c6';
 function pose(g,f,x,y,w,right=false){
  g.save();g.imageSmoothingEnabled=false;g.translate(x,y);g.scale(right?-1:1,1);
@@ -694,6 +669,7 @@ let audio,on=true,reading=null,speechPrepared=false;
 // お手つき御免 第５稿. The two mixes have identical timing and 200 ms
 // of cyclic padding. Keep both running so narration can start on any beat.
 const period=57.6,pad=.2;
+const musicTrim=10**(-4/20); // -4 dB for all music, independent of effects and speech.
 let music=null,musicPosition=0;
 const mixes=new Map();
 async function decodeMix(ctx,name){
@@ -723,7 +699,7 @@ function balanceMusic(initial=false){
  // Without the reading mix, duck the normal mix instead.
  const levels=reading?(music.parts.length===2?[0,.47]:[.20]):[.47,0];
  music.parts.forEach(({gain},i)=>{
-  gain.gain.setTargetAtTime(levels[i],at,initial ? .006 : reading ? .032 : .13)
+  gain.gain.setTargetAtTime(levels[i]*musicTrim,at,initial ? .006 : reading ? .032 : .13)
  })
 }
 function fadePart({source,gain},at,seconds){
@@ -812,7 +788,7 @@ function prepareSpeech(){
   const u=japaneseLine(synth,'あ');
   if(!u)return;
   u.volume=0;
-  const job=warming={synth,u,timer:setTimeout(stopWarmup,4200)};
+  const job=warming={synth,u,timer:setTimeout(stopWarmup,2600)};
   u.onend=u.onerror=()=>{
    if(warming!==job)return;
    clearTimeout(job.timer);warming=null
@@ -969,7 +945,7 @@ function ready(){
 }
 function countdown(){
  $('verse').innerHTML='札の場所を覚えよう<strong id="count"></strong>';
- enter('ready',5000);
+ enter('ready',3000);
  countBeat()
 }
 function start(){

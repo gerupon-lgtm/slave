@@ -65,13 +65,16 @@ async function checkSpeech(p){
   return lines
  });
  assert.equal(lines.length,24);
- assert.equal(lines[11],'まどのとり、ねこわかかかか、あれ？　どこだ？');
+ const guide=fs.readFileSync(path.join(__dirname,'../docs/minigames.md'),'utf8');
+ const rows=guide.split('### 試遊版の読み札（24種類）')[1].split('## 本編との行き来')[0]
+  .split('\n').filter(line=>/^\| [ぁ-ん] \|/.test(line)).map(line=>line.split(' | ').map(x=>x.replace(/^\| | \|$/g,'')));
+ assert.equal(rows.length,24);
+ const actual=await p.evaluate(()=>deck.map(([k,a,b,label])=>[k,a+'　'+b,label]));
+ assert.deepEqual(actual,rows.map(([k,text,,label])=>[k,text,label]));
+ assert.deepEqual(lines,rows.map(([,,spoken])=>spoken));
  assert(lines.every(line=>/^[ぁ-んー、　？]+[。？]$/.test(line)));
- assert.deepEqual(lines.slice(0,6),[
-  'あけろとないたが、でるとわ　いってない。','いらないとのこした、きのうとおなじごはん。',
-  'ねているだけで、げぼくがよろこぶ。','はこがすき、なかみわげぼくにあげよう。',
-  'そふぁのかどで、きょうもつめとぎ。','とびついたのわ、はねよりげぼくのゆび。'
- ]);
+ assert.deepEqual(rows.find(([k])=>k==='さ'),['さ','さっきの掃除　見ているそばから　砂の道','さっきのそうじ、みているそばから、すなのみち。','猫砂']);
+ console.log('全24枚の画面表示・発声用ひらがな・絵札の目印と資料の一致 OK');
  console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
 }
 // Hold both network mixes and the device clock on a fresh visit. Inspect
@@ -122,7 +125,7 @@ async function checkFirstTap(browser,html){
   },null,{timeout:1500});
   assert(await p.evaluate(()=>calls.length===2&&calls[1][1]===deck[target][4]&&
     calls[1][2]==='read'&&calls[1][3].includes(deck[target][1])));
-  assert.deepEqual(await p.evaluate(()=>pings),[523,523,523,523,523,1046].map(h=>[h,'running']));
+  assert.deepEqual(await p.evaluate(()=>pings),[523,523,523,1046].map(h=>[h,'running']));
   await p.locator('#sound').tap();
   assert(await p.evaluate(()=>!audio&&!music&&navigator.audioSession.type==='auto'));
   console.log('初回の音声出力遅延・通信なしの冒頭の波形・全カウント音・日本語の準備と１枚目の発声指示 OK')
@@ -142,14 +145,14 @@ async function checkMusic(p){
  await p.waitForFunction(()=>music?.parts.length===2&&audio.currentTime>music.begin+.2,null,{timeout:12000});
  assert(await p.evaluate(()=>music.parts.every(({source})=>source.loop&&
   Math.abs(source.loopEnd-source.loopStart-57.6)<.00001&&Math.abs(source.buffer.duration-58)<.05)));
- const levels=()=>p.evaluate(()=>music.parts.map(part=>Math.round(part.gain.gain.value*100)));
- assert.deepEqual(await levels(),[47,0]);
+ const levels=()=>p.evaluate(()=>music.parts.map(part=>Math.round(part.gain.gain.value*1000)));
+ assert.deepEqual(await levels(),[297,0]);
  await p.evaluate(()=>{window.firstMusic=music;read()});
- await p.waitForFunction(()=>music.parts[1].gain.gain.value>.466);
- assert.deepEqual(await levels(),[0,47]);
+ await p.waitForFunction(()=>music.parts[1].gain.gain.value>.29651);
+ assert.deepEqual(await levels(),[0,297]);
  await p.evaluate(()=>reading.utterance.onend());
- await p.waitForFunction(()=>music.parts[0].gain.gain.value>.466);
- assert.deepEqual(await levels(),[47,0]);
+ await p.waitForFunction(()=>music.parts[0].gain.gain.value>.29651);
+ assert.deepEqual(await levels(),[297,0]);
  assert(await p.evaluate(()=>music===firstMusic));
  await p.locator('#pause').tap();
  const pos=await p.evaluate(()=>!music&&musicPosition);
@@ -165,7 +168,7 @@ async function checkMusic(p){
  await p.evaluate(()=>{start();countdown();read()});
  await p.waitForFunction(()=>music?.parts.length===2&&musicPosition===0);
  await p.evaluate(()=>{finish();$('sound').click()});
- console.log('第５稿の２音源、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
+ console.log('第５稿の２音源と音量（−4 dB）、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
 }
 (async()=>{
  const local=process.argv[2],base=local?'http://localhost/':'https://gerupon-lgtm.github.io/sikumilab-tests/';
@@ -182,7 +185,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.2');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.3');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),9);
@@ -266,7 +269,7 @@ async function checkMusic(p){
   await p.locator('#go').tap();
   const startTop=await boardTop();
   assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&notes.length===0&&$('levels').hidden&&buttons.every(b=>b.disabled)));
-  for(const digit of ['5','4','3','2','1']){
+  for(const digit of ['3','2','1']){
    await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
    assert(await p.evaluate(()=>!music&&!bgmStarts.length));
    await shot('count'+digit)
@@ -274,11 +277,11 @@ async function checkMusic(p){
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
   assert(Math.abs(await boardTop()-startTop)<1);
-  assert(await p.evaluate(()=>beats[0]>=590&&beats[5]-beats[0]>=4980));
+  assert(await p.evaluate(()=>beats[0]>=590&&beats[3]-beats[0]>=2980&&beats[3]-beats[0]<3500));
   assert(await p.evaluate(()=>bgmStarts[0]?.[0]==='read'&&bgmStarts[0][1]===signalAt&&music.begin===signalAt));
-  console.log('５〜１はカウント音のみ、最初の読み札の高音とBGMの開始時刻が一致');
+  console.log('３〜１はカウント音のみ、最初の読み札の高音とBGMの開始時刻が一致');
   console.log('開始から最初のカウント音まで',await p.evaluate(()=>Math.round(beats[0])),'ms');
-  assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
+  assert.deepEqual(await p.evaluate(()=>notes),[[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   assert(await p.evaluate(()=>new Set(order).size===9&&order.every(i=>buttons[i].isConnected)));
   await p.locator('#pause').tap();
   assert(await p.evaluate(()=>paused));
@@ -337,7 +340,7 @@ async function checkMusic(p){
   await p.mouse.up();await shot('early');
   await phaseIs('result');
   assert(await p.evaluate(()=>mine.length+theirs.length===9));
-  console.log('難易度３段階・反応時間の抽選・５秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
+  console.log('難易度３段階・反応時間の抽選・３秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
   await p.waitForSelector('#go:enabled');
   await p.locator('#sound').tap();
   await p.evaluate(()=>{notes.length=0;bgmStarts.length=0});
@@ -353,7 +356,7 @@ async function checkMusic(p){
   await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
   assert(Math.abs(await boardTop()-nineTop)<1);
   assert(await p.evaluate(()=>bgmStarts[0]?.[0]==='read'&&bgmStarts[0][1]===signalAt));
-  assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
+  assert.deepEqual(await p.evaluate(()=>notes),[[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   await p.locator('#sound').tap();
   assert(await p.evaluate(()=>{
    window.requestAnimationFrame=()=>{};
@@ -367,7 +370,7 @@ async function checkMusic(p){
    }
    if(phase!=='result'||mine.length!==5||theirs.length!==4||new Set([...mine,...theirs]).size!==9||[...mine,...theirs].some(i=>!all.has(i)))return false;
    notes.length=0;start();advance();
-   if(phase!=='ready'||$('count').textContent!=='5'||duration!==5000)return false;
+   if(phase!=='ready'||$('count').textContent!=='3'||duration!==3000)return false;
    advance();return phase==='read'&&notes.length===0
   }));
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
