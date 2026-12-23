@@ -124,6 +124,36 @@ async function checkRoomCues(page) {
   console.log('庭付き和室のクラッキング・吹き出しと心の声の切替・０個の結果と枚数復帰 OK');
 }
 
+// Exercise the same title and search controls as the player, including saved homes.
+async function checkStampSearch(page) {
+  const tap=id=>page.locator('#popup [data-act="'+id+'"]').click({timeout:8000});
+  await tap('lab');
+  await tap('checks');
+  const search=page.locator('#checkQuery');
+  const zero=page.locator('#checkList [data-act="jump-stamp-zero"]');
+  for(const word of ['スタンプ0個','スタンプ０個','スタンプゼロ']){
+    await search.fill(word);
+    if(!await zero.isVisible())throw Error('イベント確認で見つからない '+word);
+  }
+  await zero.click();
+  const shown=async()=>{
+    await page.locator('#status').filter({hasText:'結果を表示中'}).waitFor({timeout:5000});
+    if(!await page.locator('#badge[data-zero="yes"]').isVisible()||
+       !await page.locator('#say:not(.besideCat)').filter({hasText:'うみはスタンプを押す気分じゃないみたい。'}).isVisible())
+      throw Error('スタンプ0個の結果が見えない');
+  };
+  await shown();
+  await page.waitForTimeout(3200);
+  await shown();
+  await page.locator('#status').click();
+  await page.locator('#badge[data-zero="no"]').waitFor({timeout:6000});
+  await page.locator('#checkBar [data-act="check-retry"]').click();
+  await shown();
+  await page.locator('#checkBar [data-act="check-exit"]').click();
+  await page.locator('#popup [data-act="continue"]').waitFor({timeout:8000});
+  console.log('タイトルからイベント確認・スタンプ0個の検索と表示保持・再開と再試行 OK');
+}
+
 async function check(url) {
   const custom = url === customRoot;
   let chromium;
@@ -231,6 +261,8 @@ async function check(url) {
       await toTitle(tab);
       const record = () => tab.evaluate(() => localStorage.getItem('sikumilab.cat-days.run.1'));
       const before = await record();
+      await checkStampSearch(tab);
+      if (before!==await record()) throw Error('スタンプ0個の確認で元の記録が変わりました');
       await action(tab,'lab');
       await action(tab,'compareHome');
       await tab.selectOption('#housePick','garden');

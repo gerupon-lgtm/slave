@@ -537,6 +537,7 @@ function loop(now){
    if(openingSource&&!openingDownbeat&&audio.currentTime-openingRequested>3)stopOpening();
    if(goodsCues.length||openingSource)dt=Math.min(dt,Math.max(0,.18-s.flow.t));
   }
+  if(currentCheck&&holdingStampResult())dt=0;
   if(currentCheck)tickDeliveryCheck(s,dt);
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;

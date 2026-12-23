@@ -2704,6 +2704,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  title();location.hash='#events';events.hashchange();assert.equal(menu,'checks');
  $('checkQuery').value='疑わしきは罰せず';$('checkQuery').oninput();assert.equal(checkShown[0].id,'clue');
  $('checkQuery').value='対象外の検索';$('checkQuery').oninput();assert.equal(checkShown.length,0);
+ for(const q of ['スタンプ0個','スタンプ０個','スタンプゼロ','すたんぷ ぜろ','スタンプ ０個']){
+  $('checkQuery').value=q;$('checkQuery').oninput();assert.equal(checkShown[0]?.id,'stamp-zero',q);
+ }
  $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,6);
  activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
  activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'flehmen-groom');

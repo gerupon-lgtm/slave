@@ -1,12 +1,12 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.82.1。
+2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.82.2。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.82.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.82.2)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 ## 本編 v0.82.0 のカルタ
 
-[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.82.1#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
+[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.82.2#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
 
 本編のルートで `python3 prototype/build.py`、`python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-home-karuta.cjs /tmp/cat-normal` で両方の誘い、対戦、保存、再戦を確認する。抽選の境界は `node prototype/test.cjs` で確認する。
 

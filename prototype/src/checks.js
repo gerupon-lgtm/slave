@@ -233,7 +233,10 @@ function registerChecks(){
  group='手帳・日記';
  add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
  group='スタンプ・昇格';
- add('stamp-zero','今回はスタンプ 0個','お世話は完了。猫がスタンプを押す気分でないときは、左下に０個と表示されます。',v=>complete(v,'toy',-1));
+ add('stamp-zero','スタンプ0個（猫の気分）','猫じゃらしのあと、猫がスタンプを押してくれない場面です。次の操作まで結果を表示します。',v=>{
+  complete(v,'toy',-1);
+  v.diary.grades[v.day+'toy'].appeal='';
+ });
  add('love','無償の愛','０個査定の10回目。スタンプカードから異議を申し立てられます。',v=>{
   seedPrints(v,36);
   for(let i=1;i<=9;i++)v.diary.grades[i+'toy']={value:0,appeal:''};
@@ -731,7 +734,7 @@ let currentCheck=null,checkQuery='',checkGroup='',checkScroll=0,checkShown=check
 function normalizeCheck(text){
  return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
   .replace(/毛[づず]くろい|けずくろい/g,'けづくろい').replace(/ご飯/g,'ごはん')
-  .replace(/探索/g,'捜索').replace(/爪とぎ/g,'つめとぎ').replace(/抱っこ/g,'だっこ').replace(/猫/g,'ねこ');
+  .replace(/ぜろ/g,'0').replace(/探索/g,'捜索').replace(/爪とぎ/g,'つめとぎ').replace(/抱っこ/g,'だっこ').replace(/猫/g,'ねこ');
 }
 function matchingChecks(){
  const words=normalizeCheck(checkQuery).split(/\s+/).filter(Boolean);
@@ -814,8 +817,18 @@ function nextCheck(){
  const i=checkShown.indexOf(currentCheck);
  return i<0||checkShown.length<2?null:checkShown[(i+1)%checkShown.length];
 }
+// Keep the initial result readable even after the menu or keyboard fades out.
+let heldStamp=null;
+function holdingStampResult(){
+ return !!heldStamp&&heldStamp===s.diary.stamp;
+}
+function releaseStampResult(){
+ if(!popup.open)heldStamp=null;
+}
+for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,releaseStampResult,true);
 function setCheck(c){
  currentCheck=c;
+ heldStamp=c?.id==='stamp-zero'&&s.diary.stamp?.kind==='toy'?s.diary.stamp:null;
  const bar=$('checkBar');bar.hidden=!c;
  if(!c){bar.innerHTML='';syncCheckLink();return}
  syncCheckLink('#event='+c.id);
