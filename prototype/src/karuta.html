@@ -166,7 +166,8 @@ header button{flex-shrink:0}
 <h3>下僕のお手つき</h3>
 <p>違う札を押すと、最後に取った持ち札１枚をもなかに献上。正解の札はあとで読み直します。持ち札が０枚なら、正解の札をもなかに譲ります。</p>
 <p><strong>最後の１枚</strong>　読み札が出て、絵札が黄色く縁取られたらタップ。先に触ると、持ち札の枚数に関係なく最後の１枚はもなかのものです。</p>
-<p>「音 ON」で曲「お手つき御免」と効果音が流れ、読み札を声でも読みます。音を消したときや日本語の音声が使えないときも、画面の文字で遊べます。</p>
+<p>「音 ON」で曲「お手つき御免」と効果音が流れ、読み札を声でも読みます。音を消したときや音声が使えないときも、画面の文字で遊べます。</p>
+<p>読み札の声　VOICEVOX:九州そら</p>
 <form method="dialog"><button>閉じる</button></form>
 </dialog>
 <script>
@@ -929,7 +930,7 @@ new ResizeObserver(drawPaws).observe($('table'));
 let audio,on=host?.settings.sound??true,reading=null,speechPrepared=false;
 // お手つき御免 第５稿. The two mixes have identical timing and 200 ms
 // of cyclic padding. Keep both running so narration can start on any beat.
-const period=57.6,pad=.2;
+const period=57.6,pad=.2,musicTrim=10**(-6/20);
 let music=null,musicPosition=0;
 const resultClips=@KARUTA_RESULTS@;
 const mixes=new Map();
@@ -962,7 +963,7 @@ function balanceMusic(initial=false){
  // Without the reading mix, duck the normal mix instead.
  const levels=reading?(music.parts.length===2?[0,.47]:[.20]):[.47,0];
  music.parts.forEach(({gain},i)=>{
-  gain.gain.setTargetAtTime(levels[i],at,initial ? .006 : reading ? .032 : .13)
+  gain.gain.setTargetAtTime(levels[i]*musicTrim,at,initial ? .006 : reading ? .032 : .13)
  })
 }
 function fadePart({source,gain},at,seconds){
@@ -1059,11 +1060,11 @@ function japaneseLine(synth,text){
  const voice=japaneseVoice(synth);
  if(voice===null)return null;
  const u=new SpeechSynthesisUtterance(text);
- u.lang='ja-JP';u.rate=.95;
+ u.lang='ja-JP';u.rate=.9;
  if(voice)u.voice=voice;
  return u
 }
-// Test link only. Use the game's voice and rate without changing the draw.
+// Legacy diagnostic for the device-voice fallback only.
 if(!host&&new URLSearchParams(location.search).get('voice')==='1'){
  const dialog=$('voices'),info=$('voiceInfo'),synth=window.speechSynthesis;
  let sample=null;
@@ -1129,16 +1130,73 @@ function prepareSpeech(){
   speechPrepared=true
  }catch{stopWarmup()}
 }
+// Fetch just this hand in reading order, before the first count. The room's
+// loader also handles embedded builds and the installed PWA's versioned cache.
+const recordings=new Map(),pendingVoices=new Map();
+function loadRecording(ctx,i){
+ if(recordings.has(i))return Promise.resolve(recordings.get(i));
+ if(pendingVoices.has(i))return pendingVoices.get(i);
+ const id='karuta-'+deck[i][0].codePointAt(0).toString(16);
+ const task=(async()=>{
+  let buffer;
+  if(host)buffer=await host.track(id);
+  else{
+   const response=await fetch('./music/'+id+'.mp3?v=@KARUTA_VER@',{priority:'high'});
+   if(!response.ok)throw Error('Voice '+response.status);
+   buffer=await ctx.decodeAudioData(await response.arrayBuffer())
+  }
+  if(!(buffer?.duration>1&&buffer.duration<6))throw Error('Incomplete voice');
+  recordings.set(i,buffer);
+  return buffer
+ })().catch(()=>null).finally(()=>pendingVoices.delete(i));
+ pendingVoices.set(i,task);
+ return task
+}
+async function prepareReadings(){
+ if(!on||host?.settings.effects===false||!order.length)return;
+ const ctx=audio,hand=order;
+ if(!ctx)return prepareSpeech();
+ const queue=hand.slice();
+ async function next(){
+  while(queue.length&&on&&audio===ctx&&hand===order){
+   const i=queue.shift();
+   const clip=await loadRecording(ctx,i);
+   if(!clip&&on&&ctx===audio&&hand===order&&i===hand[0]&&['prepare','ready'].includes(phase))prepareSpeech()
+  }
+ }
+ await Promise.all([next(),next()])
+}
+function playRecording(buffer,at){
+ const source=audio.createBufferSource();
+ source.buffer=buffer;source.connect(audio.destination);
+ const current=reading={source,timer:0};
+ source.onended=()=>{
+  source.disconnect();
+  clearTimeout(current.timer);
+  if(reading===current){reading=null;balanceMusic()}
+ };
+ // A missing ended event on an interrupted phone must not hold a taken card forever.
+ current.timer=setTimeout(()=>{if(reading===current)stopReading()},buffer.duration*1000+800);
+ source.start(at);
+ balanceMusic()
+}
 function stopReading(){
  if(!reading)return;
- const {synth,timer}=reading;
+ const {synth,source,timer}=reading;
  reading=null;balanceMusic();
  clearTimeout(timer);
+ if(source){source.stop();return}
  try{synth.cancel()}catch{}
 }
-function speakVerse(){
+function speakVerse(at){
  stopWarmup();stopReading();
  if(host?.settings.effects===false||!on||paused||phase!=='read')return;
+ // Decide once at reveal. A late response may serve a replay but never
+ // speaks over the fallback or the next card.
+ const clip=recordings.get(target);
+ if(clip&&audio){
+  try{playRecording(clip,at);return}catch{stopReading()}
+ }
  try{
   const synth=window.speechSynthesis;
   if(!synth||!window.SpeechSynthesisUtterance)return;
@@ -1201,7 +1259,7 @@ function enableSound(inGame=true){
   outputAt=audio.currentTime;
   warmUntil=performance.now()+2000
  }catch{} // Devices without Web Audio still get the cards and speech.
- prepareSpeech()
+ prepareReadings()
 }
 // A later gesture can recover an interrupted mobile audio session.
 document.addEventListener('pointerup',()=>{
@@ -1291,13 +1349,18 @@ function countdown(){
  countBeat()
 }
 function start(){
- stopResultCue();enableSound();
+ stopResultCue();
  wasQuick=false;$('levels').hidden=true;
  order=shuffle(deck.map((_,i)=>i)).slice(0,cardCount);mine=[];theirs=[];usedFavorite=false;
- arrange(shuffle(order.slice()));
+ enableSound();arrange(shuffle(order.slice()));
  $('go').hidden=true;$('pause').hidden=false;
  resetRound();say('札の場所を覚えよう');
- enter('prepare',beforeCountdownMs);startMusic()
+ enter('prepare',beforeCountdownMs);
+ // Give the first reading a head start on slow links. This never delays
+ // the countdown or the inline intro, even if the request stalls.
+ const first=pendingVoices.get(order[0]);
+ if(first)first.then(()=>{if(phase==='prepare'||$('count'))startMusic()});
+ else startMusic()
 }
 function read(){
  // Pick once so the paw can reach the actual favourite as time expires.
@@ -1314,9 +1377,8 @@ function read(){
   // The high signal and downbeat share one Web Audio timestamp.
   const cue=audio?audio.currentTime+.02:undefined;
   tone(1046,.2,0,cue);
-  startMusic(cue)
- }else tone(784);
- speakVerse()
+  startMusic(cue);speakVerse(cue)
+ }else{tone(784);speakVerse()}
 }
 function choose(i){
  if(paused||!order.includes(i))return;

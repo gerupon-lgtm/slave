@@ -6,8 +6,8 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.82.5'
-karuta_version = '0.8.5'
+version = '0.83.0'
+karuta_version = '0.9.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -42,6 +42,12 @@ def promotion():
     return base64.b64encode(pcm).decode()
 
 karuta_tracks = [src / 'karuta-music' / name for name in ('otetsuki.mp3', 'otetsuki-reading.mp3')]
+# Stable kana IDs keep the audio aligned if the deck is reordered.
+verses = json.loads(read('karuta-verses.json'))
+voices = [src / 'karuta-voice' / f'karuta-{ord(v[0]):x}.mp3' for v in verses]
+if len(set(voices)) != len(verses) or any(not p.is_file() for p in voices):
+    parser.error('各読み札の先頭のかなに対応する音声を確認してください。')
+karuta_tracks.extend(voices)
 tracks = sorted((src / 'music').glob('*.mp3')) + karuta_tracks
 (dest / 'music').mkdir(exist_ok=True)
 for track in tracks:
@@ -98,7 +104,8 @@ if args.normal:
     html = html.replace('</style>','footer bdi{display:none!important}</style>',1)
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
-    write(path,read(path).replace('sikumilab-cat-days-','sikumilab-public-days-') if args.normal else read(path))
+    content = read(path).replace('@VOICE_FILES@', json.dumps(['music/'+p.name for p in voices]))
+    write(path,content.replace('sikumilab-cat-days-','sikumilab-public-days-') if args.normal else content)
 write('README.md',(root / 'README.md').read_text(encoding='utf-8'))
 if args.embedded:
     html = html.replace('@EMBED@',json.dumps({p.stem:data(p) for p in tracks}))

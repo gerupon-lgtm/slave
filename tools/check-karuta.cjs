@@ -2,6 +2,8 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 // Exercise the speech lifecycle even on Chromium builds with no installed Japanese voice.
 async function checkSpeech(p){
+ // Exercise the fallback in isolation even when the previous hand is cached.
+ await p.evaluate(()=>{recordings.clear();prepareReadings=()=>prepareSpeech()});
  const native=await p.evaluate(()=>window.speechSynthesis?.getVoices().filter(v=>/^ja/i.test(v.lang)).length??0);
  console.log('ブラウザーの日本語音声 '+native+' 件');
  const lines=await p.evaluate(()=>{
@@ -165,7 +167,10 @@ async function checkResults(p){
   await p.locator('#go:enabled').tap();
   await p.evaluate(()=>{countdown();read()});
   await p.waitForFunction(()=>music?.parts.length===2);
+  await p.evaluate(()=>loadRecording(audio,8).then(Boolean));
   await p.evaluate(win=>lastCard(win),i===0);
+  assert(await p.evaluate(n=>phase==='show'&&!!reading?.source&&cues.length===n,i));
+  await p.waitForFunction(()=>!reading,null,{timeout:6000});
   await p.waitForFunction(n=>cues.length===n,i+1,{timeout:2000});
   assert(await p.evaluate(async id=>{
    const cue=cues.at(-1);
@@ -196,8 +201,49 @@ async function checkResults(p){
  assert(await p.evaluate(()=>cues.length===3&&!resultCue));
  console.log('本編と両音源が一致・下僕と猫の勝利で各１回・１秒後に再戦可・再戦と消音で停止 OK')
 }
+// Real voice clips must work with no device speech engine, including on retry.
+async function checkRecordings(p,local){
+ const ids=await p.evaluate(()=>deck.map(d=>d[0]));
+ if(local){
+  const listen=path.resolve(local,'neko-karuta/listen');
+  const cards=JSON.parse(fs.readFileSync(path.join(listen,'index.html'),'utf8').match(/^const cards=(.*);$/m)[1]);
+  for(const k of ids){
+   const index=cards.findIndex(d=>d[0]===k);
+   const sample=fs.readFileSync(path.join(listen,'voice90',index+'.mp3'));
+   for(const page of ['neko-karuta','cat-days']){
+    const name='karuta-'+k.codePointAt(0).toString(16)+'.mp3';
+    assert(sample.equals(fs.readFileSync(path.join(local,page,'music',name))),page+' '+k)
+   }
+  }
+ }
+ await p.evaluate(async()=>{
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:undefined});
+  if(!on)$('sound').click();
+  await Promise.all(deck.map((_,i)=>loadRecording(audio,i)));
+  for(let i=0;i<deck.length;i++){
+   order=[i];arrange([i]);ready();read();
+   const clip=recordings.get(i);
+   if(!clip||reading?.source?.buffer!==clip||reading.source.playbackRate.value!==1||
+     clip.numberOfChannels!==1||clip.duration<2.5||clip.duration>4.8||
+     !clip.getChannelData(0).some(v=>Math.abs(v)>.05))throw Error('音声 '+deck[i][0]);
+   stopReading()
+  }
+  read();choose(target);remaining=1;loop(last+20);
+  if(phase!=='show'||!reading?.source)throw Error('読み終わりを待つ');
+ });
+ await p.waitForFunction(()=>!reading,null,{timeout:6500});
+ await p.evaluate(()=>{
+  remaining=1;loop(last+20);if(phase!=='result')throw Error('決着');
+  start();countdown();read();const old=reading.source;
+  pause(true);if(reading)throw Error('中断');
+  pause(false);if(!reading?.source||reading.source===old)throw Error('再開');
+  $('sound').click();if(reading)throw Error('消音')
+ });
+ console.log('端末音声なしで90％版24枚・再生速度・読み終わり・中断と再開・消音 OK')
+}
 // Exercise the real decoded tracks with a controlled Japanese utterance.
 async function checkMusic(p){
+ await p.evaluate(()=>{recordings.clear();prepareReadings=()=>prepareSpeech()});
  await p.evaluate(()=>{
   window.requestAnimationFrame=()=>{};
   Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
@@ -211,13 +257,13 @@ async function checkMusic(p){
  assert(await p.evaluate(()=>music.parts.every(({source})=>source.loop&&
   Math.abs(source.loopEnd-source.loopStart-57.6)<.00001&&Math.abs(source.buffer.duration-58)<.05)));
  const levels=()=>p.evaluate(()=>music.parts.map(part=>Math.round(part.gain.gain.value*1000)));
- assert.deepEqual(await levels(),[470,0]);
+ assert.deepEqual(await levels(),[236,0]);
  await p.evaluate(()=>{window.firstMusic=music;read()});
- await p.waitForFunction(()=>music.parts[1].gain.gain.value>.46951);
- assert.deepEqual(await levels(),[0,470]);
+ await p.waitForFunction(()=>music.parts[1].gain.gain.value>.23551);
+ assert.deepEqual(await levels(),[0,236]);
  await p.evaluate(()=>reading.utterance.onend());
- await p.waitForFunction(()=>music.parts[0].gain.gain.value>.46951);
- assert.deepEqual(await levels(),[470,0]);
+ await p.waitForFunction(()=>music.parts[0].gain.gain.value>.23551);
+ assert.deepEqual(await levels(),[236,0]);
  assert(await p.evaluate(()=>music===firstMusic));
  await p.locator('#pause').tap();
  const pos=await p.evaluate(()=>!music&&musicPosition);
@@ -233,7 +279,7 @@ async function checkMusic(p){
  await p.evaluate(()=>{start();countdown();read()});
  await p.waitForFunction(()=>music?.parts.length===2&&musicPosition===0);
  await p.evaluate(()=>{finish();$('sound').click()});
- console.log('第５稿の２音源と音量（ゲイン0.47）、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
+ console.log('第５稿の２音源と音量（−6 dB）、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
 }
 (async()=>{
  const local=process.argv[2],base=local?'http://localhost/':'https://gerupon-lgtm.github.io/sikumilab-tests/';
@@ -244,13 +290,13 @@ async function checkMusic(p){
   const shot=async name=>{if(process.env.KARUTA_SHOTS)await p.screenshot({path:path.join(process.env.KARUTA_SHOTS,name+'.png'),fullPage:true})};
   if(local)await p.route(base+'**',r=>{
    const file=new URL(r.request().url()).pathname;
-   if(['/neko-karuta/music/otetsuki.mp3','/neko-karuta/music/otetsuki-reading.mp3'].includes(file))
+   if(/^\/neko-karuta\/music\/(?:otetsuki(?:-reading)?|karuta-[0-9a-f]{4})\.mp3$/.test(file))
     return r.fulfill({path:path.join(local,file)});
    return ['/','/neko-karuta/'].includes(file)?r.fulfill({path:path.join(local,file,'index.html')}):r.abort();
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/?"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.5');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.9.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
@@ -308,7 +354,7 @@ async function checkMusic(p){
    window.notes=[];window.beats=[];window.bgmStarts=[];
    const startBuffer=AudioBufferSourceNode.prototype.start;
    AudioBufferSourceNode.prototype.start=function(...args){
-    if(this.buffer?.duration>1)bgmStarts.push([phase,args[0]]);
+    if(this.buffer?.numberOfChannels===2&&this.buffer.duration>1)bgmStarts.push([phase,args[0]]);
     return startBuffer.apply(this,args)
    };
    document.querySelector('#go').addEventListener('click',()=>{window.startAt=performance.now()},{capture:true});
@@ -480,6 +526,7 @@ async function checkMusic(p){
    advance();return phase==='read'&&notes.length===0
   }));
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
+  await checkRecordings(p,local);
   await checkMusic(p);
   await checkSpeech(p);
   await checkResults(p);
@@ -499,7 +546,7 @@ async function checkMusic(p){
    return phase==='idle'&&cancelled===24&&spoken.length===25&&
     current.text==='にくきゅうで、げぼくの鼻に、ふたをする。'&&
     prior.text==='にくきゅうで、げぼくのはなに、ふたをする。'&&
-    spoken.every(u=>u.lang==='ja-JP'&&u.rate===.95)&&
+    spoken.every(u=>u.lang==='ja-JP'&&u.rate===.9)&&
     deck.every(d=>[current,...others].some(u=>u.text===d[4]))
   }));
   await p.locator('#voices form button').tap();

@@ -84,7 +84,7 @@ function creditsScreen(){
  '<h3>企画・制作</h3><dl>'+[['発案','ぴちょんくん'],['構成・ゲームデザイン','シクミラボ'],['開発','シクミラボ'],['グラフィック','シクミラボ'],['音楽・効果音','シクミラボ']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
  '<p>作成支援ツール<br><strong>NotePort by シクミラボ</strong><br>'+link('https://noteport.sikumilab.com/','https://noteport.sikumilab.com/')+'</p>'+
  '<h3>SPECIAL THANKS</h3><p>すべての猫と、その下僕たち</p>'+btn('songs','サウンドテスト','mint')+
- '<details><summary>使用音源・ライセンス</summary><p>Salamander Grand Piano<br>© Alexander Holm　'+link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')+'</p>'+
+ '<details><summary>使用音源・ライセンス</summary><p>猫あるあるカルタの読み札<br>VOICEVOX:九州そら</p><p>Salamander Grand Piano<br>© Alexander Holm　'+link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')+'</p>'+
  '<p>Musyng Kite<br>'+link('https://github.com/gleitz/midi-js-soundfonts','MIDI.js Soundfonts')+'　'+link('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')+'</p>'+
  '<p>TimGM6mb</p><p>各音色を演奏用に調整し、ミックスしました。</p><p>フクロウの声　'+link('https://freesound.org/people/thegoosington/sounds/454842/','HOOT.wav')+'　thegoosington（CC0）</p></details>'+
  btn('menu','設定に戻る')+'</section>');
