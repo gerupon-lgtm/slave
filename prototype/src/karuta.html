@@ -104,7 +104,7 @@ dialog button{width:100%;background:#12665c}
 </main>
 <dialog id="rules">
 <h2>もなかより先に取ろう！</h2>
-<p>全24種類から毎回９枚を抽選。５秒で札の場所を覚えよう。最後の高い音で最初の読み札が出ます。もなかが取りに来るタイミングは毎回変わります。</p>
+<p>全24種類から毎回９枚を抽選。５秒で札の場所を覚えよう。最後の高い音で曲が始まり、最初の読み札が出ます。もなかが取りに来るタイミングは毎回変わります。</p>
 <p>読み札の最初のひらがなと同じ絵札をタップ。黄色い線がなくなる前にもなかより先に取りましょう。同時なら、もなかの札です。</p>
 <p>違う札を取るとお手つきで、持ち札を１枚献上。０枚なら、その回の正解札をもなかに譲ります。</p>
 <p>最後の１枚は早取り勝負！　読み札が出て、絵札が黄色く縁取られたらタップ。先に触れるとお手つきで、最後の１枚はもなかのもの。</p>
@@ -733,14 +733,20 @@ function fadePart({source,gain},at,seconds){
  gain.gain.linearRampToValueAtTime(0,at+seconds);
  source.stop(at+seconds+.005)
 }
-function startMusic(){
+function startMusic(cue){
  if(music||!on||!audio||paused||phase==='idle'||phase==='result')return;
- const ctx=audio,current=music={parts:[],begin:null};
+ const ctx=audio;
+ // Decoding is safe on the first tap. Only the first verse can start
+ // playback, including after a pause or unmute during memorisation.
+ const introMix=musicPosition<9.5?loadMix(ctx,'intro'):null;
+ const normal=loadMix(ctx,'normal'),quiet=loadMix(ctx,'reading');
+ if(phase==='prepare'||$('count'))return;
+ const current=music={parts:[],begin:null};
  function attach(buffer,name){
   if(!buffer||music!==current)return;
   const intro=name==='intro',voice=name==='reading';
   if(intro&&current.parts.length)return;
-  const at=ctx.currentTime+.012;
+  const at=cue>=ctx.currentTime?cue:ctx.currentTime+.012;
   current.begin??=at;
   const position=(musicPosition+at-current.begin)%period;
   const source=ctx.createBufferSource(),gain=ctx.createGain();
@@ -757,14 +763,12 @@ function startMusic(){
   current.parts[i]={source,gain};
   if(!voice||reading)balanceMusic(!voice)
  }
- if(musicPosition<9.5){
-  loadMix(ctx,'intro').then(buffer=>attach(buffer,'intro'))
- }
- const normal=loadMix(ctx,'normal'),quiet=loadMix(ctx,'reading');
  normal.then(buffer=>{
   attach(buffer,'normal');
   if(buffer)quiet.then(other=>attach(other,'reading'))
- })
+ });
+ // Prefer the full mix when both are already decoded.
+ introMix?.then(buffer=>attach(buffer,'intro'))
 }
 function stopMusic(remember=false){
  const old=music;
@@ -901,9 +905,9 @@ function waitingForOutput(now){
  // Some devices report "running" before rendering the first samples.
  return audio.state!=='running'||audio.currentTime-outputAt<.08
 }
-function tone(hz,d=.09,delay=0){
+function tone(hz,d=.09,delay=0,at=audio?.currentTime+delay){
  if(!on||!audio||audio.state!=='running')return;
- const src=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+delay;
+ const src=audio.createOscillator(),gain=audio.createGain();
  src.type='triangle';src.frequency.value=hz;src.connect(gain);gain.connect(audio.destination);
  gain.gain.setValueAtTime(.14,at);gain.gain.exponentialRampToValueAtTime(.001,at+d);
  src.start(at);src.stop(at+d);
@@ -986,8 +990,13 @@ function read(){
  $('verse').innerHTML='<div><strong>「'+kana+'」</strong> '+a+'<br>　'+b+'</div>';
  const duel=order.length===1;
  portrait(16);note(duel?'今だ！　最後の１枚！':'もなかより先に！');
- if(first)tone(1046,.2);else tone(784);
  enter('read',nextTakeTime(duel));
+ if(first){
+  // The high signal and downbeat share one Web Audio timestamp.
+  const cue=audio?audio.currentTime+.02:undefined;
+  tone(1046,.2,0,cue);
+  startMusic(cue)
+ }else tone(784);
  speakVerse()
 }
 function choose(i){

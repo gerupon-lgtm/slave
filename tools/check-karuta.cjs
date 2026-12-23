@@ -101,22 +101,25 @@ async function checkFirstTap(browser,html){
    window.pings=[];
    const start=OscillatorNode.prototype.start;
    OscillatorNode.prototype.start=function(...args){
+    if(this.frequency.value===1046)window.signalAt=args[0];
     pings.push([this.frequency.value,audio.state]);return start.apply(this,args)
    }
   });
   await p.locator('#go').tap();
   await p.waitForTimeout(850);
   assert(await p.evaluate(()=>phase==='prepare'&&navigator.audioSession.type==='playback'&&!$('count')&&!pings.length&&calls.length===1&&calls[0][0]===0));
-  await p.evaluate(async()=>{
+  assert(await p.evaluate(()=>!music));
+  await p.evaluate(()=>release());
+  await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
+  await p.evaluate(()=>{
+   if(!music||music.begin!==signalAt)throw Error('通信なしでも合図と曲を同時に開始');
    window.meter=audio.createAnalyser();
-   music.parts[0].gain.connect(meter);
-   await release()
+   music.parts[0].gain.connect(meter)
   });
   await p.waitForFunction(()=>{
    const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data);
    return data.some(v=>Math.abs(v)>.005)
   },null,{timeout:1500});
-  await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
   assert(await p.evaluate(()=>calls.length===2&&calls[1][1]===deck[target][4]&&
     calls[1][2]==='read'&&calls[1][3].includes(deck[target][1])));
   assert.deepEqual(await p.evaluate(()=>pings),[523,523,523,523,523,1046].map(h=>[h,'running']));
@@ -134,7 +137,7 @@ async function checkMusic(p){
   }});
   Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{}});
   if(!on)$('sound').click();
-  start()
+  start();countdown();read();reading.utterance.onend()
  });
  await p.waitForFunction(()=>music?.parts.length===2&&audio.currentTime>music.begin+.2,null,{timeout:12000});
  assert(await p.evaluate(()=>music.parts.every(({source})=>source.loop&&
@@ -159,7 +162,7 @@ async function checkMusic(p){
  await p.locator('#sound').tap();
  await p.waitForFunction(()=>music?.parts.length===2);
  assert(await p.evaluate(()=>{finish();return !music&&!musicPosition}));
- await p.evaluate(()=>start());
+ await p.evaluate(()=>{start();countdown();read()});
  await p.waitForFunction(()=>music?.parts.length===2&&musicPosition===0);
  await p.evaluate(()=>{finish();$('sound').click()});
  console.log('第５稿の２音源、57.6秒ループ、読み上げ時の切替と復帰、休憩・消音・決着・再戦 OK')
@@ -179,7 +182,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.2');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),9);
@@ -230,10 +233,15 @@ async function checkMusic(p){
   });
   assert.deepEqual(reach,Array(9).fill(true));
   await p.evaluate(()=>{
-   window.notes=[];window.beats=[];
+   window.notes=[];window.beats=[];window.bgmStarts=[];
+   const startBuffer=AudioBufferSourceNode.prototype.start;
+   AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.buffer?.duration>1)bgmStarts.push([phase,args[0]]);
+    return startBuffer.apply(this,args)
+   };
    document.querySelector('#go').addEventListener('click',()=>{window.startAt=performance.now()},{capture:true});
    const startOsc=OscillatorNode.prototype.start;
-   OscillatorNode.prototype.start=function(...args){beats.push(performance.now()-startAt);notes.push([this.frequency.value,$('count')?.textContent??null]);return startOsc.apply(this,args)}
+   OscillatorNode.prototype.start=function(...args){if(this.frequency.value===1046)window.signalAt=args[0];beats.push(performance.now()-startAt);notes.push([this.frequency.value,$('count')?.textContent??null]);return startOsc.apply(this,args)}
   });
   const choices=p.locator('#levels button');
   assert.deepEqual(await choices.allTextContents(),['ゆっくり','ふつう','すばやい']);
@@ -260,12 +268,15 @@ async function checkMusic(p){
   assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&notes.length===0&&$('levels').hidden&&buttons.every(b=>b.disabled)));
   for(const digit of ['5','4','3','2','1']){
    await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
+   assert(await p.evaluate(()=>!music&&!bgmStarts.length));
    await shot('count'+digit)
   }
   await p.waitForFunction(()=>audio?.state==='running');
   await phaseIs('read');await shot('read');
   assert(Math.abs(await boardTop()-startTop)<1);
   assert(await p.evaluate(()=>beats[0]>=590&&beats[5]-beats[0]>=4980));
+  assert(await p.evaluate(()=>bgmStarts[0]?.[0]==='read'&&bgmStarts[0][1]===signalAt&&music.begin===signalAt));
+  console.log('５〜１はカウント音のみ、最初の読み札の高音とBGMの開始時刻が一致');
   console.log('開始から最初のカウント音まで',await p.evaluate(()=>Math.round(beats[0])),'ms');
   assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   assert(await p.evaluate(()=>new Set(order).size===9&&order.every(i=>buttons[i].isConnected)));
@@ -329,7 +340,7 @@ async function checkMusic(p){
   console.log('難易度３段階・反応時間の抽選・５秒のカウントダウン・最後の１枚の合図と押し始めのお手つき OK');
   await p.waitForSelector('#go:enabled');
   await p.locator('#sound').tap();
-  await p.evaluate(()=>{notes.length=0});
+  await p.evaluate(()=>{notes.length=0;bgmStarts.length=0});
   await p.locator('#go').tap();
   const nineTop=await boardTop();
   assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&new Set(order).size===9&&order.every(i=>buttons[i].isConnected)&&$('cards').childElementCount===9));
@@ -337,10 +348,11 @@ async function checkMusic(p){
   const frozen=await p.evaluate(()=>remaining);
   await p.waitForTimeout(150);
   assert.equal(await p.evaluate(()=>remaining),frozen);
-  assert(await p.evaluate(()=>phase==='prepare'&&notes.length===0));
+  assert(await p.evaluate(()=>phase==='prepare'&&notes.length===0&&!music&&!bgmStarts.length));
   await p.locator('#pause').tap();
   await p.waitForFunction(()=>phase==='read',null,{timeout:7500});
   assert(Math.abs(await boardTop()-nineTop)<1);
+  assert(await p.evaluate(()=>bgmStarts[0]?.[0]==='read'&&bgmStarts[0][1]===signalAt));
   assert.deepEqual(await p.evaluate(()=>notes),[[523,'5'],[523,'4'],[523,'3'],[523,'2'],[523,'1'],[1046,null]]);
   await p.locator('#sound').tap();
   assert(await p.evaluate(()=>{
