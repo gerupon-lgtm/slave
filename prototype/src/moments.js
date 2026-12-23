@@ -578,6 +578,7 @@ function momentTick(s,dt){
   if(go(scratchBowl,l.bowlVisit?88:148))to(l.bowlVisit==='nap'?'bowlSleep':'bowlScratch');
  }else if(m==='bowlScratch'){
   if(t>=3.42&&t-dt<3.42){
+   l.lastClaws={day:s.day,time:s.catTime};
    if(l.bowlVisit){note(s,diaryLines.room.idleClaws);witness(s,'idleClaws')}
    else {note(s,diaryLines.care.bowlScratch);witness(s,'bowlClaws')}
   }
@@ -738,7 +739,9 @@ function validMoments(s){
  if(h.lastStory!==undefined&&!Object.hasOwn(roomStories,h.lastStory))return false;
  if(tatamiPhases.includes(p)&&s.residence!=='garden'||slidePhases.includes(p)&&s.residence==='garden')return false;
  if(h.tatamiMarks!==undefined&&(s.residence!=='garden'||typeof h.tatamiMarks!=='boolean'))return false;
- const {bowlVisit,bowlReadyAt}=s.life??{};
+ const {bowlVisit,bowlReadyAt,lastClaws}=s.life??{};
+ if(lastClaws!==undefined&&(!Number.isSafeInteger(lastClaws?.day)||lastClaws.day<1||
+    !Number.isFinite(lastClaws.time)||lastClaws.time<0))return false;
  if(bowlReadyAt!==undefined&&(!Number.isFinite(bowlReadyAt)||bowlReadyAt<0))return false;
  if(bowlVisit!==undefined&&(!bowlPhases.includes(p)||!bowlVisits.includes(bowlVisit)))return false;
  if(bowlPhases.includes(p)&&!bowlVisit&&!h.tray)return false;

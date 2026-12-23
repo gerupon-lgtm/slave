@@ -1333,6 +1333,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(speech.get('……ふんっ')[0],206+31);
  assert([...speech.values()].every(([,y])=>y-16>118&&y+22<175));
  assert.equal(s.diary.moleWins,1);activate('check-exit');
+ // Only a visibly raised decoy changes the pre-pop penalty.
+ for(const tap of [false,true]){
+  activate('jump-mole-echo');step(1);resumeCopy();
+  assert(decoyUp(s.match));assert.equal(moleHint(s.match),-1);
+  if(tap){activate('hole-1');assert.equal(s.match.mole.result,'decoy')}
+  else{
+   step(.51);assert.equal(s.match.phase,'pop');assert.equal(moleHint(s.match),1);
+   activate('hole-1');assert.equal(s.match.mole.result,'first')
+  }
+  resumeCopy();step(.55);resumeCopy();
+  assert.deepEqual([s.match.me,s.match.cat],tap?[0,2]:[1,0]);
+  nextMole(s.match,'',()=>.96);assert(!s.match.mole.echo);activate('check-exit')
+ }
+ for(const chance of [.00499,.005]){
+  activate('jump-mole-mouse');const a=s.match;
+  a.plan='';a.cat=1;matchPhase(a,'pop');hitMole(a,1,()=>1);judgeHand(s,()=>chance);
+  assert.equal(!!a.napNext,chance<.005);resumeCopy();step(1.6);
+  if(chance<.005){
+   assert.equal(s.match.phase,'occupy');assert(matchLocked(s.match));resumeCopy();
+   activate('hole-1');step(2.5);resumeCopy();
+   assert.equal(s.match.phase,'end');assert(matchLocked(s.match));
+   assert.deepEqual([s.match.me,s.match.cat,s.diary.moleCatWins],[1,1,1]);
+   step(1.1);activate('beginMatch');assert.equal(s.match.phase,'watchHoles');
+   assert.equal(s.diary.moleCatWins,1);assert(!matchFinal(s.match))
+  }else assert.equal(s.match.phase,'watchHoles');
+  activate('check-exit')
+ }
+ activate('jump-dojo-claws');resumeCopy();assert(s.match.polished);
+ assert(dojoEntry(s).polished);s.catTime+=21;assert(!dojoEntry(s).polished);
+ activate('beginMatch');assert(s.match.polished&&!s.life.lastClaws);resumeCopy();
+ assert(holdHand(s.match));step(firstServe+.04);assert.equal(s.match.phase,'stalk');
+ assert(!s.match.polished);activate('check-exit');
+ console.log('Decoy, board occupation, fresh scratch entrance, scoring and resume OK');
  // All three holes score equally before the pop, including a hidden paw.
  for(const speed of [0,1,2])for(const kind of moleKinds)for(const i of moleSlots){
   const a=newMole(speed,'review');hitMole(a,i);assert.equal(a.phase,'ready');

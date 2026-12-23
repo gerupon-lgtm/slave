@@ -301,7 +301,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/?"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.9.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.10.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
@@ -413,6 +413,8 @@ async function checkMusic(p){
    await p.locator('.card[aria-label^="'+kana+'"]').tap();
    await phaseIs('show');
   };
+  // Keep the following near-simultaneous input outside the rare guard.
+  await p.evaluate(()=>{Math.random=()=>.55});
   await tap(true);
   assert(await p.evaluate(()=>!play.gift&&$('gift').hidden&&!$('score').dataset.giving));
   assert(await p.evaluate(()=>$('note').dataset.rule==='お手つき'&&$('note').textContent.includes('持ち札が０枚')&&
@@ -534,6 +536,33 @@ async function checkMusic(p){
    advance();return phase==='read'&&notes.length===0
   }));
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
+  assert(await p.evaluate(()=>{
+   const random=Math.random;
+   try{
+    for(const i of [0,1,2,3,4,5,6,7,8]){
+     arrange([0,1,2,3,4,5,6,7,8]);mine=[];theirs=[];order=[i,(i+1)%9,(i+2)%9];
+     usedFavorite=true;guardUsed=false;Math.random=()=>.079;
+     ready();read();if(!play.guard)return false;
+     if(!i){choose(i);if(!play.player||mine[0]!==i)return false}
+     else{
+      remaining=guardMs;loop(last+10);
+      if(!play.held||buttons[i].dataset.mark!=='確保')return false;
+      pause(true);choose(i);if(theirs.length)return false;
+      pause(false);
+      if(i===1){remaining=1;loop(last+20);if(play.swat)return false}
+      else{
+       choose(i);choose(i);
+       if(!play.swat||!$('note').textContent.includes('猫パンチ'))return false;
+       for(const t of [65,155,280,480,770]){remaining=duration-t;drawPaws()}
+      }
+      if(theirs.length!==1||theirs[0]!==i||order.includes(i))return false
+     }
+     ready();read();if(play.guard)return false
+    }
+    return true
+   }finally{Math.random=random}
+  }));
+  console.log('前足で確保・猫パンチ・先取り・見送り・一時停止・１試合１回 OK');
   await checkRecordings(p,local);
   await checkMusic(p);
   await checkSpeech(p);

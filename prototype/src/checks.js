@@ -546,6 +546,10 @@ function registerChecks(){
   ['sleep','眠くて耳だけぴくっ','眠いときにじゃらしを振った直後。']
  ])add('toy-'+id,name,hint,v=>checkToy(v,id),id==='sleep'?'sleepy':'awake');
  group='ねこぱんち道場';
+ add('dojo-claws','爪とぎ直後の特別入場','速さを選んで対戦開始。といだばかりの前足に注目！',v=>{
+  v.cat={...scratchBowl};startBowlVisit(v,'claws');
+  prepareUntil(v,()=>!!v.life.lastClaws);stopActivity(v);beginPet(v,'quiet');enterMatch(v);
+ });
  add('dojo-gate','関所から勝負','足に前足が触れたら、勝負を受けるか通り過ぎるか選べます。',null,'leftPaw','checkpoint');
  add('dojo-kick','ケリケリから勝負','手を抱えたあとに、まれに勝負を挑む場面です。ここでは必ず誘います。',v=>{
   beginPet(v,'wrestle');stroke(v,v.touch.limit);prepareUntil(v,()=>v.touch.phase==='handKick');v.touch.challenge=true;
@@ -591,6 +595,9 @@ function registerChecks(){
  });
  group='猫あるあるカルタ';
  add('karuta','ソファの下の絵札','食後、猫が絵札を発見。９枚の札を取り合ってみましょう。',v=>{
+  v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
+ });
+ add('karuta-guard','その札は渡さない','１枚目を押さえた前足にタップすると猫パンチ！　押さえる前なら先取りできます。',v=>{
   v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
  });
  group='猫と下僕とラリーと';
@@ -659,6 +666,7 @@ function registerChecks(){
   ['carry','ネズミを持ち去る','先に捕まえた猫がくわえていきます。'],
   ['pin','下僕の手を押さえる','早く手を出しすぎました。猫の１点です。'],
   ['wait','前足が引くまで待つ','「いま！」が出てから中央をタップ。'],
+  ['echo','残像！　前足のあとにネズミ','中央の前足は見送って、同じ穴にネズミが出たらタップ。'],
   ['face','穴から猫の顔','猫の顔が出たら何もせずに見送ろう。'],
   ['review','猫による審議','２対２でネズミを先取。猫が判定を始めます。'],
   ['objection','異議あり！','５秒以内に異議を申し立ててみよう。']
@@ -667,7 +675,7 @@ function registerChecks(){
   const review=kind==='review'||kind==='objection';
   if(kind==='play'){v.match=newMole();return}
   const a=v.match=newMole(0,review?'review':'finish');
-  nextMole(a,kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
+  nextMole(a,kind==='echo'?'echo':kind==='wait'?'pin':moleKinds.includes(kind)?kind:'mouse',()=>.1);
   a.mole.chase=a.mole.fumble=false;
   if(kind==='cat-early')a.mole.falseStart='plain';
   if(kind==='cat-inquiry')a.mole.falseStart='inquiry';
@@ -679,6 +687,11 @@ function registerChecks(){
   if(review)a.me=a.cat=2;
   hitMole(a,a.mole.target);
   if(kind==='objection')tickMatch(v,2.61);
+ });
+ add('mole-occupy','盤面を占拠！','１対１から、台の上でお昼寝。穴が全部ふさがって勝負の行方は……？',v=>{
+  beginPet(v,'quiet');enterMatch(v);
+  const a=v.match=newMole(1,'finish');
+  a.me=a.cat=1;occupyBoard(v);
  });
  add('mole-burst','本気の先取り','「ふつう」の速さで、中央にネズミが出ます。先にタップできるかな？　猫が勝つとくわえて去ります。',v=>{
   beginPet(v,'quiet');enterMatch(v);

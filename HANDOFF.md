@@ -1,12 +1,18 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.83.1。
+2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.84.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.83.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+
+## 本編 v0.84.0　対戦に４つの演出を追加
+
+[残像](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-occupy)
+
+ネズミ争奪戦 v0.84.0 は --race、カルタ v0.10.0 は --karuta で本編と一緒に出力。道場の入場は本編の爪とぎと連動。抽選と試し方は[ミニゲーム企画メモ](docs/minigames.md)を参照。
 
 ## 本編 v0.82.0 のカルタ
 
-[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.83.1#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
+[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.0#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
 
 本編のルートで `python3 prototype/build.py`、`python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-home-karuta.cjs /tmp/cat-normal` で両方の誘い、対戦、保存、再戦を確認する。抽選の境界は `node prototype/test.cjs` で確認する。
 
@@ -201,7 +207,7 @@ node tools/check-pages.cjs
 
 ## 本編 v0.67.0　ネズミ争奪戦のフライング
 
-本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.7)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
+本編と[単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.84.0)で、予告中に穴・下のボタン・数字キーを押すとお手つきです。予約済みの穴も含めて猫に１点入ります。出現後の前足は従来どおり猫に２点です。
 
 「イベント確認」→「ネズミ争奪戦」→[フライングでお手つき](https://cat-slave.sikumilab.com/?v=0.77.0#event=mole-early)で試せます。最初の予告は確認用に２秒です。待つと中央にネズミが出ます。
 
@@ -227,7 +233,7 @@ node tools/check-pages.cjs
 
 「イベント確認」→「猫グッズ」で、[お迎えのお祝い](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-gift)、[グッズ購入](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-shop)、[グッズより段ボール](https://cat-slave.sikumilab.com/?v=0.77.0#event=goods-carton)を選べます。「確認を始める」で部屋の曲、設置とジングル、曲の再開、猫の反応まで自動で進みます。「もう一度」で最初から再生できます。元の記録やコインは変わりません。
 
-[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.80.7)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
+[ネズミ争奪戦「下僕、そこ！」単体版](https://gerupon-lgtm.github.io/sikumilab-tests/mouse-race/?v=0.84.0)は本編と対戦処理・描画・音源を共有します。初期は「ふつう」。穴か下のボタンをタップ、PCでは１・２・３で遊べます。「通常対戦 ⇄」を「審議あり」にすると最初の先取りで審議と異議申し立てを試せます。待機中に猫の顔が左上へずれる不具合も両方で修正しました。
 
 単体版も更新する場合は prototype で `python3 build.py dist --race <検証室のパス>/mouse-race` を実行し、検証室の入口の版をそろえます。単体版は本編の配信先 cat-days/ の外に置き、音源も含めて１ファイルで動きます。
 

@@ -13,7 +13,7 @@ function openKaruta(){
  frame.karutaHome={
   name:s.name,title:karutaTitle(s),coat:s.coatId&&s.coatId!==defaultCoat?coatFor(s.coatId):null,
   people:peopleSheet,ownerColumn:ownerColumn(ownerGender(s)),
-  sheet:coatSheet(coatFor(s.coatId)),settings,trial:!!trial,
+  sheet:coatSheet(coatFor(s.coatId)),settings,trial:!!trial,guardTrial:!!trial&&currentCheck?.id==='karuta-guard',
   toggleSound:toggleMaster,
   track:key=>music.voice(({normal:'otetsuki',reading:'otetsuki-reading'})[key]||key),
   begin(){

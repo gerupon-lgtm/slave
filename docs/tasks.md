@@ -2,6 +2,12 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.84.0　対戦に４つの演出を追加
+
+[残像](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-occupy)
+
+prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
+
 ## 本編 v0.83.1・カルタ v0.9.1　最後の１枚の早取り
 
 tools/check-karuta.cjs と tools/check-home-karuta.cjs で、予告のない１〜４秒の待機、黄色い枠と読み札の同時表示、先に押したときの猫の獲得を確認する。最後の猫の反応は「ゆっくり」550〜900 ms、「ふつう」300〜550 ms、「すばやい」200〜400 ms。通常の８枚は従来どおり。

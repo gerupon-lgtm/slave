@@ -89,7 +89,7 @@ function clockMeal(v,m){
 
 function replayGame(id){
  if(!experiencedGames(s).includes(id)||!freeRoom(s)||s.relocation||s.quiz||s.chore||inLap(s))return;
- const create={mole:newMole,ball:newReceive,dojo:newMatch}[id];
+ const create={mole:newMole,ball:newReceive,dojo:()=>dojoEntry(s)}[id];
  if(!create)return;
  stopActivity(s);stopBuzz();keys.clear();press=null;s.target=null;s.action='';s.touch=newTouch();
  s.scene='match';s.match=create();

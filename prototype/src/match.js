@@ -50,6 +50,12 @@ function passDuel(s,elapsed=false){
   l.previous='fetch';s.greeting=20;roomPhase(l,'fetch');
  }else restCat(s,3);
 }
+// Capture freshness on entry, so the speed selector need not be rushed.
+function dojoEntry(s,plan=''){
+ const a=newMatch(1,plan),claws=s.life.lastClaws;
+ if(claws&&claws.day===s.day&&s.catTime>=claws.time&&s.catTime-claws.time<=20)a.polished=true;
+ return a;
+}
 function enterMatch(s,plan=''){
  if(dojoOffer(s)==='karuta'||s.finger||!['empty','done'].includes(s.meal))return false;
  const offer=dojoOffer(s);
@@ -58,18 +64,18 @@ function enterMatch(s,plan=''){
   if(offer==='wandMole')s.toy=toy();
   stopActivity(s);s.target=null;s.action='';
  }else if(s.scene!=='pet'||petLocked(s.touch))return false;
- s.touch=newTouch();s.pet=0;s.scene='match';s.match=offer==='rollBall'?newReceive():moleOffers.includes(offer)?newMole():newMatch(1,plan);return true;
+ s.touch=newTouch();s.pet=0;s.scene='match';s.match=offer==='rollBall'?newReceive():moleOffers.includes(offer)?newMole():dojoEntry(s,plan);return true;
 }
 function matchTime(a){return [.54,.36,.26][a.speed]}
 function matchPhase(a,k){a.phase=k;a.t=0}
-function matchFinal(a){return a.me===3||a.cat>=3}
+function matchFinal(a){return a.me===3||a.cat>=3||a.mole?.result==='sleep'}
 // The result can be certain before the score animation catches up.
 function nextHandPending(a){return a.phase==='point'||a.phase==='award'||a.phase==='hop'||a.phase==='pounce'&&a.miss}
 // Dojo, mouse race and rally count from the start of the result scene.
 const rematchDelaySeconds=1;
 function matchResultDuration(a){return a.ball?3.45:rematchDelaySeconds}
 function matchLocked(a){
- if(a.phase==='moleHit'||reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
+ if(a.phase==='occupy'||a.phase==='moleHit'||reviewing(a)||a.ball&&['caught','checkCatch','fumble','walkOff'].includes(a.phase))return true;
  if(a.phase==='hop')return a.cat===2;
  if(a.phase==='pounce'&&a.miss)return a.me===2;
  return matchFinal(a)&&(a.phase==='point'||a.phase==='award'||a.t<matchResultDuration(a));
@@ -113,23 +119,29 @@ function pauseHand(a){
   matchPhase(a,'invite');a.open=0;
  }
 }
-function judgeHand(s){
+function recordMole(s){
+ const won=s.match.me===3,key=won?'moleWins':'moleCatWins';
+ complete(s,'mole',0);
+ s.diary[key]=(s.diary[key]||0)+1;
+ note(s,s.match.mole.result==='sleep'?diaryLines.play.moleSleep:
+  won?diaryLines.play.moleWin:diaryLines.play.moleCat);
+}
+function judgeHand(s,random=Math.random){
  const a=s.match,d=s.diary;
  const award=a.phase==='verdict'||a.phase==='objection';
  const scoring=a.mole?['moleHit']:a.ball?['caught','fumble']:['hop','pounce'];
  if(matchFinal(a)||!award&&!scoring.includes(a.phase))return;
  if(award)a.miss=false;
- if(a.miss)a.me++;else a.cat+=a.mole?.result==='paw'?2:1;
+ if(a.miss)a.me++;else a.cat+=['paw','decoy'].includes(a.mole?.result)?2:1;
  matchPhase(a,award?'award':'point');
  // Only a settled score spends the day's reward, never a walk-off.
- if(matchFinal(a)&&(a.ball||a.mole))complete(s,a.ball?'ball':'mole',0);
+ if(matchFinal(a)&&a.ball)complete(s,'ball',0);
  if(a.mole){
   a.streak=a.miss?(a.streak||0)+1:0;
-  if(matchFinal(a)){
-   const key=a.me===3?'moleWins':'moleCatWins';
-   d[key]=(d[key]||0)+1;
-   note(s,a.me===3?diaryLines.play.moleWin:diaryLines.play.moleCat);
-  }
+  if(matchFinal(a))recordMole(s);
+  // At most one draw, on reaching two total points. Save the decision
+  // with this point so reopening a game never triggers another draw.
+  else if(!award&&!a.plan&&a.cat+a.me===2&&random()<.005)a.napNext=true;
   return;
  }
  if(a.ball){
@@ -155,7 +167,7 @@ function tickMatch(s,dt){
  const reach=exposing?!a.miss&&!a.early:a.held;
  const handDt=m==='intro'?clamp(a.t-fightCue,0,dt):dt;
  a.open=clamp(a.open+(reach?1:-1)*handDt*7.5,0,1);
- if(m==='intro'&&a.t>=firstServe){if(a.held)serveHand(a);else matchPhase(a,'invite')}
+ if(m==='intro'&&a.t>=firstServe){delete a.polished;if(a.held)serveHand(a);else matchPhase(a,'invite')}
  else if(m==='invite'&&a.t>=10)matchPhase(a,'leave');
  else if(m==='stalk'&&a.t>=a.wait)matchPhase(a,'warn');
  else if(m==='warn'&&a.t>=a.windup)matchPhase(a,a.feint?'fake':'pounce');
@@ -190,12 +202,14 @@ function validMatch(s){
   !['t','load','wait','open','windup'].every(k=>Number.isFinite(a[k])&&a[k]>=0&&a[k]<1e9)||
   a.open>1||a.wait>2||a.windup>2||!['early','held','miss','feint'].every(k=>typeof a[k]==='boolean')||
   ![a.me,a.cat].every(n=>Number.isInteger(n)&&n>=0)||a.me>3||a.cat>(a.mole?4:3)||a.me===3&&a.cat>=3)return false;
+ if(a.napNext!==undefined&&(a.napNext!==true||!a.mole||a.phase!=='point'||a.cat+a.me!==2))return false;
+ if(a.polished!==undefined&&(a.polished!==true||a.mole||a.ball||!['ready','intro'].includes(a.phase)))return false;
  if(a.reviewed!==undefined&&typeof a.reviewed!=='boolean')return false;
  if(a.mole!==undefined&&!validMole(a))return false;
  if(a.ball!==undefined&&!validBall(a,d))return false;
  if(reviewing(a))return a.reviewed===true&&a.miss&&!a.early&&!a.held&&!matchFinal(a);
  if(a.phase==='award'&&(!a.reviewed||a.miss||a.early||!a.cat||a.me===3))return false;
- if(matchFinal(a))return ['point','award','end'].includes(a.phase)&&!!d[a.mole?(a.me===3?'moleWins':'moleCatWins'):a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
+ if(matchFinal(a))return ['point','award','occupy','end'].includes(a.phase)&&!!d[a.mole?(a.me===3?'moleWins':'moleCatWins'):a.ball?(a.me===3?'ballWins':'ballCatWins'):(a.me===3?'myWins':'catWins')];
  return a.phase!=='end';
 }
 
@@ -343,7 +357,7 @@ function tickBall(s){
 // accepted only in the open phase; a resumed hit never rolls for review again.
 const catFalseStartScenes=['catEarly','catInquiry','catClear'];
 const faceReturnTime=.6;
-const moleScenes=[...catFalseStartScenes,'faceReturn','ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
+const moleScenes=[...catFalseStartScenes,'occupy','faceReturn','ready','watchHoles','pop','moleHit','review','verdict','objection','award','point','end'];
 const moleKinds=['mouse','block','carry','pin','face'];
 const moleSlots=[0,1,2];
 function newMole(speed=1,plan=''){
@@ -378,8 +392,13 @@ function nextMole(a,forced='',random=Math.random,nature=''){
  b.fumble=kind==='mouse'&&random()<(playful?.24:careful?.04:.1);
  b.chase=kind==='mouse'&&random()<(playful?.32:.16);
  b.double=kind==='mouse'&&(a.streak||0)>=2;
+ // The decoy uses the last part of the existing wait. Only the real mouse
+ // starts the timer, sound, easy hint and simultaneous-touch window.
+ if(forced==='echo'||(!forced&&!comeback&&!a.echoUsed&&u>=.95)){
+  b.kind='mouse';b.echo=true;b.fumble=b.chase=false;a.echoUsed=true;
+ }
  // One roll per preview, preserved on reload. Never repeat on the replay.
- if(!forced&&!catFalseStartScenes.includes(a.phase)){
+ if(!forced&&!b.echo&&!catFalseStartScenes.includes(a.phase)){
   const roll=random();
   if(roll<.05)b.falseStart=roll<.005?'inquiry':'plain';
  }
@@ -398,6 +417,10 @@ function moleLimit(a){
  return a.mole.kind==='face'?1.45:moleStrike(a)+(a.mole.fumble?.52:0);
 }
 function molePaw(b,i){return i===b.reserved||b.kind==='block'&&i!==b.target}
+function decoyUp(a){
+ const left=a.wait-a.t;
+ return a.mole.echo&&left<=.60&&left>=.09;
+}
 function hitMole(a,i,random=Math.random){
  if(!moleSlots.includes(i)||!['watchHoles','pop'].includes(a.phase))return;
  const b=a.mole;
@@ -405,15 +428,28 @@ function hitMole(a,i,random=Math.random){
  // No target has appeared yet. Even the reserved hole costs just one point.
  if(a.phase==='watchHoles'){
   delete b.falseStart;
-  b.result='early';a.miss=false;matchPhase(a,'moleHit');return;
+  b.result=i===b.target&&decoyUp(a)?'decoy':'early';a.miss=false;matchPhase(a,'moleHit');return;
  }
  b.result=i===b.target&&b.kind!=='face'&&a.t>=moleTapEnd(a)?'tie':molePaw(b,i)?'paw':i!==b.target?'empty':
   b.kind==='face'?'face':b.kind==='pin'&&a.t<.56?'pin':'first';
  a.miss=b.result==='first';
  matchPhase(a,a.miss&&requestReview(a,random)?'review':'moleHit');
 }
+const occupationTime=2.5;
+function occupyBoard(s){
+ const a=s.match;
+ delete a.napNext;
+ a.mole={kind:'mouse',reserved:0,target:1,tap:-1,result:'sleep'};
+ a.miss=false;
+ matchPhase(a,'occupy');
+ recordMole(s);
+}
 function tickMole(s){
  const a=s.match,b=a.mole;
+ if(a.phase==='occupy'){
+  if(a.t>=occupationTime)matchPhase(a,'end');
+  return;
+ }
  if(a.phase==='faceReturn'){
   if(a.t>=faceReturnTime)nextMole(a,'',Math.random,s.nature);
   return;
@@ -436,13 +472,17 @@ function tickMole(s){
   matchPhase(a,'moleHit');
  }else if(a.phase==='moleHit'&&a.t>=.5)judgeHand(s);
  else if(['point','award'].includes(a.phase)&&a.t>=1.55){
-  if(matchFinal(a))matchPhase(a,'end');else nextMole(a,'',Math.random,s.nature);
+  if(matchFinal(a))matchPhase(a,'end');
+  else if(a.napNext)occupyBoard(s);
+  else nextMole(a,'',Math.random,s.nature);
  }
 }
 function validMole(a){
  const b=a.mole;
  if(a.streak!==undefined&&(!Number.isInteger(a.streak)||a.streak<0||a.streak>a.me))return false;
  if(a.burstUsed!==undefined&&(a.burstUsed!==true||!a.speed))return false;
+ if(a.echoUsed!==undefined&&a.echoUsed!==true)return false;
+ if(b?.echo!==undefined&&(b.echo!==true||!a.echoUsed||b.kind!=='mouse'||b.falseStart||b.double||b.fumble||b.chase))return false;
  if(b?.burst!==undefined){
   const appeared=!['watchHoles',...catFalseStartScenes].includes(a.phase)&&b.result!=='early';
   if(b.burst!==true||b.kind!=='carry'||!a.speed||appeared!==!!a.burstUsed||
@@ -455,6 +495,8 @@ function validMole(a){
  if(!b||a.ball!==undefined||a.held||a.early||a.plan==='bored'||!moleKinds.includes(b.kind)||
     !moleSlots.includes(b.reserved)||!moleSlots.includes(b.target)||b.reserved===b.target||
     !(b.tap===-1||moleSlots.includes(b.tap)))return false;
+ if(a.phase==='occupy'||b.result==='sleep')return b.result==='sleep'&&b.kind==='mouse'&&b.tap===-1&&
+  !b.falseStart&&!b.echo&&!a.miss&&a.cat+a.me===2&&(a.phase==='end'||a.phase==='occupy'&&a.t<occupationTime);
  if(b.falseStart!==undefined||catFalseStartScenes.includes(a.phase)){
   return ['plain','inquiry'].includes(b.falseStart)&&
    (['watchHoles','catEarly'].includes(a.phase)||b.falseStart==='inquiry'&&['catInquiry','catClear'].includes(a.phase))&&
@@ -466,6 +508,8 @@ function validMole(a){
  if(reviewing(a)||a.phase==='award'){
   if(b.result!=='first')return false;
  }
+ if(b.result==='decoy')return !!b.echo&&b.tap===b.target&&a.wait-b.at<=.60&&a.wait-b.at>=.09&&!a.miss&&a.me<3&&
+  (a.phase==='moleHit'||a.cat>=2&&['point','end'].includes(a.phase));
  if(a.cat===4&&b.result!=='paw')return false;
  if(b.result==='first')return b.tap===b.target&&b.kind!=='face'&&(a.miss||a.reviewed&&['award','end'].includes(a.phase));
  if(a.miss)return false;

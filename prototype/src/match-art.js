@@ -132,6 +132,18 @@ function arena(){
    }
   }
  }
+ if(scene==='intro'&&a.polished&&t<fightCue){
+  // Walk in, hold the extended paw for two beats and lower it before Fight.
+  const beat=t/matchBeat;
+  z=247+74*(1-ease(beat/1.65));
+  n=beat<1.65?8+Math.floor(beat*4.8):beat<2?21:beat<2.72?25:beat<3?24:
+   beat<4.95?22:beat<5.28?23:beat<5.55?24:beat<5.8?25:2;
+  if(beat<1.65)j=5*Math.abs(Math.sin(beat*3.8));
+  for(const [at,x,y] of [[3,174,300],[3.42,193,286],[4.02,173,312]]){
+   const f=(beat-at)/.82;
+   if(f>0&&f<1)sparkle(x,y-5*f,at===3?gold:cream,1+Math.round(Math.sin(Math.PI*f)));
+  }
+ }
  if(ready){z=247-8*ease(t/.4);n=t<.23?2:16+Math.round(1.5+1.5*Math.sin(14*t))}
  if(scene==='warn'){z=239;n=20+Math.round(.5+.5*Math.sin(30*t))}
  if(scene==='fake'){u=cap(t/.39);z=239+21*Math.sin(Math.PI*u);j=7*Math.sin(Math.PI*u);n=8+Math.round(7*u)}
@@ -318,15 +330,15 @@ function drawRaceMouse(x,y,z=1){
 }
 function drawMole(s,drawSulk){
  const a=s.match,b=a.mole,t=a.t,m=a.phase,clock=s.catTime;
- const ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
+ const sleeping=b.result==='sleep',ready=m==='ready',watch=m==='watchHoles',live=m==='pop',end=m==='end';
  const court=reviewing(a)||m==='award',returning=m==='faceReturn';
  const contact=m==='moleHit'||m==='review'?t:m==='point'?t+.5:court?2.6:0;
  const hide=returning?t:b.kind==='face'&&contact?contact-1.38:-1;
  const rise=live?smooth(t,0,.13):1;
  const down=hide>=0?smooth(hide,0,.26):court?smooth(contact,.38,.86):smooth(contact,1.47,2.04);
- const early=b.result==='early';
+ const decoy=b.result==='decoy',early=b.result==='early'||decoy;
  const jumped=catFalseStartScenes.includes(m);
- const active=!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
+ const active=!sleeping&&!jumped&&!ready&&!watch&&!end&&!early,target=moleX[b.target];
  const carry=moleCarrying(b)&&!end,faceUp=b.kind==='face'&&active;
  const drift=Math.sin(clock*3);
  const taken=b.result==='first';
@@ -362,7 +374,7 @@ function drawMole(s,drawSulk){
   const c=lit?(side?gold:'#8be3d1'):'#58506c';
   oval(x,39,7,5,c,c);for(const u of [-6,0,6])oval(x+u,31+Math.abs(u)/3,2,2,c,c);
  }
- text('下僕、そこ！',180,19,18,gold,138);text('３点先取',180,40,12);
+ text('下僕、そこ！',180,19,18,gold,138);text(sleeping?'猫の特権':'３点先取',180,40,12);
 
  const focus=active?smooth(race,0,.12):0;
  const turn=watch?smooth(t,0,.24):early?smooth(b.at,0,.24):court?1-smooth(contact,.68,1.35):1;
@@ -378,7 +390,7 @@ function drawMole(s,drawSulk){
  const peekTime=early?b.at:t;
  const duck=faceUp?1-smooth(hide,.29,.56):b.kind==='face'?anticipation*smooth(peekTime,a.wait-.3,a.wait):0;
  const headY=116+drift+duck*96+(carry?motion.drop:34*motion.lean+motion.extra*.38);
- if((!faceUp||hide>=.29)&&!end){
+ if((!faceUp||hide>=.29)&&!end&&!sleeping){
   oval(headX+7*wind,headY+46,51,39,catStyle.fur);oval(headX,headY+48,31,34,catStyle.bib);
   if(!carry&&!motion.lean)gaze(headX,headY,dir,1.65);
   const tuck=faceUp?duck:court?1-smooth(contact,.64,1.04):active?1:anticipation*smooth(peekTime,a.wait-.26,a.wait);
@@ -386,8 +398,9 @@ function drawMole(s,drawSulk){
    const licking=m==='objection'?1:m==='review'&&contact>1?-1:0;
    const u=licking===Math.sign(dx)?smooth(t,licking<0?1:0,licking<0?1.3:.3)*(1-smooth(t,1.76,2.2)):0;
    const x=headX+dx*(1-.7*u),y=155+24*tuck-u*(21+3*Math.sin(t*16));
+   const liftAway=watch&&b.echo&&Math.sign(dx)===(b.target===0?-1:1)?smooth(t,a.wait-.87,a.wait-.67):0;
    if(u)limb(headX+dx,164,x,y,7);
-   paw(x,y);
+   paw(x,y+23*liftAway*(1-tuck));
   }
  }
  // Box lid, recessed holes and individual key labels.
@@ -405,7 +418,7 @@ function drawMole(s,drawSulk){
   g.restore();
  }
  for(const i of moleSlots){
-  const x=moleX[i],reserved=!ready&&!end&&i===b.reserved;
+  const x=moleX[i],reserved=!sleeping&&!ready&&!end&&i===b.reserved;
   oval(x,245,49,31,'#ffcb7c','#ac5936');oval(x,240,47,29,'#703944');
   oval(x,235,44,22,ink,ink);
   if(i===moleHint(a)){
@@ -417,6 +430,14 @@ function drawMole(s,drawSulk){
   }
   text(['左','中央','右'][i],x,282,13,ink);
   if(early&&b.tap===i)text('×',x,230,29,'#ff8e84');
+  if(b.echo&&i===b.target&&(watch||decoy)){
+   const left=a.wait-(watch?t:b.at);
+   const up=decoy?1-smooth(contact,.24,.54):smooth(.69-left,0,.15)*smooth(left,.02,.16);
+   if(up>0){
+    g.save();g.beginPath();g.rect(x-48,160,96,96);g.clip();
+    forepaw(x+Math.round(4*Math.sin(18*left)),291-71*up,1.36);g.restore();
+   }
+  }
   if(end||early)continue;
   g.save();g.beginPath();g.rect(x-52,148,104,108);g.clip();
   const y=237+75*(1-rise+down+(carry&&i===b.reserved?smooth(contact,0,.35):0));
@@ -433,6 +454,25 @@ function drawMole(s,drawSulk){
    else if(!carry&&!taken)drawRaceMouse(x,y-237+mouseY,1.36);
   }
   g.restore();
+ }
+ if(sleeping){
+  // Step over the rim, land on the holes and curl up in the same pose
+  // used by this cat at the scratching bowl. Keep breathing after the win.
+  const time=end?t+occupationTime:t,hop=smooth(time,.15,.83);
+  const x=180+12*Math.sin(Math.PI*hop),y=185+96*hop-30*Math.sin(Math.PI*hop);
+  const scale=1.48+1.72*smooth(time,.63,1.32);
+  g.save();
+  g.fillStyle='#38173455';g.beginPath();g.ellipse(180,256,74+62*hop,13+9*hop,0,0,Math.PI*2);g.fill();
+  g.translate(x,y);g.scale(scale,scale);g.translate(-scratchBowl.x,-scratchBowl.y+4);
+  bowlPose({phase:'bowlSleep',right:false,time:Math.max(0,time-.79)}, {kind:'nap'},1/.56);
+  g.restore();
+  if(time>1.96)text('Z',289,101+4*Math.sin(time*3),19,cream);
+  if(time>1.35){
+   block(77,61,206,36,ink);
+   text(end?s.name+'の勝ち！':'盤面を占拠！',180,79,20,gold,192);
+  }
+  text(time<.83?'よいしょっ':time<1.86?'ごろん。':'穴をぜんぶふさいで、お昼寝。',180,329,16,gold);
+  return;
  }
  if(end){
   if(a.me===3)drawSulk(164,254,t,true);
@@ -512,7 +552,8 @@ function drawMole(s,drawSulk){
  if(live&&b.fumble&&t>=moleStrike(a)){
   text('空振り！　いま！',180,337,17,gold);return;
  }
- const result=early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
+ if(watch&&decoyUp(a)){text('前足だ！　待って！',180,329,17,gold);return}
+ const result=decoy?'前足！ 猫 ＋２':early?'お手つき！ 猫 ＋１':b.result==='first'?'下僕 ＋１':b.result==='paw'?'猫 ＋２':'猫 ＋１';
  text(ready?'ネズミを先にタップ！':watch?'出る前に押すとお手つき！':live?(faceUp?'見送り！':b.kind==='pin'&&t<.56?'待って！':'いま！'):result,contact&&b.tap===1?88:180,live?337:329,17,gold,contact&&b.tap===1?144:330);
 }
 
