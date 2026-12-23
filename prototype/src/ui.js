@@ -933,6 +933,8 @@ function highlightCaption(el,text){
 function hud(){
  if(s.match?.receive)return;
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
+ const bubbleFrame=canvasBubbles.get(g);
+ const spoken=bubbleFrame?.owner===s?bubbleFrame.text:'';
  const rank=progress(s.diary);
  const badge=$('badge');
  const pending=room&&s.diary.stamp?stampFrame(s.diary,rank):null;
@@ -940,10 +942,12 @@ function hud(){
  const field=$('playfield'),wide=room&&!s.chore&&!cleanTrayView(s)&&!trapClose(s)?'yes':'no';
  if(field.dataset&&field.dataset.room!==wide)field.dataset.room=wide;
  const shown=pending?(pending.finished?pending.rank:pending):rank;
- const label=shown.title+' '+shown.filled+'/20';
+ const zero=frame?.n===0;
+ const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/20';
  if(badge.dataset?.rankLabel!==label){
   badge.innerHTML=padPrint+label;
-  badge.setAttribute('aria-label','スタンプカード　'+shown.title+'　'+shown.filled+'個');
+  badge.setAttribute('aria-label',(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+shown.filled+'個');
+  if(badge.dataset)badge.dataset.zero=zero?'yes':'no';
   if(badge.dataset)badge.dataset.rankLabel=label;
  }
  badge.disabled=!!s.flow;
@@ -977,7 +981,7 @@ function hud(){
   const l=s.life;
   msg=pawPhases.includes(l.phase)?(l.phase==='heldPawPunch'&&l.time>.2?'ぺしっ。':
    l.phase==='heldPawLick'?'ぺろ、ぺろ。':l.phase==='pawRun'?'トトトッ。':
-   l.phase.startsWith('heldPaw')?'……。':'とことこ。'):({hop:'ぴょんっ。',approachKnee:'トトトッ。',stand:'ちょい、ちょい。',flee:'サッ……。',lookBack:'……。',peek:'ん？',notice:'……！',window:'タタタッ',chatter:'カカカッ、カカッ。',watchSky:l.time<1.4?'カカッ……':'カ……。',droop:'……行っちゃった。',seekOwner:'とぼ、とぼ……',
+   l.phase.startsWith('heldPaw')?'……。':'とことこ。'):({hop:'ぴょんっ。',approachKnee:'トトトッ。',stand:'ちょい、ちょい。',flee:'サッ……。',lookBack:'……。',peek:'ん？',notice:'……！',window:'タタタッ',chatter:spoken,watchSky:spoken,droop:'……行っちゃった。',seekOwner:'とぼ、とぼ……',
    protest:l.time<1.35?'にゃああぁ……！':'下僕「えっ、私に言われても……」',ankle:l.time<.32?'……':'下僕「なんで私！？」',
    toStroke:'とことこ。',toNuzzle:'とことこ。',toNip:'とことこ。',softStroke:'そっと、なでなで。',headRub:'ぐいっ、すりすり。',roomNip:l.time<.32?'……':'かぷっ！',
    fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',
@@ -1023,14 +1027,14 @@ function hud(){
  const taskLabel=s.visit?msg:s.quiz?s.name+'クイズ　'+quizCaption(s):s.chore||cleanTrayView(s)||s.scene==='kitchen'?msg:'';
  const stamp=s.diary.stamp;
  const announce=stamp?.up&&frame?.finished;
- const actionLine=frame&&s.life.phase!=='rest'&&msg?.split('\n')[0];
+ const actionLine=frame&&!zero&&!spoken&&s.life.phase!=='rest'&&msg?.split('\n')[0];
  updateAlbumToast();
  if(announce)msg=frame.rank.level===2?'「しぐさ」に「ゆっくりまばたき」が増えた。':'「'+s.name+'、次は何なりと。」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
  else if(frame){
   const grade=s.diary.grades?.[s.diary.jobs[stampIndex(s.diary)]];
   const bonus=frame.n-chores[stamp.kind][1];
   msg=frame.n?chores[stamp.kind][2].replace(/！$/,'。')+(bonus>0?' 気まぐれで':'　')+'肉球 ＋'+frame.n:
-   '今はスタンプを押す気分じゃないみたい。'+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
+   '「'+chores[stamp.kind][0]+'」完了。\n'+skippedStampLine(s.name)+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
  }
  // Keep the award and the current action within the three reserved lines.
  if(actionLine&&actionLine.length<=20&&msg.length<=40&&!msg.includes('\n'))msg+='\n'+actionLine;
@@ -1059,17 +1063,24 @@ function hud(){
  $('camera').disabled=!!mode&&!recording;
  $('stage').style.cursor=mode||s.quiz?'default':'pointer';
  const say=$('say');
- const roomRibbon=quiet&&
+ const roomRibbon=quiet&&!spoken&&
   !instruction&&!notice&&!playTip&&message&&!s.quizInvite&&(detail?message.length<=46:message.length<=23)&&!/[「」\n]|押|タップ|選|ドラッグ|引っ張|試して|してみ|見よう|見てみ|できます|しよう|歩こう|持ち手|替え|なぞ|引いて|へ。/.test(message)?message:'';
  $('roomTools').inert=guarding||!!mode;
  $('panel').setAttribute('data-fixed',room&&!s.quiz&&!s.relocation&&!s.visit&&!challenge&&!s.chore&&!cleanTrayView(s)&&!inLap(s)?'yes':'no');
- const ribbonText=cue&&message===cue.thought?message:roomRibbon;
+ // A cat sound owns the frame. Keep instructions, scores and time-limited
+ // notices in the lower panel, and let thoughts appear between sounds.
+ const ribbonText=!spoken&&cue&&message===cue.thought?message:roomRibbon;
  const floating=floatingLabels(roaming,s.scene==='toy',ribbonText);
- // Keep the canvas sound available to screen readers without painting it twice.
- const inBubble=!!cue?.sound&&message===cue.sound;
+ const narration=quiet&&!s.intro&&!s.quizInvite&&!notice&&!playTip&&!detail&&!instruction||
+  ['pet','hug','sniff'].includes(s.scene)&&!mode&&!reaction&&performance.now()>=until;
+ const inBubble=!!spoken&&(cue?.sound===message||narration&&message===msg&&
+  !/タップ|ドラッグ|なでよう|なでてみよう|引っ張|押して|もう一度|少し離れ|\n/.test(msg));
+ // Preserve the descriptive status for screen readers. Eating instructions
+ // stay visible below the canvas even when the crunch is already drawn.
+ const caption=spoken==='カリカリ'?message.replace(/^カリカリ……。\n/,''):message;
  say.classList?.toggle('besideCat',floating||inBubble);
- if(say.textContent!==message){
-  say.textContent=message;
+ if(say.textContent!==caption){
+  say.textContent=caption;
   // Wait for the actual caption, including when another notice took priority.
   const hug=s.diary.hug;
   if(s.scene==='hug'&&hug&&!soundedHugs.has(hug)){
@@ -1077,8 +1088,8 @@ function hud(){
     hug.result==='slipOut'&&message===liquidLine(s.name)?'toroC':null;
    if(cue){soundedHugs.add(hug);touchSound(cue,0)}
   }
-  if(!message||inBubble){sayPulse?.cancel();sayPulse=null}
-  else if(!mode&&!popup.open)highlightCaption(floating?$('ribbon'):say,message);
+  if(!caption||inBubble){sayPulse?.cancel();sayPulse=null}
+  else if(!mode&&!popup.open)highlightCaption(floating?$('ribbon'):say,caption);
   say.scrollTop=0;
   // Prefer natural clause boundaries on small displays. Very long instructions
   // stay scrollable in the same two lines, including with larger system fonts.

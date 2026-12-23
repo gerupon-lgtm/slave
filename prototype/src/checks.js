@@ -233,6 +233,7 @@ function registerChecks(){
  group='手帳・日記';
  add('diary','30日分の日記','日別・種類別を切り替え、見出しを開いたり、日や種類で絞り込んだりできます。',checkJournal);
  group='スタンプ・昇格';
+ add('stamp-zero','今回はスタンプ 0個','お世話は完了。猫がスタンプを押す気分でないときは、左下に０個と表示されます。',v=>complete(v,'toy',-1));
  add('love','無償の愛','０個査定の10回目。スタンプカードから異議を申し立てられます。',v=>{
   seedPrints(v,36);
   for(let i=1;i<=9;i++)v.diary.grades[i+'toy']={value:0,appeal:''};

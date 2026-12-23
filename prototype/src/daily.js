@@ -171,7 +171,7 @@ function fullStamp(d,n=faceValue(d,stampIndex(d))){
 function stampDuration(d){
  if(!fullStamp(d)){
   const n=faceValue(d,stampIndex(d));
-  return n?pawArrival(n-1)+.38:1.65;
+  return n?pawArrival(n-1)+.38:2.8;
  }
  return rankBeat(d)+(d.stamp.up?rankHold+2*rankFade:0);
 }

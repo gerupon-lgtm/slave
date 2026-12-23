@@ -282,14 +282,6 @@ function pawJourney(s,frame,end,reduced){
  const a=s.diary.stamp,{n,landed}=frame,t=a.t;
  const origin=pawOrigin(s,roomInsets(),n),base=chores[a.kind][1];
  const seed=s.day+stampIndex(s.diary);
- if(!n){
-  const retreat=smooth(t,.76,1.3);
-  g.globalAlpha=smooth(t,0,.22)*(1-retreat);
-  const lift=reduced?0:32*(1-smooth(t,0,.55)+retreat);
-  pawTip(origin.x,origin.y-lift,1.32);
-  printLabel('……',origin.x,origin.y-27-lift,16,midnight,80,2);
-  return;
- }
  for(let i=0;i<n;i++){
   const u=t-pawBeat(i);
   if(u<-.1||u>=1.03)continue;
@@ -335,7 +327,7 @@ function pawJourney(s,frame,end,reduced){
 }
 function paintPawFlight(s,frame,badge){
  const layer=$('pawFlight'),a=s.diary.stamp;
- const active=frame?.landed!==undefined&&!popup.open&&!press?.catTap&&!s.thrill&&!s.quiz;
+ const active=frame?.n>0&&frame.landed!==undefined&&!popup.open&&!press?.catTap&&!s.thrill&&!s.quiz;
  const glow=active&&frame.landed&&a.t-pawArrival(frame.landed-1)<.36?'yes':'no';
  if(badge.dataset&&badge.dataset.arrival!==glow)badge.dataset.arrival=glow;
  if(!active||!layer.getContext){layer.hidden=true;return}

@@ -83,6 +83,47 @@ async function checkToyCues(page) {
   console.log('猫じゃらしの擬音と下僕の心の声を一度ずつ表示 OK');
 }
 
+// Exercise the real white canvas bubble, the dark ribbon and the lower caption together.
+async function checkRoomCues(page) {
+  await page.evaluate(() => {
+    const check=id=>runCheck(checks.find(c=>c.id===id));
+    check('bird');
+    s.residence='garden';s.coatId='silver';s.cat={x:161,y:111};
+    const original=bubble, sounds=[], band=$('ribbon'), say=$('say');
+    bubble=(text,...args)=>{sounds.push(text);original(text,...args)};
+    const verify=(phase,t,expected)=>{
+      roomPhase(s.life,phase);s.life.time=t;sounds.length=0;
+      draw(s);hud();
+      const lines=[...sounds,band.hidden?'':band.textContent,
+        say.classList.contains('besideCat')?'':say.textContent].filter(Boolean);
+      if(lines.length!==(expected?1:0)||expected&&!lines[0].startsWith(expected))
+        throw Error(phase+' '+t+' '+lines.join(' / '));
+      if(sounds.length&&!band.hidden)throw Error('白枠と黒枠が同時に表示された');
+    };
+    try{
+      for(const [phase,t,text] of [
+        ['chatter',.6,'カカカッ'],['chatter',1.1,''],['chatter',1.6,'カカカッ'],
+        ['watchSky',.2,'カカッ'],['watchSky',.93,''],['watchSky',1.2,'カッ'],
+        ['watchSky',1.8,''],['watchSky',2.1,'カ…'],['watchSky',2.4,''],
+        ['droop',1,'しょぼん'],['ankle',.42,'ガブッ'],['ankle',1.25,'下僕'],
+        ['protest',1.8,'にゃーっ'],['protest',2.6,'下僕'],['inBox',.7,'すぽっ'],
+        ['inBox',1.7,'下僕'],['dish-ask',1,'にゃ〜'],['dashOut',.3,'ダダダッ']
+      ])verify(phase,t,text);
+      check('stamp-zero');
+      const badge=$('badge'),before=progress(s.diary).points;
+      s.diary.stamp.t=.5;draw(s);hud();
+      if(!$('pawFlight').hidden||!badge.textContent.includes('今回はスタンプ 0個')||
+         !say.textContent.includes('完了')||!say.textContent.includes(s.name+'はスタンプを押す気分じゃないみたい。')||
+         say.classList.contains('besideCat')||badge.scrollWidth>badge.clientWidth+1)
+        throw Error('０個の案内 '+badge.textContent+' '+say.textContent);
+      watchDiary(s,3);draw(s);hud();
+      if(s.diary.stamp||badge.dataset.zero!=='no'||progress(s.diary).points!==before)
+        throw Error('０個表示の終了後に元の枚数に戻らない');
+    } finally {bubble=original}
+  });
+  console.log('庭付き和室のクラッキング・吹き出しと心の声の切替・０個の結果と枚数復帰 OK');
+}
+
 async function check(url) {
   const custom = url === customRoot;
   let chromium;
@@ -299,6 +340,7 @@ async function check(url) {
       await checkWarningContrast(page);
       await checkToyCues(page);
     }
+    await checkRoomCues(page);
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
   } finally {

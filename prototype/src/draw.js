@@ -27,7 +27,12 @@ function roomInsets(){
  const scale=Math.min(1,field.clientHeight/stage.clientHeight);
  return {top:Math.ceil((1-scale)*360*.59),scale};
 }
+// The live canvas and diary films may be painted in the same frame.
+// Let each canvas report the actual speech bubble to its caption layer.
+const canvasBubbles=new WeakMap();
 function bubble(text,x,y){
+ const frame=canvasBubbles.get(g);
+ if(frame)frame.text=text;
  g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
  let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=roomInsets();y=clamp(y,top+16,top+360*scale-22);
  noticeBox(x-w/2,y-14,w,28,cream,ink,.79);r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
@@ -1219,7 +1224,10 @@ function drawLens(s){
  }
  g.restore();
 }
-function draw(s){return withCatStyle(s.coatId,()=>drawScene(s))}
+function draw(s){
+ canvasBubbles.set(g,{owner:s,text:''});
+ return withCatStyle(s.coatId,()=>drawScene(s))
+}
 function drawThriller(a,s){
  const t=a.t;
  if(a.kind==='nap'){drawRoom({...s,thrill:a});return}

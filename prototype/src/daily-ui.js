@@ -9,6 +9,9 @@ function sniffGuide(p){
  const kinds=Object.keys(chores).filter(id=>!Object.hasOwn(extras,id)).map(id=>chores[id][0]);
  return '<p>次の１回まで、'+next+'。</p><p>対象は'+kinds.join('・')+'。同じお世話は１日１回まで。日をまたいでも、肉球が０個でも数えます。</p>';
 }
+function skippedStampLine(name){
+ return name+'はスタンプを押す気分じゃないみたい。';
+}
 function todayStamps(d,day){
  const stamped=[],zero=[];
  d.jobs.forEach((job,i)=>{
@@ -31,7 +34,7 @@ function card(page){
   const grade=d.grades?.[id];
   if(at===end&&Math.floor(at/cardSize)===page){
    const answer=grade?.appeal;
-   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'<br>今はスタンプを押す気分じゃないみたい。'+
+   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'　完了<br>'+esc(skippedStampLine(s.name))+
     (answer==='open'&&!d.jobs.includes(s.day+'mercy')?btn('appeal-'+id,'異議あり！'):answer==='yes'?'（再審査で１個）':answer==='no'?'（却下）':'')+'</span><b>０</b></div>'+history;
   }
   if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+(grade?.value>chores[jobKind(id)][1]?'（気まぐれ＋'+(grade.value-chores[jobKind(id)][1])+'）':'')+'</span><b>＋'+count+'</b></div>'+history;
