@@ -77,7 +77,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await f.evaluate("petName+' '+coat.label+' '+on"),'くるみ サバトラ false');
   assert.equal(await f.evaluate("deck.find(d=>d[0]==='に')[4]"),'にくきゅうで、げぼくの鼻に、ふたをする。');
   await shot('before');await f.tap('#sound');await f.tap('#go');
-  await f.waitForFunction(()=>phase==='read'&&music?.parts.length>=2);
+  await f.waitForFunction(()=>$('count')?.textContent==='5'&&duration===5000&&!music);
+  await f.waitForFunction(()=>phase==='read'&&music?.parts.length===2);
+  await f.waitForFunction(()=>music?.parts.some(part=>Math.abs(part.gain.gain.value-.47)<.001));
   await shot('read');assert(await run("canListen('otetsuki')&&!replayChoices().includes('karuta')"));
   await finish(f,true);await shot('won');
   assert(await run("valid(s)&&!problem&&s.diary.karutaWins===1&&replayChoices().includes('karuta')"));

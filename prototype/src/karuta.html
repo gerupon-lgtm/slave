@@ -158,7 +158,7 @@ header button{flex-shrink:0}
 </dialog>
 <dialog id="rules">
 <h2>もなかより先に取ろう！</h2>
-<p>全24種類から選ばれた９枚の位置を３秒で覚えよう。高い音で最初の読み札が出ます。</p>
+<p>全24種類から選ばれた９枚の位置を５秒で覚えよう。高い音で最初の読み札が出ます。</p>
 <p>読み札の最初のひらがなと同じ絵札をタップ。黄色い線がなくなる前にもなかより先に取ろう！　取りに来る速さは毎回変わります。最後に持ち札の多いほうが勝ち。</p>
 <h3>猫の特権</h3>
 <p><strong>お気に入り</strong>　もなかは１試合に１回だけ、違う札でも自分のものにできます。残り２枚以上のときだけの特権です。正解の札は場に残り、あとでもう一度読みます。</p>
@@ -848,7 +848,6 @@ let audio,on=host?.settings.sound??true,reading=null,speechPrepared=false;
 // お手つき御免 第５稿. The two mixes have identical timing and 200 ms
 // of cyclic padding. Keep both running so narration can start on any beat.
 const period=57.6,pad=.2;
-const musicTrim=10**(-4/20); // -4 dB for all music, independent of effects and speech.
 let music=null,musicPosition=0;
 const resultClips=@KARUTA_RESULTS@;
 const mixes=new Map();
@@ -881,7 +880,7 @@ function balanceMusic(initial=false){
  // Without the reading mix, duck the normal mix instead.
  const levels=reading?(music.parts.length===2?[0,.47]:[.20]):[.47,0];
  music.parts.forEach(({gain},i)=>{
-  gain.gain.setTargetAtTime(levels[i]*musicTrim,at,initial ? .006 : reading ? .032 : .13)
+  gain.gain.setTargetAtTime(levels[i],at,initial ? .006 : reading ? .032 : .13)
  })
 }
 function fadePart({source,gain},at,seconds){
@@ -1206,7 +1205,7 @@ function ready(){
 }
 function countdown(){
  $('verse').innerHTML='札の場所を覚えよう<strong id="count"></strong>';
- enter('ready',3000);
+ enter('ready',5000);
  countBeat()
 }
 function start(){
