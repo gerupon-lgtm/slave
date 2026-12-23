@@ -243,7 +243,12 @@ function saveCoat(id){
 }
 const trialNotice='お試しを終了すると元の状態に戻ります。お試し中の進行は保存されません。';
 function settingsPage(){
- display('menu',heading('設定と保存')+'<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
+ // Toggling a setting rebuilds the buttons. Keep the same part of the list in view.
+ const previous=menu==='menu'&&popup.open?popup.querySelector?.('.settingsList'):null;
+ const top=previous?.scrollTop||0;
+ const focused=previous?.querySelector('button:focus')?.dataset.act;
+ display('menu',heading('設定と保存')+'<div class="settingsList">'+
+ '<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  btn('credits','クレジット・サウンドテスト','mint')+
  (trial?'<p>'+trialNotice+'</p>'+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
@@ -264,7 +269,12 @@ function settingsPage(){
  (trial?'':
  '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
  (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
- (blocked?btn('reload','再読み込み'):'') )+btn('back','戻る','mint'))
+ (blocked?btn('reload','再読み込み'):'') )+'</div>'+btn('back','戻る'));
+ const list=popup.querySelector?.('.settingsList');
+ if(list){
+  list.scrollTop=top;
+  if(focused)list.querySelector('[data-act="'+focused+'"]')?.focus({preventScroll:true});
+ }
 }
 function rateSettings(key,reset=false){
  const thriller=key==='thriller';
