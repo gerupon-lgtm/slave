@@ -73,7 +73,7 @@ async function checkSpeech(p){
  assert.deepEqual(actual,rows.map(([k,text,,label])=>[k,text,label]));
  assert.deepEqual(lines,rows.map(([,,spoken])=>spoken));
  assert(lines.every(line=>/^[ぁ-んー]+(、[ぁ-んー]+)+[。？]$/.test(line)));
- assert(lines.includes('にくきゅうで、げぼくの、はなに、ふたをする。'));
+ assert(lines.includes('にくきゅうで、げぼくのはなに、ふたをする。'));
  assert(lines.includes('まどのとり、ねこわかかかか、あれ、どこだ？'));
  assert.deepEqual(rows.find(([k])=>k==='さ'),['さ','さっきの掃除　見ているそばから　砂の道','さっきのそうじ、みているそばから、すなのみち。','猫砂']);
  console.log('全24枚の画面表示・発声用ひらがな・絵札の目印と資料の一致 OK');
@@ -249,9 +249,10 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.1');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.2');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
+  assert(!await p.locator('#voices').isVisible());
   await p.locator('#help').tap();
   assert.match(await p.locator('#rules').innerText(),/猫の特権[\s\S]+１試合に１回[\s\S]+同時取り[\s\S]+下僕のお手つき/);
   await p.locator('#rules button').tap();
@@ -481,6 +482,28 @@ async function checkMusic(p){
   await checkMusic(p);
   await checkSpeech(p);
   await checkResults(p);
+  await p.goto(p.url()+'&voice=1');
+  await p.locator('#voices[open]').waitFor();
+  await shot('samples');
+  assert(await p.evaluate(()=>{
+   const spoken=[];
+   let cancelled=0;
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}});
+   speechSynthesis.speak=u=>spoken.push(u);
+   speechSynthesis.cancel=()=>cancelled++;
+   speechSynthesis.getVoices=()=>[{lang:'ja-JP',localService:true}];
+   const samples=[...$('samples').children];
+   samples.forEach(b=>b.click());
+   const [current,prior,...others]=spoken;
+   return phase==='idle'&&cancelled===24&&spoken.length===25&&
+    current.text==='にくきゅうで、げぼくのはなに、ふたをする。'&&
+    prior.text==='にくきゅうで、げぼくの、はなに、ふたをする。'&&
+    spoken.every(u=>u.lang==='ja-JP'&&u.rate===.95)&&
+    deck.every(d=>[current,...others].some(u=>u.text===d[4]))
+  }));
+  await p.locator('#voices form button').tap();
+  assert(!await p.locator('#voices').isVisible());
+  console.log('全24枚の試聴と「に」の新旧比較・通常起動との分離 OK');
   if(local)await checkFirstTap(b,path.join(local,'neko-karuta/index.html'));
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');
