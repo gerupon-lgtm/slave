@@ -1173,8 +1173,14 @@ function reverseTail(sheet,puffed,time){
   g.drawImage(sheet,546,136,48,44,-29,-58,48,44);
   g.drawImage(sheet,562,180,32,17,-13,-14,32,17);
  }else{
-  g.translate(121,74);g.rotate(angle);
-  g.drawImage(sheet,104,31,30,47,-17,-43,30,47);
+  // Keep the rump and root stationary. A round joint joins both outlines
+  // without swinging a corner of the back sprite outside the silhouette.
+  g.drawImage(sheet,110,68,24,6,110,68,24,6);
+  oval(123,68,7,7,catStyle.atlasStripe);
+  g.save();g.translate(123,68);g.rotate(angle);
+  g.drawImage(sheet,104,31,30,37,-19,-37,30,37);
+  g.restore();
+  oval(123,68,5,5,catStyle.atlasStripe,catStyle.atlasStripe);
  }
  g.restore();
 }
@@ -1276,6 +1282,7 @@ function drawReverse(s){
    g.drawImage(sheet,55,row,20,1,55+shift,y,20,1);
   }
   g.restore();
+  bristlingFace(x,z,b,angry&&t<bite);
  }else cat(x,291,0,z);
  drawReverseMeter(c,b,t,active,s.catTime);
  if(!active)return;

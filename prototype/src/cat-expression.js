@@ -143,3 +143,34 @@ function clerkFace(smile){
  shape([-11,7,-8,11,-4,11,0,8,5,11,9,10,11,7],null,midnight,2);
  r(-1,1,2,8,midnight);shape([-4,0,4,0,4,3,0,6,-4,3],catStyle.cardNose,null);
 }
+
+// Eyelids follow the two different eye lines in the standing and arched poses.
+function bristlingFace(catX,z,level,growl){
+ // Snap both edges of each pixel to avoid seams at the close-up scale.
+ const rect=(x,y,w,h,color)=>{
+  const left=Math.round((x-77)*z),top=Math.round((y-127)*z);
+  r(catX+left,291+top,Math.round((x+w-77)*z)-left,Math.round((y+h-127)*z)-top,color);
+ };
+ const arched=level>=3,fur=catStyle.fur,lip=catStyle.atlasMuzzle;
+ for(const side of [-1,1]){
+  const cx=side<0?37:56,top=arched?(side<0?74:75):79;
+  // The lids slope down towards the nose. Keep the original lower iris.
+  for(let i=0;i<12;i++){
+   const x=cx+side*(i-5)-(side>0?1:0);
+   const h=level===2?4-Math.floor(i/4):7-Math.floor(i/2);
+   rect(x,top,1,h,i<2?lip:fur);
+   rect(x,top+h,1,2,ink);
+  }
+  if(!arched||side<0)rect(cx-1,top+(arched?8:6),1,1,cream);
+ }
+ const x=arched?46:47,y=arched?89:92;
+ rect(x-6,y,13,3,lip);
+ if(growl){
+  rect(x-5,y,11,4,ink);rect(x-4,y-1,9,1,ink);
+  rect(x-2,y+2,5,1,'#e88186');
+  for(const side of [-1,1])canine(rect,x+side*3,y,true,side);
+ }else{
+  rect(x-3,y,7,1,ink);
+  for(const side of [-1,1])rect(x+side*4,y+1,1,level===2?1:2,ink);
+ }
+}

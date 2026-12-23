@@ -2,11 +2,11 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
-## 本編 v0.87.1　さかなでと検品ねこ
+## 本編 v0.87.2　さかなでと検品ねこ
 
-[さかなで](https://cat-slave.sikumilab.com/?v=0.87.1#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.87.1#event=inspection)
+[さかなで](https://cat-slave.sikumilab.com/?v=0.87.2#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.87.2#event=inspection)
 
-「さかなで」では最初の逆撫でで猫耳の「？」が現れます。次の逆撫でで１目盛りずつ増え、最後の空き枠が脈打ちます。満タンで「！」に変わり、噛みつく前に消えます。個別確認でも方向と回数は伏せています。図鑑の再生時だけ矢印で撫でる方向を示します。耳を伏せるとしっぽを激しく振り、太くなっても振り続けます。４回目の噛みつきで下僕の手が現れ、猫パンチを受けて引っ込みます。
+「さかなで」では最初の逆撫でで猫耳の「？」が現れます。次の逆撫でで１目盛りずつ増え、最後の空き枠が脈打ちます。満タンで「！」に変わり、噛みつく前に消えます。個別確認でも方向と回数は伏せています。図鑑の再生時だけ矢印で撫でる方向を示します。２目盛りではしっぽの付け根を固定して激しく振り、目を細めて口をへの字にします。３目盛りで目つきが鋭くなり、満タンで牙を見せて唸ります。４回目の噛みつきで下僕の手が現れ、猫パンチを受けて引っ込みます。
 
 「なでる」で背中をしっぽ側から頭へ。指を離しながら４回続けると、甘噛み、伏せ耳としっぽの動き、逆立つ毛と太いしっぽを経て、唸り声、噛みつき、猫パンチへ。満タンになる前は毛並みに沿って１回撫でるごとに１目盛り減ります。反応のあと放置すると５秒ごとに１目盛りずつ減り、途中で逆撫ですると残った分から増えます。メーターが残っている間はゴロゴロの音・振動・表示を止め、消えた後も機嫌が良いときだけ喉を鳴らします。
 
@@ -16,7 +16,7 @@ F-009。prototype/daily-test.cjs で検品４種・配達・図鑑再生・逆�
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.87.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.87.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.87.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.87.1#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.87.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.87.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.87.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.87.2#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 
