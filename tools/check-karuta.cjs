@@ -241,15 +241,18 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.7.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.7.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
+  await p.locator('#help').tap();
+  assert.match(await p.locator('#rules').innerText(),/猫の特権[\s\S]+１試合に１回[\s\S]+同時取り[\s\S]+下僕のお手つき/);
+  await p.locator('#rules button').tap();
   assert.equal(await p.locator('.card').count(),9);
   assert.equal(await p.locator('#sizes').count(),0);
   assert(await p.evaluate(()=>deck.length===24&&new Set(deck.map(d=>d[0])).size===24&&
    new Set(buttons.map(b=>b.querySelector('canvas').toDataURL())).size===24&&deck.every(d=>d[4].startsWith(d[0]))));
   const phaseIs=x=>p.waitForFunction(x=>phase===x,x,{timeout:5000});
-  for(const [width,height] of [[390,844],[320,568],[740,360],[414,700],[430,932],[375,740]]){
+  for(const [width,height] of [[390,844],[320,568],[740,360],[568,320],[414,700],[430,932],[375,740]]){
    await p.setViewportSize({width,height});await shot('start'+width);
    const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
    assert(dims[0]<=width+1&&dims[1]<=height+1,JSON.stringify({width,height,dims}));
@@ -350,6 +353,9 @@ async function checkMusic(p){
    await phaseIs('show');
   };
   await tap(true);
+  assert(await p.evaluate(()=>$('note').dataset.rule==='お手つき'&&$('note').textContent.includes('持ち札が０枚')&&
+   $('note').textContent.includes('正解「'+deck[target][0]+'」')&&buttons[target].dataset.mark==='正解'&&
+   buttons[order[0]].dataset.mark==='押した札'));
   await p.waitForFunction(()=>phase==='show'&&duration-remaining>240);
   assert(await p.evaluate(()=>play.index===theirs[0]&&buttons[theirs[0]].classList.contains('moving')));
   await shot('wrong');
@@ -363,17 +369,35 @@ async function checkMusic(p){
   await shot('miss');
   await phaseIs('read');await tap(true);
   assert(await p.evaluate(()=>mine.length===0&&theirs.length===2&&order.length===7));
+  assert(await p.evaluate(()=>buttons[theirs.at(-1)].dataset.mark==='献上'&&order.at(-1)===target&&
+   $('note').textContent.includes('持ち札「'+deck[theirs.at(-1)][0]+'」を献上')&&buttons[target].dataset.mark==='正解'));
   await phaseIs('read');await p.evaluate(()=>{remaining=20;choose(target)});
   assert.match(await p.locator('#note').textContent(),/同時/);
+  assert(await p.evaluate(()=>$('note').dataset.rule==='猫の特権'&&buttons[target].dataset.mark==='同時取り'&&theirs.at(-1)===target));
   await p.evaluate(()=>{Math.random=()=>0});
   await phaseIs('read');
+  const noMarks=()=>p.evaluate(()=>!$('note').dataset.rule&&!$('cards').querySelector('[data-mark]'));
+  assert(await noMarks());
   assert(await p.evaluate(()=>play.index===order[1]));
   await phaseIs('show');
   assert.match(await p.locator('#note').textContent(),/お気に入り/);
   assert(await p.evaluate(()=>play.index===theirs.at(-1)&&!play.player));
-  for(let i=0;i<4;i++){await phaseIs('read');await tap(false)}
+  assert(await p.evaluate(()=>usedFavorite&&duration===2500&&order.at(-1)===target&&!order.includes(play.index)&&
+   $('note').dataset.rule==='猫の特権'&&$('note').textContent.includes('お気に入り「'+deck[play.index][0]+'」')&&
+   $('note').textContent.includes('正解「'+deck[target][0]+'」')));
+  await p.waitForFunction(()=>phase==='show'&&duration-remaining>950);
+  for(const label of ['お気に入り','正解']){
+   const mark=p.locator('.card[data-mark="'+label+'"] em');
+   assert(await mark.isVisible());assert.equal(await mark.innerText(),label)
+  }
+  await shot('favorite');
+  for(let i=0;i<4;i++){
+   await phaseIs('read');assert(await noMarks());
+   assert(await p.evaluate(()=>play.index===target));await tap(false)
+  }
   await phaseIs('ready');
   assert(await p.evaluate(()=>duration===1200&&order.length===1&&!buttons[target].disabled&&!reading&&!$('table').classList.contains('duel')));
+  assert.match(await p.locator('#note').textContent(),/今触るとお手つき/);
   await shot('wait');
   await phaseIs('read');
   assert(await p.evaluate(()=>duration>=550&&duration<=1050&&$('table').classList.contains('duel')));
@@ -393,6 +417,7 @@ async function checkMusic(p){
   await p.mouse.move(card.x+card.width/2,card.y+card.height/2);
   await p.mouse.down();
   assert(await p.evaluate(()=>phase==='show'&&$('verse').textContent.includes('お手つき')&&mine.length===3&&theirs.length===6&&theirs.at(-1)===0&&order.length===0));
+  assert.match(await p.locator('#note').textContent(),/お手つき.*フライング.*もなかが獲得/);
   await p.mouse.up();await shot('early');
   await phaseIs('result');
   assert(await p.evaluate(()=>mine.length+theirs.length===9));
