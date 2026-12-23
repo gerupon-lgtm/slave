@@ -667,12 +667,12 @@ function leanOver(side,outer,px,py,rest,pose=null){
   C.drawImage(foreleg,0,138,36,22,-18,-12,36,22);C.restore()
  }
  if(pose){
-  // The white bib and front of the collar show when the chin lifts.
-  for(let y=49;pose.proud&&y<85;y++){
-   const w=sampleProfile(y,[[49,27],[66,26],[78,19],[84,7]]);
-   band(y,shoulderX-w,shoulderX+w,0,0,y<72?'#bf243a':cream);
-  }
   if(pose.proud){
+   // Curve the collar under the chin, leaving the cards visible below the bell.
+   for(let y=49;y<74;y++){
+    const w=sampleProfile(y,[[49,27],[65,26],[69,19],[73,9]]);
+    band(y,shoulderX-w,shoulderX+w,0,0,y<72?'#bf243a':line)
+   }
    r(shoulderX-4,68,8,11,line);r(shoulderX-6,70,12,7,line);
    r(shoulderX-4,70,8,7,'#ffb532');r(shoulderX-3,70,5,3,'#ffe675');
    r(shoulderX-1,74,2,4,line);r(shoulderX-2,73,4,2,line)

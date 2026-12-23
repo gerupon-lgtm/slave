@@ -179,6 +179,9 @@ async function checkResults(p){
    mine.length===(win?5:4)&&theirs.length===(win?4:5),i===0));
   assert(await p.evaluate(n=>cues.length===n&&!cues.at(-1).ended,i+1));
   if(i===1){
+   // The bell stays visible, but the space below it must show the cards through the cat layer.
+   assert(await p.evaluate(()=>ctx.getImageData(90,82,1,1).data[3]===255&&
+    ctx.getImageData(84,89,12,6).data.every((value,k)=>k%4!==3||value===0)));
    await p.waitForFunction(()=>cues.at(-1).ended&&!resultCue,null,{timeout:4500})
   }
  }
@@ -246,7 +249,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   await p.locator('#help').tap();
