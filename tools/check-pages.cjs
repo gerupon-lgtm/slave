@@ -83,6 +83,52 @@ async function checkToyCues(page) {
   console.log('猫じゃらしの擬音と下僕の心の声を一度ずつ表示 OK');
 }
 
+// Use real touch controls. The room, tools and close-ups share one square.
+async function checkBoardSize(page) {
+  const original=page.viewportSize();
+  const geometry=()=>page.evaluate(()=>{
+    const rect=id=>{
+      const {x,y,width,height}=$(id).getBoundingClientRect();
+      return [x,y,width,height];
+    };
+    const [x,y,w,h]=rect('stage');
+    if(Math.abs(w-h)>.1||x<-.1||y<-.1||x+w>innerWidth+.1||y+h>innerHeight+.1||
+       rect('playfield').some((v,i)=>Math.abs(v-[x,y,w,h][i])>.1))
+      throw Error('盤面の見切れ '+[x,y,w,h]);
+    return JSON.stringify(['stage','caption','panel'].map(rect));
+  });
+  for(const [width,height] of [[360,640],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>runCheck(checks.find(c=>c.id==='vacuum')));
+    const putAway=page.locator('#panel [data-act="putAway"]');
+    await putAway.waitFor({timeout:5000});
+    const expected=await geometry();
+    for(const control of [putAway,page.locator('#cleanTool'),putAway]){
+      await control.tap({timeout:6000});
+      await page.waitForFunction(active=>!!s.chore===active,control!==putAway,{timeout:5000});
+      if(await geometry()!==expected)throw Error('掃除機の出し入れで盤面が移動 '+width+'×'+height);
+    }
+    if(local){
+      const count=await page.evaluate(()=>{
+        const box=id=>{
+          const {x,y,width,height}=$(id).getBoundingClientRect();
+          return [x,y,width,height].join(',');
+        };
+        const layout=()=>['stage','playfield','caption','panel'].map(box).join('/');
+        const baseline=layout();
+        for(const c of checks){
+          runCheck(c);hud();
+          if(currentCheck!==c||layout()!==baseline)throw Error('イベント切替で盤面が移動 '+c.id);
+        }
+        return checks.length;
+      });
+      console.log(width+'×'+height+' 全'+count+'件のイベント開始時の本編盤面 OK');
+    }
+  }
+  await page.setViewportSize(original);
+  console.log('縦横の掃除機の出し入れ・正方形の盤面と操作欄の位置 OK');
+}
+
 // Exercise the real white canvas bubble, the dark ribbon and the lower caption together.
 async function checkRoomCues(page) {
   await page.evaluate(() => {
@@ -373,6 +419,7 @@ async function check(url) {
       await checkToyCues(page);
     }
     await checkRoomCues(page);
+    await checkBoardSize(page);
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
   } finally {

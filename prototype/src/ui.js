@@ -930,6 +930,12 @@ function highlightCaption(el,text){
   {borderColor:'#ffdb7b',boxShadow:'0 0 7px #ffdf91'}, {borderColor:'#ffdb7b99',boxShadow:'none'}
  ],{duration:680});
 }
+function fitCaption(say){
+ // Prefer natural clause boundaries on small displays. Very long instructions
+ // stay scrollable in the same two lines, including with larger system fonts.
+ say.classList?.remove('dense');
+ if(say.scrollHeight>say.clientHeight)say.classList?.add('dense');
+}
 function hud(){
  if(s.match?.receive)return;
  const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
@@ -939,8 +945,6 @@ function hud(){
  const badge=$('badge');
  const pending=room&&s.diary.stamp?stampFrame(s.diary,rank):null;
  const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
- const field=$('playfield'),wide=room&&!s.chore&&!cleanTrayView(s)&&!trapClose(s)?'yes':'no';
- if(field.dataset&&field.dataset.room!==wide)field.dataset.room=wide;
  const shown=pending?(pending.finished?pending.rank:pending):rank;
  const zero=frame?.n===0;
  const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/20';
@@ -1067,7 +1071,6 @@ function hud(){
  const roomRibbon=quiet&&!spoken&&
   !instruction&&!notice&&!playTip&&message&&!s.quizInvite&&(detail?message.length<=46:message.length<=23)&&!/[「」\n]|押|タップ|選|ドラッグ|引っ張|試して|してみ|見よう|見てみ|できます|しよう|歩こう|持ち手|替え|なぞ|引いて|へ。/.test(message)?message:'';
  $('roomTools').inert=guarding||!!mode;
- $('panel').setAttribute('data-fixed',room&&!s.quiz&&!s.relocation&&!s.visit&&!challenge&&!s.chore&&!cleanTrayView(s)&&!inLap(s)?'yes':'no');
  // A cat sound owns the frame. Keep instructions, scores and time-limited
  // notices in the lower panel, and let thoughts appear between sounds.
  const ribbonText=!spoken&&cue&&message===cue.thought?message:roomRibbon;
@@ -1092,10 +1095,7 @@ function hud(){
   if(!caption||inBubble){sayPulse?.cancel();sayPulse=null}
   else if(!mode&&!popup.open)highlightCaption(floating?$('ribbon'):say,caption);
   say.scrollTop=0;
-  // Prefer natural clause boundaries on small displays. Very long instructions
-  // stay scrollable in the same two lines, including with larger system fonts.
-  say.classList?.remove('dense');
-  if(say.scrollHeight>say.clientHeight)say.classList?.add('dense');
+  fitCaption(say);
  }
  const sniff=s.diary.sniff;
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);

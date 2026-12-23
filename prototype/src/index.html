@@ -12,7 +12,8 @@ main{
  --view:100vh;--head:58px;--tools:0px;--line:19px;--key:45px;--gap:6px;--foot:42px;
  --caption:calc(3 * var(--line) + 8px);
  --panel:calc(3 * (var(--key) + var(--gap)));
- --controls:calc(var(--head) + var(--tools) + var(--caption) + var(--panel) + var(--foot));
+ --chrome:calc(var(--head) + var(--tools) + var(--caption) + var(--foot));
+ --controls:calc(var(--chrome) + var(--panel));
  --available:calc(var(--view) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
  width:min(100%,calc(var(--available) - var(--controls)),512px);min-width:min(100vw,310px);
  background:#201e36;box-shadow:0 4px 30px #0c0a19;user-select:none;
@@ -105,7 +106,7 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
  #albumToast .albumIcon{width:30px;height:30px}
  #albumToast .collection strong{font-size:14px}
 }
-#panel{height:var(--panel);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,var(--key));gap:var(--gap);padding:0 7px var(--gap)}
+#panel{height:var(--panel);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:var(--gap);padding:0 7px var(--gap)}
 .row>*{flex:1}.row button{padding:5px 1px;font-size:clamp(13px,4vw,16px)}
 #panel>.row{min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
 #panel button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:0;line-height:1.25;text-wrap:balance;line-break:strict;overflow-wrap:anywhere}
@@ -341,6 +342,10 @@ button.sun:enabled:active{background:#ffc251}
  #badge{font-size:11px;padding:2px}
  #checkBar button{font-size:12px;min-width:39px;padding-inline:4px}
 }
+@media(max-width:355px){
+ header{gap:2px;padding-inline:2px}
+ footer:has(#suspend[hidden]){grid-template-columns:132px minmax(0,1fr) 42px}
+}
 /* Spend only surplus portrait height. Keep the square room and three action rows. */
 @media(orientation:portrait) and (min-height:690px){
  main{
@@ -355,7 +360,7 @@ button.sun:enabled:active{background:#ffc251}
  header{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:44px 45px;gap:4px;padding:4px 7px 5px}
  #topControls>div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px}
  #topControls #name{height:44px;font-size:16px}
- #time{width:auto;flex:none;font-size:14px;white-space:pre;color:#fff4d9}
+ #time{width:8.5em;flex:none;font-size:14px;white-space:pre;text-align:right;color:#fff4d9}
  header button,#masterAudio{font-size:14px}
 }
 @media(max-height:680px){
@@ -376,17 +381,13 @@ button.sun:enabled:active{background:#ffc251}
  body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
  main{
   --wide:min(1240px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
-  --field:min(calc(var(--available) * 1.16),calc(var(--wide) - 306px),65vw,740px);
+  --field:min(var(--available),calc(var(--wide) - 306px),65vw,740px);
   width:var(--wide);display:grid;grid-template-columns:var(--field) minmax(0,1fr);
   grid-template-rows:var(--head) var(--tools) var(--caption) var(--panel) var(--foot);
   min-height:min(var(--available),var(--field));align-content:center;
  }
  @supports(height:100dvh){main{--view:100dvh}}
- /* The room fills the width. Trim only the upper wall and furniture edges.
-    Keep the entire square for tools, direct contact and the dojo. */
- #playfield{grid-area:1/1/6/2;align-self:center;display:flex;align-items:center;justify-content:center;overflow:hidden;height:min(var(--available),var(--field));background:#17162c}
- #stage{flex:none;width:min(var(--available),100%)}
- #playfield[data-room=yes] #stage{width:100%;position:relative;bottom:max(0px,calc((var(--field) - var(--available)) * .09))}
+ #playfield{grid-area:1/1/6/2;align-self:center;height:var(--field)}
  header{grid-area:1/2}
  #checkBar{grid-area:2/2}
  #caption{grid-area:3/2}
@@ -463,9 +464,8 @@ button.sun:enabled:active{background:#ffc251}
 #popup canvas[data-visitor]{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:5px;image-rendering:pixelated}
 #popup button:has(canvas[data-visitor]){overflow-wrap:anywhere;min-width:0}
 #popup .row button[data-act^="guest-edit"]{flex:0 0 31%}
-/* The three-by-two room grid reserves exactly the same space for every label. */
-main:has(#panel[data-fixed=yes]){--panel:calc(2 * (var(--key) + var(--gap)))}
-#panel[data-fixed=yes]{grid-template-rows:repeat(2,var(--key))}
+/* The room uses two rows inside the same footprint as three-row actions. */
+#panel:has(>.choices){grid-template-rows:repeat(2,minmax(0,calc(var(--key) + 8px)));align-content:center}
 #panel .choices svg{width:18px;height:18px}
 #panel .choices .sun svg{filter:drop-shadow(0 1px 1px #6c3b29)}
 #panel button.discovered,button.discovered{border:2px solid #ffe393;box-shadow:inset 0 -3px #073d43,0 0 5px #ffc45b}
@@ -474,11 +474,13 @@ main:has(#panel[data-fixed=yes]){--panel:calc(2 * (var(--key) + var(--gap)))}
 .playOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
 .playOptions button{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.3;font-size:clamp(13px,3.5vw,15px);padding-inline:3px;margin:0}
 .firstNote{color:#ffd888}
-#caption{display:flex;grid-area:auto;align-items:center;height:var(--caption);min-width:0}
+#caption{position:relative;display:flex;grid-area:auto;align-items:center;height:var(--caption);min-width:0}
 #say{flex:1;scrollbar-width:thin;scroll-snap-type:y proximity}
 #say.dense{white-space:normal;font-size:12px;text-wrap:pretty}
 #status{min-height:0;max-height:100%;align-content:safe center;overflow:auto;overflow-wrap:anywhere;line-height:1.25}
 #say.besideCat{clip-path:inset(50%);pointer-events:none}
+#skipGuide{position:absolute;right:0;width:72px}
+#say:has(+#skipGuide:not([hidden])){padding-right:82px}
 #skipGuide,#reviewInvite button{font-size:12px;padding:2px 5px;line-height:1.22;min-height:0;height:min(44px,var(--caption));margin-right:5px}
 #roomTools{pointer-events:none}
 #roomTools button:not([hidden]),#ribbon:not([hidden]){
@@ -537,11 +539,14 @@ button:disabled :is(strong,small){color:inherit}
  color:#fff9ea;background:#12695f;border-color:#6cc3ab;box-shadow:inset 0 -3px #073d43
 }
 @media(orientation:portrait){
- main{min-width:min(100vw,250px)}
+ main{
+  min-width:min(100vw,250px);
+  /* Use spare height for controls, keeping the board full-width when possible. */
+  --panel:clamp(calc(3 * (38px + var(--gap))),calc(var(--available) - var(--chrome) - min(100vw,512px)),calc(3 * (var(--key) + var(--gap))));
+ }
 }
 @media(orientation:portrait) and (max-height:680px){
- main{--caption:calc(2 * var(--line) + 8px);--key:42px}
- main:has(#panel[data-fixed=yes]){--head:47px;--line:16px;--key:44px;--gap:4px;--foot:43px}
+ main{--caption:calc(2 * var(--line) + 8px);--head:47px;--line:16px;--key:44px;--gap:4px;--foot:43px}
  main:has(#checkBar:not([hidden])){--tools:39px}
  #say{font-size:12.5px}
  #panel .row button{font-size:clamp(12px,3.5vw,14px)}

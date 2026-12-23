@@ -20,13 +20,8 @@ function noticeBox(x,y,w,h,fill,edge,alpha=.74){
  r(x+2,y,w-4,2,edge);r(x+2,y+h-2,w-4,2,edge);
  r(x,y+2,2,h-4,edge);r(x+w-2,y+2,2,h-4,edge);
 }
-// The visible limits are in game pixels. Replays and close-ups keep 360px.
-function roomInsets(){
- const field=$('playfield');
- if(!field.clientHeight||field.dataset?.room!=='yes'||g.canvas!==stage)return {top:0,scale:1};
- const scale=Math.min(1,field.clientHeight/stage.clientHeight);
- return {top:Math.ceil((1-scale)*360*.59),scale};
-}
+// Every view, including recordings, shows the full 360 × 360 canvas.
+const fullView={top:0,scale:1};
 // The live canvas and diary films may be painted in the same frame.
 // Let each canvas report the actual speech bubble to its caption layer.
 const canvasBubbles=new WeakMap();
@@ -34,7 +29,7 @@ function bubble(text,x,y){
  const frame=canvasBubbles.get(g);
  if(frame)frame.text=text;
  g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
- let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=roomInsets();y=clamp(y,top+16,top+360*scale-22);
+ let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=fullView;y=clamp(y,top+16,top+360*scale-22);
  noticeBox(x-w/2,y-14,w,28,cream,ink,.79);r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
  g.fillStyle=ink;g.fillText(text,x,Math.round(y)+1);
 }
@@ -922,7 +917,7 @@ function wash(x,y,t,right,scale=1,reaction=-1,other=false){
 }
 function groomLens(x,y,right,size,zoom){
  // Centre the magnified pose over the small head, never beside it.
- const radius=Math.round(39*size+(56-39*size)*zoom),{top,scale}=roomInsets();
+ const radius=Math.round(39*size+(56-39*size)*zoom),{top,scale}=fullView;
  const cx=clamp(x+(right?11:-11)*size,radius+2,358-radius);
  const cy=clamp(y-69*size,top+radius+2,top+360*scale-radius-2);
  g.save();g.translate(Math.round(cx),Math.round(cy));
@@ -1212,7 +1207,7 @@ function drawContact(s){
 function drawLens(s){
  if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
  if(!press.dragged&&s.catTime-press.since<.10)return;
- const radius=80,size=100,x=360-radius-4,y=radius+4+roomInsets().top;
+ const radius=80,size=100,x=360-radius-4,y=radius+4+fullView.top;
  const lift=roomLift(s);
  const sx=clamp(Math.round(s.cat.x-size/2),0,360-size);
  const sy=clamp(Math.round(s.cat.y-27-lift-size/2),0,360-size);
