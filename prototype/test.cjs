@@ -506,6 +506,10 @@ vm.runInNewContext(code+'\n('+function tests(){
  assert.equal(shy.touch.phase,'nip');assert(!isPurring(shy));
  const willing=fresh();beginPet(willing);Object.assign(willing.contact,{tone:'open',onset:130,until:3});
  stroke(willing,72);assert(!isPurring(willing));stroke(willing,70);assert(isPurring(willing));
+ for(const bristle of [1,2,3,4]){
+  Object.assign(willing.touch,{bristle,settle:5});assert(!isPurring(willing));
+ }
+ delete willing.touch.bristle;delete willing.touch.settle;assert(isPurring(willing));
  willing.contact.until=.21;run(willing,.3);assert(!isPurring(willing));
  const badContact=fresh();badContact.contact.trust=1.5;assert(!valid(badContact));
  console.log('Quiet, refusal, delayed purr, trust and overnight transfer OK');

@@ -53,7 +53,7 @@ function napStroke(s,length,point,roll){
  if(!a.active){
   const u=roll??Math.random();
   a.pet=u<.48?'purr':u<.77?'peek':'belly';a.active=true;
-  if(a.pet==='purr')note(s,diaryLines.touch.purr);
+  if(isPurring(s))note(s,diaryLines.touch.purr);
  }
  a.t=0;a.total+=length;
  if(point){a.x=point.x;a.y=point.y}

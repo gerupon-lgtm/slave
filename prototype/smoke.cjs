@@ -223,6 +223,16 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(lights(2,0,false),2);
  assert.equal(lights(3,-.4),3);
  assert.equal(lights(4,reverseTiming.bite),0);
+ rub();assert(voice);
+ for(let i=1;i<=2;i++){
+  stage.onpointerdown(point(263,223));drag(188,215);drop();run(32);
+  assert.equal(s.touch.bristle,i);assert(!voice);
+ }
+ for(const left of [1,0]){
+  rub();assert.equal(s.touch.bristle||0,left);
+  assert(!voice&&!timers.size&&!$('say').textContent.includes('ゴロ'));
+ }
+ rub();assert(voice);
  const originalSleeve=sleeve;
  const handFrames=[];
  sleeve=(x,y,...rest)=>{

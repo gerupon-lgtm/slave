@@ -1184,10 +1184,11 @@ function drawReverseMeter(c,b,t,active,time){
  const full=b===4,still=reduceMotion();
  const age=active&&t>=0?t:Infinity;
  const fade=full?1-smooth(t,reverseTiming.bite-.34,reverseTiming.bite):
-  !active&&c.settle!=null?smooth(c.settle,0,.6):1;
+  b===1&&!active&&c.settle!=null?smooth(c.settle,0,.6):1;
  if(!fade)return;
  const enter=b===1?smooth(age,0,.22):1;
- const fill=still?1:smooth(age,.06,.38);
+ const draining=!active&&c.settle!=null;
+ const fill=still?1:draining?smooth(c.settle,0,2):smooth(age,.06,.38);
  const pulse=still?0:Math.sin(time*(full?32:13));
  const shake=full?Math.round(2*pulse):0;
  g.save();

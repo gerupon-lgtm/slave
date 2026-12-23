@@ -210,9 +210,12 @@ function newFeeling(s,forced=''){
  f.onset=forced?0:105+Math.round(70*Math.random());f.rewarded=false;
 }
 function isPurring(s){
- if(s.napTouch)return s.scene==='pet'&&s.napTouch.active&&s.napTouch.pet==='purr'&&s.napTouch.t<1.24;
  const c=s.touch,f=s.contact;
- return s.scene==='pet'&&c.phase==='stroke'&&c.timer<.84&&
+ if(s.scene!=='pet'||c.bristle)return false;
+ // A nap has its own mood roll. Respect a current waking mood if present.
+ if(s.napTouch)return (!f.tone||s.catTime>=f.until||f.tone==='open')&&
+  s.napTouch.active&&s.napTouch.pet==='purr'&&s.napTouch.t<1.24;
+ return c.phase==='stroke'&&c.timer<.84&&
   f.tone==='open'&&s.catTime<f.until&&c.travel>=f.onset;
 }
 function newTouch(){
@@ -244,10 +247,17 @@ function reversePose(c){
  const index=Math.min(3,Math.floor(c.timer/reverseTiming.interval));
  return {level:index+1,t:c.timer-reverseTiming.first-index*reverseTiming.interval,active:true};
 }
+const settleSeconds=5;
+function easeBristle(c){
+ if(--c.bristle)c.settle=settleSeconds;
+ else{delete c.bristle;delete c.settle}
+}
 // Count a deliberate pass along the back once, independent of pointer frequency.
 function backStroke(s,press,prev,pt){
  const c=s.touch;
  if(s.napTouch||s.finger||petLocked(c))return false;
+ // A calming pass belongs to the meter until the finger is lifted.
+ if(press.calming)return true;
  if(!prev||!pt||pt.x<123||press.brushed){
   delete press.backStart;
   return false;
@@ -256,14 +266,16 @@ function backStroke(s,press,prev,pt){
  if(Math.abs(pt.y-start.y)>32){press.backStart=pt;return false}
  if(dx>=34){
   press.brushed=true;
-  delete c.bristle;delete c.settle;
-  return false;
+  if(!c.bristle)return false;
+  press.calming=true;
+  easeBristle(c);
+  return true;
  }
- if(start.x<210||dx>=0)return false;
+ if(start.x<210||dx>=0)return !!c.bristle;
  if(dx>-40)return true;
  press.brushed=true;
  c.bristle=Math.min(4,(c.bristle||0)+1);
- c.settle=5;c.travel=0;s.pet=0;
+ c.settle=settleSeconds;c.travel=0;s.pet=0;
  touchPhase(c,'reverse');
  note(s,diaryLines.touch.reverse);
  return true;
@@ -338,7 +350,14 @@ function tickPet(s,dt){
   }
   return;
  }
- if(c.settle&&(c.settle-=dt)<=0){delete c.bristle;delete c.settle}
+ if(c.settle){
+  let remaining=c.settle-dt;
+  while(c.bristle&&remaining<=1e-9){
+   easeBristle(c);
+   remaining+=settleSeconds;
+  }
+  if(c.bristle)c.settle=remaining;
+ }
  if(c.phase==='refuse'&&c.timer>1.4){
   c.travel=0;touchPhase(c,'idle');
  }else if(c.phase==='stroke'&&c.timer>.92){
@@ -1616,7 +1635,7 @@ function valid(s){
  }
  if(c?.showStrokes!==undefined&&(c.showStrokes!==true||c.phase!=='reverse'))return false;
  if(c&&(c.bristle!==undefined||c.settle!==undefined||c.phase==='reverse')&&
-    (![1,2,3,4].includes(c.bristle)||!num(c.settle,5)||!c.settle))return false;
+    (![1,2,3,4].includes(c.bristle)||!num(c.settle,settleSeconds)||!c.settle))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'reverse','idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&

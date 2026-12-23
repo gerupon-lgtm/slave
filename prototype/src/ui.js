@@ -1034,7 +1034,7 @@ function hud(){
   const a=s.napTouch;
   msg=!a.active?'寝ている頭や背中を、そっとなでよう。':
    a.pet==='bite'?'かぷっ！':a.pet==='leave'?'……。':a.pet==='belly'?'ころん。おなかが見えた。':
-   a.t>1.3?'すぅ……すぅ……。':a.pet==='peek'?'ちらっ……。':'ゴロゴロゴロ……';
+   a.t>1.3?'すぅ……すぅ……。':a.pet==='peek'?'ちらっ……。':isPurring(s)?'ゴロゴロゴロ……':'すぅ……すぅ……。';
  }
  if(room&&tapSeries?.state===s&&s.catTime>=tapSeries.hint&&s.catTime<tapSeries.hint+2.6)
   msg='……ダブルタップしてみる？';

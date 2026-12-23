@@ -38,6 +38,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   pass(258,-1);assert.equal(v.touch.bristle,1);tickPet(v,1.4);
   pass(160,1);assert(!v.touch.bristle);
   pass(258,-1);tickPet(v,1.4);tickPet(v,5);assert(!v.touch.bristle);
+  for(let i=1;i<=3;i++){pass(258,-1);tickPet(v,1.4)}
+  tickPet(v,4.8);pass(160,1);
+  assert.equal(v.touch.bristle,2);assert.equal(v.touch.settle,5);
+  tickPet(v,.5);assert.equal(v.touch.bristle,2);
+  pass(258,-1);assert.equal(v.touch.bristle,3);tickPet(v,1.4);
+  tickPet(v,5.25);assert.equal(v.touch.bristle,2);assert.equal(v.touch.settle,4.75);
+  assert(valid(copy(v)));
+  tickPet(v,4.75);assert.equal(v.touch.bristle,1);
+  tickPet(v,5);assert(!v.touch.bristle&&!v.touch.settle);
   for(let i=1;i<=4;i++){
    pass(258,-1);assert.equal(v.touch.bristle,i);assert(valid(copy(v)));
    for(let n=0;n<(i===4?280:70);n++)tickPet(v,.02);
@@ -2386,6 +2395,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const v=fresh();napCheck(v);v.life.right=right;
   if(fromTray){delete v.life.bowlVisit;v.house.tray=true;complete(v,'tray');v.diary.stamp=null}
   assert(enterNap(v));assert(napStroke(v,70,{x:174,y:162},.2));assert(isPurring(v));assert(valid(v));
+  newFeeling(v,'cross');assert(!isPurring(v));
+  newFeeling(v,'quiet');assert(!isPurring(v));
+  newFeeling(v,'more');assert(isPurring(v));
   assert(startSniff(v,'tail'));tick(v,1.26);assert(leanIn(v));
   for(let n=0;n<91;n++)tick(v,.04);
   assert(valid(v));const clip=v.diary.album.find(e=>e.id==='napTail');
