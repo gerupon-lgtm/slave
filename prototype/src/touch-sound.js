@@ -130,7 +130,8 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
- reverse:[[.8,'nip'],[1.39,'swat']],
+ reverseNip:[[.14,'nip']],
+ reverse:[[0,'growl'],[reverseTiming.bite+.13,'nip'],[reverseTiming.punch+.2,'swat']],
  delivery:[[.6,'sniff'],[.96,'sniff'],[2.28,'sniff'],[2.65,'sniff']],
  inspection:[[.72,'sniff'],[1.07,'sniff'],[2.66,'sniff'],[3,'sniff']],
  hallClosed:[[.48,'meow'],[3,'meow']], 'curtain-climb':[[2,'meow'],[4,'meow']], 'new-protest':[[1.7,'meow']], 'next-room':[[.4,'meow']],floorSlide:[[.04,'softBrush'],[.29,'softBrush']],doorWait:[[.27,'meow'],[1.76,'touch'],[2.45,'touch']],inHall:[[.1,'paws'],[hallReturn,'paws']],

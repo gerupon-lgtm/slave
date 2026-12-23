@@ -146,7 +146,7 @@ function startClip(replay){
   r.rec.start(500);recording=r;
   $('camera').textContent='■ 停止';$('camera').className='recording';
   if(replay)$('filmRecord').textContent='■ 停止';
-  r.timer=setTimeout(()=>finishClip(),replay?6500:30000);
+  r.timer=setTimeout(()=>finishClip(),replay?Math.max(6500,viewing.e.frames.length*100+1500):30000);
  }catch{
   releaseTracks(r);recording=null;
   clipNotice='録画を開始できません。静止画を保存できます。';

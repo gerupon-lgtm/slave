@@ -1023,9 +1023,10 @@ function hud(){
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「'+biteThought(rank.level)+'」'
  })[s.touch.phase]||((lessons()&(skipHints|learnedStroke))?s.name+'のそばに、そっと手を伸ばした。':'頭や背中を指でそっと なでてみよう。');
  if(s.scene==='pet'&&s.touch.bristle&&!s.finger){
-  const {bristle:b,phase,timer}=s.touch;
-  msg=phase==='reverse'&&timer<(b===4?1.72:.45)?'':[
-   '', '下僕「毛並みには、逆らってはいけない。」','耳が伏せた。','下僕「しっぽが２倍になった。」','下僕「申し訳ございません。」'][b];
+  const {level,t,active}=reversePose(s.touch);
+  const thoughts=['','下僕「毛並みには、逆らってはいけない。」','耳が伏せた。','下僕「しっぽが２倍になった。」','下僕「申し訳ございません。」'];
+  if(t<0)msg=level===1?'しっぽから頭へ、すーっ。':thoughts[level-1];
+  else msg=active&&t<(level===4?reverseTiming.release:1.1)?'':thoughts[level];
  }
  if(s.scene==='pet'&&s.napTouch){
   const a=s.napTouch;

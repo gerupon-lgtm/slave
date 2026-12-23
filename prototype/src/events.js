@@ -83,7 +83,7 @@ function interact(pt,down){
    const length=dist(pt,prev);if(length>0)learn(learnedTouch|learnedStroke);
    if(backStroke(s,press,prev,pt)){
     if(s.touch.phase==='reverse'){
-     stopPurr(true);touchSound(s.touch.bristle===4?'growl':'nip');
+     stopPurr(true);
     }
    }else if(stroke(s,length,pt)){
     if(s.napTouch?.pet==='bite')touchSound('nip');
@@ -631,8 +631,11 @@ function loop(now){
   trackSceneSongs(s);
   syncScore(s.flow);syncCrunch(s);syncMusic();
   if(sniffDelivery(s.visit))reactionSounds('delivery',s.visit.t);
-  if(s.scene==='pet'&&s.touch.phase==='reverse'&&s.touch.bristle===4)
-   reactionSounds('reverse',s.touch.timer);
+  if(s.scene==='pet'&&s.touch.phase==='reverse'){
+   const {level,t}=reversePose(s.touch);
+   if(level===1)reactionSounds('reverseNip',t);
+   if(level===4)reactionSounds('reverse',t);
+  }
   const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);

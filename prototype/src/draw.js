@@ -689,6 +689,12 @@ function paintRoom(s){
   if(!catInFront)human(s);
   return;
  }
+ const delivery=watchingParcel(s);
+ if(delivery){
+  drawUnboxing(s,delivery);
+  if(!catInFront)human(s);
+  return;
+ }
  if(l.phase!=='rest'){
   if(s.thrill&&s.thrill.t>=thrillImpact)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true,thrillRest);
   else drawLivingCat(s);
@@ -1152,11 +1158,15 @@ function drawGreeting(s){
  if(shut&&t>2.36)heart(121,125-23*(t-2.36));
 }
 function drawReverse(s){
- const {timer:t,bristle:b,phase}=s.touch,active=phase==='reverse',angry=b===4;
- const bite=active&&(angry?t>=.78&&t<1.21:b===1&&t<.46);
- const slap=angry&&t>=1.21&&t<1.75;
- const hit=slap?Math.sin(Math.PI*(t-1.21)/.54):0;
- const x=204-(bite?8:Math.round(23*hit)),z=1.85;
+ const c=s.touch,{level,t,active}=reversePose(c);
+ const b=t<0?level-1:level,angry=b===4;
+ const {bite,punch,release}=reverseTiming;
+ const lunge=active&&(angry||b===1)?t-(angry?bite:0):-10;
+ const biteHeld=lunge>=.13&&lunge<.88;
+ const slap=angry&&t>=punch&&t<release;
+ const hit=slap?smooth(t,punch,punch+.23)*(1-smooth(t,punch+.48,release)):0;
+ const lean=smooth(lunge,0,.16)*(1-smooth(lunge,.88,1.2));
+ const x=204-Math.round(9*lean+12*hit),z=1.85;
  shadow(194,292,103,13);
  // Keep the coat's original forehead and ear roots. Tilt only the tips
  // outwards, using the same head for every pose so the ears never jump.
@@ -1175,7 +1185,7 @@ function drawReverse(s){
   }else{
    g.drawImage(sheet,0,64,76,72,0,64,76,72);
    g.drawImage(sheet,76,74,76,62,76,74,76,62);
-   g.save();g.translate(116,74);g.rotate(.32*Math.sin(s.catTime*16));
+   g.save();g.translate(116,74);g.rotate(.36*Math.sin(s.catTime*7));
    g.drawImage(sheet,100,0,52,74,-16,-74,52,74);g.restore();
   }
   const root=b>=3?61:64;
@@ -1187,21 +1197,40 @@ function drawReverse(s){
   }
   g.restore();
  }else cat(x,291,0,z);
- if(bite||slap){
-  const retract=slap?smooth(t,1.39,1.72):0;
-  sleeve(151-(204-x)-155*retract,243+64*retract,Math.PI-.22,1.84);
-  if(bite)biteFace(biteCenter(x,!angry),!angry);
+ if(!active)return;
+ // Follow the same hand around the cheek from the back to the muzzle.
+ const caught=level===1||level===4;
+ if(c.showStrokes){
+  const pass=smooth(t,-1.25,-.15);
+  const reach=smooth(t,-1.65,-1.25);
+  const arc=caught?smooth(t,-.24,.25):0;
+  const high=level===4?158:198;
+  if(t<0||caught){
+   const withdraw=angry?smooth(t,punch+.23,punch+.76):smooth(t,.87,1.29);
+   const handX=(267-93*pass)*(1-arc)+(151-9*lean)*arc-55*Math.sin(Math.PI*arc)-182*withdraw;
+   const handY=(-21+reach*(high+21))*(1-arc)+243*arc+25*withdraw;
+   if(withdraw<1)sleeve(handX,handY,-1.36-2*arc,1.65+.19*arc);
+  }else if(t<.38)sleeve(174,high-(high+23)*smooth(t,0,.38),-1.36,1.65);
+ }else if(caught){
+  const enter=smooth(lunge,-.27,.14);
+  const retreat=angry?smooth(t,punch+.23,punch+.76):smooth(t,.87,1.29);
+  const reach=enter*(1-retreat);
+  if(reach>0)sleeve(-18+reach*(169-9*lean),268-25*reach,Math.PI-.22,1.84);
+ }
+ if(caught){
+  if(biteHeld)biteFace(biteCenter(x,!angry),!angry);
   if(slap){
-   limb(x-49,253,x-115,232,9,catStyle.fur);
-   g.save();g.translate(x-119,231);g.scale(1.7,1.7);scentPaw(0,0);g.restore();
+   const px=x-51-68*hit,py=255-24*hit;
+   limb(x-49,253,px,py,9,catStyle.fur);
+   g.save();g.translate(px,py);g.scale(1.7,1.7);scentPaw(0,0);g.restore();
   }
  }
- if(!active)return;
- if(bite)bubble(angry?'ガブッ！':'かぷっ',116,100);
- else if(slap)bubble('バシッ！',95,110);
- else if(angry&&t<.78)bubble('ウーーー…',109,93);
- else if(b===2)bubble('バシッ バシッ',120,104);
- else if(b===3)bubble('ぼわっ',117,98);
+ if(t<0)return;
+ if(biteHeld)bubble(angry?'ガブッ！':'かぷっ',116,100);
+ else if(slap&&hit>.3)bubble('バシッ！',116,100);
+ else if(angry&&t<bite)bubble('ウーーー…',116,100);
+ else if(b===2&&t<1.1)bubble('バシッ バシッ',120,104);
+ else if(b===3&&t<1.1)bubble('ぼわっ',117,98);
 }
 function drawContact(s){
  if(s.touch.bristle)return drawReverse(s);

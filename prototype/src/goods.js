@@ -32,10 +32,40 @@ function activeParcel(v){
  const p=pendingDeliveries(v)[0];
  return p?.elapsed!==undefined&&(!v.life.cartonLeft||p.elapsed>0)?p:null;
 }
+// Keep the original parcel clock for older saves. New deliveries wait for
+// the cat to reach the carton before the flaps open.
+const unboxTime={arrive:2.2,open:3.55,peek:4.55,lift:6.45,placed:7.35,done:8.1};
+function parcelClock(t){
+ const a=unboxTime;
+ if(t<.5)return t;
+ if(t<a.open)return .5+(unpack.open-.5)*smooth(t,.5,a.open);
+ if(t<a.lift)return unpack.open+(unpack.reveal-unpack.open)*.99*smooth(t,a.open,a.peek);
+ if(t<a.placed)return unpack.reveal+(unpack.placed-unpack.reveal)*smooth(t,a.lift,a.placed);
+ return unpack.placed+(unpack.ready-unpack.placed)*smooth(t,a.placed,a.done);
+}
+function watchingParcel(v){
+ const p=activeParcel(v);
+ return v.life.phase==='rest'&&p?.watch>0&&p.watch<unboxTime.done?p:null;
+}
 function advanceParcel(v,dt){
  const p=activeParcel(v);
  if(!p||p.elapsed>=unpack.ready||v.chore||v.quiz||v.relocation)return;
- p.elapsed=Math.min(unpack.ready,p.elapsed+dt);
+ if(p.watch===undefined){p.elapsed=Math.min(unpack.ready,p.elapsed+dt);return}
+ if(v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.intro||!['empty','done'].includes(v.meal))return;
+ const a=unboxTime,c=v.cat;
+ p.watch=Math.min(a.done,p.watch+dt);
+ if(p.watch>.22){
+  const near=smooth(p.watch,a.peek,a.peek+.62)-smooth(p.watch,a.lift-.38,a.lift+.18);
+  // Walk behind the carton before turning towards its opening.
+  const behind=p.watch<=a.arrive&&c.x<190&&c.y<170;
+  const x=behind?191:207-near*(49-20*lifeSize(v));
+  const y=behind?155:205-10*near;
+  if(Math.abs(c.x-x)>1)v.life.right=c.x<x;
+  if(!walk(c,{x,y},143,dt)||behind)p.watch=Math.min(p.watch,a.arrive);
+  else v.life.right=false;
+ }
+ p.elapsed=parcelClock(p.watch);
+ if(p.watch===a.done)v.life.pause=0;
 }
 function displayedGoods(v){
  const items={...v.goods};
@@ -56,6 +86,7 @@ function validGoods(v){
  if(queue.length>installed.length||!queue.every(p=>p&&typeof p.box==='boolean'&&installed.includes(p.id)&&
     (p.elapsed===undefined||Number.isFinite(p.elapsed)&&p.elapsed>=0&&p.elapsed<=unpack.ready&&typeof p.gift==='boolean')&&
     (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
+    (p.watch===undefined||Number.isFinite(p.watch)&&p.watch>=0&&p.watch<=unboxTime.done&&p.elapsed===parcelClock(p.watch))&&
     (p.verdict===undefined||inspectionResults.includes(p.verdict))&&
     (p.checked===undefined||p.checked===true)&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
@@ -86,7 +117,7 @@ function installGoods(v,id,grant='',random=Math.random){
  // A traded-in item cannot be played with. Keep all other arrivals in order.
  v.deliveries=pendingDeliveries(v).filter(p=>p.id!==old);
  delete v.delivery;
- v.deliveries.push({id,elapsed:0,gift:!!grant,previous,box:random()<(v.nature==='sensitive'?.42:.28)});
+ v.deliveries.push({id,elapsed:0,watch:0,gift:!!grant,previous,box:random()<(v.nature==='sensitive'?.42:.28)});
  if(v.life.phase==='rest')v.life.pause=Math.min(v.life.pause,v.life.time+unpack.ready);
  note(v,(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
  return true;
@@ -107,7 +138,7 @@ function inspectionSpot(v){
  return {x:200,y:202};
 }
 const goodsStories={
- inspection:['検品ねこ','届いたものを両側からくんくん。',151,204,5.1,'新しい荷物をくんくん、念入りに検品した。'],
+ inspection:['検品ねこ','箱が届くと近寄って開封を見つめ、中をのぞいてから両側をくんくん。',151,204,5.1,'新しい荷物をくんくん、念入りに検品した。'],
  'tower-up':goodsEvent('tower-up','small','小さなタワーにぴょん','一番上までひと跳び。','小さなタワーをひと跳びで制覇した。'),
  'tower-down':goodsEvent('tower-down','small','タワーから着地','おしりを振って、すとん。','タワーから音もなく飛び降りた。'),
  'tower-watch':goodsEvent('tower-watch','small','下僕を見下ろす','見晴らしのいい場所から、じーっ。','タワーの上から下僕の動きを監視していた。',6),

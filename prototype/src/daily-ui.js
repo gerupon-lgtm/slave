@@ -144,6 +144,8 @@ function viewEntry(i){
    e={...e,frames};
   }
  }
+ // Re-time v0.86.0 recordings locally without rewriting the saved album.
+ if(e.id==='sakanade')e={...e,frames:Array(Math.ceil(reverseDuration*10)).fill(e.frames[0])};
  if(e.thrill)e={...e,frames:Array(Math.ceil((thrillEnd(e.thrill.kind)-thrillStart(e.thrill.kind))*10)).fill(e.frames[0])};
  display('view',heading(endings[e.id])+'<p>'+e.day+'日目の'+esc(e.name)+'　／　初めての目撃</p>'+
   (e.id==='pawPause'?'<p>何かをしようとしていた気がする。<br>本人も覚えていないかもしれない。</p>':'')+
@@ -166,9 +168,13 @@ function playEntry(now){
   syncThriller(v);
   if(v.rendered&&v.t>=thrillEnd(v.e.thrill.kind))return;
   v.rendered=v.t>=thrillEnd(v.e.thrill.kind);
- }else if(i===v.index&&(v.e.id!=='slipOut'||v.elapsed>=v.e.frames.length*100))return;
+ }else if(i===v.index&&(!['slipOut','sakanade'].includes(v.e.id)||v.elapsed>=v.e.frames.length*100))return;
  v.index=i;
  const f=v.e.frames[i],copy=frameState(f,v.e.day);
+ if(v.e.id==='sakanade'){
+  copy.catTime=Math.min(reverseDuration,v.elapsed/1000);
+  copy.touch={phase:'reverse',showStrokes:true,bristle:1,timer:copy.catTime};
+ }
  if(v.e.id==='slipOut'&&copy.diary?.hug)copy.diary.hug.t=Math.min(5,copy.diary.hug.t+v.elapsed%100/1000);
  copy.coatId=v.e.coatId??defaultCoat;
  copy.previewGender=ownerGender(s);

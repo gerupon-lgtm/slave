@@ -35,12 +35,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     backStroke(v,pointer,{x,y:218},{x:x+stride*sign,y:218});
    }
   };
-  pass(258,-1);assert.equal(v.touch.bristle,1);tickPet(v,.8);
+  pass(258,-1);assert.equal(v.touch.bristle,1);tickPet(v,1.4);
   pass(160,1);assert(!v.touch.bristle);
-  pass(258,-1);tickPet(v,.8);tickPet(v,5);assert(!v.touch.bristle);
+  pass(258,-1);tickPet(v,1.4);tickPet(v,5);assert(!v.touch.bristle);
   for(let i=1;i<=4;i++){
    pass(258,-1);assert.equal(v.touch.bristle,i);assert(valid(copy(v)));
-   for(let n=0;n<(i===4?120:40);n++)tickPet(v,.02);
+   for(let n=0;n<(i===4?280:70);n++)tickPet(v,.02);
   }
   assert.equal(v.diary.album[0].id,'sakanade');assert(valid(copy(v)));
   for(const f of v.diary.album[0].frames)drawContact(frameState(f,1));
@@ -53,7 +53,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  for(const result of inspectionResults){
   const v=fresh();installGoods(v,'mat','welcome',()=>result==='carton'?0:.9);
-  advanceParcel(v,unpack.ready);assert(tryGoods(v));v.deliveries[0].verdict=result;
+  advanceParcel(v,unboxTime.done);assert(tryGoods(v));v.deliveries[0].verdict=result;
   for(let n=0;n<480&&v.life.phase==='inspection';n++){
    tick(v,.02);
    if(n%10===0){assert(valid(copy(v)));draw(v)}
@@ -130,7 +130,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.deepEqual(v,legacy);
   assert(installGoods(v,'small','welcome',()=>0));assert(valid(copy(v)));
   assert(!tryGoods(v));assert(!displayedGoods(v).tower);
-  advanceParcel(v,unpack.ready);assert(tryGoods(v));assert.equal(v.life.phase,'inspection');
+  advanceParcel(v,unboxTime.done);assert(tryGoods(v));assert.equal(v.life.phase,'inspection');
   for(let i=0;i<800;i++){tick(v,.02);if(i%10===0){draw(v);assert(valid(v))}}
   assert(v.log.some(x=>x.includes(goodsStories['goods-box'][5])));
   restCat(v,3);
@@ -175,12 +175,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const advance=n=>{for(let i=0;i<n;i++)tick(x,.02)};
    const slot=goodsCatalog[id][0];
    advance(20);assert(activeParcel(x).elapsed<unpack.open);assert(!displayedGoods(x)[slot]);
-   advance(30);assert(activeParcel(x).elapsed>unpack.open);assert(!displayedGoods(x)[slot]);
+   advance(130);assert(activeParcel(x).elapsed<unpack.open);assert.equal(x.cat.x,207);
+   advance(65);assert(activeParcel(x).elapsed>unpack.open);assert(!displayedGoods(x)[slot]);
+   advance(55);assert(x.cat.x<180);assert(!displayedGoods(x)[slot]);
+   const restored=copy(x);assert(valid(restored));upgradeDiary(restored);
+   assert.equal(watchingParcel(restored).watch,watchingParcel(x).watch);
+   for(let n=0;n<125;n++)tick(restored,.02);
+   assert.equal(displayedGoods(restored)[slot],id);assert(valid(copy(restored)));
    assert(valid(copy(x)));draw(x);
-   advance(75);assert.equal(displayedGoods(x)[slot],id);assert.equal(x.life.phase,'rest');
+   advance(125);assert.equal(displayedGoods(x)[slot],id);assert.equal(x.life.phase,'rest');
    advance(10);assert.equal(x.life.phase,'inspection');
    for(let n=0;n<500&&x.life.phase==='inspection';n++)advance(1);
-   assert(x.diary.album.some(e=>e.id==='inspection'));assert.equal(x.life.phase,'goods-box');advance(3);
+   const entry=x.diary.album.find(e=>e.id==='inspection');
+   assert(entry.frames.some(f=>Array.isArray(f[37])&&f[37][1]<50));
+   assert(entry.frames.some(f=>Array.isArray(f[37])&&f[37][1]>500&&f[37][1]<600));
+   assert.equal(x.life.phase,'goods-box');advance(3);
    {
     stopActivity(x);advance(1);assert(x.life.cartonLeft>1);
     advance(85);assert.equal(x.life.cartonLeft,undefined);assert(activeParcel(x));
@@ -2435,7 +2444,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   const track=new Set();let notified=false,pawTicks=0;
   // The white cat notification can precede the thriller by one notification interval after the dance.
-  const frames=c.entry==='thriller'?(s.kitchen?.run?550:230):
+  const frames=['sakanade','inspection'].includes(c.entry)?450:c.entry==='thriller'?(s.kitchen?.run?550:230):
    c.id.startsWith('tray-')?850:c.id.startsWith('bowl-')?650:c.id.startsWith('idle-')?330:c.entry==='flehmen'?260:200;
   for(let n=0;n<frames;n++){
    tick(s,.04);
@@ -2511,6 +2520,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    // Each recorded frame is displayed for 100 ms including the last held frame.
    assert(Math.abs(held.length*.1-pawRaiseTime-seconds)<=.101,c.id+' replay length');
    assert.equal(s.diary.album.filter(e=>e.id==='pawPause').length,1);
+  }
+  if(c.id==='sakanade'||c.id==='inspection'){
+   const index=s.diary.album.findIndex(e=>e.id===c.id),entry=s.diary.album[index];
+   const before=JSON.stringify(entry);
+   viewEntry(index);
+   if(c.id==='sakanade')assert.equal(viewing.e.frames.length,Math.ceil(reverseDuration*10));
+   else assert(viewing.e.frames.some(f=>Array.isArray(f[37])));
+   for(let t=100;t<=viewing.e.frames.length*100+100;t+=100)playEntry(t);
+   assert.equal(viewing.index,viewing.e.frames.length-1);
+   assert.equal(JSON.stringify(entry),before);close();
   }
   if(c.id==='slipOut'){
    const index=s.diary.album.findIndex(e=>e.id==='slipOut'),entry=s.diary.album[index];
@@ -2827,7 +2846,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const slot=goodsCatalog[item][0];
    assert.equal(displayedGoods(s)[slot],id==='goods-upgrade'?'small':undefined);
    step(1);assert(valid(copy(s)));assert(activeParcel(s).elapsed<unpack.reveal);
-   step(1);assert.equal(displayedGoods(s)[slot],item);assert(activeParcel(s));
+   step(6.6);assert.equal(displayedGoods(s)[slot],item);assert(activeParcel(s));
    prepareUntil(s,()=>s.life.phase===story);assert(valid(s));
    prepareUntil(s,()=>!pendingDeliveries(s).length);assert(s.life.cartonLeft>0);
    step(1.8);assert(!s.life.cartonLeft);

@@ -112,6 +112,8 @@ function goodsAction(id){
 function deliveryCaption(v,msg){
  const p=activeParcel(v);
  if(!p?.elapsed||p.elapsed>=unpack.ready)return msg;
+ if(p.watch>=unboxTime.peek&&p.watch<unboxTime.lift)return '箱の中まで、のぞきこんでいる。';
+ if(p.watch>=unboxTime.arrive&&p.watch<unboxTime.peek)return '開けるところを、じーっ。';
  if(p.elapsed<unpack.open)return '段ボールが届いた！';
  if(p.elapsed<unpack.reveal)return 'ぱかっ。';
  return goodsCatalog[p.id][1]+'を置いた。';

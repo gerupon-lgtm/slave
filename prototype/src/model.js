@@ -234,6 +234,16 @@ function beginPet(s,forced=''){
  c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
  s.pet=0;s.finger=0;s.scene='pet';
 }
+// One clock drives the demonstration, album playback and the exported movie.
+// A real drag skips the lead-in and starts at the instant the cat reacts.
+const reverseTiming={first:1.7,interval:3.2,bite:1.45,punch:2.75,release:3.75,end:5.35};
+const reverseLast=reverseTiming.first+3*reverseTiming.interval;
+const reverseDuration=reverseLast+reverseTiming.end;
+function reversePose(c){
+ if(!c.showStrokes)return {level:c.bristle,t:c.timer,active:c.phase==='reverse'};
+ const index=Math.min(3,Math.floor(c.timer/reverseTiming.interval));
+ return {level:index+1,t:c.timer-reverseTiming.first-index*reverseTiming.interval,active:true};
+}
 // Count a deliberate pass along the back once, independent of pointer frequency.
 function backStroke(s,press,prev,pt){
  const c=s.touch;
@@ -316,12 +326,15 @@ function tickPet(s,dt){
  }
  c.timer+=dt;
  if(c.phase==='reverse'){
-  if(c.bristle===4&&c.timer>=1.5&&c.timer-dt<1.5){
+  const last=c.showStrokes?reverseLast:0;
+  const finish=c.showStrokes||c.bristle===4;
+  const record=last+reverseTiming.release;
+  if(finish&&c.timer>=record&&c.timer-dt<record){
    note(s,diaryLines.touch.punch);
    witness(s,'sakanade');
   }
-  if(c.timer>=(c.bristle===4?2.25:.72)){
-   if(c.bristle===4){delete c.bristle;delete c.settle}
+  if(c.timer>=last+(finish?reverseTiming.end:1.35)){
+   if(finish){delete c.bristle;delete c.settle;delete c.showStrokes}
    touchPhase(c,'idle');
   }
   return;
@@ -1414,6 +1427,7 @@ function tryKaruta(v,random=Math.random){
  return true;
 }
 function tickPace(v){
+ if(pendingDeliveries(v).length||v.life.cartonLeft)return;
  const h=v.house;
  if(v.scene!=='room'||v.intro||v.flow||v.visit||v.thrill||v.quiz||v.relocation||v.chore||v.action||v.target||
     v.cue||v.holding||v.quizInvite||v.guests?.bell||v.life.phase!=='rest'||v.age<3||h.dodge||h.flehmen||h.reply||h.seated||mealInProgress(v))return;
@@ -1601,6 +1615,7 @@ function valid(s){
   if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.mood!=='wrestle'||!['empty','done'].includes(s.meal))return false;
   if(c.challenge!==undefined&&(c.challenge!==true||!['handKick','free'].includes(c.phase)))return false;
  }
+ if(c?.showStrokes!==undefined&&(c.showStrokes!==true||c.phase!=='reverse'))return false;
  if(c&&(c.bristle!==undefined||c.settle!==undefined||c.phase==='reverse')&&
     (![1,2,3,4].includes(c.bristle)||!num(c.settle,5)||!c.settle))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
