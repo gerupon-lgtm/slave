@@ -1157,6 +1157,27 @@ function drawGreeting(s){
  }
  if(shut&&t>2.36)heart(121,125-23*(t-2.36));
 }
+// The quick bite and the end of a reverse stroke use the same grip.
+function bittenHand(catX,withdraw=0,drop=0){
+ sleeve(catX-53-withdraw,243+drop,Math.PI-.22,1.84);
+}
+function reverseTail(sheet,puffed,time){
+ // Pivot the striped tail behind the rump, overlapping the root by a few
+ // pixels so that a fast change of direction never opens a gap.
+ const beat=time*16;
+ const swing=Math.sin(beat+.19*Math.sin(2*beat));
+ const angle=puffed?-.1+.58*swing:-.15+.78*swing;
+ g.save();
+ if(puffed){
+  g.translate(119,58);g.rotate(angle);
+  g.drawImage(sheet,546,136,48,44,-29,-58,48,44);
+  g.drawImage(sheet,562,180,32,17,-13,-14,32,17);
+ }else{
+  g.translate(121,74);g.rotate(angle);
+  g.drawImage(sheet,104,31,30,47,-17,-43,30,47);
+ }
+ g.restore();
+}
 function drawReverse(s){
  const c=s.touch,{level,t,active}=reversePose(c);
  const b=t<0?level-1:level,angry=b===4;
@@ -1168,11 +1189,21 @@ function drawReverse(s){
  const lean=smooth(lunge,0,.16)*(1-smooth(lunge,.88,1.2));
  const x=204-Math.round(9*lean+12*hit),z=1.85;
  shadow(194,292,103,13);
+ // Follow one hand continuously from the bite to the impact, then recoil.
+ const hand=active&&angry&&t>bite-.58&&t<punch+.91;
+ const approach=1-smooth(t,bite-.58,bite+.12);
+ const loosen=smooth(t,bite+.88,punch+.13);
+ const recoil=smooth(t,punch+.23,punch+.91);
+ const withdraw=180*approach+50*loosen+126*recoil;
+ const drop=32*approach+3*loosen+53*recoil;
+ // Once clear of the muzzle the hand goes behind the striking paw.
+ if(hand&&t>=punch)bittenHand(x,withdraw,drop);
  // Keep the coat's original forehead and ear roots. Tilt only the tips
  // outwards, using the same head for every pose so the ears never jump.
  if(b>=2){
   const sheet=ageSheet(catStyle);
   g.save();g.translate(x,291);g.scale(z,z);g.translate(-77,-127);
+  reverseTail(sheet,b>=3,s.catTime);
   // Draw a single head and a single tail, including during the lunge.
   if(b>=3){
    // Use the arched body below the brow, with the same folded ears.
@@ -1183,7 +1214,8 @@ function drawReverse(s){
    paw(px,py);
    g.drawImage(sheet,456,207,152,31,0,71,152,31);
    g.drawImage(sheet,511,238,97,34,55,102,97,34);
-   g.drawImage(sheet,510,136,98,71,54,0,98,71);
+   g.drawImage(sheet,510,180,52,13,54,44,52,13);
+   g.drawImage(sheet,510,193,98,14,54,57,98,14);
    // Cover the original tucked ear behind the tilted one.
    r(61,58,18,15,catStyle.fur);r(70,73,8,3,catStyle.fur);
    r(71,69,2,6,ink);r(73,74,2,5,ink);
@@ -1191,8 +1223,6 @@ function drawReverse(s){
   }else{
    g.drawImage(sheet,0,64,76,72,0,64,76,72);
    g.drawImage(sheet,76,74,76,62,76,74,76,62);
-   g.save();g.translate(116,74);g.rotate(.36*Math.sin(s.catTime*7));
-   g.drawImage(sheet,100,0,52,74,-16,-74,52,74);g.restore();
   }
   const root=b>=3?61:64;
   for(let y=root-8;y<root;y++){
@@ -1215,6 +1245,10 @@ function drawReverse(s){
    for(let j=0;j<4;j++)r(-3+3*j-offset,-2-2*j-offset,5+2*offset,4+4*j+2*offset,color);
   }
   g.restore();
+ }
+ if(hand&&t<punch){
+  if(biteHeld)r(biteCenter(x,false)-12,223,25,8,catStyle.atlasMuzzle);
+  bittenHand(x,withdraw,drop);
  }
  if(biteHeld)biteFace(biteCenter(x,!angry),!angry);
  if(t<0)return;
@@ -1267,7 +1301,7 @@ function drawContact(s){
   if(m!=='free')r(mouthX-12,223,25,8,catStyle.atlasMuzzle);
   if(a.mood==='wrestle'){
    sleeve(146-dx+208*retract,231+retract*113,.76,1.86);
-  }else sleeve(151-dx-205*retract,243+retract*53,Math.PI-.22,1.84);
+  }else bittenHand(catX,205*retract,53*retract);
   if(m!=='free'){
    biteFace(mouthX,gentle);
    bubble(gentle?'かぷっ':'ガブッ！',135,111);

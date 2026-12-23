@@ -211,13 +211,25 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('continue');run(2);assert(!voice);activate('leave');
  activate('more');run(2);
  const originalSleeve=sleeve;
- sleeve=()=>assert.fail('Reverse strokes must not draw a second hand');
+ const handFrames=[];
+ sleeve=(x,y,...rest)=>{
+  assert.equal(s.touch.bristle,4);
+  assert.equal(s.touch.phase,'reverse');
+  handFrames.push([s.touch.timer,x,y]);
+  originalSleeve(x,y,...rest);
+ };
  for(let pass=1;pass<=4;pass++){
   stage.onpointerdown(point(263,223));drag(235,220);drag(188,215);drop();
   assert.equal(s.touch.bristle,pass);assert.equal(s.touch.phase,'reverse');
   run(pass===4?120:32);
  }
  sleeve=originalSleeve;
+ assert(handFrames.some(([t,x])=>t>1.65&&t<2.2&&x>135));
+ assert(handFrames.some(([t,x])=>t>2.97&&t<3.08&&x>75&&x<100));
+ for(let i=1;i<handFrames.length;i++){
+  const [t,x,y]=handFrames[i], [prev,u,v]=handFrames[i-1];
+  assert(t-prev<.09&&Math.hypot(x-u,y-v)<30,'hand jumped during reverse stroke');
+ }
  assert(s.diary.album.some(e=>e.id==='sakanade'));assert(valid(s));activate('leave');
  activate('wrestle');run(1);rub();assert(voice);
  for(let i=0;i<6;i++)rub();
