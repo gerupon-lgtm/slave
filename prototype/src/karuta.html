@@ -983,8 +983,8 @@ if(new URLSearchParams(location.search).get('voice')==='1'){
   $('samples').append(b)
  }
  const current=deck.find(d=>d[0]==='に')[4];
- addSample('に　今回の読み',current);
- addSample('に　前の読み',current.replace('げぼくのはなに','げぼくの、はなに'));
+ addSample('に　今回の読み（漢字）',current);
+ addSample('に　前の読み（ひらがな）',current.replace('鼻','はな'));
  for(const [kana,a,b,,text] of deck)if(kana!=='に')addSample(kana+'　'+a+'　'+b,text);
  dialog.onclose=stopSample;
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSample()});

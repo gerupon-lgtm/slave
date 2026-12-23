@@ -72,12 +72,13 @@ async function checkSpeech(p){
  const actual=await p.evaluate(()=>deck.map(([k,a,b,label])=>[k,a+'　'+b,label]));
  assert.deepEqual(actual,rows.map(([k,text,,label])=>[k,text,label]));
  assert.deepEqual(lines,rows.map(([,,spoken])=>spoken));
- assert(lines.every(line=>/^[ぁ-んー]+(、[ぁ-んー]+)+[。？]$/.test(line)));
- assert(lines.includes('にくきゅうで、げぼくのはなに、ふたをする。'));
+ assert(lines.every((line,i)=>rows[i][0]==='に'
+  ? line==='にくきゅうで、げぼくの鼻に、ふたをする。'
+  : /^[ぁ-んー]+(、[ぁ-んー]+)+[。？]$/.test(line)));
  assert(lines.includes('まどのとり、ねこわかかかか、あれ、どこだ？'));
  assert.deepEqual(rows.find(([k])=>k==='さ'),['さ','さっきの掃除　見ているそばから　砂の道','さっきのそうじ、みているそばから、すなのみち。','猫砂']);
- console.log('全24枚の画面表示・発声用ひらがな・絵札の目印と資料の一致 OK');
- console.log('模擬音声で24枚の文字・ひらがな・読み終わり・中断・消音・非対応時の進行 OK')
+ console.log('全24枚の画面表示・音声原稿・絵札の目印と資料の一致 OK');
+ console.log('模擬音声で24枚の文字・音声原稿・読み終わり・中断・消音・非対応時の進行 OK')
 }
 // Hold both network mixes and the device clock on a fresh visit. Inspect
 // real decoded samples, not just whether start() was called on a source.
@@ -249,7 +250,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.2');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.3');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
@@ -496,8 +497,8 @@ async function checkMusic(p){
    samples.forEach(b=>b.click());
    const [current,prior,...others]=spoken;
    return phase==='idle'&&cancelled===24&&spoken.length===25&&
-    current.text==='にくきゅうで、げぼくのはなに、ふたをする。'&&
-    prior.text==='にくきゅうで、げぼくの、はなに、ふたをする。'&&
+    current.text==='にくきゅうで、げぼくの鼻に、ふたをする。'&&
+    prior.text==='にくきゅうで、げぼくのはなに、ふたをする。'&&
     spoken.every(u=>u.lang==='ja-JP'&&u.rate===.95)&&
     deck.every(d=>[current,...others].some(u=>u.text===d[4]))
   }));
