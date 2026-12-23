@@ -80,9 +80,12 @@ function stopSong(){
 }
 function creditsScreen(){
  const link=(url,label)=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+'</a>';
- display('credits','<section class="credits">'+heading('下僕の日常')+'<small>猫と暮らす日々　／　v@VER@</small>'+
- '<h3>企画・制作</h3><dl>'+[['発案','ぴちょんくん'],['構成・ゲームデザイン','シクミラボ'],['開発','シクミラボ'],['グラフィック','シクミラボ'],['音楽・効果音','シクミラボ']].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
- '<p>作成支援ツール<br><strong>NotePort by シクミラボ</strong><br>'+link('https://noteport.sikumilab.com/','https://noteport.sikumilab.com/')+'</p>'+
+ display('credits','<section class="credits staff">'+heading('下僕の日常')+'<small>猫と暮らす日々　／　v@VER@</small>'+
+ '<h3>企画・制作</h3><dl>'+
+ '<dt>発案</dt><dd>ぴちょんくん</dd>'+
+ '<dt>構成<br>ゲームデザイン<br>開発<br>グラフィック<br>音楽・効果音</dt><dd>シクミラボ</dd>'+
+ '<dt>猫監修<br>モデル</dt><dd><strong class="modelCredit">'+padPrint+'もなか</strong></dd></dl>'+
+ '<p>音楽作成支援ツール<br><strong>NotePort by シクミラボ</strong><br>'+link('https://noteport.sikumilab.com/','https://noteport.sikumilab.com/')+'</p>'+
  '<h3>SPECIAL THANKS</h3><p>すべての猫と、その下僕たち</p>'+btn('songs','サウンドテスト','mint')+
  '<details><summary>使用音源・ライセンス</summary><p>猫あるあるカルタの読み札<br>VOICEVOX:九州そら</p><p>Salamander Grand Piano<br>© Alexander Holm　'+link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')+'</p>'+
  '<p>Musyng Kite<br>'+link('https://github.com/gleitz/midi-js-soundfonts','MIDI.js Soundfonts')+'　'+link('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')+'</p>'+

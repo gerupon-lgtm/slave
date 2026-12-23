@@ -1,18 +1,18 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.84.0。
+2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.84.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.84.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.1#event=mole-occupy)
 
 ネズミ争奪戦 v0.84.0 は --race、カルタ v0.10.0 は --karuta で本編と一緒に出力。道場の入場は本編の爪とぎと連動。抽選と試し方は[ミニゲーム企画メモ](docs/minigames.md)を参照。
 
 ## 本編 v0.82.0 のカルタ
 
-[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.0#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
+[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.84.1#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
 
 本編のルートで `python3 prototype/build.py`、`python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-home-karuta.cjs /tmp/cat-normal` で両方の誘い、対戦、保存、再戦を確認する。抽選の境界は `node prototype/test.cjs` で確認する。
 

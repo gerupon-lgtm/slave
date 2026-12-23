@@ -4,7 +4,7 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.0#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.84.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.1#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 
@@ -50,7 +50,7 @@ tools/check-karuta.cjs と tools/check-home-karuta.cjs で９枚の５秒カウ�
 
 時計は実時間２分で１時間が目安。愛猫の催促と下僕の食事は別々です。「手帳」の図鑑に未発見のヒントを最大３件表示し、就寝前には「今日の一枚」を選べます。初昇格後は「しぐさ」からゆっくりまばたきができます。
 
-「設定・復元」または「設定」から「クレジット・サウンドテスト」へ。本編で体験した場面の曲を試聴できます。消音でも解放されます。作成支援ツールは [NotePort by シクミラボ](https://noteport.sikumilab.com/)。
+「設定・復元」または「設定」から「クレジット・サウンドテスト」へ。本編で体験した場面の曲を試聴できます。消音でも解放されます。猫あるある・しぐさ・ゴロゴロのモデルは、もなか。音楽作成支援ツールは [NotePort by シクミラボ](https://noteport.sikumilab.com/)。
 
 - U1〜15 は初朝の案内、６操作の位置、来客待ち、クイズの見送り、勝負の解放と報酬、表示色と小画面を確認する。
 - V1〜16 は全６間取りの窓、玄関、来客、抱っこ５種、台所と掃除道具、食事と水、前足を確認する。初回タイトルは空室を維持する。

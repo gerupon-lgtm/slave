@@ -22,6 +22,18 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await tap('menu');if(normal)assert.doesNotMatch(await p.locator('#popup').innerText(),/検証|お試し|イベント確認/);
   const checkCredit=async()=>{
    await tap('credits');
+   assert.deepEqual(await p.locator('.credits dt').allInnerTexts(),['発案','構成\nゲームデザイン\n開発\nグラフィック\n音楽・効果音','猫監修\nモデル']);
+   assert.deepEqual(await p.locator('.credits dd').allTextContents(),['ぴちょんくん','シクミラボ','もなか']);
+   assert.equal(await p.locator('.modelCredit').evaluate(el=>el.firstChild.nodeName),'svg');
+   for(const [width,height] of [[320,568],[375,667],[390,844],[360,580]]){
+    await p.setViewportSize({width,height});
+    assert(await p.locator('#popup').evaluate(el=>{
+     const cells=[...el.querySelectorAll('.credits dt,.credits dd')];
+     return cells.every(cell=>getComputedStyle(cell).justifyContent==='center')&&
+      el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1
+    }), 'credits layout '+width+'x'+height);
+   }
+   assert.match(await p.locator('.credits').textContent(),/音楽作成支援ツールNotePort by シクミラボ/);
    assert.equal(await p.locator('.credits dt').filter({hasText:/^発案$/}).locator('+ dd').innerText(),'ぴちょんくん');
   };
   await checkCredit();
