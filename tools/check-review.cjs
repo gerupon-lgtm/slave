@@ -27,7 +27,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await checkCredit();
   assert.equal(await p.locator('a[href="https://noteport.sikumilab.com/"]').innerText(),'https://noteport.sikumilab.com/');
   await tap('songs');
-  assert.equal(await p.locator('.songs button').count(),18);
+  assert.equal(await p.locator('.songs button').count(),19);
   assert.equal(await p.locator('.songs button:enabled').count(),await run('settings.heard?.length||0'));
   if(!normal){
    await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');

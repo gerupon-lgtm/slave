@@ -275,7 +275,8 @@ async function check(url) {
       await page.locator('#badge:enabled').waitFor({timeout:10000});
       await tap('serve');
       await page.locator('#panel [data-act="day"]:enabled').waitFor({timeout:45000});
-      await tap('toy');
+      await tap('playMenu');
+      await action(page,'toy');
       await tap('leave');
       await tap('day');
       await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});

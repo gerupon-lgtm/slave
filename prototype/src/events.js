@@ -365,7 +365,7 @@ window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=
  if(handSource!=null)handUp(handSource,true);
 });
 window.addEventListener('blur',()=>{toolPointer=null;signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
-popup.oncancel=e=>{e.preventDefault();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
+popup.oncancel=e=>{e.preventDefault();if(menu==='karuta')return $('karutaFrame').contentWindow.requestExit?.();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
@@ -624,7 +624,7 @@ function loop(now){
   }
   trackSceneSongs(s);
   syncScore(s.flow);syncCrunch(s);syncMusic();
-  const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

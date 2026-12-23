@@ -805,6 +805,9 @@ const diaryLines={
   wash:'そっと手を引くと、その場で毛づくろいを始めた。',
  },
  play:{
+  karutaFound:'ソファの下から、猫がカルタの絵札を引っぱり出した。',
+  karutaWin:'カルタで先に札を取った。悔しそうな前足が札をかきまぜた。',
+  karutaCat:'カルタは猫の勝ち。札の上で得意げな顔。',
   moleWin:'「下僕、そこ！」でネズミを３回先取りした。',
   moleCat:'「下僕、そこ！」は猫の勝ち。前足にはかなわない。',
   ballWin:'返球を３回キャッチ！　猫はボールを見つめている。',
@@ -1355,6 +1358,21 @@ function anotherMeal(v){
  Object.assign(v,{meal:'return',outcome:'',remaining:13,visiting:false,holding:0,solo:false,called:false,away:false,wait:0});
  mealPlan(v).asking=false;
 }
+// Diary entries are unique first sightings. Replays and old discoveries
+// never count. Store both hits and misses across saves and house moves.
+function tryKaruta(v,random=Math.random){
+ const d=v.diary;
+ if(v.meal!=='done'||d.stamp||d.discovery||v.playHint||d.album.length<5||
+    experiencedGames(v).includes('karuta'))return false;
+ // A first invitation is guaranteed at 51, even after a miss earlier today.
+ if(d.karutaFound||d.album.length<=50){
+  if(d.karutaDay===v.day||d.album.filter(entry=>entry.day===v.day).length<5)return false;
+  d.karutaDay=v.day;
+  if(random()>=.10)return false;
+ }
+ roomPhase(v.life,'findKaruta');
+ return true;
+}
 function tickPace(v){
  const h=v.house;
  if(v.scene!=='room'||v.intro||v.flow||v.visit||v.thrill||v.quiz||v.relocation||v.chore||v.action||v.target||
@@ -1379,18 +1397,35 @@ function tickPace(v){
    v.life.i2Quiet=careful||(!active&&level%2===0);
    if(careful)v.life.i2Shy=true;
   }
- }else if(!v.quizInvite&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
+ }else if(!tryKaruta(v)&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
   h.ballAt=v.age+160+Math.random()*90;
   inviteDuel(v,'rollBall');
  }
 }
-const games77=['dojo','ball','mole'];
+// Stable keys set menu order and link to the matching room icons.
+const playTitles={dojo:'ねこぱんち道場',ball:'猫と下僕とラリーと',mole:'ネズミ争奪戦',karuta:'猫あるあるカルタ'};
+const gameIds=Object.keys(playTitles);
+function karutaTitle(v){return 'それ、'+v.name+'の。'}
+function recordKaruta(v,me,cat){
+ const d=v.diary;
+ if(!experiencedGames(v).includes('karuta')){
+  d.games=[...experiencedGames(v),'karuta'];d.newGame='karuta';
+ }
+ const key=me>cat?'karutaWins':'karutaCatWins';
+ d[key]=(d[key]||0)+1;
+ note(v,me>cat?diaryLines.play.karutaWin:diaryLines.play.karutaCat);
+ complete(v,'karuta',0);
+}
 function experiencedGames(v){
  const d=v.diary;
  if(!d)return [];
  if(!d.games){
-  const legacy=[d.catWins||d.myWins||v.log.some(l=>l.endsWith(diaryLines.dojo.bored)),d.ballWins||d.ballCatWins,d.moleWins||d.moleCatWins];
-  return games77.filter((_,i)=>legacy[i]);
+  const legacy={
+   dojo:d.catWins||d.myWins||v.log.some(l=>l.endsWith(diaryLines.dojo.bored)),
+   ball:d.ballWins||d.ballCatWins,mole:d.moleWins||d.moleCatWins,
+   karuta:d.karutaWins||d.karutaCatWins
+  };
+  return gameIds.filter(id=>legacy[id]);
  }
  return d.games;
 }
@@ -1404,7 +1439,7 @@ function trackGames(v){
   }
  }else if(v.scene==='room'&&!v.flow&&!v.intro){
   if(d.newGame&&!d.stamp&&!d.discovery&&!v.visit&&!v.quiz&&!v.guests?.bell){
-   v.playHint=({dojo:'ねこぱんち道場',ball:'猫と下僕とラリーと',mole:'ネズミ争奪戦'})[d.newGame];
+   v.playHint=playTitles[d.newGame];
    v.hintUntil=v.catTime+4;delete d.newGame;
   }
   if(v.playHint&&v.catTime>=v.hintUntil){delete v.playHint;delete v.hintUntil}
@@ -1415,12 +1450,14 @@ function validReview(v){
  const d=v.diary,h=v.house,p=h?.pace;
  const num=n=>Number.isFinite(n)&&n>=0&&n<=1e12;
  if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>31))return false;
- if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>3||d.games.some(k=>!games77.includes(k))||new Set(d.games).size!==d.games.length))return false;
- if(d?.newGame!==undefined&&!games77.includes(d.newGame))return false;
- if(v.playHint!==undefined&&(!['ねこぱんち道場','ボール遊び','猫と下僕とラリーと','ネズミ争奪戦'].includes(v.playHint)||!num(v.hintUntil)))return false;
+ if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>gameIds.length||d.games.some(k=>!gameIds.includes(k))||new Set(d.games).size!==d.games.length))return false;
+ if(d?.newGame!==undefined&&!gameIds.includes(d.newGame))return false;
+ if(v.playHint!==undefined&&(!['ボール遊び',...Object.values(playTitles)].includes(v.playHint)||!num(v.hintUntil)))return false;
  if(h?.memory!==undefined&&!['early','called','selfReturn'].includes(h.memory))return false;
  if([h?.remembered,h?.ateCake,v.life?.i2Quiet,v.life?.i2Shy].some(flag=>flag!==undefined&&typeof flag!=='boolean'))return false;
  if(h?.ballAt!==undefined&&!num(h.ballAt))return false;
+ if(d?.karutaFound!==undefined&&typeof d.karutaFound!=='boolean')return false;
+ if(d?.karutaDay!==undefined&&(!Number.isInteger(d.karutaDay)||d.karutaDay<1||d.karutaDay>v.day))return false;
  if(p!==undefined&&(!p||![p.lunch,p.supper].every(n=>n===null||num(n))||!num(p.next)||!Number.isSafeInteger(p.tries)||p.tries<0||typeof p.asking!=='boolean'))return false;
  return true;
 }

@@ -482,9 +482,10 @@ function activate(id,style=''){
  if(id==='slow-wink')return slowWink();
  if(menu==='careMenu'&&id==='desk')close();
  if(menu==='playMenu'){
-  if(id==='toy')close();
+  if(id==='toy'){close();enterRoom(s)}
   else if(id.startsWith('play-')){
    const key=id.slice(5);
+   if(key==='karuta')return openKaruta();
    if(!mealInProgress(s)&&replayChoices().includes(key)){close();replayGame(key)}
    return;
   }
@@ -654,7 +655,8 @@ function activate(id,style=''){
 const icons={
  dojo:'<path fill="#ff9f8c" d="M2 5h3v5H2zM6 2h3v5H6zM11 2h3v5h-3zM15 5h3v5h-3zM7 9h6v2h2v2h2v4h-2v1H5v-1H3v-4h2v-2h2z"/>',
  ball:'<circle cx="10" cy="10" r="8" fill="#ff874a" stroke="#fff4ce" stroke-width="2"/><path d="M3 9l6-6m-5 12L15 4m-4 13 6-6" stroke="#ffd160" stroke-width="2"/>',
- mole:'<path fill="#d2d2ed" d="M1 12h3V9h2V4h5v5h5v2h2v5H4v-2H1z"/><path fill="#ff988b" d="M1 12h2v2H1zM7 5h3v3H7z"/><path d="M5 11h2v2H5z"/>',
+ karuta:'<path fill="#fff0c6" stroke="#bd4841" stroke-width="2" d="M3 1h14v18H3z"/><path class="detail" fill="#e48435" d="M6 7l3 2h2l3-2v7H6z"/><path class="detail" fill="#bd4841" d="M5 3h4v3H5z"/>',
+ mole:'<path fill="none" stroke="#ff988b" stroke-width="1.6" d="M14 13h3V9h2V6"/><path fill="#d2d2ed" d="M0 12h2v-2h2V8h1V4h5v4h3v2h2v5h-2v1H4v-2H0z"/><path class="detail" fill="#ff988b" d="M0 12h2v2H0zM6 5h3v3H6z"/><path class="detail" d="M4 11h2v2H4z"/>',
  food:'<path fill="#fff1c9" d="M2 8h16v5H2z"/><path fill="#ec8265" d="M3 11h14l2 5H1z"/><path fill="#ffc85d" d="M4 6h4v2H4zM9 4h3v4H9zM13 6h3v2h-3z"/>',
  toy:'<path stroke="#ffe3b1" stroke-width="2" d="M2 18L16 4"/><path fill="#ff7b76" d="M7 11V5h3V3h3V1h6v6h-2v3h-3v2z"/><path fill="#ffda83" d="M6 10h4v4H6z"/>',
  pet:'<path fill="#ffdab0" d="M5 4h2v6h1V2h2v8h1V3h2v7h1V5h2v9h-2v3h-1v2H7v-2H5v-2H3v-3H1V9h2v2h2z"/>'
@@ -696,15 +698,18 @@ function restingCaption(){
  if(x>110&&x<230&&y<145)return '窓辺で、ひと休み。';
  return 'のんびり、ひと休み。';
 }
-const playTitles={dojo:'ねこぱんち道場',ball:'猫と下僕とラリーと',mole:'ネズミ争奪戦'};
 function replayChoices(){return typeof experiencedGames==='function'?experiencedGames(s):[]}
 function playMenu(){
  const list=replayChoices();
- if(!list.length)return activate('toy');
  const eating=mealInProgress(s);
- const option=id=>eating?'<button disabled>'+playTitles[id]+'</button>':care('play-'+id,playTitles[id],id);
- display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices">'+
-  care('toy','猫じゃらし')+list.map(option).join('')+'</div>'+
+ const option=id=>{
+  if(!list.includes(id))return '<button disabled class="playShadow" aria-label="まだ見つけていない遊び">'+roomIcon(id)+'<span aria-hidden="true">？</span></button>';
+  const label=id==='karuta'?'<span class="karutaTitle"><small>'+playTitles[id]+'</small>'+esc(karutaTitle(s))+'</span>':playTitles[id];
+  return eating?'<button disabled>'+roomIcon(id)+label+'</button>':care('play-'+id,label,id);
+ };
+ display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices" role="group" aria-label="遊びの一覧">'+
+  care('toy','猫じゃらし')+gameIds.map(option).join('')+'</div>'+
+  (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
   (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+btn('back','部屋に戻る'));
 }
 function gestureMenu(){
@@ -717,14 +722,14 @@ function roomActions(){
  if(cleanTrayView(s))return row('<button disabled>お掃除完了</button>');
  if(s.chore)return row(gripButton(),btn('putAway',s.chore==='scoop'?'あとで続ける':s.chore==='mop'?'床拭きをやめる':'掃除機をしまう'));
  if(inLap(s))return row(btn('standUp','立ち上がる','mint'));
- const locked=outside(s.life.phase)||s.life.phase==='wormTrap',play=replayChoices().length;
+ const locked=outside(s.life.phase)||s.life.phase==='wormTrap';
  const action=(id,label,style='mint',disabled=false)=>disabled||locked?'<button data-act="'+id+'" disabled>'+label+'</button>':btn(id,label,style);
  const meal=s.meal==='empty'?'ごはん':canTopUp()?'ごはん追加':'器のそばへ';
  const desk=wallet(s).offer?'mint transferPending':'mint';
  return '<div class="row choices">'+
   action('food',roomIcon('food')+meal,s.meal==='empty'&&!canWarn(s)?'sun':'mint',s.action==='food')+
   action('pet',roomIcon('pet')+'なでる')+
-  action(play?'playMenu':'toy',roomIcon('toy')+(play?'あそぶ':'猫じゃらし'),s.playHint?'mint discovered':'mint')+'</div>'+
+  action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
    action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()));
 }
@@ -1034,7 +1039,7 @@ function hud(){
  const roaming=room&&!s.flow&&!s.chore&&!s.thrill&&!challenge&&!s.quiz&&!s.relocation&&!s.visit&&!inLap(s)&&!cleanTrayView(s)&&s.life.phase!=='wormTrap';
  const quiet=roaming&&!reaction&&!frame&&performance.now()>=until&&!readingResume(s);
  const notice=quiet&&typeof doorNotice==='function'&&doorNotice(s);
- const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+s.playHint+'」へ。':'';
+ const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+(s.playHint===playTitles.karuta?karutaTitle(s):s.playHint)+'」へ。':'';
  const detail=quiet&&!notice&&!playTip&&typeof roomNotice==='function'&&roomNotice(s);
  const instruction=quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();

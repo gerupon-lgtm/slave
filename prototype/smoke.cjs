@@ -592,9 +592,10 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   v.match.phase='result';Object.assign(v.match.receive,{points:3,catPoints:2});
   trackSceneSongs(v);assert(canListen('win')&&!canListen('lose'));
   v.match={...newMole(),phase:'end',cat:3};trackSceneSongs(v);
+  unlockSongs('otetsuki');
   assert.deepEqual(JSON.parse(localStorage.getItem(config)).heard.sort(),[...songKeys].sort());
   settings=prior;write(config,JSON.stringify(settings));
-  console.log('All 18 songs while muted, legacy receipts, random variants and trial isolation OK');
+  console.log('All 19 songs while muted, legacy receipts, random variants and trial isolation OK');
  }
  const newer={...s,revision:s.revision+1};write(key,JSON.stringify(newer));
  activate('suspend');assert.equal(menu,'saveError');assert(blocked);

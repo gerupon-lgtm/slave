@@ -113,8 +113,8 @@ function startFloorEvent(s){
  s.life.previous='floor';s.life.round++;
  roomPhase(s.life,s.residence==='garden'?'toTatami':'toSlide');
 }
-const roomChallenges=['rollBall','moveMole','boxMole','sofaMole','bedMole','gateDuel','againDuel','chaseDuel'];
-const extraPhases=[...roomChallenges,...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
+const roomChallenges=['karuta','rollBall','moveMole','boxMole','sofaMole','bedMole','gateDuel','againDuel','chaseDuel'];
+const extraPhases=[...roomChallenges,'findKaruta','pullKaruta',...Object.keys(roomStories),...slidePhases,...tatamiPhases,'wormTrap','wormRoll',...bowlPhases,'toGroom',...sitting,...hiddenCat,'toTray','relief','digging','dashOut','chaseStart','playTag','tagTurn','checkpoint','circle','breakAway','reinvite','scoot','sideJump','grit','trackHome','lapDown','sofaExit'];
 const fixtures={seat:{x:94,y:295},water:{x:204,y:157},tray:{x:245,y:220}};
 const clumps=[{x:111,y:135},{x:247,y:183},{x:147,y:224}];
 const grains=[{x:297,y:273},{x:272,y:249},{x:258,y:270},{x:245,y:276},{x:304,y:284}];
@@ -610,6 +610,17 @@ function momentTick(s,dt){
   if(t>.64){
    if(!s.action&&dist(c,sideOfFoot(s))<6)inviteDuel(s,'gateDuel');
    else restCat(s,3);
+  }
+ }else if(m==='findKaruta'||m==='pullKaruta'){
+  if(s.target||s.action||s.chore||s.guests?.bell||s.quizInvite)restCat(s,3);
+  else if(m==='findKaruta'){
+   if(aroundWater(c,{x:sofaEdge.x+30*lifeSize(s),y:sofaEdge.y+4},go,113)){
+    l.right=false;to('pullKaruta');
+   }
+  }else if(t>=1.25){
+   inviteDuel(s,'karuta');l.right=false;
+   s.diary.karutaDay=s.day;s.diary.karutaFound=true;
+   note(s,diaryLines.play.karutaFound);
   }
  }else if(roomChallenges.includes(m)){
   if(t>=challengeDuration)passDuel(s,true);

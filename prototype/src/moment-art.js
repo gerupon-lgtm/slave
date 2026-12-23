@@ -914,6 +914,21 @@ function momentArt(s){
   }
   return;
  }
+ if(m==='pullKaruta'||m==='karuta'){
+  const pull=m==='pullKaruta',u=pull?smooth(t,.56,1.09):1;
+  const size=lifeSize(s),span=(35-10*u)*size;
+  const effort=pull?smooth(t,.05,.47):1-smooth(t,0,.38);
+  const cx=x-span-4,cy=y-6+11*u;
+  g.save();g.translate(Math.round(cx),Math.round(cy));g.rotate(.22-.42*u);
+  block(-10,-11,20,23,cream,red);
+  r(-5,0,11,7,catStyle.fur);r(-5,-2,3,3,catStyle.fur);r(3,-2,3,3,catStyle.fur);
+  r(-3,2,2,2,ink);r(2,2,2,2,ink);r(-1,5,3,2,catStyle.bib);
+  g.font='bold 9px sans-serif';g.fillStyle=red;g.textBaseline='middle';g.textAlign='center';g.fillText('あ',-4,-5);
+  g.restore();
+  reachPose(x,y,t,false,span,-6+5*u,effort);
+  if(!pull&&t<1.6)bubble('！',x,y-61*size);
+  return;
+ }
  if(roomChallenges.includes(m)){
   if(m==='rollBall')return drawRollBall(s);
   shadow(x,y+1,25,4);cat(x,y,Math.floor(t*3)%8,roomCatScale,l.right);

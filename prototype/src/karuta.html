@@ -126,6 +126,11 @@ dialog button{width:100%;background:#12665c}
  footer{font-size:10px;gap:2px;padding-inline:2%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#room:disabled{opacity:.55}
+header button{flex-shrink:0}
+.longName h1{font-size:clamp(12px,3.5cqw,17px)}
+.longName .score span:last-child{font-size:.82em}
+.longName .card em{font-size:10px}
 </style>
 <main>
 <header><h1><small>猫あるあるカルタ</small>それ、もなかの。</h1><button id="help">遊び方</button><button id="sound" aria-pressed="true">音 ON</button></header>
@@ -137,9 +142,14 @@ dialog button{width:100%;background:#12665c}
 <div id="table"><div id="cards"></div><canvas id="paws" width="180" height="160" aria-hidden="true"></canvas></div>
 <div class="actions" id="levels" role="group" aria-label="難易度"></div>
 <p id="note" role="status" aria-atomic="true"></p>
-<div class="actions"><button id="pause" hidden>ひと休み</button><button id="go" disabled>勝負する</button></div>
+<div class="actions"><button id="room" hidden>部屋に戻る</button><button id="pause" hidden>ひと休み</button><button id="go" disabled>勝負する</button></div>
 <footer><a href="../">‹ 検証室</a><span>試作 v@KARUTA_VER@　／　本編の記録は変わりません</span></footer>
 </main>
+<dialog id="quit">
+<h2>勝負をやめますか？</h2>
+<p>この勝負は記録に残りません。</p>
+<form method="dialog" class="actions"><button value="stay">続ける</button><button value="exit">部屋に戻る</button></form>
+</dialog>
 <dialog id="voices" aria-labelledby="voiceTitle">
 <h2 id="voiceTitle">読み札の試聴</h2>
 <p id="voiceInfo" role="status">タップで再生。「に」は新旧の読みを聴き比べられます。</p>
@@ -162,8 +172,22 @@ dialog button{width:100%;background:#12665c}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const sheet=new Image();
-sheet.src='data:image/png;base64,@CAT@';
+const host=window.frameElement?.karutaHome;
+const coat=host?.coat,petName=host?.name??'もなか';
+if(host){
+ // Replace only text nodes. Names can contain punctuation or markup.
+ const nodes=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(nodes.nextNode()){
+  const node=nodes.currentNode;
+  if(node.parentNode.tagName!=='SCRIPT'&&node.data.includes('もなか'))node.data=node.data.replaceAll('もなか',()=>petName)
+ }
+ document.title='それ、'+petName+'の。｜猫あるあるカルタ';
+ document.body.classList.toggle('longName',Array.from(petName).length>4);
+ $('room').hidden=false;
+ document.querySelector('footer').textContent=host.trial?'お試し中　本編の記録は変わりません':'９枚取り終えたら勝負が決まります。'
+}
+const sheet=host?.sheet||new Image();
+if(!host)sheet.src='data:image/png;base64,@CAT@';
 // The last field is spoken as one verse. The printed initial is only a visual hint.
 const deck=@KARUTA_VERSES@;
 const ink='#38213a',paper='#fff0c6';
@@ -438,12 +462,12 @@ foreleg.width=36;foreleg.height=160;
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
  for(let y=0;y<148;y++){
   const w=11+Math.max(0,Math.floor((132-y)/18));
-  rect(18-w,y,2*w,1,ink);rect(20-w,y,2*w-4,1,'#ef9037');
-  rect(18+w-5,y,3,1,'#c45c2d');rect(20-w,y,2,1,'#ffc064');
+  rect(18-w,y,2*w,1,ink);rect(20-w,y,2*w-4,1,coat?.fur||'#ef9037');
+  rect(18+w-5,y,3,1,coat?.shade||'#c45c2d');rect(20-w,y,2,1,coat?.socks||'#ffc064');
   const k=(148-y)%18;
   if(k<5||k>=10&&k<14){
    const left=k<5,n=Math.round(9-Math.abs((left?k:k-10)-2)*3);
-   rect(left?20-w:16+w-n,y,n,1,'#7a3428')
+   rect(left?20-w:16+w-n,y,n,1,coat?.stripe||'#7a3428')
   }
  }
  // Stepped outline and three tufts of white fur at the toes.
@@ -456,14 +480,14 @@ foreleg.width=36;foreleg.height=160;
   const y=140+i;
   rect(18-outer,y,2*outer,1,ink);
   if(inner){
-   rect(18-inner,y,2*inner,1,'#d5b6a6');
+   rect(18-inner,y,2*inner,1,coat?.toes||'#d5b6a6');
    if(i<16)rect(18-inner,y,2*inner-2,1,'#fff4df');
    if(i<14)rect(19-inner,y,2*inner-5,1,'#fff')
   }
  });
- rect(9,140,5,2,'#ef9037');rect(21,140,6,3,'#ef9037');
+ rect(9,140,5,2,coat?.fur||'#ef9037');rect(21,140,6,3,coat?.fur||'#ef9037');
  for(const x of [12,22]){
-  rect(x,151,2,6,'#d5b6a6');rect(x,155,2,3,ink)
+  rect(x,151,2,6,coat?.toes||'#d5b6a6');rect(x,155,2,3,ink)
  }
 }
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -475,7 +499,7 @@ function placePaw(side,x,y,roll){
  ctx.restore()
 }
 // Head and forelegs share the 180-pixel grid of the tatami.
-const line='#271c32',fur='#ef9037',stripe='#663334',light='#ffbe62',shade='#c85c2b',cream='#fff5d6';
+const line='#271c32',fur=coat?.fur||'#ef9037',stripe=coat?.atlasStripe||'#663334',light=coat?.socks||'#ffbe62',shade=coat?.shade||'#c85c2b',cream=coat?.atlasMuzzle||'#fff5d6';
 const lerp=(from,to,t)=>Math.round(from+(to-from)*t);
 function sampleProfile(y,points){
  for(let i=1;i<points.length;i++){
@@ -595,7 +619,7 @@ function makeHead(outer,mood=''){
     let color=line;
     if(!rim){
      const pupil=(dx/3.85)**2+(dy/3.7)**2<=pupilScale*pupilScale;
-     if(!pupil)color=j===1?'#8c9f4d':'#b4cc64';
+     if(!pupil)color=j===1?coat?.iris||'#8c9f4d':coat?.iris||'#b4cc64';
      if((v===0||v===1)&&(u===gaze-1||u===gaze))color=cream;
     }
     r(ox+u,oy+v+Math.round(angle*u*.58),1,1,color)
@@ -820,7 +844,7 @@ function drawPaws(){
 }
 new ResizeObserver(drawPaws).observe($('table'));
 
-let audio,on=true,reading=null,speechPrepared=false;
+let audio,on=host?.settings.sound??true,reading=null,speechPrepared=false;
 // お手つき御免 第５稿. The two mixes have identical timing and 200 ms
 // of cyclic padding. Keep both running so narration can start on any beat.
 const period=57.6,pad=.2;
@@ -829,6 +853,7 @@ let music=null,musicPosition=0;
 const resultClips=@KARUTA_RESULTS@;
 const mixes=new Map();
 async function decodeMix(ctx,name){
+ if(host&&name!=='intro')return host.track(name);
  // The first four bars are in the page, available even on a cold cache.
  let bytes;
  const inline=name==='intro'?'@KARUTA_INTRO@':resultClips[name];
@@ -871,6 +896,10 @@ function startMusic(cue){
  const ctx=audio;
  // Decoding is safe on the first tap. Only the first verse can start
  // playback, including after a pause or unmute during memorisation.
+ if(host?.settings.bgm===false){
+  if(host.settings.effects!==false)for(const id of ['win','lose'])loadMix(ctx,id);
+  return
+ }
  const introMix=musicPosition<9.5?loadMix(ctx,'intro'):null;
  const normal=loadMix(ctx,'normal'),quiet=loadMix(ctx,'reading');
  // Warm the two short cues once without playing them.
@@ -921,7 +950,7 @@ function stopResultCue(){
  if(cue?.source)fadePart(cue,audio.currentTime,.05)
 }
 async function playResultCue(diff){
- if(!diff||!on||!audio||document.hidden)return;
+ if(host?.settings.effects===false||!diff||!on||!audio||document.hidden)return;
  const ctx=audio,cue=resultCue={};
  // Match the rally's outcome mapping, gain and transition from the BGM.
  const begin=ctx.currentTime+.15;
@@ -954,7 +983,7 @@ function japaneseLine(synth,text){
  return u
 }
 // Test link only. Use the game's voice and rate without changing the draw.
-if(new URLSearchParams(location.search).get('voice')==='1'){
+if(!host&&new URLSearchParams(location.search).get('voice')==='1'){
  const dialog=$('voices'),info=$('voiceInfo'),synth=window.speechSynthesis;
  let sample=null;
  function stopSample(){
@@ -1000,7 +1029,7 @@ function stopWarmup(){
  try{synth.cancel()}catch{}
 }
 function prepareSpeech(){
- if(speechPrepared||warming||reading)return;
+ if(host?.settings.effects===false||speechPrepared||warming||reading)return;
  try{
   const synth=window.speechSynthesis;
   if(!synth||!window.SpeechSynthesisUtterance)return;
@@ -1028,7 +1057,7 @@ function stopReading(){
 }
 function speakVerse(){
  stopWarmup();stopReading();
- if(!on||paused||phase!=='read')return;
+ if(host?.settings.effects===false||!on||paused||phase!=='read')return;
  try{
   const synth=window.speechSynthesis;
   if(!synth||!window.SpeechSynthesisUtterance)return;
@@ -1103,14 +1132,14 @@ function waitingForOutput(now){
  return audio.state!=='running'||audio.currentTime-outputAt<.08
 }
 function tone(hz,d=.09,delay=0,at=audio?.currentTime+delay){
- if(!on||!audio||audio.state!=='running')return;
+ if(host?.settings.effects===false||!on||!audio||audio.state!=='running')return;
  const src=audio.createOscillator(),gain=audio.createGain();
  src.type='triangle';src.frequency.value=hz;src.connect(gain);gain.connect(audio.destination);
  gain.gain.setValueAtTime(.14,at);gain.gain.exponentialRampToValueAtTime(.001,at+d);
  src.start(at);src.stop(at+d);
 }
 $('sound').onclick=()=>{
- on=!on;
+ on=!on;host?.toggleSound();
  if(on){enableSound(!paused&&!$('pause').hidden);tone(660);speakVerse();startMusic()}
  else{
   stopWarmup();stopReading();
@@ -1138,7 +1167,7 @@ function update(){
  for(const [i,b] of buttons.entries()){
   const side=mine.includes(i)?'me':theirs.includes(i)?'cat':'';
   if(side)b.dataset.side=side;else delete b.dataset.side;
-  b.querySelector('em').textContent=b.dataset.mark||(side==='cat'?'もなか':side?'下僕':'');
+  b.querySelector('em').textContent=b.dataset.mark||(side==='cat'?petName:side?'下僕':'');
   b.disabled=!b.isConnected||!!side||paused||!(phase==='read'||phase==='ready'&&order.length===1);
  }
 }
@@ -1168,7 +1197,7 @@ function ready(){
  resetRound();
  if(order.length===1){
   say('最後の１枚！\n読み札が出たらタップ');
-  ruleNote('最後の１枚','まだ待って！','今触るとお手つき。もなかの札に！');
+  ruleNote('最後の１枚','まだ待って！','今触るとお手つき。'+petName+'の札に！');
   enter('ready',1200+Math.random()*1600);
   return
  }
@@ -1197,9 +1226,10 @@ function read(){
  const [kana,a,b]=deck[target];
  $('verse').innerHTML='<div><strong>「'+kana+'」</strong> '+a+'<br>　'+b+'</div>';
  const duel=order.length===1;
- portrait(16);note(duel?'今だ！　最後の１枚！':'もなかより先に！');
+ portrait(16);note(duel?'今だ！　最後の１枚！':petName+'より先に！');
  enter('read',nextTakeTime(duel));
  if(first){
+  host?.begin();
   // The high signal and downbeat share one Web Audio timestamp.
   const cue=audio?audio.currentTime+.02:undefined;
   tone(1046,.2,0,cue);
@@ -1225,7 +1255,7 @@ function settle(who,i){
  }else{
   if(who==='early'){
    say('お手つき！\n読み札が出る前でした');
-   ruleNote('お手つき','フライング！','最後の'+answer+'はもなかが獲得')
+   ruleNote('お手つき','フライング！','最後の'+answer+'は'+petName+'が獲得')
   }else if(who==='wrong'){
    buttons[i].classList.add('wrong');
    buttons[i].dataset.mark='押した札';
@@ -1236,7 +1266,7 @@ function settle(who,i){
     $('gift').querySelector('canvas').getContext('2d').drawImage(buttons[taken].querySelector('canvas'),0,0);
     $('gift').querySelector('i').textContent=deck[taken][0];
     ruleNote('お手つき','持ち札「'+deck[taken][0]+'」を献上',reread)
-   }else ruleNote('お手つき','持ち札が０枚','正解'+answer+'はもなかが獲得')
+   }else ruleNote('お手つき','持ち札が０枚','正解'+answer+'は'+petName+'が獲得')
   }else if(who==='cat'&&play.index!==target){
    usedFavorite=true;taken=play.index;
    buttons[taken].dataset.mark='お気に入り';
@@ -1244,8 +1274,8 @@ function settle(who,i){
    ruleNote('猫の特権','お気に入り「'+deck[taken][0]+'」を獲得！',reread)
   }else if(who==='tie'){
    buttons[target].dataset.mark='同時取り';
-   ruleNote('猫の特権','同時取りは猫優先！',answer+'はもなかが獲得')
-  }else note('もなかが１枚、先取り！');
+   ruleNote('猫の特権','同時取りは猫優先！',answer+'は'+petName+'が獲得')
+  }else note(petName+'が１枚、先取り！');
   theirs.push(taken);portrait(5);tone(392);tone(294,.15,.09)
  }
  if(remove)order.splice(order.indexOf(taken),1);
@@ -1268,9 +1298,13 @@ function finish(){
  const diff=mine.length-theirs.length;
  $('pause').hidden=true;$('go').hidden=false;$('go').disabled=true;$('go').textContent='もう一度';
  $('levels').hidden=false;speedButtons.forEach(b=>b.disabled=true);
- const result=diff>0?'下僕の勝ち！':diff<0?'もなかの勝ち！':'引き分け！';
- say(result+'\n下僕 '+mine.length+' 枚　対　もなか '+theirs.length+' 枚');
+ const result=diff>0?'下僕の勝ち！':diff<0?petName+'の勝ち！':'引き分け！';
+ say(result+'\n下僕 '+mine.length+' 枚　対　'+petName+' '+theirs.length+' 枚');
  portrait(diff<0?5:0);
+ if(host){
+  $('room').disabled=true;
+  if(host.finish(mine.length,theirs.length))document.querySelector('footer').textContent='次からは「あそぶ」→「'+host.title+'」で遊べます。'
+ }
  enter('result',1000);playResultCue(diff);
  if(diff){
   ending={proud:diff<0,ms:0};
@@ -1323,16 +1357,34 @@ function loop(now){
    else if(phase==='show')order.length?ready():finish();
    else if(phase==='result'){
     if(!resultCue)playback(false);
-    $('go').disabled=false;speedButtons.forEach(b=>b.disabled=false)
+    $('room').disabled=false;$('go').disabled=false;speedButtons.forEach(b=>b.disabled=false)
    }
   }
  }
  last=now;requestAnimationFrame(loop)
 }
 $('go').onclick=start;
-say('最初のひらがなと同じ絵札を\nもなかより先に取ろう。');
+say('最初のひらがなと同じ絵札を\n'+petName+'より先に取ろう。');
 
-sheet.decode().then(()=>{
+function returnHome(){
+ leaveGame();stopMusic(true);audio?.close().catch(()=>{});host.exit()
+}
+function requestExit(){
+ if(!host||$('room').disabled||$('quit').open)return;
+ if($('rules').open){$('rules').close();return}
+ if($('pause').hidden)return returnHome();
+ const resume=!paused;
+ pause(true);
+ $('quit').returnValue='';
+ $('quit').onclose=()=>{
+  if($('quit').returnValue==='exit')returnHome();
+  else if(resume&&!document.hidden)pause(false)
+ };
+ $('quit').showModal()
+}
+$('room').onclick=requestExit;
+$('sound').textContent=on?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(on));
+(sheet.decode?sheet.decode():Promise.resolve()).then(()=>{
  buttons.forEach((b,i)=>paint(b.querySelector('canvas'),i));portrait(0);
  $('go').disabled=false;requestAnimationFrame(loop);
 }).catch(()=>note('絵札を読み込めませんでした。再読み込みしてください。'));

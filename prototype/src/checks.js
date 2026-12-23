@@ -585,6 +585,10 @@ function registerChecks(){
   pickQuiz(v,v.quiz.options.indexOf('sofa-tease'),()=>0);
   prepareUntil(v,()=>v.quiz.phase==='result');
  });
+ group='猫あるあるカルタ';
+ add('karuta','ソファの下の絵札','食後、猫が絵札を発見。９枚の札を取り合ってみましょう。',v=>{
+  v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
+ });
  group='猫と下僕とラリーと';
  add('ball-play','猫と下僕とラリーと','左右に動いて返球。相手が逃したら１点。「シャー」も猫に１点。３点先取で勝ち！',v=>{
   inviteDuel(v,'rollBall');enterMatch(v);

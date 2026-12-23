@@ -7,7 +7,8 @@ const songbook=[
  ['race-B','廊下はサーキット','夜中の大運動会 B'],['promotion','遠慮が下がる','昇格'],
  ['goods-gift','ようこそ、ご主人様','お迎え特典'],['goods-shop','お財布は下僕持ち','お買いもの'],
  ['win','勝ってしまった…','下僕の勝利'],['lose','負けてこそ下僕','下僕の敗北'],
- ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ']
+ ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ'],
+ ['otetsuki','お手つき御免','猫あるあるカルタ']
 ];
 let listening=null,repeatSong=false,previewSongs=false;
 const songKeys=songbook.map(t=>t[0]);
@@ -52,10 +53,10 @@ function restoreSongs(v){
   if(progress(d).level>1)earned.add('promotion');
   if(jobs.has('toy'))earned.add('toy');
   if(jobs.has('pet')||jobs.has('hold')||d.attempts.length)earned.add('pet');
-  for(const game of experiencedGames(v))if(game!=='ball')earned.add(game);
+  for(const game of experiencedGames(v))if(game!=='ball')earned.add(game==='karuta'?'otetsuki':game);
   if(d.receiveBest?.some(n=>n>0))earned.add('my-tsurugi');
-  if(d.myWins||d.moleWins||d.ballWins)earned.add('win');
-  if(d.catWins||d.moleCatWins||d.ballCatWins)earned.add('lose');
+  if(d.karutaWins||d.myWins||d.moleWins||d.ballWins)earned.add('win');
+  if(d.karutaCatWins||d.catWins||d.moleCatWins||d.ballCatWins)earned.add('lose');
   for(const e of d.album){
    if(e.thrill?.track)earned.add(thrillSong(e.thrill));
    if(['tail','caught','clue'].includes(e.id))earned.add('search');

@@ -8,6 +8,7 @@ const chores={
  toy:['猫じゃらし',1,'ひと遊びした！'],tray:['トイレ',2,'砂をならした！'],water:['水',1,'水を替えた！']
 };
 const extras={
+ karuta:['猫あるあるカルタ・完走',1,'９枚取り終えた！'],
  ball:['猫と下僕とラリーと・完走',1,'最後まで遊んだ！'],mole:['ネズミ争奪戦・完走',1,'最後まで遊んだ！'],
  snack:['おやつ',1,'手から食べた！'],vine:['またたび',1,'またたびを置いた！'],quilt:['布団',1,'すきまを作った！'],
  service:['完璧な給仕',2,'最後まで付き添った！'],returning:['食事の付き添い',1,'食卓に戻った！'],
@@ -199,7 +200,7 @@ function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
  if(d.stamp)d.stamp.index=stampIndex(d);
- const fixed=kind.startsWith('album')||['collection','mercy','improve','ball','mole'].includes(kind);
+ const fixed=kind.startsWith('album')||['collection','mercy','improve','ball','mole','karuta'].includes(kind);
  const rolled=grade??(fixed||standardTrials.has(s)?0:catGrade());
  const bonus=kind==='dojo'||kind==='champ'?Math.max(0,rolled):rolled;
  const value=bonus<0?0:chores[kind][1]+bonus;

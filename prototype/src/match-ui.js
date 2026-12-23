@@ -112,12 +112,14 @@ function startHand(){
  s.match=newMatch(a.speed,a.plan==='review'?'':a.plan);matchPhase(s.match,'intro');save();
 }
 function challengeText(kind){
- return {rollBall:'足もとに、ころころ。ボールで遊ぶ？',moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
+ return {karuta:'ソファの下から絵札が１枚。カルタで遊ぶ？',rollBall:'足もとに、ころころ。ボールで遊ぶ？',moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
   bedMole:'布団がもぞもぞ。下僕のつま先を狙ってる！',wandMole:'勝負する？　持ち手を動かすと遊びを続けます。',
   gateDuel:'足首に、ちょいっ。ここを通りたければ勝負！',againDuel:'横っ跳びで戻ってきた。もう一戦？',
   chaseDuel:'追いついた！　今度は手を狙ってる。',kickDuel:'ケリケリの次は、ねこぱんち？'}[kind];
 }
 function challengePanel(kind){
+ if(kind==='karuta')return row(btn('acceptDuel','カルタで遊ぶ','sun'),btn('passDuel','見送る'))+
+  '<small class="duelNote">そのまま待つと見送り</small>';
  const pass=kind==='gateDuel'?'通り過ぎる':kind==='kickDuel'?'なでる画面へ':'見送る';
  return '<div class="versus"><span>下僕</span><b>VS</b><span>'+esc(s.name)+'</span></div>'+
   row(btn('acceptDuel','勝負を受ける','sun'),btn('passDuel',pass))+
@@ -127,6 +129,7 @@ function matchAction(id){
  if(id==='passDuel'||id==='acceptDuel'){
   if(!popup.open&&dojoOffer(s)){
    if(id==='passDuel')passDuel(s);
+   else if(dojoOffer(s)==='karuta'){openKaruta();return true}
    else if(enterMatch(s)){stopBuzz();keys.clear();press=null}
    until=0;save();
   }

@@ -17,3 +17,6 @@
 #reviewInvite[hidden]{display:none}
 #panel .quizChoices{grid-row:span 2;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}
 #panel .quizChoices button{flex-direction:column;align-items:center;justify-content:center;padding:2px 3px;gap:4px;font-size:clamp(13px,3.8vw,16px)}
+
+#popup:has(#karutaFrame){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0;overflow:hidden;background:#141327}
+#karutaFrame{display:block;border:0;width:100%;height:100%}

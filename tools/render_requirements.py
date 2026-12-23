@@ -81,7 +81,7 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.08 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55) else .40)
+    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .40)
     leading=size*(1.20 if num==1 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)

@@ -1,6 +1,45 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/guests.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // Only new discoveries today count. A miss stays a miss after a reload.
+ {
+  const v=fresh('すず','stayed'),d=v.diary;
+  const discover=id=>{witness(v,id);d.discovery=null;d.stamp=null};
+  const ids=Object.keys(endings).slice(0,12);
+  ids.slice(0,5).forEach(discover);
+  d.album.forEach(entry=>entry.day=1);
+  ids.slice(5,9).forEach(discover);discover(ids[5]);
+  let calls=0;
+  const hit=()=>{calls++;return .09999};
+  Object.assign(v,{meal:'done',outcome:'stayed',remaining:0,age:10});
+  assert(!tryKaruta(v,hit));assert.equal(calls,0);
+  discover(ids[9]);v.meal='empty';
+  assert(!tryKaruta(v,hit));assert.equal(calls,0);
+  v.meal='done';
+  const miss=JSON.parse(JSON.stringify(v));
+  assert(!tryKaruta(miss,()=>.10));assert(valid(miss));
+  assert(!tryKaruta(JSON.parse(JSON.stringify(miss)),hit));assert.equal(calls,0);
+  const late=JSON.parse(JSON.stringify(miss));
+  Object.keys(endings).slice(10,50).forEach(id=>witness(late,id));
+  late.diary.stamp=late.diary.discovery=null;
+  assert(!tryKaruta(late,hit));
+  witness(late,Object.keys(endings)[50]);late.diary.stamp=late.diary.discovery=null;
+  assert(tryKaruta(late,hit));assert.equal(calls,0);
+  for(let i=0;i<250&&!dojoOffer(late);i++)tick(late,.02);
+  assert.equal(dojoOffer(late),'karuta');assert(late.diary.karutaFound);passDuel(late);
+  assert(!tryKaruta(late,hit));assert.equal(calls,0);
+  assert(tryKaruta(v,hit));assert.equal(calls,1);
+  for(let i=0;i<250&&!dojoOffer(v);i++)tick(v,.02);
+  assert.equal(dojoOffer(v),'karuta');assert(valid(v));assert(!enterMatch(v));
+  passDuel(v);assert(!tryKaruta(v,hit));assert.equal(calls,1);
+  assert(!experiencedGames(v).includes('karuta'));
+  d.games=['ball','dojo','mole'];
+  recordKaruta(v,4,5);recordKaruta(v,7,2);
+  assert.equal(d.karutaWins,1);assert.equal(d.karutaCatWins,1);
+  assert.equal(d.jobs.filter(j=>j==='2karuta').length,1);
+  assert.equal(experiencedGames(v).length,4);assert(valid(v));
+  console.log('Karuta: first sightings, day, meal, single draw, invite, replay and save OK');
+ }
  // A held paw must survive saving without rolling the duration or response again.
  for(const [index,kind] of ['Walk','Blank','Foot','Toy','Food'].entries()){
   const v=fresh();v.cat={x:207,y:207};v.p={x:43,y:278};v.life.round=3;v.life.birdIn=-1;

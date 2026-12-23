@@ -51,7 +51,7 @@ function passDuel(s,elapsed=false){
  }else restCat(s,3);
 }
 function enterMatch(s,plan=''){
- if(s.finger||!['empty','done'].includes(s.meal))return false;
+ if(dojoOffer(s)==='karuta'||s.finger||!['empty','done'].includes(s.meal))return false;
  const offer=dojoOffer(s);
  if(offer){
   ensureNature(s);
@@ -181,7 +181,7 @@ function exitMatch(s){
 }
 function validMatch(s){
  const a=s.match,d=s.diary;
- if(!['sulks','catWins','myWins','ballCatWins','ballWins','moleWins','moleCatWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
+ if(!['sulks','catWins','myWins','ballCatWins','ballWins','moleWins','moleCatWins','karutaWins','karutaCatWins'].every(k=>d[k]===undefined||Number.isSafeInteger(d[k])&&d[k]>=0&&d[k]<=(k==='sulks'?3:1e9)))return false;
  if(d.receiveBest!==undefined&&(!Array.isArray(d.receiveBest)||d.receiveBest.length!==3||!d.receiveBest.every(receiveCount)))return false;
  if(s.scene!=='match')return a===undefined;
  if(a?.receive!==undefined)return validReceive(a)&&['empty','done'].includes(s.meal);
