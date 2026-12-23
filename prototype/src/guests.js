@@ -223,8 +223,14 @@ function guestStep(v,id){
  }else return false;
  return true;
 }
+function sniffDelivery(a){
+ return a?.kind==='guest'&&a.phase==='delivered'&&(a.i===11||a.i===9&&!a.missed);
+}
 function tickGuest(v,dt){
  const a=v.visit,p=v.guests.people[a.i];
+ if(sniffDelivery(a)&&a.t>=2.9&&a.t-dt<2.9){
+  note(v,diaryLines.room.inspect);witness(v,'inspection');
+ }
  if(a.phase==='arrive'&&a.self&&a.t>=(a.i===4?.76:.42))return guestStep(v,'open');
  if(a.entering){
   a.entering-=dt;

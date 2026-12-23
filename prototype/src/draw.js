@@ -1151,7 +1151,60 @@ function drawGreeting(s){
  }
  if(shut&&t>2.36)heart(121,125-23*(t-2.36));
 }
+function drawReverse(s){
+ const {timer:t,bristle:b,phase}=s.touch,active=phase==='reverse',angry=b===4;
+ const bite=active&&(angry?t>=.78&&t<1.21:b===1&&t<.46);
+ const slap=angry&&t>=1.21&&t<1.75;
+ const hit=slap?Math.sin(Math.PI*(t-1.21)/.54):0;
+ const x=204-(bite?8:Math.round(23*hit)),z=1.85;
+ shadow(194,292,103,13);
+ // Keep the coat's original forehead and ear roots. Tilt only the tips
+ // outwards, using the same head for every pose so the ears never jump.
+ if(b>=2){
+  const sheet=ageSheet(catStyle);
+  g.save();g.translate(x,291);g.scale(z,z);g.translate(-77,-127);
+  // Draw a single head and a single tail, including during the lunge.
+  if(b>=3){
+   // Use the arched body below the brow, with the same folded ears.
+   g.drawImage(sheet,456,207,152,65,0,71,152,65);
+   g.drawImage(sheet,510,136,98,71,54,0,98,71);
+   // Cover the original tucked ear behind the tilted one.
+   r(61,58,18,15,catStyle.fur);r(70,73,8,3,catStyle.fur);
+   r(71,69,2,6,ink);r(73,74,2,5,ink);
+   g.drawImage(sheet,22,64,53,10,22,61,53,10);
+  }else{
+   g.drawImage(sheet,0,64,76,72,0,64,76,72);
+   g.drawImage(sheet,76,74,76,62,76,74,76,62);
+   g.save();g.translate(116,74);g.rotate(.32*Math.sin(s.catTime*16));
+   g.drawImage(sheet,100,0,52,74,-16,-74,52,74);g.restore();
+  }
+  const root=b>=3?61:64;
+  for(let y=root-8;y<root;y++){
+   const shift=Math.round((root-y)*.8);
+   const row=y+64-root;
+   g.drawImage(sheet,25,row,20,1,25-shift,y,20,1);
+   g.drawImage(sheet,55,row,20,1,55+shift,y,20,1);
+  }
+  g.restore();
+ }else cat(x,291,0,z);
+ if(bite||slap){
+  const retract=slap?smooth(t,1.39,1.72):0;
+  sleeve(151-(204-x)-155*retract,243+64*retract,Math.PI-.22,1.84);
+  if(bite)biteFace(biteCenter(x,!angry),!angry);
+  if(slap){
+   limb(x-49,253,x-115,232,9,catStyle.fur);
+   g.save();g.translate(x-119,231);g.scale(1.7,1.7);scentPaw(0,0);g.restore();
+  }
+ }
+ if(!active)return;
+ if(bite)bubble(angry?'ガブッ！':'かぷっ',116,100);
+ else if(slap)bubble('バシッ！',95,110);
+ else if(angry&&t<.78)bubble('ウーーー…',109,93);
+ else if(b===2)bubble('バシッ バシッ',120,104);
+ else if(b===3)bubble('ぼわっ',117,98);
+}
 function drawContact(s){
+ if(s.touch.bristle)return drawReverse(s);
  const a=s.touch,m=a.phase,t=a.timer;
  if(m==='content'){
   const ease=smooth(t,0,.62);

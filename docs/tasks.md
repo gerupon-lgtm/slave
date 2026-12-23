@@ -2,9 +2,19 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.86.0　さかなでと検品ねこ
+
+[さかなで](https://cat-slave.sikumilab.com/?v=0.86.0#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.86.0#event=inspection)
+
+「なでる」で背中をしっぽ側から頭へ。指を離しながら４回続けると、甘噛み、伏せ耳としっぽの動き、逆立つ毛と太いしっぽを経て、唸り声、噛みつき、猫パンチへ。毛並みに沿って撫でるか、反応のあと５秒待つと落ち着きます。
+
+届いた猫グッズを両側からくんくん。頬ずり、砂かけ、離れて監視、段ボールに夢中の４通り。通販の箱やシロネコ急便・ニャマゾンの荷物でも検品します。初めて見たしぐさは手帳へ。あるある図鑑は全62種類です。
+
+F-009。prototype/daily-test.cjs で検品４種・配達・図鑑再生・逆撫での方向と鎮静、prototype/smoke.cjs で４回のドラッグを確認。
+
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.85.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.85.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.85.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.85.0#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.86.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.86.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.86.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.86.0#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 

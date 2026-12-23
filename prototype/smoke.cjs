@@ -209,6 +209,13 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.deepEqual(vibes.at(-1),Purr.pattern(23,2,syncBreath,true,0,6));
  rub();assert.equal(voices.length,1);pause();assert(voices[0].stopped);assert.equal(timers.size,0);
  activate('continue');run(2);assert(!voice);activate('leave');
+ activate('more');run(2);
+ for(let pass=1;pass<=4;pass++){
+  stage.onpointerdown(point(263,223));drag(235,220);drag(188,215);drop();
+  assert.equal(s.touch.bristle,pass);assert.equal(s.touch.phase,'reverse');
+  run(pass===4?62:20);
+ }
+ assert(s.diary.album.some(e=>e.id==='sakanade'));assert(valid(s));activate('leave');
  activate('wrestle');run(1);rub();assert(voice);
  for(let i=0;i<6;i++)rub();
  assert.equal(s.touch.phase,'bite');assert.equal(voice,null);assert.equal(timers.size,0);

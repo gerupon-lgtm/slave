@@ -181,6 +181,7 @@ function paintAlbumFrame(v,f,copy,i){
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
   if(v.e.thrill)drawThriller({...v.e.thrill,t:v.t},copy);
+  else if(f[0]==='delivery')drawGuest(copy);
   else if(f[0]==='flehmen')draw(copy);
   else if(f[0]==='room'){
    drawRoom(copy);
@@ -193,7 +194,7 @@ function paintAlbumFrame(v,f,copy,i){
   else if(f[0]==='kitchen')drawKitchen(copy);
   else{
    g.drawImage(home,0,0,360,360);
-   if(f[0]==='scent')drawScent(copy);else if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
+   if(f[0]==='reverse')drawContact(copy);else if(f[0]==='scent')drawScent(copy);else if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
   }
   $('elapsed').value=i+1;
  }finally{g=main}

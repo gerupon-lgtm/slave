@@ -9,7 +9,7 @@ function touchSamples(id,hz=24000){
   for(let i=0;i<samples.length;i++)samples[i]=pcm.getInt16(2*i,true)/32768;
   return samples;
  }
- const duration={meow:.54,lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
+ const duration={growl:.76,meow:.54,lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;
  let seed=71459;
@@ -37,6 +37,14 @@ function touchSamples(id,hz=24000){
   });
  }
  switch(id){
+ case 'growl':{
+  let phase=0;
+  add(0,.76,(t,u)=>{
+   phase+=tau*(118-24*u+5*Math.sin(t*42))/hz;
+   return (.21*Math.sin(phase)+.1*Math.sin(phase*2)+.06*Math.sin(phase*3))*Math.sin(Math.PI*u)*(.8+.2*Math.sin(t*139));
+  });
+  soft(0,.74,.14,130,650);break;
+ }
  case 'meow':{
   let phase=0;
   add(0,.54,(t,u)=>{
@@ -122,6 +130,9 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
+ reverse:[[.8,'nip'],[1.39,'swat']],
+ delivery:[[.6,'sniff'],[.96,'sniff'],[2.28,'sniff'],[2.65,'sniff']],
+ inspection:[[.72,'sniff'],[1.07,'sniff'],[2.66,'sniff'],[3,'sniff']],
  hallClosed:[[.48,'meow'],[3,'meow']], 'curtain-climb':[[2,'meow'],[4,'meow']], 'new-protest':[[1.7,'meow']], 'next-room':[[.4,'meow']],floorSlide:[[.04,'softBrush'],[.29,'softBrush']],doorWait:[[.27,'meow'],[1.76,'touch'],[2.45,'touch']],inHall:[[.1,'paws'],[hallReturn,'paws']],
  boxWait:[[.22,'sniff'],[.66,'sniff']],boxJump:[[.12,'paws']],inBox:[[.02,'land']],
  turnAway:[[.06,'paws']],pastBox:[[.03,'paws']],

@@ -25,6 +25,43 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
  settings.flehmen={finger:0,food:0,tray:0,groom:0};
  const copy=v=>JSON.parse(JSON.stringify(v));
+ // Direction is measured per drag, independent of the number of move events.
+ for(const stride of [2,50]){
+  const v=fresh();beginPet(v,'more');
+  const pass=(start,sign)=>{
+   const pointer={};
+   for(let d=0;d<50;d+=stride){
+    const x=start+sign*d;
+    backStroke(v,pointer,{x,y:218},{x:x+stride*sign,y:218});
+   }
+  };
+  pass(258,-1);assert.equal(v.touch.bristle,1);tickPet(v,.8);
+  pass(160,1);assert(!v.touch.bristle);
+  pass(258,-1);tickPet(v,.8);tickPet(v,5);assert(!v.touch.bristle);
+  for(let i=1;i<=4;i++){
+   pass(258,-1);assert.equal(v.touch.bristle,i);assert(valid(copy(v)));
+   for(let n=0;n<(i===4?120:40);n++)tickPet(v,.02);
+  }
+  assert.equal(v.diary.album[0].id,'sakanade');assert(valid(copy(v)));
+  for(const f of v.diary.album[0].frames)drawContact(frameState(f,1));
+ }
+ for(const i of [9,11]){
+  const v=fresh();assert(startGuest(v,i));guestStep(v,'open');guestStep(v,'receive');
+  for(let n=0;n<160;n++)tick(v,.02);
+  assert(valid(copy(v)));assert.equal(v.diary.album[0].id,'inspection');
+  for(const f of v.diary.album[0].frames)drawGuest(frameState(f,1));
+ }
+ for(const result of inspectionResults){
+  const v=fresh();installGoods(v,'mat','welcome',()=>result==='carton'?0:.9);
+  advanceParcel(v,unpack.ready);assert(tryGoods(v));v.deliveries[0].verdict=result;
+  for(let n=0;n<480&&v.life.phase==='inspection';n++){
+   tick(v,.02);
+   if(n%10===0){assert(valid(copy(v)));draw(v)}
+  }
+  assert.equal(v.diary.album[0].id,'inspection');
+  assert.equal(frameState(v.diary.album[0].frames.at(-1),1).previewVerdict,result);
+ }
+ console.log('Reverse strokes, cooldown, parcel inspection, deliveries and replays OK');
  const step=n=>{
   for(let i=0;i<Math.round(n*50);i++){
    tick(s,.02);
@@ -93,8 +130,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.deepEqual(v,legacy);
   assert(installGoods(v,'small','welcome',()=>0));assert(valid(copy(v)));
   assert(!tryGoods(v));assert(!displayedGoods(v).tower);
-  advanceParcel(v,unpack.ready);assert(tryGoods(v));assert.equal(v.life.phase,'goods-box');
-  for(let i=0;i<440;i++){tick(v,.02);if(i%10===0){draw(v);assert(valid(v))}}
+  advanceParcel(v,unpack.ready);assert(tryGoods(v));assert.equal(v.life.phase,'inspection');
+  for(let i=0;i<800;i++){tick(v,.02);if(i%10===0){draw(v);assert(valid(v))}}
   assert(v.log.some(x=>x.includes(goodsStories['goods-box'][5])));
   restCat(v,3);
   assert(installGoods(v,'medium','',()=>.8));assert.equal(wallet(v).coins,4);
@@ -141,7 +178,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    advance(30);assert(activeParcel(x).elapsed>unpack.open);assert(!displayedGoods(x)[slot]);
    assert(valid(copy(x)));draw(x);
    advance(75);assert.equal(displayedGoods(x)[slot],id);assert.equal(x.life.phase,'rest');
-   advance(10);assert.equal(x.life.phase,'goods-box');
+   advance(10);assert.equal(x.life.phase,'inspection');
+   for(let n=0;n<500&&x.life.phase==='inspection';n++)advance(1);
+   assert(x.diary.album.some(e=>e.id==='inspection'));assert.equal(x.life.phase,'goods-box');advance(3);
    {
     stopActivity(x);advance(1);assert(x.life.cartonLeft>1);
     advance(85);assert.equal(x.life.cartonLeft,undefined);assert(activeParcel(x));
@@ -160,9 +199,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(!valid({...x,deliveries:[x.deliveries[0],x.deliveries[0]]}));
    assert(!valid({...x,deliveries:[{id:'mat',box:false,story:'tower-up'}]}));
    const sequence=[];
-   for(let i=0;i<2000&&pendingDeliveries(x).length;i++){
+   for(let i=0;i<3500&&pendingDeliveries(x).length;i++){
     const before=x.life.phase;tick(x,.02);
-    if(before==='rest'&&goodsEvents[x.life.phase])sequence.push(x.life.phase);
+    if(x.life.phase!=='inspection'&&before==='inspection'&&goodsEvents[x.life.phase])sequence.push(x.life.phase);
    }
    assert.equal(sequence.length,3);assert.equal(sequence[0],'goods-box');
    assert.equal(goodsEvents[sequence[1]].item,'mat');assert.equal(sequence[2],'tower-step');
@@ -427,9 +466,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  step(1.4);activate('lean');activate('lean');activate('leave');
  assert.equal(s.scene,'sniff');assert.equal(progress(s.diary).available,0);
  restart();step(2.1);assert(seen('escape'));activate('leave');step(1.3);assert.equal(s.diary.attempts.length,1);
- assert.equal(progress(s.diary).happy,1);assert.equal(progress(s.diary).points,3);
+ assert.equal(progress(s.diary).happy,1);assert.equal(progress(s.diary).points,5);
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
- activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,4);
+ activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,6);
  assert.equal(s.house.door,'shut');step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
  assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
  // Keep the day-two hallway test independent of unsolicited walk-in guests.

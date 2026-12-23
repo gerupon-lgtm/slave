@@ -266,20 +266,28 @@ function drawGuest(v){
   else if(a.missed&&i===9)guestProp(a,240,180);
   else if(m==='delivery'||delivered||i===4&&m==='special'||i===7||m==='photo')guestProp(a,prop,py);
   const jump=holding?smooth(t,0,.48):0;
+  const checking=sniffDelivery(a)&&t<3.35;
+  const returnToDoor=smooth(t,2.89,3.35);
   const moving=(['away','near','meet','delivered'].includes(m)||after&&(i===6||i===7))&&t<1;
   const startX=i===7?96:i===6?204:179;
   const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
-  const cx=m==='photo'&&!a.rare?190:holding?x-41:
+  const parcelX=(i===9?189:prop)+52-8*smooth(t,0,.55)-88*smooth(t,1.22,2.16)+3*Math.sin(17*t);
+  const cx=checking?parcelX+((box?prop:a.rare?244:259)-parcelX)*returnToDoor:m==='photo'&&!a.rare?190:holding?x-41:
    close?waitingX+((type===2?148:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
    delivered?meal?240+30*u:box?prop:i===9&&!a.rare?259:244:
    entry?254:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
-  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:holding?232-(m==='happy'?45:45*jump):entry?delivered?meal?267:box?py:210:226:close&&type===4?226-37*u:246;
+  const cy=checking?(i===9?205+5*returnToDoor:py+14*(1-returnToDoor))+26*Math.sin(Math.PI*smooth(t,1.22,2.16)):close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:holding?232-(m==='happy'?45:45*jump):entry?delivered?meal?267:box?py:210:226:close&&type===4?226-37*u:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
   const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
-  if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
+  if(checking){
+   const sniff=t>.53&&t<1.22||t>2.16&&t<2.9;
+   shadow(cx,cy,24,4);
+   cat(cx,cy,sniff?17+Math.floor(t*7)%4:8+Math.floor(t*10)%4,.6*lifeSize(v),t>1.22,ageOf(v));
+   if(sniff)bubble('くんくん',cx,cy-69);
+  }else if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
   else{
    if(!holding&&!box&&!(close&&type===4))shadow(cx,pyCat,25,5);
    cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:holding?19:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));

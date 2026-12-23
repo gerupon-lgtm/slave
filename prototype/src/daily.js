@@ -49,6 +49,7 @@ const scentEntries={
 };
 const scentId=k=>'scent-'+k;
 const endings={
+ sakanade:'さかなで',inspection:'検品ねこ',
  ...Object.fromEntries(Object.entries(scentEntries).map(([k,name])=>[scentId(k),name])),
  wormTrap:'おなかは罠',wormRoll:'いもむしごろごろ',thriller:'猫スリラー',
  napStill:'寝息のおすそわけ',napEar:'耳だけぴくっ',napTail:'しっぽだけご立腹',napPush:'肉球でお断り',napSwat:'寝起きの一発',
@@ -376,6 +377,9 @@ function checkRoom(s,dt){
   if(go({x:92,y:241},118))next('boxWait');
  }else if(m==='boxWait'){
   l.right=!far&&t>1.1;
+  if(t>=1.15&&t-dt<1.15&&h.box==='placed'){
+   note(s,diaryLines.room.inspect);witness(s,'inspection');
+  }
   if(h.box!=='placed'||!far){if(t>4.2)finish()}
   else if(t>1.33)next(h.boxPlan==='nest'?'boxJump':'pastBox');
  }else if(m==='boxJump'){
@@ -498,7 +502,7 @@ function pose(s){
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
   +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packPrints(s.kitchen?.prints),h.extraFood||0,
-  ...(furnished?[flags,homeId(s),reply,goods]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
+  ...(furnished?[flags,homeId(s),reply,goods,...(l.phase==='inspection'?[verdict(s)]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -548,6 +552,12 @@ function replayFlehmen(f,day){
  return v;
 }
 function frameState(frame,day){
+ if(frame[0]==='delivery'){
+  const [,i,t,absent,rare,count,residence]=frame;
+  return {...fresh(),day,residence,guests:{people:{[i]:{type:i,count}}},
+   visit:{kind:'guest',phase:'delivered',i,t:t/100,door:true,absent:!!absent,rare:!!rare}};
+ }
+ if(frame[0]==='reverse')return {catTime:frame[1]/100,touch:{phase:'reverse',bristle:frame[2],timer:frame[1]/100}};
  if(frame[0]==='scent')return {scent:{part:frame[1],result:frame[2],t:frame[3]/100},catTime:frame[4]/100};
  if(frame[0]==='flehmen')return replayFlehmen(frame,day);
  if(frame[0]==='kitchen')return {kitchen:replayKitchen(frame)};
@@ -555,7 +565,7 @@ function frameState(frame,day){
  if(frame[0]==='nose')return {finger:frame[1]/100,contact:{tone:frame[2]}};
  if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
- return {day,residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+ return {day,previewVerdict:frame[37],residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   ...(frame[36]?{goods:{...frame[36]}}:frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
   life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
@@ -574,6 +584,19 @@ function witness(s,id){
   const sample=ms=>['scent',part,result,ms,Math.max(0,Math.round((s.catTime-t)*100)+ms)];
   for(let i=0;i<scentEnd*100;i+=10)frames.push(sample(i));
   end=sample(scentEnd*100);
+ }
+ if(id==='inspection'&&sniffDelivery(s.visit)){
+  const a=s.visit;
+  frames.length=0;
+  const sample=t=>['delivery',a.i,t,+a.absent,+a.rare,s.guests.people[a.i].count,homeId(s)];
+  for(let t=0;t<320;t+=10)frames.push(sample(t));
+  end=sample(320);
+ }
+ if(id==='sakanade'){
+  frames.length=0;
+  for(let level=1;level<=4;level++)
+   for(let t=0;t<(level===4?220:70);t+=10)frames.push(['reverse',t,level]);
+  end=['reverse',220,4];
  }
  if(id==='thriller')frames.length=0;
  frames.push(end);
@@ -667,6 +690,8 @@ function validDiary(s){
   }
   if(f[0]==='kitchen')return (f.length===11||(f.length===17||(f.length===18||(f.length===19||f.length===20&&(f[19]==='alone'||f[19]&&validDodge(f[19])))&&Number.isInteger(f[18])&&num(f[18],(1<<26)-1))&&Number.isInteger(f[17])&&num(f[17],15))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],returnFromDoor)&&bit(f[7])&&bit(f[8]);
+  if(f[0]==='delivery')return f.length===7&&[9,11].includes(f[1])&&num(f[2],320)&&bit(f[3])&&bit(f[4])&&Number.isSafeInteger(f[5])&&f[5]>0&&homeIds.includes(f[6]);
+  if(f[0]==='reverse')return f.length===3&&num(f[1],225)&&[1,2,3,4].includes(f[2]);
   if(f[0]==='scent')return f.length===5&&validScentResult(f[1],f[2])&&Number.isInteger(f[3])&&num(f[3],265)&&num(f[4],1e14);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);
   if(f[0]==='sniff')return (f.length===4||f.length===6&&Object.hasOwn(napSniffs,f[4])&&bit(f[5]))&&num(f[1],600)&&bit(f[2])&&smells.includes(f[3]);
@@ -675,7 +700,7 @@ function validDiary(s){
   // sub-frame boundary where a nap can change to a walk.
   const roomReply=validNapReply(f[35])&&
    ['bowlSleep','onLap','bellyUp','mat-curl','bed-chin','pillow-nap','new-pillow','sun-patch','veranda'].includes(f[8]);
-  const furnished=f.length===37&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
+  const furnished=(f.length===37||f.length===38&&f[8]==='inspection'&&inspectionResults.includes(f[37]))&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
   const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],15))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&

@@ -234,8 +234,32 @@ function beginPet(s,forced=''){
  c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
  s.pet=0;s.finger=0;s.scene='pet';
 }
+// Count a deliberate pass along the back once, independent of pointer frequency.
+function backStroke(s,press,prev,pt){
+ const c=s.touch;
+ if(s.napTouch||s.finger||petLocked(c))return false;
+ if(!prev||!pt||pt.x<123||press.brushed){
+  delete press.backStart;
+  return false;
+ }
+ const start=press.backStart??=prev,dx=pt.x-start.x;
+ if(Math.abs(pt.y-start.y)>32){press.backStart=pt;return false}
+ if(dx>=34){
+  press.brushed=true;
+  delete c.bristle;delete c.settle;
+  return false;
+ }
+ if(start.x<210||dx>=0)return false;
+ if(dx>-40)return true;
+ press.brushed=true;
+ c.bristle=Math.min(4,(c.bristle||0)+1);
+ c.settle=5;c.travel=0;s.pet=0;
+ touchPhase(c,'reverse');
+ note(s,diaryLines.touch.reverse);
+ return true;
+}
 function petLocked(c){
- return ['nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
+ return ['reverse','nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
 }
 // Only movement over fur counts. A stationary finger, the nose greeting and
 // time spent in the background cannot push the cat past its tolerance.
@@ -291,6 +315,18 @@ function tickPet(s,dt){
   return;
  }
  c.timer+=dt;
+ if(c.phase==='reverse'){
+  if(c.bristle===4&&c.timer>=1.5&&c.timer-dt<1.5){
+   note(s,diaryLines.touch.punch);
+   witness(s,'sakanade');
+  }
+  if(c.timer>=(c.bristle===4?2.25:.72)){
+   if(c.bristle===4){delete c.bristle;delete c.settle}
+   touchPhase(c,'idle');
+  }
+  return;
+ }
+ if(c.settle&&(c.settle-=dt)<=0){delete c.bristle;delete c.settle}
  if(c.phase==='refuse'&&c.timer>1.4){
   c.travel=0;touchPhase(c,'idle');
  }else if(c.phase==='stroke'&&c.timer>.92){
@@ -772,6 +808,8 @@ const diaryLines={
   water:'器をすすいで、新しい水を入れた。',
  },
  touch:{
+  punch:'しっぽを膨らませ、ガブッときてから猫パンチ。',
+  reverse:'毛並みに逆らったら、指をかぷっとされた。',
   snack_eat:'手のひらのおやつをひと粒。ぺろり。',snack_refuse:'おやつに顔を背けた。今日はしまっておこう。',
   vine_roll:'またたびの隣で、くねくねと寝返り。',vine_sniff:'またたびをひと嗅ぎして満足した。',vine_pass:'またたびの横を素通りした。',
   quilt_sleep:'布団をめくったら、すきまですやすや。',digAgain:'布団から出たと思ったら、また掘り始めた。',
@@ -854,6 +892,7 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  inspect:'通販の荷物をくんくん、検品した。',
   stopped:'爪を立てたところで「こら！」。傷が増える前に止めた。',
   again:'扉を閉めたら、すぐに向こうから呼ばれた。',
   hesitate:'開け直したのに、廊下に座っている。',
@@ -1562,9 +1601,11 @@ function valid(s){
   if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.mood!=='wrestle'||!['empty','done'].includes(s.meal))return false;
   if(c.challenge!==undefined&&(c.challenge!==true||!['handKick','free'].includes(c.phase)))return false;
  }
+ if(c&&(c.bristle!==undefined||c.settle!==undefined||c.phase==='reverse')&&
+    (![1,2,3,4].includes(c.bristle)||!num(c.settle,5)||!c.settle))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
-  choice(c.phase,'idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
+  choice(c.phase,'reverse','idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&validKitchen(s)&&validDiary(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&

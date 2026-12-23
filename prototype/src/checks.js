@@ -429,7 +429,7 @@ function registerChecks(){
    v.p=tease(id)?{x:215,y:204}:{x:94,y:269};
    if(id==='cushion'){v.p={x:324,y:152};v.target={x:110,y:219}}
    startStory(v,id);
-  });
+  },'',id==='inspection'?id:'');
  }
  group='家具のある住まい';
  for(const [id,home] of [['stair-run','house'],['stair-hide','house'],['balcony-watch','loft'],
@@ -506,6 +506,9 @@ function registerChecks(){
   },base,id);
  }
  group='なでる・抱っこ';
+ add('sakanade','さかなで','しっぽが膨らんだところから、最後の逆撫で。',v=>{
+  beginPet(v,'more');v.touch.bristle=3;backStroke(v,{}, {x:260,y:222},{x:190,y:222});
+ },'','sakanade');
  add('nose','指に鼻ちょん','指を差し出した瞬間から。音と振動も確認。',v=>{beginPet(v,'sated');offerFinger(v)},'boop','nose');
  for(const [id,name] of [['more','ゴロゴロと催促'],['quiet','静かになでられる'],['cross','今はやめて'],['nip','接写で甘噛み'],['bite','手にガブッ'],['topBite','最高位でガブッ'],['wrestle','手を抱えてケリケリ'],['sudden','催促したのに…']]){
   add(id,name,id==='sudden'?'催促されたらもう一度なでてみよう。':'なでた直後のしぐさと下僕の反応。',v=>{

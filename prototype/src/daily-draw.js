@@ -115,7 +115,7 @@ function houseCat(s){
   if(m==='inBox'){g.save();g.translate(c.x-8,c.y-19);g.scale(roomCatScale,roomCatScale);paw(-9,0);paw(12,0);g.restore()}
  }
  if(m==='doorWait'&&t>.4)bubble('……',c.x-51,c.y-59);
- if(m==='boxWait'&&t>.36)bubble(t<1.3?'すんすん':'じーっ',c.x,c.y-62);
+ if(m==='boxWait'&&t>.36)bubble(t<1.3?'くんくん':'じーっ',c.x,c.y-62);
  if(m==='inBox'&&t<1.45)bubble('すぽっ',c.x+10,c.y-68);
  if(m==='turnAway'||m==='pastBox')bubble('すたすた',c.x,c.y-64);
 }

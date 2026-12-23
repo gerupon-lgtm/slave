@@ -76,7 +76,7 @@ function drawGoods(v){
   if(slot==='toy')goodsToy(v,id);
   g.restore();
  }
- const inside=v.life.phase==='goods-box';
+ const inside=['goods-box','inspection'].includes(v.life.phase);
  if(!inside&&!v.life.cartonLeft&&!t)return;
  g.save();
  if(!inside&&!t)g.globalAlpha*=smooth(v.life.cartonLeft,0,.75);
@@ -113,6 +113,22 @@ function goodsCat(v){
  const {phase:m,time:t,right}=v.life,{x,y}=v.cat,z=roomCatScale;
  const end=goodsStories[m][4],walkFrame=8+Math.floor(t*11)%4;
  const still=(frame=0,lift=0)=>cat(x,y-lift,frame,z,right);
+ if(m==='inspection'){
+  const result=verdict(v),sniff=t>.6&&t<1.4||t>2.52&&t<3.3;
+  const moving=t>=1.4&&t<2.5||result==='watch'&&t>3.32&&t<4.06;
+  if(sniff){
+   still(17+Math.floor(t*7)%4);
+   bubble('くんくん',x,y-68);
+  }else if(t>3.35&&result==='scratch'){
+   still(walkFrame);
+   for(let i=0;i<5;i++){
+    const a=(t*3+i/5)%1;
+    r(x-14-25*a,y-11*Math.sin(a*Math.PI),3,2,cream);
+   }
+  }else if(t>3.35&&result==='rub')still(30);
+  else still(moving?walkFrame:0);
+  return;
+ }
  if(m==='goods-box'){
   const inside=smooth(t,.93,1.45)-smooth(t,4.51,5.08);
   g.save();

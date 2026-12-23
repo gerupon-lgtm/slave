@@ -77,10 +77,15 @@ function interact(pt,down){
   const inFur=s.napTouch?Math.hypot((pt.x-180)/112,(pt.y-188)/65)<1:(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
    Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1);
   const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
+  if(!inFur)delete press.backStart;
   if(!down&&prev&&inFur){
    press.dragged=true;
    const length=dist(pt,prev);if(length>0)learn(learnedTouch|learnedStroke);
-   if(stroke(s,length,pt)){
+   if(backStroke(s,press,prev,pt)){
+    if(s.touch.phase==='reverse'){
+     stopPurr(true);touchSound(s.touch.bristle===4?'growl':'nip');
+    }
+   }else if(stroke(s,length,pt)){
     if(s.napTouch?.pet==='bite')touchSound('nip');
     if(isPurring(s))startPurr();
     else stopPurr(true);
@@ -625,6 +630,9 @@ function loop(now){
   }
   trackSceneSongs(s);
   syncScore(s.flow);syncCrunch(s);syncMusic();
+  if(sniffDelivery(s.visit))reactionSounds('delivery',s.visit.t);
+  if(s.scene==='pet'&&s.touch.phase==='reverse'&&s.touch.bristle===4)
+   reactionSounds('reverse',s.touch.timer);
   const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
@@ -645,9 +653,9 @@ function loop(now){
    if(s.scene==='pet'&&s.touch.phase==='ask')touchSound('fur');
    if(s.scene==='pet'&&petLocked(s.touch)){
     press=null;
-    const beat={nip:[14],bite:[58],handKick:[19,101,18,101,18,101,16]}[s.touch.phase];
+    const beat={reverse:[15],nip:[14],bite:[58],handKick:[19,101,18,101,18,101,16]}[s.touch.phase];
     if(beat&&s.touch.timer<.2){
-     if(s.touch.phase==='nip')touchSound('nip');else sound(147);
+     if(s.touch.phase==='nip')touchSound('nip');else if(s.touch.phase!=='reverse')sound(147);
      if(settings.vibe)navigator.vibrate?.(beat);
     }
    }

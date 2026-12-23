@@ -56,6 +56,8 @@ function validGoods(v){
  if(queue.length>installed.length||!queue.every(p=>p&&typeof p.box==='boolean'&&installed.includes(p.id)&&
     (p.elapsed===undefined||Number.isFinite(p.elapsed)&&p.elapsed>=0&&p.elapsed<=unpack.ready&&typeof p.gift==='boolean')&&
     (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
+    (p.verdict===undefined||inspectionResults.includes(p.verdict))&&
+    (p.checked===undefined||p.checked===true)&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
     new Set(queue.map(p=>p.id)).size!==queue.length)return false;
  const left=v.life?.cartonLeft;
@@ -67,6 +69,7 @@ function goodsReason(v,id,grant=''){
  if(!Object.hasOwn(goodsCatalog,id))return '商品を選び直してください。';
  const [slot,,cost]=goodsCatalog[id];
  if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
+ if(v.life.phase==='inspection'&&goodsCatalog[activeParcel(v)?.id]?.[0]===slot)return '検品が終わるまで待ってね。';
  if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
  if(goodsEvents[v.life?.phase]?.item&&goodsEvents[v.life.phase].slot===slot)return '猫が遊び終わるまで待ってね。';
  if(!grant&&wallet(v).coins<cost)return 'あと'+(cost-wallet(v).coins)+'コイン';
@@ -95,7 +98,16 @@ function goodsEvent(key,item,name,hint,line,duration=5){
  goodsEvents[key]={slot,item:key==='goods-box'?null:item};
  return [name,hint,x,y,duration,line];
 }
+const inspectionResults=['rub','scratch','watch','carton'];
+function verdict(v){return v.previewVerdict||activeParcel(v)?.verdict||'rub'}
+function inspectionSpot(v){
+ const slot=goodsCatalog[activeParcel(v)?.id]?.[0]||'tower',layout=layoutFor(v);
+ if(slot==='tower')return {x:layout.tower,y:147};
+ if(slot==='bed')return layout.bed;
+ return {x:200,y:202};
+}
 const goodsStories={
+ inspection:['検品ねこ','届いたものを両側からくんくん。',151,204,5.1,'新しい荷物をくんくん、念入りに検品した。'],
  'tower-up':goodsEvent('tower-up','small','小さなタワーにぴょん','一番上までひと跳び。','小さなタワーをひと跳びで制覇した。'),
  'tower-down':goodsEvent('tower-down','small','タワーから着地','おしりを振って、すとん。','タワーから音もなく飛び降りた。'),
  'tower-watch':goodsEvent('tower-watch','small','下僕を見下ろす','見晴らしのいい場所から、じーっ。','タワーの上から下僕の動きを監視していた。',6),
@@ -114,6 +126,7 @@ const goodsStories={
  'toy-spin':goodsEvent('toy-spin','auto','回る羽根に猫パンチ','自動おもちゃの羽根を狙い撃ち。','くるくる回る羽根を捕まえた。'),
  'goods-box':goodsEvent('goods-box','small','気に入ったのは段ボール','新品を横目に、配送用の箱へ。','届いたグッズよりも段ボールが気に入った。',6)
 };
+goodsEvents.inspection={slot:'tower',item:null};
 function chooseGoods(id,random=Math.random){
  const keys=Object.keys(goodsEvents).filter(k=>goodsEvents[k].item===id);
  return keys[Math.floor(random()*keys.length)];
@@ -125,7 +138,11 @@ function tryGoods(v,random=Math.random){
   if(parcel.elapsed<unpack.ready)return false;
   // The same reaction is retried after interruptions, including across saves.
   parcel.story??=parcel.box?'goods-box':chooseGoods(parcel.id,random);
-  startStory(v,parcel.story);return true;
+  if(parcel.elapsed!==undefined&&!parcel.checked){
+   parcel.verdict??=parcel.box?'carton':random()<.5?'rub':random()<.5?'scratch':'watch';
+   startStory(v,'inspection');
+  }else startStory(v,parcel.story);
+  return true;
  }
  if(v.life.previous==='floor')return false;
  const options=[];
@@ -164,6 +181,23 @@ function towerRise(id,t,end){
 }
 function goodsTick(v,m,t,dt,go){
  const e=goodsEvents[m],c=v.cat,l=v.life,end=goodsStories[m][4];
+ if(m==='inspection'){
+  const {x,y}=inspectionSpot(v),result=verdict(v);
+  const cross=smooth(t,1.4,2.48),lean=smooth(t,.33,.71),away=smooth(t,3.32,4.06);
+  const sniff=(t>.6&&t<1.4||t>2.52&&t<3.3)?Math.sin(t*19)*2:0;
+  const reach=30*lifeSize(v);
+  c.x=x+(2*cross-1)*(reach+17*(1-lean)-sniff);
+  c.y=y+6+22*Math.sin(Math.PI*cross);
+  l.right=t<2.48;
+  if(t>3.3){
+   if(result==='rub'){c.x-=8*away;c.y+=4*Math.sin(t*10)*away}
+   if(result==='watch')c.x=Math.min(321,c.x+36*away);
+   if(result==='scratch'){l.right=true;c.x+=5*away}
+   if(result==='carton')l.right=c.x<151;
+  }
+  if(t>=4.98&&t-dt<4.98)witness(v,'inspection');
+  return;
+ }
  if(m==='goods-box'){
   c.y=204-28*Math.sin(Math.PI*smooth(t,.6,1.24))-24*Math.sin(Math.PI*smooth(t,4.7,5.35));
   c.x=151-55*smooth(t,4.7,5.35);
@@ -193,6 +227,11 @@ function goodsTick(v,m,t,dt,go){
 }
 function goodsCaption(v){
  const {phase:m,time:t}=v.life;
+ if(m==='inspection'){
+  if(t<.6)return '下僕「検品が終わるまで使えません。」';
+  if(t<3.35)return t>1.4&&t<2.5?'反対側へ。':'';
+  return {rub:'下僕「ご確認、ありがとうございます。」',scratch:'下僕「お気に召しませんか……。」',watch:'少し離れて、じーっ。',carton:'下僕「そちらは梱包材でございます。」'}[verdict(v)];
+ }
  if(m==='goods-box')return t<1?'新しいグッズ、気に入るかな？':t<3.6?'すっぽり。':'下僕「……そっち？」';
  if(m==='tower-watch')return '上から、じーっ。';
  if(m==='mat-first'&&t>1)return '下僕「はい、どうぞ……。」';

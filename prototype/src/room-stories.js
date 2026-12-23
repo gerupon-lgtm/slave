@@ -126,7 +126,9 @@ function storyTick(s,dt){
  if(m==='balcony-watch')x=194;
  if(m==='curtain-climb'||m==='curtain-hide')x=curtainX(s);
  if(m==='stair-run'||m==='stair-hide')({x,y}=layout.stairs[0]);
- if(goodsEvents[m]?.slot==='tower')x=layout.tower;
+ if(m==='inspection'){
+  const spot=inspectionSpot(s);x=spot.x-30*lifeSize(s)-17;y=spot.y+6;
+ }else if(goodsEvents[m]?.slot==='tower')x=layout.tower;
  // Approach the paper/window within reach before starting the gesture.
  if(pillowStory(m)&&h.sofaPillow){x=94;y=116}
  if(m==='shoji-poke'||m==='shoji-head'){
@@ -203,6 +205,10 @@ function storyTick(s,dt){
   delete h.helping;note(s,diaryLines.room.rescue);restCat(s,3);return;
  }
  if(tease(m))h.invitation='watch';else note(s,line);
+ if(m==='inspection'&&activeParcel(s)?.story){
+  const p=activeParcel(s);p.checked=true;
+  startStory(s,p.story);return;
+ }
  if(goodsEvents[m])finishDelivery(s,m);
  if(m==='new-boxes'&&!s.target&&offerMole(s,'moveMole'))return;
  if(m==='hall-run'){roomPhase(l,'floorRun');l.right=true}

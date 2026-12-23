@@ -31,6 +31,7 @@ function guestCaption(v,a){
   return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
  }
  if(a.entering)return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':name+'が遊びに来た。';
+ if(sniffDelivery(a)&&a.t<3.35)return a.t<.53?'下僕「検品が終わるまで使えません。」':'';
  if(a.missed&&i===9)return m==='delivery'?'玄関先に不在票が置いてある。':'不在票を取った。';
  if(a.missed&&i===10)return m==='delivery'?'ユーバーイーツの袋だ。いい匂いがする。':'料理の袋を受け取った。鼻を寄せて、すんすん。';
  if(a.found&&a.t<.85&&(m==='special'||m==='meet'&&i<3&&!a.gift))return 'いたいた。そろりと出てきた。';
