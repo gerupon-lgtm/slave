@@ -4,9 +4,9 @@
 
 [猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.81.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-## カルタ単体試作６
+## カルタ単体試作７
 
-本編のルートで `python3 prototype/build.py --karuta ../lab/neko-karuta` を実行。公開前は `node tools/check-karuta.cjs ../lab`、公開後は `node tools/check-karuta.cjs` で、検証室からの起動、９枚の取り合い、BGMと読み上げ、再戦と保存の分離を確認する。
+本編のルートで `python3 prototype/build.py --karuta ../lab/neko-karuta` を実行。公開前は `node tools/check-karuta.cjs ../lab`、公開後は `node tools/check-karuta.cjs` で、検証室からの起動、９枚の取り合い、BGMと読み上げ、勝敗ジングル、再戦と保存の分離を確認する。
 
 ## ラリー単体版 v0.81.0
 

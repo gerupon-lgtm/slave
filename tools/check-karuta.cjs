@@ -131,6 +131,62 @@ async function checkFirstTap(browser,html){
   console.log('初回の音声出力遅延・通信なしの冒頭の波形・全カウント音・日本語の準備と１枚目の発声指示 OK')
  }finally{await p.close()}
 }
+// Finish the last card on either side with actual decoded game audio.
+async function checkResults(p){
+ await p.reload();
+ await p.locator('#go:enabled').waitFor();
+ for(const id of ['win','lose']){
+  const original=fs.readFileSync(path.join(__dirname,'../prototype/src/music',id+'.mp3'));
+  assert(Buffer.from(await p.evaluate(k=>resultClips[k],id),'base64').equals(original))
+ }
+ await p.evaluate(()=>{
+  Object.defineProperty(window,'speechSynthesis',{value:undefined});
+  window.cues=[];
+  const start=AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start=function(at,...args){
+   if(this.buffer?.duration>1&&!this.loop&&phase==='result'){
+    cues.push({node:this,at,delay:at-audio.currentTime,ended:false});
+    const cue=cues.at(-1);
+    this.addEventListener('ended',()=>{cue.ended=true})
+   }
+   return start.call(this,at,...args)
+  };
+  window.lastCard=player=>{
+   mine=[0,1,2,3];theirs=[4,5,6,7];order=[8];usedFavorite=true;
+   arrange([...mine,...theirs,8]);ready();read();
+   if(player)choose(8);else settle('cat');
+   remaining=1;loop(last+16)
+  }
+ });
+ for(const [i,id] of ['win','lose'].entries()){
+  await p.locator('#go:enabled').tap();
+  await p.evaluate(()=>{countdown();read()});
+  await p.waitForFunction(()=>music?.parts.length===2);
+  await p.evaluate(win=>lastCard(win),i===0);
+  await p.waitForFunction(n=>cues.length===n,i+1,{timeout:2000});
+  assert(await p.evaluate(async id=>{
+   const cue=cues.at(-1);
+   return phase==='result'&&!music&&$('go').disabled&&duration===1000&&
+    $('verse').textContent.startsWith(id==='win'?'下僕の勝ち！':'もなかの勝ち！')&&
+    cue.node.buffer===await mixes.get(id)&&!cue.node.loop&&cue.delay>=.12&&
+    Math.abs(resultCue.gain.gain.value-.46)<.001
+  },id));
+  await p.waitForSelector('#go:enabled');
+  assert(await p.evaluate(n=>cues.length===n&&!cues.at(-1).ended,i+1));
+  if(i===1){
+   await p.waitForFunction(()=>cues.at(-1).ended&&!resultCue,null,{timeout:4500})
+  }
+ }
+ assert(await p.evaluate(()=>cues.length===2&&cues[0].ended&&cues[1].ended));
+ await p.locator('#go').tap();
+ await p.evaluate(()=>{lastCard(true)});
+ await p.waitForFunction(()=>cues.length===3);
+ await p.locator('#sound').tap();
+ await p.waitForFunction(()=>!resultCue&&!audio);
+ await p.evaluate(()=>{start();lastCard(false)});
+ assert(await p.evaluate(()=>cues.length===3&&!resultCue));
+ console.log('本編と両音源が一致・下僕と猫の勝利で各１回・１秒後に再戦可・再戦と消音で停止 OK')
+}
 // Exercise the real decoded tracks with a controlled Japanese utterance.
 async function checkMusic(p){
  await p.evaluate(()=>{
@@ -185,7 +241,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.6.3');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.7.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert.equal(await p.locator('.card').count(),9);
@@ -376,6 +432,7 @@ async function checkMusic(p){
   console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
   await checkMusic(p);
   await checkSpeech(p);
+  await checkResults(p);
   if(local)await checkFirstTap(b,path.join(local,'neko-karuta/index.html'));
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');

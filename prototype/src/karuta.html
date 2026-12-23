@@ -671,12 +671,14 @@ let audio,on=true,reading=null,speechPrepared=false;
 const period=57.6,pad=.2;
 const musicTrim=10**(-4/20); // -4 dB for all music, independent of effects and speech.
 let music=null,musicPosition=0;
+const resultClips=@KARUTA_RESULTS@;
 const mixes=new Map();
 async function decodeMix(ctx,name){
  // The first four bars are in the page, available even on a cold cache.
  let bytes;
- if(name==='intro'){
-  bytes=Uint8Array.from(atob('@KARUTA_INTRO@'),c=>c.charCodeAt(0)).buffer
+ const inline=name==='intro'?'@KARUTA_INTRO@':resultClips[name];
+ if(inline){
+  bytes=Uint8Array.from(atob(inline),c=>c.charCodeAt(0)).buffer
  }else{
   const suffix=name==='reading'?'-reading':'';
   const response=await fetch('./music/otetsuki'+suffix+'.mp3?v=@KARUTA_VER@');
@@ -684,7 +686,7 @@ async function decodeMix(ctx,name){
   bytes=await response.arrayBuffer()
  }
  const buffer=await ctx.decodeAudioData(bytes);
- if(buffer.duration<pad+(name==='intro'?9.6:period))throw Error('Incomplete BGM');
+ if(!resultClips[name]&&buffer.duration<pad+(name==='intro'?9.6:period))throw Error('Incomplete BGM');
  return buffer
 }
 function loadMix(ctx,name){
@@ -716,6 +718,8 @@ function startMusic(cue){
  // playback, including after a pause or unmute during memorisation.
  const introMix=musicPosition<9.5?loadMix(ctx,'intro'):null;
  const normal=loadMix(ctx,'normal'),quiet=loadMix(ctx,'reading');
+ // Warm the two short cues once without playing them.
+ for(const id of ['win','lose'])loadMix(ctx,id);
  if(phase==='prepare'||$('count'))return;
  const current=music={parts:[],begin:null};
  function attach(buffer,name){
@@ -754,6 +758,31 @@ function stopMusic(remember=false){
  const now=audio.currentTime;
  if(remember)musicPosition=(musicPosition+Math.max(0,now-old.begin))%period;
  for(const part of old.parts)fadePart(part,now,.12)
+}
+let resultCue=null;
+function stopResultCue(){
+ const cue=resultCue;
+ resultCue=null;
+ if(cue?.source)fadePart(cue,audio.currentTime,.05)
+}
+async function playResultCue(diff){
+ if(!diff||!on||!audio||document.hidden)return;
+ const ctx=audio,cue=resultCue={};
+ // Match the rally's outcome mapping, gain and transition from the BGM.
+ const begin=ctx.currentTime+.15;
+ const buffer=await loadMix(ctx,diff>0?'win':'lose');
+ if(resultCue!==cue)return;
+ if(!buffer||ctx!==audio||!on||phase!=='result'||document.hidden||ctx.currentTime>begin+.3){
+  resultCue=null;playback(false);return
+ }
+ const source=cue.source=ctx.createBufferSource(),gain=cue.gain=ctx.createGain();
+ source.buffer=buffer;gain.gain.value=.46;
+ source.connect(gain);gain.connect(ctx.destination);
+ source.onended=()=>{
+  source.disconnect();gain.disconnect();
+  if(resultCue===cue){resultCue=null;playback(false)}
+ };
+ source.start(Math.max(begin,ctx.currentTime+.01))
 }
 function japaneseVoice(synth){
  const voices=synth.getVoices();
@@ -893,7 +922,7 @@ $('sound').onclick=()=>{
  if(on){enableSound(!paused&&!$('pause').hidden);tone(660);speakVerse();startMusic()}
  else{
   stopWarmup();stopReading();
-  stopMusic(true);
+  stopMusic(true);stopResultCue();
   if(audio){audio.close().catch(()=>{});audio=null}
   playback(false)
  }
@@ -949,7 +978,7 @@ function countdown(){
  countBeat()
 }
 function start(){
- enableSound();
+ stopResultCue();enableSound();
  wasQuick=false;$('levels').hidden=true;
  order=shuffle(deck.map((_,i)=>i)).slice(0,cardCount);mine=[];theirs=[];usedFavorite=false;
  arrange(shuffle(order.slice()));
@@ -1017,15 +1046,15 @@ function settle(who,i){
  enter('show',who==='wrong'||who==='early'||taken!==target?1750:1150);drawPaws()
 }
 function finish(){
- stopMusic();stopReading();
+ stopMusic();stopReading();stopResultCue();
  play=null;drawPaws();
  const diff=mine.length-theirs.length;
  $('pause').hidden=true;$('go').hidden=false;$('go').disabled=true;$('go').textContent='もう一度';
  $('levels').hidden=false;speedButtons.forEach(b=>b.disabled=true);
  const result=diff>0?'下僕の勝ち！':diff<0?'もなかの勝ち！':'引き分け！';
  say(result+'\n下僕 '+mine.length+' 枚　対　もなか '+theirs.length+' 枚');
- portrait(diff<0?5:0);tone(523);tone(diff>0?784:392,.28,.14);
- enter('result',1000)
+ portrait(diff<0?5:0);
+ enter('result',1000);playResultCue(diff)
 }
 function pause(value){
  if(paused===value)return;
@@ -1043,8 +1072,12 @@ $('help').onclick=()=>{
  if(!$('pause').hidden)pause(true);
  $('rules').showModal()
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pause').hidden)pause(true)});
-window.addEventListener('pagehide',()=>{stopMusic(true);stopWarmup();stopReading();playback(false)});
+function leaveGame(){
+ if(!$('pause').hidden)pause(true);
+ stopResultCue();stopWarmup();stopReading();playback(false)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveGame()});
+window.addEventListener('pagehide',leaveGame);
 function loop(now){
  if(!paused&&!$('rules').open&&remaining>0){
   if(phase==='prepare'&&waitingForOutput(now)){
@@ -1062,7 +1095,7 @@ function loop(now){
    else if(phase==='read')settle('cat');
    else if(phase==='show')order.length?ready():finish();
    else if(phase==='result'){
-    playback(false);
+    if(!resultCue)playback(false);
     $('go').disabled=false;speedButtons.forEach(b=>b.disabled=false)
    }
   }
