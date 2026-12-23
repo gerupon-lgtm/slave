@@ -4,7 +4,7 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.84.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.2#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.84.3#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.84.3#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.84.3#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.84.3#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 

@@ -102,6 +102,18 @@ function songsPage(preview=false){
  '<div class="songs">'+songbook.map(([id,name,where,reading],i)=>canListen(id)?btn('listen-'+id,'<small>'+(i+1)+'　'+where+'</small><br>▶　'+name+(reading?' <small>（'+reading+'）</small>':'')):
  '<button disabled>'+(i+1)+'　？？？</button>').join('')+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
 }
+// Exclude both cyclic pads even if repeat is switched off during playback.
+// Keep the original buffer intact for the game and its seamless loops.
+function auditionBuffer(buffer,region){
+ if(!region?.offset)return buffer;
+ const first=Math.round(region.offset*buffer.sampleRate);
+ const frames=Math.round(region.period*buffer.sampleRate);
+ const clip=audio.createBuffer(buffer.numberOfChannels,frames,buffer.sampleRate);
+ for(let i=0;i<buffer.numberOfChannels;i++){
+  clip.copyToChannel(buffer.getChannelData(i).subarray(first,first+frames),i);
+ }
+ return clip;
+}
 async function playSong(id){
  if(!canListen(id)||!songKeys.includes(id))return;
  stopSong();
@@ -113,9 +125,12 @@ async function playSong(id){
   const buffer=id==='promotion'?promotionSound():await music.voice(id);
   if(menu!=='songs'||listening!==token||document.hidden)return;
   const src=token.source=audio.createBufferSource(),gain=audio.createGain();
-  src.buffer=buffer;src.loop=repeatSong;gain.gain.value=.45;src.connect(gain);gain.connect(gameOutput());
+  const region=music.loopRegion(id);
+  src.buffer=auditionBuffer(buffer,region);
+  if(region)src.loopEnd=region.period;
+  src.loop=repeatSong;gain.gain.value=.45;src.connect(gain);gain.connect(gameOutput());
   src.onended=()=>{src.disconnect();gain.disconnect();if(listening===token){listening=null;status.textContent='再生終了'}};
-  src.start();status.textContent='♪　'+songbook.find(t=>t[0]===id)[1];
+  src.start(audio.currentTime+.08);status.textContent='♪　'+songbook.find(t=>t[0]===id)[1];
  }catch{if(listening===token){listening=null;status.textContent='再生できませんでした。もう一度お試しください。'}}
 }
 function creditAction(id){

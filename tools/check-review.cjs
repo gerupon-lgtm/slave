@@ -73,7 +73,20 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
    for(const id of await run('songKeys')){
     await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
-    assert.equal(await run('listening.source.buffer.duration>0'),true);
+    assert(await p.evaluate(async id=>{
+     const source=listening.source,clip=source.buffer;
+     const raw=id==='promotion'?promotionSound():await music.voice(id);
+     const samples={room:2257920,toy:2565816,pet:2565818,search:2321053,dojo:2171077,otetsuki:2540160}[id];
+     if(!samples)return clip===raw&&clip.duration>0&&(!source.loopStart);
+     const first=Math.round(.2*raw.sampleRate);
+     if(clip.length!==Math.round(samples*raw.sampleRate/44100)||clip.numberOfChannels!==raw.numberOfChannels||
+        Math.abs(source.loopEnd-clip.duration)>1/clip.sampleRate)return false;
+     for(let i=0;i<clip.numberOfChannels;i++){
+      const a=clip.getChannelData(i),b=raw.getChannelData(i);
+      for(let j=0;j<a.length;j++)if(a[j]!==b[first+j])return false;
+     }
+     return true;
+    },id),id+' audition');
    }
    await tap('loopSong');assert(await run('listening.source.loop'));
    await tap('stopSong');assert(await run('!listening'));

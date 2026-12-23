@@ -2,6 +2,10 @@
 // Durations are sample counts at the original 44.1 kHz, independent of device rate.
 function makePlayer(lengths,version,embedded){
  const directStart=id=>['welcome','mole','my-tsurugi'].includes(id);
+ function loopRegion(id){
+  if(!(id in lengths))return null;
+  return {offset:directStart(id)?0:.2,period:lengths[id]/44100};
+ }
  const cache=new Map(),tails=new Set();
  let current=null,wanted='',pending=false,retryAt=0,saved=null,volume=0;
  function fetchTrack(id){
@@ -63,9 +67,7 @@ function makePlayer(lengths,version,embedded){
    if(id!==wanted||!pending||document.hidden)return;
    const source=audio.createBufferSource(),gain=audio.createGain();
    source.buffer=buffer;source.loop=true;
-   const period=lengths[id]/44100;
-   // Some masters start directly on the downbeat.
-   const offset=directStart(id)?0:.2;
+   const {offset,period}=loopRegion(id);
    source.loopStart=offset;source.loopEnd=offset+period;
    source.connect(gain);gain.connect(gameOutput());
    const track={id,source,gain,period};
@@ -95,7 +97,7 @@ function makePlayer(lengths,version,embedded){
    if(id===wanted){pending=false;retryAt=audio.currentTime+5;retire(audio.currentTime,.2)}
   });
  }
- return {play,stop,voice:fetchTrack,get track(){return current?.id||''},
+ return {play,stop,voice:fetchTrack,loopRegion,get track(){return current?.id||''},
   get origin(){return current?.origin??null}};
 }
 
