@@ -186,6 +186,8 @@ if(host){
  $('room').hidden=false;
  document.querySelector('footer').textContent=host.trial?'お試し中　本編の記録は変わりません':'９枚取り終えたら勝負が決まります。'
 }
+const people=host?.people||new Image();
+if(!host)people.src='data:image/png;base64,@KARUTA_PEOPLE@';
 const sheet=host?.sheet||new Image();
 if(!host)sheet.src='data:image/png;base64,@CAT@';
 // The last field is spoken as one verse. The printed initial is only a visual hint.
@@ -265,29 +267,68 @@ function paintExtra(g,i,r,box){
   for(let x=6;x<96;x+=13)r(x,116,5,2,trim)
  };
  const spark=(x,y)=>{r(x,y-5,2,12,paper);r(x-4,y,10,2,paper);r(x-1,y-1,4,4,gold)};
- const face=(x,y,w)=>{
-  g.imageSmoothingEnabled=false;
-  g.drawImage(sheet,21,54,58,48,x,y,w,Math.round(w*48/58))
+ // Mask off the shoulder behind the cheek in the walking sprite.
+ const face=(x,y,w,frame=0,turnEar=false)=>{
+  g.save();g.translate(x,y);g.scale(w/58,w/58);g.translate(-21,-54);
+  g.imageSmoothingEnabled=false;g.beginPath();
+  for(const [top,bottom,end] of [[54,77,75],[77,81,76],[81,89,77],[89,92,75],
+   [92,94,74],[94,96,72],[96,98,68],[98,100,64],[100,102,60]]){
+   g.rect(20,top,end-20,bottom-top)
+  }
+  g.clip();
+  if(turnEar){
+   g.beginPath();g.rect(20,54,38,48);g.rect(58,67,22,35);g.clip()
+  }
+  g.drawImage(sheet,frame*152,0,152,136,0,0,152,136);g.restore();
+  if(w<=45){
+   const u=x+Math.round(w*.45),v=y+Math.round(w*.6);
+   r(u-5,v-1,11,6,cream);r(u-2,v,5,1,line);r(u-1,v+1,3,1,line);r(u,v+2,1,1,line);
+   for(const d of [-1,1]){r(u+2*d-1,v+3,3,1,line);r(u+4*d,v+2,1,1,line)}
+  }
+  for(const dy of [34,39])r(x+Math.round(w*.86),y+Math.round(dy*w/58),Math.round(w*.16),Math.max(1,Math.round(w/50)),line)
  };
- const person=(x,y,flip=false)=>{
-  g.save();g.translate(x,y);g.scale(flip?-1:1,1);
-  box(-15,16,33,33,blue);r(-13,23,29,7,paper);
-  box(-14,-10,31,30,skin);box(-18,-7,9,18,skin);r(-14,-5,7,14,skin);
-  box(-19,-17,36,16,'#693747');r(-12,-20,22,7,ink);r(-10,-18,18,6,'#693747');
-  r(-16,-7,7,12,'#693747');r(-9,-14,11,3,'#9d5550');r(0,-2,5,5,'#693747');
-  r(-2,5,4,5,ink);r(10,5,4,5,ink);r(3,13,5,2,'#a74740');r(-7,11,5,2,pink);
+ // Outline the entire curve before filling it so bends have no inner seams.
+ const path=(points,radius,color)=>{
+  for(const border of [2,0]){
+   let distance=0;
+   for(let n=1;n<points.length;n++){
+    const [x,y]=points[n-1],[u,v]=points[n],length=Math.hypot(u-x,v-y);
+    for(let j=0;j<length;j++){
+     const size=radius+border;
+     oval(lerp(x,u,j/length),lerp(y,v,j/length),size,size,border?ink:color(distance+j))
+    }
+    distance+=length
+   }
+  }
+ };
+ const tail=points=>path(points,4,d=>Math.floor(d/8)%2?stripe:fur);
+ // Reuse the room sprite, including the selected hairstyle and shirt.
+ // The standalone deck uses the room's default owner (column 25).
+ const owner=(x,y,scale,rows=65,freeArms=false)=>{
+  const col=host?.ownerColumn??25;
+  g.save();g.imageSmoothingEnabled=false;g.translate(x,y);
+  g.drawImage(people,col*80,freeArms?92:12,80,rows,-Math.round(40*scale),0,Math.round(80*scale),Math.round(rows*scale));
   g.restore()
  };
- const belly=(x,y,arms)=>{
+ const belly=(x,y,grab)=>{
+  if(grab)tail([[x,y+33],[x,y+44],[x-6,y+52],[x-20,y+54],[x-32,y+51],[x-36,y+45],[x-36,y+38]]);
+  else tail([[x,y+33],[x,y+45],[x+7,y+52],[x+23,y+53],[x+34,y+48],[x+37,y+38],[x+36,y+31]]);
   bead(x,y+18,21,24,fur);oval(x,y+20,16,23,cream);
   for(const d of [-1,1]){
-   bead(x+d*16,y+36,8,11,fur);bead(x+d*17,y+44,7,6,cream);
-   oval(x+d*17,y+45,4,3,pink);
-   bead(x+d*21,y+5,7,12,fur);
-   r(x+d*21-6,y+5,12,3,stripe);
-   if(!arms)bead(x+d*22,y-6,6,7,cream)
+   const leg=x+d*17;
+   bead(leg,y+32,9,11,fur);r(leg-6,y+30,12,3,stripe);
+   bead(leg+d*2,y+40,8,8,cream);
+   oval(leg+d*2,y+42,4,3,pink);
+   for(const j of [-4,0,4])oval(leg+d*2+j,y+37,1,1,pink);
+   const arm=x+d*21;
+   bead(arm,y+6,7,12,fur);r(arm-6,y+6,12,3,stripe);
+   if(!grab)bead(arm+d*3,y-4,6,7,cream)
   }
-  box(x-16,y-3,33,7,red);bead(x,y+4,4,4,gold);face(x-22,y-33,45)
+  if(!grab){
+   // A tiny dimple, visible even when the card is reduced to board size.
+   r(x-3,y+22,7,4,'#f6bb90');r(x-2,y+22,5,2,'#ae5d47');r(x-1,y+23,3,2,'#ae5d47')
+  }
+  box(x-16,y-3,33,7,red);bead(x,y+4,4,4,gold);face(x-22,y-33,45,grab?0:5)
  };
  const foot=(x,y)=>{
   box(x,y-79,24,64,blue);r(x+3,y-75,4,55,'#7485b9');box(x-1,y-22,26,8,'#404571');
@@ -296,14 +337,15 @@ function paintExtra(g,i,r,box){
  switch(i){
   case 6: // ふ　布団
    box(1,9,93,113,'#4c4f8b');box(5,13,85,103,paper);box(12,19,72,25,'#e2b3a1');
-   person(5,40);box(-4,54,90,61,'#b54056');
+   owner(35,18,1,38);box(-4,54,90,61,'#b54056');
    for(let x=4;x<85;x+=16)for(let y=65;y<111;y+=19){r(x,y,8,3,pink);r(x+2,y-2,3,8,pink)}
    box(-4,51,90,10,'#ffa77c');cat(31,51,82,116,true);break;
-  case 7: // も　おもちゃは渡さない
-   mat('#387ca0','#8ed8d6');cat(8,49,94,121,true);
-   dash(33,92,-1,.3,20,ink,3);r(12,91,3,8,ink);
-   bead(46,92,16,9,'#ada5bf');bead(45,83,5,5,pink);
-   r(54,89,3,3,ink);r(61,93,4,4,red);bead(36,89,6,5,cream);spark(77,33);break;
+  case 7: // も　おもちゃを前足で押さえる
+   mat('#387ca0','#8ed8d6');
+   dash(60,101,-.8,.6,11,ink,2);dash(51,107,-1,0,10,ink,2);
+   bead(74,99,15,9,'#ada5bf');oval(74,103,11,4,'#dcd1df');
+   bead(80,90,5,5,pink);r(83,97,3,3,ink);r(89,99,4,4,red);
+   cat(22,39,109,108,true);spark(80,44);break;
   case 8: // げ　下僕の椅子
    box(20,14,58,66,'#85404a');box(24,18,50,54,'#b84946');
    for(const y of [27,41])for(const x of [38,59])r(x,y,4,4,'#e7755a');
@@ -323,10 +365,17 @@ function paintExtra(g,i,r,box){
    for(let k=0;k<32;k++)oval(33+k,81+Math.round(20*Math.sin(k*.078)),4,4,k%12<6?stripe:fur);
    dash(74,96,1,-.5,7,paper);dash(69,91,.5,-1,5,paper);break;
   case 10: // ひ　ひざと湯のみ
-   mat('#77945c','#b9ca8e');person(56,13);box(20,35,56,41,blue);r(22,43,52,10,paper);
-   for(const x of [26,64])bead(x,77,19,15,'#46416b');
-   cat(31,44,80,107);
-   box(59,95,40,12,'#925435');box(68,79,18,21,paper);box(68,79,18,8,'#74994f');r(70,91,14,4,teal);break;
+   mat('#77945c','#b9ca8e');owner(45,4,1.21,53);
+   for(const x of [26,61]){
+    bead(x,81,18,14,'#46416b');oval(x,77,14,8,'#605a86')
+   }
+   // Curled up on the lap, with the paws tucked under the chin.
+   bead(51,66,22,13,fur);
+   for(const x of [49,57,65])r(x,55+Math.abs(57-x)/4,4,8,stripe);
+   tail([[69,65],[70,71],[65,76],[56,79],[45,79]]);
+   bead(24,77,7,4,cream);bead(39,78,6,4,cream);face(11,42,42,5);
+   box(54,99,46,13,'#925435');box(66,83,19,20,paper);r(68,94,15,4,teal);
+   box(65,81,21,8,paper);r(68,84,15,3,'#74994f');break;
   case 11: // ま　鳥を見つけた
    box(-4,3,104,69,'#7ecbf0');r(0,46,96,23,'#acd568');r(36,5,4,64,paper);
    box(-3,62,104,12,'#bf7143');dash(57,39,1,-.2,40,'#754136',4);
@@ -336,25 +385,33 @@ function paintExtra(g,i,r,box){
    r(90,7,2,2,cream);dash(80,11,-.6,-1,12,blue,5);dash(71,19,1,-.5,8,blue,4);
    cat(6,37,111,108,true);dash(65,67,1,-1,6,paper);dash(69,74,1,-.25,7,paper);break;
   case 12: // お　四本足
-   mat(teal,'#82d5b4');belly(45,57,true);
-   box(44,71,55,17,skin);bead(40,79,9,9,skin);r(40,73,26,13,skin);r(40,78,6,2,'#dd9465');
-   box(75,65,26,29,blue);r(79,67,6,25,cream);
-   for(const x of [28,59])bead(x,72,7,6,cream);break;
+   mat(teal,'#82d5b4');belly(46,55,true);
+   box(44,69,55,17,skin);bead(40,77,9,9,skin);r(40,71,26,13,skin);r(39,77,7,2,'#dd9465');
+   box(75,63,26,29,blue);r(79,65,6,25,cream);
+   for(const x of [29,63])bead(x,70,7,6,cream);break;
   case 13: // か　天井のすみ
    r(69,0,27,71,'#dea27d');r(67,0,3,70,'#9a5d50');r(0,0,96,12,cream);
    dash(0,6,1,.16,69,'#965347',3);dash(68,17,1,-.52,30,'#965347',3);
    cat(6,37,112,120,true);
    for(let n=0;n<4;n++)r(58+2*n,51-7*n,2,3,'#985341');break;
-  case 14: // く　靴下
-   cat(0,54,95,120);
-   r(31,69,6,5,ink);r(32,72,4,2,pink);
-   box(28,84,18,26,blue);box(12,96,34,15,blue);r(30,94,14,9,blue);
-   box(26,82,22,8,cream);r(14,98,8,11,'#80d2d6');
-   for(const x of [61,70,79])r(x,27,4,4,ink);break;
-  case 15: // こ　声の出ないニャー
-   person(79,37,true);mat('#db7750','#ffbf6c');face(0,47,72);
-   bead(33,94,5,4,'#8b3845');r(30,95,7,3,pink);
-   for(const x of [38,45,52])r(x,33,3,4,cream);break;
+  case 14: // く　靴下に鼻を近づけて固まる
+   oval(45,100,36,5,'#c17d4c');cat(0,49,94,105);
+   box(23,75,18,28,blue);box(6,90,35,14,blue);r(25,88,14,9,blue);r(20,88,5,2,ink);r(22,90,5,2,blue);
+   box(21,73,22,8,cream);r(25,84,14,3,'#80d2d6');r(8,92,8,10,'#80d2d6');
+   for(const x of [37,46,55])r(x,28,4,4,ink);
+   dash(14,71,-1,-.6,6,paper);dash(15,76,-1,.1,7,paper);break;
+  case 15: // こ　口を開けても声が出ない
+   mat('#db7750','#ffbf6c');
+   for(const x of [36,46,56])r(x,28,4,4,ink);
+   bead(49,119,31,32,fur);oval(47,119,21,26,cream);
+   box(25,95,48,9,red);bead(46,105,5,5,gold);
+   face(8,36,80);
+   // Keep the nose above the two muzzle lobes and the little tongue below them.
+   r(35,83,19,13,cream);
+   r(41,84,7,2,line);r(43,86,3,3,line);
+   r(37,89,3,2,line);r(40,90,3,2,line);r(42,89,5,2,line);r(46,90,3,2,line);r(49,89,3,2,line);
+   r(39,91,11,3,line);r(40,94,9,2,line);r(42,96,5,1,line);
+   r(41,92,7,2,'#963649');r(42,94,5,2,pink);break;
   case 16: // さ　猫砂
    box(30,33,65,38,teal);box(34,37,57,24,'#e1c79d');
    for(let j=0;j<11;j++)r(39+4*j,42+(j*7)%15,3,3,'#aa7757');
@@ -362,38 +419,63 @@ function paintExtra(g,i,r,box){
    for(let j=0;j<15;j++){const x=78-j*3+(j%3)*4,y=78+2*j+(j*7)%10;r(x,y,5,4,'#865137');r(x,y,4,3,cream)}
    break;
   case 17: // す　抱っこからするり
-   person(51,20);box(-4,39,105,47,blue);r(0,49,96,9,cream);
-   box(-5,44,49,15,skin);box(55,44,47,15,skin);
-   for(const x of [37,63])bead(x,51,8,7,skin);
-   for(const x of [17,23,76])dash(x,48,.4,1,6,cream);
-   cat(8,50,116,100,true);
-   for(const x of [51,72,79])r(x,63,2,10,paper);break;
-  case 18: // せ　関所
-   box(65,-4,34,88,'#92513e');r(70,0,4,82,'#edab66');foot(13,91);
-   cat(22,79,105,108);dash(36,74,-.5,-1,8,paper);dash(38,77,1,-.6,8,paper);break;
+   box(31,60,30,14,'#46416b');
+   for(const x of [35,55]){
+    bead(x,75,11,11,'#46416b');oval(x,74,8,5,'#605a86')
+   }
+   owner(46,4,1.24,47,true);
+   for(const d of [-1,1]){
+    const x=46+d*17;
+    box(x-5,44,11,14,'#4589d4');r(x-3,48,7,4,paper);
+    path([[x,57],[x,61],[46+d*8,59]],4,()=>skin);
+    bead(46+d*7,58,5,5,skin);
+    for(const j of [0,4]){
+     dash(x-3+j,58,.4,1,4,'#d88a51');dash(x-4+j,58,.4,1,4,'#fffdf0')
+    }
+   }
+   dash(35,66,-.4,1,5,paper);dash(40,65,-.5,1,6,paper);
+   cat(8,61,114,73,true);break;
+  case 18: // せ　戸口で足止め
+   box(7,-4,82,82,'#92513e');r(11,0,4,73,'#edab66');r(81,0,4,73,'#edab66');
+   r(17,0,62,62,'#ffdfa5');r(17,58,62,5,'#bb6640');r(17,63,62,13,'#edac68');
+   box(4,72,88,7,'#f7c580');
+   oval(29,96,19,4,'#bd7245');owner(26,31,1);
+   oval(61,108,31,4,'#bf7446');cat(22,62,106,82);
+   dash(37,96,-.3,1,6,paper);dash(33,95,-1,.7,6,paper);break;
   case 19: // た　付き添い
    foot(63,79);cat(6,33,100,90,true);box(6,99,39,12,'#25739a');box(4,95,43,8,'#89d7ce');
    for(const x of [11,18,25,32])box(x,92+(x%3),8,6,'#a56034');break;
   case 20: // に　鼻ぺちゃ
-   g.save();g.translate(-9,12);g.scale(2,2);person(22,25);g.restore();
-   g.save();g.translate(-10,8);box(59,72,58,23,fur);for(const x of [74,86])r(x,74,4,12,stripe);
-   bead(58,82,15,13,cream);for(const x of [46,56,67])bead(x,71+Math.abs(56-x)*.3,5,6,cream);
-   for(const x of [46,56,67])oval(x,72+Math.abs(56-x)*.3,3,4,pink);
+   owner(38,18,2.12,49);
+   g.save();g.translate(-10,5);box(59,72,58,23,fur);for(const x of [76,88])r(x,74,4,12,stripe);
+   bead(58,82,15,13,cream);for(const x of [46,56,67])bead(x,71+Math.round(Math.abs(56-x)*.3),5,6,cream);
+   for(const x of [46,56,67])oval(x,72+Math.round(Math.abs(56-x)*.3),3,4,pink);
    oval(57,85,8,6,pink);g.restore();break;
   case 21: // へ　へそ天
-   mat('#5299b4','#98e2df');belly(48,61,false);spark(80,31);spark(16,88);break;
-  case 22: // み　振り向く耳
-   box(47,5,44,29,cream);r(50,8,38,23,'#7ac5ca');r(50,23,38,8,'#81a961');
-   bead(48,94,23,19,fur);bead(48,68,29,22,fur);
-   for(const d of [-1,1]){
-    for(let j=0;j<17;j++){
-     const x=48+d*(d<0?32-j*.8:20),y=54-(d<0?10:16)+j;
-     r(Math.round(x-3-j*.5),y,6+j,1,ink);if(j>2)r(Math.round(x-1-j*.5),y,2+j,1,fur)
-    }
+   mat('#5299b4','#98e2df');belly(48,56,false);spark(84,48);spark(13,81);break;
+  case 22: { // み　日なたでまどろんだまま、片耳だけこちらへ
+   box(8,-6,80,56,'#984e45');box(12,-2,72,48,'#92dbeb');
+   r(14,26,68,18,'#a4ce6c');r(45,0,5,44,paper);r(14,19,68,4,paper);
+   box(5,44,86,8,'#ba6e4c');r(7,46,82,2,'#ffd490');
+   oval(48,103,47,9,'#bd7245');bead(48,94,45,14,'#a93d51');oval(48,91,43,12,'#e36060');
+   for(const x of [15,26,69,80])r(x,99,5,2,'#ffbb7a');
+   // Resting on the cushion. Only the right ear turns towards the sound.
+   bead(60,74,25,19,fur);oval(62,68,20,10,fur);
+   for(const [x,y] of [[54,57],[63,57],[72,60]]){
+    r(x,y,5,8,stripe);r(x+1,y+8,3,3,stripe)
    }
-   for(const x of [38,47,56])r(x,48,4,x===47?16:10,stripe);
-   box(28,85,41,7,red);for(const y of [96,102])r(26,y,14,3,stripe);
-   dash(14,42,-.3,-1,8,ink);dash(10,47,-1,-.4,7,ink);break;
+   tail([[81,73],[82,81],[76,88],[64,91],[45,91]]);
+   for(const x of [23,39]){bead(x,89,8,5,cream);r(x-3,91,1,3,'#dea77c');r(x+2,91,1,3,'#dea77c')}
+   face(5,39,58,5,true);
+   for(let j=0;j<15;j++){
+    const a=42+Math.max(0,14-2*j),b=61-Math.floor(j*.6),y=47+j;
+    r(a,y,b-a,1,line);
+    if(j>1&&j<13)r(a+2,y,b-a-4,1,fur);
+    if(j>=5&&j<11)r(a+3,y,b-a-6,1,stripe);
+    if(j>=7&&j<11)r(a+4,y,b-a-8,1,'#ffae97')
+   }
+   dash(56,40,.2,-1,7,ink);dash(61,41,1,-.8,7,ink);break;
+  }
   case 23: // よ　横っ跳び
    oval(47,106,30,5,'#ab644b');cat(11,47,85,103,true);
    for(const x of [26,53,66])dash(x,89,-.4,1,10,paper);
@@ -1383,7 +1465,7 @@ function requestExit(){
 }
 $('room').onclick=requestExit;
 $('sound').textContent=on?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(on));
-(sheet.decode?sheet.decode():Promise.resolve()).then(()=>{
+Promise.all([sheet,people].map(image=>image.decode?.())).then(()=>{
  buttons.forEach((b,i)=>paint(b.querySelector('canvas'),i));portrait(0);
  $('go').disabled=false;requestAnimationFrame(loop);
 }).catch(()=>note('絵札を読み込めませんでした。再読み込みしてください。'));

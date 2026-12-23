@@ -74,6 +74,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.locator('[data-act=acceptDuel]').waitFor();await shot('invite');
   assert(await run("s.diary.karutaFound&&valid(s)&&!problem"));
   let f=await enter();
+  assert(await run("(()=>{const artHost=$('karutaFrame').karutaHome;return artHost.people===peopleSheet && artHost.ownerColumn===ownerColumn(ownerGender(s))})()"));
+  assert.deepEqual(await f.evaluate(()=>{
+   const old=host.ownerColumn;
+   const versions=[25,14,15].map(col=>{
+    host.ownerColumn=col;
+    return deck.map((_,i)=>{
+     const cv=document.createElement('canvas');cv.width=96;cv.height=120;paint(cv,i);
+     return cv.toDataURL()
+    })
+   });
+   host.ownerColumn=old;
+   return deck.filter((_,i)=>new Set(versions.map(v=>v[i])).size===3).map(d=>d[0]).sort()
+  }),Array.from('すせにひふ'));
   assert.equal(await f.evaluate("petName+' '+coat.label+' '+on"),'くるみ サバトラ false');
   assert.equal(await f.evaluate("deck.find(d=>d[0]==='に')[4]"),'にくきゅうで、げぼくの鼻に、ふたをする。');
   await shot('before');await f.tap('#sound');await f.tap('#go');

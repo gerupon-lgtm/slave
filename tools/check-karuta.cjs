@@ -249,8 +249,8 @@ async function checkMusic(p){
    return ['/','/neko-karuta/'].includes(file)?r.fulfill({path:path.join(local,file,'index.html')}):r.abort();
   });
   await p.goto(base);
-  const entry=p.locator('a[href*="neko-karuta/"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.4');
+  const entry=p.locator('a[href*="neko-karuta/?"]');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.8.5');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());

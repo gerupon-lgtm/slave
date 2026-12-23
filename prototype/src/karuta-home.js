@@ -12,6 +12,7 @@ function openKaruta(){
  let playing=false;
  frame.karutaHome={
   name:s.name,title:karutaTitle(s),coat:s.coatId&&s.coatId!==defaultCoat?coatFor(s.coatId):null,
+  people:peopleSheet,ownerColumn:ownerColumn(ownerGender(s)),
   sheet:coatSheet(coatFor(s.coatId)),settings,trial:!!trial,
   toggleSound:toggleMaster,
   track:key=>music.voice(({normal:'otetsuki',reading:'otetsuki-reading'})[key]||key),

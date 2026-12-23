@@ -6,8 +6,8 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.82.4'
-karuta_version = '0.8.4'
+version = '0.82.5'
+karuta_version = '0.8.5'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
@@ -52,6 +52,7 @@ def karuta_page(home=False):
     # The main game supplies its own coat atlas, music and result sounds.
     results = {} if home else {k:data('music/'+k+'.mp3') for k in ('win','lose')}
     return (read('karuta.html').replace('@CAT@','' if home else data('monaka.png'))
+            .replace('@KARUTA_PEOPLE@','' if home else data('people.png'))
             .replace('@KARUTA_VERSES@',read('karuta-verses.json').strip())
             .replace('@KARUTA_INTRO@',data('karuta-music/otetsuki-intro.mp3'))
             .replace('@KARUTA_RESULTS@',json.dumps(results))
