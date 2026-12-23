@@ -253,7 +253,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   const [t,x,y]=handFrames[i], [prev,u,v]=handFrames[i-1];
   assert(t-prev<.09&&Math.hypot(x-u,y-v)<30,'hand jumped during reverse stroke');
  }
- assert(s.diary.album.some(e=>e.id==='sakanade'));assert(valid(s));activate('leave');
+ assert(s.diary.album.some(e=>e.id==='sakanade'));assert(valid(s));
+ assert.equal(s.scene,'pet');run(24);assert.equal(s.scene,'room');assert(valid(s));
  activate('wrestle');run(1);rub();assert(voice);
  for(let i=0;i<6;i++)rub();
  assert.equal(s.touch.phase,'bite');assert.equal(voice,null);assert.equal(timers.size,0);

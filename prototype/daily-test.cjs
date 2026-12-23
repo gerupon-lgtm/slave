@@ -41,16 +41,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(let i=1;i<=3;i++){pass(258,-1);tickPet(v,1.4)}
   tickPet(v,4.8);pass(160,1);
   assert.equal(v.touch.bristle,2);assert.equal(v.touch.settle,5);
+  assert.equal(v.touch.puff,1);
   tickPet(v,.5);assert.equal(v.touch.bristle,2);
-  pass(258,-1);assert.equal(v.touch.bristle,3);tickPet(v,1.4);
+  const cooling=v.touch.puff;assert(cooling>0&&cooling<1&&valid(copy(v)));
+  pass(258,-1);assert.equal(v.touch.bristle,3);assert.equal(v.touch.puff,cooling);
+  tickPet(v,.15);assert(v.touch.puff>cooling);
+  tickPet(v,.3);assert.equal(tailPuff(v.touch,3,v.touch.timer,true),1);tickPet(v,.95);
   tickPet(v,5.25);assert.equal(v.touch.bristle,2);assert.equal(v.touch.settle,4.75);
   assert(valid(copy(v)));
-  tickPet(v,4.75);assert.equal(v.touch.bristle,1);
+  assert.equal(v.touch.puff,1);tickPet(v,.6);assert(Math.abs(v.touch.puff-.5)<.001);
+  tickPet(v,4.15);assert.equal(v.touch.bristle,1);assert(!v.touch.puff);
   tickPet(v,5);assert(!v.touch.bristle&&!v.touch.settle);
   for(let i=1;i<=4;i++){
    pass(258,-1);assert.equal(v.touch.bristle,i);assert(valid(copy(v)));
    for(let n=0;n<(i===4?280:70);n++)tickPet(v,.02);
   }
+  assert.equal(v.scene,'pet');assert.equal(v.touch.bristle,4);
+  tickPet(v,1);assert.equal(v.scene,'pet');assert(valid(copy(v)));
+  tickPet(v,.6);assert.equal(v.scene,'room');assert(!v.touch.bristle);
   assert.equal(v.diary.album[0].id,'sakanade');assert(valid(copy(v)));
   for(const f of v.diary.album[0].frames)drawContact(frameState(f,1));
  }

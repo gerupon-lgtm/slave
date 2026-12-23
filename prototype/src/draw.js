@@ -1175,31 +1175,35 @@ function archedTail(sheet){
  }
  return archedTails.get(sheet);
 }
-function reverseTail(sheet,puffed,time){
- // Pivot the striped tail behind the rump, overlapping the root by a few
- // pixels so that a fast change of direction never opens a gap.
+function tailPuff(c,b,t,active){
+ const {end,rise,fall}=reverseTiming;
+ if(b===4)return 1-smooth(t,end-fall,end);
+ if(c.puff!=null)return smooth(c.puff,0,1);
+ if(b!==3)return 0;
+ return active&&t>=0?smooth(t,0,rise):1;
+}
+function reverseTail(sheet,arched,time,puff){
  const beat=time*16;
  const swing=Math.sin(beat+.19*Math.sin(2*beat));
- const angle=puffed?-.1+.58*swing:-.15+.78*swing;
- g.save();
- if(puffed){
-  oval(120,55,14,14,catStyle.atlasStripe);
-  g.save();g.translate(120,55);g.rotate(angle);
+ const angle=-.15+.05*puff+(.78-.2*puff)*swing;
+ // Keep a single striped silhouette and a round joint as the coat fluffs up.
+ const rad=Math.round(7+7*puff);
+ const x=arched?106+rad:123,y=arched?69-rad:68;
+ if(!arched)g.drawImage(sheet,110,68,24,6,110,68,24,6);
+ oval(x,y,rad,rad,catStyle.atlasStripe);
+ g.save();g.translate(x,y);g.rotate(angle);
+ if(puff>0||arched){
+  g.scale(.5+.5*puff,.78+.22*puff);
   g.drawImage(archedTail(sheet),-30,-55);
-  g.restore();
-  oval(120,55,12,12,catStyle.fur,catStyle.fur);
-  g.drawImage(sheet,562,195,32,12,106,59,32,12);
- }else{
-  // Keep the rump and root stationary. A round joint joins both outlines
-  // without swinging a corner of the back sprite outside the silhouette.
-  g.drawImage(sheet,110,68,24,6,110,68,24,6);
-  oval(123,68,7,7,catStyle.atlasStripe);
-  g.save();g.translate(123,68);g.rotate(angle);
-  g.drawImage(sheet,104,31,30,37,-19,-37,30,37);
-  g.restore();
-  oval(123,68,5,5,catStyle.atlasStripe,catStyle.atlasStripe);
- }
+ }else g.drawImage(sheet,104,31,30,37,-19,-37,30,37);
  g.restore();
+ const color=arched?catStyle.fur:catStyle.atlasStripe;
+ oval(x,y,rad-2,rad-2,color,color);
+ if(arched){
+  const w=Math.round(16+16*puff);
+  const h=Math.round(6+6*puff);
+  g.drawImage(sheet,562,195,32,12,106,71-h,w,h);
+ }
 }
 // The meter follows the cat's reaction, including the pauses in album playback.
 function drawReverseMeter(c,b,t,active,time){
@@ -1247,8 +1251,12 @@ function drawReverseMeter(c,b,t,active,time){
 }
 function drawReverse(s){
  const c=s.touch,{level,t,active}=reversePose(c);
- const b=t<0?level-1:level,angry=b===4;
- const {bite,punch,release}=reverseTiming;
+ const b=t<0?level-1:level||0,angry=b===4;
+ const {bite,punch,release,end}=reverseTiming;
+ const puff=tailPuff(c,b,t,active);
+ if(angry&&t>=end-.1){
+  shadow(194,292,103,13);cat(204,291,0,1.85);return;
+ }
  const lunge=active&&(angry||b===1)?t-(angry?bite:0):-10;
  const biteHeld=lunge>=.13&&lunge<.88;
  const slap=angry&&t>=punch&&t<release;
@@ -1267,10 +1275,10 @@ function drawReverse(s){
  if(hand&&t>=punch)bittenHand(x,withdraw,drop);
  // Keep the coat's original forehead and ear roots. Tilt only the tips
  // outwards, using the same head for every pose so the ears never jump.
- if(b>=2){
+ if(b>=2||puff>0){
   const sheet=ageSheet(catStyle);
   g.save();g.translate(x,291);g.scale(z,z);g.translate(-77,-127);
-  reverseTail(sheet,b>=3,s.catTime);
+  reverseTail(sheet,b>=3,s.catTime,puff);
   // Draw a single head and a single tail, including during the lunge.
   if(b>=3){
    // Use the arched body below the brow, with the same folded ears.
@@ -1293,13 +1301,13 @@ function drawReverse(s){
   }
   const root=b>=3?61:64;
   for(let y=root-8;y<root;y++){
-   const shift=Math.round((root-y)*.8);
+   const shift=b>=2?Math.round((root-y)*.8):0;
    const row=y+64-root;
    g.drawImage(sheet,25,row,20,1,25-shift,y,20,1);
    g.drawImage(sheet,55,row,20,1,55+shift,y,20,1);
   }
   g.restore();
-  bristlingFace(x,z,b,angry&&t<bite);
+  if(b>=2)bristlingFace(x,z,b,angry&&t<bite);
  }else cat(x,291,0,z);
  drawReverseMeter(c,b,t,active,s.catTime);
  if(!active)return;
@@ -1328,7 +1336,7 @@ function drawReverse(s){
  else if(b===3&&t<1.1)bubble('ぼわっ',117,98);
 }
 function drawContact(s){
- if(s.touch.bristle)return drawReverse(s);
+ if(s.touch.bristle||s.touch.puff&&s.touch.phase==='idle')return drawReverse(s);
  const a=s.touch,m=a.phase,t=a.timer;
  if(m==='content'){
   const ease=smooth(t,0,.62);

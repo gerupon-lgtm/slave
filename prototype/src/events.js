@@ -524,6 +524,7 @@ function loop(now){
    walkTo(s.p.x+dx*8,s.p.y+dy*8)
   }
   const previousLife=s.life.phase,previousQuiz=s.quiz?.phase,previousCall=s.quiz&&quizCall(s.quiz);
+  const finishingReverse=s.scene==='pet'&&s.touch.bristle===4;
   const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
   const beforeNap=s.diary.sniff?.tried?s.diary.sniff.t:-1;
@@ -548,6 +549,9 @@ function loop(now){
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(finishingReverse&&s.scene==='room'){
+   press=null;pendingTap=null;keys.clear();until=0;dayReadyAt=now+420;stopBuzz();
+  }
   if(typeof doorstepSounds==='function')doorstepSounds(s);
   if(reply?.kind==='tail'&&replyTime<napHit&&reply.t>=napHit)touchSound('thump',.65);
   // One cue per arrival, including gifts revealed after the tutorial and dawn.

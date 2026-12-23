@@ -239,7 +239,7 @@ function beginPet(s,forced=''){
 }
 // The album and its exported movie share the timing of the live reactions.
 // A real drag skips the lead-in and starts at the instant the cat reacts.
-const reverseTiming={first:1.7,interval:3.2,bite:1.45,punch:2.75,release:3.75,end:5.35};
+const reverseTiming={first:1.7,interval:3.2,bite:1.45,punch:2.75,release:3.75,rise:.9,fall:1.2,end:7.15};
 const reverseLast=reverseTiming.first+3*reverseTiming.interval;
 const reverseDuration=reverseLast+reverseTiming.end;
 function reversePose(c){
@@ -249,6 +249,7 @@ function reversePose(c){
 }
 const settleSeconds=5;
 function easeBristle(c){
+ if(c.bristle===3)c.puff=1;
  if(--c.bristle)c.settle=settleSeconds;
  else{delete c.bristle;delete c.settle}
 }
@@ -274,6 +275,7 @@ function backStroke(s,press,prev,pt){
  if(start.x<210||dx>=0)return !!c.bristle;
  if(dx>-40)return true;
  press.brushed=true;
+ if(c.bristle===2)c.puff??=0;
  c.bristle=Math.min(4,(c.bristle||0)+1);
  c.settle=settleSeconds;c.travel=0;s.pet=0;
  touchPhase(c,'reverse');
@@ -337,6 +339,12 @@ function tickPet(s,dt){
   return;
  }
  c.timer+=dt;
+ // Keep the current width when the player changes direction mid-transition.
+ if(c.puff!=null){
+  const inflate=c.bristle>=3;
+  c.puff=clamp(c.puff+(inflate?dt/reverseTiming.rise:-dt/reverseTiming.fall),0,1);
+  if(c.puff===0&&!inflate)delete c.puff;
+ }
  if(c.phase==='reverse'){
   const finish=c.bristle===4;
   const record=reverseTiming.release;
@@ -344,10 +352,10 @@ function tickPet(s,dt){
    note(s,diaryLines.touch.punch);
    witness(s,'sakanade');
   }
-  if(c.timer>=(finish?reverseTiming.end:1.35)){
-   if(finish){delete c.bristle;delete c.settle}
-   touchPhase(c,'idle');
-  }
+  if(finish&&c.timer>=reverseTiming.end){
+   s.scene='room';s.touch=newTouch();s.pet=0;s.finger=0;
+   s.target=null;s.action='';s.toy=toy();
+  }else if(!finish&&c.timer>=1.35)touchPhase(c,'idle');
   return;
  }
  if(c.settle){
@@ -1633,6 +1641,7 @@ function valid(s){
   if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.mood!=='wrestle'||!['empty','done'].includes(s.meal))return false;
   if(c.challenge!==undefined&&(c.challenge!==true||!['handKick','free'].includes(c.phase)))return false;
  }
+ if(c?.puff!==undefined&&!num(c.puff,1))return false;
  if(c?.showStrokes!==undefined&&(c.showStrokes!==true||c.phase!=='reverse'))return false;
  if(c&&(c.bristle!==undefined||c.settle!==undefined||c.phase==='reverse')&&
     (![1,2,3,4].includes(c.bristle)||!num(c.settle,settleSeconds)||!c.settle))return false;
