@@ -2,6 +2,10 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
+## 本編 v0.83.1・カルタ v0.9.1　最後の１枚の早取り
+
+tools/check-karuta.cjs と tools/check-home-karuta.cjs で、予告のない１〜４秒の待機、黄色い枠と読み札の同時表示、先に押したときの猫の獲得を確認する。最後の猫の反応は「ゆっくり」550〜900 ms、「ふつう」300〜550 ms、「すばやい」200〜400 ms。通常の８枚は従来どおり。
+
 ## 本編 v0.83.0・カルタ v0.9.0　収録音声とBGM
 
 試聴室の90％版（VOICEVOX:九州そら）を頭文字で24枚に対応させる。tools/check-karuta.cjs で実音声、収録音声が使えない場合の端末読み上げ、消音、中断、再戦、BGMの−6 dBとジングルの音量を検査する。tools/check-home-karuta.cjs で本編での再生、tools/check-update.cjs と tools/check-pages.cjs でキャッシュを確認する。

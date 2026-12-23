@@ -29,10 +29,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await f.evaluate(win=>{
     if(on)$('sound').click();
     window.requestAnimationFrame=()=>{};
+    let finalWait=false,finalCue=false;
     for(let i=0;i<50&&phase!=='result';i++){
+     if(order.length===1&&phase==='ready'){
+      finalWait=true;
+      if(duration<1000||duration>4000||$('verse').textContent||$('note').textContent||music||reading||buttons[target].disabled)throw Error('Final wait')
+     }
+     if(order.length===1&&phase==='read'){
+      finalCue=true;
+      if(duration<300||duration>550||!$('table').classList.contains('duel')||!$('verse').innerText.includes(deck[target][1]))throw Error('Final cue')
+     }
      if(phase==='read'&&win)choose(target);
      else {remaining=1;loop(last+20)}
     }
+    if(!finalWait||!finalCue)throw Error('Missing last card');
     if(phase!=='result'||!$('go').disabled||!$('room').disabled)throw Error('Result lock '+phase+' '+paused+' '+order.length);
     if((mine.length>theirs.length)!==win)throw Error('Result');
     remaining=1;loop(last+20);if(ending){ending.ms=1300;drawPaws()}

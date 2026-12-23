@@ -6,8 +6,8 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.83.0'
-karuta_version = '0.9.0'
+version = '0.83.1'
+karuta_version = '0.9.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')

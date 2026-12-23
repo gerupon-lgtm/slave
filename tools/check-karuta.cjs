@@ -158,7 +158,12 @@ async function checkResults(p){
   };
   window.lastCard=player=>{
    mine=[0,1,2,3];theirs=[4,5,6,7];order=[8];usedFavorite=true;
-   arrange([...mine,...theirs,8]);ready();read();
+   arrange([...mine,...theirs,8]);ready();
+   if(music||reading||$('note').textContent||$('verse').textContent)throw Error('最後の１枚の待機');
+   pause(true);pause(false);
+   if(music||reading)throw Error('再開時の予告音');
+   read();
+   if((on&&(!music||!reading?.source))||!$('table').classList.contains('duel'))throw Error('合図と読み上げ');
    if(player)choose(8);else settle('cat');
    remaining=1;loop(last+16)
   }
@@ -167,7 +172,7 @@ async function checkResults(p){
   await p.locator('#go:enabled').tap();
   await p.evaluate(()=>{countdown();read()});
   await p.waitForFunction(()=>music?.parts.length===2);
-  await p.evaluate(()=>loadRecording(audio,8).then(Boolean));
+  assert(await p.evaluate(()=>loadRecording(audio,8).then(Boolean)));
   await p.evaluate(win=>lastCard(win),i===0);
   assert(await p.evaluate(n=>phase==='show'&&!!reading?.source&&cues.length===n,i));
   await p.waitForFunction(()=>!reading,null,{timeout:6000});
@@ -296,7 +301,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/?"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.9.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.9.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
@@ -364,7 +369,7 @@ async function checkMusic(p){
   const choices=p.locator('#levels button');
   assert.deepEqual(await choices.allTextContents(),['ゆっくり','ふつう','すばやい']);
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true');
-  for(const [index,normal,duel] of [[0,[1800,3200],[850,1500]],[2,[800,1900],[380,820]],[1,[1150,2450],[550,1050]]]){
+  for(const [index,normal,duel] of [[0,[1800,3200],[550,900]],[2,[800,1900],[200,400]],[1,[1150,2450],[300,550]]]){
    await choices.nth(index).tap();
    assert.equal(await choices.nth(index).getAttribute('aria-pressed'),'true');
    const times=await p.evaluate(()=>{
@@ -466,11 +471,14 @@ async function checkMusic(p){
    assert(await p.evaluate(()=>play.index===target));await tap(false)
   }
   await phaseIs('ready');
-  assert(await p.evaluate(()=>duration===1200&&order.length===1&&!buttons[target].disabled&&!reading&&!$('table').classList.contains('duel')));
-  assert.match(await p.locator('#note').textContent(),/今触るとお手つき/);
+  assert(await p.evaluate(()=>duration===1000&&order.length===1&&!buttons[target].disabled&&!reading&&!$('table').classList.contains('duel')));
+  assert(await p.evaluate(()=>!on&&!$('verse').textContent&&!$('note').textContent&&!$('note').dataset.rule&&!$('count')));
+  const waitingTop=await boardTop();
   await shot('wait');
   await phaseIs('read');
-  assert(await p.evaluate(()=>duration>=550&&duration<=1050&&$('table').classList.contains('duel')));
+  assert(await p.evaluate(waitingTop=>duration>=300&&duration<=550&&$('table').classList.contains('duel')&&
+   $('verse').innerText.includes(deck[target][1])&&getComputedStyle(buttons[target]).outlineColor==='rgb(255, 218, 116)'&&
+   Math.abs($('table').getBoundingClientRect().top-waitingTop)<1,waitingTop));
   await shot('duel');await tap(false);
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
   assert(await choices.first().isVisible()&&await choices.first().isDisabled());
@@ -481,7 +489,7 @@ async function checkMusic(p){
   await p.evaluate(()=>{
    Math.random=()=>.75;arrange([0,1,2,3,4,5,6,7,8]);mine=[1,2,6];theirs=[3,4,5,7,8];order=[0];ready();pause(true);choose(0)
   });
-  assert(await p.evaluate(()=>duration===2400&&phase==='ready'&&buttons[0].disabled));
+  assert(await p.evaluate(()=>duration===3250&&phase==='ready'&&buttons[0].disabled));
   await p.locator('#pause').tap();
   const card=await p.locator('.card:enabled').boundingBox();
   await p.mouse.move(card.x+card.width/2,card.y+card.height/2);
