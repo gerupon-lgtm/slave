@@ -65,13 +65,31 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await checkCredit();
   assert.equal(await p.locator('a[href="https://noteport.sikumilab.com/"]').innerText(),'https://noteport.sikumilab.com/');
   await tap('songs');
-  assert.equal(await p.locator('.songs button').count(),19);
+  const groups=p.locator('.songs details');
+  const songIds=await run('songKeys');
+  assert.equal(new Set(songIds).size,songIds.length);
+  assert.equal(await p.locator('.songs button').count(),songIds.length);
+  assert.deepEqual(await p.locator('.songs summary span').allTextContents(),
+    ['お迎え','いつもの暮らし','猫スリラーと夜の大運動会','ミニゲーム','勝敗と昇格']);
+  assert(await groups.evaluateAll(elements=>elements.every(el=>!el.open&&
+   el.querySelector('summary small').textContent===el.querySelectorAll('button:enabled').length+' / '+el.querySelectorAll('button').length&&
+   [...el.querySelectorAll('button:disabled')].every(b=>/^\d+　？？？$/.test(b.textContent)))));
   assert.equal(await p.locator('.songs button:enabled').count(),await run('settings.heard?.length||0'));
+  const first=groups.first().locator('summary');
+  await first.tap();assert(await groups.first().evaluate(el=>el.open));
+  await first.tap();assert(!await groups.first().evaluate(el=>el.open));
   if(!normal){
    await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');
-   assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'7　ねこぱんち道場');
+   const heard=await run('JSON.stringify(settings.heard)');
+   assert.deepEqual(await p.locator('.songs summary small').allTextContents(),['3 / 3','5 / 5','4 / 4','4 / 4','3 / 3']);
+   assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'13　ねこぱんち道場');
    assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
-   for(const id of await run('songKeys')){
+   for(const id of songIds){
+    const group=groups.filter({has:p.locator('[data-act="listen-'+id+'"]')});
+    if(!await group.evaluate(el=>el.open)){
+     await group.locator('summary').tap();
+     await p.locator('[data-act="listen-'+id+'"]').waitFor();
+    }
     await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
     assert(await p.evaluate(async id=>{
      const source=listening.source,clip=source.buffer;
@@ -90,6 +108,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    }
    await tap('loopSong');assert(await run('listening.source.loop'));
    await tap('stopSong');assert(await run('!listening'));
+   assert.equal(await run('JSON.stringify(settings.heard)'),heard);
   }
   await tap('credits');if(normal)await tap('menu');await tap('back');
   await tap('meet');await tap('choose-lace');await p.locator('#catname').fill('くるみ');await tap('begin');

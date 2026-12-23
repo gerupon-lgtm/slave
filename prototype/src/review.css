@@ -36,9 +36,35 @@
  .staff dl{margin-block:4px 5px}
  .staff p{margin:3px 0 4px}
 }
-.songs{max-height:45dvh;overflow:auto;overscroll-behavior:contain;margin:8px 0}
-.songs button{width:100%;text-align:left;padding-left:1em}
+#popup:has(.soundTest){overflow:hidden;padding:14px}
+.soundTest{display:flex;flex-direction:column;height:min(570px,calc(90dvh - 32px))}
+.soundTest h2{margin:0}
+.soundTest p{margin:6px 0;font-size:14px}
+.soundTest>:not(.songs){flex:none}
+.songs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:6px 0;text-align:left;scrollbar-width:thin}
+#popup .songs details{margin:0 0 6px;border:1px solid #575575;border-radius:8px;background:#19182f}
+.songs summary{display:flex;align-items:center;gap:8px;list-style:none;min-height:46px;padding:8px 10px;font-size:14px}
+.songs summary::-webkit-details-marker{display:none}
+.songs summary::before{content:"";border:5px solid transparent;border-left:8px solid #ffda83;transform-origin:4px 50%}
+.songs details[open] summary::before{transform:rotate(90deg)}
+.songs details[open] summary{background:#104b4e;color:#fff2d5;border-radius:7px 7px 0 0}
+.songs summary small{margin-left:auto;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+.songs button{width:calc(100% - 12px);margin:0 6px 6px;text-align:left;padding-left:10px}
+.songs button:first-of-type{margin-top:6px}
+.songs :focus-visible{outline:2px solid #ffdb88;outline-offset:-2px}
 .songs small,#tuneStatus{color:#ffdf94}
+@media(max-height:600px){
+ .songs summary{min-height:42px;padding:6px 7px}
+ .soundTest p{font-size:13px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #popup:has(.soundTest){padding:6px 10px;width:min(94vw,560px)}
+ .soundTest{height:calc(90dvh - 16px);display:grid;grid-template-columns:40% 1fr;grid-template-rows:auto auto 1fr auto auto;column-gap:10px;align-items:center}
+ .soundTest h2{font-size:16px}
+ .soundTest p{font-size:12px}
+ .soundTest .songs{grid-column:2;grid-row:1/-1;align-self:stretch;margin:0}
+ .soundTest button{font-size:13px;padding-inline:4px}
+}
 .dayShot{margin:6px auto;text-align:center;color:#ffdf94}
 .dayShot img,.shotGrid img{display:block;margin:auto;width:100%;max-width:min(220px,32dvh);image-rendering:pixelated}
 .shotGrid{display:flex;gap:6px}

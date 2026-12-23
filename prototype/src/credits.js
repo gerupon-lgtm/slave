@@ -1,15 +1,36 @@
-const songbook=[
- ['opening','下僕の朝は早い','オープニング'],['welcome','きみと目が合った','子猫のお迎え'],
- ['room','ひなたの指定席','部屋と食事'],['toy','とれるもんなら','猫じゃらし'],['pet','あと、ひとなで','なでる・抱っこ'],
- ['search','極秘任務、ソファの裏','捜索'],['dojo','一撃必敗','ねこぱんち道場'],
- ['mole','そこ、押さえてるにゃ！','下僕、そこ！'],['Smooth-Steps','Smooth Steps','猫スリラー'],
- ['thriller','ふたたび、覚醒','猫スリラー・レア曲'],['race-A','深夜二時の号砲','夜中の大運動会 A'],
- ['race-B','廊下はサーキット','夜中の大運動会 B'],['promotion','遠慮が下がる','昇格'],
- ['goods-gift','ようこそ、ご主人様','お迎え特典'],['goods-shop','お財布は下僕持ち','お買いもの'],
- ['win','勝ってしまった…','下僕の勝利'],['lose','負けてこそ下僕','下僕の敗北'],
- ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ'],
- ['otetsuki','お手つき御免','猫あるあるカルタ']
+// Category order also determines display numbers. Saves refer only to song IDs.
+const songGroups=[
+ ['お迎え',[
+  ['opening','下僕の朝は早い','オープニング'],
+  ['welcome','きみと目が合った','子猫のお迎え'],
+  ['goods-gift','ようこそ、ご主人様','お迎え特典']
+ ]],
+ ['いつもの暮らし',[
+  ['room','ひなたの指定席','部屋と食事'],
+  ['toy','とれるもんなら','猫じゃらし'],
+  ['pet','あと、ひとなで','なでる・抱っこ'],
+  ['search','極秘任務、ソファの裏','捜索'],
+  ['goods-shop','お財布は下僕持ち','お買いもの']
+ ]],
+ ['猫スリラーと夜の大運動会',[
+  ['Smooth-Steps','Smooth Steps','猫スリラー'],
+  ['thriller','ふたたび、覚醒','猫スリラー・レア曲'],
+  ['race-A','深夜二時の号砲','夜中の大運動会 A'],
+  ['race-B','廊下はサーキット','夜中の大運動会 B']
+ ]],
+ ['ミニゲーム',[
+  ['dojo','一撃必敗','ねこぱんち道場'],
+  ['mole','そこ、押さえてるにゃ！','下僕、そこ！'],
+  ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ'],
+  ['otetsuki','お手つき御免','猫あるあるカルタ']
+ ]],
+ ['勝敗と昇格',[
+  ['win','勝ってしまった…','下僕の勝利'],
+  ['lose','負けてこそ下僕','下僕の敗北'],
+  ['promotion','遠慮が下がる','昇格']
+ ]]
 ];
+const songbook=songGroups.flatMap(([,tracks])=>tracks);
 let listening=null,repeatSong=false,previewSongs=false;
 const songKeys=songbook.map(t=>t[0]);
 // Keep the existing key so previously unlocked songs survive the change
@@ -95,12 +116,31 @@ function creditsScreen(){
 function canListen(id){return previewSongs||Array.isArray(settings.heard)&&settings.heard.includes(id)}
 function songsPage(preview=false){
  previewSongs=testEdition&&preview;
- display('songs','<section class="credits">'+heading('サウンドテスト')+
+ let number=0;
+ const groups=songGroups.map(([title,tracks])=>{
+  const count=tracks.filter(([id])=>canListen(id)).length;
+  const buttons=tracks.map(([id,name,where,reading])=>{
+   number++;
+   if(!canListen(id))return '<button disabled>'+number+'　？？？</button>';
+   return btn('listen-'+id,'<small>'+number+'　'+where+'</small><br>▶　'+name+
+    (reading?' <small>（'+reading+'）</small>':''));
+  }).join('');
+  return '<details><summary><span>'+title+'</span><small>'+count+' / '+tracks.length+'</small></summary>'+buttons+'</details>';
+ }).join('');
+ display('songs','<section class="credits soundTest">'+heading('サウンドテスト')+
  '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'その場面を体験すると、音を消していても曲が増えます。')+'</p>'+
  '<div id="tuneStatus" role="status">♪　'+songKeys.filter(canListen).length+' / '+songbook.length+' 曲</div>'+
  row(btn('stopSong','停止'),btn('loopSong','リピート '+(repeatSong?'入':'切')))+
- '<div class="songs">'+songbook.map(([id,name,where,reading],i)=>canListen(id)?btn('listen-'+id,'<small>'+(i+1)+'　'+where+'</small><br>▶　'+name+(reading?' <small>（'+reading+'）</small>':'')):
- '<button disabled>'+(i+1)+'　？？？</button>').join('')+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
+ '<div class="songs">'+groups+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
+ // Keep a category opened near the bottom from expanding entirely out of sight.
+ for(const group of popup.querySelectorAll?.('.songs details')||[]){
+  group.ontoggle=()=>{
+   if(!group.open)return;
+   const list=group.parentElement;
+   const top=group.getBoundingClientRect().top-list.getBoundingClientRect().top;
+   if(top+group.offsetHeight>list.clientHeight)list.scrollTop+=top;
+  };
+ }
 }
 // Exclude both cyclic pads even if repeat is switched off during playback.
 // Keep the original buffer intact for the game and its seamless loops.
