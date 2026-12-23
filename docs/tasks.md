@@ -2,21 +2,21 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
-## 本編 v0.86.1　さかなでと検品ねこ
+## 本編 v0.86.2　さかなでと検品ねこ
 
-[さかなで](https://cat-slave.sikumilab.com/?v=0.86.1#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.86.1#event=inspection)
+[さかなで](https://cat-slave.sikumilab.com/?v=0.86.2#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.86.2#event=inspection)
 
-「さかなで」の個別確認と図鑑再生は、最初のひとなでから約17秒。４回の手の動きと猫の反応を続けて見られます。
+「さかなで」の個別確認は本編と同じ指操作です。下僕の手は描かず、図鑑の再生時だけ矢印で撫でる方向を示します。猫パンチは浮かせた前足を伸ばして引き戻します。
 
 「なでる」で背中をしっぽ側から頭へ。指を離しながら４回続けると、甘噛み、伏せ耳としっぽの動き、逆立つ毛と太いしっぽを経て、唸り声、噛みつき、猫パンチへ。毛並みに沿って撫でるか、反応のあと５秒待つと落ち着きます。
 
-猫グッズの箱が届くと、猫が近寄って開封をじっと見つめます。ふたが開いたら前足を縁にかけ、中をのぞき込みます。商品を取り出すと両側からくんくん。頬ずり、砂かけ、離れて監視、段ボールに夢中の４通り。通販の箱やシロネコ急便・ニャマゾンの荷物でも検品します。初めて見たしぐさは手帳へ。あるある図鑑は全62種類です。
+猫グッズの箱が届くと、下僕が歩み寄って両手でふたを開けます。猫はその様子をそばでじっと見つめます。ふたが開いたら前足を縁にかけ、中をのぞき込みます。下僕が商品を運んで置くと両側からくんくん。寝床は両手、おもちゃは片手で運び、タワーは部材を運んで設置します。頬ずり、砂かけ、離れて監視、段ボールに夢中の４通り。通販の箱やシロネコ急便・ニャマゾンの荷物でも検品します。初めて見たしぐさは手帳へ。あるある図鑑は全62種類です。
 
 F-009。prototype/daily-test.cjs で検品４種・配達・図鑑再生・逆撫での方向と鎮静、prototype/smoke.cjs で４回のドラッグを確認。
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.86.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.86.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.86.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.86.1#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.86.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.86.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.86.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.86.2#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 

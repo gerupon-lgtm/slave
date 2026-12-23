@@ -75,7 +75,8 @@ function interact(pt,down){
  }else if(s.scene==='pet'){
   if(down)primePurr();
   const inFur=s.napTouch?Math.hypot((pt.x-180)/112,(pt.y-188)/65)<1:(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
-   Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1);
+   Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1||
+   Math.hypot((pt.x-235)/53,(pt.y-(s.touch.bristle>=3?191:215))/38)<1);
   const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
   if(!inFur)delete press.backStart;
   if(!down&&prev&&inFur){

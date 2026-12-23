@@ -2,7 +2,7 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.86.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.86.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.86.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.86.1#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.86.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.86.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.86.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.86.2#event=mole-occupy)
 
 1. ネズミ争奪戦で、前足が引いた穴からネズミが出ます。前足は見送って、ネズミを先取り。前足を叩くと猫に２点です。
 2. カルタで正解札を押さえた前足に触ると猫パンチ！　その札は猫が獲得します。押さえる前なら下僕が取れます。最後の１枚では発生しません。確認用イベントでは１枚目の「確保」を待ってタップ。

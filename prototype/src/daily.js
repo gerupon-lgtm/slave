@@ -474,7 +474,7 @@ function finishSniff(s){
 
 // Record poses, not screenshots or input. A replay has no random decisions,
 // no calls to tick(), no live timers, no audio and no writes to the home.
-const frameMax=46,pawFrames=67,inspectionFrames=160;
+const frameMax=46,pawFrames=67,inspectionFrames=185;
 function packSpots(list){return (list||[]).flatMap(p=>[Math.round(p.x),Math.round(p.y)])}
 function unpackSpots(points=[]){
  return Array.from({length:points.length/2},(_,i)=>({x:points[i*2],y:points[i*2+1]}));
@@ -567,7 +567,7 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  const opening=Array.isArray(frame[37])?frame[37]:null;
- return {day,...(opening?{deliveries:[{id:opening[0],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+ return {day,...(opening?{deliveries:[{id:opening[0],previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   ...(frame[36]?{goods:{...frame[36]}}:frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
   life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};

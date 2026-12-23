@@ -234,7 +234,7 @@ function beginPet(s,forced=''){
  c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
  s.pet=0;s.finger=0;s.scene='pet';
 }
-// One clock drives the demonstration, album playback and the exported movie.
+// The album and its exported movie share the timing of the live reactions.
 // A real drag skips the lead-in and starts at the instant the cat reacts.
 const reverseTiming={first:1.7,interval:3.2,bite:1.45,punch:2.75,release:3.75,end:5.35};
 const reverseLast=reverseTiming.first+3*reverseTiming.interval;
@@ -326,15 +326,14 @@ function tickPet(s,dt){
  }
  c.timer+=dt;
  if(c.phase==='reverse'){
-  const last=c.showStrokes?reverseLast:0;
-  const finish=c.showStrokes||c.bristle===4;
-  const record=last+reverseTiming.release;
+  const finish=c.bristle===4;
+  const record=reverseTiming.release;
   if(finish&&c.timer>=record&&c.timer-dt<record){
    note(s,diaryLines.touch.punch);
    witness(s,'sakanade');
   }
-  if(c.timer>=last+(finish?reverseTiming.end:1.35)){
-   if(finish){delete c.bristle;delete c.settle;delete c.showStrokes}
+  if(c.timer>=(finish?reverseTiming.end:1.35)){
+   if(finish){delete c.bristle;delete c.settle}
    touchPhase(c,'idle');
   }
   return;

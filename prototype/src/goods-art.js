@@ -60,12 +60,21 @@ function goodsToy(v,id=v.goods.toy){
  }
  toyMouse(x,y,id==='motor',live&&v.life.right);
 }
+function drawGood(v,slot,id){
+ if(slot==='tower')goodsTower(id,layoutFor(v).tower,147);
+ if(slot==='bed')goodsBed(id,layoutFor(v).bed.x,layoutFor(v).bed.y);
+ if(slot==='toy')goodsToy(v,id);
+}
 function drawGoods(v){
  if(!v.goods)return;
  const items=displayedGoods(v),p=activeParcel(v),t=p?.elapsed;
  for(const [slot,id] of Object.entries(items)){
-  if(!id)continue;
+  if(!id||p?.id===id&&watchingParcel(v)&&p.watch<unboxTime.placed)continue;
   g.save();
+  if(slot==='tower'&&p?.id===id&&watchingParcel(v)&&p.watch>=unboxTime.placed){
+   const h=.12+.88*smooth(p.watch,unboxTime.placed,unboxTime.placed+.52);
+   g.translate(0,147*(1-h));g.scale(1,h);
+  }
   if(p?.id===id&&t<unpack.placed){
    const u=smooth(t,unpack.reveal,unpack.placed);
    g.globalAlpha*=u;
@@ -74,11 +83,13 @@ function drawGoods(v){
    g.translate((151-spot.x)*(1-u),(176-spot.y)*(1-u)-35*rise);
    g.translate(spot.x,spot.y);g.scale(.26+.74*u,.26+.74*u);g.translate(-spot.x,-spot.y);
   }
-  if(slot==='tower')goodsTower(id,layoutFor(v).tower,147);
-  if(slot==='bed')goodsBed(id,layoutFor(v).bed.x,layoutFor(v).bed.y);
-  if(slot==='toy')goodsToy(v,id);
+  drawGood(v,slot,id);
   g.restore();
  }
+ if(watchingParcel(v))return;
+ drawGoodsCarton(v,t);
+}
+function drawGoodsCarton(v,t){
  const inside=['goods-box','inspection'].includes(v.life.phase);
  if(!inside&&!v.life.cartonLeft&&!t)return;
  g.save();
@@ -103,25 +114,82 @@ function drawGoods(v){
  const rim=180+Math.round(open*6);
  block(122,rim,58,208-rim,'#e79e53');r(146,rim+2,10,205-rim,'#ffdf9a');
  r(128,190,11,8,cream);
- if(t>unpack.reveal&&t<unpack.placed){
-  const u=smooth(t,unpack.reveal,unpack.placed);
-  for(const [x,y] of [[132,151],[151,141],[173,155]]){
-   const w=Math.round(5*Math.sin(Math.PI*u)),h=Math.round(y+12*(1-u));
-   r(x-w,h,2*w+1,2,gold);r(x,h-w,2,2*w+1,cream);
-  }
- }
  g.restore();
 }
+function unpackOwner(v,p){
+ const {x,y}=v.p,t=p.watch,a=unboxTime,slot=goodsCatalog[p.id][0];
+ const {carry,leave}=parcelRoute(v,t),dest=inspectionSpot(v);
+ if(t>=a.arrive&&dist(v.p,parcelRoute(v,t))>3){
+  drawGoodsCarton(v,p.elapsed);human(v);return;
+ }
+ const reached=dist(v.p,cartonStand)<1;
+ const holding=t>=a.lift&&t<a.placed;
+ const busy=t<a.lift?reached:t<a.placed+.1;
+ const moving=!busy||carry>0&&carry<1||leave>0&&leave<1;
+ const stride=moving?Math.round(2.5*Math.sin(v.catTime*17)):0;
+ const inFront=y>207||carry>.18&&slot!=='tower';
+ if(inFront)drawGoodsCarton(v,p.elapsed);
+ shadow(x,y,16,4);
+ g.save();g.translate(Math.round(x),Math.round(y)-Math.abs(stride));
+ ownerBody(ownerGender(v),stride,busy,false,v.catTime);
+ g.restore();
+ if(!inFront)drawGoodsCarton(v,p.elapsed);
+ if(!busy)return;
+ const flap=smooth(p.elapsed,unpack.open,unpack.reveal);
+ const open=smooth(t,a.open-.6,a.open)*(1-smooth(t,a.peek,a.peek+.55));
+ const take=smooth(t,a.lift-.45,a.lift);
+ const lift=smooth(t,a.lift,a.lift+.21),put=smooth(t,a.placed-.17,a.placed);
+ const release=smooth(t,a.placed,a.placed+.1);
+ const loadX=x+26*put,loadY=y-4-17*lift+12*put;
+ const emerging=t>=a.lift&&lift<1;
+ const small=slot==='toy',tower=slot==='tower';
+ const hands=[];
+ for(const side of [-1,1]){
+  const restX=x+side*14,restY=y-14;
+  // Grip each flap near the middle and turn it out around the taped hinge.
+  const flapX=151+side*(27-17*Math.cos(Math.PI*flap));
+  const flapY=174-17*Math.sin(Math.PI*flap);
+  const grip=take*(1-release)*(small&&side===-1?0:1);
+  const spread=small?0:tower?12:17;
+  const hx=restX+open*(flapX-restX)+grip*(loadX+side*spread-restX);
+  const hy=restY+open*(flapY-restY)+grip*(loadY-5-restY);
+  const sx=x+side*11,sy=y-30-Math.abs(stride);
+  const ex=(sx+hx)/2+side*4,ey=(sy+hy)/2+4;
+  limb(sx,sy,ex,ey,5,shirt.blue);limb(ex,ey,hx,hy,4,shirt.skin);
+  hands.push([hx,hy]);
+ }
+ if(holding){
+  g.save();
+  if(emerging){
+   g.beginPath();g.rect(0,0,360,186);g.clip();
+  }
+  g.translate(loadX,loadY+7*(1-lift));
+  g.scale(.12+.88*lift,.12+.88*lift);
+  if(tower){
+   // Carry the flat base and nested posts, then extend the tower on site.
+   block(-14,-8,28,9,'#a5653e');block(-11,-14,22,7,'#e7a45e');
+   block(-14,-17,28,5,aqua);
+  }else{
+   const scale=(small?.85:.55)+(small?.15:.45)*put;
+   g.scale(scale,scale);g.translate(-dest.x,-dest.y);
+   drawGood(v,slot,p.id);
+  }
+  g.restore();
+ }
+ for(const [hx,hy] of hands)oval(hx,hy,4,4,shirt.skin);
+}
 function drawUnboxing(v,p){
+ unpackOwner(v,p);
  const {x,y}=v.cat,t=p.watch,a=unboxTime;
  const peek=smooth(t,a.peek,a.peek+.62)-smooth(t,a.lift-.38,a.lift+.18);
- const moving=t>.22&&t<=a.arrive&&dist(v.cat,{x:207,y:205})>1;
+ const steppingBack=goodsCatalog[p.id][0]==='toy'&&t>a.lift&&t<a.lift+.47;
+ const moving=steppingBack||t>.22&&t<=a.arrive&&dist(v.cat,{x:207,y:205})>1;
  shadow(x,205,25*lifeSize(v),4);
  const frame=moving?8+Math.floor(v.catTime*11)%4:peek>.45?19:0;
  g.save();g.translate(x,y);
  // Lean over the near edge, with the hind paws planted beside the box.
  g.rotate(-.23*peek);
- cat(0,0,frame,roomCatScale,moving&&v.life.right);
+ cat(0,0,frame,roomCatScale,moving&&!steppingBack&&v.life.right);
  g.restore();
  if(peek>.12){
   block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');r(128,192,11,8,cream);

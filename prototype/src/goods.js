@@ -47,21 +47,39 @@ function watchingParcel(v){
  const p=activeParcel(v);
  return v.life.phase==='rest'&&p?.watch>0&&p.watch<unboxTime.done?p:null;
 }
+// The owner's feet, fingers and load use the same release point.
+const cartonStand={x:151,y:184};
+function parcelRoute(v,t){
+ const dest=inspectionSpot(v),a=unboxTime;
+ const carry=smooth(t,a.lift+.2,a.placed-.15),leave=smooth(t,a.placed+.09,a.done);
+ const goal={x:dest.x-26,y:dest.y+9};
+ const x=cartonStand.x+(goal.x-cartonStand.x)*carry;
+ const y=cartonStand.y+(goal.y-cartonStand.y)*carry;
+ return {x:x+(93-x)*leave,y:y+(218-y)*leave,carry,leave};
+}
 function advanceParcel(v,dt){
  const p=activeParcel(v);
  if(!p||p.elapsed>=unpack.ready||v.chore||v.quiz||v.relocation)return;
  if(p.watch===undefined){p.elapsed=Math.min(unpack.ready,p.elapsed+dt);return}
  if(v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.intro||!['empty','done'].includes(v.meal))return;
+ if(v.target||v.action||v.holding)return;
  const a=unboxTime,c=v.cat;
- p.watch=Math.min(a.done,p.watch+dt);
+ const next=Math.min(a.done,p.watch+dt*(p.watch>=a.lift?.52:1));
+ const goal=parcelRoute(v,next);
+ if(!walk(v.p,goal,165,dt)&&p.watch>=a.arrive)return;
+ if(next>0)delete v.house.seated;
+ p.watch=next;
  if(p.watch>.22){
   const near=smooth(p.watch,a.peek,a.peek+.62)-smooth(p.watch,a.lift-.38,a.lift+.18);
   // Walk behind the carton before turning towards its opening.
   const behind=p.watch<=a.arrive&&c.x<190&&c.y<170;
-  const x=behind?191:207-near*(49-20*lifeSize(v));
+  const stepBack=goodsCatalog[p.id][0]==='toy'?50*smooth(p.watch,a.lift,a.lift+.47):0;
+  const x=behind?191:207+stepBack-near*(49-20*lifeSize(v));
   const y=behind?155:205-10*near;
   if(Math.abs(c.x-x)>1)v.life.right=c.x<x;
-  if(!walk(c,{x,y},143,dt)||behind)p.watch=Math.min(p.watch,a.arrive);
+  if(!walk(c,{x,y},143,dt)||behind){
+   if(p.watch<a.open)p.watch=Math.min(p.watch,a.arrive);
+  }
   else v.life.right=false;
  }
  p.elapsed=parcelClock(p.watch);

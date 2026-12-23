@@ -175,7 +175,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const advance=n=>{for(let i=0;i<n;i++)tick(x,.02)};
    const slot=goodsCatalog[id][0];
    advance(20);assert(activeParcel(x).elapsed<unpack.open);assert(!displayedGoods(x)[slot]);
-   advance(130);assert(activeParcel(x).elapsed<unpack.open);assert.equal(x.cat.x,207);
+   advance(130);assert.equal(dist(x.p,cartonStand),0);assert(activeParcel(x).elapsed<unpack.open);assert.equal(x.cat.x,207);
    advance(65);assert(activeParcel(x).elapsed>unpack.open);assert(!displayedGoods(x)[slot]);
    advance(55);assert(x.cat.x<180);assert(!displayedGoods(x)[slot]);
    const restored=copy(x);assert(valid(restored));upgradeDiary(restored);
@@ -184,7 +184,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(displayedGoods(restored)[slot],id);assert(valid(copy(restored)));
    assert(valid(copy(x)));draw(x);
    advance(125);assert.equal(displayedGoods(x)[slot],id);assert.equal(x.life.phase,'rest');
-   advance(10);assert.equal(x.life.phase,'inspection');
+   if(slot==='toy')assert(x.cat.x>240);
+   assert.equal(x.p.x,restored.p.x);assert.equal(x.p.y,restored.p.y);
+   for(let n=0;n<180&&x.life.phase==='rest';n++)advance(1);
+   assert.equal(x.life.phase,'inspection');
    for(let n=0;n<500&&x.life.phase==='inspection';n++)advance(1);
    const entry=x.diary.album.find(e=>e.id==='inspection');
    assert(entry.frames.some(f=>Array.isArray(f[37])&&f[37][1]<50));
@@ -208,7 +211,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(!valid({...x,deliveries:[x.deliveries[0],x.deliveries[0]]}));
    assert(!valid({...x,deliveries:[{id:'mat',box:false,story:'tower-up'}]}));
    const sequence=[];
-   for(let i=0;i<3500&&pendingDeliveries(x).length;i++){
+   for(let i=0;i<4000&&pendingDeliveries(x).length;i++){
     const before=x.life.phase;tick(x,.02);
     if(x.life.phase!=='inspection'&&before==='inspection'&&goodsEvents[x.life.phase])sequence.push(x.life.phase);
    }
@@ -2444,9 +2447,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   const track=new Set();let notified=false,pawTicks=0;
   // The white cat notification can precede the thriller by one notification interval after the dance.
-  const frames=['sakanade','inspection'].includes(c.entry)?450:c.entry==='thriller'?(s.kitchen?.run?550:230):
+  const frames=['sakanade','inspection'].includes(c.entry)?500:c.entry==='thriller'?(s.kitchen?.run?550:230):
    c.id.startsWith('tray-')?850:c.id.startsWith('bowl-')?650:c.id.startsWith('idle-')?330:c.entry==='flehmen'?260:200;
   for(let n=0;n<frames;n++){
+   if(c.id==='sakanade'&&[70,120,170,220].includes(n)){
+    assert.equal(s.touch.phase,'idle');
+    assert.equal(s.touch.bristle||0,(n-70)/50);
+    assert(backStroke(s,{}, {x:258,y:210},{x:170,y:204}));
+   }
    tick(s,.04);
    if(c.entry==='pawPause'&&pawStops.some(k=>s.life.phase==='heldPaw'+k))pawTicks++;
    track.add(s.life.phase);track.add(s.toy.phase);track.add(s.meal);

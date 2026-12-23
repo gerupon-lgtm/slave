@@ -1022,6 +1022,8 @@ function hud(){
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「'+biteThought(rank.level)+'」'
  })[s.touch.phase]||((lessons()&(skipHints|learnedStroke))?s.name+'のそばに、そっと手を伸ばした。':'頭や背中を指でそっと なでてみよう。');
+ if(currentCheck?.id==='sakanade'&&s.scene==='pet'&&s.touch.phase==='idle'&&!s.touch.bristle&&!s.finger)
+  msg='背中をしっぽ側から頭へ、右から左になでてみよう。';
  if(s.scene==='pet'&&s.touch.bristle&&!s.finger){
   const {level,t,active}=reversePose(s.touch);
   const thoughts=['','下僕「毛並みには、逆らってはいけない。」','耳が伏せた。','下僕「しっぽが２倍になった。」','下僕「申し訳ございません。」'];

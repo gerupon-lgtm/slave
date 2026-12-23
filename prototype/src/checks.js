@@ -511,9 +511,8 @@ function registerChecks(){
   },base,id);
  }
  group='なでる・抱っこ';
- add('sakanade','さかなで','自動で４回、しっぽ側から頭へ撫でます。耳としっぽに注目。',v=>{
+ add('sakanade','さかなで','しっぽ側から頭へ背中をなでて、指を離そう。反応が落ち着いたらもう一度。４回続けてみよう。',v=>{
   beginPet(v,'more');
-  Object.assign(v.touch,{phase:'reverse',showStrokes:true,bristle:1,settle:5});
  },'','sakanade');
  add('nose','指に鼻ちょん','指を差し出した瞬間から。音と振動も確認。',v=>{beginPet(v,'sated');offerFinger(v)},'boop','nose');
  for(const [id,name] of [['more','ゴロゴロと催促'],['quiet','静かになでられる'],['cross','今はやめて'],['nip','接写で甘噛み'],['bite','手にガブッ'],['topBite','最高位でガブッ'],['wrestle','手を抱えてケリケリ'],['sudden','催促したのに…']]){

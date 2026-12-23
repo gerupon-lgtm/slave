@@ -681,6 +681,11 @@ function paintRoom(s){
  }
  if(sitting.includes(l.phase))return lapPose(s);
  if(flehmenTime(s,'tray')>=0){human(s);return}
+ const delivery=watchingParcel(s);
+ if(delivery){
+  drawUnboxing(s,delivery);
+  return;
+ }
  const catInFront=l.phase==='heldPawPunch'||p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(s.house.dodge){
@@ -689,12 +694,7 @@ function paintRoom(s){
   if(!catInFront)human(s);
   return;
  }
- const delivery=watchingParcel(s);
- if(delivery){
-  drawUnboxing(s,delivery);
-  if(!catInFront)human(s);
-  return;
- }
+
  if(l.phase!=='rest'){
   if(s.thrill&&s.thrill.t>=thrillImpact)thrillerPose(s.thrill.t,c.x-17,c.y+7,roomCatScale,true,thrillRest);
   else drawLivingCat(s);
@@ -1176,7 +1176,13 @@ function drawReverse(s){
   // Draw a single head and a single tail, including during the lunge.
   if(b>=3){
    // Use the arched body below the brow, with the same folded ears.
-   g.drawImage(sheet,456,207,152,65,0,71,152,65);
+   // Frame 11 has a lifted foreleg at x=31..54 below the collar.
+   // Leave that region out, then draw just one articulated leg behind the chin.
+   const px=40-29*hit,py=110-16*hit;
+   limb(47,99,px,py,7,catStyle.shade);
+   paw(px,py);
+   g.drawImage(sheet,456,207,152,31,0,71,152,31);
+   g.drawImage(sheet,511,238,97,34,55,102,97,34);
    g.drawImage(sheet,510,136,98,71,54,0,98,71);
    // Cover the original tucked ear behind the tilted one.
    r(61,58,18,15,catStyle.fur);r(70,73,8,3,catStyle.fur);
@@ -1198,33 +1204,19 @@ function drawReverse(s){
   g.restore();
  }else cat(x,291,0,z);
  if(!active)return;
- // Follow the same hand around the cheek from the back to the muzzle.
- const caught=level===1||level===4;
- if(c.showStrokes){
-  const pass=smooth(t,-1.25,-.15);
-  const reach=smooth(t,-1.65,-1.25);
-  const arc=caught?smooth(t,-.24,.25):0;
-  const high=level===4?158:198;
-  if(t<0||caught){
-   const withdraw=angry?smooth(t,punch+.23,punch+.76):smooth(t,.87,1.29);
-   const handX=(267-93*pass)*(1-arc)+(151-9*lean)*arc-55*Math.sin(Math.PI*arc)-182*withdraw;
-   const handY=(-21+reach*(high+21))*(1-arc)+243*arc+25*withdraw;
-   if(withdraw<1)sleeve(handX,handY,-1.36-2*arc,1.65+.19*arc);
-  }else if(t<.38)sleeve(174,high-(high+23)*smooth(t,0,.38),-1.36,1.65);
- }else if(caught){
-  const enter=smooth(lunge,-.27,.14);
-  const retreat=angry?smooth(t,punch+.23,punch+.76):smooth(t,.87,1.29);
-  const reach=enter*(1-retreat);
-  if(reach>0)sleeve(-18+reach*(169-9*lean),268-25*reach,Math.PI-.22,1.84);
- }
- if(caught){
-  if(biteHeld)biteFace(biteCenter(x,!angry),!angry);
-  if(slap){
-   const px=x-51-68*hit,py=255-24*hit;
-   limb(x-49,253,px,py,9,catStyle.fur);
-   g.save();g.translate(px,py);g.scale(1.7,1.7);scentPaw(0,0);g.restore();
+ // Only the album needs a cue. In play the pointer is the owner's hand.
+ if(c.showStrokes&&t<0){
+  const pass=smooth(t,-1.42,-.2);
+  const y=level===4?129:164;
+  g.save();g.globalAlpha=smooth(t,-1.65,-1.35)*(1-smooth(t,-.24,0));
+  g.translate(Math.round(259-71*pass),y);
+  for(const [offset,color] of [[2,ink],[0,cream]]){
+   r(0,-2-offset,22+offset,4+offset*2,color);
+   for(let j=0;j<4;j++)r(-3+3*j-offset,-2-2*j-offset,5+2*offset,4+4*j+2*offset,color);
   }
+  g.restore();
  }
+ if(biteHeld)biteFace(biteCenter(x,!angry),!angry);
  if(t<0)return;
  if(biteHeld)bubble(angry?'ガブッ！':'かぷっ',116,100);
  else if(slap&&hit>.3)bubble('バシッ！',116,100);
