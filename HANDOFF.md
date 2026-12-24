@@ -1,12 +1,12 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.88.1。
+2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.88.2。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.88.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.88.2)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-## 本編 v0.88.1　ジグソーパズル
+## 本編 v0.88.2　ジグソーパズル
 
-[最初から](https://cat-slave.sikumilab.com/?v=0.88.1#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.88.1#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.88.1#event=jigsaw-last)
+[最初から](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw-last)
 
 部屋の「あそぶ」から「ジグソーパズル」を選び、「はじめる」を押します。食事中はお休みです。左下のお手本を見ながら、60秒以内に９枚をドラッグして湖畔の絵を完成させます。正しい場所に近づくと枠が金色になります。
 
@@ -16,7 +16,7 @@
 
 ## 本編 v0.87.4　さかなでと検品ねこ
 
-[さかなで](https://cat-slave.sikumilab.com/?v=0.88.1#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.88.1#event=inspection)
+[さかなで](https://cat-slave.sikumilab.com/?v=0.88.2#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.88.2#event=inspection)
 
 「さかなで」では最初の逆撫でで猫耳の「？」が現れます。次の逆撫でで１目盛りずつ増え、最後の空き枠が脈打ちます。満タンで「！」に変わり、噛みつく前に消えます。個別確認でも方向と回数は伏せています。図鑑の再生時だけ矢印で撫でる方向を示します。２目盛りではしっぽの付け根を固定して激しく振り、目を細めて口をへの字にします。３目盛りで目つきが鋭くなり、満タンで牙を見せて唸ります。しっぽは約0.9秒で膨らみ、約1.2秒で元に戻ります。猫パンチの後も怒った顔がしばらく続き、表情が戻ると自動で部屋へ戻ります。４回目の噛みつきで下僕の手が現れ、猫パンチを受けて引っ込みます。
 
@@ -26,13 +26,13 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.88.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.88.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.88.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.88.1#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.88.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.88.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.88.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.88.2#event=mole-occupy)
 
 ネズミ争奪戦 v0.84.0 は --race、カルタ v0.10.0 は --karuta で本編と一緒に出力。道場の入場は本編の爪とぎと連動。抽選と試し方は[ミニゲーム企画メモ](docs/minigames.md)を参照。
 
 ## 本編 v0.82.0 のカルタ
 
-[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.88.1#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
+[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.88.2#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
 
 本編のルートで `python3 prototype/build.py`、`python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-home-karuta.cjs /tmp/cat-normal` で両方の誘い、対戦、保存、再戦を確認する。抽選の境界は `node prototype/test.cjs` で確認する。
 

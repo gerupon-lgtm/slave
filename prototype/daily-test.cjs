@@ -54,7 +54,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const m=jigPose(a),body={x:m.x-35,y:m.y};
    jigDown(a,body,0);jigMove(a,{x:body.x,y:body.y+40},300);
   }
-  catchCat();step(.4);draw(v);jigUp(v,null,450);assert.equal(a.phase,'carry');
+  catchCat();
+  const kicks=[];
+  for(let i=0;i<8;i++){
+   step(.05);draw(v);kicks.push(jigStruggle(jigHands.get(a).held).kick);
+  }
+  assert(Math.min(...kicks)<-.5&&Math.max(...kicks)>.5);
+  jigUp(v,null,450);assert.equal(a.phase,'carry');assert(!jigHands.has(a));
   catchCat();step(.95);assert.equal(a.phase,'rage');draw(v);
   step(.7);draw(v);step(.5);assert.equal(a.phase,'scatter');draw(v);
   step(1.6);assert.equal(a.done.length,0);assert.equal(a.stolen,-1);

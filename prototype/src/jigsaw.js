@@ -40,6 +40,12 @@ function jigPhase(a,phase){
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
 }
 function jigCanMove(a){return ['watch','sleep','away','carry'].includes(a.phase)}
+function jigStruggle(u){
+ const beat=2*Math.PI*(3*u+1.1*u*u);
+ const lift=smooth(u,0,.12),force=lift*(.62+.38*smooth(u,.15,.72));
+ return {lift,sway:9*force*Math.sin(beat),bounce:5*force*Math.sin(beat*2),
+  tilt:.24*force*Math.sin(beat+.6),kick:force*Math.sin(beat-1)};
+}
 function jigPose(a){
  const t=a.t;
  let x=97,y=161;
@@ -48,6 +54,11 @@ function jigPose(a){
   x+=(a.origin.x-x)*w;y+=(a.origin.y-y)*w;
  }else if(a.phase==='carry'){
   x-=34*smooth(t,.2,3.1);y-=22*smooth(t,.2,3.1);y+=2*Math.sin(t*6);
+  const h=jigHands.get(a);
+  if(h?.kind==='cat'&&h.held>0){
+   const {lift,sway,bounce}=jigStruggle(h.held);
+   x+=lift*(105-x)+sway;y+=lift*(151-y)+bounce;
+  }
  }else if(a.phase==='return'){
   const w=1-smooth(t,0,.65);x+=(a.origin.x-x)*w;y+=(a.origin.y-y)*w;
  }else if(a.phase==='rage'){

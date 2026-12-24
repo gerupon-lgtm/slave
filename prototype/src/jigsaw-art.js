@@ -59,13 +59,39 @@ function jigPiece(id,x,y,scale=1,loose=false){
  g.drawImage(jigCard(),-27-id%3*54,-27-Math.floor(id/3)*54);g.restore();
  g.strokeStyle=loose?'#39283a':'#2d354d66';g.lineWidth=loose?1.8:.8;g.stroke();g.restore();
 }
+// Bend the legs below the belly of the bristling pose (frame 11).
+// Use the active coat sheet so the original socks and markings move too.
+function jigKick(x,y,z,kick){
+ const sheet=ageSheet(catStyle),sx=3*152,sy=136;
+ g.save();g.translate(x,y);g.scale(-z,z);
+ g.drawImage(sheet,sx,sy,152,105,-77,-127,152,105);
+ for(const side of [-1,1]){
+  const left=side<0?0:76;
+  g.save();g.translate(0,-22);
+  g.transform(1,0,side*kick*.46,1,0,0);
+  g.drawImage(sheet,sx+left,sy+104,76,32,left-77,-1,76,32);
+  g.restore();
+ }
+ g.restore();
+}
 function jigCat(a,h,m){
  const t=a.t,p=a.phase,busy=h?.kind==='cat'&&h.held>0;
  const away=p==='away'||p==='won'&&a.verdict==='ignore';
  const sleep=p==='sleep',mad=p==='rage'||busy;
  const f=mad?11:p==='won'&&a.verdict==='rub'?5:p==='scatter'&&t<1.2?3:0;
  const size=1.19,x=m.x-36,y=m.y+41+(sleep?2*Math.sin(3*t):0);
- shadow(x+3,y,57,8);
+ let mouth=m;
+ if(busy){
+  const {lift,tilt,kick}=jigStruggle(h.held);
+  shadow(x+3,y+15*lift,57-10*lift,8);
+  g.save();g.translate(x,m.y);g.rotate(tilt);
+  jigKick(0,41,size,kick);
+  bristlingFaceMirrored(0,41,size);
+  g.restore();
+  // Keep the stolen piece attached to the mouth through each twist.
+  mouth={x:x+36*Math.cos(tilt)-13*Math.sin(tilt),
+   y:m.y+36*Math.sin(tilt)+13*Math.cos(tilt)-13};
+ }else shadow(x+3,y,57,8);
  // Frames 22/23 already lift one forepaw. Pivot at the hind foot
  // so the paw makes contact with the table during each scrape.
  const scrape=p==='won'&&['sand','paw'].includes(a.verdict)&&t>.4&&t<3.25;
@@ -82,8 +108,8 @@ function jigCat(a,h,m){
   g.save();g.translate(x+7-scratchBowl.x,y-scratchBowl.y);
   bowlPose({phase:'bowlSleep',time:1.3+t,right:true},null,2.05);
   g.restore();
- }else cat(x,y,f,size,!away);
- if(mad)bristlingFaceMirrored(x,y,size);
+ }else if(!busy)cat(x,y,f,size,!away);
+ if(mad&&!busy)bristlingFaceMirrored(x,y,size);
  if((p==='watch'||p==='ready')&&f===0){
   const q=h?.pt||{x:234,y:176};
   const gaze=Math.atan2(q.y-m.y+10,q.x-m.x);
@@ -97,7 +123,8 @@ function jigCat(a,h,m){
  const cue=busy?'ウー…':mad?'シャーッ！':sleep?'すぅ…':away&&p==='away'?'…':
   p==='carry'?'むぐっ':p==='scatter'?'ガシャーン！':p==='inspect'?'くんくん':
   p==='watch'&&a.risk>.3?'！':p==='won'&&t<3.25?({sand:'カッ カッ',rub:'すりっ',paw:'ちょん',ignore:'ぷいっ'})[a.verdict]:'';
- if(cue)bubble(cue,77,72);
+ if(cue)bubble(cue,77,busy?59:72);
+ return mouth;
 }
 function bristlingFaceMirrored(x,y,z){
  g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true);g.restore();
@@ -139,12 +166,12 @@ function drawJigsaw(a){
   else jigPiece(id,home.x,home.y,.74,true);
  }
  if(p==='lunge'&&t<.42)jigPiece(a.order[a.stolen],a.origin.x,a.origin.y,.82,true);
- jigCat(a,h,m);
+ const mouth=jigCat(a,h,m);
  if(a.stolen>=0&&p!=='ready'&&!(p==='lunge'&&t<.42)){
   const home=jigHome(a.stolen);
   const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
   const q=p==='rage'?{x:108,y:277}:home;
-  const x=m.x+(q.x-m.x)*w,y=m.y+13+(q.y-m.y-13)*w;
+  const x=mouth.x+(q.x-mouth.x)*w,y=mouth.y+13+(q.y-mouth.y-13)*w;
   jigPiece(a.order[a.stolen],x,y,.62+.12*w,true);
  }
  if(h?.kind==='tile'){
