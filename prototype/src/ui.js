@@ -1119,7 +1119,12 @@ function hud(){
  const caption=spoken==='カリカリ'?message.replace(/^カリカリ……。\n/,''):message;
  say.classList?.toggle('besideCat',floating||inBubble);
  if(say.textContent!==caption){
-  say.textContent=caption;
+  if(jigDigit(s.jigsaw)&&caption===msg&&say.appendChild){
+   say.textContent=caption.slice(0,-1);
+   const digit=document.createElement('strong');
+   digit.style.cssText='font-size:2em;line-height:1;color:#8de4cb;font-variant-numeric:tabular-nums';
+   digit.textContent=caption.slice(-1);say.appendChild(digit);
+  }else say.textContent=caption;
   // Wait for the actual caption, including when another notice took priority.
   const hug=s.diary.hug;
   if(s.scene==='hug'&&hug&&!soundedHugs.has(hug)){

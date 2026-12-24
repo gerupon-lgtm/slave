@@ -33,7 +33,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const originalSleeve=sleeve;
   sleeve=()=>assert.fail("Unexpected player arm in jigsaw");
   const slide=(i,ms)=>{jigDown(a,jigHome(i,a),0);draw(v);jigUp(v,jigCell(a.order[i],a),ms)};
-  step(2);assert.equal(a.left,30);jigBegin(a);step(.8);
+  step(2);assert.equal(a.left,30);jigPhase(a,'countdown');
+  step(.55);assert.equal(jigDigit(a),0);
+  for(let digit=5;digit>0;digit--){
+   step(digit===5?.1:1);assert.equal(jigDigit(a),digit);assert(valid(copy(v)));
+   jigDown(a,jigHome(0,a),0);assert(!jigHands.has(a));draw(v);assert.equal(a.left,30);
+  }
+  step(.95);assert.equal(a.phase,'watch');assert.equal(a.left,30);step(.8);
   slide(0,2000);assert.deepEqual(a.done,[0]);
   jigPhase(a,'away');slide(1,25);assert.deepEqual(a.done,[0,1]);
   jigPhase(a,'sleep');slide(2,25);assert.equal(a.done.length,3);
@@ -65,7 +71,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   catchCat();step(.95);assert.equal(a.phase,'rage');draw(v);
   step(.7);draw(v);step(.5);assert.equal(a.phase,'scatter');draw(v);
   step(1.6);assert.equal(a.done.length,0);assert.equal(a.stolen,-1);
-  jigPhase(a,'away');for(let i=0;i<16;i++)slide(i,20);
+  assert.equal(a.phase,'spectate');step(3.5);draw(v);assert(valid(copy(v)));
+  slide(0,20);assert.deepEqual(a.done,[0]);assert.equal(a.phase,'spectate');
+  step(.6);assert.equal(a.phase,'watch');
+  jigPhase(a,'away');for(let i=1;i<16;i++)slide(i,20);
   const time=a.left;assert.equal(a.phase,'inspect');step(3);
   assert.equal(a.phase,'won');assert.equal(a.left,time);
   for(const verdict of jigVerdicts){
@@ -177,7 +186,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(a.phase,'chase');assert(!jigCanMove(a));
   tickJigsaw(v,.8);draw(v);assert(valid(copy(v)));a=v.jigsaw=copy(a);
   const expired=copy(v);expired.jigsaw.left=.1;tickJigsaw(expired,1.7);assert.equal(expired.jigsaw.phase,'lost');assert(valid(expired));
-  tickJigsaw(v,1.7);assert.equal(a.phase,'sleep');assert(!a.done.length);assert(valid(copy(v)));assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonChase)));
+  tickJigsaw(v,1.7);assert.equal(a.phase,'spectate');assert(!a.done.length);assert(valid(copy(v)));assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonChase)));
   walls();jigDown(a,paperBall,0,()=>0);assert.equal(a.phase,'inside');tickJigsaw(v,.8);assert(!roofBlocked(a));
   cartonStart(v);a=v.jigsaw;chasePreview.add(a);jigBegin(a);tickJigsaw(v,1.3);jigDown(a,paperBall,0,()=>1);assert.equal(a.phase,'chase');
  }

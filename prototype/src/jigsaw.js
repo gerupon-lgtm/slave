@@ -29,7 +29,7 @@ function jigVerdict(a,nature,roll=Math.random()){
  return jigVerdicts[odds.filter(limit=>roll>=limit).length];
 }
 const jigVerdicts=['rub','sand','ignore','paw'];
-const jigPhases=['ready','watch','away','sleep','lunge','carry','return','rage','scatter','inspect','won','lost'];
+const jigPhases=['ready','countdown','watch','away','sleep','spectate','lunge','carry','return','rage','scatter','inspect','won','lost'];
 // The welcome tower shares the cat, pointer capture and timer with the puzzle.
 const towerKit=[
  {name:'台座',x:239,y:213,scale:.34},
@@ -109,9 +109,14 @@ function validJigsaw(v){
   jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
   slots(a.order)&&slots(a.done)&&(!jigKit(a)||a.done.every((slot,i)=>a.order[slot]===i))&&
   Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
-  (a.phase==='ready'||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&
+  (['ready','countdown'].includes(a.phase)||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&
   n(a.origin?.x,360)&&n(a.origin?.y,360)&&[a.visits,a.attacks].every(i=>Number.isInteger(i)&&n(i,1000))&&
   (['won','inspect'].includes(a.phase)?a.done.length===a.order.length&&jigVerdicts.includes(a.verdict):a.done.length<count&&a.verdict==='');
+}
+// Match karuta's 600 ms lead-in and five one-second beats.
+const jigLead=.6,jigCountdown=jigLead+5;
+function jigDigit(a){
+ return a?.phase==='countdown'&&a.t>=jigLead?Math.ceil(jigCountdown-a.t):0;
 }
 function jigBegin(a){
  // The carry preview waits for Start so the player has time to read the controls.
@@ -124,7 +129,7 @@ function jigBegin(a){
 function jigPhase(a,phase){
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
 }
-function jigCanMove(a){return ['watch','sleep','away','carry','inside'].includes(a.phase)}
+function jigCanMove(a){return ['watch','spectate','sleep','away','carry','inside'].includes(a.phase)}
 function jigStruggle(u){
  const beat=2*Math.PI*(3*u+1.1*u*u);
  const lift=smooth(u,0,.12),force=lift*(.62+.38*smooth(u,.15,.72));
@@ -245,6 +250,10 @@ function tickJigsaw(v,dt){
  const a=v.jigsaw;
  if(a.phase==='ready'||a.phase==='lost')return;
  a.t=Math.min(90,a.t+dt);a.notice=Math.max(0,a.notice-dt);
+ if(a.phase==='countdown'){
+  if(a.t>=jigCountdown-1e-8)jigBegin(a);
+  return;
+ }
  if(a.phase==='won')return;
  if(a.phase==='inspect'){
   if(a.t>=2.35)jigPhase(a,'won');
@@ -258,12 +267,15 @@ function tickJigsaw(v,dt){
  }
  if(a.phase==='chase'){
   if(a.t>=2.4){
-   a.done=[];jigPhase(a,a.left?'sleep':'lost');
+   a.done=[];jigPhase(a,a.left?'spectate':'lost');
    note(v,diaryLines.play.cartonChase);
   }
  }else if(a.phase==='watch'){
   a.risk=Math.max(0,a.risk-.34*dt);
   if(a.t>=4.8+1.2*jigInterest(a,v.nature)){a.visits++;jigPhase(a,a.visits%2?'away':'sleep')}
+ }else if(a.phase==='spectate'){
+  // The cat watches the scramble without stealing during the recovery window.
+  if(a.t>=4)jigPhase(a,'watch');
  }else if(a.phase==='sleep'||a.phase==='away'){
   if(a.t>=(a.phase==='sleep'?4.3:2.8)-.5*jigInterest(a,v.nature))jigPhase(a,'watch');
  }else if(a.phase==='lunge'&&a.t>=1.22){
@@ -286,6 +298,6 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='rage'&&a.t>=1.12){
   a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='carton'?diaryLines.play.cartonRage:a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
  }else if(a.phase==='scatter'&&a.t>=1.55){
-  a.done=[];jigPhase(a,'sleep');
+  a.done=[];jigPhase(a,a.left?'spectate':'lost');
  }
 }

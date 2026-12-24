@@ -540,7 +540,7 @@ function loop(now){
    walkTo(s.p.x+dx*8,s.p.y+dy*8)
   }
   const previousLife=s.life.phase,previousQuiz=s.quiz?.phase,previousCall=s.quiz&&quizCall(s.quiz);
-  const jigBefore=s.jigsaw?.phase;
+  const jigBefore=s.jigsaw?.phase,previousDigit=jigDigit(s.jigsaw);
   const finishingReverse=s.scene==='pet'&&s.touch.bristle===4;
   const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
@@ -566,6 +566,7 @@ function loop(now){
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(jigDigit(s.jigsaw)&&jigDigit(s.jigsaw)!==previousDigit)touchSound('touch');
   if(s.jigsaw&&s.jigsaw.phase!==jigBefore){
    const cue={carry:'nip',return:'land',rage:'growl',scatter:'thump',won:'sniff'}[s.jigsaw.phase];
    if(cue)touchSound(cue);

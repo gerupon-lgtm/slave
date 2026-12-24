@@ -182,8 +182,8 @@ function jigCat(a,h,m){
   g.restore();
  }else if(!busy)cat(x,y,f,size,!away);
  if(mad&&!busy)bristlingFaceMirrored(x,y,size);
- if((p==='watch'||p==='ready')&&f===0){
-  const q=h?.pt||{x:234,y:176};
+ if((p==='watch'||p==='ready'||p==='spectate')&&f===0){
+  const q=h?.pt||(p==='spectate' ? {x:m.x+12*Math.sin(3*t),y:72} : {x:234,y:176});
   const gaze=Math.atan2(q.y-m.y+10,q.x-m.x);
   for(const dx of [-11,11]){
    const u=m.x+dx,w=m.y-9;
@@ -193,7 +193,7 @@ function jigCat(a,h,m){
   }
  }
  const cue=busy?'ウー…':mad?'シャーッ！':sleep?'すぅ…':away&&p==='away'?'…':
-  p==='carry'?'むぐっ':p==='scatter'?'ガシャーン！':p==='inspect'?'くんくん':
+  p==='spectate'?'じーっ':p==='carry'?'むぐっ':p==='scatter'?'ガシャーン！':p==='inspect'?'くんくん':
   p==='watch'&&a.risk>.3?'！':p==='won'&&t<3.25?({sand:'カッ カッ',rub:'すりっ',paw:'ちょん',ignore:'ぷいっ'})[a.verdict]:'';
  if(cue)bubble(cue,77,busy?59:72);
  return mouth;
@@ -290,7 +290,9 @@ function cartonChase(a){
  panel(1,.78);
  panel(0,.85);
  if(leap>.22)panel(2,.49);
- cat(cx,cy,t<.42?0:leap<1?10:t<1.8?22:5,.84+.18*land-.12*Math.sin(leap*Math.PI),t<.24);
+ const turnBack=smooth(t,1.86,2.4);
+ cat(cx-26*turnBack,cy-7*turnBack,t<.42?0:leap<1?10:t<1.86?22:0,
+  .84+.18*land-.12*Math.sin(leap*Math.PI)+.17*turnBack,t<.24||t>=2.1);
  if(leap<=.22)panel(2,.49);
  if(t>.83&&t<1.62){
   const u=(t-.83)/.79;
@@ -408,6 +410,8 @@ function kitBoard(a,h,m,name){
  }
 }
 function drawJigsaw(a,name){
+ // Keep the complete example and the original tray visible until play starts.
+ if(a.phase==='countdown')a={...a,phase:'ready'};
  const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
  const p=a.phase,h=jigHands.get(a),m=jigPose(a),t=a.t;
  g.save();
