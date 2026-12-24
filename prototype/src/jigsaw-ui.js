@@ -217,23 +217,22 @@ function jigWarnings(a){
  const rows=[
   ['急ぐと横取り！','見ている間はゆっくり','よそ見したら急ごう'],
   ['くわえたら？','口元の'+item+'を','長押しで取り返す'],
-  ['つかむと大暴れ！','猫を引っ張り続けると','全部やり直し']
+  ['猫を引くと大暴れ！','最悪の場合、','イチから再作成となる','危険性があります。']
  ];
  if(a.picture==='carton')rows.push(['紙を追って突進！','家を壊すことも','頭が引っ込むまで待とう']);
  const height=rows.length*132;
  display('jigHelp',heading('猫の危険性')+
   '<p style="margin:0 0 10px;color:#ffedc6">猫に悪意はありません。<br>ただ、好奇心が強いだけです。</p>'+
-  '<canvas id="jigWarnings" role="img" aria-label="'+rows.flat().join('。')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,52dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
+  '<canvas id="jigWarnings" role="img" aria-label="'+rows.map(([title,...lines])=>title+' '+lines.join('')).join('　')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,52dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
   row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',a.phase==='ready'?'準備画面へ':'つづける','mint')));
  const prior=g;
  try{
   g=$('jigWarnings').getContext('2d');g.scale(2,2);
-  withCatStyle(s.coatId,()=>rows.forEach(([title,line,tip],i)=>{
+  withCatStyle(s.coatId,()=>rows.forEach(([title,...lines],i)=>{
    g.save();g.translate(0,132*i);
    r(0,0,440,127,'#fff0cc');r(0,0,164,127,i===1?'#aee0ce':'#ffcc90');
    printLabel(title,302,26,25,i===1?'#12645c':'#a1352b',264);
-   printLabel(line,302,67,21,ink,264);
-   printLabel(tip,302,98,21,ink,264);
+   lines.forEach((line,j)=>printLabel(line,302,lines.length===3?54+j*27:67+j*31,21,ink,264));
    g.beginPath();g.rect(0,0,164,127);g.clip();jigWarningArt(a,i);g.restore();
   }));
  }finally{g=prior}

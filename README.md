@@ -17,13 +17,13 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.96.0。
+2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.96.1。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.96.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.96.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 ## 段ボールハウス
 
-[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.96.0#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.96.0#event=carton-chase)
+[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.96.1#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.96.1#event=carton-chase)
 
 段ボールハウスとキャットタワーは開始前に組み立て順を表示します。紙を転がすと25％の確率で猫が飛び出し、床板・奥の壁・入口が外れます。残り時間で組み立て直しです。崩れるのは1プレイに1回まで。待てば安全です。「紙を追って大崩壊」では「組み立てる」を押し、猫が顔を出したら左の丸めた紙をタップすると必ず発生します。
 
@@ -33,19 +33,19 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## お迎え祝いのキャットタワー
 
-[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.96.0#event=tower-build)
+[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.96.1#event=tower-build)
 
 お迎え祝いに「キャットタワー（小）」を選ぶと、組み立て画面から始まります。「あとで選ぶ」にした場合も、無料のお祝いとして選べば開封後に組み立てられます。30秒で台座、柱、天板、クッション、吊り玉を順に金色の位置へ。猫が見ている間はゆっくり、よそ見したら急いで運びます。持ち去られた部品は0.4秒押すか、少し引きます。完成したら、猫がひと跳びで検品します。
 
 時間切れなら「もう一度」で再挑戦できます。「おまかせ設置」でも無料のまま部屋に置けます。お試しリンクからのプレイは元の記録に影響しません。
 
-[ジグソーパズルで遊ぶ（４柄・９枚30秒／16枚60秒）](https://cat-slave.sikumilab.com/?v=0.96.0#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.96.0#event=jigsaw-carry)
+[ジグソーパズルで遊ぶ（４柄・９枚30秒／16枚60秒）](https://cat-slave.sikumilab.com/?v=0.96.1#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.96.1#event=jigsaw-carry)
 
-追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.96.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.96.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.96.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.96.0#event=mole-occupy)
+追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.96.1#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.96.1#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.96.1#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.96.1#event=mole-occupy)
 
-[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.96.0#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
+[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.96.1#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
 
-[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.96.0#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
+[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.96.1#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)
