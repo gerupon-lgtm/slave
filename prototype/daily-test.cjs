@@ -239,6 +239,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(rolledPaper.has(a),distract);
   assert(!roofBlocked(a));place(3);assert.equal(a.done.length,4);draw(v);
   place(4);assert.equal(a.phase,'inspect');const time=a.left;
+  assert.equal(v.buildTimes.carton,jigElapsed(a));
   const normalBubble=bubble,lines=[];
   bubble=(...args)=>{lines.push(args);normalBubble(...args)};
   draw(v);tickJigsaw(v,2.5);draw(v);bubble=normalBubble;
@@ -258,7 +259,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    jigDown(a,jigHome(a.order.indexOf(id),a),0);
    jigUp(v,planeKit[id],3000);assert(valid(copy(v)));
   };
-  jigPhase(a,'countdown');tickJigsaw(v,jigCountdown);assert.equal(a.left,45);
+  jigPhase(a,'countdown');tickJigsaw(v,jigCountdown);assert.equal(a.left,30);
+  const old=copy(v);old.jigsaw.limit=45;old.jigsaw.left=37;assert(valid(old));
+  tickJigsaw(old,1);assert.equal(old.jigsaw.left,36);planeStart(old);assert.equal(old.jigsaw.left,30);
   place(1);assert.equal(a.done.length,0);place(0);tickJigsaw(v,1.5);
   assert.equal(a.phase,'manual');draw(v);
   v.jigsaw=a=copy(a);place(2);place(4);place(6);place(7);assert.equal(a.done.length,2);
@@ -269,7 +272,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   place(1);place(6);place(4);place(7);assert.equal(a.phase,'inspect');
   tickJigsaw(v,2.4);assert.equal(a.phase,'won');draw(v);
   const bad=copy(v);bad.jigsaw.done.reverse();assert(!valid(bad));
-  planeStart(v);a=v.jigsaw;jigBegin(a);place(0);tickJigsaw(v,46);assert.equal(a.phase,'lost');
+  planeStart(v);a=v.jigsaw;jigBegin(a);place(0);tickJigsaw(v,30);assert.equal(a.phase,'lost');
  }
  // Old saves, separate first visits, repeat visits and the chase shortcut.
  {
@@ -313,6 +316,36 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   walls();jigDown(a,paperBall,0,()=>0);assert.equal(a.phase,'inside');tickJigsaw(v,.8);assert(!roofBlocked(a));
   cartonStart(v);a=v.jigsaw;chasePreview.add(a);jigBegin(a);tickJigsaw(v,1.3);jigDown(a,paperBall,0,()=>1);assert.equal(a.phase,'chase');
  }
+ // Records follow the household and never include the countdown or inspection.
+ {
+  let v=fresh();
+  const build=(id,count,seconds)=>{
+   jigStart(v,count,id);const a=v.jigsaw;
+   jigPhase(a,'countdown');tickJigsaw(v,jigCountdown);tickJigsaw(v,seconds);
+   if(a.phase==='lost')return;
+   jigPhase(a,'away');
+   for(let i=0;i<count;i++){
+    const slot=a.order.indexOf(i);
+    jigDown(a,jigHome(slot,a),0);jigUp(v,jigCell(i,a),3000);
+   }
+   assert.equal(a.phase,'inspect');assert(valid(copy(v)));
+   tickJigsaw(v,3);assert.equal(a.phase,'won');draw(v);
+  };
+  build('plane',8,22.4);assert.equal(v.buildTimes.plane,224);assert(v.jigsaw.newBest);
+  v=copy(v);build('plane',8,27);assert.equal(v.buildTimes.plane,224);assert(!v.jigsaw.newBest);
+  build('plane',8,13);build('plane',8,30);assert.equal(v.buildTimes.plane,130);
+  build('lake',9,12);build('bird',9,11);build('lake',16,43);
+  assert.equal(v.buildTimes['lake-9'],120);assert.equal(v.buildTimes['bird-9'],110);
+  assert.equal(v.buildTimes['lake-16'],430);assert(valid(copy(v)));
+  for(const bad of [null,[],{plane:-1},{plane:451},{tower:1.5},{'bird-8':30},{other:10}]){
+   assert(!valid({...v,buildTimes:bad}));
+  }
+  const paid=fresh();assert(!towerStart(paid));
+  assert(installGoods(paid,'small'));paid.deliveries[0].assemble=true;
+  assert(valid(copy(paid)));advanceParcel(paid,10);assert(valid(copy(paid)));
+  assert.equal(paid.jigsaw.picture,'tower');towerFinish(paid);delete paid.jigsaw;paid.scene='room';
+  assert(!towerStart(paid));assert(!paid.buildTimes);assert(!installGoods(paid,'small'));assert(valid(copy(paid)));
+ }
  // Free welcome tower: one receipt across retries, save and dawn.
  {
   const v=adoptKitten('うみ','yarn','');
@@ -333,7 +366,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    play(a,i);assert.equal(a.done.length,i+1);draw(v);assert(valid(copy(v)));
   }
   assert.equal(a.phase,'inspect');tickJigsaw(v,2.5);draw(v);assert.equal(a.phase,'won');
+  assert.equal(v.buildTimes.tower,31);assert(!towerStart(v));
   towerFinish(v);delete v.jigsaw;v.scene='room';
+  assert(!towerStart(v));assert(!installGoods(v,'small'));assert.equal(v.buildTimes.tower,31);
   assert(valid(copy(v)));assert.equal(v.flow.kind,'dawn');assert(v.intro);
   assert.equal(displayedGoods(v).tower,'small');assert.equal(wallet(v).coins,16);
   assert.deepEqual(v.claimedBonuses,['welcome']);assert.equal(activeParcel(v).watch,unboxTime.done);

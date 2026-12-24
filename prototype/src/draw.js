@@ -1641,7 +1641,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 }
 
 function drawScene(s){
- if(s.jigsaw){g.imageSmoothingEnabled=false;return drawJigsaw(s.jigsaw,s.name)}
+ if(s.jigsaw){g.imageSmoothingEnabled=false;return drawJigsaw(s.jigsaw,s.name,jigBest(s,s.jigsaw))}
  if(s.visit?.kind==='guest')return drawGuest(s);
  if(s.visit)return drawVisit(s);
  if(s.thrill)return drawThriller(s.thrill,s);

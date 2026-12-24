@@ -144,7 +144,7 @@ function planeBoard(a,h,m,name){
  if(won||p==='inspect'){
   block(5,238,350,115,'#f8dba3');
   printLabel(won?'検品完了、離陸よし！':'くんくん…… 機体を検品中',180,277,21,ink);
-  printLabel('組み立て '+(a.limit-a.left).toFixed(1)+'秒　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
+  printLabel('部品 '+a.done.length+'個　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
  }else for(let i=0;i<a.order.length;i++){
   const id=a.order[i],q=planeKit[id],home=jigHome(i,a),done=placed(id);
   const active=!done&&partFitsOrder(a,id);

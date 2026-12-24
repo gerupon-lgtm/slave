@@ -37,7 +37,7 @@ function jigCaption(a){
  }
  if(a.phase==='return'&&a.drop)return 'ぽろっ。取り返した！';
  if(a.picture==='plane'){
-  if(a.phase==='ready')return '45秒で8つの部品を組み立てよう。\n金色の胴体を中央へドラッグ！';
+  if(a.phase==='ready')return a.limit+'秒で8つの部品を組み立てよう。\n金色の胴体を中央へドラッグ！';
   if(a.phase==='manual'&&!h){
    if(a.notice)return '下僕「ちょっとだけ、どいてくれる？」';
    return '下僕「今、そこ読んでたんだけど……」\n'+(a.done.length===1?'翼はどれからでも。':'')+'金色の部品を付けよう！';
@@ -71,7 +71,7 @@ function jigCaption(a){
  }
  if(a.picture==='tower'){
   const next=towerKit[a.done.length]?.name;
-  if(a.phase==='ready')return 'お迎え祝いのタワーを順番に組み立てよう。\nまずは台座を金色の場所へ。';
+  if(a.phase==='ready')return 'タワーを順番に組み立てよう。\nまずは台座を金色の場所へ。';
   if(a.phase==='won')return '下僕「もう乗ってる……！」';
   if(a.phase==='inspect')return '完成！　強度を検品中……';
   if(a.phase==='lost')return '時間切れ。おまかせでもタワーはもらえます。';
@@ -106,10 +106,25 @@ function jigCaption(a){
  case 'lost':return '時間切れ。'+a.done.length+'枚はまった。次は猫のよそ見を狙おう。';
  }
 }
+function jigSavedTime(id){return s.buildTimes?.[id]===undefined?'—':jigTimeText(s.buildTimes[id])}
+function jigRecords(){
+ const tower=towerKitPending(s)?'配送中':displayedGoods(s).tower==='small'?'設置済み':'住まいで入手';
+ const line=(name,left,right)=>'<tr><th scope="row">'+name+'</th><td>'+left+'</td><td>'+right+'</td></tr>';
+ display('jigRecords',heading('制作記録　ベストタイム')+
+  '<table class="buildTimes"><thead><tr><th>組み立て</th><th>制作</th><th>ベスト</th></tr></thead><tbody>'+
+  line('タワー（小）',tower,jigSavedTime('tower'))+
+  line('段ボールハウス','何度でも',jigSavedTime('carton'))+
+  line('飛行機','何度でも',jigSavedTime('plane'))+
+  '</tbody></table><table class="buildTimes"><thead><tr><th>パズル</th><th>９枚</th><th>16枚</th></tr></thead><tbody>'+
+  Object.entries(jigPictures).map(([key,name])=>line(name,jigSavedTime(key+'-9'),jigSavedTime(key+'-16'))).join('')+
+  '</tbody></table><small>'+(trial?'お試し中の記録は、終了すると元に戻ります。':'パズルは何度でも挑戦できます。')+'</small>'+
+  row(btn('jig-list-back','遊びの一覧へ'),btn('back','部屋に戻る')));
+}
 function jigChooser(count,picture){
  const choice=(id,label,selected)=>btn(id,(selected?'✓ ':'')+label,selected?'mint':'');
  const cards=Object.entries(jigPictures).map(([key,label])=>
-  choice('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162" style="display:block;width:64px;height:64px;margin:3px auto"></canvas>'+label,key===picture));
+  choice('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162" style="display:block;width:64px;height:64px;margin:3px auto"></canvas>'+label+
+   '<small style="display:block">ベスト '+jigSavedTime(key+'-'+count)+'</small>',key===picture));
  display('jigChoose',heading('絵柄と枚数')+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+cards.join('')+'</div>'+
   row(choice('jig-size-9','９枚・'+jigLimit(9)+'秒',count===9),choice('jig-size-16','16枚・'+jigLimit(16)+'秒',count===16))+
@@ -343,6 +358,8 @@ function jigGuide(round){
  paint();previous=performance.now();requestAnimationFrame(frame);
 }
 function jigAction(id){
+ if(menu==='playMenu'&&id==='jig-records'){jigRecords();return true}
+ if(menu==='jigRecords'&&id==='jig-list-back'){playMenu();return true}
  if(menu==='jigHelp'&&id==='demo-warnings'){jigWarnings(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-open'){jigGuide(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-order'){jigDiagram(s.jigsaw);return true}
@@ -367,7 +384,9 @@ function jigAction(id){
   }
   if(id==='jig-go'&&a.phase==='ready')jigPhase(a,'countdown');
   else if(id==='jig-again'&&['won','lost'].includes(a.phase)){
-   if(a.picture==='tower')towerStart(s,a.dawn);
+   if(a.picture==='tower'){
+    if(a.phase!=='lost'||!towerStart(s,a.dawn))return true;
+   }
    else jigStart(s,a.order.length,a.picture);
    jigPhase(s.jigsaw,'countdown');
   }

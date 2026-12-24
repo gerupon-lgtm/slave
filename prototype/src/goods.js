@@ -64,7 +64,7 @@ function advanceParcel(v,dt){
  if(v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.intro||!['empty','done'].includes(v.meal))return;
  if(v.target||v.action||v.holding)return;
  const a=unboxTime,c=v.cat;
- const next=Math.min(a.done,p.watch+dt*(p.watch>=a.lift?.52:1));
+ const next=Math.min(p.assemble?a.placed:a.done,p.watch+dt*(p.watch>=a.lift?.52:1));
  const goal=parcelRoute(v,next);
  if(!walk(v.p,goal,165,dt)&&p.watch>=a.arrive)return;
  if(next>0)delete v.house.seated;
@@ -84,7 +84,7 @@ function advanceParcel(v,dt){
  }
  p.elapsed=parcelClock(p.watch);
  if(p.assemble&&p.watch>=a.placed){
-  delete p.assemble;towerStart(v);
+  towerStart(v);delete p.assemble;
  }
  if(p.watch===a.done)v.life.pause=0;
 }
@@ -109,7 +109,7 @@ function validGoods(v){
     (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
     (p.watch===undefined||Number.isFinite(p.watch)&&p.watch>=0&&p.watch<=unboxTime.done&&p.elapsed===parcelClock(p.watch))&&
     (p.verdict===undefined||inspectionResults.includes(p.verdict))&&
-    (p.assemble===undefined||p.assemble===true&&p.id==='small'&&p.gift===true&&p.watch<unboxTime.placed)&&
+    (p.assemble===undefined||p.assemble===true&&p.id==='small'&&p.watch<unboxTime.placed)&&
     (p.checked===undefined||p.checked===true)&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
     new Set(queue.map(p=>p.id)).size!==queue.length)return false;
@@ -123,6 +123,7 @@ function goodsReason(v,id,grant=''){
  const [slot,,cost]=goodsCatalog[id];
  if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
  if(v.life.phase==='inspection'&&goodsCatalog[activeParcel(v)?.id]?.[0]===slot)return '検品が終わるまで待ってね。';
+ if(id==='small'&&v.goods?.tower!=='small'&&displayedGoods(v).tower==='small')return '入れ替え中';
  if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
  if(goodsEvents[v.life?.phase]?.item&&goodsEvents[v.life.phase].slot===slot)return '猫が遊び終わるまで待ってね。';
  if(!grant&&wallet(v).coins<cost)return 'あと'+(cost-wallet(v).coins)+'コイン';

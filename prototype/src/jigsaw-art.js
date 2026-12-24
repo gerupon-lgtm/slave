@@ -426,7 +426,7 @@ function kitBoard(a,h,m,name){
  block(5,241,350,114,'#884947');block(5,238,350,115,'#f8dba3');
  if(won||p==='inspect'){
   printLabel(box?(won?'入居済み！':'住み心地を確認中…'):(won?'ひと跳びで制覇！':'くんくん……'),180,277,22,ink);
-  printLabel('組み立て '+(a.limit-a.left).toFixed(1)+'秒　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
+  printLabel('部品 '+a.done.length+'個　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
  }else{
   if(p==='ready')printLabel('組立順  '+kit.map(q=>q.name).join('→'),180,254,14,ink,332);
   else printLabel(p==='lost'?'時間切れ':scatter||p==='chase'?'最初から……':roofBlocked(a)?'屋根が載らない！':'次は '+kit[next].name,180,254,15,ink);
@@ -464,7 +464,7 @@ function kitBoard(a,h,m,name){
   g.restore();
  }
 }
-function drawJigsaw(a,name){
+function drawJigsaw(a,name,best){
  // Keep the complete example and the original tray visible until play starts.
  if(a.phase==='countdown')a={...a,phase:'ready'};
  const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
@@ -477,9 +477,15 @@ function drawJigsaw(a,name){
  }
  r(0,0,360,40,ink);r(0,40,360,3,'#844436');
  printLabel(a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
- printLabel(a.done.length+' / '+count,201,20,16,cream);
+ if(best!==undefined&&['ready','won','inspect','lost'].includes(p)){
+  if(a.newBest)printLabel('新記録！',201,20,16,gold,86);
+  else{
+   printLabel('ベスト',201,10,11,'#a0edd9',86);
+   printLabel(jigTimeText(best),201,26,15,'#a0edd9',86);
+  }
+ }else printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
- printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
+ printLabel(['inspect','won'].includes(p)?jigTimeText(jigElapsed(a)):'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
  if(a.picture==='plane'){planeBoard(a,h,m,name);g.restore();return}
  if(jigKit(a)){kitBoard(a,h,m,name);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.

@@ -68,9 +68,16 @@ function cartonStart(v){jigStart(v,cartonKit.length,'carton')}
 const paperBall={x:78,y:164};
 const rolledPaper=new WeakSet(),chasePreview=new WeakSet();
 function roofBlocked(a){return a.phase==='inside'&&a.t<3.8}
+// Only a new small tower shipment can open the workbench. Goods are booked
+// before delivery, so goods.tower by itself cannot distinguish a kit from furniture.
+function towerKitPending(v){
+ return v.goods?.tower==='small'&&pendingDeliveries(v).some(p=>p.id==='small'&&
+  (p.watch<unboxTime.placed||p.watch===unboxTime.placed&&(p.assemble||v.jigsaw?.picture==='tower')));
+}
 function towerStart(v,dawn=false){
+ if(!towerKitPending(v)||v.jigsaw&&!(v.jigsaw.picture==='tower'&&v.jigsaw.phase==='lost'))return false;
  jigStart(v,towerKit.length,'tower');
- v.jigsaw.dawn=dawn;
+ v.jigsaw.dawn=dawn;return true;
 }
 function towerFinish(v){
  const a=v.jigsaw,p=pendingDeliveries(v).find(item=>item.id==='small');
@@ -98,21 +105,52 @@ function jigStart(v,count=9,picture='lake'){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- const limit=picture==='plane'?45:jigKit({picture})?30:jigLimit(count);
+ const limit=jigKit({picture})?30:jigLimit(count);
  v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }
+// Store tenths of a second with the household, matching the result clock.
+function jigRecordKey(a){
+ return jigKit(a)?a.picture:(a.picture??'lake')+'-'+a.order.length;
+}
+function jigBest(v,a){
+ return v.buildTimes?.[jigRecordKey(a)];
+}
+function jigTimeText(tenths){return (tenths/10).toFixed(1)+'秒'}
+function jigElapsed(a){return Math.round((jigSeconds(a)-a.left)*10)}
+function recordBuild(v,a){
+ const time=jigElapsed(a);
+ const prior=jigBest(v,a);
+ if(prior!==undefined&&prior<=time)return;
+ v.buildTimes={...v.buildTimes,[jigRecordKey(a)]:time};
+ a.newBest=true;
+}
+function validBuildTimes(times){
+ if(times===undefined)return true;
+ if(!times||typeof times!=='object'||Array.isArray(times))return false;
+ return Object.entries(times).every(([id,t])=>{
+  const [picture,count]=id.split('-');
+  const kit=jigKit({picture:id});
+  const limit=kit?(id==='plane'?45:30):
+   Object.hasOwn(jigPictures,picture)&&['9','16'].includes(count)&&id===picture+'-'+count?300:0;
+  return limit>0&&Number.isInteger(t)&&t>=0&&t<=limit*10;
+ });
+}
 function validJigsaw(v){
+ if(!validBuildTimes(v.buildTimes))return false;
  const a=v.jigsaw;
  if(v.scene!=='jigsaw')return a===undefined;
+ if(!a)return false;
  const n=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max;
  const count=a?.order?.length;
  const tower=a?.picture==='tower';
  const carton=a?.picture==='carton';
+ if(a.newBest!==undefined&&(a.newBest!==true||!['inspect','won'].includes(a.phase)))return false;
  if(a.chased!==undefined&&(!carton||a.chased!==true))return false;
  const plane=a.picture==='plane';
  if(plane){
-  if(count!==planeKit.length||a.limit!==45||a.phase==='manual'&&!a.done?.length)return false;
+  // A saved v0.98 round retains its original clock until the next attempt.
+  if(count!==planeKit.length||![30,45].includes(a.limit)||a.phase==='manual'&&!a.done?.length)return false;
  }else if(carton){
   if(count!==cartonKit.length||a.limit!==30||!Array.isArray(a.done))return false;
   if(a.phase==='inside'&&![3,4].includes(a.done.length))return false;
@@ -120,8 +158,7 @@ function validJigsaw(v){
   if(a.done.length>=3&&!['chase','inside','inspect','won','lost'].includes(a.phase))return false;
  }else if(tower){
   if(count!==towerKit.length||a.limit!==30||typeof a.dawn!=='boolean'||
-    (a.dawn&&(v.day!==1||v.meal!=='empty'))||v.goods?.tower!=='small'||
-    !v.claimedBonuses?.includes('welcome'))return false;
+    !towerKitPending(v)||(a.dawn&&(v.day!==1||v.meal!=='empty'||!v.claimedBonuses?.includes('welcome'))))return false;
  }else if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
  if(a.drop!==undefined&&(!['carry','return','rage'].includes(a.phase)||a.stolen<0||
@@ -350,6 +387,7 @@ function jigUp(v,pt,ms){
   a.stolen=-1;jigPhase(a,'inside');note(v,diaryLines.play.cartonIn);
  }
  if(a.done.length===a.order.length){
+  recordBuild(v,a);
   a.verdict=jigKit(a)?'rub':jigVerdict(a,v.nature);
   jigPhase(a,'inspect');note(v,a.picture==='plane'?diaryLines.play.planeBuilt:a.picture==='carton'?diaryLines.play.cartonBuilt:a.picture==='tower'?diaryLines.play.towerBuilt:diaryLines.play.jigsaw);
  }

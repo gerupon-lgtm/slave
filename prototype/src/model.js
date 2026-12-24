@@ -892,7 +892,7 @@ const diaryLines={
   planeRage:'猫が暴れて飛行機がばらばらになった。',
   cartonRage:'猫が大暴れして段ボールをばらばらにした。',
   towerGift:'お迎え祝いにキャットタワー（小）を選んだ。',
-  towerBuilt:'お迎え祝いのキャットタワーを組み立てた。',
+  towerBuilt:'キャットタワー（小）を組み立てた。',
   towerTheft:'タワーの部品をくわえていかれた。',
   towerRage:'猫が大暴れしてタワーの部品が散らばった。',
   jigsaw:'猫の隣でジグソーパズルを完成させた。',

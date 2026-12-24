@@ -72,6 +72,7 @@ function showProduct(id){
   (old?'<p>今の「'+goodsCatalog[old][1]+'」を手放します。もう一度使うには再購入が必要です。</p>':'')+
   (use?'<p>'+bonusCatalog[use].name+'を使います。コインは減りません。</p>':
    '<p>'+cost+' コインで購入</p><div class="ledger">残高 <strong>'+wallet(s).coins+' → '+(wallet(s).coins-cost)+' コイン</strong></div>')+
+  (id==='small'?'<p>届いたら組み立てます。設置中は作り直せません。</p>':'')+
   btn('goods-commit',use?'無料で受け取って設置':old?'購入して入れ替える':'購入して設置','sun')+
   btn('goods-cancel','選び直す')+'</section>');
  shopArt(id);
@@ -97,7 +98,7 @@ function goodsAction(id){
  const item=shopItem,grant=shopGrant||availableGrant(s,item);
  const next={...s,log:s.log.slice()};
  if(!installGoods(next,item,grant))return shop(shopGroup,grant);
- if(grant==='welcome'&&item==='small')next.deliveries.at(-1).assemble=true;
+ if(item==='small')next.deliveries.at(-1).assemble=true;
  const prior=s;s=next;
  if(!trial&&!save(true)){
   s=prior;

@@ -738,7 +738,7 @@ function playMenu(){
   (eating?'<button disabled>段ボールハウス</button>':care('play-carton','段ボールハウス','carton'))+
   (eating?'<button disabled>飛行機のプラモデル</button>':care('play-plane','飛行機のプラモデル','plane'))+gameIds.map(option).join('')+'</div>'+
   (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
-  (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+btn('back','部屋に戻る'));
+  (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+row(btn('jig-records','制作記録','sun'),btn('back','部屋に戻る')));
 }
 function gestureMenu(){
  display('gestureMenu',heading('しぐさ')+row(btn('call','おいで','mint'),btn('finger','指をさしだす','mint'))+
