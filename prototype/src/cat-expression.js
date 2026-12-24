@@ -145,7 +145,7 @@ function clerkFace(smile){
 }
 
 // Eyelids follow the two different eye lines in the standing and arched poses.
-function bristlingFace(catX,z,level,growl){
+function bristlingFace(catX,z,level,growl,eyesOnly=false){
  // Snap both edges of each pixel to avoid seams at the close-up scale.
  const rect=(x,y,w,h,color)=>{
   const left=Math.round((x-77)*z),top=Math.round((y-127)*z);
@@ -163,6 +163,7 @@ function bristlingFace(catX,z,level,growl){
   }
   if(!arched||side<0)rect(cx-1,top+(arched?8:6),1,1,cream);
  }
+ if(eyesOnly)return;
  const x=arched?46:47,y=arched?89:92;
  rect(x-6,y,13,3,lip);
  if(growl){

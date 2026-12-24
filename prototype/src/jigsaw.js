@@ -157,17 +157,28 @@ function jigLoad(a,slot=a.stolen){
  return {id,z,w:w*z,h:h*z,heavy,angle:angle||0,dx:heavy?(w/2-inset)*z:0,dy:-rise*z};
 }
 const jigReleaseAt=.42,jigRageAt=.85,jigDropPreview=new WeakMap();
-function jigBite(m,h){
- if(h?.kind!=='cat'||!h.held)return {x:m.x-1,y:m.y+6};
- const {tilt}=jigStruggle(h.held);
- return {x:m.x-36+35*Math.cos(tilt)-6*Math.sin(tilt),y:m.y+35*Math.sin(tilt)+6*Math.cos(tilt)};
+// Mouth centres measured on the two mirrored frames, relative to the feet.
+// Carry the part and rotate the sprite around this same point.
+const jigCatSize=1.19;
+function jigStride(t){
+ return t<3.85&&(t<1.55||t>2.1)?Math.sin(t*12):0;
+}
+function jigBite(a,m,h){
+ const struggle=h?.kind==='cat'&&h.held>0;
+ const tilt=struggle?jigStruggle(h.held).tilt:0;
+ const arched=struggle||a.phase==='rage';
+ const dx=(arched?30.5:29.5)*jigCatSize,dy=(arched?36:33)*jigCatSize;
+ const drag=a.phase==='carry'&&!a.drop&&!struggle&&jigLoad(a).heavy;
+ const x=Math.round(m.x)-36,y=Math.round(m.y);
+ return {x:x+dx*Math.cos(tilt)-(41-dy)*Math.sin(tilt),
+  y:y+dx*Math.sin(tilt)+(41-dy)*Math.cos(tilt),dx,dy,tilt:drag ? .07+.045*jigStride(a.t) : tilt};
 }
 function jigPickup(a,q){
  // Keep the complete object in view as the cat approaches its grip point.
  return {x:clamp(a.origin.x,q.dx+60,355-q.w/2),y:clamp(a.origin.y,95+q.dy,322-q.h/2)};
 }
 function jigCargo(a,m,h){
- const q=jigLoad(a),bite=jigBite(m,h);
+ const q=jigLoad(a),bite=jigBite(a,m,h);
  if(a.phase==='lunge'&&a.t<.42)return {...q,...jigPickup(a,q),angle:0};
  // Only the angle changes after contact. Rotate around the bite, never the centre.
  const u=a.phase==='lunge'?smooth(a.t,.48,1.22):1;
@@ -193,7 +204,8 @@ function jigPose(a){
  if(a.phase==='lunge'){
   const w=smooth(t,0,.42)*(1-smooth(t,.56,1.22));
   const q=jigLoad(a),at=jigPickup(a,q);
-  x+=(at.x-q.dx+1-x)*w;y+=(at.y-q.dy-6-y)*w;
+  const mouth=jigBite(a,{x,y});
+  x+=(at.x-q.dx-mouth.x)*w;y+=(at.y-q.dy-mouth.y)*w;
   x+=44*smooth(t,.56,1.22);
  }else if(a.phase==='carry'){
   const load=jigLoad(a);

@@ -145,12 +145,33 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    a.stolen=slot;a.origin={x:224,y:162};jigPhase(a,'lunge');
    const initial=jigCargo(a,jigPose(a));
    for(const t of [.42,.55,.86,1.21]){
-    a.t=t;const m=jigPose(a),q=jigCargo(a,m),bite=jigBite(m);
+    a.t=t;const m=jigPose(a),q=jigCargo(a,m),bite=jigBite(a,m);
     assert.equal(q.z,initial.z);
     assert(Math.abs(q.x-q.dx*Math.cos(q.angle)+q.dy*Math.sin(q.angle)-bite.x)<1e-6);
     assert(Math.abs(q.y-q.dx*Math.sin(q.angle)-q.dy*Math.cos(q.angle)-bite.y)<1e-6);
    }
   }
+ }
+ // Atlas mouth centres in frames 0 and 11 must stay on the gripped corner.
+ for(const picture of ['carton','lake']){
+  const v=fresh();jigStart(v,picture==='carton'?5:9,picture);
+  const a=v.jigsaw;a.stolen=a.order.indexOf(0);
+  for(const phase of ['carry','rage']){
+   jigPhase(a,phase);
+   for(let i=0;i<50;i++){
+    a.t=i/100;
+    const h=phase==='carry'&&i>20?{kind:'cat',held:i/60}:null;
+    if(h)jigHands.set(a,h);else jigHands.delete(a);
+    const m=jigPose(a),b=jigBite(a,m,h),q=jigCargo(a,m,h);
+    const arched=!!h||phase==='rage';
+    assert(jigGripping(a));
+    assert.equal(b.dx,(arched?30.5:29.5)*jigCatSize);
+    assert.equal(b.dy,(arched?36:33)*jigCatSize);
+    assert(Math.abs(q.x-q.dx*Math.cos(q.angle)+q.dy*Math.sin(q.angle)-b.x)<1e-6);
+    assert(Math.abs(q.y-q.dx*Math.sin(q.angle)-q.dy*Math.cos(q.angle)-b.y)<1e-6);
+   }
+  }
+  a.t=.58;assert(!jigGripping(a));
  }
  // The far end of a tilted board is recoverable. The same reach misses a sign.
  {

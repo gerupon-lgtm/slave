@@ -146,6 +146,9 @@ function jigHoldBar(h,m){
  r(m.x-22,m.y+44,44*clamp(h.held/jigHoldTime,0,1),3,gold);
 }
 // Draw the same rotated footprint that accepts a pull, including the far end.
+function jigGripping(a){
+ return !a.drop&&(a.phase==='carry'||a.phase==='lunge'&&a.t>=.42||a.phase==='rage'&&a.t<.58);
+}
 function drawJigCargo(a,h,m,name){
  const p=a.phase,t=a.t,kit=jigKit(a);
  if(a.stolen<0||p==='ready')return;
@@ -169,23 +172,22 @@ function drawJigCargo(a,h,m,name){
    for(let i=0;i<3;i++)r(edge+13+i*7+9*((t*3)%1),211+i%2*5,6,2,cream);
   }
  }
- g.save();g.translate(x,y);g.rotate(angle);
+ g.save();
+ if(jigGripping(a)){
+  // Leave the original muzzle visible in front of the gripped edge.
+  // This is a cutout in the part, not a second mouth painted over the face.
+  const bite=jigBite(a,m,h);
+  g.translate(bite.x,bite.y);g.rotate(bite.tilt);
+  g.beginPath();g.rect(-400,-400,800,800);
+  g.moveTo(-11,-9);g.lineTo(11,-9);g.lineTo(8,0);
+  g.lineTo(4,1);g.lineTo(0,0);g.lineTo(-4,1);g.lineTo(-8,0);g.closePath();
+  g.clip('evenodd');
+  g.rotate(angle-bite.tilt);g.translate(q.dx,q.dy);
+ }else{g.translate(x,y);g.rotate(angle)}
  if(!kit)jigPiece(a,q.id,0,0,z,true);
  else if(kit===cartonKit)cartonPart(q.id,0,0,z,false,name);
  else towerPart(q.id,0,0,z);
  g.restore();
- // A small upper lip and teeth overlap the gripped corner, below the nose.
- if(!a.drop&&(p==='carry'||p==='lunge'&&t>=.42)){
-  const bite=jigBite(m,h);
-  g.save();g.translate(Math.round(bite.x),Math.round(bite.y));
-  if(h?.kind==='cat'&&h.held)g.rotate(jigStruggle(h.held).tilt);
-  const fur='#fff6e7';
-  shape([-7,-3,-5,1,-3,3,-2,-2],fur,ink,1.3);
-  shape([2,-2,4,3,6,1,7,-3],fur,ink,1.3);
-  shape([-10,-5,-8,-2,-4,-2,0,-5,4,-2,8,-2,10,-5],fur,ink,1.8);
-  r(-3,-8,6,2,ink);r(-1,-6,2,2,ink);
-  g.restore();
- }
  if(h?.kind==='mouth')jigHoldBar(h,{x:h.start?.x??x,y:Math.min(178,h.start?.y??y)});
 }
 function jigCat(a,h,m){
@@ -194,14 +196,14 @@ function jigCat(a,h,m){
  const sleep=p==='sleep',mad=p==='rage'||busy;
  const f=mad?11:p==='won'&&a.verdict==='rub'?5:p==='scatter'&&t<1.2?3:0;
  const inspect=a.picture==='tower'&&p==='inspect'?smooth(t,0,.8):0;
- const size=1.19-.49*inspect,x=m.x-36+15*inspect,y=m.y+41-17*inspect+(sleep?2*Math.sin(3*t):0);
+ const size=jigCatSize-.49*inspect,x=m.x-36+15*inspect,y=m.y+41-17*inspect+(sleep?2*Math.sin(3*t):0);
  const dragging=p==='carry'&&!a.drop&&jigLoad(a).heavy;
  if(busy){
-  const {lift,tilt,kick}=jigStruggle(h.held);
+  const {lift,kick}=jigStruggle(h.held),bite=jigBite(a,m,h);
   shadow(x+3,y+15*lift,57-10*lift,8);
-  g.save();g.translate(x,m.y);g.rotate(tilt);
-  jigKick(0,41,size,kick);
-  bristlingFaceMirrored(0,41,size);
+  g.save();g.translate(bite.x,bite.y);g.rotate(bite.tilt);
+  jigKick(-bite.dx,bite.dy,size,kick);
+  bristlingFaceMirrored(-bite.dx,bite.dy,size,jigGripping(a));
   g.restore();
  }else shadow(x+3,y,57,8);
  // Frames 22/23 already lift one forepaw. Pivot at the hind foot
@@ -221,11 +223,11 @@ function jigCat(a,h,m){
   bowlPose({phase:'bowlSleep',time:1.3+t,right:true},null,2.05);
   g.restore();
  }else if(dragging&&!busy){
-  const stride=t<3.85&&(t<1.55||t>2.1)?Math.sin(t*12):0;
-  g.save();g.translate(m.x,m.y+13);g.rotate(.07+.045*stride);
+  const stride=jigStride(t),bite=jigBite(a,m,h);
+  g.save();g.translate(bite.x,bite.y);g.rotate(bite.tilt);
   // Pivot each pair of paws below the body, keeping the jaw pinned.
   const sheet=ageSheet(catStyle);
-  g.translate(-36,28);g.scale(-size,size);
+  g.translate(-bite.dx,bite.dy);g.scale(-size,size);
   g.drawImage(sheet,0,0,152,109,-77,-127,152,109);
   for(const side of [-1,1]){
    const left=side<0?0:76;
@@ -234,7 +236,7 @@ function jigCat(a,h,m){
   }
   g.restore();
  }else if(!busy)cat(x,y,f,size,!away);
- if(mad&&!busy)bristlingFaceMirrored(x,y,size);
+ if(mad&&!busy)bristlingFaceMirrored(x,y,size,jigGripping(a));
  if((p==='watch'||p==='ready'||p==='spectate')&&f===0){
   const q=h?.pt||(p==='spectate' ? {x:m.x+12*Math.sin(3*t),y:72} : {x:234,y:176});
   const gaze=Math.atan2(q.y-m.y+10,q.x-m.x);
@@ -252,8 +254,8 @@ function jigCat(a,h,m){
  if(cue)bubble(cue,busy||dragging?104:77,busy?64:72);
 
 }
-function bristlingFaceMirrored(x,y,z){
- g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true);g.restore();
+function bristlingFaceMirrored(x,y,z,eyesOnly=false){
+ g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true,eyesOnly);g.restore();
 }
 // The five parts match the wood, sisal and green pad of goodsTower('small').
 function towerPart(id,x,y,scale=1,guide=false,swing=0){
@@ -446,7 +448,7 @@ function kitBoard(a,h,m,name){
  }
  // Keep the face in front of the tall panels while gripping the near edge.
  const tall=box&&a.stolen>=0&&[1,2].includes(a.order[a.stolen])&&
-  (p==='carry'||p==='lunge'||p==='return'&&t<.32);
+  (p==='carry'||p==='lunge'||p==='return'&&t<.32||p==='rage'&&t<.58);
  if(tall)drawJigCargo(a,h,m,name);
  if(!box||next<3)jigCat(a,h,m);
  if(!tall)drawJigCargo(a,h,m,name);
