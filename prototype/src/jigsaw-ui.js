@@ -49,7 +49,7 @@ function jigCaption(a){
   if(a.phase==='watch')return '次は「'+next+'」。'+(a.risk>.3?'狙われてる！':'見ている間はそーっと。');
   if(a.phase==='sleep'||a.phase==='away')return '今のうちに「'+next+'」を取り付けよう！';
  }
- if(h?.fast>=22&&h.kind==='mouth')return 'ぎゅっ。一度離して、そっと引いてみよう。';
+ if(h?.kind==='mouth')return 'そのまま、あと少し……';
  if(a.notice)return 'ここじゃないみたい。左下のお手本を見よう。';
  if(h?.held>0)return 'ウー……！　今ならまだ手を離せる。';
  switch(a.phase){
@@ -61,7 +61,7 @@ function jigCaption(a){
  case 'away':return 'よそ見してる。今のうち！';
  case 'sleep':return 'すぅ……。今なら急いでも大丈夫。';
  case 'lunge':return '下僕「それ、ピースです！」';
- case 'carry':return '口元のものをそっと引くか、待とう。\n胴を手前に引いてつかまえると……？';
+ case 'carry':return 'くわえたものを長押しするか、少し引こう。\n胴を手前に引いてつかまえると……？';
  case 'return':return 'ぽとっ。戻ってきた。';
  case 'rage':return '下僕「ちょ、ちょっと待って！」';
  case 'scatter':return '下僕「取り返したけど……」';
@@ -116,7 +116,7 @@ function jigAction(id){
    releasePointer();
    const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。先に入居されたら、紙玉をタップするか、頭が引っ込むまで待とう。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
     heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p>';
-   display('jigHelp',intro+'<p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたものは、口元からそっと引くか、飽きるまで待とう。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
+   display('jigHelp',intro+'<p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたものを0.4秒押すか、少し引くと取り返せます。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
    return true;
   }else return false;
  }else return false;

@@ -116,6 +116,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
  }
+ // The item, including its lower corners, can be held or pulled briefly.
+ for(const start of [jigStart,cartonStart,v=>{installGoods(v,'small','welcome');towerStart(v)}]){
+  const v=fresh();start(v);const a=v.jigsaw;
+  a.stolen=0;jigPhase(a,'carry');
+  const m=jigPose(a),point={x:m.x+29,y:m.y+36};
+  jigDown(a,point,0);assert.equal(jigHands.get(a).kind,'mouth');
+  tickJigsaw(v,.2);draw(v);jigUp(v,point,200);assert.equal(a.phase,'carry');
+  jigDown(a,point,300);tickJigsaw(v,.39);assert.equal(a.phase,'carry');
+  tickJigsaw(v,.02);assert.equal(a.phase,'return');assert(!jigHands.has(a));
+  tickJigsaw(v,.7);assert.equal(a.stolen,-1);assert(valid(copy(v)));
+  a.stolen=0;jigPhase(a,'carry');jigDown(a,m,0);jigMove(a,{x:m.x+18,y:m.y},10);
+  assert.equal(a.phase,'return');assert(valid(copy(v)));
+ }
  // The tenant occupies the roof opening until distracted or settled.
  for(const distract of [false,true]){
   const v=fresh();cartonStart(v);let a=v.jigsaw;

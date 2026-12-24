@@ -157,6 +157,7 @@ function jigPose(a){
  }
  return {x,y};
 }
+const jigHoldTime=.4;
 function jigReturn(a){
  a.origin=jigPose(a);jigPhase(a,'return');jigHands.delete(a);
 }
@@ -169,7 +170,9 @@ function jigDown(a,pt,ms){
  }
  const m=jigPose(a);
  let kind='tile',slot=-1;
- if(a.phase==='carry'&&dist(pt,m)<25)kind='mouth';
+ // Aim at the visible item, 13px below the nose. Leave the torso grabbable.
+ if(a.phase==='carry'&&(dist(pt,m)<25||
+    Math.abs(pt.x-m.x)<=32&&Math.abs(pt.y-m.y-13)<=32))kind='mouth';
  else if(a.phase==='carry'&&Math.hypot((pt.x-m.x+29)/51,(pt.y-m.y-3)/48)<1)kind='cat';
  else{
   let nearest=a.order.length===16?26:29;
@@ -180,7 +183,7 @@ function jigDown(a,pt,ms){
   }
   if(slot<0)return;
  }
- jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0,fast:0});
+ jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0});
 }
 function jigMove(a,pt,ms){
  const h=jigHands.get(a);
@@ -190,9 +193,7 @@ function jigMove(a,pt,ms){
  h.ms=ms;h.pt=pt;
  if(h.kind==='cat'){if(pt.y-h.start.y<=24)h.held=0;return}
  if(h.kind==='mouth'){
-  if(speed>440)h.fast+=d;
-  if(h.fast>=22)return;
-  if(dist(pt,h.start)>34)jigReturn(a);
+  if(dist(pt,h.start)>=18)jigReturn(a);
   return;
  }
  // Only motion actually seen by the cat contributes. Integrate distance,
@@ -252,7 +253,10 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='lunge'&&a.t>=1.22){
   jigPhase(a,'carry');note(v,a.picture==='carton'?diaryLines.play.cartonTheft:a.picture==='tower'?diaryLines.play.towerTheft:diaryLines.play.jigTheft);
  }else if(a.phase==='carry'){
-  if(h?.kind==='cat'&&h.pt.y-h.start.y>24){
+  if(h?.kind==='mouth'){
+   h.held+=dt;
+   if(h.held>=jigHoldTime)jigReturn(a);
+  }else if(h?.kind==='cat'&&h.pt.y-h.start.y>24){
    h.held+=dt;
    if(h.held>=.85){
     a.origin=jigPose(a);jigHands.delete(a);jigPhase(a,'rage');

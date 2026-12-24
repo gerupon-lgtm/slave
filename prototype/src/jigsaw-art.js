@@ -140,6 +140,11 @@ function jigKick(x,y,z,kick){
  }
  g.restore();
 }
+function jigHoldBar(h,m){
+ if(h?.kind!=='mouth')return;
+ block(m.x-25,m.y+41,50,9,ink,cream);
+ r(m.x-22,m.y+44,44*clamp(h.held/jigHoldTime,0,1),3,gold);
+}
 function jigCat(a,h,m){
  const t=a.t,p=a.phase,busy=h?.kind==='cat'&&h.held>0;
  const away=p==='away'||p==='won'&&a.verdict==='ignore';
@@ -342,6 +347,7 @@ function kitBoard(a,h,m,name){
    const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
    const end=p==='rage'?{x:108,y:277}:jigHome(a.stolen,a);
    drawPart(id,mouth.x+(end.x-mouth.x)*w,mouth.y+13+(end.y-mouth.y-13)*w,size);
+   jigHoldBar(h,mouth);
   }
  }
  if(moving>=0){
@@ -399,6 +405,7 @@ function drawJigsaw(a,name){
   const q=p==='rage'?{x:108,y:277}:home;
   const x=mouth.x+(q.x-mouth.x)*w,y=mouth.y+13+(q.y-mouth.y-13)*w;
   jigPiece(a,a.order[a.stolen],x,y,.62+(trayScale-.62)*w,true);
+  jigHoldBar(h,mouth);
  }
  if(h?.kind==='tile'){
   const x=h.pt.x,y=h.pt.y-14;
