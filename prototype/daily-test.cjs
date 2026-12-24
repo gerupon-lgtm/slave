@@ -35,8 +35,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const slide=(i,ms)=>{jigDown(a,jigHome(i,a),0);draw(v);jigUp(v,jigCell(a.order[i],a),ms)};
   step(2);assert.equal(a.left,30);jigPhase(a,'countdown');
   step(.55);assert.equal(jigDigit(a),0);
-  for(let digit=5;digit>0;digit--){
-   step(digit===5?.1:1);assert.equal(jigDigit(a),digit);assert(valid(copy(v)));
+  for(const digit of [3,2,1]){
+   step(digit===3 ? .1 : 1);assert.equal(jigDigit(a),digit);assert(valid(copy(v)));
    jigDown(a,jigHome(0,a),0);assert(!jigHands.has(a));draw(v);assert.equal(a.left,30);
   }
   step(.95);assert.equal(a.phase,'watch');assert.equal(a.left,30);step(.8);

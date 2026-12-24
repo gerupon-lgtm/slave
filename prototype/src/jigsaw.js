@@ -113,10 +113,10 @@ function validJigsaw(v){
   n(a.origin?.x,360)&&n(a.origin?.y,360)&&[a.visits,a.attacks].every(i=>Number.isInteger(i)&&n(i,1000))&&
   (['won','inspect'].includes(a.phase)?a.done.length===a.order.length&&jigVerdicts.includes(a.verdict):a.done.length<count&&a.verdict==='');
 }
-// Match karuta's 600 ms lead-in and five one-second beats.
-const jigLead=.6,jigCountdown=jigLead+5;
+// Keep the karuta lead-in, then count down from three.
+const jigLead=.6,jigCountdown=jigLead+3;
 function jigDigit(a){
- return a?.phase==='countdown'&&a.t>=jigLead?Math.ceil(jigCountdown-a.t):0;
+ return a?.phase==='countdown'&&a.t>=jigLead?Math.max(0,Math.ceil(jigCountdown-a.t)):0;
 }
 function jigBegin(a){
  // The carry preview waits for Start so the player has time to read the controls.
