@@ -139,7 +139,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(a.phase,'return');assert(valid(copy(v)));
  }
  // From pickup through retreat the near edge stays pinned to the mouth.
- for(const [picture,count] of [['carton',5],['tower',5],['lake',9],['bird',16]]){
+ for(const [picture,count] of [['plane',8],['carton',5],['tower',5],['lake',9],['bird',16]]){
   const v=fresh();jigStart(v,count,picture);const a=v.jigsaw;
   for(let slot=0;slot<count;slot++){
    a.stolen=slot;a.origin={x:224,y:162};jigPhase(a,'lunge');
@@ -251,6 +251,26 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
  }
  console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
+ {
+  const v=fresh();planeStart(v);let a=v.jigsaw;
+  assert.equal(jigIntroBit(a,255),256);assert.equal(jigIntroBit(a,511),0);
+  const place=id=>{
+   jigDown(a,jigHome(a.order.indexOf(id),a),0);
+   jigUp(v,planeKit[id],3000);assert(valid(copy(v)));
+  };
+  jigPhase(a,'countdown');tickJigsaw(v,jigCountdown);assert.equal(a.left,45);
+  place(1);assert.equal(a.done.length,0);place(0);tickJigsaw(v,1.5);
+  assert.equal(a.phase,'manual');draw(v);
+  v.jigsaw=a=copy(a);place(2);place(4);place(6);place(7);assert.equal(a.done.length,2);
+  place(5);tickJigsaw(v,3.6);assert.equal(a.phase,'watch');
+  tickJigsaw(v,.6);jigDown(a,jigHome(a.order.indexOf(1),a),0);
+  jigMove(a,planeKit[1],100);tickJigsaw(v,1.3);assert.equal(a.phase,'carry');draw(v);
+  place(3);assert.equal(a.done.length,4);tickJigsaw(v,5);tickJigsaw(v,.7);
+  place(1);place(6);place(4);place(7);assert.equal(a.phase,'inspect');
+  tickJigsaw(v,2.4);assert.equal(a.phase,'won');draw(v);
+  const bad=copy(v);bad.jigsaw.done.reverse();assert(!valid(bad));
+  planeStart(v);a=v.jigsaw;jigBegin(a);place(0);tickJigsaw(v,46);assert.equal(a.phase,'lost');
+ }
  // Old saves, separate first visits, repeat visits and the chase shortcut.
  {
   const v=fresh();cartonStart(v);
@@ -261,7 +281,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(jigIntroBit({picture:'tower',phase:'ready',done:[]},191),64);
   assert.equal(jigIntroBit({picture:'tower',phase:'watch'},0),0);
   jigStart(v);assert.equal(jigIntroBit(v.jigsaw,31),128);assert.equal(jigIntroBit(v.jigsaw,191),0);
-  v.lessonFlags=255;assert(valid(copy(v)));v.lessonFlags=256;assert(!valid(copy(v)));
+  v.lessonFlags=255;assert(valid(copy(v)));v.lessonFlags=511;assert(valid(copy(v)));v.lessonFlags=512;assert(!valid(copy(v)));
  }
  // The guide uses a private board even during a live drag.
  for(const [picture,n] of [['carton',5],['tower',5],['bird',9],['lake',16]]){
@@ -272,7 +292,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    for(const t of [0,.9,1.3,1.8,step.duration-.1])jigGuideFrame(demo,step,t);
   }
   assert.deepEqual(copy(a),before);assert.equal(jigHands.get(a),hand);
-  assert.equal(demo.done.length,jigKit(a)?5:3);
+  assert.equal(demo.done.length,jigKit(a)?n:3);
  }
  // Paper chase resets the house only once, even across save and reload.
  {

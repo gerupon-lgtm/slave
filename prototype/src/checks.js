@@ -609,6 +609,7 @@ function registerChecks(){
   v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
  });
  group='組み立て遊び';
+ add('plane-build','飛行機のプラモデル','胴体を置いたら、説明書に注目。翼はどちらからでも。',planeStart);
  add('carton-build','段ボールハウス','入口を付けると、屋根を待ちきれない住人が……。',cartonStart);
  add('carton-drag','床板をずるずる','猫が床板を引きずります。遠い端を少し引くか、胴を手前へ引いて「今！」で離そう。',v=>{
   cartonStart(v);const a=v.jigsaw;a.stolen=a.order.indexOf(0);a.attacks=1;

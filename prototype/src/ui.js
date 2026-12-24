@@ -676,6 +676,7 @@ function activate(id,style=''){
  save()
 }
 const icons={
+ plane:'<path fill="#fff1ce" d="M8 3Q10 -2 12 3V7L19 11V14L12 12L11 16L14 18V20L10 19L6 20V18L9 16L8 12L1 14V11L8 7Z"/><path fill="#ef5351" d="M8 4h4v3H8z"/>',
  carton:'<path fill="#f4bc76" d="M2 9 10 2l8 7v9H2z"/><path fill="#723d36" d="M7 18v-5a3 3 0 0 1 6 0v5"/><path d="M1 10 10 2l9 8" fill="none" stroke="#ef7657" stroke-width="3"/>',
  jigsaw:'<path fill="#ffce5b" d="M2 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 5v4H2v-5a3 3 0 1 0 0-5z"/>',
  dojo:'<path fill="#ff9f8c" d="M2 5h3v5H2zM6 2h3v5H6zM11 2h3v5h-3zM15 5h3v5h-3zM7 9h6v2h2v2h2v4h-2v1H5v-1H3v-4h2v-2h2z"/>',
@@ -734,7 +735,8 @@ function playMenu(){
  };
  display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices" role="group" aria-label="遊びの一覧">'+
   care('toy','猫じゃらし')+(eating?'<button disabled>ジグソーパズル</button>':care('play-jigsaw','ジグソーパズル','jigsaw'))+
-  (eating?'<button disabled>段ボールハウス</button>':care('play-carton','段ボールハウス','carton'))+gameIds.map(option).join('')+'</div>'+
+  (eating?'<button disabled>段ボールハウス</button>':care('play-carton','段ボールハウス','carton'))+
+  (eating?'<button disabled>飛行機のプラモデル</button>':care('play-plane','飛行機のプラモデル','plane'))+gameIds.map(option).join('')+'</div>'+
   (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
   (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+btn('back','部屋に戻る'));
 }

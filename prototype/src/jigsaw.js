@@ -45,7 +45,23 @@ const cartonKit=[
  {name:'屋根',x:239,y:95,scale:.31},
  {name:'表札',x:239,y:102,scale:.62}
 ];
+const planeKit=[
+ {name:'胴体',x:246,y:137,scale:.21,needs:[]},
+ {name:'左翼',x:194,y:130,scale:.66,needs:[0]},
+ {name:'右翼',x:298,y:130,scale:.66,needs:[0]},
+ {name:'尾翼',x:246,y:198,scale:.71,needs:[0]},
+ {name:'左エンジン',x:191,y:109,scale:.61,needs:[1]},
+ {name:'右エンジン',x:301,y:109,scale:.61,needs:[2]},
+ {name:'車輪',x:246,y:154,scale:.97,needs:[1,2]},
+ {name:'操縦席',x:246,y:94,scale:.92,needs:[0,1,2,3,4,5,6]}
+];
+function planeStart(v){jigStart(v,planeKit.length,'plane')}
+function partFitsOrder(a,id,placed=a.done){
+ if(a.picture==='plane')return planeKit[id].needs.every(dep=>placed.includes(a.order.indexOf(dep)));
+ return !jigKit(a)||id===placed.length;
+}
 function jigKit(a){
+ if(a?.picture==='plane')return planeKit;
  return a?.picture==='carton'?cartonKit:a?.picture==='tower'?towerKit:null;
 }
 function cartonStart(v){jigStart(v,cartonKit.length,'carton')}
@@ -65,6 +81,7 @@ function towerFinish(v){
  if(a.dawn){v.intro=true;beginFlow(v,'dawn')}
 }
 function jigHome(i,a){
+ if(a?.picture==='plane')return {x:48+88*(i%4),y:264+61*Math.floor(i/4)};
  if(jigKit(a))return {x:44+68*i,y:300};
  if(a?.order.length===16)return {x:103+(i%6)*46+(i>=12?46:0),y:257+Math.floor(i/6)*39};
  return {x:106+(i%5)*55+(i>=5?27:0),y:i<5?274:330};
@@ -81,7 +98,7 @@ function jigStart(v,count=9,picture='lake'){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- const limit=jigKit({picture})?30:jigLimit(count);
+ const limit=picture==='plane'?45:jigKit({picture})?30:jigLimit(count);
  v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }
@@ -93,7 +110,10 @@ function validJigsaw(v){
  const tower=a?.picture==='tower';
  const carton=a?.picture==='carton';
  if(a.chased!==undefined&&(!carton||a.chased!==true))return false;
- if(carton){
+ const plane=a.picture==='plane';
+ if(plane){
+  if(count!==planeKit.length||a.limit!==45||a.phase==='manual'&&!a.done?.length)return false;
+ }else if(carton){
   if(count!==cartonKit.length||a.limit!==30||!Array.isArray(a.done))return false;
   if(a.phase==='inside'&&![3,4].includes(a.done.length))return false;
   if(a.phase==='chase'&&(!a.chased||a.done.length!==3))return false;
@@ -107,9 +127,9 @@ function validJigsaw(v){
  if(a.drop!==undefined&&(!['carry','return','rage'].includes(a.phase)||a.stolen<0||
     !n(a.drop?.x,360)||!n(a.drop.y,360)||!n(a.drop.angle,1)||!n(a.drop.t,4)))return false;
  const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
- return !!a&&['empty','done'].includes(v.meal)&&(jigPhases.includes(a.phase)||carton&&['inside','chase'].includes(a.phase))&&
+ return !!a&&['empty','done'].includes(v.meal)&&(jigPhases.includes(a.phase)||plane&&a.phase==='manual'||carton&&['inside','chase'].includes(a.phase))&&
   jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
-  slots(a.order)&&slots(a.done)&&(!jigKit(a)||a.done.every((slot,i)=>a.order[slot]===i))&&
+  slots(a.order)&&slots(a.done)&&(!jigKit(a)||a.done.every((slot,i)=>partFitsOrder(a,a.order[slot],a.done.slice(0,i))))&&
   Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
   (['ready','countdown'].includes(a.phase)||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&
   n(a.origin?.x,360)&&n(a.origin?.y,360)&&[a.visits,a.attacks].every(i=>Number.isInteger(i)&&n(i,1000))&&
@@ -131,7 +151,7 @@ function jigBegin(a){
 function jigPhase(a,phase){
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
 }
-function jigCanMove(a){return ['watch','spectate','sleep','away','carry','inside'].includes(a.phase)}
+function jigCanMove(a){return ['watch','spectate','sleep','away','carry','inside','manual'].includes(a.phase)}
 function jigStruggle(u){
  const beat=2*Math.PI*(3*u+1.1*u*u);
  const lift=smooth(u,0,.12),force=lift*(.62+.38*smooth(u,.15,.72));
@@ -141,6 +161,8 @@ function jigStruggle(u){
 // Width, height and grip are expressed in the same 360-unit board as the art.
 // A heavy load pivots on its leading edge. The far end scrapes the floor.
 const jigLoads={
+ plane:[[158,32,.76,7,.2],[96,44,.9,9,.25],[96,44,.9,9,.25],[90,32,.86,9,.23],
+  [50,54,.75],[50,54,.75],[62,24,.85],[24,36,.94]],
  carton:[[174,16,.88,6,.19],[156,94,.78,8,.06],[158,94,.78,8,.06],[188,72,.83,10,.17],[84,24,.66]],
  tower:[[156,20,.9,6,.21],[44,62,.84],[140,20,.9,6,.23],[146,18,.73,8,.22],[28,48,.92]]
 };
@@ -153,7 +175,8 @@ function jigLoad(a,slot=a.stolen){
  }
  const [w,h,z,inset,angle]=jigLoads[a.picture][id];
  const heavy=inset!==undefined;
- const rise=a.picture==='carton'&&id===3?21:a.picture==='tower'&&id===1?-23:0;
+ // Grip the wing tips, propeller hubs, axle and canopy rim.
+ const rise=a.picture==='plane'?[0,10,-14,7,-21,-21,-4,-13][id]:a.picture==='carton'&&id===3?21:a.picture==='tower'&&id===1?-23:0;
  return {id,z,w:w*z,h:h*z,heavy,angle:angle||0,dx:heavy?(w/2-inset)*z:0,dy:-rise*z};
 }
 const jigReleaseAt=.42,jigRageAt=.85,jigDropPreview=new WeakMap();
@@ -263,13 +286,18 @@ function jigDown(a,pt,ms,random=Math.random){
  if(a.phase==='carry'&&jigCargoHit(a,m,pt))kind='mouth';
  else if(a.phase==='carry'&&Math.hypot((pt.x-m.x+29)/51,(pt.y-m.y-3)/48)<1)kind='cat';
  else{
+  if(a.phase==='manual'&&pt.x<138&&pt.y>147&&pt.y<230){
+   a.notice=1.25;return;
+  }
   let nearest=a.order.length===16?26:29;
   for(let i=0;i<a.order.length;i++){
    if(i===a.stolen||a.done.includes(i))continue;
-   const d=dist(pt,jigHome(i,a));
+   const home=jigHome(i,a);
+   const d=a.picture==='plane'?Math.max(Math.abs(pt.x-home.x)*.66,Math.abs(pt.y-home.y)):dist(pt,home);
    if(d<nearest){slot=i;nearest=d}
   }
   if(slot<0)return;
+  if(a.picture==='plane'&&!partFitsOrder(a,a.order[slot])){a.notice=1.25;return}
  }
  const lucky=kind==='cat'&&(jigDropPreview.get(a)??(random()<.25));
  jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0,lucky});
@@ -310,17 +338,20 @@ function jigUp(v,pt,ms){
  jigHands.delete(a);
  if(!h||h.kind!=='tile')return;
  const target=jigCell(a.order[h.slot],a);
- if(roofBlocked(a)||(jigKit(a)&&a.order[h.slot]!==a.done.length)||!jigFits(h.pt,target,a)){
+ if(roofBlocked(a)||!partFitsOrder(a,a.order[h.slot])||!jigFits(h.pt,target,a)){
   a.notice=.95;return;
  }
  a.done.push(h.slot);a.notice=0;
+ if(a.picture==='plane'&&a.done.length===1){
+  jigPhase(a,'manual');note(v,diaryLines.play.planePaper);
+ }
  if(a.picture==='carton'&&a.done.length===3){
   // The cat drops any other part to move in before the roof goes on.
   a.stolen=-1;jigPhase(a,'inside');note(v,diaryLines.play.cartonIn);
  }
  if(a.done.length===a.order.length){
   a.verdict=jigKit(a)?'rub':jigVerdict(a,v.nature);
-  jigPhase(a,'inspect');note(v,a.picture==='carton'?diaryLines.play.cartonBuilt:a.picture==='tower'?diaryLines.play.towerBuilt:diaryLines.play.jigsaw);
+  jigPhase(a,'inspect');note(v,a.picture==='plane'?diaryLines.play.planeBuilt:a.picture==='carton'?diaryLines.play.cartonBuilt:a.picture==='tower'?diaryLines.play.towerBuilt:diaryLines.play.jigsaw);
  }
 }
 function tickJigsaw(v,dt){
@@ -348,6 +379,8 @@ function tickJigsaw(v,dt){
    a.done=[];jigPhase(a,a.left?'spectate':'lost');
    note(v,diaryLines.play.cartonChase);
   }
+ }else if(a.phase==='manual'){
+  if(a.t>=5)jigPhase(a,'watch');
  }else if(a.phase==='watch'){
   a.risk=Math.max(0,a.risk-.34*dt);
   if(a.t>=4.8+1.2*jigInterest(a,v.nature)){a.visits++;jigPhase(a,a.visits%2?'away':'sleep')}
@@ -357,7 +390,7 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='sleep'||a.phase==='away'){
   if(a.t>=(a.phase==='sleep'?4.3:2.8)-.5*jigInterest(a,v.nature))jigPhase(a,'watch');
  }else if(a.phase==='lunge'&&a.t>=1.22){
-  jigPhase(a,'carry');note(v,a.picture==='carton'?diaryLines.play.cartonTheft:a.picture==='tower'?diaryLines.play.towerTheft:diaryLines.play.jigTheft);
+  jigPhase(a,'carry');note(v,a.picture==='plane'?diaryLines.play.planeTheft:a.picture==='carton'?diaryLines.play.cartonTheft:a.picture==='tower'?diaryLines.play.towerTheft:diaryLines.play.jigTheft);
  }else if(a.phase==='carry'){
   if(a.drop&&!h){jigReturn(a);return}
   if(h?.kind==='mouth'){
@@ -376,7 +409,7 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='return'&&a.t>=.68){
   delete a.drop;a.stolen=-1;jigPhase(a,'away');
  }else if(a.phase==='rage'&&a.t>=1.12){
-  delete a.drop;a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='carton'?diaryLines.play.cartonRage:a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
+  delete a.drop;a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='plane'?diaryLines.play.planeRage:a.picture==='carton'?diaryLines.play.cartonRage:a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
  }else if(a.phase==='scatter'&&a.t>=1.55){
   a.done=[];jigPhase(a,a.left?'spectate':'lost');
  }

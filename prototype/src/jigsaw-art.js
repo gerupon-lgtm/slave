@@ -186,6 +186,10 @@ function drawJigCargo(a,h,m,name){
  }else{g.translate(x,y);g.rotate(angle)}
  if(!kit)jigPiece(a,q.id,0,0,z,true);
  else if(kit===cartonKit)cartonPart(q.id,0,0,z,false,name);
+ else if(kit===planeKit){
+  if(q.id===0)g.rotate(-Math.PI/2);
+  planePart(q.id,0,0,z);
+ }
  else towerPart(q.id,0,0,z);
  g.restore();
  if(h?.kind==='mouth')jigHoldBar(h,{x:h.start?.x??x,y:Math.min(178,h.start?.y??y)});
@@ -251,7 +255,7 @@ function jigCat(a,h,m){
   a.drop&&p==='return'?'ぽろっ':dragging?'ずるずる…':mad?'シャーッ！':sleep?'すぅ…':away&&p==='away'?'…':
   p==='spectate'?'じーっ':p==='carry'?'むぐっ':p==='scatter'?'ガシャーン！':p==='inspect'?'くんくん':
   p==='watch'&&a.risk>.3?'！':p==='won'&&t<3.25?({sand:'カッ カッ',rub:'すりっ',paw:'ちょん',ignore:'ぷいっ'})[a.verdict]:'';
- if(cue)bubble(cue,busy||dragging?104:77,busy?64:72);
+ if(cue)bubble(cue,busy||dragging?104:77,busy?64:a.picture==='plane'&&['watch','away','sleep','spectate'].includes(p)?113:72);
 
 }
 function bristlingFaceMirrored(x,y,z,eyesOnly=false){
@@ -472,10 +476,11 @@ function drawJigsaw(a,name){
   for(let j=0;j<5;j++)r((i*93+j*43)%354,41+i*36+j*5,12+8*j,2,'#cf8457');
  }
  r(0,0,360,40,ink);r(0,40,360,3,'#844436');
- printLabel(a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
+ printLabel(a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
  printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
  printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
+ if(a.picture==='plane'){planeBoard(a,h,m,name);g.restore();return}
  if(jigKit(a)){kitBoard(a,h,m,name);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');

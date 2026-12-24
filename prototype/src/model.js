@@ -886,6 +886,10 @@ const diaryLines={
   cartonBuilt:'住人を中に入れたまま、段ボールハウスに表札を付けた。',
   cartonTheft:'段ボールハウスの部品をくわえていかれた。',
   cartonChase:'紙を追って飛び出した猫が、作りかけの段ボールハウスを壊した。',
+  planePaper:'飛行機の説明書を広げたら、猫が座った。',
+  planeBuilt:'猫の検品を受けて、飛行機のプラモデルが完成した。',
+  planeTheft:'猫が飛行機の部品をくわえていった。',
+  planeRage:'猫が暴れて飛行機がばらばらになった。',
   cartonRage:'猫が大暴れして段ボールをばらばらにした。',
   towerGift:'お迎え祝いにキャットタワー（小）を選んだ。',
   towerBuilt:'お迎え祝いのキャットタワーを組み立てた。',
@@ -1541,7 +1545,7 @@ function validReview(v){
  if(!v)return false;
  const d=v.diary,h=v.house,p=h?.pace;
  const num=n=>Number.isFinite(n)&&n>=0&&n<=1e12;
- if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>255))return false;
+ if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>511))return false;
  if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>gameIds.length||d.games.some(k=>!gameIds.includes(k))||new Set(d.games).size!==d.games.length))return false;
  if(d?.newGame!==undefined&&!gameIds.includes(d.newGame))return false;
  if(v.playHint!==undefined&&(!['ボール遊び',...Object.values(playTitles)].includes(v.playHint)||!num(v.hintUntil)))return false;

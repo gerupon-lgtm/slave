@@ -1,6 +1,6 @@
 function jigPanel(a){
  const help=btn('jig-help','遊び方','mint');
- if(a.picture==='carton'){
+ if(a.picture==='carton'||a.picture==='plane'){
   const leave=btn('leave','部屋に戻る');
   if(a.phase==='ready')return row(leave,help,btn('jig-go','組み立てる','sun'));
   if(['lost','won'].includes(a.phase))return row(leave,btn('jig-again','もう一度','mint'));
@@ -36,6 +36,20 @@ function jigCaption(a){
   if(jigLoad(a).heavy&&h?.kind!=='mouth')return 'ずるずる……。部品の端を引っ張ろう！';
  }
  if(a.phase==='return'&&a.drop)return 'ぽろっ。取り返した！';
+ if(a.picture==='plane'){
+  if(a.phase==='ready')return '45秒で8つの部品を組み立てよう。\n金色の胴体を中央へドラッグ！';
+  if(a.phase==='manual'&&!h){
+   if(a.notice)return '下僕「ちょっとだけ、どいてくれる？」';
+   return '下僕「今、そこ読んでたんだけど……」\n'+(a.done.length===1?'翼はどれからでも。':'')+'金色の部品を付けよう！';
+  }
+  if(a.phase==='lunge')return '下僕「それ、飛行機の部品！」';
+  if(a.phase==='won')return 'すりすり。下僕「機長、乗れませんよ？」';
+  if(a.phase==='lost')return '時間切れ。あと'+(8-a.done.length)+'個で完成！';
+  if(a.phase==='carry'&&!h)return '部品を長押しで取り返そう。ほかの部品も付けられるよ。';
+  if(a.notice)return '金色の部品から選んで、同じ形の場所へ。';
+  if(h?.kind==='tile')return a.risk>.3?'見られてる！ ゆっくり動かそう。':planeKit[a.order[h.slot]].name+'を金色の場所へ。';
+  if(a.phase==='watch')return a.done.length===7?'最後に操縦席を付けよう！':'金色の部品から選ぼう。見られていたら、そーっと。';
+ }
  if(a.picture==='carton'){
   const next=cartonKit[a.done.length]?.name;
   if(a.phase==='ready')return chasePreview.has(a)?'入口を付けたところからスタート。\n猫が顔を出したら、左の紙をタップ！':'30秒で、順番どおりに組み立てよう。\nまずは床板を金色の場所へ。';
@@ -145,7 +159,10 @@ function jigGuideFrame(a,step,t){
   label=i===0?(kit?'金色の場所へドラッグ':'お手本を見てドラッグ'):
    i===1?'見られていたら、そーっと':kit?kit[i].name+'を載せよう':'よそ見の間に、さっと！';
   if(!kit&&i===2)a.phase='away';
-  if(kit&&i===4)label=kit===cartonKit?'最後に表札をぺたり':'吊り玉を付けよう';
+  if(kit===planeKit&&i>0){
+   label=i===1?'翼はどれからでもＯＫ':kit[i].name+'を取り付けよう';
+   if(i===1){a.phase='manual';a.t=1+t}
+  }else if(kit&&i===4)label=kit===cartonKit?'最後に表札をぺたり':'吊り玉を付けよう';
   if(u<1){
    touch=point;
    if(t>=.5)jigHands.set(a,{kind:'tile',slot,pt:point});
@@ -173,10 +190,10 @@ function jigGuideFrame(a,step,t){
  return label;
 }
 // Separate plans, one shared safety lesson. Direct action previews skip setup.
-const cartonPlan=32,towerPlan=64,catSafety=128;
+const cartonPlan=32,towerPlan=64,catSafety=128,planePlan=256;
 function jigIntroBit(a,flags){
  if(a?.phase!=='ready'||chasePreview.has(a)||a.stolen>=0||a.done.length)return 0;
- const plan=a.picture==='carton'?cartonPlan:a.picture==='tower'?towerPlan:0;
+ const plan=a.picture==='plane'?planePlan:a.picture==='carton'?cartonPlan:a.picture==='tower'?towerPlan:0;
  return (plan&~flags)||(catSafety&~flags);
 }
 function showJigIntro(){
@@ -191,6 +208,7 @@ function jigWarningArt(a,i){
  const box=a.picture==='carton',kit=jigKit(a);
  function part(id,x,y){
   if(box)cartonPart(id,x,y,cartonKit[id].scale,false,s.name);
+  else if(kit===planeKit)planePart(id,x,y,kit[id].scale);
   else if(kit)towerPart(id,x,y,towerKit[id].scale);
   else jigPiece(a,id,x,y,.74,true);
  }
@@ -254,9 +272,9 @@ function jigWarnings(a){
 function jigDiagram(a,first=false){
  const kit=jigKit(a),box=kit===cartonKit;
  const part=box?(i,x,y,z)=>cartonPart(i,x,y,z,false,s.name):towerPart;
- const title=box?'段ボールハウス':'キャットタワー';
+ const title=kit===planeKit?'飛行機':box?'段ボールハウス':'キャットタワー';
  display('jigHelp',heading(title+'の組み立て順')+
-  '<canvas id="jigOrder" width="800" height="1000" role="img" aria-label="'+kit.map(q=>q.name).join(' → ')+'" style="display:block;width:min(100%,48dvh);aspect-ratio:4/5;image-rendering:auto;touch-action:pan-y;cursor:default;margin:auto"></canvas>'+
+  '<canvas id="jigOrder" width="800" height="1000" role="img" aria-label="'+(kit===planeKit?'胴体の後、翼は順不同。エンジンは対応する翼、車輪は両翼を付けてから。最後に操縦席。':kit.map(q=>q.name).join(' → '))+'" style="display:block;width:min(100%,48dvh);aspect-ratio:4/5;image-rendering:auto;touch-action:pan-y;cursor:default;margin:auto"></canvas>'+
   (lessons()&catSafety?
    row(btn('demo-warnings','⚠ 猫の危険性'),btn('demo-open','動きで見る ▶','mint'))+
    btn('jig-back',first?'準備画面へ':a.phase==='ready'?'戻る':'つづける','sun'):
@@ -264,6 +282,7 @@ function jigDiagram(a,first=false){
  const prior=g;
  try{
   g=$('jigOrder').getContext('2d');g.scale(2,2);
+  if(kit===planeKit){planeDiagram();return}
   for(let i=0;i<kit.length;i++){
    const y=50+100*i,accent=i===4?'#ca493a':'#126b69';
    r(0,y-48,400,96,i===4?'#ffdb8c':'#ffedc6');
@@ -285,7 +304,7 @@ function jigDiagram(a,first=false){
 }
 function jigGuide(round){
  const a={...round,risk:0,notice:0},steps=jigGuideSteps(a);
- const title=a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
+ const title=a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
  let index=0,playing=!reduceMotion(),elapsed=playing?0:1,previous=0;
  display('jigHelp',heading(title+'のお手本')+
   '<canvas id="jigDemo" width="360" height="360" role="img" style="display:block;width:min(100%,52dvh);touch-action:pan-y;cursor:default;margin:auto;image-rendering:pixelated"></canvas>'+
@@ -330,9 +349,9 @@ function jigAction(id){
  if(menu==='jigHelp'&&['demo-play','demo-prev','demo-next'].includes(id)){
   $('jigDemo').guideAction(id);return true;
  }
- if(menu==='playMenu'&&['play-jigsaw','play-carton'].includes(id)&&freeRoom(s)){
+ if(menu==='playMenu'&&['play-jigsaw','play-carton','play-plane'].includes(id)&&freeRoom(s)){
   close();stopBuzz();keys.clear();press=null;until=0;
-  if(id==='play-carton')cartonStart(s);else jigStart(s);
+  if(id==='play-plane')planeStart(s);else if(id==='play-carton')cartonStart(s);else jigStart(s);
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
  else if(menu==='jigChoose'&&s.jigsaw){
   const count=Number(popup.dataset.count),picture=popup.dataset.picture;
