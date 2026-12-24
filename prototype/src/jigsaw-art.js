@@ -208,7 +208,7 @@ function drawJigsaw(a){
  printLabel(jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
  printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
- printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left)+' 秒',302,20,15,'#fffbe5',89);
+ printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');
  r(152,57,166,166,ink);r(154,59,162,162,'#295665');

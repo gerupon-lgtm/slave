@@ -1,10 +1,12 @@
 # 『下僕の日常』ミニゲーム企画メモ
 
-## 本編 v0.89.0　ジグソーパズル
+## 本編 v0.90.0　ジグソーパズル
 
-[最初から](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw-last)
+[最初から](https://cat-slave.sikumilab.com/?v=0.90.0#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.90.0#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.90.0#event=jigsaw-last)
 
-部屋の「あそぶ」→「ジグソーパズル」→「絵柄・枚数」で９枚（15秒）か16枚（30秒）を選びます。「これにする」で完成図を確認し、「はじめる」で計時開始。左下のお手本を見ながらピースをドラッグし、枠が金色になったら離します。食事中はお休みです。
+部屋の「あそぶ」→「ジグソーパズル」→「絵柄・枚数」で９枚（30秒）か16枚（60秒）を選びます。「これにする」で完成図を確認し、「はじめる」で計時開始。左下のお手本を見ながらピースをドラッグし、枠が金色になったら離します。食事中はお休みです。
+
+検証版では「設定」→「ジグソーパズルの制限時間」で枚数別に1〜300秒を入力し、「保存」を押します。「標準に戻す」で両方を初期値に戻せます。プレイ中の変更は次の挑戦から有効です。
 
 湖畔、にゃーる、小鳥、掃除機の４柄です。にゃーるは余白が多いので、凹凸が手がかり。好きな絵ほど長く見つめ、にゃーるには頬ずり、掃除機には砂かけ、遊び好きな猫は小鳥に前足で再検査をしがちです。「もう一度」は同じ条件で再挑戦。「絵柄・枚数」から変更もできます。
 
@@ -14,7 +16,7 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.89.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.89.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.90.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.90.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.90.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.90.0#event=mole-occupy)
 
 1. ネズミ争奪戦で、前足が引いた穴からネズミが出ます。前足は見送って、ネズミを先取り。前足を叩くと猫に２点です。
 2. カルタで正解札を押さえた前足に触ると猫パンチ！　その札は猫が獲得します。押さえる前なら下僕が取れます。最後の１枚では発生しません。確認用イベントでは１枚目の「確保」を待ってタップ。

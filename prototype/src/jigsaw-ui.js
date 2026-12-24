@@ -37,7 +37,7 @@ function jigChooser(count,picture){
   choice('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162" style="display:block;width:64px;height:64px;margin:3px auto"></canvas>'+label,key===picture));
  display('jigChoose',heading('絵柄と枚数')+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+cards.join('')+'</div>'+
-  row(choice('jig-size-9','９枚・15秒',count===9),choice('jig-size-16','16枚・30秒',count===16))+
+  row(choice('jig-size-9','９枚・'+jigLimit(9)+'秒',count===9),choice('jig-size-16','16枚・'+jigLimit(16)+'秒',count===16))+
   '<p>好きな絵ほど、猫は長く見つめます。</p>'+
   row(btn('jig-cancel','戻る'),btn('jig-set','これにする','sun')));
  popup.dataset.count=count;popup.dataset.picture=picture;
@@ -71,4 +71,38 @@ function jigAction(id){
   }else return false;
  }else return false;
  save();hud();return true;
+}
+// Test edition only. The current round keeps its original deadline.
+function jigTimeSettings(){
+ const field=count=>'<label class="row" style="align-items:center">'+count+'ピース'+
+  '<input type="number" inputmode="numeric" id="jig-time-'+count+'" min="1" max="300" step="1" required style="width:6em;flex:none" value="'+jigLimit(count)+'">秒</label>';
+ display('jigTimes',heading('ジグソーパズルの制限時間')+field(9)+field(16)+
+  '<p>1〜300秒の整数で指定します。プレイ中の変更は次の挑戦から反映します。</p>'+
+  '<small id="jig-time-status" role="status"></small>'+
+  btn('jig-reset','標準に戻す（30秒・60秒）')+
+  row(btn('back','設定に戻る'),btn('jig-apply','保存','mint')));
+}
+function jigSetTimes(reset){
+ const status=$('jig-time-status'),times={};
+ for(const count of [9,16]){
+  const field=$('jig-time-'+count);
+  const seconds=reset?jigDefaults[count]:field.valueAsNumber;
+  if(!jigValidTime(seconds)){
+   status.textContent=count+'ピースの秒数は1〜300の整数で入力してください。';
+   field.focus();return;
+  }
+  times[count]=seconds;
+ }
+ if(reset)delete settings.jigTimes;
+ else settings.jigTimes=times;
+ for(const count of [9,16])$('jig-time-'+count).value=times[count];
+ const a=s.jigsaw;
+ if(a?.phase==='ready'){
+  a.left=a.limit=jigLimit(a.order.length);
+  save();draw(s);
+ }
+ try{
+  localStorage.setItem(config,JSON.stringify(settings));
+  status.textContent=reset?'標準に戻しました。':'保存しました。';
+ }catch{status.textContent='端末に保存できないため、今回だけ反映します。'}
 }

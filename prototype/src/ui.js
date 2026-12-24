@@ -262,6 +262,7 @@ function settingsPage(){
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  btn('keepScreen','画面を消灯しない '+(settings.keepScreen?'入':'切'))+
  '<p><small id="screenStatus" role="status">'+screenLight.status()+'</small></p>'+
+ (testEdition?btn('jigTimes','ジグソーパズルの制限時間'):'')+
  btn('flehmenRates','フレーメン反応の出現率')+btn('thrillerRates','猫スリラーの出現率')+
  btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
  btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
@@ -456,6 +457,11 @@ function activate(id,style=''){
  if(!popup.open&&id==='story-action'){storyAction(s);until=0;save();hud();return}
  if(!popup.open&&outside(s.life.phase)&&['food','pet','toy','finger','hey','call','box','seat','water','tray','desk','kitchen','nameCall','day'].includes(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
+ if(testEdition&&menu==='menu'&&id==='jigTimes')return jigTimeSettings();
+ if(testEdition&&menu==='jigTimes'){
+  if(id==='back')return settingsPage();
+  if(id==='jig-apply'||id==='jig-reset')return jigSetTimes(id==='jig-reset');
+ }
  for(const key of ['flehmen','thriller']){
   if(id===key+'Rates')return rateSettings(key);
   if(menu!==key+'Rates')continue;

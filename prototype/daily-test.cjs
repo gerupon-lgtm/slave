@@ -33,7 +33,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const originalSleeve=sleeve;
   sleeve=()=>assert.fail("Unexpected player arm in jigsaw");
   const slide=(i,ms)=>{jigDown(a,jigHome(i,a),0);draw(v);jigUp(v,jigCell(a.order[i],a),ms)};
-  step(2);assert.equal(a.left,15);jigBegin(a);step(.8);
+  step(2);assert.equal(a.left,30);jigBegin(a);step(.8);
   slide(0,2000);assert.deepEqual(a.done,[0]);
   jigPhase(a,'away');slide(1,25);assert.deepEqual(a.done,[0,1]);
   jigPhase(a,'sleep');slide(2,25);assert.equal(a.done.length,3);
@@ -72,7 +72,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    a.verdict=verdict;draw(v);assert(valid(copy(v)));
   }
   const bad=copy(v);bad.jigsaw.order[0]=bad.jigsaw.order[1];assert(!valid(bad));
-  jigStart(v);a=v.jigsaw;jigBegin(a);step(15);
+  jigStart(v);a=v.jigsaw;jigBegin(a);step(30);
   assert.equal(a.phase,'lost');assert(valid(copy(v)));
   for(const count of [9,16]){
    const n=Math.sqrt(count),edges=Array.from({length:count},(_,i)=>jigEdges(i,n));
@@ -83,7 +83,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
    for(const picture of Object.keys(jigPictures)){
     jigStart(v,count,picture);a=v.jigsaw;
-    step(1);draw(v);assert.equal(a.left,count===9?15:30);
+    step(1);draw(v);assert.equal(a.left,count===9?30:60);
     assert(valid(copy(v)));jigBegin(a);step(5);
     assert.equal(a.phase,['treat','bird'].includes(picture)?'watch':'away');
     jigPhase(a,'away');
@@ -98,11 +98,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   assert.equal(jigVerdict({picture:'vacuum'},'sensitive',.8),'sand');
   assert.equal(jigVerdict({picture:'vacuum'},'patient',.8),'ignore');
-  jigStart(v,16,'bird');a=v.jigsaw;jigBegin(a);step(29.99);
+  jigStart(v,16,'bird');a=v.jigsaw;jigBegin(a);step(59.99);
   assert(a.left>0);step(.01);assert.equal(a.phase,'lost');
   delete a.picture;assert(!valid(copy(v)));
   jigStart(v);a=v.jigsaw;a.left=55;assert(!valid(copy(v)));
-  delete a.picture;assert(valid(copy(v)));draw(v);
+  delete a.limit;a.left=15;assert(valid(copy(v)));assert.equal(jigSeconds(a),15);
+  delete a.picture;a.left=55;assert(valid(copy(v)));draw(v);
+  if(testEdition){
+   settings.jigTimes={9:12,16:75};
+   jigStart(v);a=v.jigsaw;assert.equal(a.left,12);jigBegin(a);step(3);
+   settings.jigTimes[9]=5;assert.equal(jigSeconds(a),12);assert(Math.abs(a.left-9)<1e-8);
+   assert(valid(copy(v)));step(9);assert.equal(a.phase,'lost');
+   jigStart(v,16);a=v.jigsaw;assert.equal(a.left,75);delete settings.jigTimes;
+   assert(valid(copy(v)));a.limit=301;assert(!valid(copy(v)));a.limit=75;
+  }
   a.picture='bogus';a.left=15;assert(!valid(copy(v)));
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');

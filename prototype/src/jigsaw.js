@@ -2,8 +2,17 @@
 // Pointer capture is transient. A suspended game keeps every piece, even the stolen one.
 const jigHands=new WeakMap();
 const jigPictures={lake:'湖畔',treat:'にゃーる',bird:'小鳥',vacuum:'掃除機'};
-// Unmarked nine-piece games are saves from the original one-minute edition.
-function jigSeconds(a){return a.picture===undefined?60:a.order.length===16?30:15}
+const jigDefaults={9:30,16:60};
+function jigValidTime(seconds){return Number.isInteger(seconds)&&seconds>=1&&seconds<=300}
+function jigLimit(count){
+ const value=testEdition&&settings.jigTimes?.[count];
+ return jigValidTime(value)?value:jigDefaults[count];
+}
+// Freeze the clock for this round. Older saves predate the limit field.
+function jigSeconds(a){
+ if(a.limit!==undefined)return a.limit;
+ return a.picture===undefined?60:a.order.length===16?30:15;
+}
 function jigInterest(a,nature){
  switch(a.picture){
  case 'treat':return 1;
@@ -36,7 +45,8 @@ function jigStart(v,count=9,picture='lake'){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- v.jigsaw={phase:'ready',t:0,picture,order,left:jigSeconds({order,picture}),done:[],risk:0,stolen:-1,
+ const limit=jigLimit(count);
+ v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }
 function validJigsaw(v){
@@ -48,7 +58,7 @@ function validJigsaw(v){
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
  const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
  return !!a&&['empty','done'].includes(v.meal)&&jigPhases.includes(a.phase)&&
-  n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
+  jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
   slots(a.order)&&slots(a.done)&&
   Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
   (a.phase==='ready'||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&

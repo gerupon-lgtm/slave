@@ -609,7 +609,7 @@ function registerChecks(){
   v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
  });
  group='ジグソーパズル';
- add('jigsaw','ジグソーパズル','９枚15秒か16枚30秒。絵柄を選んで、猫の視線に注意。',v=>jigStart(v));
+ add('jigsaw','ジグソーパズル','９枚か16枚。制限時間は設定で変更できます。',v=>jigStart(v));
  add('jigsaw-carry','ピースの持ち去り','猫の胴を手前に引いて、離さずにつかまえてみよう。',v=>{
   jigStart(v);const a=v.jigsaw;a.done=[0,1,2,3,4,5];a.stolen=6;a.attacks=1;
   a.origin=jigHome(6);

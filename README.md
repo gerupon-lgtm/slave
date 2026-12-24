@@ -17,17 +17,17 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.89.0。
+2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.90.0。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.89.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.90.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-[ジグソーパズルで遊ぶ（４柄・９枚15秒／16枚30秒）](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw-carry)
+[ジグソーパズルで遊ぶ（４柄・９枚30秒／16枚60秒）](https://cat-slave.sikumilab.com/?v=0.90.0#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.90.0#event=jigsaw-carry)
 
-追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.89.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.89.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-occupy)
+追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.90.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.90.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.90.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.90.0#event=mole-occupy)
 
-[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.89.0#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
+[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.90.0#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
 
-[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.89.0#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
+[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.90.0#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)
