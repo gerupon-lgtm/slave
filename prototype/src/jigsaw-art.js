@@ -152,11 +152,6 @@ function drawJigCargo(a,h,m,name){
  const q=jigCargo(a,m,h),home=jigHome(a.stolen,a);
  const tray=kit?kit[q.id].scale:a.order.length===16 ? .66 : .72;
  let {x,y,z,angle}=q;
- if(p==='lunge'){
-  const u=smooth(t,.42,1.22);
-  x=a.origin.x+(x-a.origin.x)*u;y=a.origin.y+(y-a.origin.y)*u;
-  z=tray+(z-tray)*u;
- }
  if(a.drop){
   const d=a.drop,fall=clamp(d.t/.23,0,1);
   x=d.x+(q.heavy?30:19)*fall;y=d.y+(220-q.h/2-d.y)*fall*fall;
@@ -179,6 +174,18 @@ function drawJigCargo(a,h,m,name){
  else if(kit===cartonKit)cartonPart(q.id,0,0,z,false,name);
  else towerPart(q.id,0,0,z);
  g.restore();
+ // A small upper lip and teeth overlap the gripped corner, below the nose.
+ if(!a.drop&&(p==='carry'||p==='lunge'&&t>=.42)){
+  const bite=jigBite(m,h);
+  g.save();g.translate(Math.round(bite.x),Math.round(bite.y));
+  if(h?.kind==='cat'&&h.held)g.rotate(jigStruggle(h.held).tilt);
+  const fur='#fff6e7';
+  shape([-7,-3,-5,1,-3,3,-2,-2],fur,ink,1.3);
+  shape([2,-2,4,3,6,1,7,-3],fur,ink,1.3);
+  shape([-10,-5,-8,-2,-4,-2,0,-5,4,-2,8,-2,10,-5],fur,ink,1.8);
+  r(-3,-8,6,2,ink);r(-1,-6,2,2,ink);
+  g.restore();
+ }
  if(h?.kind==='mouth')jigHoldBar(h,{x:h.start?.x??x,y:Math.min(178,h.start?.y??y)});
 }
 function jigCat(a,h,m){
@@ -447,7 +454,7 @@ function kitBoard(a,h,m,name){
   const q=kit[moving];
   g.save();
   if(roofBlocked(a)&&moving===3&&jigFits(h.pt,q,a))g.globalAlpha=.38;
-  drawPart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:Math.min(.85,q.scale*1.55));
+  drawPart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:jigLoad(a,h.slot).z);
   g.restore();
  }
 }
@@ -501,7 +508,7 @@ function drawJigsaw(a,name){
    g.save();g.translate(goal.x,goal.y);jigPath(a.order[h.slot],n);
    g.strokeStyle=gold;g.lineWidth=5;g.stroke();g.restore();
   }
-  jigPiece(a,a.order[h.slot],x,y,.94,true);
+  jigPiece(a,a.order[h.slot],x,y,jigLoad(a,h.slot).z,true);
  }
  if(p==='won'){
   const verdict={sand:'砂をかけられた',rub:'お気に入り',paw:'念入りに確認',ignore:'興味なし'}[a.verdict];

@@ -138,6 +138,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   a.stolen=0;jigPhase(a,'carry');jigDown(a,m,0);jigMove(a,{x:m.x+18,y:m.y},10);
   assert.equal(a.phase,'return');assert(valid(copy(v)));
  }
+ // From pickup through retreat the near edge stays pinned to the mouth.
+ for(const [picture,count] of [['carton',5],['tower',5],['lake',9],['bird',16]]){
+  const v=fresh();jigStart(v,count,picture);const a=v.jigsaw;
+  for(let slot=0;slot<count;slot++){
+   a.stolen=slot;a.origin={x:224,y:162};jigPhase(a,'lunge');
+   const initial=jigCargo(a,jigPose(a));
+   for(const t of [.42,.55,.86,1.21]){
+    a.t=t;const m=jigPose(a),q=jigCargo(a,m),bite=jigBite(m);
+    assert.equal(q.z,initial.z);
+    assert(Math.abs(q.x-q.dx*Math.cos(q.angle)+q.dy*Math.sin(q.angle)-bite.x)<1e-6);
+    assert(Math.abs(q.y-q.dx*Math.sin(q.angle)-q.dy*Math.cos(q.angle)-bite.y)<1e-6);
+   }
+  }
+ }
  // The far end of a tilted board is recoverable. The same reach misses a sign.
  {
   const v=fresh();cartonStart(v);const a=v.jigsaw;
@@ -152,7 +166,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(jigCargoHit(a,m,{x:m.x+31,y:m.y+13}));
   for(const count of [9,16]){
    jigStart(v,count);const b=v.jigsaw;b.stolen=0;jigPhase(b,'carry');
-   assert.equal(jigCargoHit(b,m,{x:m.x+22,y:m.y+13}),count===9);
+   const piece=jigCargo(b,m);
+   assert.equal(jigCargoHit(b,m,{x:piece.x+22*Math.cos(piece.angle),y:piece.y+22*Math.sin(piece.angle)}),count===9);
   }
  }
  // Exactly one draw per grab. Dropping early never releases the cat for the player.

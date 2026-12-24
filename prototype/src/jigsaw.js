@@ -144,27 +144,37 @@ const jigLoads={
  carton:[[174,16,.88,6,.19],[156,94,.78,8,.06],[158,94,.78,8,.06],[188,72,.83,10,.17],[84,24,.66]],
  tower:[[156,20,.9,6,.21],[44,62,.84],[140,20,.9,6,.23],[146,18,.73,8,.22],[28,48,.92]]
 };
-function jigLoad(a){
- const id=a.order[a.stolen],kit=jigKit(a);
- const [w,h,z,inset,angle]=kit?jigLoads[a.picture][id]:[162/Math.sqrt(a.order.length),162/Math.sqrt(a.order.length),.62];
+function jigLoad(a,slot=a.stolen){
+ const id=a.order[slot],kit=jigKit(a);
+ if(!kit){
+  // Grip the same upper corner even when this edge has a socket or tab.
+  const z=.66,w=162*z/Math.sqrt(a.order.length);
+  return {id,z,w,h:w,heavy:false,dx:w/2-3,dy:w/2-3,angle:.66};
+ }
+ const [w,h,z,inset,angle]=jigLoads[a.picture][id];
  const heavy=inset!==undefined;
  const rise=a.picture==='carton'&&id===3?21:a.picture==='tower'&&id===1?-23:0;
  return {id,z,w:w*z,h:h*z,heavy,angle:angle||0,dx:heavy?(w/2-inset)*z:0,dy:-rise*z};
 }
 const jigReleaseAt=.42,jigRageAt=.85,jigDropPreview=new WeakMap();
 function jigBite(m,h){
- if(h?.kind!=='cat'||!h.held)return {x:m.x,y:m.y+13};
+ if(h?.kind!=='cat'||!h.held)return {x:m.x-1,y:m.y+6};
  const {tilt}=jigStruggle(h.held);
- return {x:m.x-36+36*Math.cos(tilt)-13*Math.sin(tilt),y:m.y+36*Math.sin(tilt)+13*Math.cos(tilt)};
+ return {x:m.x-36+35*Math.cos(tilt)-6*Math.sin(tilt),y:m.y+35*Math.sin(tilt)+6*Math.cos(tilt)};
+}
+function jigPickup(a,q){
+ // Keep the complete object in view as the cat approaches its grip point.
+ return {x:clamp(a.origin.x,q.dx+60,355-q.w/2),y:clamp(a.origin.y,95+q.dy,322-q.h/2)};
 }
 function jigCargo(a,m,h){
  const q=jigLoad(a),bite=jigBite(m,h);
- const u=a.phase==='lunge'?smooth(a.t,.42,1.22):1;
- // Lower the far end while the cat lifts its head or braces to pull.
- const slope=q.heavy&&q.h<70?clamp((211-bite.y-q.h*.10)/(2*q.dx),.04,.42):q.angle;
+ if(a.phase==='lunge'&&a.t<.42)return {...q,...jigPickup(a,q),angle:0};
+ // Only the angle changes after contact. Rotate around the bite, never the centre.
+ const u=a.phase==='lunge'?smooth(a.t,.48,1.22):1;
+ const slope=q.heavy&&q.h<70?clamp((211-bite.y-q.h*.10)/(2*q.dx),.04,.46):q.angle;
  const angle=slope*u;
- const x=bite.x+u*(q.dx*Math.cos(angle)-q.dy*Math.sin(angle));
- const y=bite.y+u*(q.dx*Math.sin(angle)+q.dy*Math.cos(angle));
+ const x=bite.x+q.dx*Math.cos(angle)-q.dy*Math.sin(angle);
+ const y=bite.y+q.dx*Math.sin(angle)+q.dy*Math.cos(angle);
  return {...q,x,y,angle};
 }
 function jigCargoHit(a,m,pt){
@@ -182,7 +192,8 @@ function jigPose(a){
  let x=97,y=161;
  if(a.phase==='lunge'){
   const w=smooth(t,0,.42)*(1-smooth(t,.56,1.22));
-  x+=(a.origin.x-x)*w;y+=(a.origin.y-y)*w;
+  const q=jigLoad(a),at=jigPickup(a,q);
+  x+=(at.x-q.dx+1-x)*w;y+=(at.y-q.dy-6-y)*w;
   x+=44*smooth(t,.56,1.22);
  }else if(a.phase==='carry'){
   const load=jigLoad(a);
