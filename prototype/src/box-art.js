@@ -37,6 +37,8 @@ function boxPhone(v,ordered){
  block(50,4,260,348,'#444261');
  block(58,12,244,332,'#fff5d9');
  r(60,14,240,57,'#16495b');r(156,18,48,5,ink);
+ shape([143,31,146,17,157,28],cream,null);
+ shape([203,28,214,17,217,31],cream,null);
  printLabel('ニャマゾン',180,43,22,cream);
  shape([133,57,157,63,192,64,225,57],null,gold,3);
  shape([215,54,229,54,225,64],gold,null);
