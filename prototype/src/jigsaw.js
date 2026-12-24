@@ -64,7 +64,7 @@ function jigKit(a){
  if(a?.picture==='plane')return planeKit;
  return a?.picture==='carton'?cartonKit:a?.picture==='tower'?towerKit:null;
 }
-function cartonStart(v){jigStart(v,cartonKit.length,'carton')}
+function cartonStart(v){if(!boxAvailable(v))return false;jigStart(v,cartonKit.length,'carton')}
 const paperBall={x:78,y:164};
 const rolledPaper=new WeakSet(),chasePreview=new WeakSet();
 function roofBlocked(a){return a.phase==='inside'&&a.t<3.8}
@@ -451,4 +451,85 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='scatter'&&a.t>=1.55){
   a.done=[];jigPhase(a,a.left?'spectate':'lost');
  }
+}
+
+// The room house survives a change of day. Only an unpacked kit can replace it.
+const boxSpot={x:246,y:219};
+const boxScenes={install:3.6,visit:5.2,ruin:9,ask:0,phone:0,receipt:0,delivery:6.35,nap:7.8};
+function validBoxHome(v){
+ const b=v.boxHome,story=v.scene==='boxStory';
+ if(b===undefined)return !story;
+ if(!b||!Number.isInteger(b.wear)||b.wear<0||b.wear>3||!Number.isFinite(b.t)||b.t<0)return false;
+ if(v.jigsaw?.picture==='carton'&&b.phase!=='kit')return false;
+ if(story!==Object.hasOwn(boxScenes,b.phase))return false;
+ if(story){
+  if(v.jigsaw||v.chore||v.flow||v.visit||v.quiz||v.relocation||!['empty','done'].includes(v.meal)||b.t>boxScenes[b.phase])return false;
+ }else if(!['placed','gone','ordered','kit'].includes(b.phase)||b.t>(b.phase==='placed'?60:0))return false;
+ if(b.phase==='visit'&&b.wear>=3||b.phase==='ruin'&&b.wear!==3)return false;
+ return ['ordered','receipt'].includes(b.phase)?Number.isInteger(b.day)&&b.day>=1&&b.day<=v.day:b.day===undefined;
+}
+function boxPhase(v,phase,wear=0){
+ v.boxHome={phase,wear,t:0};
+ v.scene=Object.hasOwn(boxScenes,phase)?'boxStory':'room';
+}
+function boxAvailable(v){
+ return !v.boxHome||v.boxHome.phase==='kit';
+}
+function boxFinish(v){
+ const rebuilt=v.boxHome?.phase==='kit';
+ boxPhase(v,rebuilt?'nap':'install');
+ note(v,rebuilt?diaryLines.room.boxRebuilt:diaryLines.room.boxInstalled);
+}
+function boxReady(v){
+ return freeRoom(v)&&!v.chore&&!v.quiz&&!v.visit&&!v.relocation&&!v.thrill&&!inLap(v)&&!outside(v.life.phase)&&
+  !watchingParcel(v)&&!v.house.flehmen&&v.life.phase!=='wormTrap';
+}
+function boxBegin(v){
+ const b=v.boxHome;
+ if(!b||!boxReady(v))return false;
+ const next=b.phase==='placed'?(b.wear===3?'ruin':'visit'):b.phase==='gone'?'phone':
+  b.phase==='ordered'&&v.day>b.day?'delivery':'';
+ if(!next)return false;
+ enterRoom(v);stopActivity(v);v.target=null;v.action='';v.holding=0;
+ boxPhase(v,next,b.wear);return true;
+}
+function boxIdle(v,dt){
+ const b=v.boxHome;
+ if(!b||v.intro||!boxReady(v))return false;
+ if(b.phase==='placed')b.t=Math.min(60,b.t+dt);
+ if(v.life.phase!=='rest'||v.action||v.target||v.holding||v.house.reply||v.house.dodge||v.diary.stamp||v.diary.discovery)return false;
+ if(b.phase==='ordered'&&v.day>b.day||b.phase==='placed'&&b.t>=60)return boxBegin(v);
+ return false;
+}
+function boxChoice(v,id){
+ if(v.scene!=='boxStory')return false;
+ const b=v.boxHome;
+ if(id==='box-phone'&&b.phase==='ask')boxPhase(v,'phone');
+ else if(id==='box-later'&&['ask','phone'].includes(b.phase))boxPhase(v,'gone');
+ else if(id==='box-order'&&b.phase==='phone'){
+  boxPhase(v,'receipt');v.boxHome.day=v.day;
+  note(v,diaryLines.room.boxOrdered);
+ }else if(id==='box-return'&&b.phase==='receipt'){
+  boxPhase(v,'ordered');v.boxHome.day=b.day;
+ }else return false;
+ return true;
+}
+function tickBoxStory(v,dt){
+ const b=v.boxHome,duration=boxScenes[b.phase];
+ if(!duration)return;
+ b.t=Math.min(duration,b.t+dt);
+ if(b.t<duration)return;
+ if(b.phase==='delivery'){
+  boxPhase(v,'kit');note(v,diaryLines.room.boxUnboxed);
+  cartonStart(v);return;
+ }
+ if(b.phase==='ruin'){
+  v.cat={x:boxSpot.x,y:boxSpot.y};v.p={x:171,y:223};
+  note(v,diaryLines.room.boxCrushed);
+  boxPhase(v,'ask');return;
+ }
+ if(b.phase==='nap')note(v,diaryLines.room.boxNap);
+ if(b.phase==='visit')note(v,[diaryLines.room.boxRest,diaryLines.room.boxChew,diaryLines.room.boxDent][b.wear]);
+ v.p={x:167,y:222};v.cat={x:206,y:229};v.life.right=true;restCat(v,4);
+ boxPhase(v,'placed',b.phase==='visit'?b.wear+1:0);
 }

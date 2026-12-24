@@ -127,6 +127,7 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
+ if(s.scene==='boxStory')return;
  if(s.jigsaw){
   jigDown(s.jigsaw,coord(e),e.timeStamp);
   if(jigHands.has(s.jigsaw)){press={id:e.pointerId,scene:s.scene};stage.setPointerCapture(e.pointerId)}
@@ -148,6 +149,9 @@ stage.onpointerdown=e=>{
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
   // Keep the visible dish, but give its surrounding padding to the active event.
+  if(s.boxHome?.phase==='placed'&&Math.abs(x-boxSpot.x)<32&&y>boxSpot.y-57&&y<=boxSpot.y+3&&boxReady(s)){
+   activate('box-visit');return;
+  }
   const sofa=m==='watchFeet'||m==='scratch'||m==='sofa-tease'&&s.life.time>0;
   const dish=x>=37&&x<=70&&y>=140&&y<=158;
   if(sofa&&!dish&&x<=119&&y>=32&&y<=153&&!s.chore&&!s.scent&&!s.intro&&!s.action){
@@ -663,7 +667,7 @@ function loop(now){
    if(level===1)reactionSounds('reverseNip',t);
    if(level===4)reactionSounds('reverse',t);
   }
-  const state=(s.jigsaw?.phase||'')+(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.boxHome?.phase||'')+(s.jigsaw?.phase||'')+(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

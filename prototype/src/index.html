@@ -50,6 +50,10 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
  font-size:14px;line-height:var(--line);white-space:pre-line;line-break:strict;word-break:normal;overflow-wrap:anywhere;text-wrap:balance;
 }
 /* The overlay is outside the captured canvas and never takes a tap. */
+#boxOrder,#boxLater{position:absolute;z-index:3;left:23.33%;top:65%;width:53.34%;height:12.22%;min-height:0;background:transparent;color:transparent;border:0;box-shadow:none}
+#boxLater{top:79.44%;height:11.11%}
+#boxOrder:active,#boxLater:active{background:#ffffff35}
+#boxOrder:focus-visible,#boxLater:focus-visible{outline:3px solid #43ebe5}
 #playfield{position:relative;min-width:0}
 #transferToast:not([hidden]){
  position:absolute;inset:9px 8px auto;margin:auto;max-width:320px;z-index:2;pointer-events:none;
@@ -586,6 +590,8 @@ button:disabled :is(strong,small){color:inherit}
 <nav id="checkBar" hidden aria-label="イベント確認"></nav>
 <div id="playfield">
 <canvas width="360" height="360" id="stage" aria-label="家の中。左上に器、右下に机。床を押して移動"></canvas>
+<button id="boxOrder" data-act="box-order" hidden>注文する</button>
+<button id="boxLater" data-act="box-later" hidden>今は買わない</button>
 <div id="ribbon" aria-hidden="true" hidden></div>
 <div id="roomTools" hidden>
 <button hidden id="bellTool" data-act="guest-doorstep"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="#ffdb75" d="M9 1h2v2h3v2h2v7h2v3H2v-3h2V5h2V3h3zM8 16h4v2H8z"/><path fill="#fff4ce" d="M6 6h2v6H6z"/></svg><span></span></button>

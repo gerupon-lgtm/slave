@@ -947,6 +947,15 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  boxRebuilt:'段ボールハウスをもう一度組み立てた。',
+  boxInstalled:'段ボールハウスを部屋に置いた。',
+  boxOrdered:'ニャマゾンで段ボールハウスを注文した。',
+  boxUnboxed:'ニャマゾンの箱を開けたら、猫が中をのぞき込んだ。',
+  boxCrushed:'飛び込んで壊した別宅。片づけた跡をじっと見ていた。',
+  boxNap:'新しい家の隣で、配送用の箱に入って寝た。',
+  boxRest:'別宅でひと眠り。',
+  boxChew:'別宅の入口をかじった。',
+  boxDent:'別宅の屋根に乗ってへこませた。',
   inspect:'通販の荷物をくんくん、検品した。',
   stopped:'爪を立てたところで「こら！」。傷が増える前に止めた。',
   again:'扉を閉めたら、すぐに向こうから呼ばれた。',
@@ -1559,6 +1568,8 @@ function validReview(v){
 }
 
 function tick(s,dt,obscured=false){
+ if(s.scene==='boxStory'){s.catTime+=dt;tickBoxStory(s,dt);return}
+ if(s.boxHome&&!obscured&&s.scene==='room'&&boxIdle(s,dt))return;
  if(!obscured&&s.house&&s.diary){
   if(!standardTrials.has(s))tickDoorstep(s,dt);
   if(!guidedTrials.has(s)&&!standardTrials.has(s)&&!skipMoleOffers.has(s))tickPace(s);
@@ -1639,7 +1650,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
- if(!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
+ if(!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:
@@ -1671,7 +1682,7 @@ function valid(s){
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  validJigsaw(s)&&validScent(s)&&choice(s.scene,'jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  validJigsaw(s)&&validScent(s)&&choice(s.scene,'boxStory','jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&

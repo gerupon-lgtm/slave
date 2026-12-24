@@ -610,6 +610,10 @@ function registerChecks(){
  });
  group='組み立て遊び';
  add('plane-build','飛行機のプラモデル','胴体を置いたら、説明書に注目。翼はどちらからでも。',planeStart);
+ add('carton-ruin','別宅、ぺしゃんこ','猫が壊したら、スマホで再注文。「翌日へ」で届きます。',v=>boxPhase(v,'ruin',3));
+ add('carton-order','ニャマゾンで再注文','スマホの「注文する」をタップして、部屋から翌日へ。',v=>boxPhase(v,'phone'));
+ add('carton-delivery','ニャマゾンが届いた','開封を見守ったら組み立てて、部屋に置こう。',v=>boxPhase(v,'delivery'));
+ add('carton-nap','そっちかい！','作り直した別宅と、空になった配送用の箱。選ぶのは……。',v=>boxPhase(v,'nap'));
  add('carton-build','段ボールハウス','入口を付けると、屋根を待ちきれない住人が……。',cartonStart);
  add('carton-drag','床板をずるずる','猫が床板を引きずります。遠い端を少し引くか、胴を手前へ引いて「今！」で離そう。',v=>{
   cartonStart(v);const a=v.jigsaw;a.stolen=a.order.indexOf(0);a.attacks=1;

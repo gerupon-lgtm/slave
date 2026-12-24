@@ -652,6 +652,7 @@ function drawRoomInterior(s){
   r(tatamiAt.x-24+i*2,tatamiAt.y-4+i*3,7,1,'#fff0a2');
  }
  fixturesArt(s.house);kitchenCorner(s);
+ if(s.boxHome?.phase==='placed')boxModel(s,boxSpot.x,boxSpot.y,s.boxHome.wear);
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,roomPrintAngle(s.kitchen.prints,i),.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
@@ -1641,6 +1642,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 }
 
 function drawScene(s){
+ if(s.scene==='boxStory')return drawBoxStory(s);
  if(s.jigsaw){g.imageSmoothingEnabled=false;return drawJigsaw(s.jigsaw,s.name,jigBest(s,s.jigsaw))}
  if(s.visit?.kind==='guest')return drawGuest(s);
  if(s.visit)return drawVisit(s);

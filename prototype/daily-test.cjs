@@ -252,6 +252,41 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
  }
  console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
+ // A replacement needs an explicit order, a new day and an unpacked kit.
+ {
+  const v=fresh();
+  function checkBox(phase){
+   assert.equal(v.boxHome.phase,phase);draw(v);assert(valid(copy(v)),phase);
+  }
+  function build(){
+   cartonStart(v);const a=v.jigsaw;jigBegin(a);
+   for(let i=0;i<5;i++){
+    if(i===3)tickJigsaw(v,4);
+    jigDown(a,jigHome(a.order.indexOf(i),a),0);jigUp(v,cartonKit[i],2000);
+   }
+   tickJigsaw(v,2.5);assert.equal(a.phase,'won');delete v.jigsaw;boxFinish(v);
+  }
+  build();checkBox('install');tick(v,4);checkBox('placed');
+  const best=v.buildTimes.carton;
+  assert(!boxAvailable(v));
+  const bad=copy(v);bad.boxHome.wear=4;assert(!valid(bad));
+  for(let i=0;i<3;i++){
+   assert.equal(v.boxHome.wear,i);
+   if(i===0)tick(v,60);else assert(boxBegin(v));
+   tick(v,2);checkBox('visit');tick(v,4);checkBox('placed');
+  }
+  assert(boxBegin(v));tick(v,2);checkBox('ruin');tick(v,8);checkBox('ask');
+  assert(!boxChoice(v,'box-order'));assert(boxChoice(v,'box-phone'));
+  tick(v,60);checkBox('phone');assert(boxChoice(v,'box-later'));checkBox('gone');
+  assert(boxBegin(v));assert(boxChoice(v,'box-order'));checkBox('receipt');
+  assert(!boxChoice(v,'box-order'));assert(boxChoice(v,'box-return'));checkBox('ordered');
+  assert(!boxBegin(v));assert(tomorrow(v,true));tick(v,.02);checkBox('delivery');
+  tick(v,6.5);checkBox('kit');assert(boxAvailable(v));assert.equal(v.jigsaw.picture,'carton');
+  delete v.jigsaw;v.scene='room';checkBox('kit');
+  build();tick(v,5);checkBox('nap');tick(v,3);checkBox('placed');
+  assert.equal(v.boxHome.wear,0);assert.equal(v.buildTimes.carton,best);
+ }
+ console.log('House wear, disposal, order, delivery, rebuild and shipping box nap OK');
  {
   const v=fresh();planeStart(v);let a=v.jigsaw;
   assert.equal(jigIntroBit(a,255),256);assert.equal(jigIntroBit(a,511),0);

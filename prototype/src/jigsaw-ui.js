@@ -1,5 +1,6 @@
 function jigPanel(a){
  const help=btn('jig-help','遊び方','mint');
+ if(a.picture==='carton'&&['inspect','won'].includes(a.phase))return row(btn('leave','部屋に置く','sun'));
  if(a.picture==='carton'||a.picture==='plane'){
   const leave=btn('leave','部屋に戻る');
   if(a.phase==='ready')return row(leave,help,btn('jig-go','組み立てる','sun'));
@@ -113,7 +114,7 @@ function jigRecords(){
  display('jigRecords',heading('制作記録　ベストタイム')+
   '<table class="buildTimes"><thead><tr><th>組み立て</th><th>制作</th><th>ベスト</th></tr></thead><tbody>'+
   line('タワー（小）',tower,jigSavedTime('tower'))+
-  line('段ボールハウス','何度でも',jigSavedTime('carton'))+
+  line('段ボールハウス',boxStatus(s),jigSavedTime('carton'))+
   line('飛行機','何度でも',jigSavedTime('plane'))+
   '</tbody></table><table class="buildTimes"><thead><tr><th>パズル</th><th>９枚</th><th>16枚</th></tr></thead><tbody>'+
   Object.entries(jigPictures).map(([key,name])=>line(name,jigSavedTime(key+'-9'),jigSavedTime(key+'-16'))).join('')+
@@ -358,6 +359,11 @@ function jigGuide(round){
  paint();previous=performance.now();requestAnimationFrame(frame);
 }
 function jigAction(id){
+ if(id.startsWith('box-')&&!popup.open){
+  if(id==='box-visit'&&s.boxHome?.phase==='placed')boxBegin(s);
+  else if(!boxChoice(s,id))return true;
+  until=0;save();draw(s);hud();return true;
+ }
  if(menu==='playMenu'&&id==='jig-records'){jigRecords();return true}
  if(menu==='jigRecords'&&id==='jig-list-back'){playMenu();return true}
  if(menu==='jigHelp'&&id==='demo-warnings'){jigWarnings(s.jigsaw);return true}
@@ -367,6 +373,10 @@ function jigAction(id){
   $('jigDemo').guideAction(id);return true;
  }
  if(menu==='playMenu'&&['play-jigsaw','play-carton','play-plane'].includes(id)&&freeRoom(s)){
+  if(id==='play-carton'&&!boxAvailable(s)){
+   if(boxBegin(s)){close();until=0;save();draw(s);hud()}
+   return true;
+  }
   close();stopBuzz();keys.clear();press=null;until=0;
   if(id==='play-plane')planeStart(s);else if(id==='play-carton')cartonStart(s);else jigStart(s);
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
@@ -384,6 +394,7 @@ function jigAction(id){
   }
   if(id==='jig-go'&&a.phase==='ready')jigPhase(a,'countdown');
   else if(id==='jig-again'&&['won','lost'].includes(a.phase)){
+   if(a.picture==='carton'&&a.phase!=='lost')return true;
    if(a.picture==='tower'){
     if(a.phase!=='lost'||!towerStart(s,a.dawn))return true;
    }
@@ -430,4 +441,41 @@ function jigSetTimes(reset){
   localStorage.setItem(config,JSON.stringify(settings));
   status.textContent=reset?'標準に戻しました。':'保存しました。';
  }catch{status.textContent='端末に保存できないため、今回だけ反映します。'}
+}
+
+function boxLabel(v){
+ const b=v.boxHome;
+ if(!b)return '段ボールハウス';
+ if(b.phase==='placed')return b.wear===3?'ぼろぼろの別宅':'別宅で遊ぶ';
+ if(b.phase==='ordered')return v.day>b.day?'荷物を開ける':'明日お届け';
+ if(b.phase==='kit')return 'ハウス再組み立て';
+ return 'ニャマゾン';
+}
+function boxStatus(v){
+ const b=v.boxHome;
+ if(!b)return '制作可';
+ if(b.phase==='placed')return b.wear===3?'ぼろぼろ':'設置済み';
+ if(b.phase==='ordered')return v.day>b.day?'配達済み':'注文済み';
+ return b.phase==='kit'?'再制作可':'再注文可';
+}
+function boxPanel(b){
+ switch(b.phase){
+ case 'ask':return row(btn('box-later','あとで'),btn('box-phone','ニャマゾンを見る','sun'));
+ case 'phone':return '';
+ case 'receipt':return row(btn('box-return','部屋に戻る','mint'));
+ default:return row('<button disabled>'+({delivery:'開封中',install:'設置中',nap:'検品中',ruin:'……',visit:'別宅で遊んでいます'})[b.phase]+'</button>');
+ }
+}
+function boxCaption(b){
+ const t=b.t;
+ switch(b.phase){
+ case 'install':return '表札も付けたし、今日からここが別宅です。\n部屋のハウスをタップしてみよう。';
+ case 'visit':return ['すっぽり。もう寝ちゃった。','下僕「入口、広げてるの？」','下僕「そこは乗るところじゃ……！」'][b.wear];
+ case 'ruin':return t<1.6?'おしりをふりふり、狙いを定めて……':t<3.7?'下僕「あーあ、壊しちゃったね。」':t<6.4?'下僕「捨てよう。」':'さっきまでおうちがあった場所を、じっと見ている。';
+ case 'ask':return '下僕「……また買ってあげようか？」';
+ case 'phone':return '下僕「同じおうち、もう一つ買う？」';
+ case 'receipt':return '注文完了！　明日の朝に届きます。';
+ case 'delivery':return t<1.4?'ピンポーン！　ニャマゾンからお届けもの。':t<3.55?'テープをはがす手元を、じーっ。':t<4.65?'下僕「開けるよ？」':'下僕「ちょっと、中身を出させて……」';
+ case 'nap':return t<2?'下僕「新しいおうち、どう？」':t<4?'……そっち？':'下僕「そっちかい！」\n配送用の箱で、すやすや。';
+ }
 }
