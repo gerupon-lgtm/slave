@@ -1,11 +1,65 @@
 // A little lakeside postcard, cut out of the same painting as the reference.
 const jigCards=new WeakMap();
-function jigCard(){
- if(jigCards.has(catStyle))return jigCards.get(catStyle);
+function jigTreat(){
+ // An entire puzzle for a single snack. Most of the box really is blank.
+ r(0,0,162,162,'#fff3cf');
+ g.save();g.translate(81,81);g.rotate(-.22);
+ block(-60,-14,120,28,'#dc3548');
+ r(-55,-11,110,3,'#ff8264');r(-55,9,110,3,'#ad2143');
+ for(const x of [-57,51])for(let i=0;i<3;i++)r(x+i*2,-12,1,25,'#ffae75');
+ oval(-39,0,10,10,'#ffda60','#ffda60');
+ shape([-47,-5,-43,-2,-39,-4,-33,0,-39,4,-43,2,-47,5],sealRed,null);
+ r(-38,-1,2,2,ink);printLabel('にゃーる',9,0,17,'#fffbe5',72);
+ g.restore();
+}
+function jigBird(){
+ r(0,0,162,162,'#89d7cf');oval(115,40,31,31,'#fff1ac','#fff1ac');
+ for(let i=0;i<12;i++)oval(i*17,142-i%4*11,24,30,i%2?'#55ad88':'#338f7a','#338f7a');
+ shape([0,127,97,106,162,86,162,94,97,114,0,140],'#774139',ink);
+ for(const [x,y] of [[12,19],[36,6],[154,92],[138,119],[51,155]]){
+  oval(x,y,17,7,'#337565');oval(x-8,y+10,8,12,'#9bbf51');
+  oval(x+5,y+7,5,5,'#f8604f');
+ }
+ for(const x of [80,92])shape([x,98,x-3,111,x+3,111],null,ink,3);
+ shape([65,78,14,92,30,96,25,106,78,95],'#255289');
+ oval(79,80,34,24,'#3373ac');oval(90,84,23,19,'#ffb044','#ffb044');
+ shape([110,48,131,58,108,62],'#fc9648');
+ oval(95,55,23,22,'#216499');oval(101,52,6,6,ink);r(101,48,3,3,cream);
+ shape([82,70,64,65,34,87,63,88,79,81],'#56b7dd');
+ shape([72,72,53,81],null,cream,3);
+}
+function jigVacuum(){
+ r(0,0,162,162,'#efaa78');
+ for(let y=0;y<162;y+=28){
+  r(0,y,162,3,'#b36b58');r(y*3%150,y,3,28,'#b36b58');
+ }
+ r(0,0,162,47,'#83aec6');r(0,43,162,8,cream);
+ shape([99,96,132,73,144,45,132,21,107,14,83,26,71,45],null,ink,14);
+ shape([99,96,132,73,144,45,132,21,107,14,83,26,71,45],null,'#617590',9);
+ oval(116,126,34,12,'#994e49','#994e49');
+ oval(111,106,33,25,'#d93f58');oval(129,118,15,15,'#313653');
+ oval(129,118,7,7,'#9caabd');block(92,94,22,10,cream);
+ shape([73,41,33,122],null,ink,12);shape([73,41,33,122],null,'#d8e4e1',7);
+ shape([7,126,59,115,69,131,13,144],'#374664');
+ shape([14,129,55,121],null,'#f35e4a',5);
+ for(const [x,y] of [[9,85],[73,150],[29,67],[58,104]])oval(x,y,4,3,cream);
+}
+function jigCard(picture='lake'){
+ let cards=jigCards.get(catStyle);
+ if(!cards){cards=new Map();jigCards.set(catStyle,cards)}
+ if(cards.has(picture))return cards.get(picture);
  const c=document.createElement('canvas'),main=g;
  c.width=c.height=162;
  try{
   g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  if(picture==='treat')jigTreat();
+  else if(picture==='bird')jigBird();
+  else if(picture==='vacuum')jigVacuum();
+  else jigLake();
+ }finally{g=main}
+ cards.set(picture,c);return c;
+}
+function jigLake(){
   r(0,0,162,162,'#66cdea');r(0,39,162,27,'#9ce4eb');r(0,56,162,20,'#ffe2a2');
   oval(129,28,17,17,'#ffdf76','#ffdf76');
   for(const [x,y] of [[-5,22],[37,36],[117,49],[72,10]]){
@@ -30,12 +84,23 @@ function jigCard(){
    r(x-3,y-1,7,3,i%2?'#fff1c9':'#ff7b79');r(x-1,y-3,3,7,'#ffcf55');
   }
   cat(53,145,5,.8,true);
- }finally{g=main}
- jigCards.set(catStyle,c);return c;
 }
-// Adjacent edges have opposite traversal, but the same signed displacement.
-function jigPath(id){
- const col=id%3,row=Math.floor(id/3);
+// One shared sign per internal seam. Even on blank cream, all 16
+// silhouettes differ. Reverse the sign for the neighbouring tile.
+function jigEdges(id,n){
+ const col=id%n,row=Math.floor(id/n);
+ if(n===3){
+  const k=id%2?1:-1;
+  return [row?k:0,col<2?-k:0,row<2?k:0,col?-k:0];
+ }
+ const horizontal=[1,-1,-1,-1, 1,-1,1,-1, 1,-1,1,-1];
+ const vertical=[-1,1,-1, -1,-1,-1, 1,1,1, -1,1,-1];
+ const side=row*3+col;
+ return [row?-horizontal[id-4]:0,col<3?vertical[side]:0,
+  row<3?horizontal[id]:0,col?-vertical[side-1]:0];
+}
+function jigPath(id,n){
+ g.save();g.scale(3/n,3/n);
  g.beginPath();g.moveTo(-27,-27);
  function edge(x,y,dx,dy,bulge){
   const point=(s,h)=>[x+dx*s+dy*h*bulge,y+dy*s-dx*h*bulge];
@@ -46,17 +111,18 @@ function jigPath(id){
   }
   g.lineTo(...point(54,0));
  }
- const k=id%2?1:-1;
- edge(-27,-27,1,0,row?k:0);edge(27,-27,0,1,col<2?-k:0);
- edge(27,27,-1,0,row<2?k:0);edge(-27,27,0,-1,col?-k:0);g.closePath();
+ const [top,right,bottom,left]=jigEdges(id,n);
+ edge(-27,-27,1,0,top);edge(27,-27,0,1,right);
+ edge(27,27,-1,0,bottom);edge(-27,27,0,-1,left);g.closePath();g.restore();
 }
-function jigPiece(id,x,y,scale=1,loose=false){
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);
+function jigPiece(a,id,x,y,scale=1,loose=false){
+ const n=Math.sqrt(a.order.length),d=162/n;
+ g.save();g.translate(x,y);g.scale(scale,scale);
  if(loose){
-  g.save();g.translate(1,3);jigPath(id);g.fillStyle='#572b37';g.fill();g.restore();
+  g.save();g.translate(1,3);jigPath(id,n);g.fillStyle='#572b37';g.fill();g.restore();
  }
- jigPath(id);g.save();g.clip();
- g.drawImage(jigCard(),-27-id%3*54,-27-Math.floor(id/3)*54);g.restore();
+ jigPath(id,n);g.save();g.clip();
+ g.drawImage(jigCard(a.picture),-(id%n+.5)*d,-(Math.floor(id/n)+.5)*d);g.restore();
  g.strokeStyle=loose?'#39283a':'#2d354d66';g.lineWidth=loose?1.8:.8;g.stroke();g.restore();
 }
 // Bend the legs below the belly of the bristling pose (frame 11).
@@ -130,6 +196,7 @@ function bristlingFaceMirrored(x,y,z){
  g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true);g.restore();
 }
 function drawJigsaw(a){
+ const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
  const p=a.phase,h=jigHands.get(a),m=jigPose(a),t=a.t;
  g.save();
  r(0,0,360,360,'#da945f');
@@ -138,50 +205,51 @@ function drawJigsaw(a){
   for(let j=0;j<5;j++)r((i*93+j*43)%354,41+i*36+j*5,12+8*j,2,'#cf8457');
  }
  r(0,0,360,40,ink);r(0,40,360,3,'#844436');
- printLabel('ジグソーパズル',76,20,16,cream,137);
- printLabel(a.done.length+' / 9',201,20,16,cream);
+ printLabel(jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
+ printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
- printLabel(['inspect','won'].includes(p)?(jigSeconds-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left)+' 秒',302,20,15,'#fffbe5',89);
+ printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left)+' 秒',302,20,15,'#fffbe5',89);
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');
  r(152,57,166,166,ink);r(154,59,162,162,'#295665');
- for(let i=0;i<9;i++){
-  const q=jigCell(i);
-  g.save();g.translate(q.x,q.y);jigPath(i);g.strokeStyle='#73a19b';g.lineWidth=1.2;g.stroke();g.restore();
+ for(let i=0;i<count;i++){
+  const q=jigCell(i,a);
+  g.save();g.translate(q.x,q.y);jigPath(i,n);g.strokeStyle='#73a19b';g.lineWidth=1.2;g.stroke();g.restore();
  }
  block(4,239,352,119,'#884947');block(4,236,352,119,'#f8dba3');
+ if(a.picture==='treat')r(80,238,274,115,'#cf9369');
  r(78,242,2,107,'#bd815a');printLabel('お手本',42,254,13,ink);
- block(8,268,66,66,cream);g.drawImage(jigCard(),11,271,60,60);
+ block(8,268,66,66,cream);g.drawImage(jigCard(a.picture),11,271,60,60);
  const completed=p==='won'||p==='inspect';
- if(completed)g.drawImage(jigCard(),154,59);
- for(let i=0;i<9;i++){
-  const id=a.order[i],home=jigHome(i),cell=jigCell(id),done=a.done.includes(i);
+ if(completed||p==='ready'&&!a.done.length)g.drawImage(jigCard(a.picture),154,59);
+ for(let i=0;i<count;i++){
+  const id=a.order[i],home=jigHome(i,a),cell=jigCell(id,a),done=a.done.includes(i);
   if((i===a.stolen&&p!=='ready')||i===h?.slot||(done&&completed))continue;
   if(p==='scatter'){
    const w=smooth(t,0,1.45),air=Math.sin(w*Math.PI);
    const start=done?cell:dist(home,a.origin)<1?{x:108,y:277}:home;
    g.save();g.translate(start.x+(home.x-start.x)*w+(i%2?-1:1)*air*32,start.y+(home.y-start.y)*w-air*(50+i*6));
-   g.rotate((i%2?1:-1)*Math.PI*2*w);jigPiece(id,0,0,1-.26*w,true);g.restore();
-  }else if(done)jigPiece(id,cell.x,cell.y);
-  else jigPiece(id,home.x,home.y,.74,true);
+   g.rotate((i%2?1:-1)*Math.PI*2*w);jigPiece(a,id,0,0,1-(1-trayScale)*w,true);g.restore();
+  }else if(done)jigPiece(a,id,cell.x,cell.y);
+  else jigPiece(a,id,home.x,home.y,trayScale,true);
  }
- if(p==='lunge'&&t<.42)jigPiece(a.order[a.stolen],a.origin.x,a.origin.y,.82,true);
+ if(p==='lunge'&&t<.42)jigPiece(a,a.order[a.stolen],a.origin.x,a.origin.y,.82,true);
  const mouth=jigCat(a,h,m);
  if(a.stolen>=0&&p!=='ready'&&!(p==='lunge'&&t<.42)){
-  const home=jigHome(a.stolen);
+  const home=jigHome(a.stolen,a);
   const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
   const q=p==='rage'?{x:108,y:277}:home;
   const x=mouth.x+(q.x-mouth.x)*w,y=mouth.y+13+(q.y-mouth.y-13)*w;
-  jigPiece(a.order[a.stolen],x,y,.62+.12*w,true);
+  jigPiece(a,a.order[a.stolen],x,y,.62+(trayScale-.62)*w,true);
  }
  if(h?.kind==='tile'){
   const x=h.pt.x,y=h.pt.y-14;
-  const goal=jigCell(a.order[h.slot]);
-  if(jigFits(h.pt,goal)){
-   g.save();g.translate(goal.x,goal.y);jigPath(a.order[h.slot]);
+  const goal=jigCell(a.order[h.slot],a);
+  if(jigFits(h.pt,goal,a)){
+   g.save();g.translate(goal.x,goal.y);jigPath(a.order[h.slot],n);
    g.strokeStyle=gold;g.lineWidth=5;g.stroke();g.restore();
   }
-  jigPiece(a.order[h.slot],x,y,.94,true);
+  jigPiece(a,a.order[h.slot],x,y,.94,true);
  }
  if(p==='won'){
   const verdict={sand:'砂をかけられた',rub:'お気に入り',paw:'念入りに確認',ignore:'興味なし'}[a.verdict];
@@ -196,7 +264,7 @@ function drawJigsaw(a){
   printLabel('完成',0,17,19,sealRed);g.restore();
  }
  if(p==='ready'||completed||p==='lost'){
-  const text=p==='ready'?'９ピース':p==='lost'?'時間切れ':p==='inspect'?'完成！':'検品済み';
+  const text=p==='ready'?count+'ピース':p==='lost'?'時間切れ':p==='inspect'?'完成！':'検品済み';
   block(13,209,119,32,p==='lost'?'#963c49':'#236d70',cream);
   printLabel(text,72,225,16,cream,108);
  }

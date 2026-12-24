@@ -1,7 +1,7 @@
 function jigPanel(a){
- const exit=btn('leave','部屋に戻る');
- if(a.phase==='ready')return row(exit,btn('jig-go','はじめる','sun'));
- if(a.phase==='won'||a.phase==='lost')return row(exit,btn('jig-again','もう一度','mint'));
+ const exit=btn('leave','部屋に戻る'),choose=btn('jig-choose','絵柄・枚数','mint');
+ if(a.phase==='ready')return row(exit,a.done.length?'':choose,btn('jig-go','はじめる','sun'));
+ if(a.phase==='won'||a.phase==='lost')return row(exit,choose,btn('jig-again','もう一度','sun'));
  return row(exit,btn('jig-help','遊び方','mint'));
 }
 function jigCaption(a){
@@ -10,7 +10,10 @@ function jigCaption(a){
  if(a.notice)return 'ここじゃないみたい。左下のお手本を見よう。';
  if(h?.held>0)return 'ウー……！　今ならまだ手を離せる。';
  switch(a.phase){
- case 'ready':return a.stolen>=0?'猫がピースを狙ってる！\nくわえたら、胴を手前へ引いてみよう。':'左下のお手本を見て、ピースをドラッグ。\n猫が見ている間は、そーっと。';
+ case 'ready':
+  if(a.stolen>=0)return '猫がピースを狙ってる！\nくわえたら、胴を手前へ引いてみよう。';
+  if(a.done.length)return 'あと'+(a.order.length-a.done.length)+'枚！　そっとはめてみよう。';
+  return ({treat:'下僕「この余白、どこの余白だよ……」',bird:'小鳥にくぎづけ。ピースまで狙われそう。',vacuum:'下僕「絵なら怖くないよね……？」',lake:'左下のお手本を見て、ピースをドラッグ。'})[a.picture||'lake']+'\n猫が見ている間は、そーっと。';
  case 'watch':return a.risk>.3?'前足が動いた。手を止めよう。':'じーっ。見られている間はゆっくり。';
  case 'away':return 'よそ見してる。今のうち！';
  case 'sleep':return 'すぅ……。今なら急いでも大丈夫。';
@@ -20,21 +23,50 @@ function jigCaption(a){
  case 'rage':return '下僕「ちょ、ちょっと待って！」';
  case 'scatter':return '下僕「取り返したけど……」';
  case 'inspect':return '完成！　ただいま検品中……';
- case 'won':return ({rub:'すりすり。下僕「お気に召しましたか！」',sand:'砂かけ。下僕「埋めないでください。」',ignore:'下僕「もう少し見て……」',paw:'前足で再検査。下僕「そこは触らないで……」'})[a.verdict];
+ case 'won':
+  if(a.picture==='treat'&&a.verdict==='rub')return 'すりすり。下僕「本物も出せってこと？」';
+  if(a.picture==='vacuum'&&a.verdict==='sand')return '下僕「掃除機に砂かけるの……？」';
+  if(a.picture==='bird'&&a.verdict==='paw')return 'ちょん、ちょん。下僕「飛ばないよ？」';
+  return ({rub:'すりすり。下僕「お気に召しましたか！」',sand:'砂かけ。下僕「埋めないでください。」',ignore:'下僕「もう少し見て……」',paw:'前足で再検査。下僕「そこは触らないで……」'})[a.verdict];
  case 'lost':return '時間切れ。'+a.done.length+'枚はまった。次は猫のよそ見を狙おう。';
+ }
+}
+function jigChooser(count,picture){
+ const choice=(id,label,selected)=>btn(id,(selected?'✓ ':'')+label,selected?'mint':'');
+ const cards=Object.entries(jigPictures).map(([key,label])=>
+  choice('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162" style="display:block;width:64px;height:64px;margin:3px auto"></canvas>'+label,key===picture));
+ display('jigChoose',heading('絵柄と枚数')+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+cards.join('')+'</div>'+
+  row(choice('jig-size-9','９枚・15秒',count===9),choice('jig-size-16','16枚・30秒',count===16))+
+  '<p>好きな絵ほど、猫は長く見つめます。</p>'+
+  row(btn('jig-cancel','戻る'),btn('jig-set','これにする','sun')));
+ popup.dataset.count=count;popup.dataset.picture=picture;
+ for(const key of Object.keys(jigPictures)){
+  const c=popup.querySelector('[data-act="jig-pic-'+key+'"] canvas');
+  c.getContext('2d').drawImage(jigCard(key),0,0);
  }
 }
 function jigAction(id){
  if(menu==='playMenu'&&id==='play-jigsaw'&&freeRoom(s)){
   close();stopBuzz();keys.clear();press=null;until=0;jigStart(s);
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
- else if(s.jigsaw&&!popup.open){
+ else if(menu==='jigChoose'&&s.jigsaw){
+  const count=Number(popup.dataset.count),picture=popup.dataset.picture;
+  if(id==='jig-cancel')close();
+  else if(id==='jig-set'){close();jigStart(s,count,picture)}
+  else if(id==='jig-size-9'||id==='jig-size-16'){jigChooser(Number(id.slice(9)),picture);return true}
+  else if(id.startsWith('jig-pic-')&&Object.hasOwn(jigPictures,id.slice(8))){jigChooser(count,id.slice(8));return true}
+  else return false;
+ }else if(s.jigsaw&&!popup.open){
   const a=s.jigsaw;
+  if(id==='jig-choose'&&['ready','won','lost'].includes(a.phase)){
+   jigChooser(a.order.length,a.picture||'lake');return true;
+  }
   if(id==='jig-go'&&a.phase==='ready')jigBegin(a);
-  else if(id==='jig-again'&&['won','lost'].includes(a.phase)){jigStart(s);jigPhase(s.jigsaw,'watch')}
+  else if(id==='jig-again'&&['won','lost'].includes(a.phase)){jigStart(s,a.order.length,a.picture);jigPhase(s.jigsaw,'watch')}
   else if(id==='jig-help'){
    releasePointer();
-   display('jigHelp',heading('ジグソーパズル')+'<p>60秒で９枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p><p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたピースは、口元からそっと引くか、飽きるまで待とう。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
+   display('jigHelp',heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p><p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたピースは、口元からそっと引くか、飽きるまで待とう。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
    return true;
   }else return false;
  }else return false;

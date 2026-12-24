@@ -32,23 +32,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const step=seconds=>{for(let i=0;i<Math.round(seconds*100);i++)tickJigsaw(v,.01)};
   const originalSleeve=sleeve;
   sleeve=()=>assert.fail("Unexpected player arm in jigsaw");
-  const slide=(i,ms)=>{jigDown(a,jigHome(i),0);draw(v);jigUp(v,jigCell(a.order[i]),ms)};
-  step(2);assert.equal(a.left,60);jigBegin(a);step(.8);
+  const slide=(i,ms)=>{jigDown(a,jigHome(i,a),0);draw(v);jigUp(v,jigCell(a.order[i],a),ms)};
+  step(2);assert.equal(a.left,15);jigBegin(a);step(.8);
   slide(0,2000);assert.deepEqual(a.done,[0]);
   jigPhase(a,'away');slide(1,25);assert.deepEqual(a.done,[0,1]);
   jigPhase(a,'sleep');slide(2,25);assert.equal(a.done.length,3);
   jigPhase(a,'watch');step(1);
-  jigDown(a,jigHome(3),0);jigMove(a,{x:170,y:90},40);
+  jigDown(a,jigHome(3,a),0);jigMove(a,{x:170,y:90},40);
   assert.equal(a.phase,'lunge');step(1.3);assert.equal(a.phase,'carry');
   assert(valid(copy(v)));draw(v);
   let m=jigPose(a);jigDown(a,m,0);draw(v);jigMove(a,{x:m.x+45,y:m.y},400);
   step(.8);assert.equal(a.stolen,-1);assert.equal(a.done.length,3);
   function theft(){
    jigPhase(a,'watch');step(.8);
-   jigDown(a,jigHome(3),0);jigUp(v,{x:155,y:95},20);
+   jigDown(a,jigHome(3,a),0);jigUp(v,{x:155,y:95},20);
    step(1.3);assert.equal(a.phase,'carry');
   }
   theft();step(5.7);assert.equal(a.stolen,-1);
+  jigStart(v,16);a=v.jigsaw;
   theft();
   function catchCat(){
    const m=jigPose(a),body={x:m.x-35,y:m.y};
@@ -64,15 +65,45 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   catchCat();step(.95);assert.equal(a.phase,'rage');draw(v);
   step(.7);draw(v);step(.5);assert.equal(a.phase,'scatter');draw(v);
   step(1.6);assert.equal(a.done.length,0);assert.equal(a.stolen,-1);
-  jigPhase(a,'away');for(let i=0;i<9;i++)slide(i,20);
+  jigPhase(a,'away');for(let i=0;i<16;i++)slide(i,20);
   const time=a.left;assert.equal(a.phase,'inspect');step(3);
   assert.equal(a.phase,'won');assert.equal(a.left,time);
   for(const verdict of jigVerdicts){
    a.verdict=verdict;draw(v);assert(valid(copy(v)));
   }
   const bad=copy(v);bad.jigsaw.order[0]=bad.jigsaw.order[1];assert(!valid(bad));
-  jigStart(v);a=v.jigsaw;jigBegin(a);step(60);
+  jigStart(v);a=v.jigsaw;jigBegin(a);step(15);
   assert.equal(a.phase,'lost');assert(valid(copy(v)));
+  for(const count of [9,16]){
+   const n=Math.sqrt(count),edges=Array.from({length:count},(_,i)=>jigEdges(i,n));
+   assert.equal(new Set(edges.map(e=>e.join())).size,count);
+   for(let i=0;i<count;i++){
+    if(i%n<n-1)assert.equal(edges[i][1],-edges[i+1][3]);
+    if(i+n<count)assert.equal(edges[i][2],-edges[i+n][0]);
+   }
+   for(const picture of Object.keys(jigPictures)){
+    jigStart(v,count,picture);a=v.jigsaw;
+    step(1);draw(v);assert.equal(a.left,count===9?15:30);
+    assert(valid(copy(v)));jigBegin(a);step(5);
+    assert.equal(a.phase,['treat','bird'].includes(picture)?'watch':'away');
+    jigPhase(a,'away');
+    for(let i=count-1;i>=0;i--){
+     slide(i,20);assert.equal(a.done.length,count-i);assert(valid(copy(v)));
+    }
+    assert.equal(a.phase,'inspect');step(2.4);draw(v);assert.equal(a.phase,'won');
+    const votes=jigVerdicts.map(key=>Array.from({length:100},(_,k)=>jigVerdict(a,'playful',(k+.5)/100)).filter(x=>x===key).length);
+    assert.equal(jigVerdicts[votes.indexOf(Math.max(...votes))],{treat:'rub',lake:'ignore',bird:'paw',vacuum:'sand'}[picture]);
+    assert(votes.every(x=>x>0));
+   }
+  }
+  assert.equal(jigVerdict({picture:'vacuum'},'sensitive',.8),'sand');
+  assert.equal(jigVerdict({picture:'vacuum'},'patient',.8),'ignore');
+  jigStart(v,16,'bird');a=v.jigsaw;jigBegin(a);step(29.99);
+  assert(a.left>0);step(.01);assert.equal(a.phase,'lost');
+  delete a.picture;assert(!valid(copy(v)));
+  jigStart(v);a=v.jigsaw;a.left=55;assert(!valid(copy(v)));
+  delete a.picture;assert(valid(copy(v)));draw(v);
+  a.picture='bogus';a.left=15;assert(!valid(copy(v)));
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
  }

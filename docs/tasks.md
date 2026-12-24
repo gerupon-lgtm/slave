@@ -2,19 +2,21 @@
 
 [未実装タスクと発案者向け試遊の準備](backlog.md) に、出会い・タイトル・引っ越しの順序案と、機能別の残作業をまとめた。
 
-## 本編 v0.88.2　ジグソーパズル
+## 本編 v0.89.0　ジグソーパズル
 
-[最初から](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.88.2#event=jigsaw-last)
+[最初から](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.89.0#event=jigsaw-last)
 
-部屋の「あそぶ」から「ジグソーパズル」を選び、「はじめる」を押します。食事中はお休みです。左下のお手本を見ながら、60秒以内に９枚をドラッグして湖畔の絵を完成させます。正しい場所に近づくと枠が金色になります。
+部屋の「あそぶ」→「ジグソーパズル」→「絵柄・枚数」で９枚（15秒）か16枚（30秒）を選びます。「これにする」で完成図を確認し、「はじめる」で計時開始。左下のお手本を見ながらピースをドラッグし、枠が金色になったら離します。食事中はお休みです。
+
+湖畔、にゃーる、小鳥、掃除機の４柄です。にゃーるは余白が多いので、凹凸が手がかり。好きな絵ほど長く見つめ、にゃーるには頬ずり、掃除機には砂かけ、遊び好きな猫は小鳥に前足で再検査をしがちです。「もう一度」は同じ条件で再挑戦。「絵柄・枚数」から変更もできます。
 
 猫が横で見ている間はゆっくり。よそ見や居眠りの間は急いでも大丈夫です。くわえられたピースは口元からそっと引くか、猫が飽きるまで待ちます。別のピースを先にはめても構いません。胴を手前に引き、抵抗してもつかみ続けると大暴れ。散らばったら残り時間で組み直します。
 
-９枚そろった瞬間に時計が止まります。頬ずり、砂かけ、再検査、無関心のどれでも完成です。手帳には完成、持ち去り、大暴れを記録します。検証用リンクは通常の記録に影響しません。
+全ピースがそろった瞬間に時計が止まります。頬ずり、砂かけ、再検査、無関心のどれでも完成です。手帳には完成、持ち去り、大暴れを記録します。検証用リンクは通常の記録に影響しません。
 
 ## 本編 v0.87.4　さかなでと検品ねこ
 
-[さかなで](https://cat-slave.sikumilab.com/?v=0.88.2#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.88.2#event=inspection)
+[さかなで](https://cat-slave.sikumilab.com/?v=0.89.0#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.89.0#event=inspection)
 
 「さかなで」では最初の逆撫でで猫耳の「？」が現れます。次の逆撫でで１目盛りずつ増え、最後の空き枠が脈打ちます。満タンで「！」に変わり、噛みつく前に消えます。個別確認でも方向と回数は伏せています。図鑑の再生時だけ矢印で撫でる方向を示します。２目盛りではしっぽの付け根を固定して激しく振り、目を細めて口をへの字にします。３目盛りで目つきが鋭くなり、満タンで牙を見せて唸ります。しっぽは約0.9秒で膨らみ、約1.2秒で元に戻ります。猫パンチの後も怒った顔がしばらく続き、表情が戻ると自動で部屋へ戻ります。４回目の噛みつきで下僕の手が現れ、猫パンチを受けて引っ込みます。
 
@@ -26,7 +28,7 @@ F-009。prototype/daily-test.cjs で検品４種・配達・図鑑再生・逆�
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.88.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.88.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.88.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.88.2#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.89.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.89.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.89.0#event=mole-occupy)
 
 prototype/daily-test.cjs で F-064 の入場と先行入力、F-070 の残像・占拠・中断復元・再戦・勝数を検証。tools/check-karuta.cjs で F-071 の先取り、確保、猫パンチ、見送り、連打、休憩、同時判定と最後の１枚を検証する。
 

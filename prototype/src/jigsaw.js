@@ -1,35 +1,59 @@
 // Slot numbers belong to the tray. order[slot] is the cell in the picture.
 // Pointer capture is transient. A suspended game keeps every piece, even the stolen one.
 const jigHands=new WeakMap();
-const jigSeconds=60;
+const jigPictures={lake:'湖畔',treat:'にゃーる',bird:'小鳥',vacuum:'掃除機'};
+// Unmarked nine-piece games are saves from the original one-minute edition.
+function jigSeconds(a){return a.picture===undefined?60:a.order.length===16?30:15}
+function jigInterest(a,nature){
+ switch(a.picture){
+ case 'treat':return 1;
+ case 'bird':return nature==='playful'?1:.55;
+ case 'vacuum':return nature==='sensitive'?-1:-.7;
+ default:return 0;
+ }
+}
+function jigVerdict(a,nature,roll=Math.random()){
+ // Cumulative probabilities for rubbing, burying, ignoring and pawing.
+ const odds=a.picture==='treat'?[.72,.75,.8]:
+  a.picture==='bird'?[.18,.23,nature==='playful' ? .27 : .42]:
+  a.picture==='vacuum'?[.04,nature==='sensitive' ? .87 : .71,.95]:[.2,.32,.77];
+ return jigVerdicts[odds.filter(limit=>roll>=limit).length];
+}
 const jigVerdicts=['rub','sand','ignore','paw'];
 const jigPhases=['ready','watch','away','sleep','lunge','carry','return','rage','scatter','inspect','won','lost'];
-function jigHome(i){
+function jigHome(i,a){
+ if(a?.order.length===16)return {x:103+(i%6)*46+(i>=12?46:0),y:257+Math.floor(i/6)*39};
  return {x:106+(i%5)*55+(i>=5?27:0),y:i<5?274:330};
 }
-function jigCell(i){return {x:181+i%3*54,y:86+Math.floor(i/3)*54}}
-function jigStart(v){
+function jigCell(i,a){
+ const n=a?.order.length===16?4:3,d=162/n;
+ return {x:154+(i%n+.5)*d,y:59+(Math.floor(i/n)+.5)*d};
+}
+function jigStart(v,count=9,picture='lake'){
  enterRoom(v);stopActivity(v);v.target=null;v.action='';v.scene='jigsaw';
- const order=Array.from({length:9},(_,i)=>i);
- for(let i=8;i;i--){
+ const order=Array.from({length:count},(_,i)=>i);
+ for(let i=count-1;i;i--){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- v.jigsaw={phase:'ready',t:0,left:jigSeconds,order,done:[],risk:0,stolen:-1,
+ v.jigsaw={phase:'ready',t:0,picture,order,left:jigSeconds({order,picture}),done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }
 function validJigsaw(v){
  const a=v.jigsaw;
  if(v.scene!=='jigsaw')return a===undefined;
  const n=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max;
- const slots=l=>Array.isArray(l)&&l.length<=9&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,8));
+ const count=a?.order?.length;
+ if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
+  typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
+ const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
  return !!a&&['empty','done'].includes(v.meal)&&jigPhases.includes(a.phase)&&
-  n(a.t,100)&&n(a.left,jigSeconds)&&n(a.notice,3)&&n(a.risk,1)&&
-  slots(a.order)&&a.order.length===9&&slots(a.done)&&
-  Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<9&&!a.done.includes(a.stolen)&&
+  n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
+  slots(a.order)&&slots(a.done)&&
+  Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
   (a.phase==='ready'||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&
   n(a.origin?.x,360)&&n(a.origin?.y,360)&&[a.visits,a.attacks].every(i=>Number.isInteger(i)&&n(i,1000))&&
-  (['won','inspect'].includes(a.phase)?a.done.length===9&&jigVerdicts.includes(a.verdict):a.done.length<9&&a.verdict==='');
+  (['won','inspect'].includes(a.phase)?a.done.length===a.order.length&&jigVerdicts.includes(a.verdict):a.done.length<count&&a.verdict==='');
 }
 function jigBegin(a){
  // The carry preview waits for Start so the player has time to read the controls.
@@ -89,7 +113,12 @@ function jigDown(a,pt,ms){
  if(a.phase==='carry'&&dist(pt,m)<25)kind='mouth';
  else if(a.phase==='carry'&&Math.hypot((pt.x-m.x+29)/51,(pt.y-m.y-3)/48)<1)kind='cat';
  else{
-  slot=a.order.findIndex((_,i)=>i!==a.stolen&&!a.done.includes(i)&&dist(pt,jigHome(i))<29);
+  let nearest=a.order.length===16?26:29;
+  for(let i=0;i<a.order.length;i++){
+   if(i===a.stolen||a.done.includes(i))continue;
+   const d=dist(pt,jigHome(i,a));
+   if(d<nearest){slot=i;nearest=d}
+  }
   if(slot<0)return;
  }
  jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0,fast:0});
@@ -117,8 +146,8 @@ function jigMove(a,pt,ms){
   }
  }
 }
-function jigFits(pt,target){
- return Math.min(dist(pt,target),dist({x:pt.x,y:pt.y-14},target))<=26;
+function jigFits(pt,target,a){
+ return Math.min(dist(pt,target),dist({x:pt.x,y:pt.y-14},target))<=(a.order.length===16?20:26);
 }
 function jigUp(v,pt,ms){
  const a=v.jigsaw;
@@ -127,13 +156,13 @@ function jigUp(v,pt,ms){
  const h=jigHands.get(a);
  jigHands.delete(a);
  if(!h||h.kind!=='tile')return;
- const target=jigCell(a.order[h.slot]);
- if(!jigFits(h.pt,target)){
+ const target=jigCell(a.order[h.slot],a);
+ if(!jigFits(h.pt,target,a)){
   a.notice=.95;return;
  }
  a.done.push(h.slot);a.notice=0;
- if(a.done.length===9){
-  a.verdict=jigVerdicts[Math.floor(Math.random()*jigVerdicts.length)];
+ if(a.done.length===a.order.length){
+  a.verdict=jigVerdict(a,v.nature);
   jigPhase(a,'inspect');note(v,diaryLines.play.jigsaw);
  }
 }
@@ -154,9 +183,9 @@ function tickJigsaw(v,dt){
  }
  if(a.phase==='watch'){
   a.risk=Math.max(0,a.risk-.34*dt);
-  if(a.t>=4.8){a.visits++;jigPhase(a,a.visits%2?'away':'sleep')}
+  if(a.t>=4.8+1.2*jigInterest(a,v.nature)){a.visits++;jigPhase(a,a.visits%2?'away':'sleep')}
  }else if(a.phase==='sleep'||a.phase==='away'){
-  if(a.t>=(a.phase==='sleep'?4.3:2.8))jigPhase(a,'watch');
+  if(a.t>=(a.phase==='sleep'?4.3:2.8)-.5*jigInterest(a,v.nature))jigPhase(a,'watch');
  }else if(a.phase==='lunge'&&a.t>=1.22){
   jigPhase(a,'carry');note(v,diaryLines.play.jigTheft);
  }else if(a.phase==='carry'){
@@ -172,7 +201,7 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='return'&&a.t>=.68){
   a.stolen=-1;jigPhase(a,'away');
  }else if(a.phase==='rage'&&a.t>=1.12){
-  a.origin=jigHome(a.stolen);a.stolen=-1;jigPhase(a,'scatter');note(v,diaryLines.play.jigRage);
+  a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,diaryLines.play.jigRage);
  }else if(a.phase==='scatter'&&a.t>=1.55){
   a.done=[];jigPhase(a,'sleep');
  }
