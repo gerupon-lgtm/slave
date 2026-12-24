@@ -1,8 +1,18 @@
 # 『下僕の日常』ミニゲーム企画メモ
 
+## 本編 v0.88.0　ジグソーパズル
+
+[最初から](https://cat-slave.sikumilab.com/?v=0.88.0#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.88.0#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.88.0#event=jigsaw-last)
+
+部屋の「あそぶ」から「ジグソーパズル」を選び、「はじめる」を押します。食事中はお休みです。左下のお手本を見ながら、60秒以内に９枚をドラッグして湖畔の絵を完成させます。正しい場所に近づくと枠が金色になります。
+
+猫が横で見ている間はゆっくり。よそ見や居眠りの間は急いでも大丈夫です。くわえられたピースは口元からそっと引くか、猫が飽きるまで待ちます。別のピースを先にはめても構いません。胴を手前に引き、抵抗してもつかみ続けると大暴れ。散らばったら残り時間で組み直します。
+
+９枚そろった瞬間に時計が止まります。頬ずり、砂かけ、再検査、無関心のどれでも完成です。手帳には完成、持ち去り、大暴れを記録します。検証用リンクは通常の記録に影響しません。
+
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.87.4#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.87.4#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.87.4#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.87.4#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.88.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.88.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.88.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.88.0#event=mole-occupy)
 
 1. ネズミ争奪戦で、前足が引いた穴からネズミが出ます。前足は見送って、ネズミを先取り。前足を叩くと猫に２点です。
 2. カルタで正解札を押さえた前足に触ると猫パンチ！　その札は猫が獲得します。押さえる前なら下僕が取れます。最後の１枚では発生しません。確認用イベントでは１枚目の「確保」を待ってタップ。

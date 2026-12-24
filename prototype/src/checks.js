@@ -608,6 +608,15 @@ function registerChecks(){
  add('karuta-guard','その札は渡さない','１枚目を押さえた前足にタップすると猫パンチ！　押さえる前なら先取りできます。',v=>{
   v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
  });
+ group='ジグソーパズル';
+ add('jigsaw','ジグソーパズル','左下のお手本を見ながら60秒で９枚を完成。猫の視線に注意。',jigStart);
+ add('jigsaw-carry','ピースの持ち去り','猫の胴を手前に引いて、離さずにつかまえてみよう。',v=>{
+  jigStart(v);const a=v.jigsaw;a.done=[0,1,2,3,4,5];a.stolen=6;a.attacks=1;
+  a.origin=jigHome(6);
+ });
+ add('jigsaw-last','最後の１ピース','最後の１枚をそっと置いて、検品ねこの反応を見てみよう。',v=>{
+  jigStart(v);v.jigsaw.done=[0,1,2,3,4,5,6,7];
+ });
  group='猫と下僕とラリーと';
  add('ball-play','猫と下僕とラリーと','左右に動いて返球。相手が逃したら１点。「シャー」も猫に１点。３点先取で勝ち！',v=>{
   inviteDuel(v,'rollBall');enterMatch(v);

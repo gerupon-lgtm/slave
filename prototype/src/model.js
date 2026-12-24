@@ -882,6 +882,9 @@ const diaryLines={
   wash:'そっと手を引くと、その場で毛づくろいを始めた。',
  },
  play:{
+  jigsaw:'猫の隣でジグソーパズルを完成させた。',
+  jigTheft:'ジグソーパズルのピースをくわえていかれた。',
+  jigRage:'取り返したピースを手に、散らばったパズルを見つめた。',
   karutaFound:'ソファの下から、猫がカルタの絵札を引っぱり出した。',
   karutaWin:'カルタで先に札を取った。悔しそうな前足が札をかきまぜた。',
   karutaCat:'カルタは猫の勝ち。札の上で得意げな顔。',
@@ -1578,6 +1581,7 @@ function advanceHome(s,dt){
  s.catTime+=dt;
  if(s.scene!=='room')delete s.house.dodge;
  if(s.scene==='kitchen')return tickKitchen(s,dt);
+ if(s.jigsaw)return tickJigsaw(s,dt);
  if(s.scene==='match')return tickMatch(s,dt);
  if(s.scene==='hug')return tickHug(s,dt);
  if(s.scene==='sniff')return tickSniff(s,dt);
@@ -1653,7 +1657,7 @@ function valid(s){
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  validScent(s)&&choice(s.scene,'room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  validJigsaw(s)&&validScent(s)&&choice(s.scene,'jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&

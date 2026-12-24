@@ -127,6 +127,11 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
+ if(s.jigsaw){
+  jigDown(s.jigsaw,coord(e),e.timeStamp);
+  if(jigHands.has(s.jigsaw)){press={id:e.pointerId,scene:s.scene};stage.setPointerCapture(e.pointerId)}
+  return;
+ }
  if(s.visit){
   const pt=coord(e);
   if(s.visit.phase==='hide'&&!s.visit.entering){
@@ -215,6 +220,7 @@ stage.onpointerdown=e=>{
 stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
+ if(s.jigsaw){jigMove(s.jigsaw,pt,e.timeStamp);return}
  if(press.drop){if(dist(pt,press)>14)press.dragged=true;return}
  if(s.scene==='kitchen'){kitchenPress(pt);return}
  if(s.chore){toolInput(pt);return}
@@ -238,6 +244,7 @@ stage.onpointermove=e=>{
 };
 // Clear the already painted frame as well, even if the next frame is paused.
 function releasePointer(){
+ if(s.jigsaw)jigHands.delete(s.jigsaw);
  const end=press;
  if(end?.scene==='kitchen'&&s.kitchen&&s.kitchen.mode!=='sweep')delete s.kitchen.hand;
  press=null;
@@ -246,6 +253,15 @@ function releasePointer(){
  return end;
 }
 stage.onpointerup=e=>{
+ if(s.jigsaw){
+  if(press?.id===e.pointerId){
+   const placed=s.jigsaw.done.length;
+   jigUp(s,e.clientX==null?null:coord(e),e.timeStamp);
+   if(s.jigsaw.done.length>placed)touchSound('touch');
+   releasePointer();save();hud();
+  }
+  return;
+ }
  if(s.match){handUp(e.pointerId);return}
  if(press?.id!==e.pointerId)return;
  // Some touchscreens deliver the last part of a quick sweep only on release.
@@ -524,6 +540,7 @@ function loop(now){
    walkTo(s.p.x+dx*8,s.p.y+dy*8)
   }
   const previousLife=s.life.phase,previousQuiz=s.quiz?.phase,previousCall=s.quiz&&quizCall(s.quiz);
+  const jigBefore=s.jigsaw?.phase;
   const finishingReverse=s.scene==='pet'&&s.touch.bristle===4;
   const previousOffer=dojoOffer(s);
   const beforeScent=s.scent?.t;
@@ -549,6 +566,10 @@ function loop(now){
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(s.jigsaw&&s.jigsaw.phase!==jigBefore){
+   const cue={carry:'nip',return:'land',rage:'growl',scatter:'thump',won:'sniff'}[s.jigsaw.phase];
+   if(cue)touchSound(cue);
+  }
   if(finishingReverse&&s.scene==='room'){
    press=null;pendingTap=null;keys.clear();until=0;dayReadyAt=now+420;stopBuzz();
   }
@@ -641,7 +662,7 @@ function loop(now){
    if(level===1)reactionSounds('reverseNip',t);
    if(level===4)reactionSounds('reverse',t);
   }
-  const state=(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.jigsaw?.phase||'')+(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

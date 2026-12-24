@@ -62,7 +62,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await run("close();started=true;fromTitle=false;s=firstMorning('くるみ');hud()");
   await tap('playMenu');await shot('shadows');
   assert.equal(await p.locator('.playShadow:disabled').count(),4);
-  assert.equal(await p.locator('.playOptions [data-act]').count(),1);
+  assert.equal(await p.locator('.playOptions [data-act]').count(),2);
   assert(!/道場|ラリー|ネズミ|カルタ/.test(await p.locator('.playOptions').textContent()));
   // Stress-test a longer catalogue without adding fictitious games to the build.
   assert(await run(`(()=>{

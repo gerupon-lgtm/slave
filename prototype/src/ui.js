@@ -384,6 +384,7 @@ function afterPet(s){
  note(s,diaryLines.touch.wash);
 }
 function leaveScene(){
+ if(s.jigsaw){delete s.jigsaw;dayReadyAt=performance.now()+420}
  if(s.scent){scentAction("scent-back");return}
  cancelFlehmen(s);
  if(s.scene==='hug')finishHug(s);
@@ -491,6 +492,7 @@ function activate(id,style=''){
  if(menu==='gestureMenu'&&['call','finger','turn','hey','slow-wink'].includes(id))close();
  if(id==='slow-wink')return slowWink();
  if(menu==='careMenu'&&id==='desk')close();
+ if(jigAction(id))return;
  if(menu==='playMenu'){
   if(id==='toy'){close();enterRoom(s)}
   else if(id.startsWith('play-')){
@@ -663,6 +665,7 @@ function activate(id,style=''){
  save()
 }
 const icons={
+ jigsaw:'<path fill="#ffce5b" d="M2 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 5v4H2v-5a3 3 0 1 0 0-5z"/>',
  dojo:'<path fill="#ff9f8c" d="M2 5h3v5H2zM6 2h3v5H6zM11 2h3v5h-3zM15 5h3v5h-3zM7 9h6v2h2v2h2v4h-2v1H5v-1H3v-4h2v-2h2z"/>',
  ball:'<circle cx="10" cy="10" r="8" fill="#ff874a" stroke="#fff4ce" stroke-width="2"/><path d="M3 9l6-6m-5 12L15 4m-4 13 6-6" stroke="#ffd160" stroke-width="2"/>',
  karuta:'<path fill="#fff0c6" stroke="#bd4841" stroke-width="2" d="M3 1h14v18H3z"/><path class="detail" fill="#e48435" d="M6 7l3 2h2l3-2v7H6z"/><path class="detail" fill="#bd4841" d="M5 3h4v3H5z"/>',
@@ -718,7 +721,7 @@ function playMenu(){
   return eating?'<button disabled>'+roomIcon(id)+label+'</button>':care('play-'+id,label,id);
  };
  display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices" role="group" aria-label="遊びの一覧">'+
-  care('toy','猫じゃらし')+gameIds.map(option).join('')+'</div>'+
+  care('toy','猫じゃらし')+(eating?'<button disabled>ジグソーパズル</button>':care('play-jigsaw','ジグソーパズル','jigsaw'))+gameIds.map(option).join('')+'</div>'+
   (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
   (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+btn('back','部屋に戻る'));
 }
@@ -1071,6 +1074,7 @@ function hud(){
  const instruction=quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();
  $('skipGuide').hidden=!instruction;
+ if(s.jigsaw)msg=jigCaption(s.jigsaw);
  const message=readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:notice||playTip||detail||instruction||msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
@@ -1119,14 +1123,14 @@ function hud(){
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
  const sniffHelp=btn('sniffHelp','猫吸い０回\n増やし方','sniff link');
- let panelKey=[!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey){if(s.match)updateHandPad(s.match);return}
  lastPanel=panelKey;
  $('panel').setAttribute('data-scene',s.scene);
  const mealNote=mealInProgress(s)&&!challenge&&!s.scent&&['pet','toy'].includes(s.scene)?
   '<div class="mealNote">食事はひと休み。部屋に戻ると再開します。'+(s.scene==='pet'?'<br>抱っこ・猫吸い・ミニゲームは食後に。':'')+'</div>':'';
- $('panel').innerHTML=(s.visit?visitPanel(s.visit):s.quiz?quizPanel(s):challenge?challengePanel(challenge):room?roomActions():
+ $('panel').innerHTML=(s.jigsaw?jigPanel(s.jigsaw):s.visit?visitPanel(s.visit):s.quiz?quizPanel(s):challenge?challengePanel(challenge):room?roomActions():
  s.scene==='kitchen'?kitchenPanel(s.kitchen):s.match?matchPanel(s.match):s.scene==='hug'?hugPanel():
  s.scent?scentPanel(s.scent):s.scene==='sniff'?sniffPanel():
  s.napTouch?row(btn('leave','そっと離れる','mint'),['bite','leave'].includes(s.napTouch.pet)?'':canSniff?btn('sniff','猫吸い　あと '+rank.available+' 回','sniff'):sniffHelp):

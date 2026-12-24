@@ -25,6 +25,48 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
  settings.flehmen={finger:0,food:0,tray:0,groom:0};
  const copy=v=>JSON.parse(JSON.stringify(v));
+ // A fast swipe is safe when the cat is distracted. The same movement
+ // while watched starts a theft. The in-flight hand never enters a save.
+ {
+  const v=fresh();jigStart(v);let a=v.jigsaw;
+  const step=seconds=>{for(let i=0;i<Math.round(seconds*100);i++)tickJigsaw(v,.01)};
+  const slide=(i,ms)=>{jigDown(a,jigHome(i),0);jigUp(v,jigCell(a.order[i]),ms)};
+  step(2);assert.equal(a.left,60);jigBegin(a);step(.8);
+  slide(0,2000);assert.deepEqual(a.done,[0]);
+  jigPhase(a,'away');slide(1,25);assert.deepEqual(a.done,[0,1]);
+  jigPhase(a,'sleep');slide(2,25);assert.equal(a.done.length,3);
+  jigPhase(a,'watch');step(1);
+  jigDown(a,jigHome(3),0);jigMove(a,{x:170,y:90},40);
+  assert.equal(a.phase,'lunge');step(1.3);assert.equal(a.phase,'carry');
+  assert(valid(copy(v)));draw(v);
+  let m=jigPose(a);jigDown(a,m,0);jigMove(a,{x:m.x+45,y:m.y},400);
+  step(.8);assert.equal(a.stolen,-1);assert.equal(a.done.length,3);
+  function theft(){
+   jigPhase(a,'watch');step(.8);
+   jigDown(a,jigHome(3),0);jigUp(v,{x:155,y:95},20);
+   step(1.3);assert.equal(a.phase,'carry');
+  }
+  theft();step(5.7);assert.equal(a.stolen,-1);
+  theft();
+  function catchCat(){
+   const m=jigPose(a),body={x:m.x-35,y:m.y};
+   jigDown(a,body,0);jigMove(a,{x:body.x,y:body.y+40},300);
+  }
+  catchCat();step(.4);jigUp(v,null,450);assert.equal(a.phase,'carry');
+  catchCat();step(.95);assert.equal(a.phase,'rage');draw(v);
+  step(1.2);assert.equal(a.phase,'scatter');draw(v);
+  step(1.6);assert.equal(a.done.length,0);assert.equal(a.stolen,-1);
+  jigPhase(a,'away');for(let i=0;i<9;i++)slide(i,20);
+  const time=a.left;assert.equal(a.phase,'inspect');step(3);
+  assert.equal(a.phase,'won');assert.equal(a.left,time);
+  for(const verdict of jigVerdicts){
+   a.verdict=verdict;draw(v);assert(valid(copy(v)));
+  }
+  const bad=copy(v);bad.jigsaw.order[0]=bad.jigsaw.order[1];assert(!valid(bad));
+  jigStart(v);a=v.jigsaw;jigBegin(a);step(60);
+  assert.equal(a.phase,'lost');assert(valid(copy(v)));
+  console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
+ }
  // Direction is measured per drag, independent of the number of move events.
  for(const stride of [2,50]){
   const v=fresh();beginPet(v,'more');
