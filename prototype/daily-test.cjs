@@ -30,7 +30,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  {
   const v=fresh();jigStart(v);let a=v.jigsaw;
   const step=seconds=>{for(let i=0;i<Math.round(seconds*100);i++)tickJigsaw(v,.01)};
-  const slide=(i,ms)=>{jigDown(a,jigHome(i),0);jigUp(v,jigCell(a.order[i]),ms)};
+  const originalSleeve=sleeve;
+  sleeve=()=>assert.fail("Unexpected player arm in jigsaw");
+  const slide=(i,ms)=>{jigDown(a,jigHome(i),0);draw(v);jigUp(v,jigCell(a.order[i]),ms)};
   step(2);assert.equal(a.left,60);jigBegin(a);step(.8);
   slide(0,2000);assert.deepEqual(a.done,[0]);
   jigPhase(a,'away');slide(1,25);assert.deepEqual(a.done,[0,1]);
@@ -39,7 +41,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigDown(a,jigHome(3),0);jigMove(a,{x:170,y:90},40);
   assert.equal(a.phase,'lunge');step(1.3);assert.equal(a.phase,'carry');
   assert(valid(copy(v)));draw(v);
-  let m=jigPose(a);jigDown(a,m,0);jigMove(a,{x:m.x+45,y:m.y},400);
+  let m=jigPose(a);jigDown(a,m,0);draw(v);jigMove(a,{x:m.x+45,y:m.y},400);
   step(.8);assert.equal(a.stolen,-1);assert.equal(a.done.length,3);
   function theft(){
    jigPhase(a,'watch');step(.8);
@@ -52,9 +54,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const m=jigPose(a),body={x:m.x-35,y:m.y};
    jigDown(a,body,0);jigMove(a,{x:body.x,y:body.y+40},300);
   }
-  catchCat();step(.4);jigUp(v,null,450);assert.equal(a.phase,'carry');
+  catchCat();step(.4);draw(v);jigUp(v,null,450);assert.equal(a.phase,'carry');
   catchCat();step(.95);assert.equal(a.phase,'rage');draw(v);
-  step(1.2);assert.equal(a.phase,'scatter');draw(v);
+  step(.7);draw(v);step(.5);assert.equal(a.phase,'scatter');draw(v);
   step(1.6);assert.equal(a.done.length,0);assert.equal(a.stolen,-1);
   jigPhase(a,'away');for(let i=0;i<9;i++)slide(i,20);
   const time=a.left;assert.equal(a.phase,'inspect');step(3);
@@ -65,6 +67,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const bad=copy(v);bad.jigsaw.order[0]=bad.jigsaw.order[1];assert(!valid(bad));
   jigStart(v);a=v.jigsaw;jigBegin(a);step(60);
   assert.equal(a.phase,'lost');assert(valid(copy(v)));
+  sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
  }
  // Direction is measured per drag, independent of the number of move events.

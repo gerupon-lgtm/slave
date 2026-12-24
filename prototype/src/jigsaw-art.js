@@ -66,11 +66,6 @@ function jigCat(a,h,m){
  const f=mad?11:p==='won'&&a.verdict==='rub'?5:p==='scatter'&&t<1.2?3:0;
  const size=1.19,x=m.x-36,y=m.y+41+(sleep?2*Math.sin(3*t):0);
  shadow(x+3,y,57,8);
- if(busy||p==='rage'&&t<.78){
-  const loosen=busy?0:smooth(t,.42,.78);
-  sleeve(x-28-110*loosen,y-32+115*loosen,2.12,1.25);
-  if(busy||t<.58)sleeve(x+22,y-30,1.08,1.42);
- }
  // Frames 22/23 already lift one forepaw. Pivot at the hind foot
  // so the paw makes contact with the table during each scrape.
  const scrape=p==='won'&&['sand','paw'].includes(a.verdict)&&t>.4&&t<3.25;
@@ -150,7 +145,6 @@ function drawJigsaw(a){
   const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
   const q=p==='rage'?{x:108,y:277}:home;
   const x=m.x+(q.x-m.x)*w,y=m.y+13+(q.y-m.y-13)*w;
-  if(p==='rage'&&t>=.58)sleeve(x-14*(1-w),y+11,1.08+.42*w,1.42);
   jigPiece(a.order[a.stolen],x,y,.62+.12*w,true);
  }
  if(h?.kind==='tile'){
@@ -160,8 +154,8 @@ function drawJigsaw(a){
    g.save();g.translate(goal.x,goal.y);jigPath(a.order[h.slot]);
    g.strokeStyle=gold;g.lineWidth=5;g.stroke();g.restore();
   }
-  sleeve(x+3,y+18,1.4,1.15);jigPiece(a.order[h.slot],x,y,.94,true);
- }else if(h?.kind==='mouth')sleeve(h.pt.x,h.pt.y+4,1.35,1.1);
+  jigPiece(a.order[h.slot],x,y,.94,true);
+ }
  if(p==='won'){
   const verdict={sand:'砂をかけられた',rub:'お気に入り',paw:'念入りに確認',ignore:'興味なし'}[a.verdict];
   block(89,249,252,92,'#fff1c9','#b4784c');
