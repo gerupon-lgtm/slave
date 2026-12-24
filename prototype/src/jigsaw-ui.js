@@ -100,7 +100,147 @@ function jigChooser(count,picture){
   c.getContext('2d').drawImage(jigCard(key),0,0);
  }
 }
+// The example borrows the shuffled tray but never touches the live round.
+function jigGuideSteps(a){
+ const kit=jigKit(a),steps=[];
+ for(let i=0;i<(kit?kit.length:3);i++){
+  if(i===2)steps.push({i,kind:'rescue',duration:3.2});
+  if(i===3&&kit===cartonKit)steps.push({i,kind:'wait',duration:4});
+  steps.push({i,kind:'place',duration:i===0?3:2.5});
+ }
+ return steps;
+}
+function jigGuideFrame(a,step,t){
+ const {i,kind}=step,kit=jigKit(a),slot=a.order.indexOf(i);
+ a.done=Array.from({length:i},(_,id)=>a.order.indexOf(id));
+ a.phase=kit===cartonKit&&i>=3?'inside':'watch';
+ a.t=4+t;a.stolen=-1;
+ jigHands.delete(a);
+ let touch,from,to,label;
+ if(kind==='wait'){
+  a.t=t;label=t<3.1?'屋根はちょっと待って':'今だ、屋根を載せよう';
+ }else if(kind==='rescue'){
+  a.phase='carry';a.t=Math.min(t,1);
+  a.stolen=slot;
+  const m=jigPose(a);
+  touch={x:m.x,y:m.y+13};
+  label=kit?'くわえたら、部品を長押し':'くわえたら、ピースを長押し';
+  if(t>=1.2&&t<1.6)jigHands.set(a,{kind:'mouth',held:t-1.2});
+  if(t>=1.6){
+   a.phase='return';a.origin=m;a.t=t-1.6;
+   touch=null;label='取り返せた！';
+   if(a.t>=.65){a.stolen=-1;a.phase='away'}
+  }
+ }else{
+  const u=smooth(t,.5,step.duration-.65);
+  from=jigHome(slot,a);to=jigCell(i,a);
+  const point={x:from.x+(to.x-from.x)*u,y:from.y+(to.y+14-from.y)*u};
+  label=i===0?(kit?'金色の場所へドラッグ':'お手本を見てドラッグ'):
+   i===1?'見られていたら、そーっと':kit?kit[i].name+'を載せよう':'よそ見の間に、さっと！';
+  if(!kit&&i===2)a.phase='away';
+  if(kit&&i===4)label=kit===cartonKit?'最後に表札をぺたり':'吊り玉を付けよう';
+  if(u<1){
+   touch=point;
+   if(t>=.5)jigHands.set(a,{kind:'tile',slot,pt:point});
+  }else{
+   a.done.push(slot);from=null;
+   if(kit===cartonKit&&i===2){a.phase='inside';a.t=0}
+   if(kit&&a.done.length===kit.length){a.phase='won';a.t=1;label='完成！'}
+  }
+ }
+ drawJigsaw(a,s.name);
+ r(0,0,360,40,ink);
+ printLabel(label,180,20,19,cream);
+ if(from){
+  g.save();g.setLineDash([4,6]);g.strokeStyle='#fff9cf';g.lineWidth=3;
+  g.beginPath();g.moveTo(from.x,from.y);g.lineTo(to.x,to.y);g.stroke();g.restore();
+  oval(to.x,to.y,8,8,gold,ink);
+ }
+ if(touch){
+  const radius=14+3*Math.sin(8*t);
+  g.beginPath();g.arc(touch.x,touch.y,radius,0,Math.PI*2);
+  g.lineWidth=5;g.strokeStyle='#36263e';g.stroke();
+  g.lineWidth=3;g.strokeStyle='#fffce6';g.stroke();
+  oval(touch.x,touch.y,4,4,cream,ink);
+ }
+ return label;
+}
+// All five steps stay visible together. Use the actual parts and attachment points.
+function jigDiagram(a){
+ const kit=jigKit(a),box=kit===cartonKit;
+ const part=box?(i,x,y,z)=>cartonPart(i,x,y,z,false,s.name):towerPart;
+ const title=box?'段ボールハウス':'キャットタワー';
+ display('jigHelp',heading(title+'の組み立て順')+
+  '<canvas id="jigOrder" width="800" height="1000" role="img" aria-label="'+kit.map(q=>q.name).join(' → ')+'" style="display:block;width:min(100%,48dvh);aspect-ratio:4/5;image-rendering:auto;touch-action:pan-y;cursor:default;margin:auto"></canvas>'+
+  row(btn('jig-back',a.phase==='ready'?'戻る':'つづける'),btn('demo-open','動きで見る ▶','mint')));
+ const prior=g;
+ try{
+  g=$('jigOrder').getContext('2d');g.scale(2,2);
+  for(let i=0;i<kit.length;i++){
+   const y=50+100*i,accent=i===4?'#ca493a':'#126b69';
+   r(0,y-48,400,96,i===4?'#ffdb8c':'#ffedc6');
+   r(264,y-48,136,96,i===4?'#a7e3cd':'#c2e2d9');
+   oval(31,y,21,21,accent,accent);
+   printLabel(String(i+1),31,y+1,27,'#ffffff');
+   printLabel(kit[i].name,115,y,24,ink,106);
+   part(i,215,y,(box?[.49,.52,.52,.45,.95]:[.55,1,.6,.58,1.35])[i]);
+   shape([260,y-5,278,y-5,278,y-14,294,y,278,y+14,278,y+5,260,y+5],accent,null);
+   const z=box ? .48 : .66;
+   for(const j of box?[1,3,2,0,4]:[0,1,2,3,4]){
+    if(j>i)continue;
+    const q=kit[j];
+    part(j,344+(q.x-239)*z,y+41+(q.y-223)*z,z);
+   }
+   if(i<4)shape([22,y+40,40,y+40,31,y+56],accent,null);
+  }
+ }finally{g=prior}
+}
+function jigGuide(round){
+ const a={...round,risk:0,notice:0},steps=jigGuideSteps(a);
+ const title=a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
+ let index=0,playing=!reduceMotion(),elapsed=playing?0:1,previous=0;
+ display('jigHelp',heading(title+'のお手本')+
+  '<canvas id="jigDemo" width="360" height="360" role="img" style="display:block;width:min(100%,52dvh);touch-action:pan-y;cursor:default;margin:auto;image-rendering:pixelated"></canvas>'+
+  row(btn('demo-prev','◀ 前'),btn('demo-play',playing?'一時停止':'再生','mint'),btn('demo-next','次 ▶'))+
+  row(jigKit(a)?btn('demo-order','組み立て順'):'',btn('jig-back',round.phase==='ready'?'戻る':'つづける','sun')));
+ const canvas=$('jigDemo'),control=popup.querySelector('[data-act="demo-play"]');
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+ function paint(){
+  const prior=g;
+  try{
+   g=ctx;g.save();
+   const label=withCatStyle(s.coatId,()=>jigGuideFrame(a,steps[index],elapsed));
+   canvas.setAttribute('aria-label',label);
+   printLabel((index+1)+'/'+steps.length,329,20,14,gold,48);
+  }finally{ctx.restore();g=prior}
+ }
+ function advance(by){
+  index=(index+by+steps.length)%steps.length;
+  elapsed=playing?0:steps[index].duration*.47;
+ }
+ canvas.guideAction=id=>{
+  if(id==='demo-play'){
+   playing=!playing;control.textContent=playing?'一時停止':'再生';
+  }else advance(id==='demo-next'?1:-1);
+  paint();
+ };
+ function frame(now){
+  if(!popup.open||menu!=='jigHelp'||!canvas.isConnected)return;
+  if(playing){
+   elapsed+=Math.min(.1,(now-previous)/1000);
+   if(elapsed>=steps[index].duration)advance(1);
+   paint();
+  }
+  previous=now;requestAnimationFrame(frame);
+ }
+ paint();previous=performance.now();requestAnimationFrame(frame);
+}
 function jigAction(id){
+ if(menu==='jigHelp'&&id==='demo-open'){jigGuide(s.jigsaw);return true}
+ if(menu==='jigHelp'&&id==='demo-order'){jigDiagram(s.jigsaw);return true}
+ if(menu==='jigHelp'&&['demo-play','demo-prev','demo-next'].includes(id)){
+  $('jigDemo').guideAction(id);return true;
+ }
  if(menu==='playMenu'&&['play-jigsaw','play-carton'].includes(id)&&freeRoom(s)){
   close();stopBuzz();keys.clear();press=null;until=0;
   if(id==='play-carton')cartonStart(s);else jigStart(s);
@@ -124,14 +264,7 @@ function jigAction(id){
    jigPhase(s.jigsaw,'countdown');
   }
   else if(id==='jig-help'){
-   releasePointer();
-   const kit=jigKit(a),box=a.picture==='carton';
-   const intro=kit?heading(box?'段ボールハウス':'キャットタワー')+
-    '<p><b>組み立て順</b><br>'+kit.map(q=>q.name).join(' → ')+'</p>'+
-    '<p>制限時間は30秒。下の部品を順番にドラッグして、金色の位置で離そう。</p>'+
-    (box?'<p>屋根が載らないときは、猫が頭を引っ込めるまで待とう。左の丸めた紙を転がすと、追いかけて家を壊すことも！</p>':''):
-    heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。左下のお手本を見ながらピースをドラッグして、正しい位置の近くで離そう。</p>';
-   display('jigHelp',intro+'<p>猫が見ている間はゆっくり。よそ見や居眠りがチャンス！</p><p>くわえたものは0.4秒押すか、少し引いて取り返そう。猫の胴を手前に引いたまま離さずにいると大暴れ！</p>'+btn('jig-back',a.phase==='ready'?'開始前に戻る':'つづける','mint'));
+   if(jigKit(a))jigDiagram(a);else jigGuide(a);
    return true;
   }else return false;
  }else return false;

@@ -171,6 +171,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
  }
  console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
+ // The guide uses a private board even during a live drag.
+ for(const [picture,n] of [['carton',5],['tower',5],['bird',9],['lake',16]]){
+  const v=fresh();jigStart(v,n,picture);const a=v.jigsaw;
+  jigBegin(a);jigDown(a,jigHome(0,a),0);
+  const before=copy(a),hand=jigHands.get(a),demo={...a};
+  for(const step of jigGuideSteps(demo)){
+   for(const t of [0,.9,1.3,1.8,step.duration-.1])jigGuideFrame(demo,step,t);
+  }
+  assert.deepEqual(copy(a),before);assert.equal(jigHands.get(a),hand);
+  assert.equal(demo.done.length,jigKit(a)?5:3);
+ }
  // Paper chase resets the house only once, even across save and reload.
  {
   const v=fresh();cartonStart(v);let a=v.jigsaw;
