@@ -2,7 +2,9 @@
 
 ## 段ボールハウス
 
-[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.92.2#event=carton-build)
+[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.93.0#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.93.0#event=carton-chase)
+
+段ボールハウスとキャットタワーは開始前に組み立て順を表示します。紙を転がすと25％の確率で猫が飛び出し、床板・奥の壁・入口が外れます。残り時間で組み立て直しです。崩れるのは1プレイに1回まで。待てば安全です。「紙を追って大崩壊」では「組み立てる」を押し、猫が顔を出したら左の丸めた紙をタップすると必ず発生します。
 
 部屋の「あそぶ」→「段ボールハウス」から何度でも遊べます。30秒で床板、奥の壁、入口、屋根、表札の順に金色の位置へドラッグします。猫が先に入居して屋根を載せられないときは、左の丸めた紙をタップして転がすと猫の気を引けます。何もしなくても少し待つと顔を引っ込めます。最後に猫の名前入りの表札を付けて完成。部屋の家具は変わりません。
 
@@ -10,15 +12,15 @@
 
 ## お迎え祝いのキャットタワー
 
-[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.92.2#event=tower-build)
+[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.93.0#event=tower-build)
 
 お迎え祝いに「キャットタワー（小）」を選ぶと、組み立て画面から始まります。「あとで選ぶ」にした場合も、無料のお祝いとして選べば開封後に組み立てられます。30秒で台座、柱、天板、クッション、吊り玉を順に金色の位置へ。猫が見ている間はゆっくり、よそ見したら急いで運びます。持ち去られた部品は0.4秒押すか、少し引きます。完成したら、猫がひと跳びで検品します。
 
 時間切れなら「もう一度」で再挑戦できます。「おまかせ設置」でも無料のまま部屋に置けます。お試しリンクからのプレイは元の記録に影響しません。
 
-## 本編 v0.92.2　ジグソーパズル
+## 本編 v0.93.0　ジグソーパズル
 
-[最初から](https://cat-slave.sikumilab.com/?v=0.92.2#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.92.2#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.92.2#event=jigsaw-last)
+[最初から](https://cat-slave.sikumilab.com/?v=0.93.0#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.93.0#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.93.0#event=jigsaw-last)
 
 部屋の「あそぶ」→「ジグソーパズル」→「絵柄・枚数」で９枚（30秒）か16枚（60秒）を選びます。「これにする」で完成図を確認し、「はじめる」で計時開始。左下のお手本を見ながらピースをドラッグし、枠が金色になったら離します。食事中はお休みです。
 
@@ -32,7 +34,7 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.92.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.92.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.92.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.92.2#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.93.0#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.93.0#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.93.0#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.93.0#event=mole-occupy)
 
 1. ネズミ争奪戦で、前足が引いた穴からネズミが出ます。前足は見送って、ネズミを先取り。前足を叩くと猫に２点です。
 2. カルタで正解札を押さえた前足に触ると猫パンチ！　その札は猫が獲得します。押さえる前なら下僕が取れます。最後の１枚では発生しません。確認用イベントでは１枚目の「確保」を待ってタップ。

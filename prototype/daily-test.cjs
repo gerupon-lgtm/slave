@@ -144,7 +144,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonIn)));
   a=v.jigsaw=copy(a);assert(valid(v));assert(roofBlocked(a));
   if(distract){
-   jigDown(a,paperBall,0);assert(!jigHands.has(a));
+   jigDown(a,paperBall,0,()=>.25);assert(!jigHands.has(a));
    tickJigsaw(v,.35);draw(v);tickJigsaw(v,.4);
   }else tickJigsaw(v,2.7);
   assert.equal(rolledPaper.has(a),distract);
@@ -162,6 +162,25 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
  }
  console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
+ // Paper chase resets the house only once, even across save and reload.
+ {
+  const v=fresh();cartonStart(v);let a=v.jigsaw;
+  jigBegin(a);
+  function walls(){
+   for(let id=0;id<3;id++){
+    jigDown(a,jigHome(a.order.indexOf(id),a),0);
+    jigUp(v,cartonKit[id],2000);
+   }
+   tickJigsaw(v,1.1);
+  }
+  walls();jigDown(a,paperBall,0,()=>.249);
+  assert.equal(a.phase,'chase');assert(!jigCanMove(a));
+  tickJigsaw(v,.8);draw(v);assert(valid(copy(v)));a=v.jigsaw=copy(a);
+  const expired=copy(v);expired.jigsaw.left=.1;tickJigsaw(expired,1.7);assert.equal(expired.jigsaw.phase,'lost');assert(valid(expired));
+  tickJigsaw(v,1.7);assert.equal(a.phase,'sleep');assert(!a.done.length);assert(valid(copy(v)));assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonChase)));
+  walls();jigDown(a,paperBall,0,()=>0);assert.equal(a.phase,'inside');tickJigsaw(v,.8);assert(!roofBlocked(a));
+  cartonStart(v);a=v.jigsaw;chasePreview.add(a);jigBegin(a);tickJigsaw(v,1.3);jigDown(a,paperBall,0,()=>1);assert.equal(a.phase,'chase');
+ }
  // Free welcome tower: one receipt across retries, save and dawn.
  {
   const v=adoptKitten('うみ','yarn','');

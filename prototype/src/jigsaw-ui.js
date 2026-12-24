@@ -22,7 +22,8 @@ function jigCaption(a){
  const h=jigHands.get(a);
  if(a.picture==='carton'){
   const next=cartonKit[a.done.length]?.name;
-  if(a.phase==='ready')return '30秒で段ボールハウスを作ろう。\nまずは床板を金色の場所へ。';
+  if(a.phase==='ready')return chasePreview.has(a)?'入口を付けたところからスタート。\n猫が顔を出したら、左の紙をタップ！':'30秒で、順番どおりに組み立てよう。\nまずは床板を金色の場所へ。';
+  if(a.phase==='chase')return a.t<.8?'下僕「あっ、こっち来る！？」':'下僕「出入口、そこに作ったのに……」';
   if(a.phase==='lost')return '時間切れ。下僕「完成まで待ってよ……」';
   if(a.phase==='inspect')return '下僕「入居のほうが早かったね……」';
   if(a.phase==='won')return '表札も付けたし、今日からここが別宅です。';
@@ -40,7 +41,7 @@ function jigCaption(a){
  }
  if(a.picture==='tower'){
   const next=towerKit[a.done.length]?.name;
-  if(a.phase==='ready')return 'お迎え祝いのキャットタワー！\nまずは台座を金色の場所へ。';
+  if(a.phase==='ready')return 'お迎え祝いのタワーを順番に組み立てよう。\nまずは台座を金色の場所へ。';
   if(a.phase==='won')return '下僕「もう乗ってる……！」';
   if(a.phase==='inspect')return '完成！　強度を検品中……';
   if(a.phase==='lost')return '時間切れ。おまかせでもタワーはもらえます。';
@@ -115,7 +116,7 @@ function jigAction(id){
   }
   else if(id==='jig-help'){
    releasePointer();
-   const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。猫が先に入ったら、左の丸めた紙をタップ。転がすと猫の気を引けます。そのまま待っても頭を引っ込めます。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
+   const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。猫が先に入ったら、左の丸めた紙をタップ。紙を追いかけて家を壊すこともあります。待てば静かに頭を引っ込めます。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
     heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p>';
    display('jigHelp',intro+'<p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたものを0.4秒押すか、少し引くと取り返せます。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
    return true;

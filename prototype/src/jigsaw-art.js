@@ -260,6 +260,47 @@ function cartonPart(id,x,y,scale=1,guide=false,name=''){
  }
  g.restore();
 }
+function drawPaperBall(ballX,ballY,angle){
+ g.save();
+ shadow(ballX,ballY+23,20,4);
+ g.translate(ballX,ballY);g.rotate(angle);
+ shape([-21,4,-17,-14,-5,-20,7,-15,17,-16,22,5,13,16,-3,20,-12,12],cream,ink);
+ shape([-17,-14,2,-4,-4,13,13,16],null,'#c88e57',3);
+ shape([2,-4,16,-13,11,4],null,'#c88e57',3);g.restore();
+}
+// The paper rebounds from the sill. The cat vaults over the front wall,
+// knocking it flat before the loose pieces slide back into the tray.
+function cartonChase(a){
+ const t=a.t,roll=smooth(t,0,.46),bounce=smooth(t,.46,1.26);
+ const leap=clamp((t-.44)/.78,0,1),land=smooth(leap,0,1);
+ const cx=218-131*land,cy=133+76*leap-120*leap*(1-leap);
+ const bx=paperBall.x+97*roll-144*bounce,by=paperBall.y+24*roll+12*bounce;
+ shadow(cx,211,36,5);
+ function panel(id,delay){
+  const q=cartonKit[id],home=jigHome(a.done[id],a);
+  const fall=clamp((t-delay)/.6,0,1),turn=fall*fall*Math.PI/2;
+  const slide=smooth(t,1.46+.1*id,2.19+.1*id);
+  const tip=Math.sin(turn)*(1-slide),flat=1-(id===2 ? .84 : .54)*tip;
+  const scale=1-(1-q.scale)*slide;
+  const x=q.x+(home.x-q.x)*slide+[18,33,-29][id]*tip;
+  const y=q.y+(home.y-q.y)*slide+(id===0?5:46*(1-flat))-38*Math.sin(slide*Math.PI);
+  g.save();g.translate(x,y);g.rotate([.08,.42,-.16][id]*tip);
+  g.scale(scale,scale*flat);cartonPart(id,0,0);g.restore();
+ }
+ panel(1,.78);
+ panel(0,.85);
+ if(leap>.22)panel(2,.49);
+ cat(cx,cy,t<.42?0:leap<1?10:t<1.8?22:5,.84+.18*land-.12*Math.sin(leap*Math.PI),t<.24);
+ if(leap<=.22)panel(2,.49);
+ if(t>.83&&t<1.62){
+  const u=(t-.83)/.79;
+  for(let i=0;i<7;i++)oval(227+Math.cos(i*2)*93*u,210-(25+i*7)*4*u*(1-u),6-4*u,4-2*u,cream,'#d59a61');
+  bubble('バタン！',252,90);
+ }
+ g.save();g.globalAlpha=1-smooth(t,1.89,2.36);
+ drawPaperBall(bx,by-44*Math.abs(Math.sin(2*Math.PI*bounce))*(1-bounce),roll*4-bounce*7);
+ g.restore();
+}
 function cartonHouse(a,name){
  const p=a.phase,t=a.t,next=a.done.length;
  const inside=next>=3,enter=p==='inside',blocked=roofBlocked(a);
@@ -289,11 +330,7 @@ function cartonHouse(a,name){
    g.save();
    if(t>=3.1&&!u)g.globalAlpha=1-hide;
    const ballX=bx+114*u,ballY=by-63*u*(1-u)+30*u;
-   shadow(ballX,by+23+30*u,20,4);
-   g.translate(ballX,ballY);g.rotate(.16*Math.sin(9*t)+u*5);
-   shape([-21,4,-17,-14,-5,-20,7,-15,17,-16,22,5,13,16,-3,20,-12,12],cream,ink);
-   shape([-17,-14,2,-4,-4,13,13,16],null,'#c88e57',3);
-   shape([2,-4,16,-13,11,4],null,'#c88e57',3);g.restore();
+   drawPaperBall(ballX,ballY,.16*Math.sin(9*t)+u*5);g.restore();
    if(t<3.1){
     printLabel('丸めた紙',bx,by-40,14,ink);
     printLabel('タップで転がす',bx,by+43,14,ink);
@@ -315,7 +352,7 @@ function kitBoard(a,h,m,name){
  for(let i=0;i<9;i++)r(151+i*24,54,1,172,'#346873');
  for(let i=0;i<7;i++)r(150,61+i*24,196,1,'#346873');
  if(box){
-  if(!scatter)cartonHouse(a,name);
+  if(!scatter&&p!=='chase')cartonHouse(a,name);
  }else for(let id=0;id<kit.length;id++){
   const q=kit[id];
   if(scatter)continue;
@@ -329,12 +366,13 @@ function kitBoard(a,h,m,name){
   printLabel(box?(won?'入居済み！':'住み心地を確認中…'):(won?'ひと跳びで制覇！':'くんくん……'),180,277,22,ink);
   printLabel('組み立て '+(a.limit-a.left).toFixed(1)+'秒　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
  }else{
-  printLabel(p==='lost'?'時間切れ':scatter?'最初から……':roofBlocked(a)?'屋根が載らない！':'次は '+kit[next].name,180,254,15,ink);
+  if(p==='ready')printLabel('組立順  '+kit.map(q=>q.name).join('→'),180,254,14,ink,332);
+  else printLabel(p==='lost'?'時間切れ':scatter||p==='chase'?'最初から……':roofBlocked(a)?'屋根が載らない！':'次は '+kit[next].name,180,254,15,ink);
   for(let i=0;i<5;i++){
    const id=a.order[i],q=kit[id],home=jigHome(i,a),placed=a.done.includes(i);
    block(home.x-31,269,62,76,id===next?gold:cream,id===next?ink:'#b9784d');
    printLabel(q.name,home.x,333,12,ink,57);
-   if(i===a.stolen||i===h?.slot)continue;
+   if(i===a.stolen||i===h?.slot||p==='chase'&&placed)continue;
    if(scatter&&(placed||dist(home,a.origin)<1)){
     const w=smooth(t,0,1.45),start=placed?q:{x:108,y:277};
     g.save();g.translate(start.x+(home.x-start.x)*w,start.y+(home.y-start.y)*w-70*Math.sin(w*Math.PI));
@@ -343,6 +381,7 @@ function kitBoard(a,h,m,name){
    else drawPart(id,home.x,home.y,q.scale);
   }
  }
+ if(p==='chase'){cartonChase(a);return}
  if(won&&!box){
   const u=clamp(t/.72,0,1);
   cat(146+92*u,165-50*u-85*u*(1-u),u<1?10:5,.7,true);

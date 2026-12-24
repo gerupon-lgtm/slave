@@ -610,6 +610,9 @@ function registerChecks(){
  });
  group='組み立て遊び';
  add('carton-build','段ボールハウス','入口を付けると、屋根を待ちきれない住人が……。',cartonStart);
+ add('carton-chase','紙を追って大崩壊','組み立てるを押して、猫が顔を出したら左の丸めた紙をタップ。',v=>{
+  cartonStart(v);chasePreview.add(v.jigsaw);
+ });
  group='お迎え祝い';
  add('tower-build','キャットタワーの組み立て','金色の位置に部品をドラッグ。猫が見ている間はゆっくり。',v=>{
   installGoods(v,'small','welcome');towerStart(v,true);

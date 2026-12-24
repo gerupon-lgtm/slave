@@ -50,7 +50,7 @@ function jigKit(a){
 }
 function cartonStart(v){jigStart(v,cartonKit.length,'carton')}
 const paperBall={x:78,y:164};
-const rolledPaper=new WeakSet();
+const rolledPaper=new WeakSet(),chasePreview=new WeakSet();
 function roofBlocked(a){return a.phase==='inside'&&a.t<3.8}
 function towerStart(v,dawn=false){
  jigStart(v,towerKit.length,'tower');
@@ -92,10 +92,12 @@ function validJigsaw(v){
  const count=a?.order?.length;
  const tower=a?.picture==='tower';
  const carton=a?.picture==='carton';
+ if(a.chased!==undefined&&(!carton||a.chased!==true))return false;
  if(carton){
   if(count!==cartonKit.length||a.limit!==30||!Array.isArray(a.done))return false;
   if(a.phase==='inside'&&![3,4].includes(a.done.length))return false;
-  if(a.done.length>=3&&!['inside','inspect','won','lost'].includes(a.phase))return false;
+  if(a.phase==='chase'&&(!a.chased||a.done.length!==3))return false;
+  if(a.done.length>=3&&!['chase','inside','inspect','won','lost'].includes(a.phase))return false;
  }else if(tower){
   if(count!==towerKit.length||a.limit!==30||typeof a.dawn!=='boolean'||
     (a.dawn&&(v.day!==1||v.meal!=='empty'))||v.goods?.tower!=='small'||
@@ -103,7 +105,7 @@ function validJigsaw(v){
  }else if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
  const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
- return !!a&&['empty','done'].includes(v.meal)&&(jigPhases.includes(a.phase)||carton&&a.phase==='inside')&&
+ return !!a&&['empty','done'].includes(v.meal)&&(jigPhases.includes(a.phase)||carton&&['inside','chase'].includes(a.phase))&&
   jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
   slots(a.order)&&slots(a.done)&&(!jigKit(a)||a.done.every((slot,i)=>a.order[slot]===i))&&
   Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
@@ -113,7 +115,10 @@ function validJigsaw(v){
 }
 function jigBegin(a){
  // The carry preview waits for Start so the player has time to read the controls.
- if(a.stolen>=0)jigPhase(a,'lunge');
+ if(chasePreview.has(a)){
+  a.done=[0,1,2].map(id=>a.order.indexOf(id));
+  jigPhase(a,'inside');
+ }else if(a.stolen>=0)jigPhase(a,'lunge');
  else jigPhase(a,'watch');
 }
 function jigPhase(a,phase){
@@ -162,12 +167,17 @@ const jigHoldTime=.4;
 function jigReturn(a){
  a.origin=jigPose(a);jigPhase(a,'return');jigHands.delete(a);
 }
-function jigDown(a,pt,ms){
+function jigDown(a,pt,ms,random=Math.random){
  if(!jigCanMove(a)||jigHands.has(a))return;
  a.notice=0;
  if(roofBlocked(a)&&a.t>=1&&a.t<3.1&&dist(pt,paperBall)<36){
-  // Start the ducking motion now instead of waiting for the cat.
-  rolledPaper.add(a);a.t=3.1;return;
+  // Only rolling the paper can trigger a chase, at most once per round.
+  if(!a.chased&&(chasePreview.has(a)||random()<.25)){
+   a.chased=true;jigPhase(a,'chase');
+  }else{
+   rolledPaper.add(a);a.t=3.1;
+  }
+  return;
  }
  const m=jigPose(a);
  let kind='tile',slot=-1;
@@ -243,10 +253,15 @@ function tickJigsaw(v,dt){
  const h=jigHands.get(a);
  a.left=Math.max(0,a.left-dt);
  if(a.left<1e-8)a.left=0;
- if(!a.left&&!['rage','scatter'].includes(a.phase)){
+ if(!a.left&&!['rage','scatter','chase'].includes(a.phase)){
   jigHands.delete(a);a.stolen=-1;jigPhase(a,'lost');return;
  }
- if(a.phase==='watch'){
+ if(a.phase==='chase'){
+  if(a.t>=2.4){
+   a.done=[];jigPhase(a,a.left?'sleep':'lost');
+   note(v,diaryLines.play.cartonChase);
+  }
+ }else if(a.phase==='watch'){
   a.risk=Math.max(0,a.risk-.34*dt);
   if(a.t>=4.8+1.2*jigInterest(a,v.nature)){a.visits++;jigPhase(a,a.visits%2?'away':'sleep')}
  }else if(a.phase==='sleep'||a.phase==='away'){
