@@ -608,6 +608,8 @@ function registerChecks(){
  add('karuta-guard','その札は渡さない','１枚目を押さえた前足にタップすると猫パンチ！　押さえる前なら先取りできます。',v=>{
   v.meal='done';v.remaining=0;v.outcome='stayed';roomPhase(v.life,'findKaruta');
  });
+ group='組み立て遊び';
+ add('carton-build','段ボールハウス','入口を付けると、屋根を待ちきれない住人が……。',cartonStart);
  group='お迎え祝い';
  add('tower-build','キャットタワーの組み立て','金色の位置に部品をドラッグ。猫が見ている間はゆっくり。',v=>{
   installGoods(v,'small','welcome');towerStart(v,true);

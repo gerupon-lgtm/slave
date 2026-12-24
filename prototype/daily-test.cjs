@@ -116,6 +116,33 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
  }
+ // The tenant occupies the roof opening until distracted or settled.
+ for(const distract of [false,true]){
+  const v=fresh();cartonStart(v);let a=v.jigsaw;
+  const place=id=>{
+   jigDown(a,jigHome(a.order.indexOf(id),a),0);
+   jigUp(v,jigCell(id,a),2000);
+  };
+  assert.equal(a.left,30);draw(v);jigBegin(a);
+  place(1);assert.equal(a.done.length,0);
+  for(let i=0;i<3;i++){place(i);draw(v);assert(valid(copy(v)))}
+  assert.equal(a.phase,'inside');tickJigsaw(v,1.2);draw(v);
+  place(3);assert.equal(a.done.length,3);assert(a.notice);
+  assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonIn)));
+  a=v.jigsaw=copy(a);assert(valid(v));assert(roofBlocked(a));
+  if(distract){
+   jigDown(a,paperBall,0);assert(!jigHands.has(a));
+   tickJigsaw(v,.35);draw(v);tickJigsaw(v,.4);
+  }else tickJigsaw(v,2.7);
+  assert(!roofBlocked(a));place(3);assert.equal(a.done.length,4);draw(v);
+  place(4);assert.equal(a.phase,'inspect');const time=a.left;
+  tickJigsaw(v,2.5);draw(v);assert.equal(a.phase,'won');assert.equal(a.left,time);
+  assert(valid(copy(v)));assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonBuilt)));
+  cartonStart(v);a=v.jigsaw;jigBegin(a);place(0);place(1);place(2);
+  tickJigsaw(v,30);assert.equal(a.phase,'lost');draw(v);assert(valid(copy(v)));
+  jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
+ }
+ console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
  // Free welcome tower: one receipt across retries, save and dawn.
  {
   const v=adoptKitten('うみ','yarn','');

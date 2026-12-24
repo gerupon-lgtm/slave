@@ -224,15 +224,85 @@ function towerPart(id,x,y,scale=1,guide=false,swing=0){
  }
  g.restore();
 }
-function towerBoard(a,h,m){
+// Open doorway: paint the tenant between the back wall and this cutout.
+function cartonPart(id,x,y,scale=1,guide=false,name=''){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ const line=guide?cream:'#522b2b',kraft=guide?gold:'#efa963',dark=guide?'#edab36':'#bc663e';
+ if(id===0){
+  block(-87,-8,174,16,dark,line);r(-84,-6,168,6,kraft);
+  for(let i=-80;i<81;i+=7)r(i,2,3,3,line);
+ }else if(id===1){
+  block(-78,-47,156,94,dark,line);
+  block(-60,-39,120,84,guide?gold:'#633739',line);
+  r(-56,-35,112,6,dark);
+  for(const dx of [-74,64])r(dx,-43,10,88,kraft);
+ }else if(id===2){
+  shape([-79,46,-79,-47,79,-47,79,46,43,46,43,-8,33,-24,17,-32,-17,-32,-33,-24,-43,-8,-43,46],kraft,line,3);
+  for(const dx of [-73,65])r(dx,-44,8,87,dark);
+  for(const dx of [-60,48]){
+   r(dx,-22,12,4,line);r(dx+4,-28,4,17,line);
+   for(let j=0;j<3;j++)r(dx,j*7+16,12,3,dark);
+  }
+  r(-21,-45,42,9,guide?cream:'#ffe9b6');
+ }else if(id===3){
+  shape([-89,25,0,-35,89,25],dark,line,3);
+  shape([-94,20,0,-43,94,20,90,29,0,-30,-90,29],guide?gold:'#e65343',line,3);
+  for(let j=-2;j<=2;j++)r(j*7-2,-15,4,6,kraft);
+ }else{
+  block(-42,-12,84,24,guide?gold:'#fff3cb',line);
+  for(const dx of [-37,35])r(dx,-2,3,3,dark);
+  if(!guide)printLabel(name,0,1,14,line,64);
+ }
+ g.restore();
+}
+function cartonHouse(a,name){
+ const p=a.phase,t=a.t,next=a.done.length;
+ const inside=next>=3,enter=p==='inside',blocked=roofBlocked(a);
+ const part=id=>{
+  const q=cartonKit[id];g.save();
+  if(id>next)g.globalAlpha=.22;
+  cartonPart(id,q.x,q.y,1,id>=next,name);g.restore();
+ };
+ part(1);
+ if(!blocked)part(3);
+ if(inside){
+  const jump=enter?clamp(t,0,1):1,land=smooth(jump,0,1);
+  const hide=enter?smooth(t,3.1,3.8):1;
+  const idle=Math.sin(t*4);
+  const z=1.19-.35*smooth(jump,0,.48)+.23*hide;
+  const x=61+157*land-11*hide+idle*hide*3;
+  const y=202-69*land-97*jump*(1-jump)+hide*82+idle*2;
+  if(jump<.65)part(2);
+  g.save();g.beginPath();g.rect(hide>.75?165:0,44,360,169);g.clip();
+  cat(x,y,jump<1?10:p==='won'?5:0,z,true);g.restore();
+  if(jump>=.65)part(2);
+  if(blocked&&t>=1){
+   bubble(a.notice?'むぎゅ':'にゅっ',88,82);
+   const {x:bx,y:by}=paperBall;
+   const u=smooth(t,3.1,3.8);
+   g.save();g.translate(bx+75*u,by-24*u*(1-u)+23*u);g.rotate(.16*Math.sin(9*t)+u*5);
+   shape([-21,4,-17,-14,-5,-20,7,-15,17,-16,22,5,13,16,-3,20,-12,12],cream,ink);
+   shape([-17,-14,2,-4,-4,13,13,16],null,'#c88e57',3);
+   shape([2,-4,16,-13,11,4],null,'#c88e57',3);g.restore();
+   if(!u)printLabel('紙玉をタップ',78,206,14,ink);
+  }else if(p==='inspect'||p==='won')bubble(p==='won'?'すぅ…':'ここ、すき',77,111);
+ }else part(2);
+ part(0);
+ if(!blocked)part(4);
+}
+function kitBoard(a,h,m,name){
+ const kit=jigKit(a),box=kit===cartonKit;
+ const drawPart=box?(id,x,y,z)=>cartonPart(id,x,y,z,false,name):towerPart;
  const p=a.phase,t=a.t,next=a.done.length,won=p==='won',scatter=p==='scatter';
  const moving=h?.kind==='tile'?a.order[h.slot]:-1;
- const fits=moving===next&&moving>=0&&jigFits(h.pt,towerKit[next],a);
+ const fits=!roofBlocked(a)&&moving===next&&moving>=0&&jigFits(h.pt,kit[next],a);
  block(146,50,205,181,'#285665','#643837');
  for(let i=0;i<9;i++)r(151+i*24,54,1,172,'#346873');
  for(let i=0;i<7;i++)r(150,61+i*24,196,1,'#346873');
- for(let id=0;id<towerKit.length;id++){
-  const q=towerKit[id];
+ if(box){
+  if(!scatter)cartonHouse(a,name);
+ }else for(let id=0;id<kit.length;id++){
+  const q=kit[id];
   if(scatter)continue;
   g.save();
   if(id>next)g.globalAlpha=.26;
@@ -241,45 +311,48 @@ function towerBoard(a,h,m){
  }
  block(5,241,350,114,'#884947');block(5,238,350,115,'#f8dba3');
  if(won||p==='inspect'){
-  printLabel(won?'ひと跳びで制覇！':'くんくん……',180,277,22,ink);
+  printLabel(box?(won?'入居済み！':'住み心地を確認中…'):(won?'ひと跳びで制覇！':'くんくん……'),180,277,22,ink);
   printLabel('組み立て '+(a.limit-a.left).toFixed(1)+'秒　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
  }else{
-  printLabel(p==='lost'?'時間切れ':scatter?'最初から……':'次は '+towerKit[next].name,180,254,15,ink);
+  printLabel(p==='lost'?'時間切れ':scatter?'最初から……':roofBlocked(a)?'屋根が載らない！':'次は '+kit[next].name,180,254,15,ink);
   for(let i=0;i<5;i++){
-   const id=a.order[i],q=towerKit[id],home=jigHome(i,a),placed=a.done.includes(i);
+   const id=a.order[i],q=kit[id],home=jigHome(i,a),placed=a.done.includes(i);
    block(home.x-31,269,62,76,id===next?gold:cream,id===next?ink:'#b9784d');
    printLabel(q.name,home.x,333,12,ink,57);
    if(i===a.stolen||i===h?.slot)continue;
    if(scatter&&(placed||dist(home,a.origin)<1)){
     const w=smooth(t,0,1.45),start=placed?q:{x:108,y:277};
     g.save();g.translate(start.x+(home.x-start.x)*w,start.y+(home.y-start.y)*w-70*Math.sin(w*Math.PI));
-    g.rotate(2*Math.PI*w);towerPart(id,0,0,q.scale+(1-w)*(placed?1-q.scale:0));g.restore();
+    g.rotate(2*Math.PI*w);drawPart(id,0,0,q.scale+(1-w)*(placed?1-q.scale:0));g.restore();
    }else if(placed)printLabel('済',home.x,300,19,teal);
-   else towerPart(id,home.x,home.y,q.scale);
+   else drawPart(id,home.x,home.y,q.scale);
   }
  }
- if(won){
+ if(won&&!box){
   const u=clamp(t/.72,0,1);
   cat(146+92*u,165-50*u-85*u*(1-u),u<1?10:5,.7,true);
   if(u===1)bubble('どやっ',106,84);
   return;
  }
- const mouth=jigCat(a,h,m);
+ const mouth=box&&next>=3?null:jigCat(a,h,m);
  if(a.stolen>=0){
-  const id=a.order[a.stolen],size=towerKit[id].scale;
-  if(p==='lunge'&&t<.42)towerPart(id,a.origin.x,a.origin.y,size);
+  const id=a.order[a.stolen],size=kit[id].scale;
+  if(p==='lunge'&&t<.42)drawPart(id,a.origin.x,a.origin.y,size);
   else{
    const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
    const end=p==='rage'?{x:108,y:277}:jigHome(a.stolen,a);
-   towerPart(id,mouth.x+(end.x-mouth.x)*w,mouth.y+13+(end.y-mouth.y-13)*w,size);
+   drawPart(id,mouth.x+(end.x-mouth.x)*w,mouth.y+13+(end.y-mouth.y-13)*w,size);
   }
  }
  if(moving>=0){
-  const q=towerKit[moving];
-  towerPart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:Math.min(.85,q.scale*1.55));
+  const q=kit[moving];
+  g.save();
+  if(roofBlocked(a)&&moving===3&&jigFits(h.pt,q,a))g.globalAlpha=.38;
+  drawPart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:Math.min(.85,q.scale*1.55));
+  g.restore();
  }
 }
-function drawJigsaw(a){
+function drawJigsaw(a,name){
  const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
  const p=a.phase,h=jigHands.get(a),m=jigPose(a),t=a.t;
  g.save();
@@ -289,11 +362,11 @@ function drawJigsaw(a){
   for(let j=0;j<5;j++)r((i*93+j*43)%354,41+i*36+j*5,12+8*j,2,'#cf8457');
  }
  r(0,0,360,40,ink);r(0,40,360,3,'#844436');
- printLabel(a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
+ printLabel(a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
  printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
  printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
- if(a.picture==='tower'){towerBoard(a,h,m);g.restore();return}
+ if(jigKit(a)){kitBoard(a,h,m,name);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');
  r(152,57,166,166,ink);r(154,59,162,162,'#295665');

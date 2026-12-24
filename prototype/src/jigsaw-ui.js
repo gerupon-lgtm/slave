@@ -1,4 +1,10 @@
 function jigPanel(a){
+ if(a.picture==='carton'){
+  const leave=btn('leave','部屋に戻る');
+  if(a.phase==='ready')return row(leave,btn('jig-go','組み立てる','sun'));
+  if(['lost','won'].includes(a.phase))return row(leave,btn('jig-again','もう一度','mint'));
+  return row(leave,btn('jig-help','遊び方','mint'));
+ }
  if(a.picture==='tower'){
   if(a.phase==='won')return row(btn('leave','部屋へ','sun'));
   const skip=btn('leave','おまかせ設置');
@@ -14,6 +20,23 @@ function jigPanel(a){
 }
 function jigCaption(a){
  const h=jigHands.get(a);
+ if(a.picture==='carton'){
+  const next=cartonKit[a.done.length]?.name;
+  if(a.phase==='ready')return '30秒で段ボールハウスを作ろう。\nまずは床板を金色の場所へ。';
+  if(a.phase==='lost')return '時間切れ。下僕「完成まで待ってよ……」';
+  if(a.phase==='inspect')return '下僕「入居のほうが早かったね……」';
+  if(a.phase==='won')return '表札も付けたし、今日からここが別宅です。';
+  if(a.phase==='inside'){
+   if(a.t<1)return '下僕「えっ、まだ屋根が……！」';
+   if(roofBlocked(a))return (a.notice?'頭がつかえて載らない！':'先に入居された！')+'\n左の紙玉をタップするか、少し待とう。';
+   return a.done.length===3?'顔が引っ込んだ。今のうちに屋根を！':'最後に表札を屋根に付けよう。';
+  }
+  if(a.phase==='lunge')return '下僕「それも家の一部です！」';
+  if(a.phase==='scatter')return '下僕「また平らになった……」';
+  if(a.notice)return '次は「'+next+'」。金色の場所へ運ぼう。';
+  if(a.phase==='watch')return '次は「'+next+'」。見ている間はそーっと。';
+  if(a.phase==='sleep'||a.phase==='away')return '今のうちに「'+next+'」を付けよう！';
+ }
  if(a.picture==='tower'){
   const next=towerKit[a.done.length]?.name;
   if(a.phase==='ready')return 'お迎え祝いのキャットタワー！\nまずは台座を金色の場所へ。';
@@ -67,8 +90,9 @@ function jigChooser(count,picture){
  }
 }
 function jigAction(id){
- if(menu==='playMenu'&&id==='play-jigsaw'&&freeRoom(s)){
-  close();stopBuzz();keys.clear();press=null;until=0;jigStart(s);
+ if(menu==='playMenu'&&['play-jigsaw','play-carton'].includes(id)&&freeRoom(s)){
+  close();stopBuzz();keys.clear();press=null;until=0;
+  if(id==='play-carton')cartonStart(s);else jigStart(s);
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
  else if(menu==='jigChoose'&&s.jigsaw){
   const count=Number(popup.dataset.count),picture=popup.dataset.picture;
@@ -79,7 +103,7 @@ function jigAction(id){
   else return false;
  }else if(s.jigsaw&&!popup.open){
   const a=s.jigsaw;
-  if(id==='jig-choose'&&a.picture!=='tower'&&['ready','won','lost'].includes(a.phase)){
+  if(id==='jig-choose'&&!jigKit(a)&&['ready','won','lost'].includes(a.phase)){
    jigChooser(a.order.length,a.picture||'lake');return true;
   }
   if(id==='jig-go'&&a.phase==='ready')jigBegin(a);
@@ -90,7 +114,7 @@ function jigAction(id){
   }
   else if(id==='jig-help'){
    releasePointer();
-   const intro=a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
+   const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。先に入居されたら、紙玉をタップするか、頭が引っ込むまで待とう。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
     heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p>';
    display('jigHelp',intro+'<p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたものは、口元からそっと引くか、飽きるまで待とう。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
    return true;
@@ -123,7 +147,7 @@ function jigSetTimes(reset){
  else settings.jigTimes=times;
  for(const count of [9,16])$('jig-time-'+count).value=times[count];
  const a=s.jigsaw;
- if(a?.phase==='ready'&&a.picture!=='tower'){
+ if(a?.phase==='ready'&&!jigKit(a)){
   a.left=a.limit=jigLimit(a.order.length);
   save();draw(s);
  }
