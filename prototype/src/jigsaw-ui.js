@@ -24,11 +24,18 @@ function jigCaption(a){
   const digit=jigDigit(a);
   return (jigKit(a)?'部品':'ピース')+'の場所を覚えよう'+(digit?'　'+digit:'');
  }
+ if(a.phase==='ready'&&a.stolen>=0&&jigKit(a))return '部品の端を引いて取り返そう。\n胴を手前に引いたら「今！」で離そう。';
  if(a.phase==='spectate'&&!a.notice){
   const kit=jigKit(a);
   return '下僕「……楽しそうだね？」\n'+(kit?'今のうちに「'+kit[a.done.length].name+'」を！':'今のうちに急いではめよう！');
  }
  const h=jigHands.get(a);
+ if(a.phase==='carry'){
+  if(a.drop)return '落とした！ すぐ指を離そう！';
+  if(h?.kind==='cat'&&h.held>0)return h.held>=jigReleaseAt?'今！ 指を離そう！':'「今！」で指を離そう。';
+  if(jigLoad(a).heavy&&h?.kind!=='mouth')return 'ずるずる……。部品の端を引っ張ろう！';
+ }
+ if(a.phase==='return'&&a.drop)return 'ぽろっ。取り返した！';
  if(a.picture==='carton'){
   const next=cartonKit[a.done.length]?.name;
   if(a.phase==='ready')return chasePreview.has(a)?'入口を付けたところからスタート。\n猫が顔を出したら、左の紙をタップ！':'30秒で、順番どおりに組み立てよう。\nまずは床板を金色の場所へ。';
@@ -114,7 +121,7 @@ function jigGuideFrame(a,step,t){
  const {i,kind}=step,kit=jigKit(a),slot=a.order.indexOf(i);
  a.done=Array.from({length:i},(_,id)=>a.order.indexOf(id));
  a.phase=kit===cartonKit&&i>=3?'inside':'watch';
- a.t=4+t;a.stolen=-1;
+ a.t=4+t;a.stolen=-1;delete a.drop;
  jigHands.delete(a);
  let touch,from,to,label;
  if(kind==='wait'){
@@ -123,9 +130,9 @@ function jigGuideFrame(a,step,t){
   a.phase='carry';a.t=Math.min(t,1);
   a.stolen=slot;
   const m=jigPose(a);
-  touch={x:m.x,y:m.y+13};
+  const cargo=jigCargo(a,m);touch={x:cargo.x+(cargo.heavy?cargo.w*.36:0),y:cargo.y};
   label=kit?'くわえたら、部品を長押し':'くわえたら、ピースを長押し';
-  if(t>=1.2&&t<1.6)jigHands.set(a,{kind:'mouth',held:t-1.2});
+  if(t>=1.2&&t<1.6)jigHands.set(a,{kind:'mouth',start:touch,held:t-1.2});
   if(t>=1.6){
    a.phase='return';a.origin=m;a.t=t-1.6;
    touch=null;label='取り返せた！';
@@ -187,11 +194,15 @@ function jigWarningArt(a,i){
   else if(kit)towerPart(id,x,y,towerKit[id].scale);
   else jigPiece(a,id,x,y,.74,true);
  }
- if(i===3){
+ if(i===4){
   g.translate(2,-20);g.scale(.44,.44);
   cartonChase({picture:'carton',t:1.17,done:[0,1,2]});return;
  }
  if(i===2){
+  cat(52,98,11,.76,true);bristlingFaceMirrored(52,98,.76);
+  part(2,125,104);printLabel('今！',121,38,27,'#12645c');return;
+ }
+ if(i===3){
   cat(70,113,11,.86,true);bristlingFaceMirrored(70,113,.86);
   for(const [id,x,y,angle] of [[1,28,39,-.56],[2,136,98,.44],[3,130,22,.26]]){
    g.save();g.translate(x,y);g.rotate(angle);part(id,0,0);g.restore();
@@ -216,22 +227,23 @@ function jigWarnings(a){
  const item=jigKit(a)?'部品':'ピース';
  const rows=[
   ['急ぐと横取り！','見ている間はゆっくり','よそ見したら急ごう'],
-  ['くわえたら？','口元の'+item+'を','長押しで取り返す'],
+  ['くわえたら？',item+'を長押し',jigKit(a)?'大きな物は端を引く':'少し引いてもＯＫ'],
+  ['胴を引いたら','「今！」で指を離す','落としたらすぐ離す'],
   ['猫を引くと大暴れ！','最悪の場合、','イチから再作成となる','危険性があります。']
  ];
  if(a.picture==='carton')rows.push(['紙を追って突進！','家を壊すことも','頭が引っ込むまで待とう']);
  const height=rows.length*132;
  display('jigHelp',heading('猫の危険性')+
   '<p style="margin:0 0 10px;color:#ffedc6">猫に悪意はありません。<br>ただ、好奇心が強いだけです。</p>'+
-  '<canvas id="jigWarnings" role="img" aria-label="'+rows.map(([title,...lines])=>title+' '+lines.join('')).join('　')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,52dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
+  '<canvas id="jigWarnings" role="img" aria-label="'+rows.map(([title,...lines])=>title+' '+lines.join('')).join('　')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,39dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
   row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',a.phase==='ready'?'準備画面へ':'つづける','mint')));
  const prior=g;
  try{
   g=$('jigWarnings').getContext('2d');g.scale(2,2);
   withCatStyle(s.coatId,()=>rows.forEach(([title,...lines],i)=>{
    g.save();g.translate(0,132*i);
-   r(0,0,440,127,'#fff0cc');r(0,0,164,127,i===1?'#aee0ce':'#ffcc90');
-   printLabel(title,302,26,25,i===1?'#12645c':'#a1352b',264);
+   r(0,0,440,127,'#fff0cc');r(0,0,164,127,(i===1||i===2)?'#aee0ce':'#ffcc90');
+   printLabel(title,302,26,25,(i===1||i===2)?'#12645c':'#a1352b',264);
    lines.forEach((line,j)=>printLabel(line,302,lines.length===3?54+j*27:67+j*31,21,ink,264));
    g.beginPath();g.rect(0,0,164,127);g.clip();jigWarningArt(a,i);g.restore();
   }));

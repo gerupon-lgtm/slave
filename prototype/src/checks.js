@@ -610,6 +610,10 @@ function registerChecks(){
  });
  group='組み立て遊び';
  add('carton-build','段ボールハウス','入口を付けると、屋根を待ちきれない住人が……。',cartonStart);
+ add('carton-drag','床板をずるずる','猫が床板を引きずります。遠い端を少し引くか、胴を手前へ引いて「今！」で離そう。',v=>{
+  cartonStart(v);const a=v.jigsaw;a.stolen=a.order.indexOf(0);a.attacks=1;
+  a.origin={x:225,y:189};jigDropPreview.set(a,false);
+ });
  add('carton-chase','紙を追って大崩壊','組み立てるを押して、猫が顔を出したら左の丸めた紙をタップ。',v=>{
   cartonStart(v);chasePreview.add(v.jigsaw);
  });
@@ -622,6 +626,10 @@ function registerChecks(){
  add('jigsaw-carry','ピースの持ち去り','猫の胴を手前に引いて、離さずにつかまえてみよう。',v=>{
   jigStart(v);const a=v.jigsaw;a.done=[0,1,2,3,4,5];a.stolen=6;a.attacks=1;
   a.origin=jigHome(6);
+ });
+ add('jigsaw-drop','ぽろっと落とす','胴を手前に引くと必ず落とします。すぐ指を離すと成功。つかみ続けると……。',v=>{
+  jigStart(v);const a=v.jigsaw;a.done=[0,1,2,3,4,5];a.stolen=6;a.attacks=1;
+  a.origin=jigHome(6);jigDropPreview.set(a,true);
  });
  add('jigsaw-last','最後の１ピース','最後の１枚をそっと置いて、検品ねこの反応を見てみよう。',v=>{
   jigStart(v);v.jigsaw.done=[0,1,2,3,4,5,6,7];

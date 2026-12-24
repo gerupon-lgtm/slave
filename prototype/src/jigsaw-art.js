@@ -145,6 +145,42 @@ function jigHoldBar(h,m){
  block(m.x-25,m.y+41,50,9,ink,cream);
  r(m.x-22,m.y+44,44*clamp(h.held/jigHoldTime,0,1),3,gold);
 }
+// Draw the same rotated footprint that accepts a pull, including the far end.
+function drawJigCargo(a,h,m,name){
+ const p=a.phase,t=a.t,kit=jigKit(a);
+ if(a.stolen<0||p==='ready')return;
+ const q=jigCargo(a,m,h),home=jigHome(a.stolen,a);
+ const tray=kit?kit[q.id].scale:a.order.length===16 ? .66 : .72;
+ let {x,y,z,angle}=q;
+ if(p==='lunge'){
+  const u=smooth(t,.42,1.22);
+  x=a.origin.x+(x-a.origin.x)*u;y=a.origin.y+(y-a.origin.y)*u;
+  z=tray+(z-tray)*u;
+ }
+ if(a.drop){
+  const d=a.drop,fall=clamp(d.t/.23,0,1);
+  x=d.x+(q.heavy?30:19)*fall;y=d.y+(220-q.h/2-d.y)*fall*fall;
+  y-=6*Math.sin(Math.PI*smooth(d.t,.23,.37));
+  angle=d.angle*(1-fall);
+ }
+ if(p==='return'||p==='rage'){
+  const u=p==='return'?smooth(t,a.drop ? .32 : 0,.65):smooth(t,.58,1.12);
+  x+=(home.x-x)*u;y+=(home.y-y)*u;angle*=1-u;z+=(tray-z)*u;
+ }
+ if(p==='carry'&&q.heavy&&!a.drop){
+  const edge=x+q.w*.42;
+  shadow(edge,215,22,3);
+  if(!h&&t<3.9&&Math.abs(t-1.8)>.32){
+   for(let i=0;i<3;i++)r(edge+13+i*7+9*((t*3)%1),211+i%2*5,6,2,cream);
+  }
+ }
+ g.save();g.translate(x,y);g.rotate(angle);
+ if(!kit)jigPiece(a,q.id,0,0,z,true);
+ else if(kit===cartonKit)cartonPart(q.id,0,0,z,false,name);
+ else towerPart(q.id,0,0,z);
+ g.restore();
+ if(h?.kind==='mouth')jigHoldBar(h,{x:h.start?.x??x,y:Math.min(178,h.start?.y??y)});
+}
 function jigCat(a,h,m){
  const t=a.t,p=a.phase,busy=h?.kind==='cat'&&h.held>0;
  const away=p==='away'||p==='won'&&a.verdict==='ignore';
@@ -152,7 +188,7 @@ function jigCat(a,h,m){
  const f=mad?11:p==='won'&&a.verdict==='rub'?5:p==='scatter'&&t<1.2?3:0;
  const inspect=a.picture==='tower'&&p==='inspect'?smooth(t,0,.8):0;
  const size=1.19-.49*inspect,x=m.x-36+15*inspect,y=m.y+41-17*inspect+(sleep?2*Math.sin(3*t):0);
- let mouth=m;
+ const dragging=p==='carry'&&!a.drop&&jigLoad(a).heavy;
  if(busy){
   const {lift,tilt,kick}=jigStruggle(h.held);
   shadow(x+3,y+15*lift,57-10*lift,8);
@@ -160,9 +196,6 @@ function jigCat(a,h,m){
   jigKick(0,41,size,kick);
   bristlingFaceMirrored(0,41,size);
   g.restore();
-  // Keep the stolen piece attached to the mouth through each twist.
-  mouth={x:x+36*Math.cos(tilt)-13*Math.sin(tilt),
-   y:m.y+36*Math.sin(tilt)+13*Math.cos(tilt)-13};
  }else shadow(x+3,y,57,8);
  // Frames 22/23 already lift one forepaw. Pivot at the hind foot
  // so the paw makes contact with the table during each scrape.
@@ -180,6 +213,19 @@ function jigCat(a,h,m){
   g.save();g.translate(x+7-scratchBowl.x,y-scratchBowl.y);
   bowlPose({phase:'bowlSleep',time:1.3+t,right:true},null,2.05);
   g.restore();
+ }else if(dragging&&!busy){
+  const stride=t<3.85&&(t<1.55||t>2.1)?Math.sin(t*12):0;
+  g.save();g.translate(m.x,m.y+13);g.rotate(.07+.045*stride);
+  // Pivot each pair of paws below the body, keeping the jaw pinned.
+  const sheet=ageSheet(catStyle);
+  g.translate(-36,28);g.scale(-size,size);
+  g.drawImage(sheet,0,0,152,109,-77,-127,152,109);
+  for(const side of [-1,1]){
+   const left=side<0?0:76;
+   g.save();g.translate(0,-18);g.transform(1,0,side*stride*.24,1-.14*Math.max(0,side*stride),0,0);
+   g.drawImage(sheet,left,108,76,28,left-77,-1,76,28);g.restore();
+  }
+  g.restore();
  }else if(!busy)cat(x,y,f,size,!away);
  if(mad&&!busy)bristlingFaceMirrored(x,y,size);
  if((p==='watch'||p==='ready'||p==='spectate')&&f===0){
@@ -192,11 +238,12 @@ function jigCat(a,h,m){
    r(u,w-3,2,2,cream);
   }
  }
- const cue=busy?'ウー…':mad?'シャーッ！':sleep?'すぅ…':away&&p==='away'?'…':
+ const cue=busy?(a.drop?'離して！':h.held>=jigReleaseAt?'今！':'ウー…'):
+  a.drop&&p==='return'?'ぽろっ':dragging?'ずるずる…':mad?'シャーッ！':sleep?'すぅ…':away&&p==='away'?'…':
   p==='spectate'?'じーっ':p==='carry'?'むぐっ':p==='scatter'?'ガシャーン！':p==='inspect'?'くんくん':
   p==='watch'&&a.risk>.3?'！':p==='won'&&t<3.25?({sand:'カッ カッ',rub:'すりっ',paw:'ちょん',ignore:'ぷいっ'})[a.verdict]:'';
- if(cue)bubble(cue,77,busy?59:72);
- return mouth;
+ if(cue)bubble(cue,busy||dragging?104:77,busy?64:72);
+
 }
 function bristlingFaceMirrored(x,y,z){
  g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true);g.restore();
@@ -374,7 +421,7 @@ function kitBoard(a,h,m,name){
    const id=a.order[i],q=kit[id],home=jigHome(i,a),placed=a.done.includes(i);
    block(home.x-31,269,62,76,id===next?gold:cream,id===next?ink:'#b9784d');
    printLabel(q.name,home.x,333,12,ink,57);
-   if(i===a.stolen||i===h?.slot||p==='chase'&&placed)continue;
+   if((i===a.stolen&&p!=='ready')||i===h?.slot||p==='chase'&&placed)continue;
    if(scatter&&(placed||dist(home,a.origin)<1)){
     const w=smooth(t,0,1.45),start=placed?q:{x:108,y:277};
     g.save();g.translate(start.x+(home.x-start.x)*w,start.y+(home.y-start.y)*w-70*Math.sin(w*Math.PI));
@@ -390,17 +437,12 @@ function kitBoard(a,h,m,name){
   if(u===1)bubble('どやっ',106,84);
   return;
  }
- const mouth=box&&next>=3?null:jigCat(a,h,m);
- if(a.stolen>=0){
-  const id=a.order[a.stolen],size=kit[id].scale;
-  if(p==='lunge'&&t<.42)drawPart(id,a.origin.x,a.origin.y,size);
-  else{
-   const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
-   const end=p==='rage'?{x:108,y:277}:jigHome(a.stolen,a);
-   drawPart(id,mouth.x+(end.x-mouth.x)*w,mouth.y+13+(end.y-mouth.y-13)*w,size);
-   jigHoldBar(h,mouth);
-  }
- }
+ // Keep the face in front of the tall panels while gripping the near edge.
+ const tall=box&&a.stolen>=0&&[1,2].includes(a.order[a.stolen])&&
+  (p==='carry'||p==='lunge'||p==='return'&&t<.32);
+ if(tall)drawJigCargo(a,h,m,name);
+ if(!box||next<3)jigCat(a,h,m);
+ if(!tall)drawJigCargo(a,h,m,name);
  if(moving>=0){
   const q=kit[moving];
   g.save();
@@ -450,16 +492,8 @@ function drawJigsaw(a,name){
   }else if(done)jigPiece(a,id,cell.x,cell.y);
   else jigPiece(a,id,home.x,home.y,trayScale,true);
  }
- if(p==='lunge'&&t<.42)jigPiece(a,a.order[a.stolen],a.origin.x,a.origin.y,.82,true);
- const mouth=jigCat(a,h,m);
- if(a.stolen>=0&&p!=='ready'&&!(p==='lunge'&&t<.42)){
-  const home=jigHome(a.stolen,a);
-  const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
-  const q=p==='rage'?{x:108,y:277}:home;
-  const x=mouth.x+(q.x-mouth.x)*w,y=mouth.y+13+(q.y-mouth.y-13)*w;
-  jigPiece(a,a.order[a.stolen],x,y,.62+(trayScale-.62)*w,true);
-  jigHoldBar(h,mouth);
- }
+ jigCat(a,h,m);
+ drawJigCargo(a,h,m,name);
  if(h?.kind==='tile'){
   const x=h.pt.x,y=h.pt.y-14;
   const goal=jigCell(a.order[h.slot],a);

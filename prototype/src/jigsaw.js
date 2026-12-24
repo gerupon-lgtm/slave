@@ -104,6 +104,8 @@ function validJigsaw(v){
     !v.claimedBonuses?.includes('welcome'))return false;
  }else if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
+ if(a.drop!==undefined&&(!['carry','return','rage'].includes(a.phase)||a.stolen<0||
+    !n(a.drop?.x,360)||!n(a.drop.y,360)||!n(a.drop.angle,1)||!n(a.drop.t,4)))return false;
  const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
  return !!a&&['empty','done'].includes(v.meal)&&(jigPhases.includes(a.phase)||carton&&['inside','chase'].includes(a.phase))&&
   jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
@@ -136,14 +138,62 @@ function jigStruggle(u){
  return {lift,sway:9*force*Math.sin(beat),bounce:5*force*Math.sin(beat*2),
   tilt:.24*force*Math.sin(beat+.6),kick:force*Math.sin(beat-1)};
 }
+// Width, height and grip are expressed in the same 360-unit board as the art.
+// A heavy load pivots on its leading edge. The far end scrapes the floor.
+const jigLoads={
+ carton:[[174,16,.88,6,.19],[156,94,.78,8,.06],[158,94,.78,8,.06],[188,72,.83,10,.17],[84,24,.66]],
+ tower:[[156,20,.9,6,.21],[44,62,.84],[140,20,.9,6,.23],[146,18,.73,8,.22],[28,48,.92]]
+};
+function jigLoad(a){
+ const id=a.order[a.stolen],kit=jigKit(a);
+ const [w,h,z,inset,angle]=kit?jigLoads[a.picture][id]:[162/Math.sqrt(a.order.length),162/Math.sqrt(a.order.length),.62];
+ const heavy=inset!==undefined;
+ const rise=a.picture==='carton'&&id===3?21:a.picture==='tower'&&id===1?-23:0;
+ return {id,z,w:w*z,h:h*z,heavy,angle:angle||0,dx:heavy?(w/2-inset)*z:0,dy:-rise*z};
+}
+const jigReleaseAt=.42,jigRageAt=.85,jigDropPreview=new WeakMap();
+function jigBite(m,h){
+ if(h?.kind!=='cat'||!h.held)return {x:m.x,y:m.y+13};
+ const {tilt}=jigStruggle(h.held);
+ return {x:m.x-36+36*Math.cos(tilt)-13*Math.sin(tilt),y:m.y+36*Math.sin(tilt)+13*Math.cos(tilt)};
+}
+function jigCargo(a,m,h){
+ const q=jigLoad(a),bite=jigBite(m,h);
+ const u=a.phase==='lunge'?smooth(a.t,.42,1.22):1;
+ // Lower the far end while the cat lifts its head or braces to pull.
+ const slope=q.heavy&&q.h<70?clamp((211-bite.y-q.h*.10)/(2*q.dx),.04,.42):q.angle;
+ const angle=slope*u;
+ const x=bite.x+u*(q.dx*Math.cos(angle)-q.dy*Math.sin(angle));
+ const y=bite.y+u*(q.dx*Math.sin(angle)+q.dy*Math.cos(angle));
+ return {...q,x,y,angle};
+}
+function jigCargoHit(a,m,pt){
+ const q=jigCargo(a,m),dx=pt.x-q.x,dy=pt.y-q.y;
+ const x=dx*Math.cos(q.angle)+dy*Math.sin(q.angle),y=dy*Math.cos(q.angle)-dx*Math.sin(q.angle);
+ const min=jigKit(a)?24:a.order.length===16?18:21;
+ return Math.abs(x)<=Math.max(min,q.w/2+7)&&Math.abs(y)<=Math.max(min,q.h/2+7)||dist(pt,m)<min;
+}
+function jigDrop(a,h){
+ const {x,y,angle}=jigCargo(a,jigPose(a),h);
+ a.drop={x,y,angle,t:0};
+}
 function jigPose(a){
  const t=a.t;
  let x=97,y=161;
  if(a.phase==='lunge'){
   const w=smooth(t,0,.42)*(1-smooth(t,.56,1.22));
   x+=(a.origin.x-x)*w;y+=(a.origin.y-y)*w;
+  x+=44*smooth(t,.56,1.22);
  }else if(a.phase==='carry'){
-  x-=34*smooth(t,.2,3.1);y-=22*smooth(t,.2,3.1);y+=2*Math.sin(t*6);
+  const load=jigLoad(a);
+  if(load.heavy){
+   // Back up in two pulls, pausing briefly to get a better grip.
+   x+=44-25*smooth(t,.12,1.55)-18*smooth(t,2.1,3.85);
+   y+=6*smooth(t,0,.32)+2*Math.sin(t*8)-5*Math.sin(Math.PI*smooth(t,1.55,2.1));
+  }else{
+   const run=smooth(t,.12,load.h>50?2.7:1.9);
+   x+=44-34*run;y-=22*run;y+=2*Math.sin(t*6);
+  }
   const h=jigHands.get(a);
   if(h?.kind==='cat'&&h.held>0){
    const {lift,sway,bounce}=jigStruggle(h.held);
@@ -186,9 +236,8 @@ function jigDown(a,pt,ms,random=Math.random){
  }
  const m=jigPose(a);
  let kind='tile',slot=-1;
- // Aim at the visible item, 13px below the nose. Leave the torso grabbable.
- if(a.phase==='carry'&&(dist(pt,m)<25||
-    Math.abs(pt.x-m.x)<=32&&Math.abs(pt.y-m.y-13)<=32))kind='mouth';
+ if(a.drop)return;
+ if(a.phase==='carry'&&jigCargoHit(a,m,pt))kind='mouth';
  else if(a.phase==='carry'&&Math.hypot((pt.x-m.x+29)/51,(pt.y-m.y-3)/48)<1)kind='cat';
  else{
   let nearest=a.order.length===16?26:29;
@@ -199,7 +248,8 @@ function jigDown(a,pt,ms,random=Math.random){
   }
   if(slot<0)return;
  }
- jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0});
+ const lucky=kind==='cat'&&(jigDropPreview.get(a)??(random()<.25));
+ jigHands.set(a,{kind,slot,start:pt,pt,ms,held:0,lucky});
 }
 function jigMove(a,pt,ms){
  const h=jigHands.get(a);
@@ -207,7 +257,7 @@ function jigMove(a,pt,ms){
  const d=dist(pt,h.pt),dt=Math.max(8,ms-h.ms);
  const speed=1000*d/dt;
  h.ms=ms;h.pt=pt;
- if(h.kind==='cat'){if(pt.y-h.start.y<=24)h.held=0;return}
+ if(h.kind==='cat')return;
  if(h.kind==='mouth'){
   if(dist(pt,h.start)>=18)jigReturn(a);
   return;
@@ -230,6 +280,10 @@ function jigUp(v,pt,ms){
  if(!a)return;
  if(pt)jigMove(a,pt,ms);
  const h=jigHands.get(a);
+ if(h?.kind==='cat'&&(a.drop||h.held>=jigReleaseAt)){
+  if(!a.drop)jigDrop(a,h);
+  jigReturn(a);return;
+ }
  jigHands.delete(a);
  if(!h||h.kind!=='tile')return;
  const target=jigCell(a.order[h.slot],a);
@@ -260,10 +314,11 @@ function tickJigsaw(v,dt){
   return;
  }
  const h=jigHands.get(a);
+ if(a.drop)a.drop.t=Math.min(4,a.drop.t+dt);
  a.left=Math.max(0,a.left-dt);
  if(a.left<1e-8)a.left=0;
  if(!a.left&&!['rage','scatter','chase'].includes(a.phase)){
-  jigHands.delete(a);a.stolen=-1;jigPhase(a,'lost');return;
+  jigHands.delete(a);delete a.drop;a.stolen=-1;jigPhase(a,'lost');return;
  }
  if(a.phase==='chase'){
   if(a.t>=2.4){
@@ -281,12 +336,14 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='lunge'&&a.t>=1.22){
   jigPhase(a,'carry');note(v,a.picture==='carton'?diaryLines.play.cartonTheft:a.picture==='tower'?diaryLines.play.towerTheft:diaryLines.play.jigTheft);
  }else if(a.phase==='carry'){
+  if(a.drop&&!h){jigReturn(a);return}
   if(h?.kind==='mouth'){
    h.held+=dt;
    if(h.held>=jigHoldTime)jigReturn(a);
-  }else if(h?.kind==='cat'&&h.pt.y-h.start.y>24){
+  }else if(h?.kind==='cat'&&(h.held>0||h.pt.y-h.start.y>24)){
    h.held+=dt;
-   if(h.held>=.85){
+   if(!a.drop&&h.lucky&&h.held>=.24)jigDrop(a,h);
+   if(h.held>=jigRageAt){
     a.origin=jigPose(a);jigHands.delete(a);jigPhase(a,'rage');
    }
   }else{
@@ -294,9 +351,9 @@ function tickJigsaw(v,dt){
    if(a.t>=4.8&&!h)jigReturn(a);
   }
  }else if(a.phase==='return'&&a.t>=.68){
-  a.stolen=-1;jigPhase(a,'away');
+  delete a.drop;a.stolen=-1;jigPhase(a,'away');
  }else if(a.phase==='rage'&&a.t>=1.12){
-  a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='carton'?diaryLines.play.cartonRage:a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
+  delete a.drop;a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='carton'?diaryLines.play.cartonRage:a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
  }else if(a.phase==='scatter'&&a.t>=1.55){
   a.done=[];jigPhase(a,a.left?'spectate':'lost');
  }

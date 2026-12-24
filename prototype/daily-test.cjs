@@ -59,7 +59,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   theft();
   function catchCat(){
    const m=jigPose(a),body={x:m.x-35,y:m.y};
-   jigDown(a,body,0);jigMove(a,{x:body.x,y:body.y+40},300);
+   jigDown(a,body,0,()=>1);jigMove(a,{x:body.x,y:body.y+40},300);
   }
   catchCat();
   const kicks=[];
@@ -129,7 +129,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const start of [jigStart,cartonStart,v=>{installGoods(v,'small','welcome');towerStart(v)}]){
   const v=fresh();start(v);const a=v.jigsaw;
   a.stolen=0;jigPhase(a,'carry');
-  const m=jigPose(a),point={x:m.x+29,y:m.y+36};
+  const m=jigPose(a),q=jigCargo(a,m),point={x:q.x+q.w*.44,y:q.y+q.h*.42};
   jigDown(a,point,0);assert.equal(jigHands.get(a).kind,'mouth');
   tickJigsaw(v,.2);draw(v);jigUp(v,point,200);assert.equal(a.phase,'carry');
   jigDown(a,point,300);tickJigsaw(v,.39);assert.equal(a.phase,'carry');
@@ -137,6 +137,50 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   tickJigsaw(v,.7);assert.equal(a.stolen,-1);assert(valid(copy(v)));
   a.stolen=0;jigPhase(a,'carry');jigDown(a,m,0);jigMove(a,{x:m.x+18,y:m.y},10);
   assert.equal(a.phase,'return');assert(valid(copy(v)));
+ }
+ // The far end of a tilted board is recoverable. The same reach misses a sign.
+ {
+  const v=fresh();cartonStart(v);const a=v.jigsaw;
+  jigPhase(a,'carry');a.stolen=a.order.indexOf(0);
+  const m=jigPose(a),q=jigCargo(a,m);
+  const edge={x:q.x+q.w*.48*Math.cos(q.angle),y:q.y+q.w*.48*Math.sin(q.angle)};
+  assert(jigCargoHit(a,m,edge));jigDown(a,edge,0);
+  assert.equal(jigHands.get(a).kind,'mouth');
+  jigMove(a,{x:edge.x+20,y:edge.y},100);assert.equal(a.phase,'return');
+  tickJigsaw(v,.7);assert.equal(a.stolen,-1);
+  jigPhase(a,'carry');a.stolen=a.order.indexOf(4);assert(!jigCargoHit(a,m,edge));
+  assert(jigCargoHit(a,m,{x:m.x+31,y:m.y+13}));
+  for(const count of [9,16]){
+   jigStart(v,count);const b=v.jigsaw;b.stolen=0;jigPhase(b,'carry');
+   assert.equal(jigCargoHit(b,m,{x:m.x+22,y:m.y+13}),count===9);
+  }
+ }
+ // Exactly one draw per grab. Dropping early never releases the cat for the player.
+ for(const outcome of ['early','timed','lucky','late','held','resume','timeout']){
+  const v=fresh();jigStart(v);let a=v.jigsaw;
+  a.done=[0,1];a.stolen=2;jigPhase(a,'carry');
+  const m=jigPose(a),body={x:m.x-36,y:m.y},pull={x:body.x,y:body.y+38};
+  let rolls=0;
+  const lucky=!['early','timed','late'].includes(outcome);
+  jigDown(a,body,0,()=>{rolls++;return lucky ? .249 : .25});
+  jigMove(a,pull,10);tickJigsaw(v,.24);draw(v);
+  assert.equal(!!a.drop,lucky);assert.equal(rolls,1);assert(valid(copy(v)));
+  if(outcome==='resume'){
+   a=v.jigsaw=copy(a);tickJigsaw(v,.02);
+  }else if(outcome==='timeout'){
+   a.left=.01;tickJigsaw(v,.02);assert.equal(a.phase,'lost');assert(!a.drop);assert(valid(copy(v)));continue;
+  }else if(outcome==='held'||outcome==='late'){
+   jigMove(a,body,350);tickJigsaw(v,.62);assert.equal(a.phase,'rage');assert(valid(copy(v)));draw(v);
+   tickJigsaw(v,1.2);assert.equal(a.phase,'scatter');assert(!a.drop);
+   tickJigsaw(v,1.6);assert(!a.done.length);assert(valid(copy(v)));continue;
+  }else{
+   if(outcome==='timed'){tickJigsaw(v,.23);assert(jigCaption(a).includes('今！'))}
+   jigUp(v,pull,500);
+   if(outcome==='early'){assert.equal(a.phase,'carry');assert(!a.drop);continue}
+  }
+  assert.equal(a.phase,'return');assert(a.drop);assert(valid(copy(v)));
+  tickJigsaw(v,.22);draw(v);tickJigsaw(v,.5);
+  assert(!a.drop);assert.equal(a.stolen,-1);assert.deepEqual(a.done,[0,1]);assert(valid(copy(v)));
  }
  // The tenant occupies the roof opening until distracted or settled.
  for(const distract of [false,true]){
