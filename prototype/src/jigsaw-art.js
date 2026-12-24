@@ -281,16 +281,26 @@ function cartonHouse(a,name){
   g.save();g.beginPath();g.rect(hide>.75?165:0,44,360,169);g.clip();
   cat(x,y,jump<1?10:p==='won'?5:0,z,true);g.restore();
   if(jump>=.65)part(2);
+  const cheekX=x-5,cheekY=y-39*z;
   if(blocked&&t>=1){
-   bubble(a.notice?'むぎゅ':'にゅっ',88,82);
+   if(t<3.1)bubble(a.notice?'むぎゅ':'にゅっ',cheekX,cheekY,'right');
    const {x:bx,y:by}=paperBall;
-   const u=smooth(t,3.1,3.8);
-   g.save();g.translate(bx+75*u,by-24*u*(1-u)+23*u);g.rotate(.16*Math.sin(9*t)+u*5);
+   const u=rolledPaper.has(a)?hide:0;
+   g.save();
+   if(t>=3.1&&!u)g.globalAlpha=1-hide;
+   const ballX=bx+114*u,ballY=by-63*u*(1-u)+30*u;
+   shadow(ballX,by+23+30*u,20,4);
+   g.translate(ballX,ballY);g.rotate(.16*Math.sin(9*t)+u*5);
    shape([-21,4,-17,-14,-5,-20,7,-15,17,-16,22,5,13,16,-3,20,-12,12],cream,ink);
    shape([-17,-14,2,-4,-4,13,13,16],null,'#c88e57',3);
    shape([2,-4,16,-13,11,4],null,'#c88e57',3);g.restore();
-   if(!u)printLabel('紙玉をタップ',78,206,14,ink);
-  }else if(p==='inspect'||p==='won')bubble(p==='won'?'すぅ…':'ここ、すき',77,111);
+   if(t<3.1){
+    printLabel('丸めた紙',bx,by-40,14,ink);
+    printLabel('タップで転がす',bx,by+43,14,ink);
+   }
+  }else if(p==='inspect'||p==='won'){
+   bubble(p==='won'?'すぅ…':'ここ、すき',cheekX,cheekY,'right');
+  }
  }else part(2);
  part(0);
  if(!blocked)part(4);

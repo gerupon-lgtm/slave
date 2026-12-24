@@ -147,9 +147,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    jigDown(a,paperBall,0);assert(!jigHands.has(a));
    tickJigsaw(v,.35);draw(v);tickJigsaw(v,.4);
   }else tickJigsaw(v,2.7);
+  assert.equal(rolledPaper.has(a),distract);
   assert(!roofBlocked(a));place(3);assert.equal(a.done.length,4);draw(v);
   place(4);assert.equal(a.phase,'inspect');const time=a.left;
-  tickJigsaw(v,2.5);draw(v);assert.equal(a.phase,'won');assert.equal(a.left,time);
+  const normalBubble=bubble,lines=[];
+  bubble=(...args)=>{lines.push(args);normalBubble(...args)};
+  draw(v);tickJigsaw(v,2.5);draw(v);bubble=normalBubble;
+  assert.deepEqual(lines.map(line=>line[0]),['ここ、すき','すぅ…']);
+  for(const [,x,y,tail] of lines)assert(tail==='right'&&x>190&&x<216&&y>155&&y<188);
+  assert.equal(a.phase,'won');assert.equal(a.left,time);
   assert(valid(copy(v)));assert(v.log.some(line=>line.endsWith(diaryLines.play.cartonBuilt)));
   cartonStart(v);a=v.jigsaw;jigBegin(a);place(0);place(1);place(2);
   tickJigsaw(v,30);assert.equal(a.phase,'lost');draw(v);assert(valid(copy(v)));

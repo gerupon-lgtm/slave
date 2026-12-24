@@ -28,7 +28,8 @@ function jigCaption(a){
   if(a.phase==='won')return '表札も付けたし、今日からここが別宅です。';
   if(a.phase==='inside'){
    if(a.t<1)return '下僕「えっ、まだ屋根が……！」';
-   if(roofBlocked(a))return (a.notice?'頭がつかえて載らない！':'先に入居された！')+'\n左の紙玉をタップするか、少し待とう。';
+   if(a.t>=3.1&&roofBlocked(a))return rolledPaper.has(a)?'ころころ……。紙のほうを見てる！':'中に潜り始めた！';
+   if(roofBlocked(a))return (a.notice?'頭がつかえて載らない！':'先に入居された！')+'\n左の紙を転がして気を引こう。';
    return a.done.length===3?'顔が引っ込んだ。今のうちに屋根を！':'最後に表札を屋根に付けよう。';
   }
   if(a.phase==='lunge')return '下僕「それも家の一部です！」';
@@ -114,7 +115,7 @@ function jigAction(id){
   }
   else if(id==='jig-help'){
    releasePointer();
-   const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。先に入居されたら、紙玉をタップするか、頭が引っ込むまで待とう。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
+   const intro=a.picture==='carton'?heading('段ボールハウス')+'<p>30秒で床板、奥の壁、入口、屋根、表札を順に金色の場所へドラッグ。猫が先に入ったら、左の丸めた紙をタップ。転がすと猫の気を引けます。そのまま待っても頭を引っ込めます。</p>':a.picture==='tower'?heading('キャットタワー')+'<p>30秒で台座、柱、天板、クッション、吊り玉の順に取り付けよう。下の部品を金色の位置までドラッグして離します。</p>':
     heading('ジグソーパズル')+'<p>'+jigSeconds(a)+'秒で'+a.order.length+'枚をはめよう。お手本は左下。正しい位置の近くで指を離すとピースがはまります。</p>';
    display('jigHelp',intro+'<p>見られているときはゆっくり。よそ見と居眠りがチャンスです。</p><p>くわえたものを0.4秒押すか、少し引くと取り返せます。猫の胴を手前に引いて離さずにいると大暴れ！</p>'+btn('jig-back','つづける','mint'));
    return true;

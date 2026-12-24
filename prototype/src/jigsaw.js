@@ -50,6 +50,7 @@ function jigKit(a){
 }
 function cartonStart(v){jigStart(v,cartonKit.length,'carton')}
 const paperBall={x:78,y:164};
+const rolledPaper=new WeakSet();
 function roofBlocked(a){return a.phase==='inside'&&a.t<3.8}
 function towerStart(v,dawn=false){
  jigStart(v,towerKit.length,'tower');
@@ -164,9 +165,9 @@ function jigReturn(a){
 function jigDown(a,pt,ms){
  if(!jigCanMove(a)||jigHands.has(a))return;
  a.notice=0;
- if(roofBlocked(a)&&a.t>=1&&dist(pt,paperBall)<36){
+ if(roofBlocked(a)&&a.t>=1&&a.t<3.1&&dist(pt,paperBall)<36){
   // Start the ducking motion now instead of waiting for the cat.
-  a.t=Math.max(a.t,3.1);return;
+  rolledPaper.add(a);a.t=3.1;return;
  }
  const m=jigPose(a);
  let kind='tile',slot=-1;

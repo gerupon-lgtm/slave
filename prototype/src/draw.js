@@ -25,12 +25,22 @@ const fullView={top:0,scale:1};
 // The live canvas and diary films may be painted in the same frame.
 // Let each canvas report the actual speech bubble to its caption layer.
 const canvasBubbles=new WeakMap();
-function bubble(text,x,y){
+function bubble(text,x,y,tail='bottom'){
  const frame=canvasBubbles.get(g);
  if(frame)frame.text=text;
  g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
- let w=Math.ceil(g.measureText(text).width)+21; x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=fullView;y=clamp(y,top+16,top+360*scale-22);
- noticeBox(x-w/2,y-14,w,28,cream,ink,.79);r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
+ const w=Math.ceil(g.measureText(text).width)+21;
+ // For a side tail the caller supplies the tip beside the speaker's face.
+ if(tail==='right')x-=w/2+10;
+ x=clamp(Math.round(x),w/2+3,357-w/2);const {top,scale}=fullView;y=clamp(y,top+16,top+360*scale-22);
+ noticeBox(x-w/2,y-14,w,28,cream,ink,tail==='right' ? .95 : .79);
+ if(tail==='right'){
+  const end=x+w/2;
+  r(end-2,y-5,6,11,ink);r(end+4,y-3,4,7,ink);r(end+8,y-1,2,3,ink);
+  r(end-2,y-3,4,7,cream);r(end+2,y-1,4,3,cream);
+ }else{
+  r(x-4,y+13,9,4,ink);r(x-3,y+12,7,3,cream);r(x-2,y+16,5,3,ink);
+ }
  g.fillStyle=ink;g.fillText(text,x,Math.round(y)+1);
 }
 function heart(x,y){
