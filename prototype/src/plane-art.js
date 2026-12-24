@@ -59,7 +59,8 @@ function planePart(id,x,y,z=1,ghost='',spin=0){
  }
  g.restore();
 }
-const planeLayers=[1,2,0,3,4,5,6,7];
+// Top view: the axle sits underneath both wings and the fuselage.
+const planeLayers=[6,1,2,0,3,4,5,7];
 function planeExample(x,y,z,last=7){
  for(const id of planeLayers){
   if(id>last)continue;
@@ -126,9 +127,9 @@ function planeBoard(a,h,m,name){
  for(let i=0;i<3;i++){r(-55,22+i*5,18-3*i,2,'#91afb1');r(36,22+i*5,18-3*i,2,'#91afb1')}
  g.restore();
  const placed=id=>a.done.includes(a.order.indexOf(id));
+ const snapped=moving>=0&&jigFits(h.pt,planeKit[moving],a);
  if(!scatter){
-  // Inactive slots belong below the model. Active sockets must remain visible
-  // on top of the wing or fuselage that supports them.
+  // Draw the snapped preview in its final layer, including before release.
   const active=id=>partFitsOrder(a,id)&&(moving<0||moving===id);
   for(const id of planeLayers){
    const q=planeKit[id];
@@ -136,7 +137,7 @@ function planeBoard(a,h,m,name){
   }
   for(const id of planeLayers){
    const q=planeKit[id];
-   if(placed(id))planePart(id,q.x,q.y,1,'',won?23*t:0);
+   if(placed(id)||(snapped&&moving===id))planePart(id,q.x,q.y,1,'',won?23*t:0);
    else if(active(id))planePart(id,q.x,q.y,1,gold);
   }
  }
@@ -158,8 +159,5 @@ function planeBoard(a,h,m,name){
   else planePart(id,home.x,home.y-7,q.scale);
  }
  planeReader(a,h,m);drawJigCargo(a,h,m,name);
- if(moving>=0){
-  const q=planeKit[moving],fits=jigFits(h.pt,q,a);
-  planePart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:moving===0 ? .55:.86);
- }
+ if(moving>=0&&!snapped)planePart(moving,h.pt.x,h.pt.y-14,moving===0 ? .55:.86);
 }

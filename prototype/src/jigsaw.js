@@ -52,7 +52,7 @@ const planeKit=[
  {name:'尾翼',x:246,y:198,scale:.71,needs:[0]},
  {name:'左エンジン',x:191,y:109,scale:.61,needs:[1]},
  {name:'右エンジン',x:301,y:109,scale:.61,needs:[2]},
- {name:'車輪',x:246,y:154,scale:.97,needs:[1,2]},
+ {name:'車輪',x:246,y:146,scale:.97,needs:[1,2]},
  {name:'操縦席',x:246,y:94,scale:.92,needs:[0,1,2,3,4,5,6]}
 ];
 function planeStart(v){jigStart(v,planeKit.length,'plane')}
