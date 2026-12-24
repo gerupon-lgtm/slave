@@ -171,6 +171,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   jigStart(v);v.jigsaw.phase='inside';assert(!valid(copy(v)));
  }
  console.log('Cardboard house, early move-in, blocked roof, distraction, wait, save, timeout and completion OK');
+ // Old saves, separate first visits, repeat visits and the chase shortcut.
+ {
+  const v=fresh();cartonStart(v);
+  assert.equal(jigIntroBit(v.jigsaw,31),32);
+  v.lessonFlags=63;assert(valid(copy(v)));assert.equal(jigIntroBit(v.jigsaw,v.lessonFlags),128);
+  assert.equal(jigIntroBit(v.jigsaw,191),0);
+  chasePreview.add(v.jigsaw);assert.equal(jigIntroBit(v.jigsaw,0),0);
+  assert.equal(jigIntroBit({picture:'tower',phase:'ready',done:[]},191),64);
+  assert.equal(jigIntroBit({picture:'tower',phase:'watch'},0),0);
+  jigStart(v);assert.equal(jigIntroBit(v.jigsaw,31),128);assert.equal(jigIntroBit(v.jigsaw,191),0);
+  v.lessonFlags=255;assert(valid(copy(v)));v.lessonFlags=256;assert(!valid(copy(v)));
+ }
  // The guide uses a private board even during a live drag.
  for(const [picture,n] of [['carton',5],['tower',5],['bird',9],['lake',16]]){
   const v=fresh();jigStart(v,n,picture);const a=v.jigsaw;

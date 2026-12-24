@@ -165,14 +165,91 @@ function jigGuideFrame(a,step,t){
  }
  return label;
 }
+// Separate plans, one shared safety lesson. Direct action previews skip setup.
+const cartonPlan=32,towerPlan=64,catSafety=128;
+function jigIntroBit(a,flags){
+ if(a?.phase!=='ready'||chasePreview.has(a)||a.stolen>=0||a.done.length)return 0;
+ const plan=a.picture==='carton'?cartonPlan:a.picture==='tower'?towerPlan:0;
+ return (plan&~flags)||(catSafety&~flags);
+}
+function showJigIntro(){
+ if(popup.open||!s.jigsaw)return;
+ const bit=jigIntroBit(s.jigsaw,lessons());
+ if(!bit)return;
+ if(bit===catSafety){jigWarnings(s.jigsaw);return}
+ jigDiagram(s.jigsaw,true);
+ learn(bit);save();
+}
+function jigWarningArt(a,i){
+ const box=a.picture==='carton',kit=jigKit(a);
+ function part(id,x,y){
+  if(box)cartonPart(id,x,y,cartonKit[id].scale,false,s.name);
+  else if(kit)towerPart(id,x,y,towerKit[id].scale);
+  else jigPiece(a,id,x,y,.74,true);
+ }
+ if(i===3){
+  g.translate(2,-20);g.scale(.44,.44);
+  cartonChase({picture:'carton',t:1.17,done:[0,1,2]});return;
+ }
+ if(i===2){
+  cat(70,113,11,.86,true);bristlingFaceMirrored(70,113,.86);
+  for(const [id,x,y,angle] of [[1,28,39,-.56],[2,136,98,.44],[3,130,22,.26]]){
+   g.save();g.translate(x,y);g.rotate(angle);part(id,0,0);g.restore();
+  }
+  return;
+ }
+ shadow(69,113,54,6);
+ cat(69,113,0,.96,true);
+ if(i===0){
+  part(1,134,104);
+  for(let k=0;k<3;k++)r(107-5*k,94+k*8,14,3,'#ad4937');
+  printLabel('！',128,38,31,'#a83529');
+ }else{
+  part(2,98,91);
+  g.beginPath();g.arc(98,91,27,0,Math.PI*2);
+  g.lineWidth=6;g.strokeStyle='#196a69';g.stroke();
+  g.lineWidth=3;g.strokeStyle=cream;g.stroke();
+  oval(98,91,5,5,cream);
+ }
+}
+function jigWarnings(a){
+ const item=jigKit(a)?'部品':'ピース';
+ const rows=[
+  ['急ぐと横取り！','見ている間はゆっくり','よそ見したら急ごう'],
+  ['くわえたら？','口元の'+item+'を','長押しで取り返す'],
+  ['つかむと大暴れ！','猫を引っ張り続けると','全部やり直し']
+ ];
+ if(a.picture==='carton')rows.push(['紙を追って突進！','家を壊すことも','頭が引っ込むまで待とう']);
+ const height=rows.length*132;
+ display('jigHelp',heading('猫の危険性')+
+  '<p style="margin:0 0 10px;color:#ffedc6">猫に悪意はありません。<br>ただ、好奇心が強いだけです。</p>'+
+  '<canvas id="jigWarnings" role="img" aria-label="'+rows.flat().join('。')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,52dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
+  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',a.phase==='ready'?'準備画面へ':'つづける','mint')));
+ const prior=g;
+ try{
+  g=$('jigWarnings').getContext('2d');g.scale(2,2);
+  withCatStyle(s.coatId,()=>rows.forEach(([title,line,tip],i)=>{
+   g.save();g.translate(0,132*i);
+   r(0,0,440,127,'#fff0cc');r(0,0,164,127,i===1?'#aee0ce':'#ffcc90');
+   printLabel(title,302,26,25,i===1?'#12645c':'#a1352b',264);
+   printLabel(line,302,67,21,ink,264);
+   printLabel(tip,302,98,21,ink,264);
+   g.beginPath();g.rect(0,0,164,127);g.clip();jigWarningArt(a,i);g.restore();
+  }));
+ }finally{g=prior}
+ if(!(lessons()&catSafety)){learn(catSafety);save()}
+}
 // All five steps stay visible together. Use the actual parts and attachment points.
-function jigDiagram(a){
+function jigDiagram(a,first=false){
  const kit=jigKit(a),box=kit===cartonKit;
  const part=box?(i,x,y,z)=>cartonPart(i,x,y,z,false,s.name):towerPart;
  const title=box?'段ボールハウス':'キャットタワー';
  display('jigHelp',heading(title+'の組み立て順')+
   '<canvas id="jigOrder" width="800" height="1000" role="img" aria-label="'+kit.map(q=>q.name).join(' → ')+'" style="display:block;width:min(100%,48dvh);aspect-ratio:4/5;image-rendering:auto;touch-action:pan-y;cursor:default;margin:auto"></canvas>'+
-  row(btn('jig-back',a.phase==='ready'?'戻る':'つづける'),btn('demo-open','動きで見る ▶','mint')));
+  (lessons()&catSafety?
+   row(btn('demo-warnings','⚠ 猫の危険性'),btn('demo-open','動きで見る ▶','mint'))+
+   btn('jig-back',first?'準備画面へ':a.phase==='ready'?'戻る':'つづける','sun'):
+   row(btn('demo-open','動きで見る ▶'),btn('demo-warnings','猫の危険性へ','sun'))));
  const prior=g;
  try{
   g=$('jigOrder').getContext('2d');g.scale(2,2);
@@ -202,7 +279,7 @@ function jigGuide(round){
  display('jigHelp',heading(title+'のお手本')+
   '<canvas id="jigDemo" width="360" height="360" role="img" style="display:block;width:min(100%,52dvh);touch-action:pan-y;cursor:default;margin:auto;image-rendering:pixelated"></canvas>'+
   row(btn('demo-prev','◀ 前'),btn('demo-play',playing?'一時停止':'再生','mint'),btn('demo-next','次 ▶'))+
-  row(jigKit(a)?btn('demo-order','組み立て順'):'',btn('jig-back',round.phase==='ready'?'戻る':'つづける','sun')));
+  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-warnings','⚠ 猫の危険性'),btn('jig-back',round.phase==='ready'?'戻る':'つづける','sun')));
  const canvas=$('jigDemo'),control=popup.querySelector('[data-act="demo-play"]');
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
  function paint(){
@@ -236,6 +313,7 @@ function jigGuide(round){
  paint();previous=performance.now();requestAnimationFrame(frame);
 }
 function jigAction(id){
+ if(menu==='jigHelp'&&id==='demo-warnings'){jigWarnings(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-open'){jigGuide(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-order'){jigDiagram(s.jigsaw);return true}
  if(menu==='jigHelp'&&['demo-play','demo-prev','demo-next'].includes(id)){

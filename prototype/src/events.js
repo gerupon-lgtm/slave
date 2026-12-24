@@ -693,7 +693,7 @@ function loop(now){
    lastEvent=state;save()
   }
   if(now-savedAt>2500){save();savedAt=now}
-  reviewFrame();drawLive(now);hud()
+  reviewFrame();drawLive(now);hud();showJigIntro()
  }
  requestAnimationFrame(loop)
 }

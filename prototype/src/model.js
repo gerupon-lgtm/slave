@@ -1541,7 +1541,7 @@ function validReview(v){
  if(!v)return false;
  const d=v.diary,h=v.house,p=h?.pace;
  const num=n=>Number.isFinite(n)&&n>=0&&n<=1e12;
- if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>31))return false;
+ if(v.lessonFlags!==undefined&&(!Number.isInteger(v.lessonFlags)||v.lessonFlags<0||v.lessonFlags>255))return false;
  if(d?.games!==undefined&&(!Array.isArray(d.games)||d.games.length>gameIds.length||d.games.some(k=>!gameIds.includes(k))||new Set(d.games).size!==d.games.length))return false;
  if(d?.newGame!==undefined&&!gameIds.includes(d.newGame))return false;
  if(v.playHint!==undefined&&(!['ボール遊び',...Object.values(playTitles)].includes(v.playHint)||!num(v.hintUntil)))return false;
