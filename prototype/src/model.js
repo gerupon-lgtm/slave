@@ -882,6 +882,10 @@ const diaryLines={
   wash:'そっと手を引くと、その場で毛づくろいを始めた。',
  },
  play:{
+  towerGift:'お迎え祝いにキャットタワー（小）を選んだ。',
+  towerBuilt:'お迎え祝いのキャットタワーを組み立てた。',
+  towerTheft:'タワーの部品をくわえていかれた。',
+  towerRage:'猫が大暴れしてタワーの部品が散らばった。',
   jigsaw:'猫の隣でジグソーパズルを完成させた。',
   jigTheft:'ジグソーパズルのピースをくわえていかれた。',
   jigRage:'取り返したピースを手に、散らばったパズルを見つめた。',
@@ -1591,6 +1595,7 @@ function advanceHome(s,dt){
  if(s.afterToy>0)s.afterToy=Math.max(0,s.afterToy-dt);
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
  tickCarton(s.life,dt);advanceParcel(s,dt);
+ if(s.jigsaw)return;
  if(s.life.phase==='lapDown'){momentTick(s,dt);return}
  if(roomDodge(s,dt))return;
  if(!s.action&&s.life.phase==='rest')visitCleanTray(s);

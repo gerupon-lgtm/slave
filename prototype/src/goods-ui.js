@@ -1,7 +1,7 @@
 function welcomeGift(){
  return '<label>お迎え祝い<select id="welcomeGift" aria-label="お迎えのお祝い">'+
   '<option value="">あとで選ぶ</option>'+bonusCatalog.welcome.choices.map(id=>'<option value="'+id+'">'+goodsCatalog[id][1]+'</option>').join('')+
-  '</select></label><small>好きなグッズを１つ無料で設置。あとから「住まい」でも選べます。</small>';
+  '</select></label><small>タワー（小）は自分で組み立てられます。１つ無料。あとから「住まい」でも選べます。</small>';
 }
 // Presentation state is deliberately separate from the receipts in the save.
 // Dismissal silences a grant for this launch only. The inbox remains available.
@@ -97,6 +97,7 @@ function goodsAction(id){
  const item=shopItem,grant=shopGrant||availableGrant(s,item);
  const next={...s,log:s.log.slice()};
  if(!installGoods(next,item,grant))return shop(shopGroup,grant);
+ if(grant==='welcome'&&item==='small')next.deliveries.at(-1).assemble=true;
  const prior=s;s=next;
  if(!trial&&!save(true)){
   s=prior;

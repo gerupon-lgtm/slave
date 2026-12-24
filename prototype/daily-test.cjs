@@ -116,6 +116,38 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
  }
+ // Free welcome tower: one receipt across retries, save and dawn.
+ {
+  const v=adoptKitten('うみ','yarn','');
+  assert(installGoods(v,'small','welcome'));
+  towerStart(v,true);
+  const play=(a,id,ms=2000)=>{
+   jigDown(a,jigHome(a.order.indexOf(id),a),0);jigUp(v,jigCell(id,a),ms);
+  };
+  let a=v.jigsaw;
+  assert(valid(copy(v)));jigBegin(a);tickJigsaw(v,30);assert.equal(a.phase,'lost');
+  towerStart(v,a.dawn);a=v.jigsaw;jigBegin(a);tickJigsaw(v,1);
+  play(a,2);assert(!a.done.length);
+  play(a,0,40);assert.equal(a.phase,'lunge');tickJigsaw(v,1.3);
+  assert.equal(a.phase,'carry');draw(v);assert(valid(copy(v)));
+  const m=jigPose(a);jigDown(a,m,0);jigMove(a,{x:m.x+45,y:m.y},400);
+  tickJigsaw(v,.8);
+  for(let i=0;i<5;i++){
+   play(a,i);assert.equal(a.done.length,i+1);draw(v);assert(valid(copy(v)));
+  }
+  assert.equal(a.phase,'inspect');tickJigsaw(v,2.5);draw(v);assert.equal(a.phase,'won');
+  towerFinish(v);delete v.jigsaw;v.scene='room';
+  assert(valid(copy(v)));assert.equal(v.flow.kind,'dawn');assert(v.intro);
+  assert.equal(displayedGoods(v).tower,'small');assert.equal(wallet(v).coins,16);
+  assert.deepEqual(v.claimedBonuses,['welcome']);assert.equal(activeParcel(v).watch,unboxTime.done);
+  const later=fresh();installGoods(later,'small','welcome');later.deliveries[0].assemble=true;
+  for(let i=0;i<1000&&!later.jigsaw;i++)tick(later,.02);
+  assert.equal(later.jigsaw.picture,'tower');assert(!later.jigsaw.dawn);assert(valid(copy(later)));
+  towerFinish(later);delete later.jigsaw;later.scene='room';
+  for(let i=0;i<200;i++)tick(later,.02);
+  assert(!later.jigsaw&&valid(copy(later)));assert.equal(displayedGoods(later).tower,'small');
+  console.log('Welcome tower, theft, retry, installation, dawn and deferred gift OK');
+ }
  // Direction is measured per drag, independent of the number of move events.
  for(const stride of [2,50]){
   const v=fresh();beginPet(v,'more');

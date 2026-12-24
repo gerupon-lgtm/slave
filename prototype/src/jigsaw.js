@@ -30,11 +30,33 @@ function jigVerdict(a,nature,roll=Math.random()){
 }
 const jigVerdicts=['rub','sand','ignore','paw'];
 const jigPhases=['ready','watch','away','sleep','lunge','carry','return','rage','scatter','inspect','won','lost'];
+// The welcome tower shares the cat, pointer capture and timer with the puzzle.
+const towerKit=[
+ {name:'台座',x:239,y:213,scale:.34},
+ {name:'柱',x:239,y:174,scale:.7},
+ {name:'天板',x:239,y:137,scale:.37},
+ {name:'クッション',x:239,y:123,scale:.36},
+ {name:'吊り玉',x:291,y:169,scale:.85}
+];
+function towerStart(v,dawn=false){
+ jigStart(v,towerKit.length,'tower');
+ v.jigsaw.dawn=dawn;
+}
+function towerFinish(v){
+ const a=v.jigsaw,p=pendingDeliveries(v).find(item=>item.id==='small');
+ if(p&&(a.phase==='won'||a.phase==='inspect')){
+  // No second assembly. The normal room inspection still follows.
+  p.watch=unboxTime.done;p.elapsed=parcelClock(p.watch);
+ }
+ if(a.dawn){v.intro=true;beginFlow(v,'dawn')}
+}
 function jigHome(i,a){
+ if(a?.picture==='tower')return {x:44+68*i,y:300};
  if(a?.order.length===16)return {x:103+(i%6)*46+(i>=12?46:0),y:257+Math.floor(i/6)*39};
  return {x:106+(i%5)*55+(i>=5?27:0),y:i<5?274:330};
 }
 function jigCell(i,a){
+ if(a?.picture==='tower')return towerKit[i];
  const n=a?.order.length===16?4:3,d=162/n;
  return {x:154+(i%n+.5)*d,y:59+(Math.floor(i/n)+.5)*d};
 }
@@ -45,7 +67,7 @@ function jigStart(v,count=9,picture='lake'){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- const limit=jigLimit(count);
+ const limit=picture==='tower'?30:jigLimit(count);
  v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }
@@ -54,12 +76,17 @@ function validJigsaw(v){
  if(v.scene!=='jigsaw')return a===undefined;
  const n=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max;
  const count=a?.order?.length;
- if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
+ const tower=a?.picture==='tower';
+ if(tower){
+  if(count!==towerKit.length||a.limit!==30||typeof a.dawn!=='boolean'||
+    (a.dawn&&(v.day!==1||v.meal!=='empty'))||v.goods?.tower!=='small'||
+    !v.claimedBonuses?.includes('welcome'))return false;
+ }else if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
  const slots=l=>Array.isArray(l)&&l.length<=count&&new Set(l).size===l.length&&l.every(i=>Number.isInteger(i)&&n(i,count-1));
  return !!a&&['empty','done'].includes(v.meal)&&jigPhases.includes(a.phase)&&
   jigValidTime(jigSeconds(a))&&n(a.t,100)&&n(a.left,jigSeconds(a))&&n(a.notice,3)&&n(a.risk,1)&&
-  slots(a.order)&&slots(a.done)&&
+  slots(a.order)&&slots(a.done)&&(!tower||a.done.every((slot,i)=>a.order[slot]===i))&&
   Number.isInteger(a.stolen)&&a.stolen>=-1&&a.stolen<count&&!a.done.includes(a.stolen)&&
   (a.phase==='ready'||(a.stolen>=0)===['lunge','carry','return','rage'].includes(a.phase))&&
   n(a.origin?.x,360)&&n(a.origin?.y,360)&&[a.visits,a.attacks].every(i=>Number.isInteger(i)&&n(i,1000))&&
@@ -167,13 +194,13 @@ function jigUp(v,pt,ms){
  jigHands.delete(a);
  if(!h||h.kind!=='tile')return;
  const target=jigCell(a.order[h.slot],a);
- if(!jigFits(h.pt,target,a)){
+ if((a.picture==='tower'&&a.order[h.slot]!==a.done.length)||!jigFits(h.pt,target,a)){
   a.notice=.95;return;
  }
  a.done.push(h.slot);a.notice=0;
  if(a.done.length===a.order.length){
-  a.verdict=jigVerdict(a,v.nature);
-  jigPhase(a,'inspect');note(v,diaryLines.play.jigsaw);
+  a.verdict=a.picture==='tower'?'rub':jigVerdict(a,v.nature);
+  jigPhase(a,'inspect');note(v,a.picture==='tower'?diaryLines.play.towerBuilt:diaryLines.play.jigsaw);
  }
 }
 function tickJigsaw(v,dt){
@@ -197,7 +224,7 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='sleep'||a.phase==='away'){
   if(a.t>=(a.phase==='sleep'?4.3:2.8)-.5*jigInterest(a,v.nature))jigPhase(a,'watch');
  }else if(a.phase==='lunge'&&a.t>=1.22){
-  jigPhase(a,'carry');note(v,diaryLines.play.jigTheft);
+  jigPhase(a,'carry');note(v,a.picture==='tower'?diaryLines.play.towerTheft:diaryLines.play.jigTheft);
  }else if(a.phase==='carry'){
   if(h?.kind==='cat'&&h.pt.y-h.start.y>24){
    h.held+=dt;
@@ -211,7 +238,7 @@ function tickJigsaw(v,dt){
  }else if(a.phase==='return'&&a.t>=.68){
   a.stolen=-1;jigPhase(a,'away');
  }else if(a.phase==='rage'&&a.t>=1.12){
-  a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,diaryLines.play.jigRage);
+  a.origin=jigHome(a.stolen,a);a.stolen=-1;jigPhase(a,'scatter');note(v,a.picture==='tower'?diaryLines.play.towerRage:diaryLines.play.jigRage);
  }else if(a.phase==='scatter'&&a.t>=1.55){
   a.done=[];jigPhase(a,'sleep');
  }

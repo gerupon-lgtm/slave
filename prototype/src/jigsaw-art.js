@@ -145,7 +145,8 @@ function jigCat(a,h,m){
  const away=p==='away'||p==='won'&&a.verdict==='ignore';
  const sleep=p==='sleep',mad=p==='rage'||busy;
  const f=mad?11:p==='won'&&a.verdict==='rub'?5:p==='scatter'&&t<1.2?3:0;
- const size=1.19,x=m.x-36,y=m.y+41+(sleep?2*Math.sin(3*t):0);
+ const inspect=a.picture==='tower'&&p==='inspect'?smooth(t,0,.8):0;
+ const size=1.19-.49*inspect,x=m.x-36+15*inspect,y=m.y+41-17*inspect+(sleep?2*Math.sin(3*t):0);
  let mouth=m;
  if(busy){
   const {lift,tilt,kick}=jigStruggle(h.held);
@@ -195,6 +196,89 @@ function jigCat(a,h,m){
 function bristlingFaceMirrored(x,y,z){
  g.save();g.translate(2*x,y-291);g.scale(-1,1);bristlingFace(x,z,4,true);g.restore();
 }
+// The five parts match the wood, sisal and green pad of goodsTower('small').
+function towerPart(id,x,y,scale=1,guide=false,swing=0){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ const edge=guide?'#fff2aa':ink,wood=guide?gold:'#aa593d',light=guide?cream:'#ffc281';
+ if(id===0||id===2){
+  const w=id===0?156:140;
+  block(-w/2,-10,w,20,wood,edge);r(3-w/2,-7,w-6,9,light);
+  for(const side of [-1,1]){
+   r(side*(w/2-13)-2,-3,4,4,edge);
+   r(side*35-8,-5,16,2,wood);
+  }
+ }else if(id===1){
+  block(-19,-30,38,60,wood,edge);
+  for(let j=-25;j<25;j+=8){
+   r(-16,j,32,6,light);r(-11,j,20,3,cream);
+  }
+  for(const j of [-31,24])block(-22,j,44,8,wood,edge);
+ }else if(id===3){
+  block(-73,-9,146,18,guide?gold:'#219386',edge);
+  r(-68,-6,136,4,guide?cream:'#91e8bf');
+  for(let j=-60;j<=60;j+=12)r(j,3,6,2,edge);
+ }else{
+  g.translate(0,-24);g.rotate(swing);
+  r(-2,0,4,35,edge);oval(0,33,12,12,guide?cream:gold,edge);
+  r(-8,32,16,4,'#ec813a');r(-6,26,5,4,cream);
+ }
+ g.restore();
+}
+function towerBoard(a,h,m){
+ const p=a.phase,t=a.t,next=a.done.length,won=p==='won',scatter=p==='scatter';
+ const moving=h?.kind==='tile'?a.order[h.slot]:-1;
+ const fits=moving===next&&moving>=0&&jigFits(h.pt,towerKit[next],a);
+ block(146,50,205,181,'#285665','#643837');
+ for(let i=0;i<9;i++)r(151+i*24,54,1,172,'#346873');
+ for(let i=0;i<7;i++)r(150,61+i*24,196,1,'#346873');
+ for(let id=0;id<towerKit.length;id++){
+  const q=towerKit[id];
+  if(scatter)continue;
+  g.save();
+  if(id>next)g.globalAlpha=.26;
+  towerPart(id,q.x,q.y,1,id>=next,id===4&&next===5 ? .28*Math.sin(6*t)*Math.exp(-t):0);
+  g.restore();
+ }
+ block(5,241,350,114,'#884947');block(5,238,350,115,'#f8dba3');
+ if(won||p==='inspect'){
+  printLabel(won?'ひと跳びで制覇！':'くんくん……',180,277,22,ink);
+  printLabel('組み立て '+(a.limit-a.left).toFixed(1)+'秒　持ち去り '+a.attacks+'回',180,315,15,'#81422f');
+ }else{
+  printLabel(p==='lost'?'時間切れ':scatter?'最初から……':'次は '+towerKit[next].name,180,254,15,ink);
+  for(let i=0;i<5;i++){
+   const id=a.order[i],q=towerKit[id],home=jigHome(i,a),placed=a.done.includes(i);
+   block(home.x-31,269,62,76,id===next?gold:cream,id===next?ink:'#b9784d');
+   printLabel(q.name,home.x,333,12,ink,57);
+   if(i===a.stolen||i===h?.slot)continue;
+   if(scatter&&(placed||dist(home,a.origin)<1)){
+    const w=smooth(t,0,1.45),start=placed?q:{x:108,y:277};
+    g.save();g.translate(start.x+(home.x-start.x)*w,start.y+(home.y-start.y)*w-70*Math.sin(w*Math.PI));
+    g.rotate(2*Math.PI*w);towerPart(id,0,0,q.scale+(1-w)*(placed?1-q.scale:0));g.restore();
+   }else if(placed)printLabel('済',home.x,300,19,teal);
+   else towerPart(id,home.x,home.y,q.scale);
+  }
+ }
+ if(won){
+  const u=clamp(t/.72,0,1);
+  cat(146+92*u,165-50*u-85*u*(1-u),u<1?10:5,.7,true);
+  if(u===1)bubble('どやっ',106,84);
+  return;
+ }
+ const mouth=jigCat(a,h,m);
+ if(a.stolen>=0){
+  const id=a.order[a.stolen],size=towerKit[id].scale;
+  if(p==='lunge'&&t<.42)towerPart(id,a.origin.x,a.origin.y,size);
+  else{
+   const w=p==='return'?smooth(t,0,.65):p==='rage'?smooth(t,.58,1.12):0;
+   const end=p==='rage'?{x:108,y:277}:jigHome(a.stolen,a);
+   towerPart(id,mouth.x+(end.x-mouth.x)*w,mouth.y+13+(end.y-mouth.y-13)*w,size);
+  }
+ }
+ if(moving>=0){
+  const q=towerKit[moving];
+  towerPart(moving,fits?q.x:h.pt.x,fits?q.y:h.pt.y-14,fits?1:Math.min(.85,q.scale*1.55));
+ }
+}
 function drawJigsaw(a){
  const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
  const p=a.phase,h=jigHands.get(a),m=jigPose(a),t=a.t;
@@ -205,10 +289,11 @@ function drawJigsaw(a){
   for(let j=0;j<5;j++)r((i*93+j*43)%354,41+i*36+j*5,12+8*j,2,'#cf8457');
  }
  r(0,0,360,40,ink);r(0,40,360,3,'#844436');
- printLabel(jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
+ printLabel(a.picture==='tower'?'キャットタワー':jigPictures[a.picture]||'湖畔',76,20,16,cream,137);
  printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
  printLabel(['inspect','won'].includes(p)?(jigSeconds(a)-a.left).toFixed(1)+' 秒':'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
+ if(a.picture==='tower'){towerBoard(a,h,m);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');
  r(152,57,166,166,ink);r(154,59,162,162,'#295665');

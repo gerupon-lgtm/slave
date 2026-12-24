@@ -83,6 +83,9 @@ function advanceParcel(v,dt){
   else v.life.right=false;
  }
  p.elapsed=parcelClock(p.watch);
+ if(p.assemble&&p.watch>=a.placed){
+  delete p.assemble;towerStart(v);
+ }
  if(p.watch===a.done)v.life.pause=0;
 }
 function displayedGoods(v){
@@ -106,6 +109,7 @@ function validGoods(v){
     (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
     (p.watch===undefined||Number.isFinite(p.watch)&&p.watch>=0&&p.watch<=unboxTime.done&&p.elapsed===parcelClock(p.watch))&&
     (p.verdict===undefined||inspectionResults.includes(p.verdict))&&
+    (p.assemble===undefined||p.assemble===true&&p.id==='small'&&p.gift===true&&p.watch<unboxTime.placed)&&
     (p.checked===undefined||p.checked===true)&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
     new Set(queue.map(p=>p.id)).size!==queue.length)return false;
@@ -137,7 +141,7 @@ function installGoods(v,id,grant='',random=Math.random){
  delete v.delivery;
  v.deliveries.push({id,elapsed:0,watch:0,gift:!!grant,previous,box:random()<(v.nature==='sensitive'?.42:.28)});
  if(v.life.phase==='rest')v.life.pause=Math.min(v.life.pause,v.life.time+unpack.ready);
- note(v,(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
+ note(v,grant==='welcome'&&id==='small'?diaryLines.play.towerGift:(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
  return true;
 }
 const goodsEvents=Object.create(null);

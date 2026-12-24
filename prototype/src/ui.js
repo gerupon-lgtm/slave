@@ -385,7 +385,10 @@ function afterPet(s){
  note(s,diaryLines.touch.wash);
 }
 function leaveScene(){
- if(s.jigsaw){delete s.jigsaw;dayReadyAt=performance.now()+420}
+ if(s.jigsaw){
+  if(s.jigsaw.picture==='tower')towerFinish(s);
+  delete s.jigsaw;dayReadyAt=performance.now()+420;
+ }
  if(s.scent){scentAction("scent-back");return}
  cancelFlehmen(s);
  if(s.scene==='hug')finishHug(s);
@@ -566,7 +569,9 @@ function activate(id,style=''){
   const home=adoptKitten(draftName,choiceId,playerGender);
   const gift=$('welcomeGift')?.value;
   const received=gift&&installGoods(home,gift,'welcome');
-  home.lessonFlags=0;beginFlow(home,'dawn');
+  home.lessonFlags=0;
+  if(received&&gift==='small')towerStart(home,true);
+  else beginFlow(home,'dawn');
   if(started){
    startTrial(home);
    return;
