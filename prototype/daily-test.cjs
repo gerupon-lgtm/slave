@@ -1534,26 +1534,29 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   check('sofa-tease');s.house.invitation='wait';
   prepareUntil(s,()=>s.life.time>1);
   {
-   const feet=copy(s.cat),fore=scratchPaw,hind=scratchHeel;
-   const hips=[];
+   const feet=copy(s.cat),fore=scratchArm,hind=scratchHeel;
    const limbsAt=t=>{
-    const legs=[];s.life.time=t;
-    scratchHeel=(x,y,side,hip,back)=>{
-     legs.push([x,y,side]);if(side===1)hips.push(hip);hind(x,y,side,hip,back);
-    };
-    scratchPaw=(x,y,w)=>{legs.push([x,y,w]);fore(x,y,w)};
-    try{storyCat(s)}finally{scratchPaw=fore;scratchHeel=hind}
-    assert.deepEqual(legs.map(p=>p[2]),[-1,1,5,5]);
-    const spread=legs[3][0]-legs[2][0];
-    assert(spread>=17&&spread<=23);
-    for(const [x,y] of legs.slice(2))assert(x>10&&x<45&&y>=70&&y<=80);
-    return legs;
+    const heels=[],paws=[];let pose;
+    s.life.time=t;
+    scratchHeel=(side,hip)=>{heels.push(side);hind(side,hip)};
+    scratchArm=(paw,m)=>{pose=m;paws.push(paw);fore(paw,m)};
+    try{storyCat(s)}finally{scratchArm=fore;scratchHeel=hind}
+    assert.deepEqual(heels,[-1,1]);
+    assert.deepEqual(paws.map(p=>p.side),[-1,1]);
+    const spread=paws[1].x-paws[0].x;
+    assert(spread>=25&&spread<=28);
+    for(const {x,y} of paws)assert(Math.abs(x)>11&&Math.abs(x)<15&&y>=34&&y<=41);
+    return pose;
    };
-   const at=teaseAt(s),hold=limbsAt(1),left=limbsAt(at+.16),right=limbsAt(at+.41);
-   assert(Math.abs(hips[1]-hips[2])>4);
-   assert.deepEqual(hold.slice(0,2),left.slice(0,2));
-   assert.deepEqual(left.slice(0,2),right.slice(0,2));
-   assert(left[2][1]<right[2][1]&&left[3][1]>right[3][1]);
+   const at=teaseAt(s),hold=limbsAt(1),left=limbsAt(at+.22),right=limbsAt(at+.47);
+   assert.equal(hold.turn,1);assert.equal(left.turn,0);assert.equal(right.turn,0);
+   assert(Math.abs(left.hip-right.hip)>4);
+   assert(left.paws[0].y<right.paws[0].y&&left.paws[1].y>right.paws[1].y);
+   for(let i=0;i<240;i++){
+    const clock=scratchClock('sofa',i/100);
+    if(scratchStroke(clock)>=0)assert.equal(scratchGlance(clock),0);
+   }
+   assert.equal(scratchGlance(scratchClock('sofa',1.75)),1);
    s.life.time=at-.01;step(1.5);assert(s.house.sofaThreads);
    assert.equal(s.life.phase,'sofa-tease');assert.deepEqual(s.cat,feet);
    step(.6);assert.equal(s.life.phase,'rest');

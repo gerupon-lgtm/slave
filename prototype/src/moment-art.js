@@ -305,156 +305,6 @@ function underCouch(t,exit=0){
  shape([end+4,114-lift,end-5,111+tip-lift],null,catStyle.stripe,5);
  r(mid-2,109-lift*.5,4,4,catStyle.stripe);g.restore();
 }
-// The toes point into the rug. Only the very edge of the sole is
-// visible from behind as the hock leans with the swaying hips.
-function scratchHeel(x,y,side,hip,back){
- const b=catStyle,leg=hip+side*8;
- const ankle=x+4+(hip-61)*.22-side*1.3;
- g.save();
- function outline(){
-  g.beginPath();g.moveTo(leg-6,back);
-  g.bezierCurveTo(leg-7,back+7,ankle-4,y-10,x-2.5,y-4.5);
-  g.bezierCurveTo(x-6,y-3.5,x-6,y,x-2,y);
-  g.lineTo(x+.7,y);
-  g.quadraticCurveTo(x+5,y,ankle+3.5,y-8);
-  g.quadraticCurveTo(leg+8,back+5,leg+6,back);
-  g.closePath();
- }
- outline();g.fillStyle=b.fur;g.fill();
- g.clip();
- g.beginPath();g.moveTo(x-6,y-6);
- g.quadraticCurveTo(ankle-3,y-8,ankle+4,y-5);
- g.lineTo(x+4,y+1);g.lineTo(x-6,y+1);
- g.fillStyle=b.socks;g.fill();
- g.beginPath();g.moveTo(ankle+2,y-7);
- g.quadraticCurveTo(x+2,y-1,x-1,y);
- g.quadraticCurveTo(x+5,y,ankle+3,y-8);
- g.fillStyle=b.shade;g.fill();
- g.restore();
- outline();g.strokeStyle=ink;g.lineWidth=1.4;g.stroke();
-}
-function scratchPaw(x,y,width){
- g.save();g.translate(x,y);
- g.beginPath();g.ellipse(0,0,width,4.3,0,0,2*Math.PI);
- g.fillStyle=catStyle.socks;g.fill();
- g.strokeStyle=ink;g.lineWidth=1.55;g.stroke();
- for(const d of [-2,1]){
-  g.beginPath();g.moveTo(d,1);g.lineTo(d,3);
-  g.strokeStyle=catStyle.toes;g.lineWidth=.8;g.stroke();
- }
- g.restore();
-}
-function scratchGlance(t){
- const phase=t%scratchCycle;
- return phase>1.32&&phase<1.62;
-}
-// Three-quarter rear view. The cat braces on the rug and reaches over
-// the front seam. A glance tilts the head without reversing the neck.
-function scratchPose(t,lift=1,glance=t>scratchCycle&&scratchGlance(t),waiting=false,angry=false){
- const b=catStyle,beat=scratchStroke(t),phase=t%scratchCycle;
- const stroke=beat<0?.5*(smooth(phase,1.25,1.37)+smooth(phase,1.62,scratchCycle)):smooth(t%scratchBeat,0,scratchBeat);
- const reach=waiting?.32:beat<0?1-stroke:beat%2?1-stroke:stroke;
- const lean=lift*(beat<0||waiting?0:Math.sin(stroke*Math.PI));
- const sway=(reach-.5)*lift,hip=61+12*sway,back=111+1.6*lean;
- const hx=42+2*sway,hy=110-14*lift+1.5*lean;
- g.save();g.lineJoin='round';g.lineCap='round';
- function paint(c,w=1.6){
-  g.fillStyle=c;g.fill();g.strokeStyle=ink;g.lineWidth=w;g.stroke();
- }
- function strokePath(c,w){
-  g.strokeStyle=ink;g.lineWidth=w+3;g.stroke();
-  g.strokeStyle=c;g.lineWidth=w;g.stroke();
- }
- shadow(59,134,26,4);
- scratchHeel(46,132,-1,hip,back);
- scratchHeel(70,136,1,hip,back);
- // Keep the toes on the front of the upholstery. The elbow follows the
- // claw on the downstroke; the shoulder stays behind the head.
- for(const d of [-1,1]){
-  const k=d<0?1-reach:reach;
-  const x=26+d*10+2*k*lift,y=128-(58-7*k)*lift;
-  g.beginPath();g.moveTo(hx+d*8,hy+6);
-  g.quadraticCurveTo(x+5+d*3,hy-6+2*k,x,y);
-  strokePath(b.fur,8.5);
-  scratchPaw(x,y,5);
-  for(const n of [-2,1])r(x+n,y-3,1,3,b.claws);
-  if(!waiting&&beat>=0&&d===(beat%2?-1:1)&&stroke<.85){
-   for(const i of [-3,0,3])r(x+i,y-8,1,4,cream);
-  }
- }
- // Round the back in one contour from the shoulder blades to the haunches.
- g.beginPath();g.moveTo(hx-7,hy);
- g.bezierCurveTo(hx+3,hy-6,hip+11,back-22,hip+16,back-6);
- g.bezierCurveTo(hip+22,back+16,hip-7,back+20,hip-16,back+8);
- g.quadraticCurveTo(hx-11,hy+12,hx-7,hy);
- paint(b.fur);
- g.save();g.clip();
- for(let j=0;j<3;j++){
-  const x=hip-1+5*j,y=back-15+3*j;
-  shape([x,y-9,x+5,y-8,x+3,y+3,x-2,y+7],b.stripe,null);
- }
- for(let j=0;j<2;j++){
-  const x=hip-20+3*j,y=back-4+5*j;
-  shape([x-5,y,x+9,y-1,x+1,y+3],b.stripe,null);
- }
- g.restore();
- // A loose crook, rooted at the top of the rump.
- const flick=(angry?9:5)*Math.sin(t*Math.PI*2/scratchCycle);
- g.beginPath();g.moveTo(hip+3,back);
- g.bezierCurveTo(80,back+10,98,back-1,99+flick,back-17);
- g.quadraticCurveTo(99+flick,back-26,92+flick,back-27);
- strokePath(b.fur,8);
- g.beginPath();g.arc(hip+3,back,4.6,0,2*Math.PI);
- g.fillStyle=b.fur;g.fill();
- g.beginPath();g.moveTo(99+flick,back-17);
- g.quadraticCurveTo(99+flick,back-26,92+flick,back-27);
- g.lineCap='butt';g.strokeStyle=b.stripe;g.lineWidth=8;g.stroke();
- g.beginPath();g.arc(92+flick,back-27,4,0,2*Math.PI);g.fillStyle=b.stripe;g.fill();
- g.lineCap='round';
- // Shift the head a little over the left shoulder on the pause.
- const turn=glance?(waiting?1:smooth(phase,1.32,1.4)-smooth(phase,1.54,1.62)):0;
- g.translate(hx-3*turn,hy);g.rotate(-.18*turn);
- if(turn>.42){
-  g.beginPath();g.moveTo(-17,1);
-  g.lineTo(-13,-5);g.lineTo(-12,-14);g.lineTo(-5,-10);
-  g.quadraticCurveTo(0,-12,5,-10);
-  g.lineTo(14,-15);g.lineTo(14,-4);
-  g.bezierCurveTo(20,12,-8,15,-16,6);
-  g.quadraticCurveTo(-18,4,-17,1);paint(b.fur);
-  shape([8,-9,12,-12,12,-5],b.shade,null);
-  shape([-5,-10,-3,-5,-1,-10],b.stripe,null);
-  shape([1,-10,4,-5,5,-9],b.stripe,null);
-  shape([14,-3,6,-1,14,0],b.stripe,null);
-  shape([14,1,6,3,13,4],b.stripe,null);
-  g.beginPath();g.moveTo(-16,2);g.lineTo(-13,-1);
-  g.quadraticCurveTo(-11,5,7,7);g.quadraticCurveTo(-11,12,-16,4);
-  g.fillStyle=b.muzzle;g.fill();
-  g.beginPath();g.ellipse(-8,-1,3.6,4,0,0,2*Math.PI);paint(b.iris,1);
-  g.beginPath();g.ellipse(-9,-1,2.5,3.4,0,0,2*Math.PI);g.fillStyle=ink;g.fill();
-  r(-11,-4,2,2,'white');
-  shape([-17,2,-13,2,-16,4],ink,null);
-  for(const y of [4,6])shape([-8,y,2,y+.5],null,ink,.8);
-  g.restore();return;
- }
- g.rotate(.06*sway);
- const ear=angry?4:turn*3;
- g.beginPath();g.moveTo(-15,-3);g.lineTo(-14-ear,-16+ear);
- g.quadraticCurveTo(-14-ear,-18+ear,-5,-11);
- g.quadraticCurveTo(0,-12,6,-11);
- g.quadraticCurveTo(14+ear,-18+ear,14+ear,-15+ear);
- g.lineTo(15,-4);
- g.bezierCurveTo(23,15,-23,16,-15,-3);
- paint(b.fur);
- for(const d of [-1,1]){
-  shape([d*12,-7,d*(12+ear),-13+ear,d*8,-10],b.shade,null);
-  shape([d*15,-2,d*8,0,d*15,1],b.stripe,null);
- }
- for(let j=-1;j<=1;j++){
-  const x=5*j;
-  shape([x-2,-10,x+2,-10,x+1,j?-5:-3,x-1,j?-4:-2],b.stripe,null);
- }
- g.restore();
-}
 function scoopView(s,finished=false){
  const h=finished?{bits:0,raked:7}:s.house;
  g.fillStyle='#141224b3';g.fillRect(0,0,360,360);
@@ -1052,13 +902,14 @@ function momentArt(s){
  }
  if(m==='watchFeet'||m==='scratch'){
   if(m==='scratch'){
-   g.save();g.translate(x,y);g.scale(lifeSize(s),lifeSize(s));g.translate(-49,-132);g.globalAlpha=smooth(t,0,.27);scratchPose(t);g.restore();
+   g.save();g.translate(x,y);g.scale(lifeSize(s),lifeSize(s));g.globalAlpha=smooth(t,0,.27);scratchRoom(t);g.restore();
   }
   if((typeof settings==='undefined'||settings.captions!==false)&&scratchStroke(t)>=0){
    const {level,arrow}=scratchCue(s),width=98+level*18;
    const left=c.x<p.x?0:360-width;
-   block(left,40,width,29,midnight,gold);
-   printLabel(m==='watchFeet'?arrow+' バリバリ…':'バリバリ！',left+width/2,55,12+level*2,cream,width-6);
+   const top=m==='scratch'?18:40;
+   block(left,top,width,29,midnight,gold);
+   printLabel(m==='watchFeet'?arrow+' バリバリ…':'バリバリ！',left+width/2,top+15,12+level*2,cream,width-6);
   }
   return;
  }

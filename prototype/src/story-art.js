@@ -179,15 +179,15 @@ function storyCat(s){
  }
  if(m==='sofa-tease'){
   const at=teaseAt(s),elapsed=t-at;
-  const glance=t>.75&&elapsed<-.28;
+  const glance=smooth(t,.75,.91)*(1-smooth(elapsed,-.42,-.28));
   const lift=smooth(t,.14,.68)*(1-smooth(elapsed,1.32,1.82));
   if(lift===0)return base(0,0,false);
   // Keep the hind paws at the cat's actual floor position, even for kittens.
   const size=lifeSize(s);
-  g.save();g.translate(x,y);g.scale(size,size);g.translate(-49,-132);
-  scratchPose(sofaStrokeTime(s),lift,glance,elapsed<0);
+  g.save();g.translate(x,y);g.scale(size,size);
+  scratchRoom(sofaStrokeTime(s),lift,glance,elapsed<0);
   g.restore();
-  if(glance)bubble('ちらっ',x+34,y-62);
+  if(glance)bubble('ちらっ',x+51,y-76);
   return;
  }
  if(m==='shoji-poke'||m==='shoji-head'){

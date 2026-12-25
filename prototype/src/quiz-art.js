@@ -37,7 +37,7 @@ function quizMemory(s){
   const size=lifeSize(s),hit=time>=2.35;
   drawRoom({...s,quiz:undefined,residence:paper?'garden':'studio',kitchen:null,
    house:{...furnishings(),paper:paper&&hit?1:0,sofaThreads:!paper&&hit},
-   cat:paper?{x:100+25*size,y:72+46*size}:{x:86,y:119},p:{x:218,y:208},
+   cat:paper?{x:100+25*size,y:72+46*size}:{x:roomStories[phase][2],y:roomStories[phase][3]},p:{x:218,y:208},
    life:{...s.life,phase,time},catTime:time});
  }
  for(const y of [0,334]){

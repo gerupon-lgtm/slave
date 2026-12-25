@@ -569,7 +569,7 @@ function loop(now){
   }
   if(currentCheck&&holdingStampResult())dt=0;
   if(currentCheck)tickDeliveryCheck(s,dt);
-  const priorClip=s.clip?.phase,priorStroke=Math.floor((s.clip?.t||0)*9);
+  const priorClip=s.clip?.phase,priorClipTime=s.clip?.t;
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
@@ -581,7 +581,11 @@ function loop(now){
     if(a.phase==='dash')touchSound('paws');
     if(a.phase==='bill')touchSound('land');
    }
-   if(['shred','sofa'].includes(a.phase)&&Math.floor(a.t*9)!==priorStroke)touchSound('brush',a.phase==='shred'?.09:.24);
+   if(a.t>0&&(a.phase==='shred'||a.phase==='sofa')){
+    const beat=scratchStroke(scratchClock(a.phase,a.t));
+    const prev=priorClip===a.phase&&priorClipTime>0?scratchStroke(scratchClock(priorClip,priorClipTime)):-1;
+    if(beat>=0&&beat!==prev)touchSound('brush',0);
+   }
   }
   if(jigDigit(s.jigsaw)&&jigDigit(s.jigsaw)!==previousDigit)touchSound('touch');
   if(s.jigsaw&&s.jigsaw.phase!==jigBefore){

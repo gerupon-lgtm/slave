@@ -150,8 +150,26 @@ const tabbyMarks={
   for(const i of [-1,0,1])r(hip-8+i*9,top-17,4,10,catStyle.stripe);
   for(const j of [5,11])r(hip+6,top+j,11,3,catStyle.stripe);
  },
- scratch(hip,back){
-  for(const i of [-1,1])for(const j of [0,1])r(hip+i*(10-j)-2,back-4+j*5,5,2,catStyle.stripe);
+ scratch(m){
+  for(let j=0;j<4;j++){
+   const x=m.shoulder+(m.hip-m.shoulder)*j/4,y=m.top+4.8*j;
+   const w=7+1.25*j;
+   scratchPath([[x-w,y+4],[x-w*.52,y-2.6,x+w*.46,y-2.6,x+w,y+4],
+    [x+w*.24,y+.9,x-w*.4,y+1.4,x-w,y+4]],catStyle.stripe,null);
+  }
+ },
+ scratchHead(u){
+  for(let j=-1;j<=1;j++){
+   const x=j*3.7-u*3;
+   scratchPath([[x-1.4,-9],[x+1.2,-9],[x+1.5,-6,x+1.8*j,-3.3,x+2*j,-1.1],
+    [x-1.5+j,-1.3,x-1.2,-5,x-1.4,-9]],catStyle.stripe,null);
+  }
+  for(const d of [-1,1]){
+   if(d<0&&u>.2)continue;
+   const dx=d*10;
+   scratchPath([[dx,1],[dx-3*d,1.5],[dx,2.5]],catStyle.stripe,null);
+   if(u>.5)scratchPath([[dx,3.3],[dx-4*d,3.7],[dx,4.9]],catStyle.stripe,null);
+  }
  },
  lap(){
   for(let i=0;i<3;i++)r(5+i*7,-14+i,4,9,catStyle.stripe);

@@ -194,35 +194,15 @@ function sofaTears(points){
  }
 }
 function clawSofa(v){
- const a=v.clip,t=a.t,m=a.phase,run=m==='dash',rage=m==='shred';
- const result=m==='bill'||m==='fixed';
- const u=run?smooth(t,0,1):1,z=result?2.12:1+1.62*u;
- g.save();g.scale(z,z);g.translate(0,result?-46:-u*30);
- if(rage)g.translate(0,Math.sin(t*52)*.8);
+ const a=v.clip,t=a.t,m=a.phase;
+ if(m==='sofa'||m==='shred')return scratchCloseup(v);
+ const run=m==='dash',u=run?smooth(t,0,1):1,z=run?1+1.62*u:2.12;
+ g.save();g.scale(z,z);g.translate(0,run?-u*30:-46);
  drawRoomInterior(v);
- if(run){
-  cat(240-187*u,244-112*u-40*Math.abs(Math.sin(u*3*Math.PI)),8+Math.floor(18*t)%4,.62,false);
- }else if(rage||m==='sofa'){
-  const pace=rage?2.45:1,clock=t*pace;
-  const damage=rage?Math.min(18,(v.house.tears||0)+Math.floor(clawDamage(v)*t/3.8)):0;
-  if(damage)sofaTears(damage);
-  scratchPose(clock%scratchCycle,1,!rage&&scratchGlance(clock),false,rage);
-  if(rage){
-   for(let i=0;i<18;i++){
-    const d=(t*1.7+i*.31)%1;
-    if(t<i*.065)continue;
-    const x=13+i%3*5+d*(i%2?14:-20),y=88-23*Math.sin(d*Math.PI)+d*48;
-    if(i<clawDamage(v))oval(x,y,2+i%3,2,cream,'#f7c97e');
-    else r(x,y,2,1,gold);
-   }
-  }
- }else{
-  cat(121,150,m==='fixed'?17+Math.floor(7*t)%4:5,.62,false);
- }
+ if(run)cat(240-187*u,244-112*u-40*Math.abs(Math.sin(u*3*Math.PI)),8+Math.floor(18*t)%4,.62,false);
+ else cat(121,150,m==='fixed'?17+Math.floor(7*t)%4:5,.62,false);
  g.restore();
- if(rage)bubble('バリバリバリッ！',250,57);
- else if(m==='fixed')bubble('くんくん',215,95);
- else if(m==='sofa')bubble('バリバリ…',247,57);
+ if(m==='fixed')bubble('くんくん',215,95);
 }
 function drawClaws(v){
  const a=v.clip,p=a.phase,n=clawCount(v);
