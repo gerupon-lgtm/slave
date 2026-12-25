@@ -25,7 +25,7 @@ function clawCaption(){
  switch(a.phase){
  case 'sofa':return '下僕「またソファで！　爪、切ろうか？」';
  case 'ready':return s.nails.cut.filter(i=>clawPaw(i)===a.paw).length===clawStarts[a.paw+1]-clawStarts[a.paw]?
-  'この足はおしまい。別の足を選ぼう。':'ピンクの肉球をひとつタップ。猫の様子も見てね。';
+  'この足はおしまい。別の足を選ぼう。':a.paw<2?'指先の肉球をタップ。少し下にも１つ。':'４つの指先から肉球をひとつタップ。';
  case 'press':return 'もう一度タップで切る。……いけそう？';
  case 'snap':return 'パチンッ！';
  case 'pause':return '……。';
@@ -54,7 +54,7 @@ function clawPointer(pt){
  if(!['ready','press'].includes(a.phase))return;
  for(let i=clawStarts[a.paw];i<clawStarts[a.paw+1];i++){
   const q=toeSpot(i);
-  if(dist(q,pt)<=26||a.toe===i&&Math.abs(pt.x-q.x)<24&&pt.y<q.y&&pt.y>q.y-65){
+  if(dist(q,pt)<=26||a.toe===i&&dist(clawTip(q,41),pt)<=23){
    activate('clip-toe'+i);return;
   }
  }

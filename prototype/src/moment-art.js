@@ -313,48 +313,57 @@ function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
  const sway=active?side*(2*smooth(phase,0,1)-1):
   1-smooth(pause,1.25,1.5)-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
  const bend=active?Math.sin(phase*Math.PI):0;
- const hip=49+Math.round(7*sway),back=116+Math.round(2*bend);
- const neck=34+Math.round(sway*2),chin=103+Math.round(3*bend+9*(1-lift));
- shadow(48,132,24,4);
- // The toes brace against the floor. Hips swing over them on each pull.
+ const b=catStyle,hip=48+Math.round(3*sway),back=115+Math.round(2*bend);
+ const neck=40+Math.round(sway),chin=94+Math.round(2*bend+13*(1-lift));
+ shadow(48,132,22,4);
  for(const d of [-1,1]){
-  const heel=49+d*11;
-  limb(hip+d*6,back,heel,129,6,d<0?catStyle.shade:catStyle.fur);
-  oval(heel,131,5,3,catStyle.socks);
+  const heel=48+d*10;
+  limb(hip+d*6,back,heel,129,6,d<0?b.shade:b.fur);
+  oval(heel,131,6,4,b.socks);
  }
- // On each stroke one paw catches at the seam as the other reaches up.
+ // Place the two wrists either side of the head, with both elbows behind the shoulders.
  for(const d of [-1,1]){
   const k=waiting?(d===1?0:.35):active?(d===side?pull:1-pull):
    d<0?.9*smooth(pause,1.25,1.5):1-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
-  const x=32+d*9-3*k,y=128-(50-16*k)*lift;
-  limb(neck+d*7,chin+5,x+2,y+2,5,d<0?catStyle.shade:catStyle.fur);
-  oval(x,y,5,4,catStyle.socks);
-  for(const i of [-2,1])r(x+i,y-3,1,3,catStyle.claws);
+  const x=40+d*17-k,y=128-(55-10*k+(glance&&d>0?5:0))*lift;
+  const elbow=neck+d*14;
+  for(const w of [5,3]){
+   const c=w===5?ink:d<0?b.shade:b.fur;
+   limbLayer(neck+d*8,chin+10,elbow,chin+4,w,c);
+   limbLayer(elbow,chin+4,x,y+2,w,c);
+  }
+  oval(x,y,5,4,b.socks);
+  for(const i of [-2,1])r(x+i,y-3,1,3,b.claws);
   if(!waiting&&d===side&&active&&phase<.68){
    for(const i of [-3,0,3])r(x+i,y-8,1,5,cream);
    if(phase>.32)r(x-7,y-9,2,3,gold);
   }
  }
- // Raked shoulders, tabby nape and rounded haunches, seen from behind.
+ // One contour for the shoulders and rump. The head turns in front of this layer.
+ const top=chin+3;
+ shape([neck-10,top,neck-11,top+6,hip-14,back-5,hip-15,back,hip-13,back+7,
+  hip-8,back+11,hip,back+12,hip+8,back+11,hip+13,back+7,hip+15,back,
+  hip+13,back-6,neck+12,top+5,neck+10,top],b.fur,ink,2);
+ markCat('scratch',hip,back);
+ for(const d of [-1,1])shape([neck+3+d*10,top+8,neck+3+d*4,top+9],null,b.stripe,2);
+ const curl=5*Math.sin(t*4-.65);
+ const tail=[hip+1,back+3,hip+9,back+4,hip+18,back+1,hip+24,back-6,
+  hip+26,back-15,hip+26+curl,back-22,hip+23+curl,back-26];
+ shape(tail,null,ink,9);shape(tail,null,b.fur,6);
+ shape(tail.slice(-4),null,b.stripe,6);
+ shape([hip+23,back-13,hip+27,back-12],null,b.stripe,2);
  g.save();g.translate(neck,chin);
  if(glance){
-  g.translate(3,-2);g.scale(-.53,.53);face(0,0,false,-.13);
+  g.translate(3,0);g.scale(.54,.54);g.rotate(.37);sideFace();
  }else{
   for(const d of [-1,1]){
-   shape([d*12,-4,d*11,-14,d*4,-8],catStyle.fur,ink,2);
-   r(d*10-1,-10,2,3,catStyle.shade);
+   shape([d*12,-4,d*11,-14,d*4,-8],b.fur,ink,2);
+   r(d*10-1,-10,2,3,b.shade);
   }
-  oval(0,-1,13,10,catStyle.fur);
+  oval(0,-1,14,10,b.fur);
   markCat('nape');
  }
  g.restore();
- limb(neck+5,chin+9,hip,back,10);
- oval(hip,back,14,12,catStyle.fur);
- markCat('scratch',hip,back);
- const curl=5*Math.sin(t*4-.65);
- const tail=[hip+2,back+1,hip+14,back-3,hip+22,back-14,hip+22+curl,back-26,hip+17+curl,back-31];
- shape(tail,null,ink,9);shape(tail,null,catStyle.fur,6);
- shape(tail.slice(-4),null,catStyle.stripe,6);r(hip+18+curl*.3,back-17,7,4,catStyle.stripe);
 }
 function scoopView(s,finished=false){
  const h=finished?{bits:0,raked:7}:s.house;

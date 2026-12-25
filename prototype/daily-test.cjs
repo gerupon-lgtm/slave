@@ -1491,6 +1491,31 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(!!s.house.sofaThreads,late);step(.55);assert.equal(s.scene,'room');done();
   }
   check('sofa-tease');prepareUntil(s,()=>s.life.time>1);point(54,149);assert.equal(s.action,'food');done();
+  // Four distal pads on every paw. Only the forepaws have a lower, mirrored dewclaw.
+  check('claw-sofa');activate('clip-start');
+  assert.equal(toeSpot(4).x+toeSpot(9).x,360);
+  for(let paw=0;paw<4;paw++){
+   activate('clip-paw'+paw);
+   const first=clawStarts[paw],end=clawStarts[paw+1];
+   assert.equal(end-first,paw<2?5:4);
+   for(let i=first;i<end;i++){
+    const pad=toeSpot(i);
+    assert.equal(pad.y>270,i===first+4);
+    clawPointer(pad);assert.equal(s.clip.toe,i);
+   }
+   activate('clip-paw'+paw);
+   clawPointer({x:180,y:274});
+   clawPointer({x:paw?197:163,y:342});
+   assert.equal(s.clip.phase,'ready');
+  }
+  s.clip.limit=5;
+  for(const i of [4,9]){
+   activate('clip-paw'+clawPaw(i));
+   const pad=toeSpot(i);
+   clawPointer(pad);clawPointer(clawTip(pad,42));step(.45);
+   assert(s.nails.cut.includes(i));step(1.3);
+  }
+  assert.equal(clawCount(s),2);done();
   for(const id of ['sofa-tease','caught']){
    check(id);prepareUntil(s,()=>clawOffer());
    hud();assert(roomActions().includes('clip-open'));
@@ -1509,12 +1534,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   check('sofa-tease');s.house.invitation='wait';
   prepareUntil(s,()=>s.life.time>1);
   {
-   const feet=copy(s.cat),original=limb;
+   const feet=copy(s.cat),original=oval;
    const limbsAt=t=>{
     const legs=[];s.life.time=t;
-    limb=(x,y,u,v,w,...args)=>{legs.push([u,v,w]);original(x,y,u,v,w,...args)};
-    try{storyCat(s)}finally{limb=original}
-    assert.equal(legs.length,5); // four legs and the spine
+    // Track contact points directly, independent of the elbow and back contours.
+    oval=(x,y,w,h,c,...args)=>{
+     if(c===catStyle.socks&&h===4&&(w===6||w===5))legs.push([x,y,w]);
+     original(x,y,w,h,c,...args);
+    };
+    try{storyCat(s)}finally{oval=original}
+    assert.deepEqual(legs.map(p=>p[2]),[6,6,5,5]);
     return legs;
    };
    const at=teaseAt(s),hold=limbsAt(1),left=limbsAt(at+.16),right=limbsAt(at+.41);

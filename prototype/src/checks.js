@@ -386,7 +386,7 @@ function registerChecks(){
  group='ソファ・追いかけっこ';
  add('claw-sofa','ソファを守れ！','爪を切る？　肉球を選び、もう一度タップ。いつでも切り上げられます。',v=>clawStart(v,'sofa'));
  for(const [id,title,count] of [['claw-rage','爪切り、大失敗',0],['claw-small','あと３本で大暴れ',14],['claw-last','最後の１本で大暴れ',17]]){
-  add(id,title,'ピンクの肉球を１本切って、ソファの被害を比べよう。',v=>{
+  add(id,title,'爪を１本切って、ソファの被害を比べよう。',v=>{
    v.nails={cut:Array.from({length:count},(_,i)=>i),last:v.day,angry:0};
    clawStart(v,'ready',0);
   });
