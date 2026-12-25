@@ -1747,6 +1747,7 @@ function thrillerPose(seconds,baseX,baseY,size,right,goal,dirt=0){
 }
 
 function drawScene(s){
+ if(s.clip)return drawClaws(s);
  if(s.scene==='boxStory')return drawBoxStory(s);
  if(s.jigsaw){g.imageSmoothingEnabled=false;return drawJigsaw(s.jigsaw,s.name,jigBest(s,s.jigsaw))}
  if(s.visit?.kind==='guest')return drawGuest(s);

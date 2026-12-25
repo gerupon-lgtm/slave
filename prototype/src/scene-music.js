@@ -180,6 +180,7 @@ function syncMusic(){
   else music.play(matchSong(s.match),.42);
   return;
  }
+ if(s.clip&&['press','snap','pause','rage','dash','shred'].includes(s.clip.phase)){music.stop();return}
  const flow=s.flow?.kind;
  if(flow==='dusk'||flow==='dawn'){
   lastCare='';music.stop(false);return;

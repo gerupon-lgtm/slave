@@ -314,6 +314,8 @@ function visitMenu(){
  display('careMenu',heading('お世話')+
   (bell?btn('guest-doorstep','ピンポーン！　玄関へ','mint discovered'):'')+
   row(btn('desk','机へ','mint'),btn('estate-menu',wallet(s).offer?'住まい・転勤の話':'住まい','mint'))+
+  choice('clip-open',clawEntry(),ready&&!clawBlocked(s))+
+  (clawCost(s)?choice('clip-mend','ソファの修繕　'+clawCost(s)+' コイン'):'')+
   choice('visit-snack',used?'おやつ　今日は食べました':'おやつ　手からひと粒',ready&&!used)+
   choice('visit-vine','またたび　反応を見守る')+choice('visit-quilt','布団　もぐるお手伝い')+
   choice('guest-list','来客と配達')+btn('visit-back','部屋に戻る'));

@@ -938,6 +938,8 @@ const diaryLines={
   rise:'そっと立つと、膝から降りた。',
  },
  care:{
+  trim:'爪切りは途中で切り上げた。残りはまた今度。',
+  allClipped:'前足も後ろ足も、18本ぜんぶ切れた。',
   block:'掃除機の前に立ちはだかった。そこを掃除したいんだけど。',
   bat:'掃除機のヘッドを前足でちょいちょい。',
   afterTray:'用を足したあと、自分のにおいで口が開いた。',
@@ -952,6 +954,9 @@ const diaryLines={
   grit:'猫砂を踏んだ。足の裏に一粒。',
  },
  room:{
+  mend:'ソファを修繕した。さっそく匂いを調べに来た。',
+  fury:'爪切りから逃げ出して、ソファで猛烈に爪とぎ。',
+  survived:'最後の１本で大暴れ。でもソファは無傷だった。',
   boxRebuilt:'段ボールハウスをもう一度組み立てた。',
   boxInstalled:'段ボールハウスを部屋に置いた。',
   boxOrdered:'ニャマゾンで段ボールハウスを注文した。',
@@ -1035,11 +1040,11 @@ function tomorrow(s,continueHome=false){
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
  else if(!s.kitchen.run)s.kitchen.night=false;
- for(const k of ['paper','invitation','lastStory','tatamiMarks','sofaThreads','scuffs','unseen'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
+ for(const k of ['paper','invitation','lastStory','tatamiMarks','tears','sofaThreads','scuffs','unseen'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
- Object.assign(s,n);growOvernight(s);
+ Object.assign(s,n);clawMorning(s);growOvernight(s);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
  return true;
 }
@@ -1573,6 +1578,7 @@ function validReview(v){
 }
 
 function tick(s,dt,obscured=false){
+ if(s.scene==='clipping'){s.catTime+=dt;tickClaws(s,dt);return}
  if(s.scene==='boxStory'){s.catTime+=dt;tickBoxStory(s,dt);return}
  if(s.boxHome&&!obscured&&s.scene==='room'&&boxIdle(s,dt))return;
  if(!obscured&&s.house&&s.diary){
@@ -1655,7 +1661,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
- if(!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
+ if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:
@@ -1687,7 +1693,7 @@ function valid(s){
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
-  validJigsaw(s)&&validScent(s)&&choice(s.scene,'boxStory','jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
+  validJigsaw(s)&&validScent(s)&&choice(s.scene,'clipping','boxStory','jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
   point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&

@@ -1,0 +1,61 @@
+function clawOffer(){
+ return canWarn(s)&&['scratch','sofa-tease'].includes(s.life.phase)&&canVisit(s);
+}
+function clawEntry(){
+ return s.nails?.angry===s.day?'今日はもうイヤ！':clawCount(s)===18?'爪切り済み':'爪を切る　'+clawCount(s)+'/18';
+}
+function clawPanel(){
+ const a=s.clip,p=a.phase;
+ if(p==='sofa')return row(btn('clip-warn','こら！'),btn('clip-start','爪を切る','sun'),btn('clip-watch','見守る'));
+ if(p==='bill'){
+  const cost=clawCost(s);
+  return row(btn('clip-leave',cost?'あとで':'部屋に戻る','mint'),!cost?'':wallet(s).coins<cost?
+   '<button disabled>残高不足</button>':btn('clip-repair','修繕　'+cost+'コイン','sun'));
+ }
+ if(p==='done')return row(btn('clip-leave','部屋に戻る','mint'));
+ if(!['ready','press'].includes(p))return row('<button disabled>'+(
+  {snap:'パチン！',pause:'……',rage:'シャーッ！',dash:'待って！',shred:'バリバリバリッ！',fixed:'修繕完了'})[p]+'</button>');
+ return row(...clawNames.map((name,i)=>{
+  const n=s.nails.cut.filter(x=>clawPaw(x)===i).length;
+  return btn('clip-paw'+i,name+'<br>'+n+' / '+(clawStarts[i+1]-clawStarts[i]),i===a.paw?'mint':'');
+ }))+row(btn('clip-leave','ここでやめる'),p==='press'?btn('clip-cut','切る','sun'):'<button disabled>肉球を選ぶ</button>');
+}
+function clawCaption(){
+ const a=s.clip;
+ switch(a.phase){
+ case 'sofa':return '下僕「またソファで！　爪、切ろうか？」';
+ case 'ready':return s.nails.cut.filter(i=>clawPaw(i)===a.paw).length===clawStarts[a.paw+1]-clawStarts[a.paw]?
+  'この足はおしまい。別の足を選ぼう。':'ピンクの肉球をひとつタップ。猫の様子も見てね。';
+ case 'press':return 'もう一度タップで切る。……いけそう？';
+ case 'snap':return 'パチンッ！';
+ case 'pause':return '……。';
+ case 'rage':return '下僕「わっ！　ごめんごめん！」';
+ case 'dash':return '下僕「そっちはソファ……！」';
+ case 'shred':return '下僕「ソファを守るために切ったのに！」';
+ case 'bill':return !clawDamage(s)&&a.start<18?'下僕「……あれ？　新しい傷がない！」':clawCost(s)>wallet(s).coins?
+  'コインが足りません。「お世話」から後で修繕できます。':'修繕は「お世話」からでもできます。';
+ case 'done':return '下僕「全部切れた……！」';
+ case 'fixed':return '下僕「直したばっかりだよ？」';
+ }
+}
+function clawControl(id){
+ if(s.clip){
+  if(popup.open||!clawAction(s,id))return;
+ }else{
+  if(popup.open&&menu!=='careMenu'||!popup.open&&!clawOffer())return;
+  if(!['open','mend'].includes(id)||id==='mend'&&!clawCost(s))return;
+  if(!clawStart(s,id==='open'?'ready':'bill'))return;
+  if(popup.open)close();
+ }
+ press=null;until=0;keys.clear();lastPanel='';save();hud();draw(s);
+}
+function clawPointer(pt){
+ const a=s.clip;
+ if(!['ready','press'].includes(a.phase))return;
+ for(let i=clawStarts[a.paw];i<clawStarts[a.paw+1];i++){
+  const q=toeSpot(i);
+  if(dist(q,pt)<=26||a.toe===i&&Math.abs(pt.x-q.x)<24&&pt.y<q.y&&pt.y>q.y-65){
+   activate('clip-toe'+i);return;
+  }
+ }
+}

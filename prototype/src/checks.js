@@ -384,6 +384,13 @@ function registerChecks(){
    v=>footTrial(v,kind,i%2===1),'','pawPause');
  }
  group='ソファ・追いかけっこ';
+ add('claw-sofa','ソファを守れ！','爪を切る？　肉球を選び、もう一度タップ。いつでも切り上げられます。',v=>clawStart(v,'sofa'));
+ for(const [id,title,count] of [['claw-rage','爪切り、大失敗',0],['claw-small','あと３本で大暴れ',14],['claw-last','最後の１本で大暴れ',17]]){
+  add(id,title,'ピンクの肉球を１本切って、ソファの被害を比べよう。',v=>{
+   v.nails={cut:Array.from({length:count},(_,i)=>i),last:v.day,angry:0};
+   clawStart(v,'ready',0);
+  });
+ }
  add('scratch-hunt','音をたどって爪とぎ捜索','「音の方へ」か床のタップで近づき、見つけたら「こら！」。待ってからソファを調べると傷だけが残ります。',v=>{v.p={x:295,y:264}},'scratchTest');
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');

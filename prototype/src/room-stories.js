@@ -158,7 +158,7 @@ function storyTick(s,dt){
   if(m==='sofa-tease')l.right=false;
   if(t<at&&s.target&&dist(s.p,c)<74){stopTease(s,'wait');return}
   if(t>=at&&t-dt<at){
-   if(m==='shoji-poke')h.paper=1;else h.sofaThreads=true;
+   if(m==='shoji-poke')h.paper=1;else if(clawSnags(s))h.sofaThreads=true;
    note(s,line);
   }
  }

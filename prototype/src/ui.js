@@ -385,7 +385,7 @@ function afterPet(s){
  note(s,diaryLines.touch.wash);
 }
 function leaveScene(){
- if(s.scene==='boxStory')return;
+ if(s.clip||s.scene==='boxStory')return;
  if(s.jigsaw?.picture==='carton'&&['inspect','won'].includes(s.jigsaw.phase)){
   delete s.jigsaw;press=null;until=0;boxFinish(s);return;
  }
@@ -448,6 +448,7 @@ function activate(id,style=''){
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
  if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
  if(checkAction(id))return;
+ if(id.startsWith('clip-'))return clawControl(id.slice(5));
  if(id.startsWith('guest-'))return guestControl(id.slice(6));
  if(id.startsWith('visit-'))return visitControl(id.slice(6));
  if(s.visit&&!popup.open&&!['menu','help','book','card','camera','masterAudio'].includes(id))return;
@@ -763,7 +764,8 @@ function roomActions(){
   action('pet',roomIcon('pet')+'なでる')+
   action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
-   action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()));
+   action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
+  (clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
 }
 function flowCaption({kind,t,extra}){
  if(extra&&kind==='focus')return s.meal==='done'?'もう一杯、いっとく？':'まだ残ってるけど……。';
@@ -1095,7 +1097,7 @@ function hud(){
  $('skipGuide').hidden=!instruction;
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
  if(s.jigsaw)msg=jigCaption(s.jigsaw);
- const message=s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
+ const message=s.clip?clawCaption():s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
   s.flow?flowCaption(s.flow):performance.now()<until?banner:notice||playTip||detail||instruction||msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
@@ -1148,14 +1150,14 @@ function hud(){
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
  const sniffHelp=btn('sniffHelp','猫吸い０回\n増やし方','sniff link');
- let panelKey=[s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey){if(s.match)updateHandPad(s.match);return}
  lastPanel=panelKey;
  $('panel').setAttribute('data-scene',s.scene);
  const mealNote=mealInProgress(s)&&!challenge&&!s.scent&&['pet','toy'].includes(s.scene)?
   '<div class="mealNote">食事はひと休み。部屋に戻ると再開します。'+(s.scene==='pet'?'<br>抱っこ・猫吸い・ミニゲームは食後に。':'')+'</div>':'';
- $('panel').innerHTML=(s.scene==='boxStory'?boxPanel(s.boxHome):s.jigsaw?jigPanel(s.jigsaw):s.visit?visitPanel(s.visit):s.quiz?quizPanel(s):challenge?challengePanel(challenge):room?roomActions():
+ $('panel').innerHTML=(s.clip?clawPanel():s.scene==='boxStory'?boxPanel(s.boxHome):s.jigsaw?jigPanel(s.jigsaw):s.visit?visitPanel(s.visit):s.quiz?quizPanel(s):challenge?challengePanel(challenge):room?roomActions():
  s.scene==='kitchen'?kitchenPanel(s.kitchen):s.match?matchPanel(s.match):s.scene==='hug'?hugPanel():
  s.scent?scentPanel(s.scent):s.scene==='sniff'?sniffPanel():
  s.napTouch?row(btn('leave','そっと離れる','mint'),['bite','leave'].includes(s.napTouch.pet)?'':canSniff?btn('sniff','猫吸い　あと '+rank.available+' 回','sniff'):sniffHelp):
@@ -1164,7 +1166,7 @@ function hud(){
  s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):
  row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger',s.finger?'指を引く':'指をさしだす','mint'),!s.finger&&!petLocked(s.touch)?btn('scent','匂いをかぐ','mint'):'')+(canHug?row(btn('hug','抱っこ','mint'),canSniff?btn('sniff','猫吸い\nあと '+rank.available+' 回','sniff mint'):sniffHelp):''))+mealNote;
  if(s.match)updateHandPad(s.match);
- if(!taskLabel)stage.setAttribute('aria-label',inLap(s)?'膝の上で寝ている。床をタップして立ち上がる':s.intro?'青い服があなたです。床をタップして移動':{boxStory:'段ボールハウス',match:s.match?.mole?moleHelp:s.match?.ball?ballHelp:'ねこぱんち道場。長押しで手を開き、離すと引っ込める',hug:'両手で抱き上げる',sniff:'猫の表情を見て、顔を寄せるか手を引く',room:'家の中。右上に扉、左に通販の箱。左上に器、右下に机とトイレ、左下にベッド、上に水、下中央に台所。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:empty?'器をタップしてご飯を出す':'器をタップしてご飯を足す',pet:s.scent?'肉球か鼻先をタップして匂いをかぐ':'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
+ if(!taskLabel)stage.setAttribute('aria-label',inLap(s)?'膝の上で寝ている。床をタップして立ち上がる':s.intro?'青い服があなたです。床をタップして移動':{clipping:'爪切り。肉球を押して、もう一度押すと切ります',boxStory:'段ボールハウス',match:s.match?.mole?moleHelp:s.match?.ball?ballHelp:'ねこぱんち道場。長押しで手を開き、離すと引っ込める',hug:'両手で抱き上げる',sniff:'猫の表情を見て、顔を寄せるか手を引く',room:'家の中。右上に扉、左に通販の箱。左上に器、右下に机とトイレ、左下にベッド、上に水、下中央に台所。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:empty?'器をタップしてご飯を出す':'器をタップしてご飯を足す',pet:s.scent?'肉球か鼻先をタップして匂いをかぐ':'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }
 
 function quizCaption(s){

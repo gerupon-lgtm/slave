@@ -287,6 +287,52 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(v.boxHome.wear,0);assert.equal(v.buildTimes.carton,best);
  }
  console.log('House wear, disposal, order, delivery, rebuild and shipping box nap OK');
+ // The claw that exhausts patience is already short when the sofa is hit.
+ for(let clipped=1;clipped<=18;clipped++){
+  const v=fresh();
+  assert(clawStart(v,'ready',(clipped-.5)/20));
+  const hit=(id)=>{assert(clawAction(v,id),id);assert(valid(copy(v)))};
+  for(let i=0;i<clipped;i++){
+   assert.equal(v.clip.paw,clawPaw(i));
+   hit('toe'+i);hit('cut');assert(!clawAction(v,'cut'));
+   tick(v,.34);assert.equal(clawCount(v),i+1);assert(valid(copy(v)));
+   tick(v,1.2);draw(v);
+  }
+  assert.equal(v.clip.phase,'rage');assert(valid(copy(v)));
+  tick(v,1.3);assert.equal(v.clip.phase,'dash');draw(v);
+  tick(v,1.01);assert.equal(v.clip.phase,'shred');draw(v);
+  const saved=copy(v);tick(saved,3.9);assert(valid(saved));
+  assert.equal(saved.clip.damage,18-clipped);
+  const price=Math.ceil((18-clipped)/3);
+  assert.equal(clawCost(saved),price);assert.equal(wallet(saved).coins,16);
+  tick(saved,5);assert.equal(clawCost(saved),price);
+  assert.equal(clawRepair(saved),!!price);assert(!clawRepair(saved));
+  assert.equal(wallet(saved).coins,16-price);assert.equal(clawCost(saved),0);
+  if(price)tick(saved,3);else assert(clawAction(saved,'leave'));
+  assert(!clawStart(saved));assert(valid(saved));assert(tomorrow(saved,true));
+  assert.equal(clawCount(saved),clipped);assert.equal(clawBlocked(saved),clipped===18);
+ }
+ {
+  const v=fresh();assert(clawStart(v,'ready',.99));
+  for(let i=0;i<18;i++){
+   assert(clawAction(v,'toe'+i));assert(clawAction(v,'toe'+i));
+   tick(v,.4);tick(v,1.2);
+   if(i===3){
+    assert(clawAction(v,'leave'));assert(clawStart(v,'ready',0));assert.equal(v.clip.limit,16);
+    assert(!clawAction(v,'toe0'));
+   }
+  }
+  assert.equal(v.clip.phase,'done');assert(!clawSnags(v));assert(clawAction(v,'leave'));
+  for(let d=0;d<4;d++)assert(tomorrow(v,true));
+  assert.equal(clawCount(v),17);assert(!v.nails.cut.includes(0));
+  v.house.tears=7;assert(clawStart(v,'ready',0));assert(clawAction(v,'toe0'));assert(clawAction(v,'cut'));
+  for(const t of [.4,1.2,1.3,1.1,4])tick(v,t);
+  assert.equal(v.clip.damage,0);assert.equal(v.house.tears,7);
+  assert(clawAction(v,'leave'));assert(tomorrow(v,true));assert.equal(clawCost(v),3);
+  v.budget.coins=2;assert(clawStart(v,'bill'));assert(!clawRepair(v));assert.equal(wallet(v).coins,2);
+  const bad=copy(v);bad.nails.cut.push(bad.nails.cut[0]);assert(!valid(bad));
+ }
+ console.log('All 18 tolerance levels, daily carry, old tears, repair cost, clean finish and regrowth OK');
  // Calling during the raised-leg groom keeps the seat, pauses, then releases.
  for(const at of [.16,2,6.8]){
   const v=fresh();roomPhase(v.life,'legWash');v.life.time=at;
@@ -1445,6 +1491,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(!!s.house.sofaThreads,late);step(.55);assert.equal(s.scene,'room');done();
   }
   check('sofa-tease');prepareUntil(s,()=>s.life.time>1);point(54,149);assert.equal(s.action,'food');done();
+  for(const id of ['sofa-tease','caught']){
+   check(id);prepareUntil(s,()=>clawOffer());
+   hud();assert(roomActions().includes('clip-open'));
+   activate('clip-open');assert.equal(s.scene,'clipping');assert(valid(s));
+   s.clip.limit=3;clawPointer(toeSpot(0));step(.2);assert.equal(s.clip.phase,'press');
+   activate('clip-cut');step(.5);assert.equal(clawCount(s),1);resumeCopy();step(1.3);
+   activate('clip-leave');assert.equal(s.scene,'room');assert.equal(s.nails.remaining,2);
+   activate('visit-menu');activate('clip-open');assert.equal(s.clip.limit,2);
+   activate('clip-leave');done();
+  }
   check('caught');prepareUntil(s,()=>s.life.phase==='scratch'&&s.life.time>1);
   point(51,126);assert.equal(s.life.phase,'lookBack');assert(s.house.scuffs&&!s.action);done();
   check('shoji-poke');prepareUntil(s,()=>s.life.time>1);point(100,72);

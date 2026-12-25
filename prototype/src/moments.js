@@ -660,14 +660,14 @@ function momentTick(s,dt){
  }else if(m==='watchFeet'){
   if(dist(p,c)<104)to('scratch');
   else if(t>5.4){
-   h.scuffs=true;h.unseen=true;l.right=true;to('sofaExit');
+   if(clawSnags(s)){h.scuffs=true;h.unseen=true}l.right=true;to('sofaExit');
   }
  }else if(m==='sofaExit'){
   if(go({x:128,y:129},112))to('tagTurn');
  }else if(m==='scratch'){
   walk(c,{x:54,y:132},116,dt);
   if(t>.88&&t-dt<=.88){
-   h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
+   if(clawSnags(s))h.scuffs=true;note(s,diaryLines.room.caught);witness(s,'caught');
   }
   if(t>scratchCycle*2)out();
  }else if(m==='sideJump'){

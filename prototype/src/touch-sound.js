@@ -9,7 +9,7 @@ function touchSamples(id,hz=24000){
   for(let i=0;i<samples.length;i++)samples[i]=pcm.getInt16(2*i,true)/32768;
   return samples;
  }
- const duration={growl:.76,meow:.54,lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
+ const duration={snip:.14,growl:.76,meow:.54,lid:.32,thump:.24,stamp:.24,touch:.15,fur:.28,nuzzle:.38,nose:.2,sniff:.19,paws:.24,land:.19,nip:.15,softBrush:.26,brush:.26,swat:.13}[id];
  const data=new Float32Array(Math.ceil(hz*duration));
  const tau=2*Math.PI;
  let seed=71459;
@@ -82,12 +82,13 @@ function touchSamples(id,hz=24000){
  case 'sniff':soft(0,.17,.098,580,2350);soft(.03,.12,.041,210,790);break;
  case 'paws':tap(0,241,.072);tap(.112,288,.063);break;
  case 'land':tap(0,189,.104,.16);tap(.033,318,.057,.13);soft(0,.064,.12,320,1800);break;
+ case 'snip':tap(0,1750,.035,.16);soft(0,.024,.26,1600,7500);tap(.022,820,.052,.14);break;
  case 'nip':tap(0,398,.099,.073);tap(.052,284,.116,.083);soft(.019,.059,.15,530,3100);break;
  case 'softBrush':case 'brush':soft(0,.2,.092,370,1910);tap(.13,614,.031,.102);break;
  case 'swat':soft(0,.06,.228,460,3250);tap(.009,259,.092,.11);break;
  }
  // Keep strokes gentle, with a clearer onset for taps and the nose greeting.
- const gain={meow:.35,lid:.786,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
+ const gain={snip:1.25,meow:.35,lid:.786,thump:1.6,stamp:1.55,touch:1.97,fur:2,nuzzle:1.46,nose:1.89,sniff:2.1,paws:2.2,land:1.58,nip:1.25,softBrush:.83,brush:2,swat:1.08}[id];
  for(let i=0;i<data.length;i++)data[i]*=gain;
  return data;
 }

@@ -128,6 +128,7 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
+ if(s.clip)return clawPointer(coord(e));
  if(s.scene==='boxStory')return;
  if(s.jigsaw){
   jigDown(s.jigsaw,coord(e),e.timeStamp);
@@ -568,9 +569,20 @@ function loop(now){
   }
   if(currentCheck&&holdingStampResult())dt=0;
   if(currentCheck)tickDeliveryCheck(s,dt);
+  const priorClip=s.clip?.phase,priorStroke=Math.floor((s.clip?.t||0)*9);
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  if(s.clip){
+   const a=s.clip;
+   if(a.phase!==priorClip){
+    if(a.phase==='pause')touchSound('snip');
+    if(a.phase==='rage'){touchSound('growl');if(settings.vibe)navigator.vibrate?.([55,30,70])}
+    if(a.phase==='dash')touchSound('paws');
+    if(a.phase==='bill')touchSound('land');
+   }
+   if(['shred','sofa'].includes(a.phase)&&Math.floor(a.t*9)!==priorStroke)touchSound('brush',a.phase==='shred'?.09:.24);
+  }
   if(jigDigit(s.jigsaw)&&jigDigit(s.jigsaw)!==previousDigit)touchSound('touch');
   if(s.jigsaw&&s.jigsaw.phase!==jigBefore){
    const cue={carry:'nip',return:'land',rage:'growl',scatter:'thump',won:'sniff'}[s.jigsaw.phase];
@@ -668,7 +680,7 @@ function loop(now){
    if(level===1)reactionSounds('reverseNip',t);
    if(level===4)reactionSounds('reverse',t);
   }
-  const state=(s.boxHome?.phase||'')+(s.jigsaw?.phase||'')+(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
+  const state=(s.clip?.phase||'')+(s.boxHome?.phase||'')+(s.jigsaw?.phase||'')+(s.visit?.phase||'')+(s.relocation?.stage||'')+(s.thrill?.kind||'')+(s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'')+(s.chore||'')+(s.flow?.kind||'')+s.meal+s.scene+s.toy.phase+s.touch.phase+s.life.phase+(s.diary.karutaDay||0)+!!s.intro+s.house.door+s.house.box+s.diary.album.length+s.diary.jobs.length+'|'+(s.diary.discovery?.id||'');
   if(state!==lastEvent){
    if(s.meal==='call'&&s.scene==='room')sound(710);
    if(s.scene==='room'&&s.life.phase==='grit'&&s.life.time<.15){

@@ -29,6 +29,7 @@ function sofaAndPillow(v){
  const h=v.house;
  if(!h)return;
  if(h.scuffs)scuffMarks();
+ if(h.tears)sofaTears(h.tears);
  if(h.sofaThreads)for(let i=0;i<3;i++)r(62+i*7,69+i%2*2,2,13,cream);
  if(h.sofaPillow)parcelPillow(pillowSeat.x,pillowSeat.y,30);
  else if(floorPillow(h)){
