@@ -233,6 +233,39 @@ async function checkLayouts(){
   }
  }
  console.log('Claw swat shoulder, bib and tail root, 3 coats × 10 frames OK');
+ // Sample final screen pixels from the shoulder towards the back, and
+ // separately check that the chest and exposed belly still have light fur.
+ for(const coat of run('Object.keys(catCoats)')){
+  const paint=call=>run(`withCatStyle('${coat}',()=>{
+   if(catStyle.fur===catStyle.bib)catStyle={...catStyle,bib:'#ff00ff'};
+   g.clearRect(0,0,360,360);
+   ${call};
+   return catStyle;
+  })`);
+  const check=(call,shoulder,chest=[])=>{
+   const style=paint(call);
+   for(const [key,points] of [['fur',shoulder],['bib',chest]]){
+    const expected=Buffer.from(style[key].slice(1),'hex');
+    for(const [x,y] of points)assert(pixels(x,y,1,1).subarray(0,3).equals(expected),
+     `${coat} ${call} expected ${key} at ${x},${y}`);
+   }
+  };
+  const hug=(result,t)=>`drawHug({...s,diary:{hug:{result:'${result}',t:${t}}}})`;
+  // Camera tracking starts at the hips. Follow the shoulder through landing.
+  for(const [t,x,y] of [[.2,164,287],[1.65,164,221],[2.5,168,183],[2.74,169,157],
+    [2.96,165,170],[3.18,158,209],[3.55,146,259],[3.96,134,280],[4.2,116,283]]){
+   check(hug('slipOut',t),[[x,y],[x-1,y]],t===2.74?[[134,170]]:[]);
+  }
+  check(hug('duck',.3),[[164,291]]);
+  check(hug('cuddle',1.65),[[164,225]]);
+  check(hug('resist',1.95),[[186,210]]);
+  check(hug('belly',2.98),[],[[186,239]]);
+  for(const other of [false,true])check(`wash(180,220,1.64,false,1,-1,${other})`,[[176,190],[179,190],[182,190]]);
+  check("clutch({right:false,phase:'hold',timer:.1},{x:100,y:130,angle:2,h:{x:180,y:216}},.3,false)",[[128,129],[133,126]]);
+  check("g.save();g.translate(-180,-180);g.scale(2,2);floorPose({x:180,y:180},{phase:'tatamiLook',time:.21});g.restore()",
+   [[174,157],[178,157],[174,153]],[[163,151]]);
+ }
+ console.log('Hug, wash, clutch and floor shoulders and chest, 4 coats OK');
  // The seam replaces the first tear. Sniff it twice, then either tap
  // it with the near sock or keep both paws planted until the receipt ends.
  const seam=run('({x:sofaStitch.x,y:sofaStitch.y-mendViewY})');

@@ -403,15 +403,19 @@ function standAtKnee(s){
  // The feet stay planted while the pelvis and shoulder blades rise.
  const curl=Math.round(6*Math.sin(u*5));
  limb(16,-17,48,-9,6);limb(48,-9,60,-21+curl,6);limb(60,-21+curl,57,-36+curl,6,catStyle.stripe);
- oval(11,-23,21,22,catStyle.fur);oval(6-x,-30-rise,20,24,catStyle.fur);
- limb(11,-25,4-x,-29-rise,16,catStyle.fur);
- oval(-6-x,-28-rise,10,19,catStyle.bib,catStyle.bib);
+ for(const inset of [0,2]){
+  const col=inset?catStyle.fur:ink;
+  oval(11,-23,21-inset,22-inset,col,col);
+  oval(6-x,-30-rise,20-inset,24-inset,col,col);
+  limbLayer(11,-25,4-x,-29-rise,16-inset,col);
+ }
+ oval(-8-x,-28-rise,7,18,catStyle.bib,catStyle.bib);
  markCat('standing');
  oval(15,-15,14,14,catStyle.fur);paw(9,-3);paw(24,-4);
  const endX=-23-Math.round(23*reach),endY=-4-Math.round(39*reach);
  limb(-9-x,-26-rise,endX+3,endY-5,6,catStyle.shade);paw(endX+2,endY-5);
- limb(-4-x,-29-rise,-13-x,-17-rise,7);
- limb(-13-x,-17-rise,endX,endY+4,6);paw(endX,endY+4);
+ bentForeleg(-4-x,-29-rise,-13-x,-17-rise,endX,endY+4);
+ paw(endX,endY+4);
  face(-16-x,-51-rise,u>.92&&u<1.18,.12+.22*reach);
  g.restore();
  if(u>.5&&u<1.37)bubble('ちょいっ',c.x,c.y-77);
@@ -506,11 +510,12 @@ function unfinishedStep(s){
  oval(5,-33,37,19,fur);oval(-5,-24,15,7,catStyle.bib,catStyle.bib);
  markCat('sideJump',-41);
  oval(29,-29,13,16,fur);limb(30,-25,34,-7,8);paw(32,-5);
+ oval(-23,-36,10,11,catStyle.bib,catStyle.bib);
  if(!near)fore(false,fur);
- oval(-21,-36,15,11,catStyle.bib,catStyle.bib);
  limb(-35,-34,-9,-34,4,red);oval(-23,-31,3,4,gold);
  // Keep the near shoulder over the bell but behind the chin.
  if(near)fore(true,fur);
+ shoulderFur(near?sx:-13,near?sy:-27,8,2,-2);
  const look=hold?smooth(t,.15,.5):lift;
  g.save();g.translate(-26-6*groom,-46-3*look+6*groom+3*punch);
  g.rotate(-.08*look-.13*gaze+.22*groom);
@@ -962,6 +967,18 @@ function limbLayer(x,y,u,v,w,c){
   oval(x+(u-x)*t,y+(v-y)*t,w,w,c,c);
  }
 }
+// Blend the near foreleg into the coat above the bib, leaving the elbow outlined.
+function shoulderFur(x,y,w,dx=5,dy=-3){
+ limbLayer(x,y,x+dx,y+dy,w,catStyle.fur);
+}
+function bentForeleg(x,y,ex,ey,wx,wy){
+ for(const inset of [0,2]){
+  const col=inset?catStyle.fur:ink;
+  limbLayer(x,y,ex,ey,7-inset,col);
+  limbLayer(ex,ey,wx,wy,6-inset,col);
+ }
+ shoulderFur(x,y,7);
+}
 function paw(x,y){
  oval(x,y,8,6,catStyle.socks);
  for(const d of [-3,2])r(x+d,y+1,1,3,catStyle.toes);
@@ -991,7 +1008,7 @@ function clutch(a,b,t,hand=false){
  const far=25+Math.round(15*swing);
  limb(58,3,far,13,8,catStyle.shade);paw(far,13);
  oval(43,-6+bob,39,24,catStyle.fur);
- oval(37,3+bob,27,12,catStyle.bib,catStyle.bib);
+ oval(42,4+bob,22,11,catStyle.bib,catStyle.bib);
  markCat('kicking',bob);
  limb(19,-13,29,-21,4,red);
  // The far forepaw passes behind the feathers.
@@ -1009,7 +1026,7 @@ function clutch(a,b,t,hand=false){
  markCat('thigh',bob);
  limb(61,5,heel,10,9);limb(heel,10,foot,17+Math.round(3*push),7);
  paw(foot,17+Math.round(3*push));
- limb(25,0,14,9,7);limb(15,9,3,6,6);paw(2,6);
+ bentForeleg(28,-1,14,9,3,6);paw(2,6);
  if(kicking&&swing>.45){
   for(let i=0;i<3;i++)r(foot-16-i*2,14+i*5,7,2,cream);
  }
@@ -1058,15 +1075,16 @@ function paintGroom(t,lift=0,jaw=0,other=false){
  // Use the same foot position as the standing frames.
  g.save();g.translate(77,123);
  limb(27,-8,51,-8,7);limb(51,-8,58,-14+Math.round(4*Math.sin(t*3)),6,catStyle.stripe);
- oval(1,-32,24,34,catStyle.fur);oval(-9,-34,12,25,catStyle.bib,catStyle.bib);
+ oval(1,-32,24,34,catStyle.fur);oval(-13,-34,8,25,catStyle.bib,catStyle.bib);
  oval(19,-18,18,19,catStyle.fur);markCat('groom');
  paw(14,-2);
- if(!other){limb(-7,-24,-9,-5,7);paw(-9,-2)}
+ if(other){limb(-16,-26,-19,-5,7);paw(-19,-2)}
  face(-14+4*lift,-62+lick*.9-8*lift,!lift,(-.16-rub*.017)*(1-lift)+.09*lift,rub?0:lick,jaw);
  const wrist=rub*(1-lift)-9*lift;
- limb(other?-7:-16,-26,-26,-40-wrist*.45,6);
+ limb(other?-4:-16,-26,-26,-40-wrist*.45,6);
  paw(-24-wrist*.47,-40-wrist);
- if(other){limb(-16,-26,-19,-5,7);paw(-19,-2)}
+ if(!other){limb(-4,-26,-9,-5,7);paw(-9,-2)}
+ shoulderFur(-4,-26,other?6:7,2,-3);
  g.restore();
 }
 // Shrink the finished pose in one pass, keeping the 1px fur rows opaque.
@@ -2108,9 +2126,10 @@ function drawDoorPose(v,x,y,t,right=true){
  shape([-26,-36,-15,-33,-25,-31],dark,null)
  shape([-26,-26,-15,-24,-21,-21],dark,null)
  }
- limb(-12,-84+drop,15,-81+drop,4,red)
- leg([8,-75+drop,12+7*rise,-16-47*rise,nearX,nearY],8,fur)
- oval(8,-75+drop,7,7,fur,fur);paw(nearX,nearY)
+ // The front-facing sprite already includes the collar above this shoulder.
+ if(side)limb(-12,-84+drop,15,-81+drop,4,red)
+ leg([5,-71+drop,12+7*rise,-16-47*rise,nearX,nearY],8,fur)
+ shoulderFur(5,-71+drop,8,-3,0);paw(nearX,nearY)
  g.save();g.translate(4,-106+drop)
  if(side)sideFace()
  else {g.scale(-1,1);face(0,0,false,.17,0,jaw)}

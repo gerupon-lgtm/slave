@@ -119,11 +119,12 @@ function reachPose(x,y,t,right,dx,dy,effort,glance=false,step=0){
  limb(hip,back,sx,sy,10);
  oval(hip,back,10,10,catStyle.fur);
  g.save();g.scale(.5,.5);markCat('bowl',hip*2,back*2);g.restore();
- oval(sx,sy,8,8,catStyle.bib);oval(sx,sy-5,8,3,red);
+ oval(sx-3,sy+1,4,6,catStyle.bib,catStyle.bib);oval(sx,sy-5,8,3,red);
  // Fold at the elbow as the paw comes back under the chest.
  const bend=Math.min(6,Math.max(0,23-length)*.45);
  const ex=(sx+px)/2+bend,ey=(sy+py)/2+3;
- limb(sx+2,sy,ex,ey,4);limb(ex,ey,px,py,4);foot(px,py);
+ limb(sx+2,sy,ex,ey,4);limb(ex,ey,px,py,4);
+ shoulderFur(sx+2,sy,4,2,0);foot(px,py);
  g.save();g.translate(sx-3+10*rise,sy-10+lean*2);
  g.scale(glance?-.54:.54,.54);
  face(0,0,false,glance?.08:.24*rise-.15*lean);

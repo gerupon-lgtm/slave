@@ -204,14 +204,17 @@ function bowlPose(l,response,size=1){
  oval(hip+4,top+11,16,13,catStyle.fur);
  markCat('bowl',hip,top);
  paw(hip-2,-7);
- oval(close?-18:-12,-25+4*tuck,close?11:15,14,catStyle.bib);
+ oval(close?-17:-13,-25+5*tuck,9,12,catStyle.bib,catStyle.bib);
  for(const d of [-1,1]){
   if(d===1&&response?.lift>0)continue;
   const p=(beat+(d===1?1:0))%2;
   const pull=active?Math.sin((p-.5)*Math.PI):0;
   const x=(close?-27:-23)+d*11+(knead?2:13)*pull+10*tuck;
   const y=-4+d*4+4*pull-(active&&p>1?8*Math.sin((p-1)*Math.PI):0);
-  limb(-12+d*8,-26+7*tuck,x,y,7);paw(x,y);
+  const sx=-12+d*8,sy=-26+7*tuck;
+  limb(sx,sy,x,y,7);
+  if(d===1)shoulderFur(sx,sy,7);
+  paw(x,y);
   if(active&&!knead&&p<.68){
    for(const k of [-1,1])r(x-11,y+3*k,7,2,'#fff2cd');
    r(x-15,y-5,3,3,gold);
@@ -689,15 +692,16 @@ function drawRelief(s){
  const shoulder=-34-(high?14:2)*sit;
  limb(hip,top,front,shoulder,21);
  markCat('relief',hip,top,side);
- oval(front,shoulder+4,15,16,catStyle.bib);
+ const fx=-side*21;
+ limb(front,shoulder,fx,headY,14);
+ oval(front,shoulder+5,8,13,catStyle.bib,catStyle.bib);
  for(const k of [-1,1]){
   const x=front+k*9,step=k===(t<.42?-1:1)?rake:0;
   const stride=7*Math.sin(turn*Math.PI)*k;
   limb(x,shoulder+6,x-12*step+stride,-6-10*step,7);
+  shoulderFur(x,shoulder+6,7,0,-3);
   paw(x-12*step+stride,-4-10*step);
  }
- const fx=-side*21;
- limb(front,shoulder,fx,headY,14);
  oval(front,headY+18,16,5,red);oval(front,headY+22,4,4,gold);
  g.save();g.translate(fx,headY);g.scale(side<0?-1:1,1);
  face(0,0,false,.16*(1-sit)+sniff*.15-.23*motion.lift,0,motion.jaw);
@@ -953,13 +957,17 @@ function floorPose(c,l){
  oval(hip,top,22,19,catStyle.fur);limb(hip,top,-13,-23,18);
  markCat('bowl',hip,top);
  limb(hip,top,hip-3,-7,11);paw(hip-4,-6);
- oval(-13,-22,16,14,catStyle.bib);
  for(const d of [-1,1]){
   const u=(t/scratchBeat+(d===1?1:0))%2;
   const lift=digging&&u>1?Math.sin(Math.PI*(u-1)):test&&d===1?Math.max(0,Math.sin((t-.54)*16)):0;
   const x=(slide?-45:-33)+d*8-(digging?14*Math.cos(Math.PI*u):0);
   const y=-6+3*d-11*lift;
-  limb(-13,-21,x,y,6);paw(x,y);
+  const sx=-13+d*7;
+  // The chest overlaps the far shoulder, behind the reaching foreleg.
+  if(d===1)oval(-14,-22,7,12,catStyle.bib,catStyle.bib);
+  limb(sx,-21,x,y,6);
+  if(d===1)shoulderFur(sx,-21,6);
+  paw(x,y);
   if(digging&&u<.7)for(const j of [-1,1])r(x-12,y+3*j,8,2,cream);
  }
  const head=look?-55:test?-29-8*Math.cos(t*6):slide?-36-9*smooth(t,.85,1.25):-39+3*sway;
@@ -1099,6 +1107,7 @@ function napPaw(t,lift,elapsed,swat){
  let ex=168+16*lift+2*z,ey=212-9*lift;
  const line=[171,190,ex,ey,x,y];
  shape(line,null,ink,32);shape(line,null,catStyle.fur,24);
+ shoulderFur(171,190,16,0,-2);
  g.save();g.translate(180,250-4.12*4);g.scale(4.12*.56,4.12*.56);
  oval(-23,-14+Math.sin((2+elapsed)*2.8),15,5,red);oval(-23,-11+Math.sin((2+elapsed)*2.8),4,4,gold);face(-26,-32+Math.sin((2+elapsed)*2.8),!swat,.13);g.restore()
  if(lift<.18){g.save();g.translate(x,y);g.scale(2.3,2.3);paw(0,0);g.restore()}

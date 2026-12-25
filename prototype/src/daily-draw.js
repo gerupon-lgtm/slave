@@ -239,6 +239,15 @@ function drawHug(s){
  function palms(){
   for(const [wx,wy,sign] of hands)cradleHand(wx,wy,sign,-.30*release+.14*roll);
  }
+ // Keep the bib under the chin, on the inside of the near foreleg.
+ // Only rolling onto the back brings it round to meet the exposed belly.
+ function bib(sx,sy,turn=0){
+  const size=1-7*spread/33;
+  g.save();g.translate(sx,sy);g.scale(size,size);
+  scratchPath([[-29,-10],[-20,-16,-11+24*turn,-11-20*turn,-10+26*turn,-2-14*turn],
+   [-8+28*turn,13,3+10*turn,21,4,30-15*turn],[-14,32-16*turn,-29,20,-31,3],[-31,-5,-29,-10]],c.bib,null);
+  g.restore();
+ }
  if(slide>.56||leave>.02)palms()
  g.save();g.translate(-385*(out+leave),0)
  const run=out+leave,step=Math.sin(36*run)*Math.min(1,run*10)
@@ -286,10 +295,11 @@ function drawHug(s){
   const [a,b,w]=section(.31+i*.185),l=(1-.73*(slide-drop))
   if(l>.1)shape([a-6*l,b-w,a+6*l,b-w,a+3*l,b-w+9*l,a,b-w+16*l,a-4*l,b-w+9*l],c.stripe,null)
  }
- oval(sx-1,sy+3,22,22,c.bib,c.bib)
+ bib(sx,sy)
  if(slide<=.56&&leave<=.02){g.save();g.translate(385*run,0);palms();g.restore()}
  leg(false,true);leg(true,true)
- for(const [x,v,w] of [[sx,sy+1,13],[hx,hy+2,16]])oval(x,v,w,w,c.fur,c.fur)
+ scratchOval(sx,sy+1,15,15,c.fur)
+ scratchOval(hx,hy+1,17,17,c.fur)
  g.save();g.translate(hx2+18+10*spread,hy2+33-7*spread);g.rotate(-.23*roll-.65*spread)
  oval(0,0,24,6,red);oval(-6,7,7,7,gold);r(-8,6,5,2,ink);g.restore()
  g.save();g.translate(hx2,hy2);g.scale(1.85,1.85);face(0,0,settle>.45||slide>.56&&out<.04,-.09*lift+.1*land);g.restore()
@@ -365,7 +375,7 @@ function drawHug(s){
   const width=front?26:30
   function paint(){
    shape(line,null,ink,width);shape(line,null,near?c.fur:c.shade,width-6)
-   if(near)oval(baseX,baseY,width/2+1,width/2+1,c.fur,c.fur)
+   if(near)scratchOval(baseX,baseY,width/2+1.5,width/2+1.5,c.fur)
    foot(px,py,angle,pad,near)
   }
   return {paint,px,py,line,front,near,a,angle,pad}
@@ -394,7 +404,7 @@ function drawHug(s){
   bottom.unshift(x,by+(w-1)*cos(Math.max(0,a-breadth)))
  }
  shape([...top,...bottom],c.bib,null)
- oval(sx-1,sy+2+12*cos(shoulderAngle),20,18,c.bib,c.bib)
+ bib(sx,sy,chest)
  if(hip>.33){g.save();g.globalAlpha=smooth(hip,.33,.6);const [x,y,w]=body(.63);oval(x,y+cos(hipAngle)*w,7,4,c.belly,c.belly);r(x-2,y+cos(hipAngle)*w-1,4,2,c.navel);g.restore()}
  if(leave<=.02){g.save();g.translate(385*run,0);palms();g.restore()}
  if(no&&shake>.15){
