@@ -335,7 +335,7 @@ function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
    if(phase>.32)r(x-7,y-9,2,3,gold);
   }
  }
- // Raked shoulders, tabby nape, collar and rounded haunches, seen from behind.
+ // Raked shoulders, tabby nape and rounded haunches, seen from behind.
  g.save();g.translate(neck,chin);
  if(glance){
   g.translate(3,-2);g.scale(-.53,.53);face(0,0,false,-.13);
@@ -346,8 +346,6 @@ function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
   }
   oval(0,-1,13,10,catStyle.fur);
   markCat('nape');
-  shape([-8,6,-2,9,8,7,12,4],null,ink,6);
-  shape([-8,6,-2,9,8,7,12,4],null,red,3);
  }
  g.restore();
  limb(neck+5,chin+9,hip,back,10);
