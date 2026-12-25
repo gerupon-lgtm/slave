@@ -664,10 +664,6 @@ function legGroomPose(c,t,phase){
  // Far hind foot and the foreleg bracing on the floor.
  limb(4,-17,40,-12,9);paw(44,-11);
  limb(16,-40,28,-9,8);paw(30,-6);
- oval(-5,-30,32,32,fur);
- oval(5,-37,22,25,bib,bib);
- oval(-15,-17,17,14,bib,bib);
- limb(0,-30,15,-5,8);paw(18,-2);
  // Rotate the thigh and lower leg about the hip, unfolding the ankle last.
  const thigh=-.18+1.33*up,shin=.53+1.03*up,ankle=.2+1.61*up;
  const kx=-23-22*Math.cos(thigh),ky=-16-22*Math.sin(thigh);
@@ -675,7 +671,11 @@ function legGroomPose(c,t,phase){
  const x=hx-24*Math.cos(ankle),y=hy-24*Math.sin(ankle);
  // Outline the whole silhouette before filling, tapering from haunch to paw.
  for(const border of [true,false]){
+  // Fill the seat and leg together so the hip has no interior outline.
   const colour=border?ink:fur;
+  const radius=border?32:30;
+  oval(-5,-30,radius,radius,colour,colour);
+  oval(-17,-16,radius-13,radius-15,colour,colour);
   function taper(ax,ay,bx,by,base,tip){
    for(let i=0;i<=14;i++){
     const u=i/14,radius=base+(tip-base)*u-(border?0:2);
@@ -686,9 +686,21 @@ function legGroomPose(c,t,phase){
   taper(kx,ky,hx,hy,12,8);
   taper(hx,hy,x,y,8,7);
  }
- // Light inner thigh blends into the belly at the hip.
- g.save();g.translate(-23,-16);g.rotate(thigh-Math.PI/2);
- oval(10,-4,6,11,bib,bib);oval(8,-12,4,9,bib,bib);g.restore();
+ // The belly stays on the torso. Only the fold along the thigh follows the knee.
+ const fold=-27+10*up;
+ g.beginPath();
+ g.moveTo(fold-6,-35+7*(1-up));
+ g.quadraticCurveTo(fold-6,-20,fold+6,-9);
+ g.quadraticCurveTo(fold-1,-23,fold-6,-35+7*(1-up));
+ g.fillStyle=catStyle.shade;g.fill();
+ g.beginPath();
+ g.moveTo(1,-55);
+ g.bezierCurveTo(-13,-52,fold,-43,fold,-27);
+ g.quadraticCurveTo(fold,-18,fold+5,-11);
+ g.bezierCurveTo(-9,-4,6,-5,14,-14);
+ g.quadraticCurveTo(25,-26,23,-40);
+ g.closePath();g.fillStyle=bib;g.fill();
+ limb(1,-32,17,-6,8);paw(20,-2);
  g.save();g.translate(kx,ky);g.rotate(thigh-Math.PI/2);
  r(-11,-4,7,3,catStyle.tailBand);r(-11,2,5,3,catStyle.tailBand);g.restore();
  g.save();g.translate(x,y);g.rotate(ankle-Math.PI/2);
