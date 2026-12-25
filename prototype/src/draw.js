@@ -652,22 +652,46 @@ function legGroomPose(c,t,phase){
  const fur=catStyle.fur,bib=catStyle.bib;
  g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(roomCatScale,roomCatScale);
  shadow(1,0,45,7);
- limb(-19,-10,-46,-6,7);limb(-46,-6,-57,-10+3*Math.sin(t*2),6,catStyle.stripe);
+ // The tail passes behind the seat and curls out on the opposite side.
+ for(const border of [true,false]){
+  for(let i=0;i<=24;i++){
+   const u=i/24,tip=smooth(u,.64,1);
+   const x=12+62*u-4*tip,y=-19+5*Math.sin(Math.PI*u)-tip*(4+2*Math.sin(t*2));
+   const size=7-tip-(border?0:2),colour=border?ink:tailColour(i);
+   oval(x,y,size,size,colour,colour);
+  }
+ }
  // Far hind foot and the foreleg bracing on the floor.
- limb(4,-17,37,-8,10);paw(40,-7);
+ limb(4,-17,40,-12,9);paw(44,-11);
  limb(16,-40,28,-9,8);paw(30,-6);
  oval(-5,-30,32,32,fur);
  oval(5,-37,22,25,bib,bib);
  oval(-15,-17,17,14,bib,bib);
  limb(0,-30,15,-5,8);paw(18,-2);
- // The hock swings out before the toes point up alongside the ear.
- const hx=-37-11*Math.sin(up*Math.PI),hy=-12-43*up;
- const x=-47+18*up,y=-6-78*up;
- limb(-24,-18,hx,hy,12);limb(hx,hy,x,y,8);
- oval(-25,-20,14,16,fur,fur);
- limbLayer(-24,-18,hx,hy,10,fur);limbLayer(hx,hy,x,y,6,fur);
- for(const d of [-1,1])r(hx-9,hy+6+d*3,7,3,catStyle.stripe);
- g.save();g.translate(x,y);g.rotate(-1.35+1.62*up);
+ // Rotate the thigh and lower leg about the hip, unfolding the ankle last.
+ const thigh=-.18+1.33*up,shin=.53+1.03*up,ankle=.2+1.61*up;
+ const kx=-23-22*Math.cos(thigh),ky=-16-22*Math.sin(thigh);
+ const hx=kx-21*Math.cos(shin),hy=ky-21*Math.sin(shin);
+ const x=hx-24*Math.cos(ankle),y=hy-24*Math.sin(ankle);
+ // Outline the whole silhouette before filling, tapering from haunch to paw.
+ for(const border of [true,false]){
+  const colour=border?ink:fur;
+  function taper(ax,ay,bx,by,base,tip){
+   for(let i=0;i<=14;i++){
+    const u=i/14,radius=base+(tip-base)*u-(border?0:2);
+    oval(ax+(bx-ax)*u,ay+(by-ay)*u,radius,radius,colour,colour);
+   }
+  }
+  taper(-23,-16,kx,ky,16,12);
+  taper(kx,ky,hx,hy,12,8);
+  taper(hx,hy,x,y,8,7);
+ }
+ // Light inner thigh blends into the belly at the hip.
+ g.save();g.translate(-23,-16);g.rotate(thigh-Math.PI/2);
+ oval(10,-4,6,11,bib,bib);oval(8,-12,4,9,bib,bib);g.restore();
+ g.save();g.translate(kx,ky);g.rotate(thigh-Math.PI/2);
+ r(-11,-4,7,3,catStyle.tailBand);r(-11,2,5,3,catStyle.tailBand);g.restore();
+ g.save();g.translate(x,y);g.rotate(ankle-Math.PI/2);
  oval(0,0,9,12,catStyle.socks);
  oval(0,3,4,4,'#ef9396','#a85863');
  for(const i of [-1,0,1])oval(i*5,-6+Math.abs(i)*2,2,2,'#f8a4a7','#a85863');
