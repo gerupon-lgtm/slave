@@ -246,6 +246,16 @@ async function checkLayouts(){
   }
  }
  console.log('Repaired seam, two sniffs, optional paw contact and return OK');
+ // At the fifth pull the same open eye and white blaze as the repaired
+ // sofa are visible above the shoulder. Test the final composited frame.
+ for(const coat of ['monaka','silver','tuxedo','snow']){
+  run("withCatStyle('"+coat+"',()=>scratchCloseup({house:{},clip:{phase:'sofa',t:1.75}}))");
+  const rgb=k=>Buffer.from(run("catCoats['"+coat+"']."+k).slice(1),'hex');
+  const pixel=(x,y)=>pixels(x,y,1,1).subarray(0,3);
+  assert(pixel(95,136).equals(rgb('muzzle')),'missing forehead blaze '+coat);
+  assert(pixel(110,129).equals(rgb('fur')),'forehead stripe crosses eye '+coat);
+  assert(pixel(105,141).equals(Buffer.from(run('ink').slice(1),'hex')),'missing pupil '+coat);
+ }
  // The white coat has no rings to mask an outline across the root.
  for(const t of [0,.25,1.55]){
   const hip=run(`withCatStyle('snow',()=>scratchCloseup({house:{},clip:{phase:'sofa',t:${t}}}));

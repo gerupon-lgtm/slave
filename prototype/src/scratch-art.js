@@ -120,10 +120,68 @@ function scratchTail(m){
  scratchPath([[x-3.8,y+1],[x-4.15,y-5.1,x+3.25,y-6.1,x+3.7,y-1],
   [x+2,y-2.1,x-2.1,y-1.5,x-3.8,y+1]],b.stripe,null);
 }
-function scratchHead(m){
+// The same side view is used to look back and to inspect the repair.
+// The origin is the tip of the nose. During the turn, the far ear
+// passes behind the forehead and the visible cheek widens.
+function sofaProfile(blink,turn=1){
+ const b=catStyle,q=1-turn,cheek=smooth(turn,.19,.97);
+ g.save();g.translate(-9*q,-4*q);
+ scratchPath([[12,-24],[13,-36,11,-51,15,-50],[25,-46,31,-37,35,-30]],b.fur,ink,3.4);
+ scratchPath([[16,-43],[24,-36],[17,-31]],b.ear,null);
+ g.restore();
+ const head=[[0,0],[1,-4,6,-6,7,-10],[8,-26,19,-38,37,-39],
+  [42,-40,47,-39,50,-38],[57,-47,65,-55,68,-52],
+  [71,-48,70,-34,72,-26],[77,-20,82,-14,82,-5],
+  [84,14,65,25,43,25],[22,26,2,18,0,4],[0,0]];
+ if(turn<1){
+  // Split the forehead curve to match the two edges of the rear ear.
+  head.splice(2,1,[7.5,-18,10.5,-25,15.625,-30.125],[20.75,-35.25,28,-38.5,37,-39]);
+  const rear=[[0,0],[0,-13,2,-17,2,-28],[3,-43,1,-65,8.5,-50],
+   [12,-50,23,-39,26,-36],[35,-38,45,-38,50,-36],
+   [60,-46,68,-61,71,-46],[74,-39,74,-28,74,-17],[74,-17,74,-17,74,-17],
+   [82,6,67,24,41,26],[16,28,0,17,0,0],[0,0]];
+  head.forEach((p,i)=>p.forEach((x,j)=>p[j]=x*turn+rear[i][j]*q));
+ }
+ scratchSilhouette(head,b.fur,()=>{
+  if(q){g.save();g.globalAlpha*=cheek}
+  scratchPath([[53,-34],[65,-48],[67,-27]],b.shade,null);
+  scratchPath([[56,-34],[64,-43],[65,-30]],b.ear,null);
+  if(q)g.restore();
+  for(const j of [-1,0,1]){
+   const x=35+16*j,c=x+q*(3-2*j),y=(j<0?-25:-21)*turn-10*q;
+   scratchPath([[c-6,-40],[c+5,-40],[c+4*turn+7*j*q,y],[c-2*turn+7*j*q,y]],b.stripe,null);
+  }
+  for(const y of [-14,-4]){
+   const h=y+5*q;
+   scratchPath([[84,h-4],[63,h+1],[84,h+2]],b.stripe,null);
+  }
+  if(turn<.25)scratchPath([[0,-2],[12-48*turn,0],[0,4]],b.stripe,null);
+  if(!cheek)return;
+  g.save();g.scale(cheek,1);
+  // Widen from the forehead to the inner eye, then out under the whiskers.
+  scratchPath([[-4,-4],[18,-26],[22,-18],[18,-12,17,-5,26,0],
+   [36,5,54,2,76,7],[70,29],[-4,29]],b.muzzle,null);
+  if(blink)scratchPath([[20,-8],[26,-2,34,-8]],null,ink,2.3);
+  else{
+   scratchOval(27,-8,7.6,8.1,b.iris,ink,2);
+   scratchOval(25,-8,5.3,7,ink);
+   scratchOval(23.5,-11.5,1.85,1.85,'#fff');
+  }
+  scratchPath([[-1,-2],[9,-2],[4,4]],ink,null);
+  scratchPath([[4,3],[6,9,13,5]],null,ink,1.8);
+  for(const y of [5,10])scratchPath([[24,y],[47,y+(y===5?-1:2)]],null,ink,1.8);
+  g.restore();
+ },head,3.6);
+}
+function scratchHead(m,lookBack=false){
  const b=catStyle,turn=m.turn;
  g.save();g.translate(m.shoulder-1.6*turn,m.top-2.8-turn*.6);
  g.rotate(.034*m.sway-.055*turn);
+ if(lookBack){
+  g.translate(-10.2-3.3*turn,1.5-1.2*turn);g.scale(.27,.27);
+  sofaProfile(false,turn);
+  g.restore();return;
+ }
  // The near ear travels towards the centre as the cheek comes into view.
  const ear=m.angry?2.8:0;
  const near=8.9-4.6*turn,far=-8.9+1.7*turn;
@@ -174,7 +232,7 @@ function scratchPose(t,lift,turn,waiting,angry=false){
   }
   scratchArm(p,m);
  }
- scratchHead(m);scratchBody(m);scratchTail(m);
+ scratchHead(m,turn>0);scratchBody(m);scratchTail(m);
  g.restore();
 }
 // In the room the cat's own position is the point between its hind toes.
