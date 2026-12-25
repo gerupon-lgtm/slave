@@ -290,9 +290,41 @@ function mendForeleg(m,sx){
  });
  g.restore();
 }
+// Full profile for the repaired sofa, anchored to the same nose as the
+// sniff. The forehead stripe stops at the tip of the tabby's white blaze.
+function mendProfile(blink){
+ const b=catStyle;
+ scratchPath([[12,-24],[13,-36,11,-51,15,-50],[25,-46,31,-37,35,-30]],b.fur,ink,3.4);
+ scratchPath([[16,-43],[24,-36],[17,-31]],b.ear,null);
+ const head=[[0,0],[1,-4,6,-6,7,-10],[8,-26,19,-38,37,-39],
+  [42,-40,47,-39,50,-38],[57,-47,65,-55,68,-52],
+  [71,-48,70,-34,72,-26],[77,-20,82,-14,82,-5],
+  [84,14,65,25,43,25],[22,26,2,18,0,4],[0,0]];
+ scratchSilhouette(head,b.fur,()=>{
+  scratchPath([[53,-34],[65,-48],[67,-27]],b.shade,null);
+  scratchPath([[56,-34],[64,-43],[65,-30]],b.ear,null);
+  for(const x of [19,35,51]){
+   const y=x===19?-25:-21;
+   scratchPath([[x-6,-40],[x+5,-40],[x+4,y],[x-2,y]],b.stripe,null);
+  }
+  for(const y of [-14,-4])scratchPath([[84,y-4],[63,y+1],[84,y+2]],b.stripe,null);
+  // Widen from the forehead to the inner eye, then out under the whiskers.
+  scratchPath([[-4,-4],[18,-26],[22,-18],[18,-12,17,-5,26,0],
+   [36,5,54,2,76,7],[70,29],[-4,29]],b.muzzle,null);
+  if(blink)scratchPath([[20,-8],[26,-2,34,-8]],null,ink,2.3);
+  else{
+   scratchOval(27,-8,7.6,8.1,b.iris,ink,2);
+   scratchOval(25,-8,5.3,7,ink);
+   scratchOval(23.5,-11.5,1.85,1.85,'#fff');
+  }
+  scratchPath([[-1,-2],[9,-2],[4,4]],ink,null);
+  scratchPath([[4,3],[6,9,13,5]],null,ink,1.8);
+  for(const y of [5,10])scratchPath([[24,y],[47,y+(y===5?-1:2)]],null,ink,1.8);
+ },head,3.6);
+}
 // Sit beside the damage. Only the shoulders follow the two small
 // sniffs; the far foot and the haunch stay planted throughout.
-function mendCat(t,m){
+function mendCat(t,m,fixed){
  const b=catStyle,{sniff,breath,lift}=m;
  const shift=-12*sniff+3*lift,sx=264+shift;
  scratchOval(278,221,72,10,'#48112955');
@@ -318,8 +350,11 @@ function mendCat(t,m){
  mendForeleg(m,sx);
  // Rotate around the bridge of the nose, not the middle of the face.
  g.save();g.translate(m.noseX,m.noseY);g.rotate(-.17+.19*sniff-.02*lift);
- g.scale(3.8,3.8);g.translate(14,-1.6);
- scratchHead({shoulder:0,top:3.4,turn:1,sway:0,blink:breath>.55,gaze:-1});
+ if(fixed)mendProfile(breath>.55);
+ else{
+  g.scale(3.8,3.8);g.translate(14,-1.6);
+  scratchHead({shoulder:0,top:3.4,turn:1,sway:0,gaze:-1});
+ }
  g.restore();
 }
 function mendCloseup(v){
@@ -330,7 +365,7 @@ function mendCloseup(v){
  if(fixed)mendThread(t);
  g.restore();
  g.save();g.lineCap='round';g.lineJoin='round';
- mendCat(t,m);
+ mendCat(t,m,fixed);
  if(fixed&&t>.4&&t<1.3)bubble('くんくん',sofaStitch.x-5,sofaStitch.y-mendViewY-29,'right');
  if(m.tap>.85){
   for(const dy of [-1,1])scratchPath([[m.pawX-21,m.pawY+dy*6],[m.pawX-30,m.pawY+dy*9]],null,cream,3);
