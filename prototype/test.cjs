@@ -296,6 +296,86 @@ vm.runInNewContext(code+'\n('+function tests(){
   enterRoom(v);assert(tomorrow(v));assert(valid(v));
   assert.equal(v.adoption.id,id);assert.equal(v.residence,'studio');assert.equal(v.coatId,k.coat);
  }
+ // Start with the same kitten, then vary only how its days are spent.
+ {
+  const copy=v=>JSON.parse(JSON.stringify(v));
+  function meet(roll){
+   const random=Math.random;
+   try{Math.random=()=>roll;return adoptKitten('もなか','lace','male','female')}
+   finally{Math.random=random}
+  }
+  const home=meet(.5);enterRoom(home);
+  const initial=copy(home.adoption.traits);
+  assert.notDeepEqual(meet(.1).adoption.traits,meet(.9).adoption.traits);
+  assert.deepEqual(home.adoption.experience,{company:0,play:0,touch:0});
+  for(const key of ['company','play','touch']){
+   assert(Number.isInteger(initial[key])&&initial[key]>=0&&initial[key]<=100);
+   assert.equal(traitValue(home,key),initial[key]);
+  }
+  for(const [field,bad] of [['traits',null],['traits',{...initial,touch:101}],
+    ['experience',{}],['experience',{...home.adoption.experience,company:'0'}]]){
+   const v=copy(home);v.adoption[field]=bad;assert(!valid(v));
+  }
+  const old=copy(home);delete old.adoption.traits;delete old.adoption.experience;
+  const original=copy(old.adoption);
+  assert(valid(old));resume(old,1000);assert.deepEqual(old.adoption,original);
+  assert(tomorrow(old,true));assert(valid(old));assert.equal(old.adoption.catSex,'female');
+  for(const [day,kind,key] of [[1,'toy','play'],[7,'laprest','company'],[30,'hold','touch'],[31,'pet','touch']]){
+   const v=copy(home);
+   while(v.day<day)assert(tomorrow(v,true));
+   const once=copy(v);
+   assert(complete(once,kind,0));assert(tomorrow(once,true));
+   assert(complete(v,kind,0));assert(!complete(v,kind,0));
+   assert.equal(traitValue(v,key),initial[key]);
+   const restored=copy(v);resume(restored,8e11);
+   assert(tomorrow(restored,true));assert(valid(restored));
+   assert(traitValue(restored,key)>initial[key]);
+   if(kind==='pet'||kind==='hold')assert(traitValue(restored,'company')>initial.company);
+   assert.deepEqual(restored.adoption.experience,once.adoption.experience);
+   assert(tomorrow(restored,true));
+   assert.deepEqual(restored.adoption.experience,once.adoption.experience);
+   assert.deepEqual(restored.adoption.traits,initial);
+  }
+  const gentle=copy(home),rough=copy(home);
+  for(let i=0;i<80;i++){
+   complete(gentle,'pet',0);complete(gentle,'toy',0);
+   note(rough,diaryLines.touch.punch);
+   assert(tomorrow(gentle,true));assert(tomorrow(rough,true));
+   assert(traitValue(gentle,'touch')>initial.touch&&traitValue(rough,'touch')<initial.touch);
+  }
+  for(const v of [gentle,rough]){
+   assert(valid(v));assert.deepEqual(v.adoption.traits,initial);
+   for(const key of Object.keys(initial))assert(traitValue(v,key)>=0&&traitValue(v,key)<=100);
+  }
+  const random=Math.random;
+  try{
+   Math.random=()=>.5;
+   beginPet(gentle);beginPet(rough);
+   assert(gentle.touch.limit>rough.touch.limit);
+   beginPet(gentle,'more');beginPet(rough,'more');
+   assert.equal(gentle.touch.limit,rough.touch.limit);
+  }finally{Math.random=random}
+  // One adult, different routines. The first habit is a memory, not a lock.
+  const player=copy(home);
+  while(player.day<30){complete(player,'toy',0);assert(tomorrow(player,true))}
+  const companion=copy(player);
+  for(let i=0;i<16;i++){
+   complete(player,'toy',0);complete(companion,'laprest',0);
+   assert(tomorrow(player,true));assert(tomorrow(companion,true));
+  }
+  for(const v of [player,companion]){
+   assert.equal(v.adoption.habit,'play');assert.equal(v.adoption.stage,'adult');
+   assert.deepEqual(v.adoption.traits,initial);assert.equal(traitValue(v,'touch'),initial.touch);
+  }
+  assert.equal(pickIdle(player,['rub','fetch'],.5),'fetch');
+  assert.equal(pickIdle(companion,['rub','fetch'],.5),'rub');
+  assert.equal(idleChoices(companion).filter(x=>x==='rub').length,2);
+  companion.life.previous='rub';companion.life.cooldown=1;
+  assert(!idleChoices(companion).some(x=>x==='rub'||x==='fetch'));
+  assert(complete(old,'toy',0));assert(tomorrow(old,true));
+  assert.deepEqual(old.adoption.traits,{company:50,play:50,touch:50});assert.equal(traitValue(old,'play'),54);
+ }
+ console.log('Adoption traits, daily experiences, duplicate actions, reload and long-term limits OK');
  // Growth uses game mornings, including skipped meals, never elapsed real time.
  for(const kind of ['pet','toy']){
   let v=adoptKitten('そら','shelf','male');enterRoom(v);

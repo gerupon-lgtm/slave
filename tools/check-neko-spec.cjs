@@ -61,31 +61,37 @@ async function check(browser, width, height) {
     assert.equal(await selected(), id);
   }
   const open = page.locator('#identity');
-  const gender = page.locator('select[name="gender"]');
-  const name = page.locator('input[name="nickname"]');
-  await open.tap();
-  assert.equal(await name.inputValue(), 'もなか');
-  assert.equal(await gender.inputValue(), 'メス');
-  await gender.selectOption('オス');
+  const dialog = page.locator('#profile');
+  async function checkProfile(){
+    await open.tap();
+    assert(await dialog.isVisible());
+    assert.equal(await dialog.locator('input, select, textarea, form, [contenteditable]').count(),0);
+    assert.equal(await dialog.locator('button').count(),1);
+    assert.equal(await dialog.locator('#subject').textContent(), 'もなか');
+    const text = await dialog.innerText();
+    assert.match(text,/茶トラ.*メス.*成猫/);
+    assert.match(text,/1日目の朝/);
+    assert.match(text,/靴ひも/);
+    assert.doesNotMatch(text,/反映する|記入例|性格|空腹度/);
+    assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth));
+    return text;
+  }
+  const fixed = await checkProfile();
+  await page.keyboard.press('ArrowRight');
   await page.locator('#dismiss').tap();
-  await open.tap();
-  assert.equal(await gender.inputValue(), 'メス');
-  await gender.selectOption('不明');
-  await name.fill('おこげ');
-  await page.locator('button[type="submit"]').tap();
-  assert.equal(await page.locator('#cat-name').textContent(), 'おこげ');
-  await open.tap();
-  assert.equal(await gender.inputValue(), '不明');
+  assert.equal(await selected(),'pads');
+  await page.locator('#next').tap();
+  assert.equal(await checkProfile(),fixed);
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#profile').isVisible(), false);
+  assert(!await dialog.isVisible());
+  assert.equal(await selected(),'ears');
   await page.reload();
-  assert.equal(await name.inputValue(), 'もなか');
-  assert.equal(await gender.inputValue(), 'メス');
+  assert.equal(await checkProfile(),fixed);
   assert.equal(await page.evaluate(() => localStorage.length), 0);
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(width+'×'+height+' 部位8か所・解説・前後の巡回・個体情報と取消・保存領域の分離 OK');
+  console.log(width+'×'+height+' 部位8か所・解説・前後の巡回・個体情報の固定と再表示・保存領域の分離 OK');
 }
 
 (async () => {

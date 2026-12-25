@@ -314,7 +314,11 @@ async function check(url) {
       const before = await record();
       const adopted = JSON.parse(before).adoption;
       if (adopted.catSex!==kittenSex || adopted.gender!=='female') throw Error('復元後の猫・下僕の性別が異なります');
-      console.log('子猫の選択・命名・猫と下僕の性別を別々に復元 OK');
+      for (const key of ['company','play','touch']) {
+        if (!Number.isInteger(adopted.traits?.[key]) || adopted.traits[key]!==saved.adoption.traits[key] ||
+          adopted.experience?.[key]!==0) throw Error('復元後の猫の気質・経験が異なります');
+      }
+      console.log('子猫の選択・命名・猫と下僕の性別・お迎え時の気質と経験を復元 OK');
       await checkStampSearch(tab);
       if (before!==await record()) throw Error('スタンプ0個の確認で元の記録が変わりました');
       await action(tab,'lab');

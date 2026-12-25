@@ -99,10 +99,11 @@ function carrierNotes(v){
  return rows.length?'<details><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
 }
 function book(byKind=false,filter=''){
- const index=menu==='book'&&journalView?journalView.index:indexJournal(s);
+ const previous=menu==='book'||menu==='catProfile'?journalView:null;
+ const index=previous?.index??indexJournal(s);
  const groups=journalGroups(index,byKind,filter);
- const fromDay=menu==='day'||(menu==='book'&&journalView?.fromDay);
- journalView={index,groups,byKind,fromDay};
+ const fromDay=menu==='day'||previous?.fromDay;
+ journalView={index,groups,byKind,fromDay,filter};
  const mode=(id,title,on)=>'<button data-act="'+id+'" aria-pressed="'+on+'">'+title+'</button>';
  const choices=byKind?index.ordered.filter(d=>index.days.get(d).length):index.used;
  const options=choices.map(k=>'<option value="'+k+'"'+(String(k)===filter?' selected':'')+'>'+
@@ -115,14 +116,40 @@ function book(byKind=false,filter=''){
  const stage=growth[s.previewAge??s.adoption?.stage]?.label;
  const sex=catSexLabel(s.adoption?.catSex);
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
+  (s.adoption?btn('catProfile','個体情報','mint'):'')+
   btn('back','閉じる')+'</div>'+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+(sex?sex+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
   '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
- const restore=menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
+ const restore=menu==='catProfile'?'catProfile':menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);
  $('journalFilter').onchange=e=>{book(byKind,e.target.value);$('journalFilter').focus?.({preventScroll:true})};
  if(restore)popup.querySelector?.('[data-act="'+restore+'"]')?.focus({preventScroll:true});
+}
+function catProfile(){
+ const a=s.adoption;
+ if(!a||menu!=='book')return;
+ const facts=[
+  ['性別',catSexLabel(a.catSex)||'記録なし'],['毛柄',coatFor(s.coatId).label],
+  ['成長段階',growth[a.stage].label],['お迎え','1日目の朝'],
+  ['出会った場所',kittens[a.id].place],['爪切り',clawCount(s)+' / 18本']
+ ];
+ display('catProfile','<section class="notebook catProfile"><div class="bookTitle">'+heading('個体情報')+
+  btn('profileBack','手帳へ')+'</div><div class="guideScroll" tabindex="0">'+
+  '<div class="catBadge"><canvas id="profileCat" width="152" height="136" aria-hidden="true"></canvas>'+
+  '<div><b>'+esc(s.name)+'</b>一緒に暮らして<br>'+s.day+'日目</div></div><dl>'+
+  facts.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+esc(value)+'</dd></div>').join('')+
+  '</dl></div></section>');
+ popup.querySelector?.('[data-act="profileBack"]')?.focus({preventScroll:true});
+ const canvas=popup.querySelector?.('#profileCat');
+ if(!canvas)return;
+ const previous=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  r(0,0,152,136,'#ffdf9e');r(0,97,152,39,'#e69a58');
+  shadow(76,121,55,7);
+  withCatStyle(s.coatId,()=>cat(76,120,0,.95,true,a.stage));
+ }finally{g=previous}
 }
 function journalAction(id){
  if(menu!=='book'||!journalView)return;

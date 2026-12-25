@@ -10,6 +10,38 @@ const buildOf=v=>growth[ageOf(v)]??growth.adult;
 function lifeSize(v){return buildOf(v).size}
 const youngMorning=7,adultMorning=30;
 const comesOfAge=a=>Math.max(adultMorning,a.youngDay+7);
+// One draw at adoption. A cat that likes company may still dislike being held.
+function initialTraits(sex,random=Math.random){
+ const draw=()=>20+Math.floor(random()*61);
+ const bias=sex==='male'?5:sex==='female'?-5:0;
+ return {company:draw()+bias,play:draw()-bias,touch:draw()};
+}
+function traitValue(s,key){
+ const a=s.adoption;
+ return clamp((a?.traits?.[key]??50)+(a?.experience?.[key]??0),0,100);
+}
+function validTraits(a){
+ if(a.traits===undefined&&a.experience===undefined)return true;
+ const within=(n,lo,hi)=>Number.isInteger(n)&&lo<=n&&n<=hi;
+ return ['company','play','touch'].every(k=>within(a.traits?.[k],0,100)&&
+   (k==='touch'?within(a.experience?.[k],-24,24):within(a.experience?.[k],0,32)));
+}
+// Read the completed day's observations once. Absence, replaying a scene
+// and repeating the same action cannot add extra days of experience.
+function learnFromDay(s){
+ const a=s.adoption;
+ if(!a||s.previewAge)return;
+ const did=kind=>s.diary.jobs.includes(s.day+kind);
+ const gentle=did('pet')||did('hold'),company=gentle||did('laprest'),play=did('toy');
+ const rough=s.log.includes(s.day+'日目　'+diaryLines.touch.punch);
+ if(!company&&!play&&!rough)return;
+ // Start older homes without a new roll or retrospective changes.
+ a.traits??={company:50,play:50,touch:50};
+ const e=a.experience??={company:0,play:0,touch:0};
+ e.company=clamp(e.company+(company?4:play?-2:0),0,32);
+ e.play=clamp(e.play+(play?4:company?-2:0),0,32);
+ e.touch=clamp(e.touch+(gentle?3:0)-(rough?5:0),-24,24);
+}
 function validGrowth(a,day){
  if(a.stage==='kitten')return a.youngDay===undefined&&a.habit===undefined;
  if(!Number.isSafeInteger(a.youngDay)||a.youngDay<youngMorning||a.youngDay>day||
@@ -39,7 +71,11 @@ function birthday(s){
  return a&&(a.stage==='young'&&s.day===a.youngDay||a.stage==='adult'&&s.day===comesOfAge(a));
 }
 function idleChoices(s){
- const l=s.life,age=ageOf(s),habit=s.adoption?.habit;
+ const l=s.life,age=ageOf(s),a=s.adoption;
+ const recent=a?.experience;
+ // A new routine can outweigh, but never erase, a kitten's old habit.
+ const lead=recent?recent.company-recent.play:0;
+ const habit=lead>=12?'company':lead<=-12?'play':a?.habit;
  const choices=['zoom','rub'];
  if(age==='kitten'||habit==='company')choices.push('rub');
  if(age==='young')choices.push('zoom');
@@ -49,6 +85,13 @@ function idleChoices(s){
  }
  if(s.meal==='done')choices.push('wash');
  return choices.filter(a=>a!==l.previous);
+}
+function pickIdle(s,choices,roll=Math.random()){
+ const weights=choices.map(act=>act==='rub'?25+1.5*traitValue(s,'company'):
+                              act==='fetch'?25+1.5*traitValue(s,'play'):100);
+ let ticket=roll*weights.reduce((sum,w)=>sum+w,0);
+ for(let i=0;i<choices.length;i++)if((ticket-=weights[i])<0)return choices[i];
+ return choices.at(-1);
 }
 const outcomes = ['early','called','stayed','selfReturn'];
 const records = {
@@ -234,7 +277,8 @@ function beginPet(s,forced=''){
  c.mood=(forced==='quiet'||forced==='sated')?'more':forced==='cross'?'nip':forced||moods[s.nature][Math.floor(Math.random()*6)];
  // Preserve the dedicated continuous purr test. Ordinary cats have a limit.
  if(forced==='more')c.endless=true;
- c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8);
+ const tolerance=.75+traitValue(s,'touch')*.005;
+ c.limit=forced?480:(s.nature==='patient'?900:s.nature==='sensitive'?360:540)*(Math.random()*.45+.8)*tolerance;
  s.pet=0;s.finger=0;s.scene='pet';
 }
 // The album and its exported movie share the timing of the live reactions.
@@ -694,7 +738,7 @@ function living(s,dt){
      c.x>57&&c.x<303&&c.y>155&&c.y<300&&dist(c,s.p)>60&&Math.random()<.16){
    l.previous='wormRoll';l.round++;next('wormRoll');return true;
   }
-  const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
+  const act=offer?'fetch':bird?'notice':pickIdle(s,choices);
   if(act==='notice')l.birdIn=laterBird();
   l.previous=act;l.round++;
   next(act==='wash'&&Math.random()<.5?'legWash':act);
@@ -823,7 +867,7 @@ function adoptKitten(name,id,gender,catSex=litters[drawLitterIndex()][id]){
  v.hearty=Math.random()<1/3;
  v.coatId=kittens[id].coat;
  v.catId=1;ensureGuests(v);
- v.adoption={id,gender,catSex,stage:'kitten'};
+ v.adoption={id,gender,catSex,stage:'kitten',traits:initialTraits(catSex),experience:{company:0,play:0,touch:0}};
  v.residence='studio';
  return v;
 }
@@ -1044,6 +1088,7 @@ function note(s,msg){
 }
 function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
+ learnFromDay(s);
  const n=fresh(s.name,s.house.memory||s.outcome,s.range,s.gaze,s.sleepy);
  clearDoorstep(s);
  delete s.playHint;delete s.hintUntil;
@@ -1679,7 +1724,7 @@ function valid(s){
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
-  (adoption.catSex!==undefined&&!['male','female'].includes(adoption.catSex))||
+  (adoption.catSex!==undefined&&!['male','female'].includes(adoption.catSex))||!validTraits(adoption)||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:
    !knownCoat(adoption.chosenCoat)||adoption.chosenCoat!==s.coatId)||!validGrowth(adoption,s.day)||!['','male','female'].includes(adoption.gender)))return false;
  if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||

@@ -591,7 +591,9 @@ function activate(id,style=''){
   if(!trial){fromTitle=false;resume(s,Date.now())}
   leaveKitchen(s);resumeBoard();save();break;
  case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}resumeBoard();break;
+ case 'profileBack':
  case 'back':
+  if(menu==='catProfile')return book(journalView.byKind,journalView.filter);
   if(menu==='book'&&journalView?.fromDay)return reflection();
   if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
@@ -607,6 +609,7 @@ function activate(id,style=''){
   }
   return;
  case 'catGuide':return catGuide();
+ case 'catProfile':return catProfile();
  case 'skip':learn(skipHints);break;
  case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
  case 'purpose':return purpose();

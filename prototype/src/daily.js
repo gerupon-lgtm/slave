@@ -777,7 +777,7 @@ function beginHug(s,forced=''){
  if(s.scene!=='pet'||s.finger||petLocked(s.touch)||!['empty','done'].includes(s.meal))return false;
  const f=s.contact,roll=Math.random();
  const duck=f.tone==='cross'?.72:s.nature==='sensitive'?.38:.21;
- const rest=clamp(.18+f.trust*.46+(f.tone==='open'?.12:0),.1,.72);
+ const rest=clamp(.18+f.trust*.46+(f.tone==='open'?.12:0)+(traitValue(s,'touch')-50)*.002,.1,.72);
  const recent=s.house.hugs||0;
  const willing=roll>1-rest;
  const struggle=Math.min(.76,.07+recent*.075+(f.tone==='cross'?.3:0)+(s.nature==='playful'?.1:0));

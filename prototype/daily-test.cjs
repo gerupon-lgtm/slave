@@ -924,6 +924,21 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('meet');activate('choose-shelf');$('playerGender').value='female';
  $('catname').value='そら';activate('begin');
  assert.equal(s.coatId,'tuxedo');assert.equal(s.adoption.gender,'female');assert(!popup.open);assert.equal(s.flow.kind,'dawn');step(5);activate('skip');
+ {
+  const home=s;
+  s=copy(home);s.name='<そら>';s.log=['1日目　'+diaryLines.touch.punch];
+  const before=JSON.stringify(s);
+  book(true,'1');assert.match(popup.innerHTML,/data-act="catProfile"/);
+  activate('catProfile');assert.equal(menu,'catProfile');
+  assert.match(popup.innerHTML,/&lt;そら&gt;.*子猫.*1日目の朝.*棚の下/);
+  assert(popup.innerHTML.includes(catSexLabel(s.adoption.catSex)));
+  assert.match(popup.innerHTML,/黒白/);assert.doesNotMatch(popup.innerHTML,/<input|<select|空腹|性格|traits|experience/);
+  activate('profileBack');assert.equal(menu,'book');assert(journalView.byKind);
+  assert.match(popup.innerHTML,/value="1" selected/);assert.equal(JSON.stringify(s),before);
+  delete s.adoption.catSex;
+  activate('catProfile');assert.match(popup.innerHTML,/記録なし/);activate('back');assert.equal(menu,'book');close();
+  s=fresh();book();assert.doesNotMatch(popup.innerHTML,/catProfile/);close();s=home;
+ }
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));

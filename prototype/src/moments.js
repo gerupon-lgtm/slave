@@ -533,7 +533,8 @@ function momentTick(s,dt){
  }else if(m==='trackHome'){
   if(go({x:245,y:179},89))restCat(s,3);
  }else if(m==='sitDown'){
-  if(t>.48&&go({x:p.x+59,y:p.y-3},108)){
+  const eagerness=traitValue(s,'company')-50;
+  if(t>.48-eagerness*.008&&go({x:p.x+59,y:p.y-3},108+eagerness*.6)){
    if(dist(p,fixtures.seat)<20&&offerMole(s,'bedMole'))return true;
    to('lapHop');
    if(ageOf(s)==='kitten'&&Math.random()<.28)l.retryLap=true;
