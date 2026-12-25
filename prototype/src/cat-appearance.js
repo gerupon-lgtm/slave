@@ -158,17 +158,15 @@ const tabbyMarks={
     [x+w*.24,y+.9,x-w*.4,y+1.4,x-w,y+4]],catStyle.stripe,null);
   }
  },
- scratchHead(u){
+ scratchHead(){
   for(let j=-1;j<=1;j++){
-   const x=j*3.7-u*3;
+   const x=j*3.7;
    scratchPath([[x-1.4,-9],[x+1.2,-9],[x+1.5,-6,x+1.8*j,-3.3,x+2*j,-1.1],
     [x-1.5+j,-1.3,x-1.2,-5,x-1.4,-9]],catStyle.stripe,null);
   }
   for(const d of [-1,1]){
-   if(d<0&&u>.2)continue;
    const dx=d*10;
    scratchPath([[dx,1],[dx-3*d,1.5],[dx,2.5]],catStyle.stripe,null);
-   if(u>.5)scratchPath([[dx,3.3],[dx-4*d,3.7],[dx,4.9]],catStyle.stripe,null);
   }
  },
  lap(){

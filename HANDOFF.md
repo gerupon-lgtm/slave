@@ -1,12 +1,12 @@
 # 『下僕の日常』基本設計の引き継ぎ
 
-2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.103.2。
+2026年12月23日　要件定義書 第0.9版、基本設計 0.2、本編の試作 v0.103.3。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.2)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.3)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 ## ソファの爪とぎと爪切り
 
-[ソファから始める](https://cat-slave.sikumilab.com/?v=0.103.2#event=claw-sofa) ／ [最初の1本で激怒](https://cat-slave.sikumilab.com/?v=0.103.2#event=claw-rage) ／ [残り3本で激怒](https://cat-slave.sikumilab.com/?v=0.103.2#event=claw-small) ／ [全部切った直後に激怒](https://cat-slave.sikumilab.com/?v=0.103.2#event=claw-last)
+[ソファから始める](https://cat-slave.sikumilab.com/?v=0.103.3#event=claw-sofa) ／ [最初の1本で激怒](https://cat-slave.sikumilab.com/?v=0.103.3#event=claw-rage) ／ [残り3本で激怒](https://cat-slave.sikumilab.com/?v=0.103.3#event=claw-small) ／ [全部切った直後に激怒](https://cat-slave.sikumilab.com/?v=0.103.3#event=claw-last)
 
 「ソファから始める」では、猫が腰を落として左右の前足で交互に5回とぎます。手と音が止まったところで、鼻筋から額に向かって白い毛が伸びた横顔が見えます。激怒したときは振り向きません。
 
@@ -14,17 +14,17 @@
 
 激怒してソファに戻ると、切り残した本数だけ傷が増えます（累計上限18）。18本目の直後なら追加の傷はゼロです。傷3つごとに1コイン（端数切り上げ、最大6コイン）。見積もりで修繕を選んだときに支払います。後日「お世話」からの修繕も可能です。
 
-直した縫い目に鼻を寄せて、くんくん。ときどき前足でそっと触ります。ここで傷が増えたり、追加の修繕費がかかったりすることはありません。[修繕から試す](https://cat-slave.sikumilab.com/?v=0.103.2#event=claw-mend)
+直した縫い目に鼻を寄せて、くんくん。ときどき前足でそっと触ります。ここで傷が増えたり、追加の修繕費がかかったりすることはありません。[修繕から試す](https://cat-slave.sikumilab.com/?v=0.103.3#event=claw-mend)
 
 ## その足のまま？
 
-[片足を上げて毛づくろい](https://cat-slave.sikumilab.com/?v=0.103.2#event=leg-wash) ／ [検証室](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.2#event=leg-wash)
+[片足を上げて毛づくろい](https://cat-slave.sikumilab.com/?v=0.103.3#event=leg-wash) ／ [検証室](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.3#event=leg-wash)
 
 食後、部屋で自分から毛づくろいを始めるときに半分の確率で後ろ足を上げます。画面上部の猫の名前を押すと、足を上げたまま目を合わせ、しばらくして毛づくろいに戻ります。
 
 ## 段ボールハウスの再注文
 
-[壊れるところから](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-ruin) ／ [スマホで注文](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-order) ／ [配達と組み立て](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-delivery) ／ [配送箱でお昼寝](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-nap)
+[壊れるところから](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-ruin) ／ [スマホで注文](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-order) ／ [配達と組み立て](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-delivery) ／ [配送箱でお昼寝](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-nap)
 
 完成後に「部屋に置く」を選びます。部屋で待つかハウスをタップすると、猫が昼寝、入口のかじり、屋根への飛び乗りを経て、４回目に飛び込んで壊します。片づけ後にニャマゾンを開き、スマホの「注文する」を押すと０コインで注文完了。「今は買わない」を選んだ場合は「あそぶ → ニャマゾン」から再開できます。翌朝、下僕が荷物を開けると再組み立てが始まります。途中で戻ってもキットは残ります。
 
@@ -36,17 +36,17 @@
 
 ## 飛行機のプラモデル
 
-[飛行機を組み立てる](https://cat-slave.sikumilab.com/?v=0.103.2#event=plane-build) ／ [検証室で試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.2#event=plane-build)
+[飛行機を組み立てる](https://cat-slave.sikumilab.com/?v=0.103.3#event=plane-build) ／ [検証室で試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.3#event=plane-build)
 
 30秒で8部品。胴体を置くと猫が説明書に座ります。左右の翼と尾翼は順不同で、エンジンは対応する翼、車輪は両翼を付けたら取り付け可能。最後に操縦席を載せると検品が始まります。金色の部品は猫が別の部品をくわえている間も取り付けられます。
 
 ## 段ボールハウス
 
-[床板を引きずる猫](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-drag) ／ [ジタバタ中に落とす猫](https://cat-slave.sikumilab.com/?v=0.103.2#event=jigsaw-drop)
+[床板を引きずる猫](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-drag) ／ [ジタバタ中に落とす猫](https://cat-slave.sikumilab.com/?v=0.103.3#event=jigsaw-drop)
 
 大きな部品は端をくわえて後ずさりします。反対の端でも長押しや短いドラッグで取り返せます。小さな部品ほどつかめる範囲も小さくなります。胴を手前に引いたら「今！」で指を離すと部品を落とします。偶然落としたらすぐ離しましょう。落としてもつかみ続けると大暴れします。上の検証リンクでは床板は偶然の落下なし、パズルは必ず落下します。
 
-[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.103.2#event=carton-chase)
+[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.103.3#event=carton-chase)
 
 段ボールハウスとキャットタワーは開始前に組み立て順を表示します。紙を転がすと25％の確率で猫が飛び出し、床板・奥の壁・入口が外れます。残り時間で組み立て直しです。崩れるのは1プレイに1回まで。待てば安全です。「紙を追って大崩壊」では「組み立てる」を押し、猫が顔を出したら左の丸めた紙をタップすると必ず発生します。
 
@@ -56,15 +56,15 @@
 
 ## お迎え祝いのキャットタワー
 
-[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.103.2#event=tower-build)
+[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.103.3#event=tower-build)
 
 お迎え祝いに「キャットタワー（小）」を選ぶと、組み立て画面から始まります。「あとで選ぶ」にした場合も、無料のお祝いとして選べば開封後に組み立てられます。30秒で台座、柱、天板、クッション、吊り玉を順に金色の位置へ。猫が見ている間はゆっくり、よそ見したら急いで運びます。持ち去られた部品は0.4秒押すか、少し引きます。完成したら、猫がひと跳びで検品します。
 
 時間切れなら「もう一度」で再挑戦できます。「おまかせ設置」でも無料のまま部屋に置けます。お試しリンクからのプレイは元の記録に影響しません。
 
-## 本編 v0.103.2　ジグソーパズル
+## 本編 v0.103.3　ジグソーパズル
 
-[最初から](https://cat-slave.sikumilab.com/?v=0.103.2#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.103.2#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.103.2#event=jigsaw-last)
+[最初から](https://cat-slave.sikumilab.com/?v=0.103.3#event=jigsaw)　／　[ピースの持ち去り](https://cat-slave.sikumilab.com/?v=0.103.3#event=jigsaw-carry)　／　[最後の１枚と検品](https://cat-slave.sikumilab.com/?v=0.103.3#event=jigsaw-last)
 
 部屋の「あそぶ」→「ジグソーパズル」→「絵柄・枚数」で９枚（30秒）か16枚（60秒）を選びます。「これにする」で完成図を確認し、「はじめる」で計時開始。左下のお手本を見ながらピースをドラッグし、枠が金色になったら離します。食事中はお休みです。
 
@@ -78,7 +78,7 @@
 
 ## 本編 v0.87.4　さかなでと検品ねこ
 
-[さかなで](https://cat-slave.sikumilab.com/?v=0.103.2#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.103.2#event=inspection)
+[さかなで](https://cat-slave.sikumilab.com/?v=0.103.3#event=sakanade)　／　[検品ねこ](https://cat-slave.sikumilab.com/?v=0.103.3#event=inspection)
 
 「さかなで」では最初の逆撫でで猫耳の「？」が現れます。次の逆撫でで１目盛りずつ増え、最後の空き枠が脈打ちます。満タンで「！」に変わり、噛みつく前に消えます。個別確認でも方向と回数は伏せています。図鑑の再生時だけ矢印で撫でる方向を示します。２目盛りではしっぽの付け根を固定して激しく振り、目を細めて口をへの字にします。３目盛りで目つきが鋭くなり、満タンで牙を見せて唸ります。しっぽは約0.9秒で膨らみ、約1.2秒で元に戻ります。猫パンチの後も怒った顔がしばらく続き、表情が戻ると自動で部屋へ戻ります。４回目の噛みつきで下僕の手が現れ、猫パンチを受けて引っ込みます。
 
@@ -88,13 +88,13 @@
 
 ## 本編 v0.84.0　対戦に４つの演出を追加
 
-[残像](https://cat-slave.sikumilab.com/?v=0.103.2#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.103.2#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.103.2#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.103.2#event=mole-occupy)
+[残像](https://cat-slave.sikumilab.com/?v=0.103.3#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.103.3#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.103.3#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.103.3#event=mole-occupy)
 
 ネズミ争奪戦 v0.84.0 は --race、カルタ v0.10.0 は --karuta で本編と一緒に出力。道場の入場は本編の爪とぎと連動。抽選と試し方は[ミニゲーム企画メモ](docs/minigames.md)を参照。
 
 ## 本編 v0.82.0 のカルタ
 
-[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.2#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
+[ソファの下の絵札](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.103.3#event=karuta) は検証版限定。通常の誘いと救済条件は [ミニゲーム](docs/minigames.md#カルタそれもなかの) を参照。試遊版と本編は原稿、盤面、音源を共用する。Android で「げぼくの鼻に」を確認済みのため「鼻」は漢字で渡す。
 
 本編のルートで `python3 prototype/build.py`、`python3 prototype/build.py /tmp/cat-normal --normal` の後、`node tools/check-home-karuta.cjs /tmp/cat-normal` で両方の誘い、対戦、保存、再戦を確認する。抽選の境界は `node prototype/test.cjs` で確認する。
 

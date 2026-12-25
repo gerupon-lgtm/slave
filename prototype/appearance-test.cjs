@@ -246,6 +246,17 @@ async function checkLayouts(){
   }
  }
  console.log('Repaired seam, two sniffs, optional paw contact and return OK');
+ // The estimate and the first frame after payment have the same pose.
+ // Compare the rendered face, including the ears, before the first sniff.
+ for(const coat of ['monaka','silver','tuxedo','snow']){
+  const profile=(phase,tears,t)=>{
+   run(`withCatStyle('${coat}',()=>mendCloseup({clip:{phase:'${phase}',t:${t}},house:{tears:${tears}}}))`);
+   return pixels(227,39,86,105);
+  };
+  const repaired=profile('fixed',0,0);
+  for(const tears of [5,0,17])assert(profile('bill',tears,1.75).equals(repaired),
+   `sofa profile changes on payment: ${coat}, ${tears} tears`);
+ }
  // At the fifth pull the same open eye and white blaze as the repaired
  // sofa are visible above the shoulder. Test the final composited frame.
  for(const coat of ['monaka','silver','tuxedo','snow']){

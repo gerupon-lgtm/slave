@@ -1532,6 +1532,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(s.nails.cut.includes(i));step(1.3);
   }
   assert.equal(clawCount(s),2);done();
+  // Play from the first scratch, including the 13th cut, the estimate
+  // and both ways to pay. Only the patience roll is deterministic.
+  for(const later of [false,true]){
+   try{Math.random=()=>.625;check('claw-sofa')}finally{Math.random=random}
+   step(1.7);assert.equal(s.clip.phase,'sofa');activate('clip-start');
+   for(let i=0;i<13;i++){
+    assert.equal(s.clip.phase,'ready');assert.equal(s.clip.paw,clawPaw(i));
+    clawPointer(toeSpot(i));activate('clip-cut');step(1.6);
+   }
+   assert.equal(s.clip.phase,'rage');assert.equal(clawCount(s),13);
+   for(const phase of ['dash','shred','bill'])prepareUntil(s,()=>s.clip.phase===phase);
+   assert.equal(s.clip.damage,5);assert.equal(clawCost(s),2);
+   if(later){
+    activate('clip-leave');assert.equal(s.scene,'room');
+    activate('visit-menu');activate('clip-mend');
+   }
+   assert.equal(s.clip.phase,'bill');assert.equal(wallet(s).coins,16);resumeCopy();
+   activate('clip-repair');assert.equal(s.clip.phase,'fixed');assert.equal(s.clip.paid,2);
+   step(3);assert.equal(s.scene,'room');assert.equal(clawCost(s),0);
+   assert.equal(wallet(s).coins,14);done();
+  }
   check('claw-mend');assert.equal(s.clip.phase,'bill');
   activate('clip-repair');step(.6);resumeCopy();step(1.4);
   assert.equal(s.clip.phase,'fixed');assert(s.clip.pat);assert.equal(s.clip.paid,3);

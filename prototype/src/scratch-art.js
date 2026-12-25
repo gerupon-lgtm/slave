@@ -173,50 +173,26 @@ function sofaProfile(blink,turn=1){
   g.restore();
  },head,3.6);
 }
-function scratchHead(m,lookBack=false){
+function scratchHead(m){
  const b=catStyle,turn=m.turn;
  g.save();g.translate(m.shoulder-1.6*turn,m.top-2.8-turn*.6);
  g.rotate(.034*m.sway-.055*turn);
- if(lookBack){
+ if(turn>0){
   g.translate(-10.2-3.3*turn,1.5-1.2*turn);g.scale(.27,.27);
   sofaProfile(false,turn);
   g.restore();return;
  }
- // The near ear travels towards the centre as the cheek comes into view.
+ // Only the back of the head is visible while the paws are moving.
  const ear=m.angry?2.8:0;
- const near=8.9-4.6*turn,far=-8.9+1.7*turn;
- const nose=-10.2-2.2*turn;
- scratchSilhouette([[nose,1.5],[nose,-2+turn*3,far-.7,-3,far-.6,-6],
+ const near=8.9,far=-8.9,nose=-10.2;
+ scratchSilhouette([[nose,1.5],[nose,-2,far-.7,-3,far-.6,-6],
   [far-.4,-10-ear*.2,far-1-ear,-16+ear,far+1,-12+ear],
   [far+2,-12+ear,-4,-9,-3.1,-8.3],[-.8,-8.8,near-7,-8.7,near-5.5,-8.2],
   [near-3,-11+ear,near-.7+ear,-15+ear,near+.2+ear,-11+ear],
-  [near+1,-9,near+1,-6,9.7-turn,-3.2],[12,3,8,7.9,1,8.6],
+  [near+1,-9,near+1,-6,9.7,-3.2],[12,3,8,7.9,1,8.6],
   [-6,9,nose,6,nose,1.5]],b.fur,()=>{
-  markCat('scratchHead',turn);
-  if(turn>.22)scratchCheek((turn-.22)/.78,m.blink,m.gaze);
+  markCat('scratchHead');
  });
- g.restore();
-}
-function scratchCheek(turn,blink,gaze=0){
- const b=catStyle;
- g.save();g.translate(-12.4+(turn-1)*6,0);
- // The white blaze narrows above the bridge of the nose. Keep its tip
- // visible above the muzzle and to the left of the eye.
- scratchPath([[-2,-3],[2,-4,4,-5.6,6.62,-7.55],
-  [5.38,-3.2,4.8,-1,7,2.4],[9,3.4,12,4,15,5.8],[12,11],[-2,10]],b.muzzle,null);
- // Foreshorten the eye during the turn, keeping the pupil inside its rim.
- g.save();g.translate(7.8,-.23);g.scale(.4+.6*turn,1);
- if(blink)scratchPath([[-2,.36],[0,1.7,2,.18]],null,ink,.63);
- else{
-  scratchPath([[-2.02,.1],[-2.12,-1.84,-.65,-2.7,1.94,-1.74],
-   [2.52,.8,1.48,2.15,.04,2.15],[-1.32,2.15,-1.92,1.1,-2.02,.1]],b.iris,ink,.53);
-  scratchOval(.55+gaze,-.05,1.37,1.98,ink);
-  scratchOval(.98+gaze,-1.08,.46,.49,'#fff');
- }
- g.restore();
- scratchPath([[-.6,.85],[2.2,1.22],[.6,2.6]],ink,null);
- scratchPath([[.6,2.3],[1.25,3.8,2.6,3.26]],null,ink,.47);
- for(const i of [0,1])scratchPath([[4.3,3+1.17*i],[9.6,3.15+1.3*i]],null,ink,.46);
  g.restore();
 }
 function scratchPose(t,lift,turn,waiting,angry=false){
@@ -232,7 +208,7 @@ function scratchPose(t,lift,turn,waiting,angry=false){
   }
   scratchArm(p,m);
  }
- scratchHead(m,turn>0);scratchBody(m);scratchTail(m);
+ scratchHead(m);scratchBody(m);scratchTail(m);
  g.restore();
 }
 // In the room the cat's own position is the point between its hind toes.

@@ -292,7 +292,7 @@ function mendForeleg(m,sx){
 }
 // Sit beside the damage. Only the shoulders follow the two small
 // sniffs; the far foot and the haunch stay planted throughout.
-function mendCat(t,m,fixed){
+function mendCat(t,m){
  const b=catStyle,{sniff,breath,lift}=m;
  const shift=-12*sniff+3*lift,sx=264+shift;
  scratchOval(278,221,72,10,'#48112955');
@@ -318,11 +318,7 @@ function mendCat(t,m,fixed){
  mendForeleg(m,sx);
  // Rotate around the bridge of the nose, not the middle of the face.
  g.save();g.translate(m.noseX,m.noseY);g.rotate(-.17+.19*sniff-.02*lift);
- if(fixed)sofaProfile(breath>.55);
- else{
-  g.scale(3.8,3.8);g.translate(14,-1.6);
-  scratchHead({shoulder:0,top:3.4,turn:1,sway:0,gaze:-1});
- }
+ sofaProfile(breath>.55);
  g.restore();
 }
 function mendCloseup(v){
@@ -333,7 +329,7 @@ function mendCloseup(v){
  if(fixed)mendThread(t);
  g.restore();
  g.save();g.lineCap='round';g.lineJoin='round';
- mendCat(t,m,fixed);
+ mendCat(t,m);
  if(fixed&&t>.4&&t<1.3)bubble('くんくん',sofaStitch.x-5,sofaStitch.y-mendViewY-29,'right');
  if(m.tap>.85){
   for(const dy of [-1,1])scratchPath([[m.pawX-21,m.pawY+dy*6],[m.pawX-30,m.pawY+dy*9]],null,cream,3);
