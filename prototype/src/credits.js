@@ -95,9 +95,14 @@ function restoreSongs(v){
  unlockSongs(...earned);
  trackSceneSongs(v);
 }
+function clearSong(){
+ listening?.stopButton.classList.remove('sun');
+ listening=null;
+}
 function stopSong(){
- const old=listening;listening=null;
- if(old?.source)try{old.source.stop()}catch{}
+ const source=listening?.source;
+ clearSong();
+ if(source)try{source.stop()}catch{}
 }
 function creditsScreen(){
  const link=(url,label)=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+label+'</a>';
@@ -159,7 +164,7 @@ async function playSong(id){
  stopSong();
  const status=$('tuneStatus');
  if(!settings.sound){status.textContent='音をONにすると試聴できます。';return}
- const token=listening={};
+ const token=listening={stopButton:popup.querySelector('[data-act="stopSong"]')};
  try{
   unlockScore();stopOpening();music.stop(false);
   const buffer=id==='promotion'?promotionSound():await music.voice(id);
@@ -169,9 +174,15 @@ async function playSong(id){
   src.buffer=auditionBuffer(buffer,region);
   if(region)src.loopEnd=region.period;
   src.loop=repeatSong;gain.gain.value=.45;src.connect(gain);gain.connect(gameOutput());
-  src.onended=()=>{src.disconnect();gain.disconnect();if(listening===token){listening=null;status.textContent='再生終了'}};
-  src.start(audio.currentTime+.08);status.textContent='♪　'+songbook.find(t=>t[0]===id)[1];
- }catch{if(listening===token){listening=null;status.textContent='再生できませんでした。もう一度お試しください。'}}
+  src.onended=()=>{
+   src.disconnect();gain.disconnect();
+   if(listening!==token)return;
+   clearSong();status.textContent='再生終了';
+  };
+  src.start(audio.currentTime+.08);
+  token.stopButton.classList.add('sun');
+  status.textContent='♪　'+songbook.find(t=>t[0]===id)[1];
+ }catch{if(listening===token){clearSong();status.textContent='再生できませんでした。もう一度お試しください。'}}
 }
 function creditAction(id){
  if(id==='credits'||menu==='songs'&&id==='back'){
