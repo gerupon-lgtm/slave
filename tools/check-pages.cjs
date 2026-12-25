@@ -254,7 +254,12 @@ async function check(url) {
     await page.locator('.homeLogo:visible').waitFor({timeout:3000});
     await page.locator('[data-act="meet"]').click({timeout:10000});
     await page.waitForFunction(() => window.musicStarts.some(t => t.loop && t.end===25.6), null, {timeout:15000});
+    const sexLabels = await page.locator('.litter .kittenSex').allTextContents();
+    if (sexLabels.length!==3 || !sexLabels.includes('女の子') || !sexLabels.includes('男の子')) throw Error('出会いの性別表示が不正です');
+    const kittenLabel = await page.locator('[data-act="choose-yarn"] .kittenSex').textContent();
+    const kittenSex = kittenLabel==='男の子'?'male':'female';
     await page.locator('[data-act="choose-yarn"]').click({timeout:10000});
+    if (await page.locator('.welcomeBody p b').textContent() !== kittenLabel) throw Error('命名時の性別が異なります');
     await page.locator('#catname').fill('うみ');
     await page.selectOption('#playerGender','female');
     await page.locator('[data-act="begin"]').click({timeout:10000});
@@ -288,7 +293,7 @@ async function check(url) {
     const [download] = await Promise.all([page.waitForEvent('download',{timeout:10000}),action(page,'dump')]);
     const file = await download.path();
     const saved = JSON.parse(fs.readFileSync(file,'utf8'));
-    if (saved.name!=='うみ' || saved.coatId!=='silver' || saved.adoption?.id!=='yarn' || saved.adoption.gender!=='female') throw Error('お迎えした猫の記録が異なります');
+    if (saved.name!=='うみ' || saved.coatId!=='silver' || saved.adoption?.id!=='yarn' || saved.adoption.gender!=='female' || saved.adoption.catSex!==kittenSex) throw Error('お迎えした猫の記録が異なります');
     // Use a clean browser profile so a failed import cannot pass by showing the original cat.
     const other = await browser.newContext();
     try {
@@ -307,6 +312,9 @@ async function check(url) {
       await toTitle(tab);
       const record = () => tab.evaluate(() => localStorage.getItem('sikumilab.cat-days.run.1'));
       const before = await record();
+      const adopted = JSON.parse(before).adoption;
+      if (adopted.catSex!==kittenSex || adopted.gender!=='female') throw Error('復元後の猫・下僕の性別が異なります');
+      console.log('子猫の選択・命名・猫と下僕の性別を別々に復元 OK');
       await checkStampSearch(tab);
       if (before!==await record()) throw Error('スタンプ0個の確認で元の記録が変わりました');
       await action(tab,'lab');

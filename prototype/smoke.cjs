@@ -70,13 +70,20 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
  activate('purpose');assert.match(popup.innerHTML,/食事中の接し方が、翌朝のしぐさ/);
- activate('guideBack');assert.equal(menu,'title');activate('meet');assert.equal(menu,'meet');
+ activate('guideBack');assert.equal(menu,'title');
+ const roll=Math.random;
+ try{Math.random=()=>.01;activate('meet')}finally{Math.random=roll}
+ assert.equal(menu,'meet');
+ assert.equal(JSON.parse(localStorage.getItem(config)).litterIndex,0);
  assert(!settings.sound&&canListen('welcome'));
+ assert.match(popup.innerHTML,/茶トラ.*女の子.*サバトラ.*男の子.*黒白.*女の子/);
  activate('choose-yarn');assert.equal(menu,'naming');
+ assert.match(popup.innerHTML,/男の子.*value="そら"/);
  $('catname').value='  ';activate('begin');assert(!started&&!localStorage.getItem(key));
- $('catname').value='もなか';activate('meet');activate('choose-lace');
+ $('catname').value='もなか';$('catname').oninput();activate('meet');activate('choose-lace');
+ assert.match(popup.innerHTML,/女の子/);
  assert.match(popup.innerHTML,/もなか/);activate('begin');
- assert.equal(s.adoption.id,'lace');assert.equal(s.residence,'studio');
+ assert.equal(s.adoption.id,'lace');assert.equal(s.adoption.catSex,'female');assert.equal(s.residence,'studio');
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
  function readResume(){
   activate('continue');assert(readingResume(s));assert.match($('say').textContent,/つづきから/);

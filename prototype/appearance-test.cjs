@@ -136,8 +136,15 @@ async function exercise(path,baseline=false){
    runCheck(c);
    if(currentCheck?.id!==id||coat&&s.coatId!==coat)throw Error('event '+id);
   }
+  let frame;
   function advance(n){
-   for(let i=0;i<n;i++)tick(s,.04);
+   if(!n)frame=0;
+   for(let i=0;i<n;i++,frame++){
+    if(currentCheck.id==='sakanade'&&[70,120,170,220].includes(frame)){
+     if(!backStroke(s,{}, {x:258,y:210},{x:170,y:204}))throw Error('reverse stroke '+frame);
+    }
+    tick(s,.04);
+   }
    draw(s);
    if(!valid(s))throw Error('save '+currentCheck.id);
   }
@@ -169,6 +176,8 @@ async function exercise(path,baseline=false){
     sim.advance(n);
     record.set(id+'-'+record.size,hash(stage));
    }
+   // Unboxing and the response to the fourth stroke finish after the standard samples.
+   if(id==='inspection'||id==='sakanade')sim.advance(240);
    const clip=require('node:crypto').createHash('sha256');
    for(const name of sim.replay(coat,()=>clip.update(nodes.film.data()))){
     album.add(name);record.set('album-'+id,clip.digest('hex'));

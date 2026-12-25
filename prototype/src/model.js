@@ -795,20 +795,35 @@ function firstMorning(name){
  return v;
 }
 const kittens={
- lace:{coat:'monaka',place:'靴ひものそば'},
- yarn:{coat:'silver',place:'毛糸のそば'},
- shelf:{coat:'tuxedo',place:'棚の下'}
+ lace:{coat:'monaka',place:'靴ひものそば',suggestion:{female:'もなか',male:'きなこ'}},
+ yarn:{coat:'silver',place:'毛糸のそば',suggestion:{female:'すず',male:'そら'}},
+ shelf:{coat:'tuxedo',place:'棚の下',suggestion:{female:'おはぎ',male:'ごま'}}
 };
+// Every kitten has equal odds. Each meeting includes both sexes.
+const litters=[
+ {lace:'female',yarn:'male',shelf:'female'},
+ {lace:'male',yarn:'female',shelf:'male'},
+ {lace:'female',yarn:'female',shelf:'male'},
+ {lace:'male',yarn:'male',shelf:'female'},
+ {lace:'female',yarn:'male',shelf:'male'},
+ {lace:'male',yarn:'female',shelf:'female'}
+];
+function drawLitterIndex(random=Math.random){return Math.floor(random()*litters.length)}
+// gender refers to the player in existing saves. Never infer a cat's sex
+// from a name or a coat, which can change after adoption.
+function catSexLabel(sex){
+ return sex==='female'?'女の子':sex==='male'?'男の子':'';
+}
 function ensureNature(s){
  if(!s.nature)s.nature=['patient','sensitive','playful'][Math.floor(Math.random()*3)];
 }
-function adoptKitten(name,id,gender){
+function adoptKitten(name,id,gender,catSex=litters[drawLitterIndex()][id]){
  const v=firstMorning(name);
  ensureNature(v);
  v.hearty=Math.random()<1/3;
  v.coatId=kittens[id].coat;
  v.catId=1;ensureGuests(v);
- v.adoption={id,gender,stage:'kitten'};
+ v.adoption={id,gender,catSex,stage:'kitten'};
  v.residence='studio';
  return v;
 }
@@ -1664,6 +1679,7 @@ function valid(s){
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
+  (adoption.catSex!==undefined&&!['male','female'].includes(adoption.catSex))||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:
    !knownCoat(adoption.chosenCoat)||adoption.chosenCoat!==s.coatId)||!validGrowth(adoption,s.day)||!['','male','female'].includes(adoption.gender)))return false;
  if(s.thrill!==undefined&&(!validThrill(s.thrill)||s.scene!==({nap:'room',toy:'toy',race:'kitchen'})[s.thrill.kind]||

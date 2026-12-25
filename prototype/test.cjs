@@ -271,15 +271,27 @@ vm.runInNewContext(code+'\n('+function tests(){
    assert(!valid({...v,residence:'studio'}));
   }finally{Math.random=random}
  }
+ const meetings=Array.from({length:6},(_,i)=>litters[drawLitterIndex(()=>(i+.5)/6)]);
+ assert.equal(new Set(meetings.map(m=>JSON.stringify(m))).size,6);
+ for(const m of meetings)assert.equal(new Set(Object.values(m)).size,2);
  for(const [id,k] of Object.entries(kittens)){
-  const v=JSON.parse(JSON.stringify(adoptKitten('うみ',id,'female')));
+  assert.equal(meetings.filter(m=>m[id]==='female').length,3);
+  for(const m of meetings){
+   assert.equal(adoptKitten('うみ',id,'male',m[id]).adoption.catSex,m[id]);
+   assert(k.suggestion[m[id]]);
+  }
+  const v=JSON.parse(JSON.stringify(adoptKitten('うみ',id,'female',meetings[0][id])));
   assert(valid(v));assert.equal(v.coatId,k.coat);
+  assert.equal(v.adoption.catSex,{lace:'female',yarn:'male',shelf:'female'}[id]);
+  assert.equal(v.adoption.gender,'female');
+  const legacy=JSON.parse(JSON.stringify(v));delete legacy.adoption.catSex;
+  assert(valid(legacy));assert.equal(catSexLabel(legacy.adoption.catSex),'');
   const recolored={...v,coatId:'snow',adoption:{...v.adoption,chosenCoat:'snow'}};
   assert(valid(recolored));assert(!valid({...recolored,coatId:'silver'}));
   assert(!valid({...v,coatId:'snow'}));assert(tomorrow(recolored,true));
-  assert(valid(recolored));assert.equal(recolored.coatId,'snow');assert.equal(recolored.adoption.id,id);
+  assert(valid(recolored));assert.equal(recolored.coatId,'snow');assert.equal(recolored.adoption.id,id);assert.equal(recolored.adoption.catSex,v.adoption.catSex);
   assert(!valid({...v,residence:'missing'}));
-  for(const extra of [{id:'constructor'},{gender:'invalid'},{stage:'invalid'}])
+  for(const extra of [{id:'constructor'},{gender:'invalid'},{catSex:'invalid'},{catSex:null},{stage:'invalid'}])
    assert(!valid({...v,adoption:{...v.adoption,...extra}}));
   enterRoom(v);assert(tomorrow(v));assert(valid(v));
   assert.equal(v.adoption.id,id);assert.equal(v.residence,'studio');assert.equal(v.coatId,k.coat);

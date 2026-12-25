@@ -571,7 +571,7 @@ function activate(id,style=''){
   if(!draftName||draftName.length>8){
    $('nameError').textContent='名前を１〜８文字で入力してください。';$('catname').focus?.();return;
   }
-  const home=adoptKitten(draftName,choiceId,playerGender);
+  const home=adoptKitten(draftName,choiceId,playerGender,meetingSex(choiceId));
   const gift=$('welcomeGift')?.value;
   const received=gift&&installGoods(home,gift,'welcome');
   home.lessonFlags=0;
