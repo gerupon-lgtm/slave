@@ -17,13 +17,13 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 続きから作業する
 
-2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.102.4。
+2026年12月23日　要件定義 第0.9版、基本設計 0.2、本編の試作 v0.102.5。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.4)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.5)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 ## ソファの爪とぎと爪切り
 
-[ソファから始める](https://cat-slave.sikumilab.com/?v=0.102.4#event=claw-sofa) ／ [最初の1本で激怒](https://cat-slave.sikumilab.com/?v=0.102.4#event=claw-rage) ／ [残り3本で激怒](https://cat-slave.sikumilab.com/?v=0.102.4#event=claw-small) ／ [全部切った直後に激怒](https://cat-slave.sikumilab.com/?v=0.102.4#event=claw-last)
+[ソファから始める](https://cat-slave.sikumilab.com/?v=0.102.5#event=claw-sofa) ／ [最初の1本で激怒](https://cat-slave.sikumilab.com/?v=0.102.5#event=claw-rage) ／ [残り3本で激怒](https://cat-slave.sikumilab.com/?v=0.102.5#event=claw-small) ／ [全部切った直後に激怒](https://cat-slave.sikumilab.com/?v=0.102.5#event=claw-last)
 
 ソファで爪をといでいる間に「爪を切る」を選び、肉球をタップしてからもう一度押すと1本切れます。前足は各5本、後ろ足は各4本。「ここでやめる」で切り上げ、「お世話」から再開できます。怒ったらその日はおしまい。最後に切った日から3日間は伸びず、4日目から古い順に毎日1本伸びます。
 
@@ -31,13 +31,13 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## その足のまま？
 
-[片足を上げて毛づくろい](https://cat-slave.sikumilab.com/?v=0.102.4#event=leg-wash) ／ [検証室](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.4#event=leg-wash)
+[片足を上げて毛づくろい](https://cat-slave.sikumilab.com/?v=0.102.5#event=leg-wash) ／ [検証室](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.5#event=leg-wash)
 
 食後、部屋で自分から毛づくろいを始めるときに半分の確率で後ろ足を上げます。画面上部の猫の名前を押すと、足を上げたまま目を合わせ、しばらくして毛づくろいに戻ります。
 
 ## 段ボールハウスの再注文
 
-[壊れるところから](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-ruin) ／ [スマホで注文](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-order) ／ [配達と組み立て](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-delivery) ／ [配送箱でお昼寝](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-nap)
+[壊れるところから](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-ruin) ／ [スマホで注文](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-order) ／ [配達と組み立て](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-delivery) ／ [配送箱でお昼寝](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-nap)
 
 完成後に「部屋に置く」を選びます。部屋で待つかハウスをタップすると、猫が昼寝、入口のかじり、屋根への飛び乗りを経て、４回目に飛び込んで壊します。片づけ後にニャマゾンを開き、スマホの「注文する」を押すと０コインで注文完了。「今は買わない」を選んだ場合は「あそぶ → ニャマゾン」から再開できます。翌朝、下僕が荷物を開けると再組み立てが始まります。途中で戻ってもキットは残ります。
 
@@ -49,17 +49,17 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## 飛行機のプラモデル
 
-[飛行機を組み立てる](https://cat-slave.sikumilab.com/?v=0.102.4#event=plane-build) ／ [検証室で試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.4#event=plane-build)
+[飛行機を組み立てる](https://cat-slave.sikumilab.com/?v=0.102.5#event=plane-build) ／ [検証室で試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.102.5#event=plane-build)
 
 30秒で8部品。胴体を置くと猫が説明書に座ります。左右の翼と尾翼は順不同で、エンジンは対応する翼、車輪は両翼を付けたら取り付け可能。最後に操縦席を載せると検品が始まります。金色の部品は猫が別の部品をくわえている間も取り付けられます。
 
 ## 段ボールハウス
 
-[床板を引きずる猫](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-drag) ／ [ジタバタ中に落とす猫](https://cat-slave.sikumilab.com/?v=0.102.4#event=jigsaw-drop)
+[床板を引きずる猫](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-drag) ／ [ジタバタ中に落とす猫](https://cat-slave.sikumilab.com/?v=0.102.5#event=jigsaw-drop)
 
 大きな部品は端をくわえて後ずさりします。反対の端でも長押しや短いドラッグで取り返せます。小さな部品ほどつかめる範囲も小さくなります。胴を手前に引いたら「今！」で指を離すと部品を落とします。偶然落としたらすぐ離しましょう。落としてもつかみ続けると大暴れします。上の検証リンクでは床板は偶然の落下なし、パズルは必ず落下します。
 
-[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.102.4#event=carton-chase)
+[段ボールハウスを試す](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-build) ／ [紙を追って大崩壊](https://cat-slave.sikumilab.com/?v=0.102.5#event=carton-chase)
 
 段ボールハウスとキャットタワーは開始前に組み立て順を表示します。紙を転がすと25％の確率で猫が飛び出し、床板・奥の壁・入口が外れます。残り時間で組み立て直しです。崩れるのは1プレイに1回まで。待てば安全です。「紙を追って大崩壊」では「組み立てる」を押し、猫が顔を出したら左の丸めた紙をタップすると必ず発生します。
 
@@ -69,19 +69,19 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 ## お迎え祝いのキャットタワー
 
-[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.102.4#event=tower-build)
+[組み立てを試す](https://cat-slave.sikumilab.com/?v=0.102.5#event=tower-build)
 
 お迎え祝いに「キャットタワー（小）」を選ぶと、組み立て画面から始まります。「あとで選ぶ」にした場合も、無料のお祝いとして選べば開封後に組み立てられます。30秒で台座、柱、天板、クッション、吊り玉を順に金色の位置へ。猫が見ている間はゆっくり、よそ見したら急いで運びます。持ち去られた部品は0.4秒押すか、少し引きます。完成したら、猫がひと跳びで検品します。
 
 時間切れなら「もう一度」で再挑戦できます。「おまかせ設置」でも無料のまま部屋に置けます。お試しリンクからのプレイは元の記録に影響しません。
 
-[ジグソーパズルで遊ぶ（４柄・９枚30秒／16枚60秒）](https://cat-slave.sikumilab.com/?v=0.102.4#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.102.4#event=jigsaw-carry)
+[ジグソーパズルで遊ぶ（４柄・９枚30秒／16枚60秒）](https://cat-slave.sikumilab.com/?v=0.102.5#event=jigsaw)　／　[ピースを持ち去る猫](https://cat-slave.sikumilab.com/?v=0.102.5#event=jigsaw-carry)
 
-追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.102.4#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.102.4#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.102.4#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.102.4#event=mole-occupy)
+追加演出を試す　[残像](https://cat-slave.sikumilab.com/?v=0.102.5#event=mole-echo)　／　[その札は渡さない](https://cat-slave.sikumilab.com/?v=0.102.5#event=karuta-guard)　／　[爪とぎ直後の入場](https://cat-slave.sikumilab.com/?v=0.102.5#event=dojo-claws)　／　[盤面占拠](https://cat-slave.sikumilab.com/?v=0.102.5#event=mole-occupy)
 
-[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.102.4#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
+[本編のカルタを試す](https://cat-slave.sikumilab.com/?v=0.102.5#event=karuta)　食後、ソファの下から絵札が１枚。愛猫と９枚を取り合います。[出会い方と再戦](docs/minigames.md#カルタそれもなかの)
 
-[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.102.4#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
+[猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.102.5#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
 - [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)

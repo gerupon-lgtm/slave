@@ -1530,22 +1530,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   point(51,126);assert.equal(s.life.phase,'lookBack');assert(s.house.scuffs&&!s.action);done();
   check('shoji-poke');prepareUntil(s,()=>s.life.time>1);point(100,72);
   assert.equal(s.life.phase,'lookBack');assert(!s.house.paper);done();
-  // A side view with two fixed heels and alternating forepaws.
+  // A rear view with planted toes, swaying hips and alternating forepaws.
   check('sofa-tease');s.house.invitation='wait';
   prepareUntil(s,()=>s.life.time>1);
   {
-   const feet=copy(s.cat),original=scratchPaw;
+   const feet=copy(s.cat),fore=scratchPaw,hind=scratchHeel;
+   const hips=[];
    const limbsAt=t=>{
     const legs=[];s.life.time=t;
-    // Track contact points directly, independent of the elbow and back contours.
-    scratchPaw=(x,y,w)=>{legs.push([x,y,w]);original(x,y,w)};
-    try{storyCat(s)}finally{scratchPaw=original}
-    assert.deepEqual(legs.map(p=>p[2]),[6,6,5,5]);
-    assert(legs[2][0]<legs[3][0]&&legs[3][0]<legs[0][0]);
-    for(const [x,y] of legs.slice(2))assert(x>5&&x<40&&y>=70&&y<=90);
+    scratchHeel=(x,y,side,hip,back)=>{
+     legs.push([x,y,side]);if(side===1)hips.push(hip);hind(x,y,side,hip,back);
+    };
+    scratchPaw=(x,y,w)=>{legs.push([x,y,w]);fore(x,y,w)};
+    try{storyCat(s)}finally{scratchPaw=fore;scratchHeel=hind}
+    assert.deepEqual(legs.map(p=>p[2]),[-1,1,5,5]);
+    const spread=legs[3][0]-legs[2][0];
+    assert(spread>=17&&spread<=23);
+    for(const [x,y] of legs.slice(2))assert(x>10&&x<45&&y>=70&&y<=80);
     return legs;
    };
    const at=teaseAt(s),hold=limbsAt(1),left=limbsAt(at+.16),right=limbsAt(at+.41);
+   assert(Math.abs(hips[1]-hips[2])>4);
    assert.deepEqual(hold.slice(0,2),left.slice(0,2));
    assert.deepEqual(left.slice(0,2),right.slice(0,2));
    assert(left[2][1]<right[2][1]&&left[3][1]>right[3][1]);
