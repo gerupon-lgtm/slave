@@ -665,7 +665,7 @@ function legGroomPose(c,t,phase){
  limb(4,-17,40,-12,9);paw(44,-11);
  limb(16,-40,28,-9,8);paw(30,-6);
  // Rotate the thigh and lower leg about the hip, unfolding the ankle last.
- const thigh=-.18+1.33*up,shin=.53+1.03*up,ankle=.2+1.61*up;
+ const thigh=-.18+1.33*up,shin=.53+.84*up,ankle=.2+1.61*up;
  const kx=-23-22*Math.cos(thigh),ky=-16-22*Math.sin(thigh);
  const hx=kx-21*Math.cos(shin),hy=ky-21*Math.sin(shin);
  const x=hx-24*Math.cos(ankle),y=hy-24*Math.sin(ankle);
@@ -688,11 +688,19 @@ function legGroomPose(c,t,phase){
  }
  // The belly stays on the torso. Only the fold along the thigh follows the knee.
  const fold=-27+10*up;
+ // The inner edge overlaps the back, then fades into the belly at the hip.
+ const edgeX=hx+7*Math.sin(shin)+2*Math.cos(shin),edgeY=hy-7*Math.cos(shin)+2*Math.sin(shin);
+ const kneeX=kx+11*Math.sin(shin),kneeY=ky-11*Math.cos(shin);
  g.beginPath();
- g.moveTo(fold-6,-35+7*(1-up));
- g.quadraticCurveTo(fold-6,-20,fold+6,-9);
- g.quadraticCurveTo(fold-1,-23,fold-6,-35+7*(1-up));
+ g.moveTo(edgeX,edgeY);
+ g.quadraticCurveTo(kneeX,kneeY,fold+5,-9);
+ g.quadraticCurveTo(kneeX+7,kneeY,edgeX,edgeY);
  g.fillStyle=catStyle.shade;g.fill();
+ g.beginPath();
+ g.moveTo(edgeX,edgeY);
+ g.quadraticCurveTo(kneeX-1,kneeY,fold-2,-25);
+ g.quadraticCurveTo(kneeX+2,kneeY,edgeX+1,edgeY);
+ g.fillStyle=ink;g.fill();
  g.beginPath();
  g.moveTo(1,-55);
  g.bezierCurveTo(-13,-52,fold,-43,fold,-27);
