@@ -185,6 +185,22 @@ async function exercise(path,baseline=false){
 async function checkLayouts(){
  const {run,stage}=await init();
  const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
+ // The near shoulder joins the back. Chest fur must never show through
+ // at the root of the swatting leg, even as the camera moves in.
+ for(const coat of ['monaka','silver','tuxedo']){
+  const bib=Buffer.from(run("catCoats['"+coat+"'].bib").slice(1),'hex');
+  for(const t of [0,.09,.18,.26,.34,.44,.51,.7,.87,1.1]){
+   run(`withCatStyle('${coat}',()=>clawLap({catTime:${t},clip:{phase:'rage',t:${t},limit:1,toe:0,start:0},nails:{cut:[0]}}))`);
+   const [x,y]=run(`(()=>{
+    const u=smooth(${t},0,.34),z=1+.32*u;
+    return [130+46*z,97+30*z-9*Math.sin(Math.PI*u)].map(Math.round);
+   })()`);
+   const shoulder=pixels(x-4,y-4,8,8);
+   assert(!shoulder.some((r,i)=>i%4===0&&r===bib[0]&&shoulder[i+1]===bib[1]&&shoulder[i+2]===bib[2]),
+    `chest fur interrupts swatting shoulder: ${coat} at ${t}s`);
+  }
+ }
+ console.log('Claw swat shoulder, 3 coats × 10 frames OK');
  for(const near of [false,true])for(const x of [-31,-70,-300])for(const y of [-100,-9,20]){
   for(const punch of [0,.25,.5,.75,1]){
    const {sx,sy,px,py}=run(`raisedForeleg(${near},1,${punch},0,${x},${y})`);

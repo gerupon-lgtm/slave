@@ -106,6 +106,34 @@ function clawFace(blink,fold,angle){
  if(blink>0){g.translate(27,44);slowBlinkFace(blink)}
  g.restore();
 }
+// The upper edge stays open against the back, behind the cheek. The paw
+// swings from the elbow and folds back to the same spot on the lap.
+function clawForeleg(t){
+ const b=catStyle,reach=smooth(t,0,.18)-smooth(t,.7,1.05);
+ const swing=smooth(t,.18,.51)-smooth(t,.54,.87);
+ const x=64+reach*(-15+50*swing),y=73+reach*(11+15*swing+11*Math.sin(Math.PI*swing));
+ const ex=80+reach*(6*swing-2),ey=69+reach*3;
+ const dx=x-ex,dy=y-ey;
+ const angle=Math.atan2(-dx,dy),nx=Math.cos(angle),ny=Math.sin(angle);
+ g.save();g.lineJoin='round';g.lineCap='round';
+ // Behind the paw, short trails follow the outgoing stroke.
+ if(t>.25&&t<.54){
+  const length=24*Math.sin(Math.PI*(t-.25)/.29);
+  for(const d of [-4,0,4])shape([x-12-length,y+d-length*.27,x-12,y+d],null,cream,1.35);
+ }
+ const contour=[[86,56],[90,59,ex+10,ey-5,ex+10,ey],
+  [ex+10,ey+7,x+8*nx-dx*.38,y+8*ny-dy*.38,x+8*nx,y+8*ny],
+  [x+10*nx-12*ny,y+10*ny+12*nx,x-10*nx-12*ny,y-10*ny+12*nx,x-8*nx,y-8*ny],
+  [x-8*nx-dx*.56,y-8*ny-dy*.56,ex-10,ey-5,67,57]];
+ scratchSilhouette(contour,b.fur,()=>{
+  shape([81,55,82+3*swing,65,86,60],b.stripe,null);
+  // When the wrist folds back, the toes face forward beside the other paw.
+  g.translate(x,y);g.rotate(angle*reach);
+  scratchOval(0,2,9,9-3*reach,b.socks);
+  for(const off of [-2,2])shape([off,2+reach*3,off,6+reach],null,b.toes,.95);
+ },contour,1.5);
+ g.restore();
+}
 function clawLap(v){
  const a=v.clip,t=a.t,m=a.phase,b=catStyle;
  const tense=a.limit-(clawCount(v)-a.start);
@@ -130,7 +158,8 @@ function clawLap(v){
  // Chest, shoulders and haunches share a silhouette. The chin rests above the paws.
  shape([37,58,49,45,67,40,84,39,97,34,109,32,123,32,134,35,143,41,
   149,50,151,60,148,68,139,74,125,78,52,78,41,74],b.fur,ink,1.5);
- shape([45,60,76,49,94,62,110,74,72,77,46,76],b.bib,null);
+ // Keep the bib on the underside, inside the moving shoulder.
+ shape([45,60,68,50,79,67,76,77,46,76],b.bib,null);
  for(let i=0;i<3;i++){
   const x=97+i*10,y=[35,33,33][i];
   shape([x,y,x+5,y,x+6,y+7,x+4,y+12,x+1,y+7],b.stripe,null);
@@ -140,18 +169,13 @@ function clawLap(v){
  // Both forelegs point forward. The far paw peeks out from behind the bib.
  limb(54,62,40,73,8,b.shade);
  oval(38,74,9,6,b.socks);
- if(!angry){
-  shape([80,56,86,59,90,64,89,71,83,76,67,79,62,69,73,63],b.fur,null);
-  shape([86,59,90,64,89,71,83,76,67,79],null,ink,1.5);
-  shape([82,56,83,66,87,61],b.stripe,null);
-  oval(64,74,10,7,b.socks);
- }
- for(const x of angry?[38]:[38,64])for(const dx of [-4,0])r(x+dx,75,1,4,b.toes);
+ for(const dx of [-4,0])r(38+dx,75,1,4,b.toes);
  // The tail wraps around the tucked feet. The tip lifts as the cat gets restless.
  const tail=[146,53,149,59,148,64,145,69,138,72,129,74,116,75,105,75+wave*.13,97,74+wave*.32];
  shape(tail,null,ink,14);shape(tail,null,b.fur,11);
  shape(tail.slice(-4),null,b.stripe,11);
  for(const x of [117,130])shape([x-1,71,x,78],null,b.stripe,3);
+ clawForeleg(angry?t:0);
  g.restore();
  g.save();g.translate(119+(angry?Math.sin(t*48)*5:0),94+Math.sin(u*3)-5*pop);g.scale(2,2);
  const blink=angry||m==='pause'?0:alert?1-smooth(twitch,.12,.56):1;
@@ -163,10 +187,6 @@ function clawLap(v){
  }
  g.restore();
  if(angry){
-  const f=smooth(t,.18,.51)-smooth(t,.54,.87);
-  limb(163,146,88+134*f,179+51*f,17);
-  oval(88+134*f,179+51*f,22,17,b.socks);
-  if(f>.2)for(let i=0;i<3;i++)shape([180,182+i*10,256,219+i*10],null,cream,3);
   g.restore();clawTool(185+235*t,211-340*t+420*t*t,0,true);
   bubble('シャーッ！',238,63);return;
  }

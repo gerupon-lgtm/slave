@@ -31,10 +31,10 @@ function scratchMotion(t,lift,turn,waiting,angry){
 }
 // Redraw the outer path after clipping. Restoring the Canvas state does
 // not restore its current path (the last stripe or whisker).
-function scratchSilhouette(points,fill,details,edge=points){
+function scratchSilhouette(points,fill,details,edge=points,width){
  scratchPath(points,fill,null);
  g.save();g.clip();details();g.restore();
- scratchPath(edge,null);
+ scratchPath(edge,null,ink,width);
 }
 // Short path commands are line, quadratic and cubic segments respectively.
 function scratchPath(points,fill,stroke=ink,width=1.1){
