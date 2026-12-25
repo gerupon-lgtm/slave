@@ -238,7 +238,7 @@ function checkVisitArt(run,pixels){
   }
  }
  const guest=(i,phase,t,rare=false)=>run(`withCatStyle('silver',()=>drawGuest({...s,previewAge:'adult',
-  visit:{...s.visit,i:${i},phase:'${phase}',t:${t},door:${i===11},rare:${rare}}}))`);
+  visit:{...s.visit,i:${i},phase:'${phase}',t:${t},door:${i>=9},rare:${rare}}}))`);
  const pixel=(x,y)=>pixels(x,y,1,1).toString('hex',0,3);
  // The roller stays in the owner's hand at rest and at both ends of the stroke.
  for(const [phase,t,x,y] of [['special',0,188,207],['after',.78,220,201],['after',1.3,220,193]]){
@@ -246,6 +246,10 @@ function checkVisitArt(run,pixels){
   assert.deepEqual([pixel(x,y),pixel(x+8,y),pixel(x+31,y-7)],[skin,'ffd86d','fffdf0'],`roller at ${t}s`);
  }
  // Redrawing the cat halfway across the box must not uncover any hidden pixels.
+ guest(9,'delivered',1.69,true);
+ const familyCrossing=pixels(147,164,96,72);
+ run("withCatStyle('silver',()=>cat(194,226,8,.6,false,'adult'))");
+ assert(familyCrossing.equals(pixels(147,164,96,72)),'family parcel hides the passing cat');
  guest(11,'delivered',1.69);
  const crossing=pixels(170,160,96,72);
  run("withCatStyle('silver',()=>cat(218,222,8,.6,false,'adult'))");

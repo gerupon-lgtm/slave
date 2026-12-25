@@ -89,6 +89,13 @@ function courierMark(i,x,y,small=false){
  const n=small?16:32;
  g.drawImage(peopleSheet,(16+i-9)*80+(small?32:0),80,n,n,x,y,n,n);
 }
+// The same 152 × 32 mark and lettering on the order button, phone and receipt.
+function nyamazonLogo(ctx,x,y){
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(peopleSheet,18*80,80,32,32,x,y,32,32);
+ ctx.drawImage(peopleSheet,18*80,112,60,13,x+32,y+3,120,26);
+ ctx.restore();
+}
 // Hold the cat across the torso, with one palm under its chest and one under its hips.
 function guestCradle(v,x,y){
  const a=v.visit,lift=a.phase==='happy'?1:smooth(a.t,0,.48);
@@ -273,6 +280,31 @@ function guestProp(a,x,y){
  }else if(i===10){guestBag(0,0,cream,m==='delivered');courierMark(i,-8,-16,true)}
  g.restore();
 }
+// Keep the parcel and receipt on the floor. On the way back a real front
+// paw lands on the slip and leaves a print as the cat steps off it.
+function familyDelivery(v){
+ const {t,rare}=v.visit,k=lifeSize(v);
+ const across=smooth(t,1.22,2.16),back=smooth(t,2.82,3.35),off=smooth(t,3.45,3.82);
+ const sniff=t>.53&&t<1.22||t>2.16&&t<2.82;
+ const edge=26+27*k+(sniff?Math.sin(t*17)*2:0);
+ const home=rare?236+16*k+20*off:272;
+ const cx=(194+edge*(1-2*across))*(1-back)+home*back;
+ const cy=202+24*Math.sin(Math.PI*(across-back))+6*back;
+ shadow(194,193,30,4);
+ block(166,156,56,38,'#f3a55b');r(168,158,52,6,'#ffc674');
+ r(168,164,52,2,ink);r(190,158,8,34,'#ffe29c');
+ courierMark(9,171,172,true);
+ r(201,170,16,11,cream);r(203,172,12,2,ink);r(203,176,8,2,ink);
+ shadow(cx,cy,23,4);
+ block(219,189,35,27,cream);
+ for(let i=0;i<3;i++)r(223,193+i*4,i?7:25,2,'#b2936d');
+ if(rare&&t>=3.45)inkPaw(235,203,.34,-.35,false,false);
+ const walking=t<3.35||rare&&off>0&&off<1;
+ const frame=sniff?17+Math.floor(t*7)%4:walking?8+Math.floor(t*10)%4:0;
+ cat(cx,cy,frame,.6*k,across>.8&&back<.9,ageOf(v));
+ if(sniff)bubble('くんくん',cx,cy-69);
+ if(rare&&t>3.45&&t<4.45)bubble('ぺたり',cx,cy-69);
+}
 // The delivery snapshot shows the cat on the sealed parcel, before it was opened.
 function parcelPhoto(v){
  g.save();g.translate(12,56);
@@ -337,7 +369,7 @@ function drawGuest(v){
  const y=entry?137:close&&type===2?176:224;
  g.save();g.imageSmoothingEnabled=false;
  const inside=arriving?0:entering?(hiding&&a.spot===1?smooth(t,.77,1.31):step):entry?0:1;
- guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher||roller?0:i===11?96:entry?136:209-78*inside,entry?208:181+31*inside);
+ guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher||roller?0:i===11||i===9?96:entry?136:209-78*inside,entry?208:181+31*inside);
  if(arriving){
   if(!a.absent)visitorShade();
   arrivalBell(a);
@@ -362,6 +394,8 @@ function drawGuest(v){
  if(hiding&&!entering){
   guestClue(v,a);
   if(a.miss>=0)bubble('…',spots[a.miss].x,spots[a.miss].y-26);
+ }else if(i===9&&m==='delivered'&&!a.missed){
+  familyDelivery(v);
  }else if(i===11&&m==='delivered'){
   openedParcel(v,218,176);
  }else if(!entering){
@@ -369,35 +403,25 @@ function drawGuest(v){
   const prop=entry?218:190,py=entry?176:i===7?262:235;
   if(a.absent&&m==='delivery')guestThreshold(a);
   else if(a.missed&&i===9)guestProp(a,240,180);
-  else if(m==='delivery'||delivered||i===7||m==='photo')guestProp(a,prop,py);
-  const checking=sniffDelivery(a)&&t<3.35;
-  const returnToDoor=smooth(t,2.89,3.35);
+  else if((m==='delivery'&&i!==9)||delivered||i===7||m==='photo')guestProp(a,prop,py);
   const moving=(['away','near','meet','delivered'].includes(m)||after&&(i===6||i===7))&&t<1;
   const startX=i===7?96:i===6?204:179;
   const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
-  const parcelX=189+52-8*smooth(t,0,.55)-88*smooth(t,1.22,2.16)+3*Math.sin(17*t);
-  const cx=checking?parcelX+((a.rare?244:259)-parcelX)*returnToDoor:m==='photo'&&!a.rare?190:
+  const cx=m==='photo'&&!a.rare?190:
    close?waitingX+((type===2?148:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
-   delivered?meal?240+30*u:i===9&&!a.rare?259:244:
+   delivered?meal?240+30*u:i===9?279:244:
    entry?i===11?276:254:roller?118:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
-  const cy=checking?205+5*returnToDoor+26*Math.sin(Math.PI*smooth(t,1.22,2.16)):close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:close&&type===4?226-37*u:246;
+  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:close&&type===4?226-37*u:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
   const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
-  if(checking){
-   const sniff=t>.53&&t<1.22||t>2.16&&t<2.9;
-   shadow(cx,cy,24,4);
-   cat(cx,cy,sniff?17+Math.floor(t*7)%4:8+Math.floor(t*10)%4,.6*lifeSize(v),t>1.22,ageOf(v));
-   if(sniff)bubble('くんくん',cx,cy-69);
-  }else if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
+  if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
   else if(!holding){
    if(!(close&&type===4))shadow(cx,pyCat,25,5);
    cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),i!==11&&cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
   }
-  if(delivered&&i===9&&!a.missed){block(169,174,40,29,'#f4b765');r(185,175,7,9,cream);courierMark(9,174,183,true)}
-  if(delivered&&!a.missed&&a.rare&&i===9)limb(cx-12,cy-15,219,173,4);
   if(delivered&&!a.missed&&a.rare&&i===10){block(247,180,58,35,'#247667');courierMark(i,268,187,true)}
   if(roller)guestRoller(v,x,y);
   if(m==='photo'&&!a.rare)bubble('あら！',236,102);
@@ -416,8 +440,12 @@ function drawGuest(v){
   if(m==='watch')bubble('……',143,180);
  }
  if(i>=9){
-  block(10,10,245,36,cream);courierMark(i,14,12);
-  g.drawImage(peopleSheet,(16+i-9)*80,112,72,13,51,15,144,26);
+  block(10,10,245,36,cream);
+  if(i===11)nyamazonLogo(g,14,12);
+  else{
+   courierMark(i,14,12);
+   g.drawImage(peopleSheet,(16+i-9)*80,112,72,13,51,15,144,26);
+  }
   printLabel(p.count+'回目',224,28,13,ink,48);
  }else{
   const left=hiding?135:10,top=hiding?288:10;

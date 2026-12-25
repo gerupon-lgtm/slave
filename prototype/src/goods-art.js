@@ -89,7 +89,16 @@ function drawGoods(v){
  if(watchingParcel(v))return;
  drawGoodsCarton(v,t);
 }
-function drawGoodsCarton(v,t){
+function cartonLabel(nyamazon,y){
+ if(nyamazon)courierMark(11,126,189,true);
+ else r(128,y,11,8,cream);
+}
+// Redraw the near wall over a peeking or sleeping cat, with the same shipping mark.
+function cartonOverlay(nyamazon=false){
+ block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');
+ cartonLabel(nyamazon,192);
+}
+function drawGoodsCarton(v,t,nyamazon=false){
  const inside=['goods-box','inspection'].includes(v.life.phase);
  if(!inside&&!v.life.cartonLeft&&!t)return;
  g.save();
@@ -113,14 +122,14 @@ function drawGoodsCarton(v,t){
  }
  const rim=180+Math.round(open*6);
  block(122,rim,58,208-rim,'#e79e53');r(146,rim+2,10,205-rim,'#ffdf9a');
- r(128,190,11,8,cream);
+ cartonLabel(nyamazon,190);
  g.restore();
 }
 function unpackOwner(v,p){
  const {x,y}=v.p,t=p.watch,a=unboxTime,slot=goodsCatalog[p.id][0];
  const {carry,leave}=parcelRoute(v,t),dest=inspectionSpot(v);
  if(t>=a.arrive&&dist(v.p,parcelRoute(v,t))>3){
-  drawGoodsCarton(v,p.elapsed);human(v);return;
+  drawGoodsCarton(v,p.elapsed,p.nyamazon);human(v);return;
  }
  const reached=dist(v.p,cartonStand)<1;
  const holding=t>=a.lift&&t<a.placed;
@@ -128,12 +137,12 @@ function unpackOwner(v,p){
  const moving=!busy||carry>0&&carry<1||leave>0&&leave<1;
  const stride=moving?Math.round(2.5*Math.sin(v.catTime*17)):0;
  const inFront=y>207||carry>.18&&slot!=='tower';
- if(inFront)drawGoodsCarton(v,p.elapsed);
+ if(inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon);
  shadow(x,y,16,4);
  g.save();g.translate(Math.round(x),Math.round(y)-Math.abs(stride));
  ownerBody(ownerGender(v),stride,busy,false,v.catTime);
  g.restore();
- if(!inFront)drawGoodsCarton(v,p.elapsed);
+ if(!inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon);
  if(!busy)return;
  const flap=smooth(p.elapsed,unpack.open,unpack.reveal);
  const open=smooth(t,a.open-.6,a.open)*(1-smooth(t,a.peek,a.peek+.55));
@@ -192,7 +201,7 @@ function drawUnboxing(v,p){
  cat(0,0,frame,roomCatScale,moving&&!steppingBack&&v.life.right);
  g.restore();
  if(peek>.12){
-  block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');r(128,192,11,8,cream);
+  cartonOverlay(p.nyamazon);
   if(peek>.8)for(const px of [161,171])block(px,183,8,7,catStyle.socks);
  }
 }
@@ -222,10 +231,7 @@ function goodsCat(v){
   if(inside>0){g.beginPath();g.rect(0,0,360,186);g.clip()}
   still(inside>.9?0:inside?10:0,inside*7);
   g.restore();
-  if(t>.9&&t<5.1){
-   block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');
-   r(128,192,11,8,cream);
-  }
+  if(t>.9&&t<5.1)cartonOverlay();
   return;
  }
  if(goodsEvents[m].slot==='tower'){

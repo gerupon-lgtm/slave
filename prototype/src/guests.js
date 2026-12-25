@@ -42,17 +42,26 @@ function guestMove(v){
 }
 // The doorbell is stable for the game day, including after a reload.
 function atDoor(v){
+ const bell=v.guests?.bell;
+ return bell?.day===v.day?bell.i:scheduledVisitor(v);
+}
+function scheduledVisitor(v){
  const b=v.guests;
- if(b?.bell?.day===v.day)return b.bell.i;
  if(!b||v.day<2||b.seen===v.day)return -1;
- // Keep the same visitor on the same day. Former delivery slots are quiet.
- const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8];
+ // Restore the two parcel days without moving the nine visitors or the quiet days.
+ const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8,9,9];
  if(b.next===v.day)return 5;
  const i=options[(b.seed+v.day*11)%28]??-1;
  return i===5&&b.next>v.day?-1:i;
 }
+// v0.107.0 also allowed a manually requested courier. A pending order from
+// that version can still be received without cancelling an unrelated visitor.
+function finishDoorstep(v,i){
+ if(i<9||i===9&&scheduledVisitor(v)===9)v.guests.seen=v.day;
+ delete v.guests.bell;
+}
 function orderDelivery(v,i,random=Math.random){
- if(![9,10,11].includes(i)||!canVisit(v)||v.guests?.bell)return false;
+ if(![10,11].includes(i)||!canVisit(v)||v.guests?.bell)return false;
  const b=ensureGuests(v);
  delete b.gone;
  b.bell={day:v.day,i,left:waitAtDoor(i),absent:i===11&&random()<.65};
@@ -80,6 +89,7 @@ function doorNotice(v){
  if(b?.gone)return '足音が遠ざかっていった。もう誰もいないみたい。';
  if(!q||q.day!==v.day)return '';
  const total=waitAtDoor(q.i),elapsed=total-q.left;
+ if(elapsed<2.8&&q.i===9)return 'ピンポーン！　「お届けものです！」';
  if(elapsed<2.8)return q.i<9?'ピンポーン！　誰か来たみたい。':'ピンポーン！　注文したものが届いた。';
  if(elapsed>=total/2&&elapsed<total/2+2.8)return 'ピンポーン！　もう一度、チャイムが鳴った。';
  return '';
@@ -107,9 +117,9 @@ function tickDoorstep(v,dt,random=Math.random){
  if(q.i>=9){
   if(b.leftAtDoor>=9)(b.queue??=[]).push(q.i);
   else b.leftAtDoor=q.i;
- }else{b.leftAtDoor??=-1;b.seen=v.day}
+ }else b.leftAtDoor??=-1;
  b.gone=4;
- delete b.bell;
+ finishDoorstep(v,q.i);
 }
 function revealDoorstep(v){
  const b=v.guests;
@@ -134,10 +144,7 @@ function startGuest(v,i,random=Math.random,arrival=null){
  stopActivity(v);v.holding=0;v.target=null;delete v.house.dodge;
  v.scene='care';p.count++;
  if(!arrival&&b.bell?.i===i)arrival=b.bell;
- if(!arrival?.missed&&(!b.bell||b.bell.i===i)){
-  if(i<9)b.seen=v.day;
-  delete b.bell;
- }
+ if(!arrival?.missed&&(!b.bell||b.bell.i===i))finishDoorstep(v,i);
  delete b.gone;
  const turn=p.count,rare=random()<.14;
  v.visit={kind:'guest',i,phase:'arrive',t:0,spot:Math.floor(random()*3),miss:-1,
@@ -159,6 +166,13 @@ function guestIndoor(a){
  if(a.i>=9)return 'delivery';
  return a.i>=3||a.gift?'special':'meet';
 }
+// Use the saved visit variant so reopening the door never changes the contents.
+const familyParcels=[
+ ['みかん','「箱は猫ちゃんに」って書いてある。'],
+ ['お米','宛名は猫。下僕は「ほか１名」。'],
+ ['タオル','手紙が３枚。ぜんぶ猫宛てだ。'],
+ ['お菓子','追伸「ところで、あなたも元気？」']
+];
 const chefDishes=['だし巻き卵','豚の角煮','おでん','猫用のゆでささみ'];
 function neighborItem(v,a){
  const n=v.guests.people[5].count;
@@ -183,6 +197,10 @@ function recordGuest(v){
  p.history.push(entry);
  if(p.history.length>24)p.history.shift();
  p.bond=Math.min(10,p.bond+(a.result==='flee'?0:1));
+ if(a.i===9){
+  const line=a.missed?'実家からの荷物の不在票を取った。':'実家から'+familyParcels[a.variant][0]+'が届いた。';
+  note(v,'来客　'+guestName(v,9)+'　'+line);return;
+ }
  note(v,'来客　'+guestName(v,a.i)+'　'+(entry.approached&&a.result!=='near'?'自分から寄ってきた。':'')+guestOutcomes[a.result]+(entry.held?'（'+entry.held+'秒）':''));
 }
 function endGuest(v){

@@ -480,6 +480,8 @@ function finishSniff(s){
 
 // Record poses, not screenshots or input. A replay has no random decisions,
 // no calls to tick(), no live timers, no audio and no writes to the home.
+// Hundredths of a second, through the receipt stamp or the cat settling in the box.
+const deliveryReplayEnd=430;
 const frameMax=46,pawFrames=67,inspectionFrames=185;
 function packSpots(list){return (list||[]).flatMap(p=>[Math.round(p.x),Math.round(p.y)])}
 function unpackSpots(points=[]){
@@ -597,8 +599,8 @@ function witness(s,id){
   const a=s.visit;
   frames.length=0;
   const sample=t=>['delivery',a.i,t,+a.absent,+a.rare,s.guests.people[a.i].count,homeId(s)];
-  for(let t=0;t<320;t+=10)frames.push(sample(t));
-  end=sample(320);
+  for(let t=0;t<deliveryReplayEnd;t+=10)frames.push(sample(t));
+  end=sample(deliveryReplayEnd);
  }
  if(id==='sakanade'){
   frames.length=0;
@@ -622,6 +624,8 @@ function canStamp(s){
  return ownerRoom(s)&&!s.relocation&&!s.chore&&!traySequence(s);
 }
 function canAnnounce(s){
+ // The diary clock pauses during visits. Keep the guest's sign clear until we return.
+ if(s.visit?.kind==='guest')return false;
  return !s.relocation&&!s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){
@@ -698,7 +702,7 @@ function validDiary(s){
   }
   if(f[0]==='kitchen')return (f.length===11||(f.length===17||(f.length===18||(f.length===19||f.length===20&&(f[19]==='alone'||f[19]&&validDodge(f[19])))&&Number.isInteger(f[18])&&num(f[18],(1<<26)-1))&&Number.isInteger(f[17])&&num(f[17],15))&&[11,13,15].every(i=>bit(f[i]))&&
    Number.isInteger(f[12])&&num(f[12],3)&&Number.isInteger(f[14])&&num(f[14],f[9])&&spots(f[16]))&&kitchenPhases.includes(f[1])&&f.slice(2,10).every(Number.isSafeInteger)&&num(f[9],2)&&['','saved','tipped'].includes(f[10])&&num(f[2])&&num(f[3],fullCoat)&&num(f[4],fullCoat)&&num(f[5],63)&&num(f[6],returnFromDoor)&&bit(f[7])&&bit(f[8]);
-  if(f[0]==='delivery')return f.length===7&&[9,11].includes(f[1])&&num(f[2],320)&&bit(f[3])&&bit(f[4])&&Number.isSafeInteger(f[5])&&f[5]>0&&homeIds.includes(f[6]);
+  if(f[0]==='delivery')return f.length===7&&[9,11].includes(f[1])&&num(f[2],deliveryReplayEnd)&&bit(f[3])&&bit(f[4])&&Number.isSafeInteger(f[5])&&f[5]>0&&homeIds.includes(f[6]);
   if(f[0]==='reverse')return f.length===3&&num(f[1],225)&&[1,2,3,4].includes(f[2]);
   if(f[0]==='scent')return f.length===5&&validScentResult(f[1],f[2])&&Number.isInteger(f[3])&&num(f[3],265)&&num(f[4],1e14);
   if(f[0]==='hug')return f.length===3&&num(f[1],500)&&hugs.includes(f[2]);

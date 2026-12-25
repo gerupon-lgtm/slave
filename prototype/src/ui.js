@@ -737,6 +737,7 @@ function replayChoices(){return typeof experiencedGames==='function'?experienced
 function playMenu(){
  const list=replayChoices();
  const eating=mealInProgress(s);
+ const reorder=s.boxHome?.phase==='gone';
  const option=id=>{
   if(!list.includes(id))return '<button disabled class="playShadow" aria-label="まだ見つけていない遊び">'+roomIcon(id)+'<span aria-hidden="true">？</span></button>';
   const label=id==='karuta'?'<span class="karutaTitle"><small>'+playTitles[id]+'</small>'+esc(karutaTitle(s))+'</span>':playTitles[id];
@@ -744,10 +745,11 @@ function playMenu(){
  };
  display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices" role="group" aria-label="遊びの一覧">'+
   care('toy','猫じゃらし')+(eating?'<button disabled>ジグソーパズル</button>':care('play-jigsaw','ジグソーパズル','jigsaw'))+
-  (eating||s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day?'<button disabled>'+boxLabel(s)+'</button>':care('play-carton',boxLabel(s),'carton'))+
+  (reorder&&!eating?btn('play-carton',nyamazonBadge(),'mint'):eating||s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day?'<button disabled>'+boxLabel(s)+'</button>':care('play-carton',boxLabel(s),'carton'))+
   (eating?'<button disabled>飛行機のプラモデル</button>':care('play-plane','飛行機のプラモデル','plane'))+gameIds.map(option).join('')+'</div>'+
   (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
   (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+row(btn('jig-records','制作記録','sun'),btn('back','部屋に戻る')));
+ if(reorder)paintNyamazon(popup);
 }
 function gestureMenu(){
  display('gestureMenu',heading('しぐさ')+row(btn('call','おいで','mint'),btn('finger','指をさしだす','mint'))+
@@ -1177,6 +1179,7 @@ function hud(){
  s.scene==='toy'?row(gripButton(),btn('leave','片づける')):
  s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):
  row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger',s.finger?'指を引く':'指をさしだす','mint'),!s.finger&&!petLocked(s.touch)?btn('scent','匂いをかぐ','mint'):'')+(canHug?row(btn('hug','抱っこ','mint'),canSniff?btn('sniff','猫吸い\nあと '+rank.available+' 回','sniff mint'):sniffHelp):''))+mealNote;
+ if(s.scene==='boxStory'&&s.boxHome.phase==='ask')paintNyamazon($('panel'));
  if(s.match)updateHandPad(s.match);
  if(!taskLabel)stage.setAttribute('aria-label',inLap(s)?'膝の上で寝ている。床をタップして立ち上がる':s.intro?'青い服があなたです。床をタップして移動':{clipping:'爪切り。肉球を押して、もう一度押すと切ります',boxStory:'段ボールハウス',match:s.match?.mole?moleHelp:s.match?.ball?ballHelp:'ねこぱんち道場。長押しで手を開き、離すと引っ込める',hug:'両手で抱き上げる',sniff:'猫の表情を見て、顔を寄せるか手を引く',room:'家の中。右上に扉、左に通販の箱。左上に器、右下に机とトイレ、左下にベッド、上に水、下中央に台所。床を押して移動。猫は１回で遊ぶ、２回でなでる',food:empty?'器をタップしてご飯を出す':'器をタップしてご飯を足す',pet:s.scent?'肉球か鼻先をタップして匂いをかぐ':'猫をなでる',toy:'画面下の黄色い持ち手をドラッグして、棒の先の羽を動かす。捕まっても引っ張れる'}[s.scene]);
 }

@@ -36,12 +36,10 @@ function boxPhone(v,ordered){
  block(55,11,257,346,'#713f38','#713f38');
  block(50,4,260,348,'#444261');
  block(58,12,244,332,'#fff5d9');
- r(60,14,240,57,'#16495b');r(156,18,48,5,ink);
- shape([143,31,146,17,157,28],cream,null);
- shape([203,28,214,17,217,31],cream,null);
- printLabel('ニャマゾン',180,43,22,cream);
- shape([133,57,157,63,192,64,225,57],null,gold,3);
- shape([215,54,229,54,225,64],gold,null);
+ r(60,14,240,54,cream);r(156,18,48,5,ink);r(60,68,240,3,'#16495b');
+ nyamazonLogo(g,104,25);
+ shape([147,57,174,62,213,62,241,57],null,'#e48823',3);
+ shape([232,55,246,54,241,64],'#e48823',null);
  if(ordered){
   oval(180,118,29,29,teal,teal);
   shape([165,117,177,130,196,105],null,'#fff9d9',6);
@@ -81,7 +79,7 @@ function boxOpening(v,t){
  // Stop before the lift. The player takes out the pieces at the workbench.
  const scene={...v,p:{x:101+50*u,y:218-34*u},cat:{x:231-24*u-36*peek,y:219-14*u-10*peek},
   life:{...v.life,right:false}};
- drawUnboxing(scene,{id:'small',watch:t,elapsed:parcelClock(t)});
+ drawUnboxing(scene,{id:'small',watch:t,elapsed:parcelClock(t),nyamazon:true});
  if(t<1.55)bubble('ピンポーン',155,105);
  else if(t<3.55)bubble('じーっ',210,139);
  else if(t>4.9)bubble('くんくん',212,137);
@@ -89,14 +87,12 @@ function boxOpening(v,t){
 function boxSleep(v,t){
  const u=smooth(t,1.45,2.6),settle=smooth(t,2.64,3.7);
  boxModel(v,246,219);
- drawGoodsCarton(v,unpack.ready);
+ drawGoodsCarton(v,unpack.ready,true);
  const x=211-48*u,y=223-30*u-50*4*u*(1-u)+5*settle+settle*Math.sin(t*3);
  g.save();
  if(u>.78){g.beginPath();g.rect(0,0,360,186);g.clip()}
  cat(x,y,u===0?0:u<1?10:settle>.4?5:0,.49,t<.94);g.restore();
- if(u>.78){
-  block(122,186,58,22,'#e79e53');r(146,188,10,18,'#ffdf9a');r(128,192,11,8,cream);
- }
+ if(u>.78)cartonOverlay(true);
  if(t>3.75)bubble('すぅ…',163,136);
 }
 function boxWreck(v,t){

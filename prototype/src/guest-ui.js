@@ -9,7 +9,6 @@ const meetingLines=[
 const giftLines=['ひと粒、手のひらにのせた。','おやつを持ったまま、もう前のめり。','おやつを出して、じっと待つ。','「あげるのは任せたよ」','恐る恐るひと粒つまんだ。','下僕に渡して、二歩下がる。'];
 const inventions=['全自動多関節猫じゃらし','自走式ネズミ追跡装置','電動もぐらたたき','自動変形型キャットトンネル'];
 const doorstep=[
- ['猫への挨拶が長い。受領印、まだですか？','玄関でお座り。今日も名前を覚えてた！','受領票に肉球がぺたり。'],
  ['「お届けです！」袋からいい匂い。','袋に鼻を寄せて、すんすん。','空いた配達バッグに入ろうとしてる！'],
  ['大きい箱。開けるまで横を離れない。','中身は小さなブラシ。猫はもう箱の中。','中身は猫用ブラシ。配達写真にも猫が！']
 ];
@@ -32,12 +31,17 @@ function guestCaption(v,a){
  }
  if(a.entering)return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':name+'が遊びに来た。';
  if(sniffDelivery(a)&&a.t<3.35)return a.t<.53?'下僕「検品が終わるまで使えません。」':'';
- if(a.missed&&i===9)return m==='delivery'?'玄関先に不在票が置いてある。':'不在票を取った。';
+ if(i===9){
+  if(a.missed)return m==='delivery'?'玄関先に不在票が置いてある。':'不在票を取った。送り主は実家だ。';
+  if(m==='delivery')return '「ご実家からお届けものです！」\n猫への挨拶が長い。受領印、まだですか？';
+  const [item,line]=familyParcels[a.variant];
+  return '実家から'+item+'が届いた。\n'+(a.rare?'受領票に肉球がぺたり。':line);
+ }
  if(a.missed&&i===10)return m==='delivery'?'ユーバーイーツの袋だ。いい匂いがする。':'料理の袋を受け取った。鼻を寄せて、すんすん。';
  if(a.found&&a.t<.85&&(m==='special'||m==='meet'&&i<3&&!a.gift))return 'いたいた。そろりと出てきた。';
  if(m==='name')return 'さっきの'+guestNames[i]+'、名前なんだったっけ？';
- if(m==='delivery'||m==='delivered')return m==='delivery'?(a.absent?'もう誰もいない。玄関に大きな箱。':doorstep[i-9][0]):
-  i===10&&p.count>1&&!a.rare?'もう食卓で待ってる。匂いでわかった？':doorstep[i-9][a.rare?2:1];
+ if(m==='delivery'||m==='delivered')return m==='delivery'?(a.absent?'もう誰もいない。玄関に大きな箱。':doorstep[i-10][0]):
+  i===10&&p.count>1&&!a.rare?'もう食卓で待ってる。匂いでわかった？':doorstep[i-10][a.rare?2:1];
  if(m==='special'||m==='after')return guestScene(v,a)[+(m==='after')];
  if(m==='photo')return a.rare?'写真には立派な猫。そっちのお見合い？':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」';
  if(m==='return')return '下僕が戻ると、背筋がぴん。\nさっきの声、誰？';
@@ -73,6 +77,13 @@ function guestPanel(a){
  return (main?row(main):'')+row(i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
 }
 // Reuse the scene artwork for visit history, orders and naming, without exposing the cat's reaction.
+function nyamazonBadge(){
+ return '<canvas class="nyamazonLogo" width="152" height="32" role="img" aria-label="ニャマゾン">ニャマゾン</canvas>';
+}
+function paintNyamazon(container){
+ const logo=container.querySelector?.('canvas.nyamazonLogo');
+ if(logo)nyamazonLogo(logo.getContext('2d'),0,0);
+}
 function guestBadge(i){
  return '<canvas width="32" height="32" aria-hidden="true" data-visitor="'+i+'"></canvas>';
 }
@@ -88,15 +99,19 @@ function guestBook(){
  const b=ensureGuests(s);
  const entries=b.people.map((p,j)=>{
   const last=p.history.at(-1),label=esc(guestName(s,j));
-  const title=j<9?'<span class="visitorName">'+guestBadge(j)+label+'</span>':
-   b.bell?'<button disabled>'+guestBadge(j)+label+'を頼む</button>':btn('guest-order'+j,guestBadge(j)+label+'を頼む','mint');
+  let title='<span class="visitorName">'+guestBadge(j)+label+'</span>';
+  if(j>=10){
+   const order=j===11?nyamazonBadge()+'で注文':guestBadge(j)+label+'で注文';
+   title=b.bell?'<button disabled>'+order+'</button>':btn('guest-order'+j,order,'mint');
+  }
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });
  display('guestBook',heading('来客と配達')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
-  heading('注文する')+(b.bell?'<p>玄関の応対が終わると注文できます。</p>':'')+entries.slice(9).join('')+
+  heading('注文する')+(b.bell?'<p>玄関の応対が終わると注文できます。</p>':'')+entries.slice(10).join('')+
+  heading('実家からの荷物')+entries[9]+
   heading('訪ねてくる人たち')+'<p>２日目から、ときどき遊びに来ます。呼び名はあとから変えられます。</p>'+entries.slice(0,9).join('')+
   b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link'));
- paintGuestBadges();save();
+ paintGuestBadges();paintNyamazon(popup);save();
 }
 // The on-screen keyboard can shrink and pan the visible area without
 // resizing the page (or its dvh units). Follow it only for guest names.

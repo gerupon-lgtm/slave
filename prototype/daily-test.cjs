@@ -525,10 +525,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(const f of v.diary.album[0].frames)drawContact(frameState(f,1));
  }
  for(const i of [9,11]){
-  const v=fresh();assert(startGuest(v,i));guestStep(v,'open');guestStep(v,'receive');
+  const v=fresh();assert(startGuest(v,i,()=>.05));guestStep(v,'open');guestStep(v,'receive');
   for(let n=0;n<160;n++)tick(v,.02);
   assert(valid(copy(v)));assert.equal(v.diary.album[0].id,'inspection');
-  for(const f of v.diary.album[0].frames)drawGuest(frameState(f,1));
+  assert(v.diary.discovery&&!canAnnounce(v));
+  const frames=v.diary.album[0].frames;
+  assert(frameState(frames.at(-1),1).visit.t>=3.85);
+  for(const f of frames)drawGuest(frameState(f,1));
+  assert(guestStep(v,'bye'));assert(v.diary.discovery&&canAnnounce(v));
  }
  for(const result of inspectionResults){
   const v=fresh();installGoods(v,'mat','welcome',()=>result==='carton'?0:.9);
@@ -3242,7 +3246,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
 {
  function ring(i,roll=.99){
   const v=fresh('もなか','alone'),b=ensureGuests(v);v.age=12;
-  if(i>=9){
+  if(i>=10){
    b.seed=3;assert.equal(atDoor(v),-1);assert(orderDelivery(v,i,()=>roll));
   }else{
    for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
@@ -3281,13 +3285,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert(valid(old)&&old.guests);
  const slots=new Set();
  for(let n=0;n<28;n++){old.guests.seed=n;slots.add(atDoor(old))}
- assert.deepEqual([...slots].sort(),[-1,0,1,2,3,4,5,6,7,8]);
+ assert.deepEqual([...slots].sort(),[-1,0,1,2,3,4,5,6,7,8,9]);
  const first=fresh();
- assert(!orderDelivery(first,0)&&orderDelivery(first,11)&&valid(first));
+ assert(!orderDelivery(first,0)&&!orderDelivery(first,9)&&orderDelivery(first,11)&&valid(first));
  assert(!orderDelivery(first,9)&&first.guests.bell.i===11);
  const order=fresh('もなか','stayed'),book=ensureGuests(order);
  book.seed=14;order.age=12;assert.equal(atDoor(order),3);
- assert(orderDelivery(order,9));assert(startGuest(order,9));
+ assert(orderDelivery(order,11));assert(startGuest(order,11));
  assert(guestStep(order,'open')&&guestStep(order,'receive')&&guestStep(order,'bye'));
  assert.equal(atDoor(order),3);
  tickDoorstep(order,.01);assert.equal(book.bell.i,3);
@@ -3296,6 +3300,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  tickDoorstep(order,20);assert.equal(book.leftAtDoor,10);assert.equal(atDoor(order),-1);
  const check=checkState('stayed');checks.find(c=>c.id==='doorbell').setup(check);
  assert(valid(check)&&doorPrompt(check));
+ const parcel=checkState('stayed');checks.find(c=>c.id==='home-parcel').setup(parcel);
+ assert.equal(parcel.guests.bell.i,9);assert.match(doorNotice(parcel),/お届けもの/);
+ assert(!orderDelivery(parcel,11));
+ const w=copy(parcel);resume(w,1);
+ assert(valid(w)&&startGuest(w,9,()=>.5));assert(guestStep(w,'open'));
+ assert.match(guestCaption(w,w.visit),/実家/);assert(guestStep(w,'receive'));w.visit.t=4;
+ assert.match(guestCaption(w,w.visit),/実家からみかん/);assert(guestStep(w,'bye'));
+ tickDoorstep(w,.01);assert.equal(atDoor(w),-1);
+ assert(w.log.some(line=>line.includes('実家からみかん')));
+ // A manual courier already at the door in v0.107.0 cannot cancel today's visitor.
+ const legacy=fresh('もなか','stayed');ensureGuests(legacy).seed=14;legacy.age=12;
+ legacy.guests.bell={i:9,day:legacy.day,left:13,absent:false};
+ assert(valid(legacy));tickDoorstep(legacy,13);assert.equal(atDoor(legacy),3);
  console.log('U6/V7 automatic visits, independent orders, timeout, discovery, once-only pickup and self-entry OK');
 }
 

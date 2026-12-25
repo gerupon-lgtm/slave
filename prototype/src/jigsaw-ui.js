@@ -460,7 +460,7 @@ function boxStatus(v){
 }
 function boxPanel(b){
  switch(b.phase){
- case 'ask':return row(btn('box-later','あとで'),btn('box-phone','ニャマゾンを見る','sun'));
+ case 'ask':return row(btn('box-later','あとで'),btn('box-phone',nyamazonBadge()+'を見る','sun'));
  case 'phone':return '';
  case 'receipt':return row(btn('box-return','部屋に戻る','mint'));
  default:return row('<button disabled>'+({delivery:'開封中',install:'設置中',nap:'検品中',ruin:'……',visit:'別宅で遊んでいます'})[b.phase]+'</button>');
