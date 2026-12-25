@@ -287,6 +287,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(v.boxHome.wear,0);assert.equal(v.buildTimes.carton,best);
  }
  console.log('House wear, disposal, order, delivery, rebuild and shipping box nap OK');
+ // Calling during the raised-leg groom keeps the seat, pauses, then releases.
+ for(const at of [.16,2,6.8]){
+  const v=fresh();roomPhase(v.life,'legWash');v.life.time=at;
+  const pos=copy(v.cat);draw(v);assert(nameCall(v));assert.equal(v.life.phase,'legLook');
+  tick(v,2);draw(v);assert(legCamera(v));assert.deepEqual(v.cat,pos);
+  const resumed=copy(v);assert(valid(resumed));assert(nameCall(resumed));
+  assert.equal(resumed.life.time,v.life.time);tick(resumed,3.5);draw(resumed);
+  assert(!legCamera(resumed));tick(resumed,2);assert.equal(resumed.life.phase,'returnBowl');
+  assert(valid(resumed));assert.equal(v.log.filter(x=>x.endsWith(diaryLines.touch.legLook)).length,1);
+ }
  {
   const v=fresh();planeStart(v);let a=v.jigsaw;
   assert.equal(jigIntroBit(a,255),256);assert.equal(jigIntroBit(a,511),0);
@@ -3216,11 +3226,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  for(const q of ['スタンプ0個','スタンプ０個','スタンプゼロ','すたんぷ ぜろ','スタンプ ０個']){
   $('checkQuery').value=q;$('checkQuery').oninput();assert.equal(checkShown[0]?.id,'stamp-zero',q);
  }
- $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,6);
+ $('checkQuery').value='けづくろい';$('checkQuery').oninput();assert.equal(checkShown.length,7);
  activate('jump-groom');activate('check-next');assert.equal(currentCheck.id,'wash');
  activate('check-next');assert.equal(s.toy.phase,'groom');activate('check-next');assert.equal(currentCheck.id,'flehmen-groom');
  activate('check-next');assert.equal(currentCheck.id,'after-tray-groom');
  activate('check-next');assert.equal(currentCheck.id,'ball-skip');
+ activate('check-next');assert.equal(currentCheck.id,'leg-wash');
  activate('check-next');assert.equal(currentCheck.id,'groom');
  for(const [id,kind] of [['tail','tail'],['blink','blink'],['ear','ear'],['still','still'],['lap','tail']]){
   activate('jump-sleep-'+id);const origin=copy(s.cat),phase=s.life.phase;

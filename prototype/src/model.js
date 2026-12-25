@@ -500,7 +500,7 @@ function tickPawPause(s,go){
  }else{witness(s,'pawPause');restCat(s,3)}
 }
 const activities=[...pawPhases,...extraPhases,...housePhases,'rest','notice','window','chatter','watchSky','fetch','carry','offer',
- 'swat','pounce','zoom','dash','stare','rub','settle','wash','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
+ 'swat','pounce','zoom','dash','stare','rub','settle','wash','legWash','legLook','returnBowl','hop','flee','lookBack','approachKnee','stand','peek',
  'toStroke','toNuzzle','toNip','softStroke','headRub','roomNip','afterPetWash','droop','seekOwner','protest','ankle'];
 const touchRoutes={toStroke:'softStroke',toNuzzle:'headRub',toNip:'roomNip'};
 const touchNotes={softStroke:'喉は鳴らさず、なでる手に目を細めた。',headRub:'手のひらに、おでこをすりつけてきた。',roomNip:'なでようとした手に、かぷっ。'};
@@ -644,6 +644,7 @@ function tickTap(s,dt){
  }
  return true;
 }
+function legGroomEnd(phase){return phase==='legLook'?6.65:8}
 function living(s,dt){
  const l=s.life,c=s.cat;
  if(!l||!['empty','done'].includes(s.meal)||s.holding>0||s.action)return false;
@@ -695,7 +696,8 @@ function living(s,dt){
   }
   const act=offer?'fetch':bird?'notice':choices[Math.floor(Math.random()*choices.length)];
   if(act==='notice')l.birdIn=laterBird();
-  l.previous=act;l.round++;next(act);
+  l.previous=act;l.round++;
+  next(act==='wash'&&Math.random()<.5?'legWash':act);
   l.goal={x:c.x<180?281:82,y:207};
   return true;
  }
@@ -770,6 +772,8 @@ function living(s,dt){
   if(t<1.1)go({x:s.p.x+(l.right?-28:28),y:clamp(s.p.y+4,154,296)},49);
   if(t>1&&dist(c,s.p)<42)note(s,diaryLines.gesture.approach);
   if(t>(ageOf(s)==='adult'?6:4.1)||dist(c,s.p)>88)finish();
+ }else if(m==='legWash'||m==='legLook'){
+  if(t>legGroomEnd(m))finish();
  }else if(m==='wash'){
   if(t>3.1)finish();
  }else if(m==='returnBowl'&&go(bowl,90)){
@@ -879,6 +883,7 @@ const diaryLines={
   resist:'前足で胸を押されたので、そっと下ろした。',
   slipOut:'抱き上げたはずなのに、腕の中からするり。',
   cuddle:'抱き上げると、腕に体を預けてきた。',
+  legLook:'名前を呼んだら、後ろ足を上げたまま真顔でこっちを見た。',
   wash:'そっと手を引くと、その場で毛づくろいを始めた。',
  },
  play:{

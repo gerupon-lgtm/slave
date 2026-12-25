@@ -1022,7 +1022,7 @@ function hud(){
    protest:l.time<1.35?'にゃああぁ……！':'下僕「えっ、私に言われても……」',ankle:l.time<.32?'……':'下僕「なんで私！？」',
    toStroke:'とことこ。',toNuzzle:'とことこ。',toNip:'とことこ。',softStroke:'そっと、なでなで。',headRub:'ぐいっ、すりすり。',roomNip:l.time<.32?'……':'かぷっ！',
    fetch:'とことこ。',carry:'……んにゃ。',offer:'ころん。',swat:'ていっ。',pounce:'たっ！',
-   zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',wash:'ぺろ、ぺろ。',afterPetWash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
+   zoom:'ダダダッ！',dash:'ダダダダッ！',stare:'……。',rub:'とことこ。',settle:'すりっ。',legWash:'ぺろ、ぺろ。',legLook:l.time<4.55?'……。':'ぺろ、ぺろ。',wash:'ぺろ、ぺろ。',afterPetWash:'ぺろ、ぺろ。',returnBowl:'とことこ。'})[l.phase];
  }
  if(room)msg=deliveryCaption(s,momentCaption(houseCaption(msg)));
  if(s.scene==='kitchen')msg=kitchenHint(s.kitchen);
@@ -1110,7 +1110,7 @@ function hud(){
  $('camera').disabled=!!mode&&!recording;
  $('stage').style.cursor=mode||s.quiz?'default':'pointer';
  const say=$('say');
- const roomRibbon=quiet&&!spoken&&
+ const roomRibbon=quiet&&s.life.phase!=='legLook'&&!spoken&&
   !instruction&&!notice&&!playTip&&message&&!s.quizInvite&&(detail?message.length<=46:message.length<=23)&&!/[「」\n]|押|タップ|選|ドラッグ|引っ張|試して|してみ|見よう|見てみ|できます|しよう|歩こう|持ち手|替え|なぞ|引いて|へ。/.test(message)?message:'';
  $('roomTools').inert=guarding||!!mode;
  // A cat sound owns the frame. Keep instructions, scores and time-limited

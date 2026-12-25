@@ -217,6 +217,9 @@ function registerChecks(){
   },'','thriller');
  }
  group='毛づくろい';
+ add('leg-wash','その足のまま？','後ろ足を上げたら、画面上部の猫の名前をタップ。',v=>{
+  v.cat={x:177,y:227};v.p={x:262,y:270};roomPhase(v.life,'legWash');
+ });
  add('groom','なでた後の毛づくろい','手を引いた場所で、前足をぺろぺろ。',afterPet,'sated','wash');
  add('wash','部屋でひとりで毛づくろい','なでた後と、猫の大きさや向きを比較。',v=>roomPhase(v.life,'wash'));
  add('toy-groom','じゃらしの後の毛づくろい','羽を放した瞬間から。ここは接写。',v=>checkToy(v,'groom'),'awake');

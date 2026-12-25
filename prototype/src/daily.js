@@ -402,6 +402,12 @@ function checkRoom(s,dt){
 function nameCall(s,roll=Math.random()){
  if(!ownerRoom(s)||s.action||s.chore)return false;
  if(mealInProgress(s)){mealReply(s,'name',roll);return true}
+ if(s.life.phase==='legLook')return true;
+ if(s.life.phase==='legWash'&&s.life.time<legGroomEnd('legWash')-.7){
+  const raised=Math.min(.65,s.life.time);
+  roomPhase(s.life,'legLook');s.life.time=raised;
+  note(s,diaryLines.touch.legLook);return true;
+ }
  if(sleepingAnswer(s,roll))return true;
  if(inLap(s)||s.life.phase==='bowlSleep')return false;
  enterRoom(s);stopActivity(s);s.greeting=20;s.holding=0;s.cue=0;

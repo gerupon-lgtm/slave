@@ -1,6 +1,7 @@
 function coord(e){
  let a=stage.getBoundingClientRect();
- return {x:(e.clientX-a.left)*360/a.width,y:(e.clientY-a.top)*360/a.height}
+ const x=(e.clientX-a.left)*360/a.width,y=(e.clientY-a.top)*360/a.height,cam=legCamera(s);
+ return cam?{x:cam.x+x/cam.z,y:cam.y+y/cam.z}:{x,y};
 }
 const doubleTapMs=320;
 function roomLift(s){

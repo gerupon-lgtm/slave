@@ -538,6 +538,7 @@ function unfinishedStep(s){
 }
 function drawLivingCat(s){
  const l=s.life,phase=l.phase,c=s.cat,t=s.catTime,u=l.time;
+ if(phase==='legWash'||phase==='legLook')return legGroomPose(c,u,phase);
  if(phase.startsWith('heldPaw'))return unfinishedStep(s);
  if(pawPhases.includes(phase)){
   shadow(c.x,c.y,26*lifeSize(s),5);
@@ -634,13 +635,56 @@ function drawLivingCat(s){
 function trapClose(s){
  return s.life.phase==='wormTrap'&&s.life.time>=trapGrab;
 }
+// Keep the raised paw in place while the head comes up to meet the caller.
+function legCamera(s){
+ const l=s.life;
+ if(s.scene!=='room'||l.phase!=='legLook'||s.flow||s.chore)return null;
+ const z=1+2.65*(smooth(l.time,.85,1.65)-smooth(l.time,4.15,5.2));
+ if(z===1)return null;
+ const size=360/z;
+ return {z,x:clamp(s.cat.x-size/2,0,360-size),y:clamp(s.cat.y-27*lifeSize(s)-size/2,0,360-size)};
+}
+function legGroomPose(c,t,phase){
+ const called=phase==='legLook',end=legGroomEnd(phase);
+ const up=smooth(t,0,.65)*(1-smooth(t,end-.68,end));
+ const look=called?smooth(t,.69,1.13)-smooth(t,4.3,4.87):0;
+ const bend=up*(1-look),lick=Math.max(0,Math.sin(8*t))*bend;
+ const fur=catStyle.fur,bib=catStyle.bib;
+ g.save();g.translate(Math.round(c.x),Math.round(c.y));g.scale(roomCatScale,roomCatScale);
+ shadow(1,0,45,7);
+ limb(-19,-10,-46,-6,7);limb(-46,-6,-57,-10+3*Math.sin(t*2),6,catStyle.stripe);
+ // Far hind foot and the foreleg bracing on the floor.
+ limb(4,-17,37,-8,10);paw(40,-7);
+ limb(16,-40,28,-9,8);paw(30,-6);
+ oval(-5,-30,32,32,fur);
+ oval(5,-37,22,25,bib,bib);
+ oval(-15,-17,17,14,bib,bib);
+ limb(0,-30,15,-5,8);paw(18,-2);
+ // The hock swings out before the toes point up alongside the ear.
+ const hx=-37-11*Math.sin(up*Math.PI),hy=-12-43*up;
+ const x=-47+18*up,y=-6-78*up;
+ limb(-24,-18,hx,hy,12);limb(hx,hy,x,y,8);
+ oval(-25,-20,14,16,fur,fur);
+ limbLayer(-24,-18,hx,hy,10,fur);limbLayer(hx,hy,x,y,6,fur);
+ for(const d of [-1,1])r(hx-9,hy+6+d*3,7,3,catStyle.stripe);
+ g.save();g.translate(x,y);g.rotate(-1.35+1.62*up);
+ oval(0,0,9,12,catStyle.socks);
+ oval(0,3,4,4,'#ef9396','#a85863');
+ for(const i of [-1,0,1])oval(i*5,-6+Math.abs(i)*2,2,2,'#f8a4a7','#a85863');
+ g.restore();
+ face(11-13*bend,-62+24*bend+4*lick,bend>.4||called&&t>3.87&&t<4.01,-.47*bend,5*lick);
+ g.restore();
+}
 function drawRoom(s){
  const previous=roomCatScale,previousAge=roomAge;
  roomAge=ageOf(s);
  roomCatScale=.54*lifeSize(s);
  try{
-  paintRoom(s);
-
+  const cam=legCamera(s);
+  if(cam){
+   g.save();g.scale(cam.z,cam.z);g.translate(-cam.x,-cam.y);
+   try{paintRoom(s)}finally{g.restore()}
+  }else paintRoom(s);
  }finally{roomCatScale=previous;roomAge=previousAge}
 }
 function drawRoomInterior(s){
@@ -697,7 +741,7 @@ function paintRoom(s){
   drawUnboxing(s,delivery);
   return;
  }
- const catInFront=l.phase==='heldPawPunch'||p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
+ const catInFront=l.phase==='legLook'||l.phase==='legWash'||l.phase==='heldPawPunch'||p.y<c.y||l.phase==='scratch'&&p.y<183||flehmenTime(s,'groom')>=0;
  if(catInFront)human(s);
  if(s.house.dodge){
   const d=s.house.dodge,{frame,lift}=dodgeFrame(d);
@@ -1401,7 +1445,7 @@ function drawContact(s){
 }
 // The lens belongs to the active pointer only. Its frame never follows the cat.
 function drawLens(s){
- if(!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
+ if(legCamera(s)||!press?.catTap||s.flow||s.action||popup.open||document.hidden)return;
  if(!press.dragged&&s.catTime-press.since<.10)return;
  const radius=80,size=100,x=360-radius-4,y=radius+4+fullView.top;
  const lift=roomLift(s);
