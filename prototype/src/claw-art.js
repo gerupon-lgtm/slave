@@ -69,10 +69,9 @@ function clawPalm(a,b,cutToes){
  }
  g.restore();
 }
-function clawTool(x,y,shut,flying=false){
- g.save();g.translate(x,y);
- const handle=flying?-.71:y>260?.29:1.34;
- g.rotate((x>180?1:-1)*handle);
+function clawTool(x,y,shut,angle,scale=1){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ g.rotate(angle??((x>180?1:-1)*(y>260?.29:1.34)));
  for(const sign of [-1,1]){
   g.save();g.rotate(sign*(.09+.23*(1-shut)));
   const arm=[0,-54,0,-16,sign*10,1,sign*5,4];
@@ -106,33 +105,53 @@ function clawFace(blink,fold,angle){
  if(blink>0){g.translate(27,44);slowBlinkFace(blink)}
  g.restore();
 }
-// The upper edge stays open against the back, behind the cheek. The paw
-// swings from the elbow and folds back to the same spot on the lap.
-function clawForeleg(t){
- const b=catStyle,reach=smooth(t,0,.18)-smooth(t,.7,1.05);
- const swing=smooth(t,.18,.51)-smooth(t,.54,.87);
- const x=64+reach*(-15+50*swing),y=73+reach*(11+15*swing+11*Math.sin(Math.PI*swing));
- const ex=80+reach*(6*swing-2),ey=69+reach*3;
- const dx=x-ex,dy=y-ey;
- const angle=Math.atan2(-dx,dy),nx=Math.cos(angle),ny=Math.sin(angle);
- g.save();g.lineJoin='round';g.lineCap='round';
- // Behind the paw, short trails follow the outgoing stroke.
- if(t>.25&&t<.54){
-  const length=24*Math.sin(Math.PI*(t-.25)/.29);
-  for(const d of [-4,0,4])shape([x-12-length,y+d-length*.27,x-12,y+d],null,cream,1.35);
- }
- const contour=[[86,56],[90,59,ex+10,ey-5,ex+10,ey],
-  [ex+10,ey+7,x+8*nx-dx*.38,y+8*ny-dy*.38,x+8*nx,y+8*ny],
-  [x+10*nx-12*ny,y+10*ny+12*nx,x-10*nx-12*ny,y-10*ny+12*nx,x-8*nx,y-8*ny],
-  [x-8*nx-dx*.56,y-8*ny-dy*.56,ex-10,ey-5,67,57]];
- scratchSilhouette(contour,b.fur,()=>{
-  shape([81,55,82+3*swing,65,86,60],b.stripe,null);
-  // When the wrist folds back, the toes face forward beside the other paw.
-  g.translate(x,y);g.rotate(angle*reach);
-  scratchOval(0,2,9,9-3*reach,b.socks);
-  for(const off of [-2,2])shape([off,2+reach*3,off,6+reach],null,b.toes,.95);
- },contour,1.5);
+// Keep the elbow tucked by the ribs. In this view the paw comes towards
+// the viewer and appears larger as it sweeps across the lap.
+const clawContact=.34;
+function clawSwatPose(t){
+ const stroke=smooth(t,.22,.44),fold=smooth(t,.52,.86);
+ const lift=smooth(t,0,.18)-stroke;
+ const reach=stroke-fold,arc=4*stroke*(1-stroke);
+ return {x:66-3*lift+23*reach,y:74-lift+8*reach+8*arc,
+  elbow:79+4*reach,angle:.16*lift-.28*reach,size:1+.13*reach+.15*arc};
+}
+// Three rounded toes, with the white fur curving up over the wrist.
+function clawLapPaw(x,y,angle,size){
+ const b=catStyle;
+ g.save();g.lineCap='round';g.lineJoin='round';
+ g.translate(x,y);g.rotate(angle);g.scale(size,size);
+ const toes=[[-7,-4],[-10,-3,-10.5,4,-6,5.5],[-5,6,-4,6,-3,5.6],
+  [-1.5,7.3,2.4,7.2,3.5,5.5],[9,6.2,11,-.3,7,-4]];
+ scratchPath([...toes,[4,-8,-4,-8,-7,-4]],b.socks,null);
+ scratchPath(toes,null,ink,1.6);
+ for(const d of [-1,1])scratchPath([[d*3.2,5.2],[d*2.7,3.5,d*3.3,1.8]],null,b.toes,.88);
  g.restore();
+}
+function clawForeleg(t){
+ const b=catStyle,{x,y,elbow,angle,size}=clawSwatPose(t);
+ g.save();g.lineJoin='round';g.lineCap='round';
+ // The two contours stay open against the back and under the white paw.
+ const outer=[[85,55],[elbow+11,60,elbow+11,67,elbow+9,70],
+  [elbow+6,75,x+8,y-2,x+6,y]];
+ const inner=[[x-6,y],[x-7,y-6,elbow-13,66,67,57]];
+ scratchPath([...outer,...inner],b.fur,null);
+ scratchPath(outer,null,ink,1.5);scratchPath(inner,null,ink,1.5);
+ shape([80,55,elbow+1,64,85,59],b.stripe,null);
+ const trail=(t-clawContact+.04)/.12;
+ if(trail>0&&trail<1){
+  const len=13*Math.sin(Math.PI*trail);
+  g.save();g.globalAlpha*=Math.min(1,len/6);
+  for(const d of [-1,2.5])scratchPath([[x-14-len,y+d-len*.24],[x-14-len/2,y+d,x-14,y+d]],null,cream,1);
+  g.restore();
+ }
+ clawLapPaw(x,y,angle,size);
+ g.restore();
+}
+function deflectedClippers(t){
+ // Wait for the paw to make contact before sending the clippers off the lap.
+ const dt=Math.max(0,t-clawContact);
+ if(dt>.38)return;
+ clawTool(246+605*dt,227+106*dt+820*dt*dt,0,-.91+5.4*dt,.86);
 }
 function clawLap(v){
  const a=v.clip,t=a.t,m=a.phase,b=catStyle;
@@ -159,7 +178,8 @@ function clawLap(v){
  shape([37,58,49,45,67,40,84,39,97,34,109,32,123,32,134,35,143,41,
   149,50,151,60,148,68,139,74,125,78,52,78,41,74],b.fur,ink,1.5);
  // Keep the bib on the underside, inside the moving shoulder.
- shape([45,60,68,50,79,67,76,77,46,76],b.bib,null);
+ scratchPath([[44,63],[57,54,68,51],[80,65,79,75,67,76],
+  [60,77,49,76,44,73]],b.bib,null);
  for(let i=0;i<3;i++){
   const x=97+i*10,y=[35,33,33][i];
   shape([x,y,x+5,y,x+6,y+7,x+4,y+12,x+1,y+7],b.stripe,null);
@@ -168,8 +188,7 @@ function clawLap(v){
  for(let i=0;i<2;i++)shape([143,51+i*6,131,54+i*6,144,55+i*6],b.stripe,null);
  // Both forelegs point forward. The far paw peeks out from behind the bib.
  limb(54,62,40,73,8,b.shade);
- oval(38,74,9,6,b.socks);
- for(const dx of [-4,0])r(38+dx,75,1,4,b.toes);
+ clawLapPaw(38,74,0,.94);
  // The tail wraps around the tucked feet. The tip lifts as the cat gets restless.
  const tail=[146,53,149,59,148,64,145,69,138,72,129,74,116,75,105,75+wave*.13,97,74+wave*.32];
  shape(tail,null,ink,14);shape(tail,null,b.fur,11);
@@ -187,7 +206,7 @@ function clawLap(v){
  }
  g.restore();
  if(angry){
-  g.restore();clawTool(185+235*t,211-340*t+420*t*t,0,true);
+  g.restore();deflectedClippers(t);
   bubble('シャーッ！',238,63);return;
  }
  g.restore();

@@ -581,6 +581,7 @@ function loop(now){
     if(a.phase==='dash')touchSound('paws');
     if(a.phase==='bill')touchSound('land');
    }
+   if(a.phase==='rage'&&priorClip==='rage'&&priorClipTime<clawContact&&a.t>=clawContact)touchSound('swat');
    if(a.t>0&&(a.phase==='shred'||a.phase==='sofa')){
     const beat=scratchStroke(scratchClock(a.phase,a.t));
     const prev=priorClip===a.phase&&priorClipTime>0?scratchStroke(scratchClock(priorClip,priorClipTime)):-1;

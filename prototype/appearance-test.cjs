@@ -185,6 +185,22 @@ async function exercise(path,baseline=false){
 async function checkLayouts(){
  const {run,stage}=await init();
  const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
+ // The striking paw must stay by the shoulder and clear the planted paw.
+ for(let frame=0;frame<=75;frame++){
+  const {x,y,size}=run(`clawSwatPose(${frame}/60)`);
+  assert(Math.hypot(x-78,y-56)<=32,'claw swat overextended at frame '+frame);
+  assert(x-10*size>48,'claw swat overlaps far paw at frame '+frame);
+ }
+ assert.deepEqual(run('clawSwatPose(1.2)'),run('clawSwatPose(0)'),'claw swat did not fold back');
+ // The clippers are still until the strike, then clear the paw.
+ const toolAt=t=>{
+  run(`g.clearRect(0,0,360,360);deflectedClippers(${t})`);
+  return pixels(180,170,130,100);
+ };
+ const waiting=toolAt(0);
+ assert(waiting.some(v=>v!==0),'missing clippers');
+ assert(waiting.equals(toolAt('clawContact')),'clippers flew before the swat');
+ assert(!waiting.equals(toolAt('clawContact+.08')),'clippers did not move after contact');
  // The near shoulder joins the back. Chest fur must never show through
  // at the root of the swatting leg, even as the camera moves in.
  for(const coat of ['monaka','silver','tuxedo']){
