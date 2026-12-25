@@ -11,40 +11,63 @@ function toeSpot(i){
 function clawTip(q,length){
  return {x:q.x+Math.round(length*Math.sin(q.angle)),y:q.y-Math.round(length*Math.cos(q.angle))};
 }
+// The enlarged paw is one continuous contour. Mirror only the wrist and
+// dewclaw, keeping the saved toe indices in screen order.
 function clawPalm(a,b,cutToes){
  const front=a.paw<2,side=a.paw===0?1:-1;
  const first=clawStarts[a.paw],end=clawStarts[a.paw+1];
- // Draw the outline as one continuous paw, from wrist to fingertips.
- for(const edge of [true,false]){
-  const inset=edge?0:2,c=edge?ink:b.socks;
-  limbLayer(180,366,180,284,60-inset,c);
-  oval(180,front?263:273,97-inset,(front?56:64)-inset,c,c);
-  for(let i=first;i<end;i++){
-   const {x,y}=toeSpot(i);
-   limbLayer(x,y,x+(x<180?15:-15),y+(i-first===4?-12:25),25-inset,c);
-  }
+ const rim='#a14c59';
+ function finish(fill,edge,width=1.8){
+  g.fillStyle=fill;g.fill();
+  if(edge){g.strokeStyle=edge;g.lineWidth=width;g.stroke()}
  }
- const y=front?274:285;
- for(const edge of [true,false]){
-  const c=edge?'#a14c59':b.pad,w=edge?0:2;
-  oval(180,y-7,25-w,22-w,c,c);
-  for(const d of [-1,1])oval(180+23*d,y+6,22-w,18-w,c,c);
-  oval(180,y+10,22-w,15-w,c,c);
+ function pad(x,y,w,h,fill,edge){
+  g.beginPath();g.ellipse(x,y,w,h,0,0,2*Math.PI);finish(fill,edge);
  }
- // The carpal pad is on the wrist, with no claw or touch target.
- if(front)oval(180-17*side,342,16,12,b.belly,'#ba7d70');
+ g.save();g.lineCap='round';g.lineJoin='round';
+ g.save();g.translate(180,0);g.scale(side,1);
+ g.beginPath();g.moveTo(-55,366);
+ g.bezierCurveTo(-54,312,-103,310,-104,243);
+ g.bezierCurveTo(-105,211,-84,197,-61,211);
+ g.bezierCurveTo(-57,213,-55,212,-54,207);
+ g.bezierCurveTo(-49,174,-20,166,-4,191);
+ g.quadraticCurveTo(0,197,4,191);
+ g.bezierCurveTo(20,166,49,174,54,207);
+ g.bezierCurveTo(55,212,57,213,61,211);
+ g.bezierCurveTo(84,197,105,211,104,243);
+ if(front){
+  g.bezierCurveTo(104,264,95,274,97,287);
+  g.bezierCurveTo(102,307,95,323,76,326);
+  g.bezierCurveTo(60,329,56,346,55,366);
+ }else g.bezierCurveTo(103,310,54,312,55,366);
+ finish(b.socks,ink,2.6);
+ // The carpal pad has no claw or touch target.
+ if(front)pad(-17,342,15,11,b.belly,'#ba7d70');
+ g.restore();
+ g.save();g.translate(180,front?273:283);
+ g.beginPath();g.moveTo(0,-28);
+ g.bezierCurveTo(13,-28,17,-15,30,-11);
+ g.bezierCurveTo(56,-2,47,29,24,23);
+ g.bezierCurveTo(12,20,10,26,0,26);
+ g.bezierCurveTo(-10,26,-12,20,-24,23);
+ g.bezierCurveTo(-47,29,-56,-2,-30,-11);
+ g.bezierCurveTo(-17,-15,-13,-28,0,-28);
+ finish(b.pad,rim);
+ g.restore();
  for(let i=first;i<end;i++){
   const q=toeSpot(i),selected=i===a.toe,cut=cutToes.includes(i);
   g.save();g.translate(q.x,q.y);g.rotate(q.angle);
   if(selected&&!cut){
-   shape([-8,-13,-6,-37,6,-54,8,-15],vellum,ink);
-   shape([-7,-24,-2,-34,4,-23],'#ec9592',null);
-   oval(0,0,21,23,gold);
+   g.beginPath();g.moveTo(-7,-16);g.quadraticCurveTo(-10,-43,6,-54);
+   g.quadraticCurveTo(3,-36,9,-16);g.closePath();finish(vellum,ink,2);
+   pad(0,0,20,23,gold,'#c68439');
   }
-  oval(0,0,15,18,cut?teal:b.toePad,cut?ink:'#a14c59');
+  pad(0,0,15,18,cut?teal:b.toePad,cut?ink:rim);
+  if(!cut)pad(-5,-9,3,4,'#ffffff65');
   g.restore();
   if(cut)shape([q.x-7,q.y-1,q.x-2,q.y+5,q.x+8,q.y-7],null,cream,4);
  }
+ g.restore();
 }
 function clawTool(x,y,shut,flying=false){
  g.save();g.translate(x,y);
@@ -52,13 +75,17 @@ function clawTool(x,y,shut,flying=false){
  g.rotate((x>180?1:-1)*handle);
  for(const sign of [-1,1]){
   g.save();g.rotate(sign*(.09+.23*(1-shut)));
-  limb(0,-16,0,-54,5,'#82bbcf');
-  oval(0,-55,10,15,teal);oval(0,-56,5,9,midnight);
-  limb(0,-16,sign*10,1,5,'#d2e3ee');
-  limb(sign*10,1,sign*5,4,3,'#effcff');
+  const arm=[0,-54,0,-16,sign*10,1,sign*5,4];
+  shape(arm,null,ink,10);shape(arm,null,'#b9d7e6',6);
+  g.beginPath();g.ellipse(0,-55,10,15,0,0,2*Math.PI);
+  g.fillStyle=midnight;g.fill();
+  g.strokeStyle=ink;g.lineWidth=7;g.stroke();
+  g.strokeStyle=teal;g.lineWidth=4;g.stroke();
   g.restore();
  }
- oval(0,-16,5,5,gold);g.restore();
+ g.beginPath();g.arc(0,-16,5,0,2*Math.PI);
+ g.fillStyle=gold;g.fill();g.strokeStyle=ink;g.lineWidth=2;g.stroke();
+ g.restore();
 }
 // Anchor both ears to the same brow. Only the tips and eyelids move.
 function clawFace(blink,fold,angle){
@@ -179,12 +206,12 @@ function clawSofa(v){
   const pace=rage?2.45:1,clock=t*pace;
   const damage=rage?Math.min(18,(v.house.tears||0)+Math.floor(clawDamage(v)*t/3.8)):0;
   if(damage)sofaTears(damage);
-  scratchPose(clock%scratchCycle,1,!rage&&clock%scratchCycle>1.25);
+  scratchPose(clock%scratchCycle,1,!rage&&scratchGlance(clock),false,rage);
   if(rage){
    for(let i=0;i<18;i++){
     const d=(t*1.7+i*.31)%1;
     if(t<i*.065)continue;
-    const x=26+i%3*8+d*(i%2?58:-25),y=86-28*Math.sin(d*Math.PI)+d*48;
+    const x=13+i%3*5+d*(i%2?14:-20),y=88-23*Math.sin(d*Math.PI)+d*48;
     if(i<clawDamage(v))oval(x,y,2+i%3,2,cream,'#f7c97e');
     else r(x,y,2,1,gold);
    }
@@ -193,9 +220,9 @@ function clawSofa(v){
   cat(121,150,m==='fixed'?17+Math.floor(7*t)%4:5,.62,false);
  }
  g.restore();
- if(rage)bubble('バリバリバリッ！',198,75);
+ if(rage)bubble('バリバリバリッ！',250,57);
  else if(m==='fixed')bubble('くんくん',215,95);
- else if(m==='sofa')bubble('バリバリ…',208,75);
+ else if(m==='sofa')bubble('バリバリ…',247,57);
 }
 function drawClaws(v){
  const a=v.clip,p=a.phase,n=clawCount(v);

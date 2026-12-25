@@ -305,63 +305,125 @@ function underCouch(t,exit=0){
  shape([end+4,114-lift,end-5,111+tip-lift],null,catStyle.stripe,5);
  r(mid-2,109-lift*.5,4,4,catStyle.stripe);g.restore();
 }
-function scratchPose(t,lift=1,glance=t>scratchCycle+1.28,waiting=false){
- const beat=scratchStroke(t),active=beat>=0,side=beat%2?-1:1;
- const phase=(t%scratchBeat)/scratchBeat;
- const pull=smooth(phase,0,.72);
- const pause=t%scratchCycle;
- const sway=active?side*(2*smooth(phase,0,1)-1):
-  1-smooth(pause,1.25,1.5)-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
- const bend=active?Math.sin(phase*Math.PI):0;
- const b=catStyle,hip=48+Math.round(3*sway),back=115+Math.round(2*bend);
- const neck=40+Math.round(sway),chin=94+Math.round(2*bend+13*(1-lift));
- shadow(48,132,22,4);
- for(const d of [-1,1]){
-  const heel=48+d*10;
-  limb(hip+d*6,back,heel,129,6,d<0?b.shade:b.fur);
-  oval(heel,131,6,4,b.socks);
+// The cat faces the seam on the left. Its eye and nose stay on that side
+// of the muzzle throughout a pull, even when the shoulders dip.
+function scratchProfile(b,angry){
+ g.save();g.scale(.67,.67);
+ shape([-16,-10,-14,-24,-2,-16],b.shade,ink,2.6);
+ g.beginPath();g.moveTo(-25,3);
+ g.bezierCurveTo(-21,0,-22,-16,-6,-17);
+ g.lineTo(3,-17);g.lineTo(17,-26);g.lineTo(19,-10);
+ g.bezierCurveTo(28,1,20,16,9,18);
+ g.bezierCurveTo(-8,22,-23,19,-26,8);
+ g.quadraticCurveTo(-27,5,-25,3);
+ g.fillStyle=b.fur;g.fill();g.strokeStyle=ink;g.lineWidth=2.6;g.stroke();
+ shape([7,-15,15,-21,16,-10],b.ear,null);
+ shape([-16,-11,-12,-13,-10,-7],b.stripe,null);
+ shape([-8,-15,-3,-15,-4,-7],b.stripe,null);
+ shape([19,-6,9,-3,20,-2],b.stripe,null);
+ shape([21,1,9,3,20,5],b.stripe,null);
+ g.beginPath();g.moveTo(-25,6);
+ g.quadraticCurveTo(-21,0,-17,-1);
+ g.bezierCurveTo(-12,8,4,6,16,12);
+ g.bezierCurveTo(6,20,-21,21,-25,6);
+ g.fillStyle=b.muzzle;g.fill();
+ g.beginPath();g.ellipse(-9,-1,6,6.6,0,0,Math.PI*2);
+ g.fillStyle=b.iris;g.fill();g.lineWidth=1.8;g.stroke();
+ g.beginPath();g.ellipse(-11,-.4,4.4,5.2,0,0,Math.PI*2);g.fillStyle=ink;g.fill();
+ r(-14,-4,3,3,'white');
+ if(angry)shape([-18,-3,-3,-8],null,ink,3);
+ shape([-26,5,-20,5,-24,9],ink,null);
+ shape([-24,8,-21,11,-16,11],null,ink,1.6);
+ for(const k of [0,4])shape([-8,8+k,10,7+1.6*k],null,ink,1.4);
+ g.restore();
+}
+function scratchPaw(x,y,width){
+ g.save();g.translate(x,y);
+ g.beginPath();g.ellipse(0,0,width,4.3,0,0,2*Math.PI);
+ g.fillStyle=catStyle.socks;g.fill();
+ g.strokeStyle=ink;g.lineWidth=1.55;g.stroke();
+ for(const d of [-2,1]){
+  g.beginPath();g.moveTo(d,1);g.lineTo(d,3);
+  g.strokeStyle=catStyle.toes;g.lineWidth=.8;g.stroke();
  }
- // Place the two wrists either side of the head, with both elbows behind the shoulders.
+ g.restore();
+}
+function scratchGlance(t){
+ const phase=t%scratchCycle;
+ return phase>1.32&&phase<1.62;
+}
+function scratchPose(t,lift=1,glance=t>scratchCycle&&scratchGlance(t),waiting=false,angry=false){
+ const b=catStyle,beat=scratchStroke(t),phase=t%scratchCycle;
+ // The paw that just pulled stays low while the other one takes its turn.
+ const stroke=beat<0?smooth(phase,1.63,scratchCycle):smooth(t%scratchBeat,0,scratchBeat);
+ const reach=waiting?.32:beat<0?1-stroke:beat%2?1-stroke:stroke;
+ const lean=lift*(beat<0||waiting?0:Math.sin(stroke*Math.PI));
+ const hx=54+lean-12*(1-lift),hy=107-34*lift+2*lean;
+ const hip=81+lean,top=101-9*lift+lean;
+ g.save();g.lineJoin='round';g.lineCap='round';
+ function paint(c,w=1.6){
+  g.fillStyle=c;g.fill();g.strokeStyle=ink;g.lineWidth=w;g.stroke();
+ }
+ function strokePath(c,w){
+  g.strokeStyle=ink;g.lineWidth=w+3;g.stroke();
+  g.strokeStyle=c;g.lineWidth=w;g.stroke();
+ }
+ shadow(69,133,28,4);
+ // The tail comes from the rump and stays clear of both the head and the paws.
+ const flick=6*Math.sin(t*Math.PI*2/scratchCycle);
+ g.beginPath();g.moveTo(hip+8,top+15);
+ g.bezierCurveTo(108,top+22,115+flick,top-4,110+flick,top-14);
+ g.quadraticCurveTo(108+flick,top-20,101+flick,top-20);
+ strokePath(b.fur,8);
+ g.beginPath();g.moveTo(110+flick,top-14);
+ g.quadraticCurveTo(108+flick,top-20,101+flick,top-20);
+ g.lineCap='butt';g.strokeStyle=b.stripe;g.lineWidth=8;g.stroke();
+ g.lineCap='round';
+ g.beginPath();g.arc(101+flick,top-20,4,0,2*Math.PI);g.fillStyle=b.stripe;g.fill();
+ // Weight stays on the hind feet as the spine stretches up toward the seam.
+ g.beginPath();g.moveTo(72,112);g.quadraticCurveTo(69,126,61,130);
+ strokePath(b.shade,9);
+ scratchPaw(60,131,6);
+ g.beginPath();g.moveTo(hx-3,hy+2);
+ g.bezierCurveTo(hx+10,hy-9,hip+15,top-4,hip+14,top+16);
+ g.quadraticCurveTo(hip+14,120,87,124);
+ g.lineTo(84,130);g.lineTo(75,130);g.lineTo(77,122);
+ g.bezierCurveTo(59,121,hx-4,hy+24,hx-3,hy+2);paint(b.fur);
+ g.save();g.clip();
+ g.beginPath();g.moveTo(hx-5,hy);g.bezierCurveTo(62,hy+7,53,112,79,124);
+ g.lineTo(49,125);g.lineTo(hx-8,hy+10);g.fillStyle=b.bib;g.fill();
+ for(let i=0;i<3;i++){
+  const x=65+i*6,y=hy+(top-hy)*(.25+i*.18);
+  shape([x,y-8,x+5,y-5,x+2,y+4,x-2,y+8,x,y],b.stripe,null);
+ }
+ for(let i=0;i<2;i++)shape([96,top+13+i*5,86,top+14+i*5,94,top+16+i*5],b.stripe,null);
+ g.restore();
+ g.beginPath();g.moveTo(84,top+8);g.bezierCurveTo(74,top+5,68,117,77,122);
+ g.lineWidth=1.5;g.strokeStyle=ink;g.stroke();
+ scratchPaw(79,131,6);
+ // Both forelegs reach the same patch, with the nearer arm crossing the chest.
  for(const d of [-1,1]){
-  const k=waiting?(d===1?0:.35):active?(d===side?pull:1-pull):
-   d<0?.9*smooth(pause,1.25,1.5):1-(t<scratchCycle?smooth(pause,1.5,scratchCycle):0);
-  const x=40+d*17-k,y=128-(55-10*k+(glance&&d>0?5:0))*lift;
-  const elbow=neck+d*14;
-  for(const w of [5,3]){
-   const c=w===5?ink:d<0?b.shade:b.fur;
-   limbLayer(neck+d*8,chin+10,elbow,chin+4,w,c);
-   limbLayer(elbow,chin+4,x,y+2,w,c);
+  const k=d<0?1-reach:reach;
+  const x=36+d*6-(16-2*k)*lift,y=129-(56-13*k)*lift;
+  const sx=hx+4+d*3,sy=hy+16+d*3;
+  g.beginPath();g.moveTo(sx,sy);
+  g.quadraticCurveTo(x+14,sy+5*k+1,x,y);
+  strokePath(d<0?b.shade:b.fur,8);
+  if(d>0){
+   g.beginPath();g.arc(sx+1,sy-1,5,0,Math.PI*2);g.fillStyle=b.fur;g.fill();
   }
-  oval(x,y,5,4,b.socks);
-  for(const i of [-2,1])r(x+i,y-3,1,3,b.claws);
-  if(!waiting&&d===side&&active&&phase<.68){
-   for(const i of [-3,0,3])r(x+i,y-8,1,5,cream);
-   if(phase>.32)r(x-7,y-9,2,3,gold);
+  scratchPaw(x,y,5);
+  for(const n of [-2,1])r(x+n,y-3,1,3,b.claws);
+  if(!waiting&&beat>=0&&d===(beat%2?-1:1)&&stroke<.85){
+   for(const n of [-3,0,3])r(x+n,y-9,1,5,cream);
   }
  }
- // One contour for the shoulders and rump. The head turns in front of this layer.
- const top=chin+3;
- shape([neck-10,top,neck-11,top+6,hip-14,back-5,hip-15,back,hip-13,back+7,
-  hip-8,back+11,hip,back+12,hip+8,back+11,hip+13,back+7,hip+15,back,
-  hip+13,back-6,neck+12,top+5,neck+10,top],b.fur,ink,2);
- markCat('scratch',hip,back);
- for(const d of [-1,1])shape([neck+3+d*10,top+8,neck+3+d*4,top+9],null,b.stripe,2);
- const curl=5*Math.sin(t*4-.65);
- const tail=[hip+1,back+3,hip+9,back+4,hip+18,back+1,hip+24,back-6,
-  hip+26,back-15,hip+26+curl,back-22,hip+23+curl,back-26];
- shape(tail,null,ink,9);shape(tail,null,b.fur,6);
- shape(tail.slice(-4),null,b.stripe,6);
- shape([hip+23,back-13,hip+27,back-12],null,b.stripe,2);
- g.save();g.translate(neck,chin);
+ g.translate(hx,hy-(glance?2:0));
  if(glance){
-  g.translate(3,0);g.scale(.54,.54);g.rotate(.37);sideFace();
+  g.scale(.67,.67);face(0,0,false,-.05);
  }else{
-  for(const d of [-1,1]){
-   shape([d*12,-4,d*11,-14,d*4,-8],b.fur,ink,2);
-   r(d*10-1,-10,2,3,b.shade);
-  }
-  oval(0,-1,14,10,b.fur);
-  markCat('nape');
+  g.rotate(-.04-.12*lean);
+  scratchProfile(b,angry);
  }
  g.restore();
 }
