@@ -656,14 +656,14 @@ function legGroomPose(c,t,phase){
  for(const border of [true,false]){
   for(let i=0;i<=24;i++){
    const u=i/24,tip=smooth(u,.64,1);
-   const x=12+62*u-4*tip,y=-19+5*Math.sin(Math.PI*u)-tip*(4+2*Math.sin(t*2));
+   const x=12+62*u-4*tip,y=-22+4*Math.sin(Math.PI*u)-tip*(5+2*Math.sin(t*2));
    const size=7-tip-(border?0:2),colour=border?ink:tailColour(i);
    oval(x,y,size,size,colour,colour);
   }
  }
  // Far hind foot and the foreleg bracing on the floor.
- limb(4,-17,40,-12,9);paw(44,-11);
- limb(16,-40,28,-9,8);paw(30,-6);
+ limb(4,-17,47,-13,8);paw(51,-12);
+ limb(18,-41,31,-9,8);paw(33,-6);
  // Rotate the thigh and lower leg about the hip, unfolding the ankle last.
  const thigh=-.18+1.33*up,shin=.53+.84*up,ankle=.2+1.61*up;
  const kx=-23-22*Math.cos(thigh),ky=-16-22*Math.sin(thigh);
@@ -708,7 +708,24 @@ function legGroomPose(c,t,phase){
  g.bezierCurveTo(-9,-4,6,-5,14,-14);
  g.quadraticCurveTo(25,-26,23,-40);
  g.closePath();g.fillStyle=bib;g.fill();
- limb(1,-32,17,-6,8);paw(20,-2);
+ // The near shoulder merges into the coat under the chin. The wrist stays planted.
+ const lean=2*bend;
+ g.beginPath();
+ g.moveTo(-12+lean,-35);
+ g.quadraticCurveTo(-13+lean,-29,-9+lean,-23);
+ g.lineTo(6,-2);
+ g.lineTo(17,-5);
+ g.quadraticCurveTo(9,-22,6+lean,-30);
+ g.quadraticCurveTo(3+lean,-37,4+lean,-42);
+ g.save();
+ g.strokeStyle=ink;g.lineWidth=2.5;g.stroke();
+ g.lineTo(-7+lean,-49);g.quadraticCurveTo(-16+lean,-46,-12+lean,-35);
+ g.fillStyle=fur;g.fill();
+ g.clip();
+ r(-12+lean,-30,8,3,catStyle.tailBand);
+ r(-10+lean,-25,6,2,catStyle.tailBand);
+ g.restore();
+ paw(13,-2);
  g.save();g.translate(kx,ky);g.rotate(thigh-Math.PI/2);
  r(-11,-4,7,3,catStyle.tailBand);r(-11,2,5,3,catStyle.tailBand);g.restore();
  g.save();g.translate(x,y);g.rotate(ankle-Math.PI/2);
