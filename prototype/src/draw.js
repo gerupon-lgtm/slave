@@ -686,7 +686,7 @@ function legGroomPose(c,t,phase){
   taper(kx,ky,hx,hy,12,8);
   taper(hx,hy,x,y,8,7);
  }
- // The belly stays on the torso. Only the fold along the thigh follows the knee.
+ // The fold along the thigh follows the knee.
  const fold=-27+10*up;
  // The inner edge overlaps the back, then fades into the belly at the hip.
  const edgeX=hx+7*Math.sin(shin)+2*Math.cos(shin),edgeY=hy-7*Math.cos(shin)+2*Math.sin(shin);
@@ -701,15 +701,15 @@ function legGroomPose(c,t,phase){
  g.quadraticCurveTo(kneeX-1,kneeY,fold-2,-25);
  g.quadraticCurveTo(kneeX+2,kneeY,edgeX+1,edgeY);
  g.fillStyle=ink;g.fill();
+ // Keep the bib on the chest side of the near foreleg, even at full lean.
+ const lean=2*bend;
  g.beginPath();
- g.moveTo(1,-55);
- g.bezierCurveTo(-13,-52,fold,-43,fold,-27);
- g.quadraticCurveTo(fold,-18,fold+5,-11);
- g.bezierCurveTo(-9,-4,6,-5,14,-14);
- g.quadraticCurveTo(25,-26,23,-40);
+ g.moveTo(1,-50);
+ g.lineTo(-3+lean,-33);
+ g.lineTo(12,-11);
+ g.quadraticCurveTo(25,-23,23,-40);
  g.closePath();g.fillStyle=bib;g.fill();
  // The near shoulder merges into the coat under the chin. The wrist stays planted.
- const lean=2*bend;
  g.beginPath();
  g.moveTo(-12+lean,-35);
  g.quadraticCurveTo(-13+lean,-29,-9+lean,-23);
