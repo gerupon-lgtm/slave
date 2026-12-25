@@ -1454,46 +1454,56 @@ function drawReverse(s){
  else if(b===2&&t<1.1)bubble('バシッ バシッ',120,104);
  else if(b===3&&t<1.1)bubble('ぼわっ',117,98);
 }
-// In the bow the front paws slide forward, the back toes stay planted,
-// and the tail follows the pelvis. All coordinates are in the pet view.
+// Bend at the elbows and hocks. Keep the shoulders over the paws and
+// carry the belly up with the pelvis so the torso keeps its thickness.
 function patBody(bow,rise,flick){
- const b=catStyle,x=180-29*bow,y=237+33*bow,h=196-37*rise;
+ const b=catStyle,x=180-7*bow,y=237+19*bow;
  const foot=(x,y,w=14,h=8.6)=>{
   scratchOval(x,y,w,h,b.socks,ink,3);
   for(const dx of [-6,2])scratchPath([[x+dx,y+1],[x+dx,y+h-1]],null,b.toes,2);
  };
- const far=142-54*bow;
- limb(161,y-9,far+4,268+10*bow,13,b.neck);foot(far,272+10*bow);
- limb(226,h+20,219,260+7*rise,12,b.neck);foot(212,266+6*rise,10.5,5.2);
- stripedTail(tailCurve(32,[251,h+30],[309,h+7],[301+flick,h-61],[268+flick,h-65]),22,16,[6,14,21],26);
- const back=[[x-27,y-19],[x-4,y-63,194,h+4,225,h],[260,h-6,275,h+15,265,h+46],
-  [251,h+66,236,250,206,257+10*bow],[190,261+35*bow,x+2,y+27,x-17,y+19],
-  [x-35,y+15,x-42,y+6,x-27,y-19]];
- scratchSilhouette(back,b.fur,()=>{
-  for(let i=0;i<3;i++){
-   const sx=188+i*21,sy=h+8;
-   scratchPath([[sx-9,sy-11],[sx+3,sy-16],[sx+6,sy+3,sx+13,sy+15]],b.stripe,null);
-  }
-  // Keep the bib on the inside of the shoulder. The outside of the arm
-  // flows directly into the coat, even at the lowest point of the bow.
+ const far=142-18*bow;
+ limb(161,y-9,far+4,268+10*bow,13-2*bow,b.neck);foot(far,272+10*bow);
+ limb(226,215-12*rise,216,260,11,b.neck);foot(212,266,10.5,5.2);
+ // The shoulder joins the original coat just behind the moving cheek.
+ const chest=[[x-27,y-19],[x-4,y-63+19*bow,194,196,208,196],
+  [221,199],[224,237-5*rise],[210,248-9*rise,204,256-10*rise],
+  [189,265,x+2,y+27,x-17,y+19],[x-35,y+15,x-42,y+6,x-27,y-19]];
+ scratchSilhouette(chest,b.fur,()=>{
   scratchPath([[x-44,y-39],[x-22,y-38,x-5,y-21,x-8,y+2],
    [x-8,y+14,x-18,y+17,x-23,y+20],[x-42,y+18]],b.bib,null);
- },back,3.5);
- // Near thigh and hock. Only the crease, not a ring, separates them from the flank.
- const leg=[[225,h+20],[217,h+31,225,h+50,237,253],[238,267,235,277,239,282],
-  [260,284],[267,268,265,256,261,242],[265,h+46],[274,h+32,267,h+18,260,h+14]];
- scratchSilhouette(leg,b.fur,()=>{
-  for(const k of [26,38])scratchPath([[272,h+k-3],[253,h+k+4],[271,h+k+5]],b.stripe,null);
- },leg.slice(0,6),3);
- foot(246,283,13,6);
- const fx=182-66*bow;
+ },[chest[0],chest[1]],3.5);
+ scratchPath(chest.slice(3),null,ink,3.5);
+ // Pitch the standing sprite's back and hip about the shoulder blade.
+ // The back, thigh stripes and tail keep their original pixels and palette.
+ const atlas=coatSheet(b),a=-Math.asin(patHipLift*rise/(36*1.85));
+ const joint=(px,py)=>[80+(px-80)*Math.cos(a)-(py-86)*Math.sin(a),
+  86+(px-80)*Math.sin(a)+(py-86)*Math.cos(a)];
+ g.save();g.translate(204,291);g.scale(1.85,1.85);g.translate(-77,-127);
+ // Flex the hock between the lifted thigh and the planted rear paw.
+ const leg=[joint(84,101),[85+5*rise,111-5*rise,95+3*rise,114-2*rise,96,120],[108,120],
+  [110,110,104-4*rise,108-4*rise,...joint(106,101)]];
+ scratchPath(leg,b.fur,null);
+ scratchPath(leg.slice(0,2),null,ink,2);
+ scratchPath(leg.slice(2),null,ink,2);
+ g.drawImage(atlas,92,118,19,10,92,118,19,10);
+ g.translate(80,86);g.rotate(a);g.translate(-80,-86);
+ g.save();g.translate(119,75);g.rotate(flick*.014-.16*rise);g.translate(-119,-75);
+ g.drawImage(atlas,104,31,31,46,104,31,31,46);
+ g.restore();
+ // Keep the flank in one piece when rotated. Hide the two tips of the
+ // standing sprite's whiskers, which now move with the cheek.
+ g.drawImage(atlas,77,74,58,30,77,74,58,30);
+ r(77,87,4,3,b.fur);r(77,92,4,3,b.fur);
+ g.restore();
+ const fx=182-31*bow;
  // The elbow folds back as the paw reaches forward. Leave the upper
  // shoulder open so that there is no seam across the blade.
- const arm=[[x+14+3*bow,y-10-6*bow],[x+20+16*bow,y+2,x+16+13*bow,279,fx+12,285+4*bow],
-  [fx-10,285+3*bow],[fx-9,272+4*bow,x-14,y+15*bow,x-14,y-15-6*bow]];
+ const arm=[[x+14+3*bow,y-10-6*bow],[x+20+11*bow,y+2,x+16+9*bow,276,fx+12,285],
+  [fx-10,285],[fx-9,272,x-14,y+12*bow,x-14,y-15-6*bow]];
  scratchPath(arm,b.fur,null);
  scratchPath(arm,null,ink,3);
- foot(fx,288+4*bow);
+ foot(fx,288);
 }
 // The whole face moves with the neck. The tongue emerges under the two
 // whisker pads and has a rounded tip even when the lick is nearly over.
@@ -1577,16 +1587,16 @@ function drawPat(s){
  const lift=biting?c.biteBow*(1-smooth(t,.08,.27)):bow*smooth(c.patTime,.04,.46);
  const wave=biting?0:Math.sin((c.patTime-.18)*(still?6:12));
  const lick=lift*Math.max(0,wave)*(1-smooth(t,1.42,1.8));
- shadow(194-7*bow,292,103+18*bow,13);
+ shadow(194,292,103,13);
  if(t>=(biting?1.36:patRestAt)){cat(204,291,0,1.85);return}
  // Pivot both views about the cheeks. The profile is drawn from the
  // nose, 41 units from centre. Match the 46-pixel sprite from ear to chin.
  const turn=biting?smooth(t,.16,.31)-smooth(t,1.20,1.36):0;
  const snap=biting?smooth(t,.25,.42)-smooth(t,.96,1.35):0;
- const hx=154.05-31*bow-7*lift+24*snap,hy=209.6+32*bow-22*lift-3*lick+3*snap;
+ const hx=154.05-3*bow-2*lift+24*snap,hy=209.6+27*bow-15*lift-3*lick+3*snap;
  const scale=1.025,x=hx+41*scale,y=hy+8*scale;
  patLayer(()=>{
-  if(bow>0)patBody(bow,rise,still?0:beat*9-3*lift);
+  if(bow>0)patBody(bow,rise,still?0:beat*5-3*lift);
   else{
    g.save();g.translate(204,291);g.scale(1.85,1.85);standingBody();g.restore();
   }
@@ -1615,7 +1625,7 @@ function drawPat(s){
   if(t<.25){
    for(let j=-1;j<=1;j++){
     const k=10+(still?0:18*t/.25);
-    r(232+j*k,190-37*rise-k+Math.abs(j)*5,4,8,gold);
+    r(232+j*k,190-patHipLift*rise-k+Math.abs(j)*5,4,8,gold);
    }
   }
   if(again)bubble('ぐいっ',177,97);

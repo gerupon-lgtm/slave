@@ -334,7 +334,7 @@ function petLocked(c){
  return ['patBite','reverse','nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
 }
 // Share the current pose with the hit test, including the slow return to rest.
-const patRiseTime=.35,patRestAt=2.65;
+const patRiseTime=.35,patRestAt=2.65,patHipLift=16;
 function patBow(c){
  return smooth(c.patTime,0,patRiseTime)*smooth(patRestAt-c.timer,0,1);
 }
@@ -344,7 +344,7 @@ function patWaist(s,pt){
  const c=s.touch;
  if(s.scene!=='pet'||s.napTouch||s.scent||s.finger||c.bristle||c.puff||petLocked(c))return false;
  // Sweep the original oval upwards so the player can follow the hip or stay put.
- const lift=c.phase==='pat'?37*patBow(c)*(c.pats===1?.58:1):0;
+ const lift=c.phase==='pat'?patHipLift*patBow(c)*(c.pats===1?.58:1):0;
  const dy=pt.y-clamp(pt.y,204-lift,204);
  if(Math.hypot((pt.x-247)/34,dy/30)>1)return false;
  if(c.phase!=='pat'){

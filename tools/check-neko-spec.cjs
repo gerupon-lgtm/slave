@@ -82,6 +82,18 @@ async function checkRotation(page, selected, touch) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await plate.getAttribute('data-angle'),'0');
+  assert(!await home.isVisible());
+  const diagram=page.locator('.diagram');
+  assert.doesNotMatch(await diagram.innerText(),/ドラッグ|スワイプ|回転|回[しすせ]|[‹›]/);
+  assert.doesNotMatch(await diagram.getAttribute('aria-label'),/ドラッグ|スワイプ|回転/);
+  // Keep the angle scale keyboard-accessible without an instruction banner.
+  const bearing=plate.getByRole('slider',{name:'猫の向き'});
+  await bearing.press('ArrowRight');
+  await angle(15);
+  assert.equal(await bearing.getAttribute('aria-valuenow'),'15');
+  await bearing.press('Home');
+  await angle(0);
+  assert(!await home.isVisible());
   assert(!await detail.isVisible());
   const front = await probes();
   assert.equal(front.length,8);
