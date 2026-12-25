@@ -1222,7 +1222,7 @@ function sleeve(x,y,angle,scale){
 }
 // The standing sprite already has a head. Copy only the back, legs and
 // paws, filling in the neck behind the moving cheek and collar.
-function standingCloseup(dx,dy,closed,angle,jaw=0){
+function standingBody(){
  r(-19,-52,25,2,ink);
  r(-19,-50,25,34,catStyle.fur);
  r(-35,-30,19,14,ink);
@@ -1230,6 +1230,9 @@ function standingCloseup(dx,dy,closed,angle,jaw=0){
  g.drawImage(coatSheet(catStyle),81,0,71,97,4,-127,71,97);
  g.drawImage(coatSheet(catStyle),70,97,82,12,-7,-30,82,12);
  g.drawImage(coatSheet(catStyle),0,109,152,27,-77,-18,152,27);
+}
+function standingCloseup(dx,dy,closed,angle,jaw=0){
+ standingBody();
  face(-27+dx,-44+dy,closed,angle,0,jaw);
 }
 // The nose on the cat sheet is just left of the middle of the muzzle.
@@ -1451,7 +1454,176 @@ function drawReverse(s){
  else if(b===2&&t<1.1)bubble('バシッ バシッ',120,104);
  else if(b===3&&t<1.1)bubble('ぼわっ',117,98);
 }
+// In the bow the front paws slide forward, the back toes stay planted,
+// and the tail follows the pelvis. All coordinates are in the pet view.
+function patBody(bow,rise,flick){
+ const b=catStyle,x=180-29*bow,y=237+33*bow,h=196-37*rise;
+ const foot=(x,y,w=14,h=8.6)=>{
+  scratchOval(x,y,w,h,b.socks,ink,3);
+  for(const dx of [-6,2])scratchPath([[x+dx,y+1],[x+dx,y+h-1]],null,b.toes,2);
+ };
+ const far=142-54*bow;
+ limb(161,y-9,far+4,268+10*bow,13,b.neck);foot(far,272+10*bow);
+ limb(226,h+20,219,260+7*rise,12,b.neck);foot(212,266+6*rise,10.5,5.2);
+ stripedTail(tailCurve(32,[251,h+30],[309,h+7],[301+flick,h-61],[268+flick,h-65]),22,16,[6,14,21],26);
+ const back=[[x-27,y-19],[x-4,y-63,194,h+4,225,h],[260,h-6,275,h+15,265,h+46],
+  [251,h+66,236,250,206,257+10*bow],[190,261+35*bow,x+2,y+27,x-17,y+19],
+  [x-35,y+15,x-42,y+6,x-27,y-19]];
+ scratchSilhouette(back,b.fur,()=>{
+  for(let i=0;i<3;i++){
+   const sx=188+i*21,sy=h+8;
+   scratchPath([[sx-9,sy-11],[sx+3,sy-16],[sx+6,sy+3,sx+13,sy+15]],b.stripe,null);
+  }
+  // Keep the bib on the inside of the shoulder. The outside of the arm
+  // flows directly into the coat, even at the lowest point of the bow.
+  scratchPath([[x-44,y-39],[x-22,y-38,x-5,y-21,x-8,y+2],
+   [x-8,y+14,x-18,y+17,x-23,y+20],[x-42,y+18]],b.bib,null);
+ },back,3.5);
+ // Near thigh and hock. Only the crease, not a ring, separates them from the flank.
+ const leg=[[225,h+20],[217,h+31,225,h+50,237,253],[238,267,235,277,239,282],
+  [260,284],[267,268,265,256,261,242],[265,h+46],[274,h+32,267,h+18,260,h+14]];
+ scratchSilhouette(leg,b.fur,()=>{
+  for(const k of [26,38])scratchPath([[272,h+k-3],[253,h+k+4],[271,h+k+5]],b.stripe,null);
+ },leg.slice(0,6),3);
+ foot(246,283,13,6);
+ const fx=182-66*bow;
+ // The elbow folds back as the paw reaches forward. Leave the upper
+ // shoulder open so that there is no seam across the blade.
+ const arm=[[x+14+3*bow,y-10-6*bow],[x+20+16*bow,y+2,x+16+13*bow,279,fx+12,285+4*bow],
+  [fx-10,285+3*bow],[fx-9,272+4*bow,x-14,y+15*bow,x-14,y-15-6*bow]];
+ scratchPath(arm,b.fur,null);
+ scratchPath(arm,null,ink,3);
+ foot(fx,288+4*bow);
+}
+// The whole face moves with the neck. The tongue emerges under the two
+// whisker pads and has a rounded tip even when the lick is nearly over.
+function patHead(cx,cy,lift,lick,shut,turn){
+ // Use the regular close-up sprite until the head actually tilts or turns.
+ if(lift<.14&&turn<.08){
+  g.save();g.translate(cx,cy);g.scale(1.85,1.85);
+  face(0,0,false,-.17*lift);
+  g.restore();return;
+ }
+ const b=catStyle,ear=lift*17,nose=-6+2*lift+29*turn;
+ g.save();g.translate(cx,cy);g.rotate(-.185*lift+.04*lick);g.scale(.96-.035*turn,1);
+ const head=[[-43,-14],[-41,-23],[-39-ear,-44+ear*.6,-38-ear,-51+ear*.6,-35-ear,-48+ear*.6],[-20,-33],
+  [-9,-37,11,-37,22,-33],[36+ear,-47+ear*.6],[42+ear,-50+ear*.6,41+ear,-40+ear*.6,41,-21],
+  [58,8,41,33,0,33],[-39,33,-57,12,-43,-14]];
+ scratchSilhouette(head,b.fur,()=>{
+  for(const d of [-1,1]){
+   g.save();g.scale(d,1);
+   scratchPath([[22+2*lift,-33+lift],[36+ear,-45+ear*.6+3*lift],[39-lift,-22-lift]],b.shade,null);
+   scratchPath([[25-lift,-32],[36+ear,-40+ear*.6-2*lift],[37+lift,-24+lift]],b.ear,null);
+   for(let i=0;i<2;i++)scratchPath([[49,-17+11*i],[30,-12+11*i],[50,-9+11*i]],b.stripe,null);
+   g.restore();
+  }
+  for(const x of [-23,-2,19])scratchPath([[x-6,-37],[x+5,-37],[x+4,-14-6*lift],[x-4,-15-6*lift]],b.stripe,null);
+  scratchPath([[nose,-18-10*lift],[nose-14,-3-6*lift,nose-15,12,-49,12-10*lift],[-41,42],[46,42],[48,12-10*lift],
+    [nose+20,10-5*lift,nose+13,-7-5*lift,nose,-18-10*lift]],b.muzzle,null);
+ },head,3.5);
+ const high=5-14*lift-1.5*lick;
+ g.translate(nose,high);
+ for(const d of [-1,1]){
+  g.save();g.scale(d===1?1-.54*turn:-1,1);
+  const open=(1-lift)*(1-lift)*6.7+(shut?0:2.6);
+  if(open>1){
+   scratchOval(18,-2,9.5,open,b.iris,ink,2);
+   scratchOval(17-1.5*d,-2,6.8,open,ink);
+   if(open>2)scratchOval(17-3*d,-2-open*.44,1.9,1.8,cream);
+  }
+  if(open<4)scratchPath([[8,-2],[13,-6,23,-4,29,-4]],null,ink,3.2);
+  for(let k=0;k<2;k++)scratchPath([[22,10+7*k],[53+k*3,7+11*k]],null,ink,1.8);
+  g.restore();
+ }
+ if(lick>.04){
+  const tip=16+13*lick;
+  scratchOval(0,16,11,5,ink);
+  scratchPath([[-8,15],[-10,tip+3,-6,tip+5,0,tip+5],[7,tip+5,10,tip+1,8,15]],'#ff94a0','#883546',2);
+  scratchPath([[0,16],[0,17+5*lick]],null,'#d45f72',1.8);
+ }
+ scratchPath([[-6,4],[6,4],[0,10]],ink,null);
+ scratchPath([[0,8],[0,13]],null,ink,2.3);
+ scratchPath([[-12,13],[-7,18,-3,17,0,13],[4,17,9,18,12,13]],null,ink,2.4);
+ g.restore();
+}
+// Match the native pixel grid and 1.85x magnification of cat(204,291,…).
+// The hand and speech bubbles stay in screen coordinates.
+let patSheet,patDraft;
+function patLayer(paint){
+ if(!patSheet){
+  patDraft=document.createElement('canvas');patDraft.width=152*3;patDraft.height=136*3;
+  patSheet=document.createElement('canvas');patSheet.width=152;patSheet.height=136;
+ }
+ const main=g;
+ g=patDraft.getContext('2d');g.save();
+ try{
+  g.imageSmoothingEnabled=false;g.lineCap='round';g.lineJoin='round';
+  g.scale(3,3);g.clearRect(0,0,152,136);
+  g.translate(77,127);g.scale(1/1.85,1/1.85);g.translate(-204,-291);
+  paint();
+ }finally{g.restore();g=main}
+ // Sample the centre of each sprite pixel for a clean edge at game size.
+ const pixels=patSheet.getContext('2d');pixels.imageSmoothingEnabled=false;
+ pixels.clearRect(0,0,152,136);pixels.drawImage(patDraft,0,0,152,136);
+ g.save();g.translate(204,291);g.scale(1.85,1.85);
+ g.drawImage(patSheet,-77,-127);g.restore();
+}
+function drawPat(s){
+ const c=s.touch,t=c.timer,biting=c.phase==='patBite',still=reduceMotion();
+ const again=c.pats>=2&&t>.85&&t<1.65;
+ const beat=still?0:Math.sin(Math.min(1,t/.28)*Math.PI);
+ const bow=biting?c.biteBow*(1-smooth(t,.14,.4)):patBow(c);
+ const rise=bow*Math.min(1,(c.pats===1?.58:.87)+beat*.13+(again?.13:0));
+ const lift=biting?c.biteBow*(1-smooth(t,.08,.27)):bow*smooth(c.patTime,.04,.46);
+ const wave=biting?0:Math.sin((c.patTime-.18)*(still?6:12));
+ const lick=lift*Math.max(0,wave)*(1-smooth(t,1.42,1.8));
+ shadow(194-7*bow,292,103+18*bow,13);
+ if(t>=(biting?1.36:patRestAt)){cat(204,291,0,1.85);return}
+ // Pivot both views about the cheeks. The profile is drawn from the
+ // nose, 41 units from centre. Match the 46-pixel sprite from ear to chin.
+ const turn=biting?smooth(t,.16,.31)-smooth(t,1.20,1.36):0;
+ const snap=biting?smooth(t,.25,.42)-smooth(t,.96,1.35):0;
+ const hx=154.05-31*bow-7*lift+24*snap,hy=209.6+32*bow-22*lift-3*lick+3*snap;
+ const scale=1.025,x=hx+41*scale,y=hy+8*scale;
+ patLayer(()=>{
+  if(bow>0)patBody(bow,rise,still?0:beat*9-3*lift);
+  else{
+   g.save();g.translate(204,291);g.scale(1.85,1.85);standingBody();g.restore();
+  }
+  if(turn>=.08||lift>=.14){
+   scratchOval(hx+4-18*snap,hy+27,27,11,red,ink,3);
+   scratchOval(hx-3-12*snap,hy+36,6.5,6.5,gold,ink,2);
+  }
+  if(turn>=.8){
+   g.save();g.translate(x,y);g.scale(-scale,scale);
+   sofaProfile(false);
+   g.restore();
+  }else patHead(hx,hy,lift,lick,biting?t<.09:wave>-.42,turn);
+ });
+ if(biting){
+  const grip=t>=.41&&t<.98;
+  if(t>.1&&t<1.36){
+   const enter=1-smooth(t,.1,.41),pull=smooth(t,.98,1.36);
+   sleeve(x-12+170*enter+171*pull,y+13-84*enter-44*pull,-.29,1.66);
+   if(grip){
+    oval(x-9,y+8,9,3,ink);
+    canine(r,x-13,y+8);canine(r,x-5,y+8);
+    bubble('ガブッ！',166,112);
+   }
+  }
+ }else{
+  if(t<.25){
+   for(let j=-1;j<=1;j++){
+    const k=10+(still?0:18*t/.25);
+    r(232+j*k,190-37*rise-k+Math.abs(j)*5,4,8,gold);
+   }
+  }
+  if(again)bubble('ぐいっ',177,97);
+  else if(c.pats>=2&&t<.77)bubble('ぺろぺろ',113,116);
+ }
+}
 function drawContact(s){
+ if(s.touch.phase==='pat'||s.touch.phase==='patBite')return drawPat(s);
  if(s.touch.bristle||s.touch.puff&&s.touch.phase==='idle')return drawReverse(s);
  const a=s.touch,m=a.phase,t=a.timer;
  if(m==='content'){

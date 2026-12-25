@@ -525,6 +525,7 @@ function registerChecks(){
   },base,id);
  }
  group='なでる・抱っこ';
+ add('waist','腰トントン','しっぽの付け根の少し手前を、指で軽くトントン。',v=>beginPet(v,'quiet'));
  add('sakanade','さかなで','背中をなでたときの、ちょっとした変化に注目。',v=>{
   beginPet(v,'more');
  },'','sakanade');

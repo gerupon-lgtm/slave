@@ -131,6 +131,7 @@ function greetingCues(previous){
  }
 }
 const reactionCues={
+ patBite:[[.41,'nip']],
  reverseNip:[[.14,'nip']],
  reverse:[[0,'growl'],[reverseTiming.bite+.13,'nip'],[reverseTiming.punch+.2,'swat']],
  delivery:[[.6,'sniff'],[.96,'sniff'],[2.28,'sniff'],[2.65,'sniff']],

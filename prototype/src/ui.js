@@ -1049,6 +1049,12 @@ function hud(){
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「'+biteThought(rank.level)+'」'
  })[s.touch.phase]||((lessons()&(skipHints|learnedStroke))?s.name+'のそばに、そっと手を伸ばした。':'頭や背中を指でそっと なでてみよう。');
+ if(currentCheck?.id==='waist'&&s.scene==='pet'&&s.touch.phase==='idle'&&!s.finger&&!s.touch.bristle)
+  msg='しっぽの付け根の少し手前を、指でトントン。';
+ if(s.scene==='pet'&&s.touch.phase==='pat')
+  msg=s.touch.timer>1.8?'下僕「……止めると舌も止まる。」':s.touch.pats===1?'お尻がすこし上がった。':'下僕「……何をなめてるの？」';
+ if(s.scene==='pet'&&s.touch.phase==='patBite')
+  msg=s.touch.timer<.41?'ぴたっ。':s.touch.timer<.98?'':'下僕「……最後の１回、いらなかったか。」';
  if(currentCheck?.id==='sakanade'&&s.scene==='pet'&&s.touch.phase==='idle'&&!s.touch.bristle&&!s.finger)
   msg='背中をそっとなでてみよう。';
  if(s.scene==='pet'&&s.touch.bristle&&!s.finger){

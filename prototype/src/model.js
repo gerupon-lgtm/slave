@@ -264,7 +264,11 @@ function isPurring(s){
 function newTouch(){
  return {phase:'idle',timer:0,travel:0,requests:0,mood:'',limit:0};
 }
-function touchPhase(c,phase){c.phase=phase;c.timer=0}
+function touchPhase(c,phase){
+ if(c.phase==='pat'&&phase!=='pat'){delete c.pats;delete c.patTime}
+ if(c.phase==='patBite')delete c.biteBow;
+ c.phase=phase;c.timer=0;
+}
 function beginPet(s,forced=''){
  const c=s.touch=newTouch();
  ensureNature(s);
@@ -327,7 +331,39 @@ function backStroke(s,press,prev,pt){
  return true;
 }
 function petLocked(c){
- return ['reverse','nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
+ return ['patBite','reverse','nip','bite','grab','handKick','free','kickDuel','content'].includes(c.phase);
+}
+// Share the current pose with the hit test, including the slow return to rest.
+const patRiseTime=.35,patRestAt=2.65;
+function patBow(c){
+ return smooth(c.patTime,0,patRiseTime)*smooth(patRestAt-c.timer,0,1);
+}
+// Tap the lower back, just ahead of the tail. Keep the contact rhythm
+// separate from stroke distance and the cat's original response to petting.
+function patWaist(s,pt){
+ const c=s.touch;
+ if(s.scene!=='pet'||s.napTouch||s.scent||s.finger||c.bristle||c.puff||petLocked(c))return false;
+ // Sweep the original oval upwards so the player can follow the hip or stay put.
+ const lift=c.phase==='pat'?37*patBow(c)*(c.pats===1?.58:1):0;
+ const dy=pt.y-clamp(pt.y,204-lift,204);
+ if(Math.hypot((pt.x-247)/34,dy/30)>1)return false;
+ if(c.phase!=='pat'){
+  newFeeling(s);
+  c.patTime=0;c.pats=0;s.pet=0;
+ }else if(c.timer>patRestAt-1){
+  // Mirror the settling curve onto the rise; the count lasts a little longer.
+  c.patTime=patRiseTime*Math.max(0,patRestAt-c.timer);
+ }
+ const base=s.nature==='patient'?8:s.nature==='sensitive'?6:7;
+ const mood=s.contact.tone==='open'?1:s.contact.tone==='cross'?-1:0;
+ const limit=clamp(base+mood+Math.round((traitValue(s,'touch')-50)/40),5,10);
+ touchPhase(c,'pat');
+ if(++c.pats>=limit){
+  c.biteBow=patBow(c);
+  touchPhase(c,'patBite');
+  note(s,diaryLines.touch.patBite);
+ }else if(c.pats===2)note(s,diaryLines.touch.pat);
+ return true;
 }
 // Only movement over fur counts. A stationary finger, the nose greeting and
 // time spent in the background cannot push the cat past its tolerance.
@@ -383,6 +419,13 @@ function tickPet(s,dt){
   return;
  }
  c.timer+=dt;
+ if(c.phase==='pat'||c.phase==='patBite'){
+  const happy=c.phase==='pat';
+  // The tongue keeps its own rhythm across taps. Resting clears the count.
+  if(happy)c.patTime+=dt;
+  if(c.timer>=(happy?3:1.8))touchPhase(c,'idle');
+  return;
+ }
  // Keep the current width when the player changes direction mid-transition.
  if(c.puff!=null){
   const inflate=c.bristle>=3;
@@ -910,6 +953,8 @@ const diaryLines={
   water:'器をすすいで、新しい水を入れた。',
  },
  touch:{
+  pat:'腰をトントンしたら、うつろな目で空中をペロペロ。',
+  patBite:'腰をトントンしすぎた。空気をなめていた口で、ガブッ。',
   punch:'しっぽを膨らませ、ガブッときてから猫パンチ。',
   reverse:'毛並みに逆らったら、指をかぷっとされた。',
   snack_eat:'手のひらのおやつをひと粒。ぺろり。',snack_refuse:'おやつに顔を背けた。今日はしまっておこう。',
@@ -1742,13 +1787,20 @@ function valid(s){
   if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.mood!=='wrestle'||!['empty','done'].includes(s.meal))return false;
   if(c.challenge!==undefined&&(c.challenge!==true||!['handKick','free'].includes(c.phase)))return false;
  }
+ if(c?.phase==='pat'||c?.phase==='patBite'){
+  if(s.scene!=='pet'||s.finger||s.napTouch||s.scent||c.bristle||c.puff)return false;
+ }
+ if(c?.phase==='patBite'?!num(c.biteBow,1):c?.biteBow!==undefined)return false;
+ if(c?.phase==='pat'){
+  if(!Number.isInteger(c.pats)||c.pats<1||c.pats>9||!num(c.patTime,30)||c.timer>c.patTime)return false;
+ }else if(c?.pats!==undefined||c?.patTime!==undefined)return false;
  if(c?.puff!==undefined&&!num(c.puff,1))return false;
  if(c?.showStrokes!==undefined&&(c.showStrokes!==true||c.phase!=='reverse'))return false;
  if(c&&(c.bristle!==undefined||c.settle!==undefined||c.phase==='reverse')&&
     (![1,2,3,4].includes(c.bristle)||!num(c.settle,settleSeconds)||!c.settle))return false;
  if(c?.flehmen!==undefined&&c.flehmen!==true)return false;
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
-  choice(c.phase,'reverse','idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
+  choice(c.phase,'pat','patBite','reverse','idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
  return !!(s?.schema===1&&validKitchen(s)&&validDiary(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&

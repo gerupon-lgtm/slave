@@ -192,6 +192,7 @@ stage.onpointerdown=e=>{
  const now=e.timeStamp??last;
  tapDeadline(now);
  press={id:e.pointerId,scene:s.scene,...coord(e)};
+ if(s.scene==='pet'&&!s.finger&&!s.napTouch&&!petLocked(s.touch)&&(e.button??0)===0)press.patAt=now;
  if(s.scene==='room'&&s.life.phase==='wormRoll'&&!s.action&&!s.chore&&
     !canReachBelly(s)&&(catHit(press)||dist(press,roomCatCenter())<20)){
   pendingTap=tapSeries=press=null;
@@ -245,7 +246,7 @@ stage.onpointermove=e=>{
   steer();return;
  }
  if(press.dragged||dist(pt,press)>4){
-  delete press.floorAt;interact(pt,false);
+  delete press.floorAt;delete press.patAt;interact(pt,false);
  }
 };
 // Clear the already painted frame as well, even if the next frame is paused.
@@ -290,6 +291,11 @@ stage.onpointerup=e=>{
   if(!press)return;
  }
  const end=releasePointer();
+ // Wait until release. A drag starting on the same patch is still a stroke.
+ if(end.patAt!=null&&!end.dragged&&!popup.open&&(e.timeStamp??last)-end.patAt<=450&&
+    (e.clientX==null||dist(end,coord(e))<=4)&&patWaist(s,end)){
+  stopPurr(true);touchSound('touch',.07);until=0;save();hud();return;
+ }
  if(end.drop){
   if(!end.dragged&&!popup.open&&(e.clientX==null||dist(end,coord(e))<=14))collectDrop(end.drop);
   return;
@@ -680,6 +686,7 @@ function loop(now){
   trackSceneSongs(s);
   syncScore(s.flow);syncCrunch(s);syncMusic();
   if(sniffDelivery(s.visit))reactionSounds('delivery',s.visit.t);
+  if(s.scene==='pet'&&s.touch.phase==='patBite')reactionSounds('patBite',s.touch.timer);
   if(s.scene==='pet'&&s.touch.phase==='reverse'){
    const {level,t}=reversePose(s.touch);
    if(level===1)reactionSounds('reverseNip',t);

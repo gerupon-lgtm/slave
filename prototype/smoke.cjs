@@ -277,6 +277,25 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(voices.length,beforeQuiet);rub();rub();assert.equal(s.touch.phase,'nip');assert(!voice);
  activate('more');run(1);s.contact.onset=132;rub();assert(!voice);rub();assert(voice);
  assert($('say').textContent.includes('ゴロ'));activate('masterAudio');activate('leave');
+ // Only a short release over the waist counts. A swipe must still be a stroke.
+ {
+  activate('quiet');run(1);
+  const waist=(x=247)=>({...point(x,207),timeStamp:now});
+  stage.onpointerdown(waist());stage.onpointercancel(waist());stage.onpointerup(waist());
+  stage.onpointerdown(waist());run(11);stage.onpointerup(waist());
+  stage.onpointerdown(waist());stage.onpointerup(waist(260));
+  assert.equal(s.touch.phase,'idle');
+  stage.onpointerdown(waist());drag(249,207);stage.onpointerup(waist(249));run(4);
+  assert.equal(s.touch.phase,'pat');assert.equal(s.touch.pats,1);assert(!voice);
+  stage.onpointerdown(waist());drag(182,205);stage.onpointerup(waist(182));
+  assert.equal(s.touch.phase,'reverse');assert(!s.touch.pats);
+  activate('quiet');run(1);
+  for(let i=0;i<10&&s.touch.phase!=='patBite';i++){
+   stage.onpointerdown(waist());stage.onpointerup(waist());run(4);
+  }
+  assert.equal(s.touch.phase,'patBite');run(40);assert.equal(s.touch.phase,'idle');
+  activate('leave');assert.equal(localStorage.getItem(key),data);
+ }
  activate('exit');console.log('23 Hz, vibration-only, stop, re-stroke, pause and bite transition OK');
  for(const grip of [true,false]){
   activate('replay');data=localStorage.getItem(key);

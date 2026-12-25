@@ -9,6 +9,7 @@ async function checkRotation(page, selected, touch) {
   const plate = page.locator('.plate');
   const home = page.locator('#homeView');
   const detail = page.locator('#padDetail');
+  const waist = plate.locator('button[data-part="waist"]');
   const probes = () => plate.locator('#leaders .leader polyline').evaluateAll(lines =>
     lines.map(line => {
       const p = line.points.getItem(line.points.numberOfItems - 1);
@@ -37,12 +38,48 @@ async function checkRotation(page, selected, touch) {
       await page.mouse.up();
     }
   }
-  async function turn(direction, expected) {
-    const before = await selected();
+  async function turn(direction, expected, part) {
+    const expectedPart = part ?? await selected();
     const {x,y,width:w,height:h} = await plate.boundingBox();
     await drag(x+w*(.5-direction*.25),y+h*.55,direction*w*.5);
     await angle(expected);
-    assert.equal(await selected(),before,'ドラッグで部位が切り替わりました');
+    assert.equal(await waist.isVisible(),expected===180,'腰は背面でだけ表示します');
+    assert.equal(await selected(),expectedPart,'回転後に意図しない部位が選択されました');
+  }
+  async function checkWaist() {
+    assert.match(await waist.innerText(),/腰/);
+    const pads = plate.locator('button[data-part="pads"]');
+    await pads.tap();
+    assert.equal(await selected(),'pads');
+    const box = await plate.locator('#drawing').boundingBox();
+    const x = box.x + box.width*432/800, y = box.y + box.height*527/800;
+    if (touch) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+    assert.equal(await selected(),'waist','背中の腰を直接タップしても説明が開きません');
+    assert.equal(await plate.getAttribute('data-reaction'),'none');
+    const rear = new Set();
+    for (let i=0; i<9; i++) {
+      rear.add(await selected());
+      await page.locator('#next').tap();
+    }
+    assert.equal(rear.size,9);
+    assert.equal(await selected(),'waist');
+    await page.locator('#next').tap();
+    await page.locator('#prev').tap();
+    assert.equal(await selected(),'waist');
+    await pads.tap();
+    assert.equal(await selected(),'pads');
+    await waist.tap();
+    await angle(180);
+    assert.equal(await selected(),'waist');
+    assert.match(await page.locator('#tag').innerText(),/腰/);
+    const text = await page.locator('#readout').innerText();
+    assert.match(text,/トントン/);
+    assert.match(text,/噛|かみつ|かむ|カプ|ガブ/);
+    assert.equal(await plate.getAttribute('data-reaction'),'none');
+    assert.notEqual(await plate.getAttribute('data-mode'),'closeup');
+    assert(!await page.locator('#closeUp').isVisible());
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await plate.getAttribute('data-angle'),'0');
   assert(!await detail.isVisible());
@@ -57,10 +94,19 @@ async function checkRotation(page, selected, touch) {
   await angle(90);
   assert.equal(await selected(),'pads');
   assert(await detail.isVisible());
-  for (const a of [180,270,0]) await turn(1,a);
+  const padTitle = await page.locator('#unit').innerText();
+  await turn(1,180,'waist');
+  assert.notEqual(await page.locator('#unit').innerText(),padTitle);
+  await turn(1,270,'pads');
+  await turn(1,0);
   await turn(-1,270);
+  await turn(-1,180,'waist');
+  await checkWaist();
   await home.tap();
   await angle(0);
+  assert.equal(await waist.count(),0);
+  assert.equal(await plate.getAttribute('data-reaction'),'none');
+  assert.equal(await page.locator('#unit').innerText(),padTitle);
   assert.equal(await selected(),'pads');
   assert(await detail.isVisible());
   await page.locator('#next').tap();
@@ -108,7 +154,7 @@ async function checkRotation(page, selected, touch) {
       await home.tap();
       await angle(0);
       await turn(1,90);
-      await turn(1,180);
+      await turn(1,180,'waist');
       await react(245,30,.45,'none');
       await react(510,-30,.10,'tail');
       await home.tap();
@@ -167,6 +213,7 @@ async function check(browser, width, height) {
     await page.locator('#next').tap();
   }
   assert.equal(new Set(cycle).size, 8);
+  assert(!cycle.includes('waist'),'正面で腰の仕様を表示しています');
   assert.equal(await selected(), cycle[0]);
   for (const id of cycle.reverse()) {
     await page.locator('#prev').tap();
@@ -210,7 +257,7 @@ async function check(browser, width, height) {
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(width+'×'+height+' '+(width<600?'タッチ':'マウス')+'回転・正面復帰・肉球の別図・部位8か所・解説・前後の巡回・個体情報の固定と再表示・保存領域の分離 OK');
+  console.log(width+'×'+height+' '+(width<600?'タッチ':'マウス')+'回転・背面限定の腰の解説と９部位巡回・正面復帰・肉球の別図・通常８部位・前後の巡回・個体情報の固定と再表示・保存領域の分離 OK');
 }
 
 (async () => {

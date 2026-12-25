@@ -574,6 +574,49 @@ vm.runInNewContext(code+'\n('+function tests(){
   }
   const nature=w.nature;w.scene='room';assert(tomorrow(w));assert.equal(w.nature,nature);
  }
+ // Patting the lower back has its own limit. Even a wrestler stops after the bite.
+ {
+  const waist={x:247,y:207},pat=v=>patWaist(v,waist);
+  const restore=v=>{
+   const w=JSON.parse(JSON.stringify(v));assert(valid(w));resume(w,12345);
+   assert.deepEqual(w.touch,v.touch);return w;
+  };
+  for(const nature of ['patient','sensitive','playful']){
+   let v=fresh();v.nature=nature;beginPet(v,'wrestle');
+   assert(!patWaist(v,{x:148,y:207}));
+   let count=0;
+   do{
+    assert(pat(v));count++;assert(valid(v));assert(!isPurring(v));
+    if(v.touch.phase==='patBite')break;
+    assert.equal(v.touch.phase,'pat');assert.equal(v.touch.pats,count);
+    run(v,.18);
+    if(count===3)v=restore(v);
+   }while(count<10);
+   assert(count>=5);assert.equal(v.touch.phase,'patBite');
+   assert(!('pats' in v.touch));assert(petLocked(v.touch));assert(!pat(v));assert(!stroke(v,80));
+   v=restore(v);run(v,2);
+   assert.equal(v.touch.phase,'idle');assert.equal(v.touch.mood,'wrestle');assert(!('biteBow' in v.touch));
+  }
+  const v=fresh();beginPet(v,'quiet');
+  const high={x:247,y:165};
+  assert(!patWaist(v,high));assert(pat(v));run(v,.4);
+  assert(patWaist(v,high));run(v,2.2);
+  const bow=patBow(v.touch);assert(bow>0&&bow<1);
+  assert(pat(v));assert(Math.abs(patBow(v.touch)-bow)<1e-9);
+  run(v,2.94);assert(!patWaist(v,high));assert(pat(v));
+  assert.equal(v.touch.pats,4);assert.equal(v.touch.patTime,0);assert(valid(v));
+  beginPet(v,'quiet');
+  assert(pat(v));run(v,3.5);assert.equal(v.touch.phase,'idle');assert(!('pats' in v.touch));
+  assert(pat(v));assert.equal(v.touch.pats,1);
+  assert(stroke(v,54));assert.equal(v.touch.phase,'stroke');assert(!('pats' in v.touch));assert(valid(v));
+  beginPet(v,'quiet');assert(pat(v));run(v,.18);assert(pat(v));
+  assert(backStroke(v,{},waist,{x:183,y:205}));assert(!('pats' in v.touch));
+  run(v,1.5);assert.equal(v.touch.bristle,1);assert(!pat(v));
+  beginPet(v,'quiet');assert(offerFinger(v));assert(!pat(v));
+  beginPet(v,'quiet');assert(startScent(v));assert(!pat(v));
+  const nap=fresh();nap.life.phase='bowlSleep';assert(enterNap(nap));assert(!pat(nap));
+  console.log('Waist pats: pause, saved limit, bite, strokes and competing interactions OK');
+ }
  // Hold the draw constant across trust levels. Even at full trust, both
  // a quiet acceptance and a refusal remain possible.
  for(const nature of ['patient','sensitive','playful']){

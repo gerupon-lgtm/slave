@@ -823,6 +823,7 @@ function scentChoice(part,count,roll){
 }
 function startScent(v){
  if(v.scene!=='pet'||v.napTouch||v.finger||v.scent||petLocked(v.touch))return false;
+ if(v.touch.phase==='pat')touchPhase(v.touch,'idle');
  v.scent={part:'',result:'',t:0};return true;
 }
 function tryScent(v,part,roll=Math.random()){
