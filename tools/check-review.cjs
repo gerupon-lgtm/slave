@@ -83,6 +83,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    const heard=await run('JSON.stringify(settings.heard)');
    const stopColor=()=>p.locator('[data-act="stopSong"]').evaluate(el=>getComputedStyle(el).backgroundColor);
    const idleColor=await stopColor();
+   const repeatButton=p.locator('[data-act="loopSong"]');
+   const checkRepeat=async on=>{
+    assert.equal(await repeatButton.getAttribute('aria-pressed'),String(on));
+    assert.equal(await repeatButton.innerText(),on?'✓ リピート ON':'リピート OFF');
+    assert.equal(await repeatButton.evaluate(el=>el.classList.contains('mint')),on);
+   };
+   await checkRepeat(false);
    assert.deepEqual(await p.locator('.songs summary small').allTextContents(),['3 / 3','5 / 5','4 / 4','4 / 4','3 / 3']);
    assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'13　ねこぱんち道場');
    assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
@@ -110,10 +117,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     },id),id+' audition');
    }
    await tap('loopSong');assert(await run('listening.source.loop'));
+   await checkRepeat(true);
    assert.notEqual(await stopColor(),idleColor,'repeat playback');
    await tap('stopSong');assert(await run('!listening'));
    assert.equal(await stopColor(),idleColor,'manual stop');
-   await tap('loopSong');await tap('listen-promotion');
+   await checkRepeat(true);
+   await tap('loopSong');await checkRepeat(false);await tap('listen-promotion');
    await p.waitForFunction(()=>$('tuneStatus').textContent==='再生終了');
    assert.equal(await stopColor(),idleColor,'natural end');
    assert.equal(await run('JSON.stringify(settings.heard)'),heard);

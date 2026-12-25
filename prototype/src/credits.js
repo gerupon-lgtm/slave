@@ -119,6 +119,12 @@ function creditsScreen(){
  btn('menu','設定に戻る')+'</section>');
 }
 function canListen(id){return previewSongs||Array.isArray(settings.heard)&&settings.heard.includes(id)}
+function updateRepeatButton(){
+ const button=popup.querySelector('[data-act="loopSong"]');
+ button.setAttribute('aria-pressed',String(repeatSong));
+ button.classList.toggle('mint',repeatSong);
+ button.textContent=repeatSong?'✓ リピート ON':'リピート OFF';
+}
 function songsPage(preview=false){
  previewSongs=testEdition&&preview;
  let number=0;
@@ -135,8 +141,9 @@ function songsPage(preview=false){
  display('songs','<section class="credits soundTest">'+heading('サウンドテスト')+
  '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'その場面を体験すると、音を消していても曲が増えます。')+'</p>'+
  '<div id="tuneStatus" role="status">♪　'+songKeys.filter(canListen).length+' / '+songbook.length+' 曲</div>'+
- row(btn('stopSong','停止'),btn('loopSong','リピート '+(repeatSong?'入':'切')))+
+ row(btn('stopSong','停止'),'<button data-act="loopSong" aria-label="リピート"></button>')+
  '<div class="songs">'+groups+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
+ updateRepeatButton();
  // Keep a category opened near the bottom from expanding entirely out of sight.
  for(const group of popup.querySelectorAll?.('.songs details')||[]){
   group.ontoggle=()=>{
@@ -196,7 +203,7 @@ function creditAction(id){
  if(id==='stopSong'){stopSong();$('tuneStatus').textContent='停止中'}
  if(id==='loopSong'){
   repeatSong=!repeatSong;if(listening?.source)listening.source.loop=repeatSong;
-  const b=popup.querySelector('[data-act="loopSong"]');if(b)b.textContent='リピート '+(repeatSong?'入':'切');
+  updateRepeatButton();
  }
  if(id.startsWith('listen-'))playSong(id.slice(7));
  return true;
