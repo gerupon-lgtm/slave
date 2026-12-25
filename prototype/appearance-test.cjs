@@ -259,6 +259,16 @@ function checkVisitArt(run,pixels){
   guest(11,'delivered',t,rare);
   assert.equal(pixel(20,67)==='d08146'&&pixel(55,69)==='99a7ba',shown,`delivery photo: rare=${rare}, t=${t}`);
  }
+ // Both ears sit over the lettering. The reaching sock must stay in
+ // front of the phone and clear of the title, even at full extension.
+ for(const coat of run('Object.keys(catCoats)'))for(const time of [0,Math.PI/2]){
+  const sock=run(`catCoats['${coat}'].socks.slice(1)`);
+  for(const receipt of [false,true]){
+   run(`withCatStyle('${coat}',()=>boxPhone({...s,catTime:${time}},${receipt}))`);
+   for(const x of [166,215])assert.equal(pixel(x,32),'ffb03d','missing ear on phone');
+   assert.equal(pixel(time?282:297,time?141:133),sock,'missing sock on phone: '+coat);
+  }
+ }
  // The mover uses the same sprite without an active visit.
  run("endTrial();runCheck(checks.find(c=>c.id==='moving-start'));relocatePhase(s.relocation,'ready');draw(s);endTrial()");
  console.log('Rolling pads, snack hand, 20 visitor faces, roller, parcel, delivery photo and mover OK');

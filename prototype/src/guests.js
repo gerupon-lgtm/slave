@@ -60,8 +60,16 @@ function finishDoorstep(v,i){
  if(i<9||i===9&&scheduledVisitor(v)===9)v.guests.seen=v.day;
  delete v.guests.bell;
 }
+// The doorstep offer is always the same brush. The existing delivery
+// receipts also cover households saved before this purchase limit.
+function brushStatus(v){
+ const b=v.guests;
+ if(b?.bell?.i===11)return '配達中';
+ if(b?.leftAtDoor===11||b?.queue?.includes(11))return '玄関に置き配';
+ return b?.people[11].history.some(h=>h.result==='drop')?'受け取り済み':'';
+}
 function orderDelivery(v,i,random=Math.random){
- if(![10,11].includes(i)||!canVisit(v)||v.guests?.bell)return false;
+ if(![10,11].includes(i)||!canVisit(v)||v.guests?.bell||i===11&&brushStatus(v))return false;
  const b=ensureGuests(v);
  delete b.gone;
  b.bell={day:v.day,i,left:waitAtDoor(i),absent:i===11&&random()<.65};

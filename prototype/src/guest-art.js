@@ -93,7 +93,18 @@ function courierMark(i,x,y,small=false){
 function nyamazonLogo(ctx,x,y){
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.drawImage(peopleSheet,18*80,80,32,32,x,y,32,32);
- ctx.drawImage(peopleSheet,18*80,112,60,13,x+32,y+3,120,26);
+ ctx.drawImage(peopleSheet,18*80,113,60,11,x+32,y+9,120,22);
+ // Mirror two stepped ears above the lettering, clear of the dots on ゾ.
+ for(const side of [1,-1]){
+  ctx.save();ctx.translate(x+(side===1?58:116),y+1);ctx.scale(side,1);
+  ctx.fillStyle='#20294f';
+  ctx.fillRect(0,8,6,3);ctx.fillRect(1,5,6,5);ctx.fillRect(2,2,5,8);
+  for(let j=0;j<=8;j++)ctx.fillRect(3,j,3+j,1);
+  ctx.fillStyle='#ffb03d';
+  ctx.fillRect(3,5,5,3);ctx.fillRect(4,3,2,5);
+  for(let j=0;j<3;j++)ctx.fillRect(7+j,5+j,1,3-j);
+  ctx.restore();
+ }
  ctx.restore();
 }
 // Hold the cat across the torso, with one palm under its chest and one under its hips.

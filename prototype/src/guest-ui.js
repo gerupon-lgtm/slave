@@ -101,8 +101,10 @@ function guestBook(){
   const last=p.history.at(-1),label=esc(guestName(s,j));
   let title='<span class="visitorName">'+guestBadge(j)+label+'</span>';
   if(j>=10){
-   const order=j===11?nyamazonBadge()+'で注文':guestBadge(j)+label+'で注文';
-   title=b.bell?'<button disabled>'+order+'</button>':btn('guest-order'+j,order,'mint');
+   const status=j===11?brushStatus(s):'';
+   const order=j===11?nyamazonBadge()+'<span class="brushOrder">猫用ブラシ'+(status?'　'+status:'を注文')+'</span>':guestBadge(j)+label+'で注文';
+   title=status?'<span class="brushStatus">'+order+'</span>':
+    b.bell?'<button disabled>'+order+'</button>':btn('guest-order'+j,order,'mint');
   }
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });

@@ -123,8 +123,10 @@ function goodsReason(v,id,grant=''){
  const [slot,,cost]=goodsCatalog[id];
  if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
  if(v.life.phase==='inspection'&&goodsCatalog[activeParcel(v)?.id]?.[0]===slot)return '検品が終わるまで待ってね。';
- if(id==='small'&&v.goods?.tower!=='small'&&displayedGoods(v).tower==='small')return '入れ替え中';
  if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
+ // A replacement reserves its slot before it is unpacked. The old item is
+ // still in the room until then, including for gifts and pending deliveries.
+ if(displayedGoods(v)[slot]===id)return '入れ替え中';
  if(goodsEvents[v.life?.phase]?.item&&goodsEvents[v.life.phase].slot===slot)return '猫が遊び終わるまで待ってね。';
  if(!grant&&wallet(v).coins<cost)return 'あと'+(cost-wallet(v).coins)+'コイン';
  return '';

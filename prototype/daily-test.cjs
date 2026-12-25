@@ -257,6 +257,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const v=fresh();
   function checkBox(phase){
    assert.equal(v.boxHome.phase,phase);draw(v);assert(valid(copy(v)),phase);
+   if(phase!=='phone'){
+    const before=copy(v);
+    assert(!boxChoice(v,'box-order'),phase);assert.deepEqual(v,before);
+   }
   }
   function build(){
    cartonStart(v);const a=v.jigsaw;jigBegin(a);
@@ -276,7 +280,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    tick(v,2);checkBox('visit');tick(v,4);checkBox('placed');
   }
   assert(boxBegin(v));tick(v,2);checkBox('ruin');tick(v,8);checkBox('ask');
+  assert(v.log.some(line=>line.endsWith(diaryLines.room.boxCrushed)));
   assert(!boxChoice(v,'box-order'));assert(boxChoice(v,'box-phone'));
+  assert(!boxCaption(v.boxHome).includes('もう一つ'));
   tick(v,60);checkBox('phone');assert(boxChoice(v,'box-later'));checkBox('gone');
   assert(boxBegin(v));assert(boxChoice(v,'box-order'));checkBox('receipt');
   assert(!boxChoice(v,'box-order'));assert(boxChoice(v,'box-return'));checkBox('ordered');
@@ -285,6 +291,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   delete v.jigsaw;v.scene='room';checkBox('kit');
   build();tick(v,5);checkBox('nap');tick(v,3);checkBox('placed');
   assert.equal(v.boxHome.wear,0);assert.equal(v.buildTimes.carton,best);
+  const demo=checkState('stayed');checks.find(c=>c.id==='carton-order').setup(demo);
+  assert.equal(demo.boxHome.phase,'phone');
+  assert(demo.log.some(line=>line.endsWith(diaryLines.room.boxCrushed)));
  }
  console.log('House wear, disposal, order, delivery, rebuild and shipping box nap OK');
  // The claw that exhausts patience is already short when the sofa is hit.
@@ -642,6 +651,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
   }
   assert.equal(Object.keys(goodsCatalog).length,10);
+  // Both the item on display and its replacement are reserved until unboxing.
+  for(const [id,[slot]] of Object.entries(goodsCatalog)){
+   const x=fresh();x.goods={[slot]:id};x.budget={...wallet(x),coins:100};
+   const other=Object.keys(goodsCatalog).find(key=>key!==id&&goodsCatalog[key][0]===slot);
+   assert.equal(goodsReason(x,id),'設置中');assert(!installGoods(x,id));
+   assert(installGoods(x,other));const saved=copy(x);assert(valid(saved));
+   assert.equal(goodsReason(x,id),'入れ替え中');assert.equal(goodsReason(x,other),'配送中');
+   assert(!installGoods(x,id));assert(!installGoods(x,id,availableGrant(x,id)));
+   assert(!installGoods(x,other));assert.deepEqual(copy(x),saved);
+   x.deliveries[0].watch=unboxTime.done;x.deliveries[0].elapsed=unpack.ready;
+   assert.equal(displayedGoods(x)[slot],other);assert.equal(goodsReason(x,id),'');
+  }
   for(const [id,event] of Object.entries(goodsEvents)){
    const x=fresh();x.goods={[event.slot]:event.item||'small'};
    startStory(x,id);
@@ -3294,6 +3315,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert(orderDelivery(order,11));assert(startGuest(order,11));
  assert(guestStep(order,'open')&&guestStep(order,'receive')&&guestStep(order,'bye'));
  assert.equal(atDoor(order),3);
+ // Existing brush receipts, a parcel on the doorstep and a queued parcel
+ // must all block a second order, even through an old button after a reload.
+ assert.equal(brushStatus(order),'受け取り済み');
+ const left=ring(11);tickDoorstep(left,10);assert.equal(brushStatus(left),'玄関に置き配');
+ const queued=copy(left);queued.guests.leftAtDoor=9;queued.guests.queue=[11];
+ for(const v of [copy(order),left,queued]){
+  const before=copy(v);assert(valid(before)&&brushStatus(v));
+  assert(!orderDelivery(v,11));assert.deepEqual(copy(v),before);
+  assert(orderDelivery(v,10));
+ }
  tickDoorstep(order,.01);assert.equal(book.bell.i,3);
  assert(!orderDelivery(order,11));tickDoorstep(order,30);
  assert.equal(atDoor(order),-1);assert(orderDelivery(order,10)&&valid(order));

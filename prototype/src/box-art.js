@@ -24,22 +24,37 @@ function boxModel(v,x,y,wear=0,flat=0,inside=false,blink=false){
  g.scale(1,.98-.48*flat);part(3);part(4);g.restore();
  g.restore();
 }
+// Seen from above, the sock rests on the bezel. Keep the toes and the
+// striped wrist on the same axis, well clear of the product and controls.
+function phonePaw(time){
+ const reach=(1-Math.cos(time*2))*.5;
+ const {fur,stripe}=catStyle;
+ g.save();g.translate(303-17*reach,131+10*reach);
+ g.rotate(1.21+.07*reach);g.scale(2.45,2.45);
+ g.lineJoin='round';g.lineCap='round';
+ const arm=[[-9,-46],[-9,-27,-6,-15,-7,-4],[7,-4],[6,-16,9,-31,9,-46]];
+ scratchPath(arm,fur,null);
+ for(const y of [-23,-15]){
+  scratchPath([[-7,y-2],[-3,y-2,1,y-1,3,y+1],[-2,y,-4,y+1,-7,y+2]],stripe,null);
+ }
+ scratchPath(arm.slice(0,2),null,ink,1.45);
+ scratchPath(arm.slice(2),null,ink,1.45);
+ clawLapPaw(0,0,0,1);
+ g.restore();
+}
 function boxPhone(v,ordered){
  r(0,0,360,360,'#be754a');
  for(let i=0;i<9;i++){
   r(0,i*44,360,3,'#924b37');r(0,i*44+3,360,2,'#edac71');
   r(13+i%3*9,i*44+24,26,2,'#a86042');
  }
- // Paw reaching for the phone from the right edge.
- g.save();g.translate(376,108+8*Math.sin(v.catTime*2));
- limb(14,-16,-50,24,15);paw(-52,24);g.restore();
  block(55,11,257,346,'#713f38','#713f38');
  block(50,4,260,348,'#444261');
  block(58,12,244,332,'#fff5d9');
  r(60,14,240,54,cream);r(156,18,48,5,ink);r(60,68,240,3,'#16495b');
  nyamazonLogo(g,104,25);
- shape([147,57,174,62,213,62,241,57],null,'#e48823',3);
- shape([232,55,246,54,241,64],'#e48823',null);
+ shape([147,58,174,63,213,63,241,59],null,'#e48823',3);
+ shape([232,58,246,57,241,66],'#e48823',null);
  if(ordered){
   oval(180,118,29,29,teal,teal);
   shape([165,117,177,130,196,105],null,'#fff9d9',6);
@@ -50,7 +65,7 @@ function boxPhone(v,ordered){
   printLabel('段ボールハウス',210,255,14,ink);
   printLabel('１点　０コイン',210,277,13,'#8b4826');
  }else{
-  printLabel('段ボールハウス',180,88,19,ink);
+  printLabel('段ボールハウスの買い替え',180,88,17,ink,222);
   g.save();g.translate(180,171);g.scale(1.17,1.17);boxModel(v,0,0);g.restore();
   printLabel('表札つき　１点',180,184,14,'#71432b');
   printLabel('０コイン　明日お届け',180,212,17,teal);
@@ -61,6 +76,7 @@ function boxPhone(v,ordered){
   printLabel('今は買わない',180,306,16,ink);
  }
  r(150,334,60,4,ink);
+ phonePaw(v.catTime);
 }
 function boxOwner(v,x,y,reach=0){
  shadow(x,y,17,4);
