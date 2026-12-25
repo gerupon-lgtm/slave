@@ -5,6 +5,124 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const url = process.argv[2] || 'http://localhost/neko-spec/';
 
+async function checkRotation(page, selected, touch) {
+  const plate = page.locator('.plate');
+  const home = page.locator('#homeView');
+  const detail = page.locator('#padDetail');
+  const probes = () => plate.locator('#leaders .leader polyline').evaluateAll(lines =>
+    lines.map(line => {
+      const p = line.points.getItem(line.points.numberOfItems - 1);
+      return [p.x, p.y];
+    }));
+  const angle = async expected => {
+    await page.waitForFunction(target => {
+      const a = Number(document.querySelector('.plate').dataset.angle);
+      return a >= 0 && a < 360 && Math.abs((a - target + 540) % 360 - 180) < 5;
+    }, expected, {timeout:2500});
+    // Wait for any synthesized click following release, too.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  };
+  // Real Chromium input exercises default scrolling, pointer capture and tap synthesis.
+  const session = touch && await page.context().newCDPSession(page);
+  const send = (type,touchPoints) => session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  async function drag(x,y,dx,steps=4) {
+    if (session) {
+      await send('touchStart',[{x,y}]);
+      for (let i=1;i<=steps;i++) await send('touchMove',[{x:x+dx*i/steps,y}]);
+      await send('touchEnd',[]);
+    } else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+dx,y,{steps});
+      await page.mouse.up();
+    }
+  }
+  async function turn(direction, expected) {
+    const before = await selected();
+    const {x,y,width:w,height:h} = await plate.boundingBox();
+    await drag(x+w*(.5-direction*.25),y+h*.55,direction*w*.5);
+    await angle(expected);
+    assert.equal(await selected(),before,'ドラッグで部位が切り替わりました');
+  }
+  assert.equal(await plate.getAttribute('data-angle'),'0');
+  assert(!await detail.isVisible());
+  const front = await probes();
+  assert.equal(front.length,8);
+  await turn(1,90);
+  assert.notDeepEqual(await probes(),front,'引き出し線が正面の位置のままです');
+  assert(await home.isVisible());
+  // A little fingertip movement still counts as a tap.
+  const pad = await page.locator('button[data-part="pads"]').boundingBox();
+  await drag(pad.x+pad.width*.5,pad.y+pad.height*.65,2,1);
+  await angle(90);
+  assert.equal(await selected(),'pads');
+  assert(await detail.isVisible());
+  for (const a of [180,270,0]) await turn(1,a);
+  await turn(-1,270);
+  await home.tap();
+  await angle(0);
+  assert.equal(await selected(),'pads');
+  assert(await detail.isVisible());
+  await page.locator('#next').tap();
+  assert.equal(await selected(),'ears');
+  assert(!await detail.isVisible());
+  if (page.viewportSize().width===390) {
+    // Control only the roll. A real finger must still move before any reaction.
+    const random = await page.evaluateHandle(() => Math.random);
+    const roll = value => page.evaluate(v => {Math.random=()=>v},value);
+    const idle = async () => assert.equal(await plate.getAttribute('data-reaction'),'none');
+    const {x,y,width:w,height:h} = await plate.boundingBox();
+    const finger = (dy,dx=0) => [{x:x+w*.5+dx,y:y+h*dy/800}];
+    async function react(dy,dx,value,expected) {
+      await roll(value);
+      const before = await selected();
+      const start = Number(await plate.getAttribute('data-angle'));
+      await send('touchStart',finger(dy));
+      try {
+        await send('touchMove',finger(dy,dx));
+        // Even a "none" result must come from the rotated frame.
+        await page.waitForFunction(({start,expected}) => {
+          const data = document.querySelector('.plate').dataset;
+          return Number(data.angle)!==start && data.reaction===expected;
+        },{start,expected},{timeout:1500});
+        if (expected==='nip') {
+          // Still touching the glass, but no longer turning the model.
+          await page.waitForFunction(() => document.querySelector('.plate').dataset.reaction==='none',null,{timeout:1500});
+        }
+      } finally { await send('touchEnd',[]); }
+      await angle(start+dx*180/w);
+      await idle();
+      assert.equal(await selected(),before);
+    }
+    try {
+      await roll(.45);
+      await send('touchStart',finger(245));
+      await angle(0);
+      await idle();
+      await send('touchEnd',[]);
+      await angle(0);
+      await idle();
+      await react(245,30,.45,'nip');
+      await react(510,-30,.45,'reach');
+      await react(245,30,.92,'none');
+      await home.tap();
+      await angle(0);
+      await turn(1,90);
+      await turn(1,180);
+      await react(245,30,.45,'none');
+      await react(510,-30,.10,'tail');
+      await home.tap();
+      await angle(0);
+      await idle();
+      console.log('回転中の甘噛み・前足・しっぽ・無反応と、背面・タップ・静止・指を離した後の抑制 OK');
+    } finally {
+      await page.evaluate(fn => {Math.random=fn},random);
+      await random.dispose();
+    }
+  }
+  if (session) await session.detach();
+}
+
 async function check(browser, width, height) {
   const page = await browser.newPage({viewport:{width,height}, hasTouch:true, isMobile:width < 600});
   page.setDefaultTimeout(12000);
@@ -29,6 +147,7 @@ async function check(browser, width, height) {
   assert.equal(await selected(), 'whiskers');
   assert.match(await readout.innerText(), /クリアランスレーダー/);
   assert.match(await readout.innerText(), /お尻/);
+  await checkRotation(page, selected, width < 600);
   const descriptions = new Set();
   for (const part of await parts.all()) {
     await part.tap();
@@ -91,7 +210,7 @@ async function check(browser, width, height) {
   assert.deepEqual(await page.evaluate(() => indexedDB.databases()), []);
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(width+'×'+height+' 部位8か所・解説・前後の巡回・個体情報の固定と再表示・保存領域の分離 OK');
+  console.log(width+'×'+height+' '+(width<600?'タッチ':'マウス')+'回転・正面復帰・肉球の別図・部位8か所・解説・前後の巡回・個体情報の固定と再表示・保存領域の分離 OK');
 }
 
 (async () => {
