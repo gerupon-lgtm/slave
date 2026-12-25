@@ -389,8 +389,12 @@ function registerChecks(){
   add(id,title,'爪を１本切って、ソファの被害を比べよう。',v=>{
    v.nails={cut:Array.from({length:count},(_,i)=>i),last:v.day,angry:0};
    clawStart(v,'ready',0);
+   if(count<17)v.clip.pat=count===0;
   });
  }
+ add('claw-mend','直したばっかり！','「修繕」を押すと、縫い目をくんくん。さらに前足で……。',v=>{
+  v.house.tears=7;clawStart(v,'bill');v.clip.pat=true;
+ });
  add('scratch-hunt','音をたどって爪とぎ捜索','「音の方へ」か床のタップで近づき、見つけたら「こら！」。待ってからソファを調べると傷だけが残ります。',v=>{v.p={x:295,y:264}},'scratchTest');
  add('search','捜索BGMの試聴','部屋の曲だけを捜索BGMに切り替えます。猫が隠れる場面は「しっぽが見えてる」で試せます。',v=>{v.searchMusic=true},'searchMusic');
  add('tail','しっぽが見えてる','ソファの下に隠れた猫。近寄ると飛び出す。',null,'tailTest','tail');

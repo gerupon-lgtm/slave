@@ -224,6 +224,28 @@ async function checkLayouts(){
   }
  }
  console.log('Claw swat shoulder, bib and tail root, 3 coats × 10 frames OK');
+ // The seam replaces the first tear. Sniff it twice, then either tap
+ // it with the near sock or keep both paws planted until the receipt ends.
+ const seam=run('({x:sofaStitch.x,y:sofaStitch.y-mendViewY})');
+ const mendFrame=(t,pat)=>run('mendPose('+t+','+pat+')');
+ for(const t of [.62,1.03]){
+  const m=mendFrame(t,true);
+  assert(Math.hypot(m.noseX-seam.x,m.noseY-seam.y)<3);
+  assert.equal(m.lift,0);
+ }
+ for(const pat of [true,false]){
+  const m=mendFrame(2,pat);
+  assert.equal(m.tap,Number(pat));
+  if(!pat)assert.deepEqual(m,mendFrame(0,false));
+  assert.deepEqual(mendFrame(2.78,pat),mendFrame(0,false));
+  for(const coat of ['monaka','silver','tuxedo','snow']){
+   run("withCatStyle('"+coat+"',()=>mendCloseup({clip:{phase:'fixed',t:2,pat:"+pat+"},house:{}}))");
+   const contact=pixels(seam.x+4,seam.y+9,1,1).subarray(0,3);
+   const sock=Buffer.from(run("catCoats['"+coat+"'].socks").slice(1),'hex');
+   assert.equal(contact.equals(sock),pat,'repair contact '+coat);
+  }
+ }
+ console.log('Repaired seam, two sniffs, optional paw contact and return OK');
  // The white coat has no rings to mask an outline across the root.
  for(const t of [0,.25,1.55]){
   const hip=run(`withCatStyle('snow',()=>scratchCloseup({house:{},clip:{phase:'sofa',t:${t}}}));

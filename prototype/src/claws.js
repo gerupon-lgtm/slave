@@ -22,7 +22,7 @@ function clawValid(v){
   !['empty','done'].includes(v.meal)||!Object.hasOwn(clawDurations,a.phase)||
   !Number.isFinite(a.t)||a.t<0||a.t>(clawDurations[a.phase]||60)||
   !int(a.paw,0,3)||!int(a.toe,-1,17)||!int(a.limit,1,20)||!int(a.start,0,n.cut.length)||
-  !int(a.damage,0,18)||!int(a.paid,0,6))return false;
+  !int(a.damage,0,18)||!int(a.paid,0,6)||a.pat!==undefined&&typeof a.pat!=='boolean')return false;
  if(['press','snap','pause'].includes(a.phase)&&(a.toe<0||clawPaw(a.toe)!==a.paw||
   n.cut.includes(a.toe)!==(a.phase==='pause')))return false;
  return true;
@@ -50,11 +50,13 @@ function clawExit(v){
  }
  delete v.clip;v.scene='room';restCat(v,4);
 }
-function clawRepair(v){
+function clawRepair(v,random=Math.random){
  const cost=clawCost(v),b=wallet(v);
  if(!cost||b.coins<cost||v.scene!=='clipping'||v.clip.phase!=='bill')return false;
  v.budget={...b,coins:b.coins-cost};
  const h=v.house;h.tears=0;h.scuffs=false;h.sofaThreads=false;h.unseen=false;
+ // Decide once at payment. Resuming a repair must replay the same gesture.
+ v.clip.pat??=random()<1/3;
  v.clip.paid=cost;clawPhase(v.clip,'fixed');note(v,diaryLines.room.mend);return true;
 }
 function clawAction(v,id){

@@ -135,11 +135,11 @@ function scratchHead(m){
   [near+1,-9,near+1,-6,9.7-turn,-3.2],[12,3,8,7.9,1,8.6],
   [-6,9,nose,6,nose,1.5]],b.fur,()=>{
   markCat('scratchHead',turn);
-  if(turn>.22)scratchCheek((turn-.22)/.78);
+  if(turn>.22)scratchCheek((turn-.22)/.78,m.blink,m.gaze);
  });
  g.restore();
 }
-function scratchCheek(turn){
+function scratchCheek(turn,blink,gaze=0){
  const b=catStyle;
  g.save();g.translate(-12.4+(turn-1)*6,0);
  // The white blaze narrows above the bridge of the nose. Keep its tip
@@ -148,10 +148,13 @@ function scratchCheek(turn){
   [5.38,-3.2,4.8,-1,7,2.4],[9,3.4,12,4,15,5.8],[12,11],[-2,10]],b.muzzle,null);
  // Foreshorten the eye during the turn, keeping the pupil inside its rim.
  g.save();g.translate(7.8,-.23);g.scale(.4+.6*turn,1);
- scratchPath([[-2.02,.1],[-2.12,-1.84,-.65,-2.7,1.94,-1.74],
-  [2.52,.8,1.48,2.15,.04,2.15],[-1.32,2.15,-1.92,1.1,-2.02,.1]],b.iris,ink,.53);
- scratchOval(.55,-.05,1.37,1.98,ink);
- scratchOval(.98,-1.08,.46,.49,'#fff');
+ if(blink)scratchPath([[-2,.36],[0,1.7,2,.18]],null,ink,.63);
+ else{
+  scratchPath([[-2.02,.1],[-2.12,-1.84,-.65,-2.7,1.94,-1.74],
+   [2.52,.8,1.48,2.15,.04,2.15],[-1.32,2.15,-1.92,1.1,-2.02,.1]],b.iris,ink,.53);
+  scratchOval(.55+gaze,-.05,1.37,1.98,ink);
+  scratchOval(.98+gaze,-1.08,.46,.49,'#fff');
+ }
  g.restore();
  scratchPath([[-.6,.85],[2.2,1.22],[.6,2.6]],ink,null);
  scratchPath([[.6,2.3],[1.25,3.8,2.6,3.26]],null,ink,.47);
@@ -180,6 +183,8 @@ function scratchRoom(t,lift=1,turn=t>scratchCycle?scratchGlance(t):0,waiting=fal
  scratchPose(t,lift,turn,waiting);
  g.restore();
 }
+// Anchor the repair animation to the first tear on the right.
+const sofaStitch={x:194,y:147};
 // At paw height the vertical front panel fills more of the picture than
 // in the overhead room. Leave the upper band clear for the game status.
 function scratchBackdrop(v,damage){
@@ -197,8 +202,8 @@ function scratchBackdrop(v,damage){
  shape([286,33,323,33,328,119,289,119],'#d8395b',ink,4);
  r(308,35,7,81,'#ee6584');r(292,35,7,81,'#a2264c');
  // Rug and low book on the floor.
- block(-7,265,375,112,'#e54a57');
- r(0,273,360,3,'#ffb85b');r(10,273,3,87,'#ffb85b');r(347,273,3,87,'#ffb85b');
+ block(-7,265,375,140,'#e54a57');
+ r(0,273,360,3,'#ffb85b');r(10,273,3,130,'#ffb85b');r(347,273,3,130,'#ffb85b');
  block(42,314,91,40,'#8f283e');block(42,314,91,31,'#ae4750');
  r(51,319,78,19,'#fff0bc');r(55,320,69,11,'#bb7460');r(55,320,69,5,'#844244');
  r(49,343,79,5,'#f46153');
@@ -220,7 +225,9 @@ function scratchBackdrop(v,damage){
   for(const x of [42,48,53])shape([x,134,x-3,153,x-1,159],null,cream,2);
  }
  for(let i=0;i<damage;i++){
-  const x=151+(i%2?1:-1)*(43+i*7%27),y=135+i*13%39;
+  const right=sofaStitch.x+i*11%27;
+  const x=i%2?2*151-right:right;
+  const y=sofaStitch.y-12+i*13%39;
   shape([x,y,x-3,y+14,x+1,y+24],null,'#712741',3);
   shape([x-2,y,x-5,y+14,x-1,y+24],null,cream,1.5);
   if(i>=6&&i%3===0)oval(x,y+16,6,4,cream,'#cb975e');

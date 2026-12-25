@@ -312,6 +312,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!clawStart(saved));assert(valid(saved));assert(tomorrow(saved,true));
   assert.equal(clawCount(saved),clipped);assert.equal(clawBlocked(saved),clipped===18);
  }
+ // A later repair and the immediate bill share the same one-time roll.
+ for(const roll of [.32,1/3,.95]){
+  const v=fresh();v.house.tears=7;v.house.sofaThreads=true;
+  assert(clawStart(v,'bill'));
+  let rolls=0;
+  const random=()=>{rolls++;return roll};
+  assert(clawRepair(v,random));assert(!clawRepair(v,random));assert.equal(rolls,1);
+  assert.equal(v.clip.pat,roll<1/3);assert(!v.house.sofaThreads);
+  tick(v,.62);draw(v);
+  const resumed=copy(v);assert(valid(resumed));
+  const legacy=copy(v);delete legacy.clip.pat;assert(valid(legacy));
+  legacy.clip.pat=1;assert(!valid(legacy));
+  tick(resumed,1.38);draw(resumed);assert.equal(resumed.clip.pat,roll<1/3);
+  tick(resumed,1);assert.equal(resumed.scene,'room');assert(!resumed.clip);
+  assert.equal(clawCost(resumed),0);assert.equal(wallet(resumed).coins,13);
+ }
  {
   const v=fresh();assert(clawStart(v,'ready',.99));
   for(let i=0;i<18;i++){
@@ -1516,6 +1532,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(s.nails.cut.includes(i));step(1.3);
   }
   assert.equal(clawCount(s),2);done();
+  check('claw-mend');assert.equal(s.clip.phase,'bill');
+  activate('clip-repair');step(.6);resumeCopy();step(1.4);
+  assert.equal(s.clip.phase,'fixed');assert(s.clip.pat);assert.equal(s.clip.paid,3);
+  step(1);assert.equal(s.scene,'room');assert.equal(clawCost(s),0);done();
   for(const id of ['sofa-tease','caught']){
    check(id);prepareUntil(s,()=>clawOffer());
    hud();assert(roomActions().includes('clip-open'));

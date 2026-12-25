@@ -244,16 +244,109 @@ function sofaTears(points){
   if(i>=6&&i%2===0)oval(x,y+6,4,3,cream,'#cb975e');
  }
 }
-function clawSofa(v){
- const a=v.clip,t=a.t,m=a.phase;
- if(m==='sofa'||m==='shred')return scratchCloseup(v);
- const run=m==='dash',u=run?smooth(t,0,1):1,z=run?1+1.62*u:2.12;
- g.save();g.scale(z,z);g.translate(0,run?-u*30:-46);
- drawRoomInterior(v);
- if(run)cat(240-187*u,244-112*u-40*Math.abs(Math.sin(u*3*Math.PI)),8+Math.floor(18*t)%4,.62,false);
- else cat(121,150,m==='fixed'?17+Math.floor(7*t)%4:5,.62,false);
+// The first tear, the new thread, the nose and the working paw share
+// one spot on the upholstery. The bill leaves 204 px above the receipt.
+const mendViewY=32;
+function mendPose(t,pat){
+ const sniff=smooth(t,.06,.48)-smooth(t,1.17,1.53);
+ const puff=c=>1-smooth(Math.abs(t-c),0,.18);
+ const breath=puff(.62)+puff(1.03);
+ const lift=pat?smooth(t,1.42,1.73)-smooth(t,2.37,2.69):0;
+ const tap=pat?smooth(t,1.73,1.93)-smooth(t,2.17,2.37):0;
+ const x=sofaStitch.x,y=sofaStitch.y-mendViewY;
+ const wristX=257-24*lift,wristY=212-43*lift;
+ return {sniff,breath,lift,tap,
+  noseX:x+31-24*sniff-5*breath+5*lift,
+  noseY:y-6+5*sniff+2*breath-2*lift,
+  pawX:wristX+(x+9-wristX)*tap,pawY:wristY+(y+9-wristY)*tap};
+}
+function mendThread(t){
+ const {x,y}=sofaStitch;
+ g.save();g.translate(x,y);
+ scratchPath([[1,-13],[-3,1,0,13]],null,'#096372',3);
+ for(let i=-10;i<=10;i+=5)scratchPath([[-5,i+1],[4,i-1]],null,'#9bf0cd',2);
+ if(t<.45){
+  const k=Math.sin(Math.PI*t/.45);
+  for(const [a,b,l] of [[-15,-12,10],[9,8,6]]){
+   r(a-k*l,b-1,2*k*l,3,cream);r(a-1,b-k*l,3,2*k*l,cream);
+  }
+ }
  g.restore();
- if(m==='fixed')bubble('くんくん',215,95);
+}
+// Bend the elbow away from the chest. The sock turns with the wrist,
+// so the same paw on the floor is the one that touches the seam.
+function mendForeleg(m,sx){
+ const b=catStyle,{pawX:x,pawY:y,lift,tap}=m;
+ const dx=x-sx,dy=y-147,d=Math.hypot(dx,dy);
+ const bend=Math.sqrt(Math.max(0,35*35-d*d/4))/d;
+ const ex=sx+dx/2+dy*bend,ey=147+dy/2-dx*bend;
+ const arm=[[sx,147],[(sx+ex)/2,(147+ey)/2],[ex,ey,(ex+x)/2,(ey+y)/2],[x,y]];
+ scratchPath(arm,null,ink,26);scratchPath(arm,null,b.fur,20);
+ scratchOval(sx,144,11,13,b.fur);
+ g.save();g.translate(x,y);g.rotate(.98*lift+.86*tap);
+ scratchSilhouette([[-11,-4],[-10,-14,10,-14,11,-4],[14,3,10,10,4,10],
+  [-1,12,-11,11,-13,7],[-17,3,-15,-2,-11,-4]],b.socks,()=>{
+  for(const i of [-8,-2])scratchPath([[i,11],[i-1,8,i,5]],null,b.toes,1.5);
+ });
+ g.restore();
+}
+// Sit beside the damage. Only the shoulders follow the two small
+// sniffs; the far foot and the haunch stay planted throughout.
+function mendCat(t,m){
+ const b=catStyle,{sniff,breath,lift}=m;
+ const shift=-12*sniff+3*lift,sx=264+shift;
+ scratchOval(278,221,72,10,'#48112955');
+ const far=[[sx-15,143],[231,170,239,209]];
+ scratchPath(far,null,ink,24);scratchPath(far,null,b.shade,18);
+ scratchOval(235,211,15,10,b.socks,ink,3);
+ for(const x of [227,233])scratchPath([[x,218],[x,213]],null,b.toes,1.5);
+ // Draw the back and the outside of the haunch as one curve. The tail
+ // curls in front of the hind toes, starting inside the rump.
+ scratchSilhouette([[sx-20,118],[sx+25,94,303,125,322,150],
+  [339,171,347,196,326,209],[294,228,266,220,268,210],
+  [242+shift,201,232+shift,176,sx-20,118]],b.fur,()=>{
+  scratchPath([[sx-24,127],[sx+4,150,248,177,288,220],[212,212],[205,126]],b.bib,null);
+  for(let i=0;i<3;i++){
+   const x=292+i*12,y=125+i*11;
+   scratchPath([[x-4,y-12],[x+11,y-4],[x-11,y+13]],b.stripe,null);
+  }
+  for(const j of [0,10])scratchPath([[340,171+j],[309,178+j],[341,179+j]],b.stripe,null);
+ });
+ scratchPath([[313,154],[286,145,275,177,291,197],[276,198,270,203,268,210]],null,ink,3);
+ const tail=tailCurve(36,[328,187],[363,220],[307,226],[284+6*Math.sin(4*t),217-3*Math.cos(4*t)]);
+ stripedTail(tail,25,19,[7,15,23],29);
+ mendForeleg(m,sx);
+ // Rotate around the bridge of the nose, not the middle of the face.
+ g.save();g.translate(m.noseX,m.noseY);g.rotate(-.17+.19*sniff-.02*lift);
+ g.scale(3.8,3.8);g.translate(14,-1.6);
+ scratchHead({shoulder:0,top:3.4,turn:1,sway:0,blink:breath>.55,gaze:-1});
+ g.restore();
+}
+function mendCloseup(v){
+ const a=v.clip,fixed=a.phase==='fixed',t=a.t;
+ const m=mendPose(fixed?t:0,a.pat);
+ g.save();g.translate(0,-mendViewY);
+ scratchBackdrop(v,v.house.tears||0);
+ if(fixed)mendThread(t);
+ g.restore();
+ g.save();g.lineCap='round';g.lineJoin='round';
+ mendCat(t,m);
+ if(fixed&&t>.4&&t<1.3)bubble('くんくん',sofaStitch.x-5,sofaStitch.y-mendViewY-29,'right');
+ if(m.tap>.85){
+  for(const dy of [-1,1])scratchPath([[m.pawX-21,m.pawY+dy*6],[m.pawX-30,m.pawY+dy*9]],null,cream,3);
+  bubble('ちょいっ',sofaStitch.x-16,sofaStitch.y-mendViewY-26,'right');
+ }
+ g.restore();
+}
+function clawSofa(v){
+ const a=v.clip;
+ if(a.phase==='sofa'||a.phase==='shred')return scratchCloseup(v);
+ if(a.phase!=='dash')return mendCloseup(v);
+ const u=smooth(a.t,0,1),z=1+1.62*u;
+ g.save();g.scale(z,z);g.translate(0,-u*30);
+ drawRoomInterior(v);
+ cat(240-187*u,244-112*u-40*Math.abs(Math.sin(u*3*Math.PI)),8+Math.floor(18*a.t)%4,.62,false);
+ g.restore();
 }
 function drawClaws(v){
  const a=v.clip,p=a.phase,n=clawCount(v);
