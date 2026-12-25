@@ -767,7 +767,7 @@ function drawRoomInterior(s){
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
  sparrow(l,t,roomWindow(s));
- if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
+ if(s.visit?.kind!=='guest'&&wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
 }
 function paintRoom(s){
  if(s.relocation)return drawHousing(s);

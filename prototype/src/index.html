@@ -491,7 +491,36 @@ button.sun:enabled:active{background:#ffc251}
 }
 #popup canvas[data-visitor]{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:5px;image-rendering:pixelated}
 #popup button:has(canvas[data-visitor]){overflow-wrap:anywhere;min-width:0}
+#popup .visitorName{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere;margin:6px 0;font-weight:700}
+#popup .visitorName canvas{flex:none}
 #popup .row button[data-act^="guest-edit"]{flex:0 0 31%}
+/* Centre guest naming in the area above the software keyboard. */
+#popup:has(>#guestNamingPanel){
+ top:var(--guest-top,0px);bottom:calc(100% - var(--guest-top,0px) - var(--guest-height,100dvh));
+ max-height:min(90dvh,calc(var(--guest-height,100dvh) - 12px))
+}
+#popup:has(>#guestNamingPanel.compact){padding:12px}
+#guestNamingPanel.compact{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:6px 8px}
+#guestNamingPanel.compact>*{margin:0}
+#guestNamingPanel.compact>:is(h2,label,p,button.link:nth-of-type(2)){grid-column:1/-1}
+#guestNamingPanel.compact h2{font-size:17px}
+#guestNamingPanel.compact .sun{grid-area:3/2}
+#guestNamingPanel.compact #guestError:empty{display:none}
+#guestError{font-size:14px;color:#ffb29d}
+#popup:has(>#guestNamingPanel.short){width:min(96vw,560px);padding:5px 10px}
+#guestNamingPanel.short{row-gap:3px}
+#guestNamingPanel.short h2{font-size:15px}
+#guestNamingPanel.short h2 canvas[data-visitor]{width:22px;height:22px}
+#guestNamingPanel.short label{position:absolute;clip-path:inset(50%)}
+#guestNamingPanel.short .sun{grid-row:2}
+@media(min-width:480px){
+ #guestNamingPanel.short{grid-template-columns:minmax(0,1fr) 68px auto auto;align-items:center}
+ #guestNamingPanel.short h2{padding-right:138px}
+ #guestNamingPanel.short>label{inset:5px 7px auto auto;clip-path:none;font-size:14px}
+ #guestNamingPanel.short button{font-size:14px}
+ #guestNamingPanel.short>button.link:nth-of-type(2){grid-column:3/-1}
+ #guestNamingPanel.short #guestError{order:1}
+}
 /* The room uses two rows inside the same footprint as three-row actions. */
 #panel:has(>.choices){grid-template-rows:repeat(2,minmax(0,calc(var(--key) + 8px)));align-content:center}
 #panel .choices svg{width:18px;height:18px}
@@ -518,7 +547,18 @@ button.sun:enabled:active{background:#ffc251}
 }
 #roomTools button:not([hidden]):active{background:#08413f}
 #roomTools button svg{width:20px;height:20px;flex:none}
-#roomTools #bellTool{border-color:#ffda83;font-variant-numeric:tabular-nums}
+#roomTools #bellTool:not([hidden]){
+ background:#ffdb7b;border-color:#fff7ca;color:#2e2238;font-variant-numeric:tabular-nums;
+ box-shadow:0 2px 0 2px #342033, inset 0 -3px #e79c58;line-height:1.23;gap:6px;padding:5px 10px 7px
+}
+#roomTools #bellTool:active{background:#ffc251}
+#bellTool svg path:first-child{fill:#422b35}
+#bellTool svg path+path{fill:#ffefb9}
+#bellTool span::first-line{font-size:.83em}
+@media(prefers-reduced-motion:no-preference){
+ #bellTool.ringing svg{animation:doorChime .48s ease-in-out 3;transform-origin:50% 12%}
+ @keyframes doorChime{25%{transform:rotate(-23deg)}75%{transform:rotate(23deg)}}
+}
 #roomTools #warnTool{background:#ffda83ef;color:#352131}
 #roomTools #warnTool:active{background:#ffc251}
 #ribbon:not([hidden]){

@@ -191,6 +191,74 @@ async function exercise(path,baseline=false){
  }
  return results;
 }
+function checkVisitArt(run,pixels){
+ // In the belly-up view the cat's nose points left. Compare the centres of
+ // the toes and the central pad on each paw, including the two lower paws.
+ function centre(data,hex){
+  const rgb=parseInt(hex.slice(1),16);
+  let x=0,y=0,n=0;
+  for(let i=0;i<data.length;i+=4)if(data.readUIntBE(i,3)===rgb){
+   x+=(i/4)%31;y+=Math.floor(i/4/31);n++;
+  }
+  assert(n>0,'missing pad colour '+hex);
+  return [x/n,y/n];
+ }
+ for(const coat of run('Object.keys(catCoats)'))for(const t of [3,4.8]){
+  const style=run(`catCoats['${coat}']`);
+  run(`withCatStyle('${coat}',()=>drawVisit({...s,visit:{kind:'vine',result:'roll',phase:'act',t:${t}}}))`);
+  for(const [x,y,dx,dy] of [[164,155,-1,-1],[173,217,-1,1],[260,140,1,-1],[260,232,1,1]]){
+   const area=pixels(x-15,y-15,31,31);
+   const [tx,ty]=centre(area,style.toePad),[px,py]=centre(area,style.pad);
+   assert((tx-px)*dx>0&&(ty-py)*dy>0,`${coat} reversed paw at ${x},${y} after ${t}s`);
+  }
+ }
+ // The snack starts in the palm, reaches the mouth, and only disappears if eaten.
+ const snack=(result,t,points)=>{
+  run(`withCatStyle('silver',()=>drawVisit({...s,previewAge:'adult',
+   visit:{kind:'snack',phase:'${t?'act':'wait'}',result:'${result}',t:${t}}}))`);
+  for(const [y,color] of points)assert.equal(pixels(180,y,1,1).toString('hex',0,3),color,
+   `snack ${result} at 180,${y} after ${t}s`);
+ };
+ const skin=run('shirt.skin').slice(1),treat='ba572b';
+ snack('eat',0,[[270,skin],[299,treat],[325,skin]]);
+ snack('eat',1.1,[[203,treat]]);
+ snack('eat',1.21,[[209,'ff7990'],[225,skin]]);
+ snack('eat',2.35,[[299,skin]]);
+ snack('refuse',2.35,[[299,treat]]);
+ // Compare each visitor's cheeks with the sleeveless row of the atlas.
+ run("runCheck(checks.find(c=>c.id==='guest-neighbor'));s.visit.variant=0;g.imageSmoothingEnabled=false");
+ for(let i=0;i<12;i++)for(let home=0;home<(i===5?6:i<3?2:1);home++){
+  run(`s.residence=homeIds[${home}];s.visit.i=${i};s.guests.seed=${home?7:0};
+   g.clearRect(0,0,360,360);g.drawImage(peopleSheet,guestColumn(s,${i},0)*80,80,80,80,201,129,100,100)`);
+  const face=pixels(238,162,27,23),cheeks=pixels(242,162,19,23);
+  for(const pose of ['rest','up','reach','hold'])for(const t of pose==='hold'?[0,.24,.5]:[0]){
+   run(`s.visit.phase='${pose}';s.visit.t=${t};g.clearRect(0,0,360,360);guestSprite(s,251,224,'${pose}')`);
+   assert(pose==='hold'?cheeks.equals(pixels(242,162,19,23)):face.equals(pixels(238,162,27,23)),
+    `guest ${i}/${home} sleeve covers face during ${pose} at ${t}s`);
+  }
+ }
+ const guest=(i,phase,t,rare=false)=>run(`withCatStyle('silver',()=>drawGuest({...s,previewAge:'adult',
+  visit:{...s.visit,i:${i},phase:'${phase}',t:${t},door:${i===11},rare:${rare}}}))`);
+ const pixel=(x,y)=>pixels(x,y,1,1).toString('hex',0,3);
+ // The roller stays in the owner's hand at rest and at both ends of the stroke.
+ for(const [phase,t,x,y] of [['special',0,188,207],['after',.78,220,201],['after',1.3,220,193]]){
+  guest(4,phase,t);
+  assert.deepEqual([pixel(x,y),pixel(x+8,y),pixel(x+31,y-7)],[skin,'ffd86d','fffdf0'],`roller at ${t}s`);
+ }
+ // Redrawing the cat halfway across the box must not uncover any hidden pixels.
+ guest(11,'delivered',1.69);
+ const crossing=pixels(170,160,96,72);
+ run("withCatStyle('silver',()=>cat(218,222,8,.6,false,'adult'))");
+ assert(crossing.equals(pixels(170,160,96,72)),'parcel hides the passing cat');
+ // The snapshot appears only on rare deliveries and only when the cat lands.
+ for(const [rare,t,shown] of [[false,3.35,false],[true,3.34,false],[true,3.35,true]]){
+  guest(11,'delivered',t,rare);
+  assert.equal(pixel(20,67)==='d08146'&&pixel(55,69)==='99a7ba',shown,`delivery photo: rare=${rare}, t=${t}`);
+ }
+ // The mover uses the same sprite without an active visit.
+ run("endTrial();runCheck(checks.find(c=>c.id==='moving-start'));relocatePhase(s.relocation,'ready');draw(s);endTrial()");
+ console.log('Rolling pads, snack hand, 20 visitor faces, roller, parcel, delivery photo and mover OK');
+}
 async function checkLayouts(){
  const {run,stage}=await init();
  const pixels=(x,y,w,h)=>Buffer.from(stage.getContext('2d').getImageData(x,y,w,h).data);
@@ -401,6 +469,7 @@ async function checkLayouts(){
   assert.equal(frames.size,3,id+' ignores the player selection');
  }
  run('delete s.previewGender');
+ checkVisitArt(run,pixels);
  console.log('6 seated and close-up player comparisons OK');
  console.log('144 window configurations and 9 growth comparisons OK');
 }

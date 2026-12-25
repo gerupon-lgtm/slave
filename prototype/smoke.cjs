@@ -63,7 +63,19 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert(bell&&bell.buffer.duration===3.55);
  assert.equal(openingDownbeat,audio.currentTime+3.55+.015);
  playOpening(true);assert.equal(voices.length,1);
+ // The second strike is lower, and response / resume do not replay the first.
+ const osc=audio.createOscillator,tones=[];
+ audio.createOscillator=()=>({...osc(),start(t){tones.push([this.frequency.value,t])}});
+ const doorHome=fresh('もなか','stayed');ensureGuests(doorHome).seed=14;doorHome.age=12;
+ tickDoorstep(doorHome,.01);doorstepSounds(doorHome);doorstepSounds(doorHome);
+ assert.equal(tones.length,4);assert.equal(tones[0][0],880);assert.equal(tones[2][0],659);
+ assert(Math.abs(tones[2][1]-tones[0][1]-.34)<.001);
+ const reload=JSON.parse(JSON.stringify(doorHome));
+ resumeDoorstep(reload);doorstepSounds(reload);assert.equal(tones.length,4);
+ tickDoorstep(reload,15);doorstepSounds(reload);assert.equal(tones.length,8);
  activate('sceneAudio');assert.equal(settings.sound,false);
+ doorChime();assert.equal(tones.length,8);assert.equal(shortSounds.size,0);
+ audio.createOscillator=osc;
  assert(bell.stopped&&!openingSource);
  openingPending=true;playOpening(true);assert(!openingPending&&!openingSource);
  voices.length=0;

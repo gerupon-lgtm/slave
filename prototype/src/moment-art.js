@@ -226,8 +226,8 @@ function bowlPose(l,response,size=1){
   oval(10,-24,Math.round(23*roll),Math.round(18*roll),catStyle.bib,catStyle.bib);
   for(const sign of [-1,1]){
    const y=-24+sign*roll*15;
-   limb(19,-24,28,y,7);toesUp(28,y,.95);
-   limb(-3,-23,3,y,6);toesUp(3,y,.81);
+   limb(19,-24,28,y,7);upturnedPaw(28,y,.95,false,sign);
+   limb(-3,-23,3,y,6);upturnedPaw(3,y,.81,true,sign);
   }
  }
  const ear=response?.kind==='ear'?Math.max(0,...[1.12,1.61].map(at=>1-Math.abs(response.t-at)/.14)):0;
@@ -429,10 +429,29 @@ function seatedOwner(x,y,devoted,gender){
  }
  g.restore();
 }
-function toesUp(x,y,k=1){
- g.save();g.translate(x,y);g.scale(k,k);oval(0,0,8,9,catStyle.socks);
- oval(0,2,3,3,catStyle.pad,catStyle.pad);
- for(const d of [-4,0,4])r(d-1,-4-(d===0?1:0),3,3,catStyle.toePad);
+// The forepaws curl towards the chin and the hind feet splay past the hocks.
+// Roll the sole about the spine, then turn each set of toes in its own plane.
+function upturnedPaw(x,y,k,front,side,roll=0){
+ const facing=Math.cos(roll),tilt=front?-.52:.89;
+ g.save();g.translate(x,y);g.scale(k,k);
+ oval(0,0,8,8,catStyle.socks);
+ if(facing<.55){
+  g.save();g.globalAlpha*=1-smooth(facing,.25,.55);
+  g.scale(1,Math.sign(roll));
+  for(const dx of [-3,2])r(dx,3,1.2,3,catStyle.toes);
+  g.restore();
+ }
+ if(facing>.3){
+  g.globalAlpha*=smooth(facing,.3,.67);
+  g.translate(0,3.3*Math.sin(roll));g.scale(1,facing);
+  g.rotate(side<0?tilt:Math.PI-tilt);
+  for(const sign of [-1,1]){
+   scratchOval(sign*4,-2.1,1.18,1.47,catStyle.toePad);
+   scratchOval(sign*1.45,-4,1.21,1.52,catStyle.toePad);
+  }
+  scratchPath([[-3.7,2.5],[-3.7,1,-1.9,.8],[-1.5,-1.8,1.5,-1.8,1.9,.8],
+   [3.7,1,3.7,2.5],[3.7,5,1.8,4.3,0,4],[-1.8,4.3,-3.7,5,-3.7,2.5]],catStyle.pad,null);
+ }
  g.restore();
 }
 // Project the flanks, belly and paws from the same roll about the spine.
@@ -512,19 +531,17 @@ function wormPose(s){
    .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
   px+=grip*((front?2+side*3:34-17*kick)-px);
   py+=grip*((front?side*5:9+side*(17-12*kick))-py);
-  const color=catStyle.fur;
   const mx=front?-9:28,my=ay+(py-ay)*.52+side*grip*(front?3:6);
-  limb(ax,ay,mx,my,front?7:9,color);
-  limb(mx,my,px,py,front?6:7,color);
-  const k=front?.83:.93;
-  g.save();g.translate(px,py);g.scale(k,k);
-  oval(0,0,8,8,catStyle.socks);
-  if(w>.3){
-   const d=4*v;
-   oval(0,d+1,3,3*w,catStyle.pad,catStyle.pad);
-   for(const toe of [-4,0,4])oval(toe,d-3,1.5,1.5*w,catStyle.toePad,catStyle.toePad);
+  // Outline the whole leg before filling it so a foreshortened wrist
+  // doesn't leave a dark ring immediately behind the white paw.
+  for(const inset of [0,2]){
+   const color=inset?catStyle.fur:ink;
+   limbLayer(ax,ay,mx,my,(front?7:9)-inset,color);
+   limbLayer(mx,my,px,py,(front?6:7)-inset,color);
   }
-  g.restore();
+  // The pads turn in against the player's arm during a grab or kick.
+  const tuck=front?grip:kick*grip;
+  upturnedPaw(px,py,front?.83:.93,front,side,a-side*1.32*tuck);
  }
  // Hide the far pair behind the flank and bring both pairs forward on the back.
  const visibility=(front,side)=>1-smooth(side*Math.sin(angle(front?-.47:.54)),.08,.58);
@@ -592,7 +609,7 @@ function lapPose(s){
   for(const sign of [-1,1]){
    const knee=sign*(8+11*u),ankle=sign*(10+15*u);
    limb(13,sign*6,25,knee,8);limb(25,knee,34,ankle,7);
-   toesUp(36,ankle,.98);
+   upturnedPaw(36,ankle,.98,false,sign);
   }
  }
  oval(4,1,33,18+Math.round(breath),catStyle.fur);
@@ -619,7 +636,7 @@ function lapPose(s){
  for(const sign of [-1,1]){
   const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
   limb(-16,sign*8,a,b,6);
-  if(u<.5)paw(a,b);else toesUp(a,b,.84);
+  if(u<.5)paw(a,b);else upturnedPaw(a,b,.84,true,sign);
  }
  g.restore();
  if((!l.napReply||l.napReply.kind==='still')&&t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
@@ -978,6 +995,29 @@ function floorPose(c,l){
  if(look)bubble('……？',c.x,c.y-62);
 }
 
+// A cupped palm facing up. Its centre is also the position of the treat.
+function snackPalm(x,y,scale){
+ g.save();g.translate(x,y);g.scale(scale,scale);
+ g.lineJoin='round';g.lineCap='round';
+ const shade='#ed935e',crease='#ce7549';
+ scratchPath([[-19,40],[-19,29],[-27,23,-30,15,-34,8],[-42,-3],
+  [-47,-13,-36,-17,-30,-10],[-22,-2],[-25,-19],
+  [-27,-30,-13,-32,-11,-22],[-8,-12],[-9,-28],
+  [-9,-38,6,-39,7,-28],[8,-12],[10,-23],
+  [12,-33,26,-29,24,-19],[22,-8],[25,-14],
+  [29,-23,40,-18,36,-7],[32,9],[31,17,26,24,21,29],[21,40]],
+  shirt.skin,ink,2.6);
+ scratchPath([[-18,29],[-5,34,12,29,20,25],[20,39],[-18,39]],shade,null);
+ scratchPath([[-38,-4],[-30,1,-21,3,-17,17],[-26,17,-31,6,-38,-4]],shade,null);
+ scratchPath([[-22,-2],[-14,2,-12,7,-11,15]],null,crease,2);
+ scratchPath([[-7,18],[7,18,19,14,24,8]],null,crease,2.5);
+ for(const [dx,dy] of [[-8,-12],[8,-12],[22,-8]])shape([dx,dy,dx,dy+6],null,crease,2);
+ block(-27,35,56,134,shirt.blue);
+ r(-25,37,7,132,shirt.shadow);r(21,37,6,132,shirt.light);
+ r(-25,42,52,7,shirt.stripe);
+ g.restore();
+}
+
 // Close-ups share the cat's coat, scale and facial expressions with the room.
 function drawVisit(s){
  const {kind,result,phase,t}=s.visit,waiting=phase==='wait',u=waiting?0:t;
@@ -998,6 +1038,8 @@ function drawVisit(s){
  for(let x=40;x<332;x+=20)for(const y of [46,295])shape([x-4,y,x,y-4,x+4,y,x,y+4],cream,null);
  if(bed){block(58,67,244,120,cream);block(68,76,224,100,'#ffd7ad')}
  const retreat=result==='pass'?smooth(u,1.1,2.25):0;
+ const withdraw=result==='eat'?smooth(u,1.42,2.22):turn;
+ const snackY=kind==='snack'?Math.round(299-(36+40*lifeSize(s))*lift*(1-withdraw)):null;
  if(roll){
   g.save();g.translate(179,246);g.scale(3,3);
   wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:Math.min(5.5,u-1.1),right:false}});
@@ -1005,7 +1047,7 @@ function drawVisit(s){
  }else if(retreat>0){
   cat(174+275*retreat,265,8+Math.floor(u*12)%4,1.98,true);
  }else{
-  sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u);
+  sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u,snackY);
  }
  if(bed){
   const y=261-48*tucked-28*(lift-tucked)+(waiting?3*Math.sin(10*t):0);
@@ -1028,16 +1070,11 @@ function drawVisit(s){
   shape([206,y-4,217,y-24,241,y-22,224,y-7],'#9fce59',ink,2);
   if(u>0&&u<2)for(let i=0;i<5;i++)r(145+i*17,y-12-(u*30+i*11)%42,3,3,gold);
  }else{
-  const y=309-(89-76*(1-lifeSize(s)))*lift*(1-.76*turn)+18*smooth(u,1.2,1.85);
-  block(154,y+26,64,154,shirt.blue);
-  block(154,y+36,64,11,shirt.stripe);
-  for(let i=0;i<4;i++)limb(153+i*17,y+4,153+i*17,y-7+Math.abs(i-1)*3,10,shirt.skin);
-  oval(182,y+7,38,26,shirt.skin);
-  for(const x of [162,179,196])shape([x,y-14,x,y-5],null,"#ce7549",2);
-  shape([174,y+21,194,y+20,205,y+15],null,"#e08a53",3);limb(151,y+12,136,y-3,10,shirt.skin);
   if(result!=='eat'||u<1.12){
-   oval(180,y-16,10,7,'#ba572b');r(176,y-20,6,3,gold);
-  }else if(u<1.75)for(const d of [-1,1])r(180+18*d,y-17,4,4,gold);
+   const bite=result==='eat'?smooth(u,.94,1.12):0;
+   const y=snackY-Math.round(20*bite);
+   oval(180,y,10-4*bite,7-2*bite,'#ba572b');r(176,y-4,6,3,gold);
+  }else if(u<1.75)for(const d of [-1,1])r(180+18*d,snackY-13,4,4,gold);
   if(waiting){
    g.save();g.translate(68,269);g.rotate(.12*Math.sin(t*8));
    block(-30,-40,60,79,'#f27346');r(-27,-29,54,6,gold);r(-27,25,54,6,gold);
@@ -1066,7 +1103,7 @@ function vacuumReaction(s){
   for(const dir of [-1,1])shape([x+dir*3,y-6,x+dir*6,y-10],null,gold,2);
  }
 }
-function sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u){
+function sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u,snackY){
  const c=catStyle,Z=lifeSize(s),lean=sniff*(vine?1:.56);
  g.save();g.translate(180+turn*15,245+16*tucked);g.scale(Z,Z);
  shadow(6,-1,90,11);
@@ -1092,14 +1129,27 @@ function sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u){
   const x=d*(23+lean*12),y=-2+dig-5*tucked;
   shape([d*24,yh+28,d*27,-38,x,y-6],null,ink,29);
   shape([d*24,yh+28,d*27,-38,x,y-6],null,c.fur,23);
+  // The near shoulder becomes visible when the cat turns away from the snack.
+  if(turn)shape([d*14,yh+9,d*25,yh+9,d*30,yh+19,d*30,yh+30,d*14,yh+24],c.fur,null);
   oval(x,y,16,11,c.socks);for(const n of [-5,3])r(x+n,y+1,2,7,c.toes)
  }
  const hy=-116+(bed?0:vine?83:51)*sniff+23*tucked;
- const hx=6+turn*30;
- const collar=Math.min(hy,-58);oval(0,collar+34,34,7,red);oval(0,collar+43,8,8,gold);r(-3,collar+42,6,2,ink)
+ const hx=6+turn*30,angle=.23*turn+.02*Math.sin(t*3);
+ if(snackY==null){
+  const collar=Math.min(hy,-58);oval(0,collar+34,34,7,red);oval(0,collar+43,8,8,gold);r(-3,collar+42,6,2,ink)
+ }
  g.save();g.translate(hx,hy);g.scale(2.3,2.3)
- face(0,0,tucked>.85||result==='eat'&&u>1.1||vine&&sniff>.76,.23*turn+.02*Math.sin(t*3),result==='eat'&&u>1.1&&u<1.7?2:0);
- g.restore();g.restore()
+ face(0,0,tucked>.85||result==='eat'&&u>1.1||vine&&sniff>.76,angle,result==='eat'&&u>1.1&&u<1.7?2:0);
+ g.restore();
+ if(snackY!=null){
+  // Let the fingers slide over the collar but under the chin and tongue.
+  g.beginPath();g.rect(-150,-160,300,360);
+  g.save();g.translate(hx,hy);g.rotate(angle);
+  g.moveTo(-68,-40);g.lineTo(64,-40);g.lineTo(56,17);
+  g.bezierCurveTo(34,49,-37,50,-59,19);g.closePath();g.restore();g.clip('evenodd');
+  snackPalm(-turn*15/Z,(snackY-245)/Z,1/Z);
+ }
+ g.restore();
 }
 function napPaw(t,lift,elapsed,swat){
  let z=Math.sin(Math.PI*lift);

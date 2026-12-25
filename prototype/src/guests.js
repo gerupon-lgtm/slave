@@ -43,12 +43,20 @@ function guestMove(v){
 // The doorbell is stable for the game day, including after a reload.
 function atDoor(v){
  const b=v.guests;
+ if(b?.bell?.day===v.day)return b.bell.i;
  if(!b||v.day<2||b.seen===v.day)return -1;
- if(b.bell?.day===v.day)return b.bell.i;
- const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8,9,9,10,10,11,11,-1,-1,-1];
+ // Keep the same visitor on the same day. Former delivery slots are quiet.
+ const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8];
  if(b.next===v.day)return 5;
- const i=options[(b.seed+v.day*11)%options.length];
+ const i=options[(b.seed+v.day*11)%28]??-1;
  return i===5&&b.next>v.day?-1:i;
+}
+function orderDelivery(v,i,random=Math.random){
+ if(![9,10,11].includes(i)||!canVisit(v)||v.guests?.bell)return false;
+ const b=ensureGuests(v);
+ delete b.gone;
+ b.bell={day:v.day,i,left:waitAtDoor(i),absent:i===11&&random()<.65};
+ return true;
 }
 // Ringing is independent of collection. Only useObject or the confirmation
 // screen opens the front door. Neither a menu nor a reload rerolls a visitor.
@@ -72,7 +80,7 @@ function doorNotice(v){
  if(b?.gone)return '足音が遠ざかっていった。もう誰もいないみたい。';
  if(!q||q.day!==v.day)return '';
  const total=waitAtDoor(q.i),elapsed=total-q.left;
- if(elapsed<2.8)return 'ピンポーン！　玄関へ。';
+ if(elapsed<2.8)return q.i<9?'ピンポーン！　誰か来たみたい。':'ピンポーン！　注文したものが届いた。';
  if(elapsed>=total/2&&elapsed<total/2+2.8)return 'ピンポーン！　もう一度、チャイムが鳴った。';
  return '';
 }
@@ -85,10 +93,11 @@ function tickDoorstep(v,dt,random=Math.random){
   if(b.gone<=0)delete b.gone;
  }
  if(!b.bell){
+  if(b.gone)return;
   const i=atDoor(v);
   if(i<0||v.age<=8||v.life.phase!=='rest'||v.target||v.diary.stamp)return;
   if(walksIn(i,random))return startGuest(v,i,random,{self:true});
-  b.bell={day:v.day,i,left:waitAtDoor(i),absent:i===11&&random()<.65};
+  b.bell={day:v.day,i,left:waitAtDoor(i),absent:false};
   return;
  }
  const q=b.bell;
@@ -98,8 +107,8 @@ function tickDoorstep(v,dt,random=Math.random){
  if(q.i>=9){
   if(b.leftAtDoor>=9)(b.queue??=[]).push(q.i);
   else b.leftAtDoor=q.i;
- }else b.leftAtDoor??=-1;
- b.seen=v.day;b.gone=4;
+ }else{b.leftAtDoor??=-1;b.seen=v.day}
+ b.gone=4;
  delete b.bell;
 }
 function revealDoorstep(v){
@@ -125,7 +134,10 @@ function startGuest(v,i,random=Math.random,arrival=null){
  stopActivity(v);v.holding=0;v.target=null;delete v.house.dodge;
  v.scene='care';p.count++;
  if(!arrival&&b.bell?.i===i)arrival=b.bell;
- if(!arrival?.missed&&(!b.bell||b.bell.i===i)){b.seen=v.day;delete b.bell}
+ if(!arrival?.missed&&(!b.bell||b.bell.i===i)){
+  if(i<9)b.seen=v.day;
+  delete b.bell;
+ }
  delete b.gone;
  const turn=p.count,rare=random()<.14;
  v.visit={kind:'guest',i,phase:'arrive',t:0,spot:Math.floor(random()*3),miss:-1,
@@ -264,7 +276,7 @@ function validGuests(v){
   !b.past.every(h=>h&&int(h.day)&&homeIds.includes(h.home)&&person(h.person,5)))return false;
  if(![b.specialMeal,b.paper].every(n=>n===undefined||int(n)))return false;
  const q=b.bell;
- if(q!==undefined&&(!q||q.day!==v.day||q.day<=1||b.seen===v.day||!int(q.i)||q.i>11||
+ if(q!==undefined&&(!q||q.day!==v.day||q.day<1||!int(q.i)||q.i>11||q.i<9&&(q.day===1||b.seen===v.day)||
    !Number.isFinite(q.left)||q.left<=0||q.left>waitAtDoor(q.i)||typeof q.absent!=='boolean'||q.absent&&q.i!==11))return false;
  if(b.gone!==undefined&&(!Number.isFinite(b.gone)||b.gone<=0||b.gone>4))return false;
  if(b.leftAtDoor!==undefined&&![-1,9,10,11].includes(b.leftAtDoor))return false;

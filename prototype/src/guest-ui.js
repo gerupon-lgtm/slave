@@ -72,7 +72,7 @@ function guestPanel(a){
  }[m];
  return (main?row(main):'')+row(i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
 }
-// Reuse the scene artwork for invitations and naming, without exposing the cat's reaction.
+// Reuse the scene artwork for visit history, orders and naming, without exposing the cat's reaction.
 function guestBadge(i){
  return '<canvas width="32" height="32" aria-hidden="true" data-visitor="'+i+'"></canvas>';
 }
@@ -88,19 +88,36 @@ function guestBook(){
  const b=ensureGuests(s);
  const entries=b.people.map((p,j)=>{
   const last=p.history.at(-1),label=esc(guestName(s,j));
-  const title=j===5&&s.day<b.next?'<button disabled>ご近所さん　あと'+(b.next-s.day)+'日</button>':btn('guest-invite'+j,guestBadge(j)+label+(j>=9?'を頼む':'を招く'),'mint');
+  const title=j<9?'<span class="visitorName">'+guestBadge(j)+label+'</span>':
+   b.bell?'<button disabled>'+guestBadge(j)+label+'を頼む</button>':btn('guest-order'+j,guestBadge(j)+label+'を頼む','mint');
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });
- display('guestBook',heading('来客と配達')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','mint'):'')+
-  '<p>名前はあとから変えられます。</p>'+entries.slice(0,9).join('')+heading('玄関先で受け取る')+entries.slice(9).join('')+
+ display('guestBook',heading('来客と配達')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
+  heading('注文する')+(b.bell?'<p>玄関の応対が終わると注文できます。</p>':'')+entries.slice(9).join('')+
+  heading('訪ねてくる人たち')+'<p>２日目から、ときどき遊びに来ます。呼び名はあとから変えられます。</p>'+entries.slice(0,9).join('')+
   b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link'));
  paintGuestBadges();save();
 }
+// The on-screen keyboard can shrink and pan the visible area without
+// resizing the page (or its dvh units). Follow it only for guest names.
+function fitGuestName(){
+ if(menu!=='guestName'||!popup.open)return;
+ const view=window.visualViewport;
+ const height=view?.height??window.innerHeight;
+ if(!height)return;
+ popup.style.setProperty('--guest-top',(view?.offsetTop??0)+'px');
+ popup.style.setProperty('--guest-height',height+'px');
+ const panel=$('guestNamingPanel');
+ panel.classList.toggle('compact',height<370);
+ panel.classList.toggle('short',height<200);
+}
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,fitGuestName);
 function guestNaming(i){
  const p=s.guests.people[i],left=s.visit?.phase==='name';
- display('guestName',heading(guestBadge(i)+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
-  '<label>名前（12文字まで）<input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"></label><p id="guestError"></p>'+
-  btn('guest-save'+i,'決定','sun')+(p.name?btn('guest-reset'+i,'「'+guestNames[i]+'」に戻す'):'')+btn('guest-cancel',left?'いまは決めない':'戻る','link'));
+ display('guestName','<div id="guestNamingPanel">'+heading(guestBadge(i)+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
+  '<label for="guestInput">名前（12文字まで）</label><input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"><p id="guestError" role="alert"></p>'+
+  btn('guest-save'+i,'決定','sun')+(p.name?btn('guest-reset'+i,'「'+guestNames[i]+'」に戻す'):'')+btn('guest-cancel',left?'いまは決めない':'戻る','link')+'</div>');
+ fitGuestName();
  paintGuestBadges();
 }
 function guestControl(id){
@@ -110,10 +127,11 @@ function guestControl(id){
  if(['doorstep','door'].includes(id)&&(!popup.open||['careMenu','guestBook'].includes(menu))){
   const q=s.guests?.bell;
   if(!q||!doorPrompt(s)||!startGuest(s,q.i,Math.random,q))return false;
+  heardAtDoor.set(s.visit,1);
   if(popup.open)close();
- }else if(id.startsWith('invite')&&menu==='guestBook'){
-  if(!startGuest(s,+id.slice(6)))return;
-  close();if(!s.visit.self)sound(760);
+ }else if(id.startsWith('order')&&menu==='guestBook'){
+  if(!orderDelivery(s,+id.slice(5)))return;
+  close();
  }else if(id.startsWith('edit')&&menu==='guestBook')return guestNaming(+id.slice(4));
  else if(menu==='guestName'){
   if(id!=='cancel'){
@@ -138,24 +156,53 @@ function guestControl(id){
  until=0;save();hud();return true;
 }
 
-// Keep the sound cursor out of saves. A resumed visit cannot queue old rings.
+// A two-bar door chime. The clapper's bright partial dies out before the bar.
+function doorChime(repeat=false){
+ if(!effectsEnabled())return;
+ try{
+  audio??=new AudioContext();audio.resume();
+  const start=audio.currentTime;
+  const strike=(hz,delay,length)=>{
+   const t=start+delay;
+   for(const [ratio,level,duration] of [[1,.155,length],[2.76,.026,.18]]){
+    const bar=audio.createOscillator(),amp=audio.createGain();
+    bar.type='sine';bar.frequency.value=hz*ratio;
+    amp.gain.setValueAtTime(0,t);
+    amp.gain.linearRampToValueAtTime(level,t+.006);
+    amp.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    bar.connect(amp).connect(gameOutput());playShort(bar,t,duration+.01);
+   }
+  };
+  if(repeat){strike(880,0,.31);strike(880,.2,.31)}
+  strike(880,repeat?.4:0,.85);
+  strike(659,repeat?.73:.34,1.42);
+ }catch{}
+}
+// Acknowledging the bell or resuming a save must not ring it again.
 const heardAtDoor=new WeakMap();
+const doorBeat=q=>q.left<=waitAtDoor(q.i)/2?2:1;
+function resumeDoorstep(v){
+ const q=ensureGuests(v).bell;
+ if(q)heardAtDoor.set(q,doorBeat(q));
+ if(v.visit?.kind==='guest')heardAtDoor.set(v.visit,1);
+ if(v.boxHome?.phase==='delivery')heardAtDoor.set(v.boxHome,1);
+}
 function doorstepSounds(v){
  const b=v.guests,q=b?.bell,a=v.visit;
  if(q){
-  const beat=q.left<=waitAtDoor(q.i)/2?2:1;
+  const beat=doorBeat(q);
   if(heardAtDoor.get(q)!==beat){
    heardAtDoor.set(q,beat);
-   if(q.left>waitAtDoor(q.i)/beat-.2)sound(760);
-   save();
+   doorChime();save();
   }
  }else if(b?.gone&&b.gone>3.85&&heardAtDoor.get(b)!==v.day){
   heardAtDoor.set(b,v.day);save();
  }
- if(a?.kind!=='guest'||a.phase!=='arrive'||!a.self||a.i===2)return;
- const beat=a.i===4?Math.min(2,Math.floor(a.t/.22)):0;
- if(heardAtDoor.get(a)!==beat){
-  heardAtDoor.set(a,beat);
-  if(a.t-beat*.22<.2)sound(760);
+ if(v.boxHome?.phase==='delivery'&&!heardAtDoor.has(v.boxHome)){
+  heardAtDoor.set(v.boxHome,1);doorChime();
+ }
+ if(a?.kind==='guest'&&a.phase==='arrive'&&!heardAtDoor.has(a)){
+  heardAtDoor.set(a,1);
+  if(!a.self||a.i!==2)doorChime(a.self&&a.i===4);
  }
 }

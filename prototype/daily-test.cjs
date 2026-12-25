@@ -3242,8 +3242,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
 {
  function ring(i,roll=.99){
   const v=fresh('もなか','alone'),b=ensureGuests(v);v.age=12;
-  for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
-  assert.equal(atDoor(v),i);tickDoorstep(v,.01,()=>roll);assert(valid(v));return v;
+  if(i>=9){
+   b.seed=3;assert.equal(atDoor(v),-1);assert(orderDelivery(v,i,()=>roll));
+  }else{
+   for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
+   assert.equal(atDoor(v),i);tickDoorstep(v,.01,()=>roll);
+  }
+  assert(valid(v));return v;
  }
  for(const [i,wait] of [[3,30],[9,20],[10,20],[11,10]]){
   const v=ring(i);assert.equal(doorPrompt(v),'玄関へ');
@@ -3271,7 +3276,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(v.visit.entering);tick(v,2);assert(valid(v)&&!v.visit.entering);
   assert(doorPrompt(ring(i,cut)));
  }
- console.log('U6/V7 timeout, discovery, once-only pickup and self-entry OK');
+ // Visitors come on their own. Explicit orders don't use up the day's visit.
+ const old=fresh('もなか','stayed');resumeDoorstep(old);
+ assert(valid(old)&&old.guests);
+ const slots=new Set();
+ for(let n=0;n<28;n++){old.guests.seed=n;slots.add(atDoor(old))}
+ assert.deepEqual([...slots].sort(),[-1,0,1,2,3,4,5,6,7,8]);
+ const first=fresh();
+ assert(!orderDelivery(first,0)&&orderDelivery(first,11)&&valid(first));
+ assert(!orderDelivery(first,9)&&first.guests.bell.i===11);
+ const order=fresh('もなか','stayed'),book=ensureGuests(order);
+ book.seed=14;order.age=12;assert.equal(atDoor(order),3);
+ assert(orderDelivery(order,9));assert(startGuest(order,9));
+ assert(guestStep(order,'open')&&guestStep(order,'receive')&&guestStep(order,'bye'));
+ assert.equal(atDoor(order),3);
+ tickDoorstep(order,.01);assert.equal(book.bell.i,3);
+ assert(!orderDelivery(order,11));tickDoorstep(order,30);
+ assert.equal(atDoor(order),-1);assert(orderDelivery(order,10)&&valid(order));
+ tickDoorstep(order,20);assert.equal(book.leftAtDoor,10);assert.equal(atDoor(order),-1);
+ const check=checkState('stayed');checks.find(c=>c.id==='doorbell').setup(check);
+ assert(valid(check)&&doorPrompt(check));
+ console.log('U6/V7 automatic visits, independent orders, timeout, discovery, once-only pickup and self-entry OK');
 }
 
  // Appendix J. Use independent homes so no trial can inherit a guest from the previous one.

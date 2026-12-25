@@ -89,36 +89,69 @@ function courierMark(i,x,y,small=false){
  const n=small?16:32;
  g.drawImage(peopleSheet,(16+i-9)*80+(small?32:0),80,n,n,x,y,n,n);
 }
-function visitorSleeve(col,x,y,side,dx,dy){
+// Hold the cat across the torso, with one palm under its chest and one under its hips.
+function guestCradle(v,x,y){
+ const a=v.visit,lift=a.phase==='happy'?1:smooth(a.t,0,.48);
+ return {x:x-17+6*lift,y:y-10*lift,size:lifeSize(v)};
+}
+function visitorSleeve(col,x,y,side,pose,cradle){
  const cloth=['#fff4de','#ce3656','#414472','#fcf9ea','#a34c9b','#21956c','#304366','#445e96',
   '#299775','#efa148','#e75142','#7467a6','#8e6bdb','#368a79'];
  const color=cloth[col]||['#39bca5','#f35b40','#a285de'][(col-19)%3];
  const skin=[0,5,8,13].includes(col)?'#eea36b':col===1?'#ffcf9e':'#ffc38a';
- const sx=x+side*12,sy=y-36;
- limb(sx,sy,dx,dy,6,color);block(dx-5,dy-4,10,10,skin);
+ // The arm-free row of the atlas has a lower neckline on the six neighbours.
+ const sx=x+side*14,sy=y-(col>=8&&col<=13?31:35);
+ if(cradle){
+  const ex=x+side*20,ey=y-13;
+  const hx=Math.round(cradle.x+(side<0?-5:9)*cradle.size);
+  const hy=Math.round(cradle.y-9*cradle.size);
+  limb(sx,sy,ex,ey,5,color);
+  return ()=>{
+   // Bend the elbow below the cat. Cup the chest and haunch with a small raised thumb.
+   limb(ex,ey,hx,hy,5,color);
+   block(hx-5,hy-4,11,9,skin);
+   r(hx+2*side-2,hy-5,5,2,ink);
+   r(hx+2*side-1,hy-3,3,2,skin);
+  };
+ }
+ const up=pose==='up',reach=pose==='reach'&&side===-1;
+ const ex=x+side*(up?25:reach?22:18),ey=sy+(up?1:reach?10:9);
+ const hx=x+side*(up||reach?34:19),hy=y-(up?43:reach?18:14);
+ for(const [radius,c] of [[5,ink],[3,color]]){
+  limbLayer(sx,sy,ex,ey,radius,c);
+  limbLayer(ex,ey,hx,hy,radius,c);
+ }
+ block(hx-5,hy-4,10,9,skin);
 }
 function guestSprite(v,x,y,pose){
  const {i,variant,t}=v.visit;
- let col=guestColumn(v,i,variant);
- if(pose&&i===4)col=1;
+ const col=pose&&i===4?1:guestColumn(v,i,variant);
+ const cradle=pose==='hold'&&guestCradle(v,x,y);
  shadow(x,y,21,5);
+ // Put the shoulders behind the torso and hair. Only the forearms can cross the cat.
+ const arms=pose&&[-1,1].map(d=>visitorSleeve(col,x,y,d,pose,cradle));
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(1.25,1.25);
+ const back=i===4&&v.visit.phase==='after';
+ if(back)g.scale(-1,1);
  g.drawImage(peopleSheet,col*80,pose?80:t%3.7>3.56?160:0,80,80,-40,-76,80,80);
+ if(back){
+  // Keep her ribbon and hair silhouette as she turns her back for the lint roller.
+  r(-12,-52,10,3,'#39223b');r(-14,-50,28,18,'#39223b');
+  r(-10,-32,22,4,'#ce3656');
+  for(const h of [-12,-7,4,10])r(h,-46,2,9,'#773753');
+ }
  g.restore();
- if(!pose)return;
- if(i===4){
+ if(pose&&i===4){
   // Put down the same bag while opening both arms.
   const bx=x+36,by=y-13;
   block(bx+6,by-5,11,7,gold);
   g.drawImage(peopleSheet,guestColumn(v,i,variant)*80+38,57,22,12,bx,by,26,15);
  }
- if(pose==='hold'){
-  visitorSleeve(col,x,y,-1,x-41,y-27);
-  return; // Near arm goes in front of the cat.
- }
- for(const d of [-1,1]){
-  const up=pose==='up',reach=pose==='reach'&&d===-1;
-  visitorSleeve(col,x,y,d,x+d*(up?35:reach?38:19),y-(up?52:reach?16:17));
+ if(cradle){
+  cat(cradle.x,cradle.y,24,.6*cradle.size,false,ageOf(v));
+  // The raised tail passes behind the far cheek.
+  g.drawImage(peopleSheet,col*80+32,80,48,48,x-10,y-95,60,60);
+  for(const draw of arms)draw();
  }
 }
 // Keep the wrapping on the left of the same low table when revealing its contents.
@@ -196,12 +229,31 @@ function guestTable(v,a,item){
  block(-w/2,18,w,25,ink);printLabel(text,0,31,13,cream,w-10);
  g.restore();
 }
+function guestRoller(v,x,y){
+ const t=v.visit.phase==='after'?v.visit.t:0;
+ const approach=smooth(t,0,.52),roll=Math.round(4*Math.sin(Math.max(0,t-.52)*6));
+ const ox=Math.round(x-84+26*approach),oy=y-3;
+ const hx=ox+21+Math.round(6*approach),hy=oy-14-Math.round(10*approach)+roll;
+ shadow(ox,oy,17,5);
+ limb(ox-11,oy-26,ox-13,oy-15,4,shirt.blue);block(ox-17,oy-19,9,9,shirt.skin);
+ for(const [w,c] of [[5,ink],[3,shirt.blue]]){
+  limbLayer(ox+10,oy-26,ox+16,oy-16,w,c);
+  limbLayer(ox+16,oy-16,hx,hy,w,c);
+ }
+ g.save();g.translate(ox,oy);
+ ownerBody(ownerGender(v),Math.round(Math.sin(approach*Math.PI*2)*2),true,false,v.catTime);
+ g.restore();
+ // Both poses use the same grip, axle and paper drum.
+ r(hx+3,hy-2,14,5,ink);r(hx+13,hy-9,4,11,ink);r(hx+15,hy-9,8,4,ink);
+ r(hx+5,hy,10,1,gold);r(hx+14,hy-7,1,8,cream);r(hx+14,hy-7,6,1,cream);
+ block(hx-5,hy-4,10,10,shirt.skin);
+ block(hx+19,hy-13,24,13,'#fffdf0');
+ r(hx+22,hy-4,18,2,'#cc9789');
+}
 function guestProp(a,x,y){
  const {i,t,phase:m,variant:k}=a;
  g.save();g.translate(x,y);
- if(i===4){
-  g.translate(0,10*Math.sin(t*7));r(0,-36,5,38,ink);block(-18,-7,39,19,cream);r(-12,5,22,2,'#cc9789');
- }else if(i===7){
+ if(i===7){
   const running=m==='after';
   if(k===1&&running)g.translate(-38*smooth(t,0,1.7),0);
   block(-32,-11,64,21,'#627bb6');block(-24,3,14,14,ink);block(11,3,14,14,ink);
@@ -217,27 +269,78 @@ function guestProp(a,x,y){
   else{block(-10,-31,20,20,'#ffcb90');block(-14,-13,28,15,'#96579b')}
  }else if(i===9){block(-20,-28,40,37,cream);for(let j=0;j<3;j++)r(-14,-20+j*6,25,2,ink);r(6,-3,9,7,red)}
  else if(i===11){
-  packedBox(0,0,m!=='delivered');if(m==='delivery')courierMark(i,-26,-8,true);
-  if(m==='delivered'){
-   block(53,-12,12,37,'#bf6940');block(46,-32,26,26,aqua);
-   for(let j=0;j<3;j++)r(51+j*6,-28,3,16,cream);
-   block(16,29,90,25,ink);printLabel('猫用のブラシ',61,42,13,cream,82);
-  }
+  packedBox(0,0,true);courierMark(i,-26,-8,true);
  }else if(i===10){guestBag(0,0,cream,m==='delivered');courierMark(i,-8,-16,true)}
  g.restore();
+}
+// The delivery snapshot shows the cat on the sealed parcel, before it was opened.
+function parcelPhoto(v){
+ g.save();g.translate(12,56);
+ block(3,4,96,88,'#6b392c66','#6b392c66');block(0,0,96,88,cream);
+ r(6,6,84,57,'#95513a');r(6,9,84,38,'#d08146');
+ for(const x of [12,68])block(x,10,16,30,'#f1aa58','#ad5e32');
+ r(6,47,84,16,'#f6bc76');r(6,47,84,3,'#623135');
+ g.save();g.translate(48,50);g.scale(.7,.7);packedBox(0,0,true);courierMark(11,-26,-8,true);g.restore();
+ cat(48,34,0,.4*lifeSize(v),false,ageOf(v));
+ shape([10,74,14,78,21,70],null,teal,3);
+ printLabel('配達完了',56,75,13,ink,62);
+ g.restore();
+}
+function openedParcel(v,x,y){
+ const {t,rare}=v.visit,size=lifeSize(v);
+ const cross=smooth(t,1.22,2.16),jump=smooth(t,2.9,3.35);
+ const sniff=t>.53&&t<1.22||t>2.16&&t<2.9;
+ const edge=31+27*size+(sniff?2*Math.sin(17*t):0);
+ const cx=x+edge*(1-2*cross)*(1-jump);
+ const cy=y+22*(1-jump)+24*Math.sin(Math.PI*cross)-44*Math.sin(Math.PI*jump);
+ packedBox(x,y);
+ const label=()=>courierMark(11,x-8,y-6,true);
+ // A paw can pass behind the front panel only after clearing the rim on the jump.
+ const inside=jump>=.5;
+ if(!inside){label();shadow(cx,y+22+24*Math.sin(Math.PI*cross),23,4)}
+ const frame=jump===1?0:jump?10:sniff?17+Math.floor(t*7)%4:8+Math.floor(t*10)%4;
+ cat(cx,cy,frame,.6*size,cross>.8,ageOf(v));
+ if(inside){
+  block(x-31,y+boxFront,62,28,'#ed9951');label();
+ }
+ if(sniff)bubble('くんくん',cx,cy-69);
+ if(t>=2.16){
+  block(x+53,y-12,12,37,'#bf6940');block(x+46,y-32,26,26,aqua);
+  for(let j=0;j<3;j++)r(x+51+j*6,y-28,3,16,cream);
+  block(x+16,y+29,90,25,ink);printLabel('猫用のブラシ',x+61,y+42,13,cream,82);
+ }
+ if(rare&&t>=3.35)parcelPhoto(v);
+}
+function arrivalBell(a){
+ const key=a.self&&a.i===2;
+ const y=68,x=key?156:103;
+ block(x+2,y+3,270-x,36,midnight);
+ block(x,y,270-x,36,gold);
+ shape([267,y+10,282,y+17,267,y+23],gold,ink,2);
+ r(265,y+11,4,11,gold);
+ if(!key){
+  g.save();g.translate(x+20,y+18);
+  if(a.t<1.4)g.rotate(Math.sin(a.t*19)*.32*(1-a.t/1.4));
+  r(-2,-12,4,4,ink);r(-6,-9,12,14,ink);r(-8,-6,16,11,ink);
+  r(-10,4,20,3,ink);r(-3,8,6,3,ink);r(-5,-5,2,7,cream);
+  g.restore();
+ }
+ printLabel(key?'カチャッ':a.self&&a.i===4?'ピンポン連打！':'ピンポーン！',(x+270)/2+(key?0:15),y+18,19,ink,120);
 }
 function drawGuest(v){
  const a=v.visit,{phase:m,i,t}=a,p=v.guests.people[i],type=p.type;
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
  const arriving=m==='arrive',entering=!!a.entering,entry=a.door,after=m==='after',teacher=after&&i===6;
- const u=smooth(t,0,1),wave=Math.sin(t*5),step=smooth(t,.34,1.26);
+ const u=smooth(t,0,1),step=smooth(t,.34,1.26);
+ const roller=i===4&&!entering&&(m==='special'||after);
  const x=entry?313:close&&type===2?196:251+(meet&&type===1?-22*u:meet&&type===5?14*u:close&&type===4?12*u:0);
  const y=entry?137:close&&type===2?176:224;
  g.save();g.imageSmoothingEnabled=false;
  const inside=arriving?0:entering?(hiding&&a.spot===1?smooth(t,.77,1.31):step):entry?0:1;
- guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher?0:entry?136:209-78*inside,entry?208:181+31*inside);
+ guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher||roller?0:i===11?96:entry?136:209-78*inside,entry?208:181+31*inside);
  if(arriving){
   if(!a.absent)visitorShade();
+  arrivalBell(a);
   shadow(260,233,24,4);cat(260,233,0,.54*lifeSize(v),true,ageOf(v));
   g.restore();return;
  }
@@ -259,27 +362,28 @@ function drawGuest(v){
  if(hiding&&!entering){
   guestClue(v,a);
   if(a.miss>=0)bubble('…',spots[a.miss].x,spots[a.miss].y-26);
+ }else if(i===11&&m==='delivered'){
+  openedParcel(v,218,176);
  }else if(!entering){
-  const delivered=m==='delivered',box=delivered&&i===11,meal=delivered&&i===10&&a.trust&&!a.rare;
+  const delivered=m==='delivered',meal=delivered&&i===10&&a.trust&&!a.rare;
   const prop=entry?218:190,py=entry?176:i===7?262:235;
   if(a.absent&&m==='delivery')guestThreshold(a);
   else if(a.missed&&i===9)guestProp(a,240,180);
-  else if(m==='delivery'||delivered||i===4&&m==='special'||i===7||m==='photo')guestProp(a,prop,py);
-  const jump=holding?smooth(t,0,.48):0;
+  else if(m==='delivery'||delivered||i===7||m==='photo')guestProp(a,prop,py);
   const checking=sniffDelivery(a)&&t<3.35;
   const returnToDoor=smooth(t,2.89,3.35);
   const moving=(['away','near','meet','delivered'].includes(m)||after&&(i===6||i===7))&&t<1;
   const startX=i===7?96:i===6?204:179;
   const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
-  const parcelX=(i===9?189:prop)+52-8*smooth(t,0,.55)-88*smooth(t,1.22,2.16)+3*Math.sin(17*t);
-  const cx=checking?parcelX+((box?prop:a.rare?244:259)-parcelX)*returnToDoor:m==='photo'&&!a.rare?190:holding?x-41:
+  const parcelX=189+52-8*smooth(t,0,.55)-88*smooth(t,1.22,2.16)+3*Math.sin(17*t);
+  const cx=checking?parcelX+((a.rare?244:259)-parcelX)*returnToDoor:m==='photo'&&!a.rare?190:
    close?waitingX+((type===2?148:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
-   delivered?meal?240+30*u:box?prop:i===9&&!a.rare?259:244:
-   entry?254:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
-  const cy=checking?(i===9?205+5*returnToDoor:py+14*(1-returnToDoor))+26*Math.sin(Math.PI*smooth(t,1.22,2.16)):close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:holding?232-(m==='happy'?45:45*jump):entry?delivered?meal?267:box?py:210:226:close&&type===4?226-37*u:246;
+   delivered?meal?240+30*u:i===9&&!a.rare?259:244:
+   entry?i===11?276:254:roller?118:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
+  const cy=checking?205+5*returnToDoor+26*Math.sin(Math.PI*smooth(t,1.22,2.16)):close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:close&&type===4?226-37*u:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
   const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
   if(checking){
@@ -288,20 +392,14 @@ function drawGuest(v){
    cat(cx,cy,sniff?17+Math.floor(t*7)%4:8+Math.floor(t*10)%4,.6*lifeSize(v),t>1.22,ageOf(v));
    if(sniff)bubble('くんくん',cx,cy-69);
   }else if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
-  else{
-   if(!holding&&!box&&!(close&&type===4))shadow(cx,pyCat,25,5);
-   cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:holding?19:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
+  else if(!holding){
+   if(!(close&&type===4))shadow(cx,pyCat,25,5);
+   cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),i!==11&&cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
   }
   if(delivered&&i===9&&!a.missed){block(169,174,40,29,'#f4b765');r(185,175,7,9,cream);courierMark(9,174,183,true)}
   if(delivered&&!a.missed&&a.rare&&i===9)limb(cx-12,cy-15,219,173,4);
   if(delivered&&!a.missed&&a.rare&&i===10){block(247,180,58,35,'#247667');courierMark(i,268,187,true)}
-  if(box&&a.rare){noticeBox(135,61,144,127,cream,ink,.04);printLabel('配達完了',207,75,14,ink,115)}
-  if(box){block(prop-31,py-10,62,28,'#ed9951');courierMark(11,prop-8,py-4,true)}
-  if(after&&i===4){
-   const rollY=y-26+wave*10;
-   r(x+19,rollY,3,24,ink);block(x+7,rollY-5,24,12,cream);
-  }
-  if(holding)visitorSleeve(i===4?1:guestColumn(v,i,a.variant),x,y,1,x-23,Math.min(y-10,pyCat-4));
+  if(roller)guestRoller(v,x,y);
   if(m==='photo'&&!a.rare)bubble('あら！',236,102);
   if(meet&&type===2)bubble('にゃあ？',239,96);
   if(meet&&type===1)bubble('しゃーっ！',166,128);

@@ -36,6 +36,7 @@ let resumeHold=null;
 const resumeSeconds=3;
 function resumeBoard(){
  close();
+ if(!trial)resumeDoorstep(s);
  blend=null;viewOwner=null;lastView='';
  resumeHold={home:s,left:resumeSeconds};
  drawLive(performance.now());hud();
@@ -932,7 +933,9 @@ function floatingLabels(room,toy,ribbon){
    const el=$(id),[label,x,y]=offers[i];
    if(!label){el.hidden=true;el.spot=null;continue}
    const words=el.querySelector('span');
-   if(words.textContent!==label)words.textContent=label;
+   const text=id==='bellTool'?'ピンポーン！\n'+label:label;
+   if(id==='bellTool')el.classList.toggle('ringing',!!doorNotice(s));
+   if(words.textContent!==text)words.textContent=text;
    el.hidden=false;
    const w=el.offsetWidth/scale,h=el.offsetHeight/scale;
    // On a very narrow landscape screen the tool can approach a fixture

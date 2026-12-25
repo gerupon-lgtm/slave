@@ -181,6 +181,10 @@ function registerChecks(){
   ['quilt-again','もう一度ホリホリ','quilt',0,'めくったら少し待って、二度目のお願いを聞きます。']
  ])add(id,label,hint,v=>{ensureNature(v);startVisit(v,kind,id==='vine-sniff'&&v.nature==='sensitive'?.35:roll)});
  group='来客と配達';
+ add('doorbell','ピンポーン！','玄関へ向かうか、少し待ってみましょう。誰が訪ねてきたかな？',v=>{
+  ensureGuests(v).seed=14; // Day two, the chef waits for an answer.
+  v.age=12;tickDoorstep(v,.01);
+ },'stayed');
  guestKeys.forEach((key,i)=>add('guest-'+key,guestNames[i]+['の呼び名','の膝でひと眠り','と窓辺でお話','の手料理','とコロコロ','のおすそ分け','とふたりきり','の発明品','のお見合い写真','のお出迎え','のいい匂い','の置き配'][i],
   i<3?'隠れたら物音を頼りに探します。猫の様子を見て、待つか抱いてもらいましょう。「見送る」で名前を決められます。':i<9?'出迎えてから、来客のしぐさや猫の反応を見てみよう。':'玄関先で受け取って、猫が何に興味を示すかを見てみよう。',v=>{
    const b=ensureGuests(v);
