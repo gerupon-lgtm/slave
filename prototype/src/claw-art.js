@@ -14,6 +14,25 @@ function clawTool(x,y,shut){
  }
  oval(0,-16,5,5,gold);g.restore();
 }
+// Anchor both ears to the same brow. Only the tips and eyelids move.
+function clawFace(blink,fold,angle){
+ const b=catStyle;
+ g.save();g.rotate(angle);
+ for(const d of [-1,1]){
+  g.save();g.translate(-2,0);g.scale(d,1);
+  const x=18+7*fold,y=-26+10*fold;
+  shape([7,-17,x-2,y,x+1,y,22,-10,17,-8],b.fur,ink,1.8);
+  shape([13,-16,x-1,y+3,20,-12],b.ear,b.shade,1);
+  g.restore();
+ }
+ g.beginPath();g.moveTo(-29,-9);g.lineTo(-22,-12);g.lineTo(-16,-16);
+ g.lineTo(-10,-17);g.lineTo(-9,-20);g.lineTo(9,-20);
+ g.lineTo(10,-17);g.lineTo(15,-16);g.lineTo(20,-11);g.lineTo(26,-8);
+ g.lineTo(26,23);g.lineTo(-30,23);g.closePath();g.clip();
+ face(0,0,false,0);
+ if(blink>0){g.translate(27,44);slowBlinkFace(blink)}
+ g.restore();
+}
 function clawLap(v){
  const a=v.clip,t=a.t,m=a.phase,b=catStyle;
  const tense=a.limit-(clawCount(v)-a.start);
@@ -33,17 +52,26 @@ function clawLap(v){
   const jump=Math.sin(Math.PI*pop);
   g.translate(130,116-30*jump);g.scale(1+.43*pop,1+.43*pop);g.translate(-130,-116);
  }
- limb(257,136,317,123+wave*.4,13);
- limb(317,123+wave*.4,326,80+wave,11,b.stripe);
- oval(211,126,100,56,b.fur);oval(199,139,75,40,b.bib,b.bib);
- oval(265,123,36,38,b.fur,b.fur);
- limb(267,130,235,148,13);oval(227,149,14,10,b.socks);
+ const tail=[278,133,302,129,319,116,327,101+wave*.18,329-wave*.12,85+wave*.42,324-wave*.4,73+wave*.63];
+ shape(tail,null,ink,20);shape(tail,null,b.fur,16);
+ shape(tail.slice(-4),null,b.stripe,16);
+ // The flank overlaps the tucked hind leg. Keep the belly above the close-up.
+ oval(211,117,97,47,b.fur);
+ oval(184,135,59,26,b.bib,b.bib);
+ oval(263,121,39,37,b.fur,b.fur);
+ for(let i=0;i<3;i++)shape([228+i*15,72+i*3,229+i*15,83+i*4,224+i*15,92+i*4,222+i*15,81+i*4,222+i*15,72+i*3],b.stripe,null);
+ shape([263,106,253,106,245,109,239,115,237,123,238,130,241,135,222,139,221,156,251,156,262,153,272,147,279,138],b.fur,null);
+ shape([263,106,253,106,245,109,239,115,237,123,238,130,241,135,222,139],null,ink,2);
+ shape([222,156,251,156,262,153,272,147,279,138],null,ink,2);
+ oval(220,148,15,10,b.socks);
  if(!angry){
-  limb(134,136,160,154,12);oval(167,155,14,10,b.socks);
+  limb(144,128,166,150,13);oval(145,125,15,12,b.fur,b.fur);
+  oval(174,153,15,10,b.socks);
  }
- for(let i=0;i<3;i++)r(258+i*9,97+i,5,13-i*2,b.stripe);
+ for(const x of angry?[220]:[174,220])for(const dx of [-6,0])r(x+dx,155-(x===220?5:0),2,6,b.toes);
  g.save();g.translate(106+(angry?Math.sin(t*48)*5:0),110+2*Math.sin(u*3)-11*pop);g.scale(2.2,2.2);
- face(0,0,!angry&&m!=='pause'&&(!alert||twitch<.35),-.08+pop*.15,0,0,angry?1:twitch*.6);
+ const blink=angry||m==='pause'?0:alert?1-smooth(twitch,.12,.56):1;
+ clawFace(blink,angry?1:twitch*.6,-.08+pop*.15);
  if(angry){
   shape([-21,-6,-10,-1],null,ink,2);shape([1,-1,13,-6],null,ink,2);
   oval(-3,12,6,5,'#99223c');
