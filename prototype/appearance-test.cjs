@@ -204,19 +204,33 @@ async function checkLayouts(){
  // The near shoulder joins the back. Chest fur must never show through
  // at the root of the swatting leg, even as the camera moves in.
  for(const coat of ['monaka','silver','tuxedo']){
-  const bib=Buffer.from(run("catCoats['"+coat+"'].bib").slice(1),'hex');
+  const rgb=key=>Buffer.from(run(`catCoats['${coat}'].${key}`).slice(1),'hex');
+  const bib=rgb('bib'),fur=rgb('fur');
   for(const t of [0,.09,.18,.26,.34,.44,.51,.7,.87,1.1]){
    run(`withCatStyle('${coat}',()=>clawLap({catTime:${t},clip:{phase:'rage',t:${t},limit:1,toe:0,start:0},nails:{cut:[0]}}))`);
-   const [x,y]=run(`(()=>{
-    const u=smooth(${t},0,.34),z=1+.32*u;
-    return [130+46*z,97+30*z-9*Math.sin(Math.PI*u)].map(Math.round);
-   })()`);
-   const shoulder=pixels(x-4,y-4,8,8);
+   const u=run(`smooth(${t},0,.34)`),zoom=1+.32*u;
+   const atX=x=>Math.round(130+(2*x-130)*zoom);
+   const atY=y=>Math.round(97+(2*y-97)*zoom-9*Math.sin(Math.PI*u));
+   const shoulder=pixels(atX(88)-4,atY(63.5)-4,8,8);
+   // The far foreleg stays hidden behind the bib directly below the bell.
+   assert(pixels(atX(52),atY(71),1,1).subarray(0,3).equals(bib),
+    `right foreleg crosses the bib: ${coat} at ${t}s`);
+   // Scan across the join between the fixed and moving parts of the tail.
+   const root=pixels(atX(144),atY(51),1,atY(59)-atY(51));
+   for(let j=0;j<root.length;j+=4)assert(root.subarray(j,j+3).equals(fur),
+    `seam through the base of the tail: ${coat} at ${t}s`);
    assert(!shoulder.some((r,i)=>i%4===0&&r===bib[0]&&shoulder[i+1]===bib[1]&&shoulder[i+2]===bib[2]),
     `chest fur interrupts swatting shoulder: ${coat} at ${t}s`);
   }
  }
- console.log('Claw swat shoulder, 3 coats × 10 frames OK');
+ console.log('Claw swat shoulder, bib and tail root, 3 coats × 10 frames OK');
+ // The white coat has no rings to mask an outline across the root.
+ for(const t of [0,.25,1.55]){
+  const hip=run(`withCatStyle('snow',()=>scratchCloseup({house:{},clip:{phase:'sofa',t:${t}}}));
+   scratchMotion(scratchClock('sofa',${t}),1,0,false,false).hip`);
+  const root=pixels(Math.round(151+4*hip)-10,235,20,15);
+  assert(root.every((v,i)=>i%4!==0||v===255),'outline over the rump at '+t+'s');
+ }
  for(const near of [false,true])for(const x of [-31,-70,-300])for(const y of [-100,-9,20]){
   for(const punch of [0,.25,.5,.75,1]){
    const {sx,sy,px,py}=run(`raisedForeleg(${near},1,${punch},0,${x},${y})`);

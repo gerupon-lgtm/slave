@@ -131,12 +131,12 @@ function clawForeleg(t){
  const b=catStyle,{x,y,elbow,angle,size}=clawSwatPose(t);
  g.save();g.lineJoin='round';g.lineCap='round';
  // The two contours stay open against the back and under the white paw.
- const outer=[[85,55],[elbow+11,60,elbow+11,67,elbow+9,70],
+ const outer=[[88,51],[elbow+13,55,elbow+12,66,elbow+9,70],
   [elbow+6,75,x+8,y-2,x+6,y]];
- const inner=[[x-6,y],[x-7,y-6,elbow-13,66,67,57]];
- scratchPath([...outer,...inner],b.fur,null);
+ const inner=[[x-6,y],[x-7,y-6,elbow-10,68,71,62]];
+ scratchPath([...outer,...inner,[69,54]],b.fur,null);
  scratchPath(outer,null,ink,1.5);scratchPath(inner,null,ink,1.5);
- shape([80,55,elbow+1,64,85,59],b.stripe,null);
+ shape([82,54,elbow+3,62,87,56],b.stripe,null);
  const trail=(t-clawContact+.04)/.12;
  if(trail>0&&trail<1){
   const len=13*Math.sin(Math.PI*trail);
@@ -152,6 +152,19 @@ function deflectedClippers(t){
  const dt=Math.max(0,t-clawContact);
  if(dt>.38)return;
  clawTool(246+605*dt,227+106*dt+820*dt*dt,0,-.91+5.4*dt,.86);
+}
+// The tail comes from behind the rump, turns down and wraps over the
+// folded hock. Its root stays fixed while the tip flicks.
+function clawTailRoot(){
+ g.save();g.lineCap='butt';
+ const root=[[132,43],[140,43,144,47,144,53],[144,56]];
+ scratchPath(root,null,ink,12.5);
+ scratchPath(root,null,catStyle.fur,9.5);
+ g.restore();
+}
+function clawLapTail(wave){
+ const line=tailCurve(40,[144,55],[144,74],[124,81],[102,74+wave*.32]);
+ stripedTail(line,12.5,9.5,[19,27],35);
 }
 function clawLap(v){
  const a=v.clip,t=a.t,m=a.phase,b=catStyle;
@@ -174,26 +187,25 @@ function clawLap(v){
  }
  g.save();g.scale(2,2);
  shadow(94,78,65,5);
- // Chest, shoulders and haunches share a silhouette. The chin rests above the paws.
- shape([37,58,49,45,67,40,84,39,97,34,109,32,123,32,134,35,143,41,
-  149,50,151,60,148,68,139,74,125,78,52,78,41,74],b.fur,ink,1.5);
- // Keep the bib on the underside, inside the moving shoulder.
- scratchPath([[44,63],[57,54,68,51],[80,65,79,75,67,76],
-  [60,77,49,76,44,73]],b.bib,null);
+ clawTailRoot();
+ // The planted right foreleg lies behind the breast. Only its wrist
+ // and toes project to the left, well below the collar and bell.
+ scratchPath([[63,61],[66,76,56,80,47,79],[39,79,31,78,29,74],
+  [28,70,31,68,36,68],[41,68,46,67,49,64],[54,59,63,61]],b.shade,ink,1.5);
+ clawLapPaw(35,75,.08,.92);
+ // Round the chest over the tucked elbow, keeping the bib on the underside.
+ scratchPath([[42,53],[49,45],[67,40],[84,39],[97,34],[109,32],[123,32],
+  [132,34,137,39,138,50],[140,62,133,74,118,78],[65,78],
+  [52,78,43,73,42,61],[42,53]],b.fur,ink,1.5);
+ scratchPath([[44,58],[56,55,67,56],[78,66,75,75,67,76],
+  [54,77,45,72,44,58]],b.bib,null);
  for(let i=0;i<3;i++){
   const x=97+i*10,y=[35,33,33][i];
   shape([x,y,x+5,y,x+6,y+7,x+4,y+12,x+1,y+7],b.stripe,null);
  }
- shape([130,48,124,46,117,46,110,49,105,54,103,60,104,66,107,69],null,ink,1.5);
- for(let i=0;i<2;i++)shape([143,51+i*6,131,54+i*6,144,55+i*6],b.stripe,null);
- // Both forelegs point forward. The far paw peeks out from behind the bib.
- limb(54,62,40,73,8,b.shade);
- clawLapPaw(38,74,0,.94);
- // The tail wraps around the tucked feet. The tip lifts as the cat gets restless.
- const tail=[146,53,149,59,148,64,145,69,138,72,129,74,116,75,105,75+wave*.13,97,74+wave*.32];
- shape(tail,null,ink,14);shape(tail,null,b.fur,11);
- shape(tail.slice(-4),null,b.stripe,11);
- for(const x of [117,130])shape([x-1,71,x,78],null,b.stripe,3);
+ scratchPath([[130,48],[118,42,101,51,104,65],[105,68,108,71]],null,ink,1.5);
+ for(let i=0;i<2;i++)shape([137,48+i*6,128,52+i*6,137.5,53+i*6],b.stripe,null);
+ clawLapTail(wave);
  clawForeleg(angry?t:0);
  g.restore();
  g.save();g.translate(119+(angry?Math.sin(t*48)*5:0),94+Math.sin(u*3)-5*pop);g.scale(2,2);

@@ -88,29 +88,37 @@ function scratchBody(m){
   markCat('scratch',m);
  },back);
 }
+// Use the same centreline for the outline and rings as the tip moves.
+function tailCurve(steps,start,first,second,end){
+ return Array.from({length:steps+1},(_,i)=>{
+  const t=i/steps,v=1-t;
+  return [0,1].map(k=>v*v*v*start[k]+3*v*v*t*first[k]+3*v*t*t*second[k]+t*t*t*end[k]);
+ });
+}
+function stripedTail(line,width,furWidth,rings,tipAt){
+ const b=catStyle,[x,y]=line[0],tip=line[line.length-1];
+ g.save();g.lineJoin='round';g.lineCap='butt';
+ // Only the tip has a round cap. Run the fill back into the root so
+ // a dark seam can't appear when a camera zoom lands between pixels.
+ scratchOval(...tip,width/2,width/2,ink);
+ scratchPath(line,null,ink,width);
+ scratchPath([[x,y-1],...line],null,b.fur,furWidth);
+ for(const i of rings)scratchPath(line.slice(i,i+3),null,b.stripe,furWidth+.1);
+ scratchPath(line.slice(tipAt),null,b.stripe,furWidth+.1);
+ scratchOval(...tip,furWidth/2,furWidth/2,b.stripe);
+ g.restore();
+}
 function scratchTail(m){
  const b=catStyle,x=m.hip,y=62;
  const flick=Math.sin(2*Math.PI*m.t/scratchCycle);
  const end=29+3*flick,tip=76+2*flick-(m.angry?9:0);
- // All rings follow the same curved centreline as the moving tip.
- function point(u){
-  const v=1-u;
-  return [v*v*v*x+3*v*v*u*(x+3)+3*v*u*u*17+u*u*u*end,
-   v*v*v*y+3*v*v*u*73+3*v*u*u*(tip+6)+u*u*u*tip];
- }
- const line=Array.from({length:33},(_,i)=>point(i/32));
+ const line=tailCurve(32,[x,y],[x+3,73],[17,tip+6],[end,tip]);
  if(!m.angry){
   g.save();g.translate(0,1.9);scratchPath(line.slice(9),null,'#48112942',8);g.restore();
  }
- scratchPath(line,null,ink,9);
- scratchPath(line,null,b.fur,6.9);
- // A curved band joins the tail to the rump, with no circular seam.
- scratchPath([[x-3.9,y+.1],[x-4.15,y-5.55,x+3.25,y-6.1,x+4,y-.9],
-  [x+2,y-2.1,x-2.1,y-1.5,x-3.9,y+.1]],b.stripe,null);
- g.lineCap='butt';
- for(const i of [3,9,15,21])scratchPath(line.slice(i,i+3),null,b.stripe,7);
- scratchPath(line.slice(27),null,b.stripe,7);
- g.lineCap='round';scratchOval(end,tip,3.46,3.46,b.stripe);
+ stripedTail(line,9,6.9,[3,9,15,21],27);
+ scratchPath([[x-3.8,y+1],[x-4.15,y-5.1,x+3.25,y-6.1,x+3.7,y-1],
+  [x+2,y-2.1,x-2.1,y-1.5,x-3.8,y+1]],b.stripe,null);
 }
 function scratchHead(m){
  const b=catStyle,turn=m.turn;
