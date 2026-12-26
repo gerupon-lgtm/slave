@@ -28,7 +28,7 @@ function housingMenu(){
   row(btn('estate-transfer','候補を見る','sun'),btn('estate-decline','今回は断る'))+'</section>':'';
  display('estate','<section class="estate">'+heading('住まいと家計')+ledger+
   row(btn('work-menu','仕事　'+w.place,'mint'),btn('cash-book','家計簿と財布','sun'))+
-  btn('living-menu','猫の暮らし　ごちそう・家電・修繕','mint')+letter+
+  btn('living-menu','猫の暮らし　ごちそう・家電・修繕','mint')+btn('watch-menu','機材と見守り','mint')+letter+
   bonusLinks()+btn('goods-shop','猫グッズ　購入・買い替え','mint')+
   (why?'<p>'+why+'</p>':btn('estate-tour','今の家を歩く　'+h.rooms.length+'区画','mint'))+
   btn('estate-own','引っ越し先を探す','sun')+

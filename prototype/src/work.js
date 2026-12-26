@@ -28,18 +28,32 @@ function workInfo(v){
  const extra=Math.floor(minutes/60),bonus=credit&&(service+1)%20===0?salary*2:0;
  const promotion=credit&&service+1===workMilestones[grade]?workRanks[grade+1]:'';
  const grant=credit&&accrued===9&&leave<3?1:0;
- const available=(duty?180:360)+(v.freeBonus??0);
- return {...w,place,duty,credit,available,remaining:available-minutes-study,
+ const available=(duty?180:360)+(v.freeBonus??0),editSpent=v.editSpent??0;
+ return {...w,place,duty,credit,available,editSpent,remaining:available-minutes-study-editSpent,
   salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
   untilLeave:10-accrued,untilBonus:20-service%20,
   nextRank:workRanks[grade+1]||'',untilRank:(workMilestones[grade]??service)-service,
   tomorrow:workWeek[(slot+1)%7]};
 }
+// Editing only consumes today's time. The draft carries its own progress,
+// so cancelling a draft, switching workplace or taking leave never refunds it.
+function workSpend(v,n){
+ if(!Number.isSafeInteger(n)||n<=0||n%10||n>390||!workTimeFields(v))return false;
+ const w=workInfo(v);
+ if(n>w.remaining)return false;
+ v.editSpent=w.editSpent+n;
+ return true;
+}
 function workEngaged(v){
  const w=v.work??freshWork();
- if(w.slot>=5||w.reason||w.engaged)return;
+ if(w.slot>=5||w.reason){
+  if(!v.company?.topic&&typeof companyRecord==='function')companyRecord(v,'care');
+  return;
+ }
+ if(w.engaged)return;
  w.engaged=true;
  v.work=w;
+ if(typeof companyRecord==='function')companyRecord(v,'care');
 }
 function nextWork(v){
  const w=workInfo(v),letters=w.letters.map(x=>({...x}));
@@ -49,9 +63,12 @@ function nextWork(v){
   leave:w.leave+w.grant,accrued:(w.accrued+Number(w.credit))%10,seen:w.seen,letters};
 }
 function workMorning(v){
+ delete v.editSpent;
+ if(typeof setNotice==='function')setNotice(v,'leave',v.work.leave>0);
  const w=v.work,last=w?.letters.at(-1);
  if(last?.day===v.day)note(v,'辞令　今日から'+workRanks[w.letters.length]+'。'+
   (last.cat?'署名の横に、'+last.cat+'の肉球がひとつ。':'上司からお祝いのひと言。'));
+ if(typeof companyMorning==='function')companyMorning(v,last?.day===v.day);
 }
 
 // Actions apply to a draft. Confirmation and durable storage belong to the UI.
@@ -68,6 +85,9 @@ function workChange(v,action){
  }else if(action==='scene'&&w.phase==='shift'){
   w.phase='reply';
   if(info.place==='在宅')w.seen=Math.min(5,w.seen+1);
+ }else if(['seat-box','seat-lap','seat-bed'].includes(action)&&
+  w.phase==='shift'&&info.place==='在宅'&&w.seen===5){
+  w.phase='reply';
  }else if(action==='finish'&&['shift','reply'].includes(w.phase)){
   w.phase='done';
  }else if(action==='stop'&&w.job&&!w.stopped&&w.minutes<workJobs[w.job]){
@@ -88,12 +108,24 @@ function workChange(v,action){
   }
  }
  v.work=w;
+ if(action.startsWith('approve-')&&typeof setNotice==='function')setNotice(v,'leave',w.leave>0);
+ const finish=w.phase==='done'&&info.phase!=='done';
+ if(typeof companyShift==='function'&&(action==='start'||action==='scene'||action.startsWith('seat-')||
+  finish&&info.phase==='ready'))companyShift(v,action);
+ if(typeof watchShift==='function'&&info.place==='出社'&&(action==='start'||finish)){
+  watchShift(v,finish?'finish':'start');
+ }
  return true;
 }
 
+function workTimeFields(v){
+ return (v.freeBonus===undefined||[0,10,20,30].includes(v.freeBonus))&&
+  (v.editSpent===undefined||Number.isSafeInteger(v.editSpent)&&v.editSpent>=0&&v.editSpent<=390&&v.editSpent%10===0);
+}
 function validWork(v){
  const w=v.work;
- if(w===undefined)return true;
+ if(!workTimeFields(v))return false;
+ if(w===undefined)return v.company===undefined&&workInfo(v).remaining>=0;
  if(!w||typeof w!=='object'||Array.isArray(w)||!Number.isSafeInteger(v.day))return false;
  const keys=Object.keys(freshWork());
  if(Object.keys(w).length!==keys.length||!keys.every(key=>Object.hasOwn(w,key)))return false;
@@ -111,9 +143,9 @@ function validWork(v){
   w.phase!=='ready'&&!w.engaged||
   Boolean(w.job)!==Boolean(w.minutes)||w.job&&w.phase!=='done'||
   w.stopped&&(!w.job||w.minutes>=workJobs[w.job])||
-  w.study+w.minutes>(duty?180:360)+(v.freeBonus??0))return false;
+  workInfo(v).remaining<0)return false;
  if(!Array.isArray(w.letters)||w.letters.length!==workRankIndex(w.service))return false;
- return w.letters.every((x,i)=>x&&Object.keys(x).length===2&&
+ return (v.company===undefined||typeof validCompany==='function'&&validCompany(v))&&w.letters.every((x,i)=>x&&Object.keys(x).length===2&&
   whole(x.day,v.day)&&x.day>workMilestones[i]&&(!i||x.day>w.letters[i-1].day)&&
   typeof x.cat==='string'&&x.cat.length<=21&&(!x.cat||!!w.seen));
 }

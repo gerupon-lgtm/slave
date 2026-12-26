@@ -1,6 +1,6 @@
 // Combined model, including the real transition to the next morning.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const model=['finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen']
+const model=['company','watch','calendar','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen']
  .map(src=>fs.readFileSync(__dirname+'/src/'+src+'.js','utf8')).join('\n');
 new Function('assert',model+'\n('+function verify(){
  function roundTrip(v){

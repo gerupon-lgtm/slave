@@ -21,8 +21,11 @@ function ensureGuests(v){
 }
 // The existing uniform 0..99999 seed gives each of the eight casts equal weight.
 // No changes to saved identities, names, behavior types or the random stream.
-function guestFemale(v,i){return !!((v.guests.seed>>i)&1)}
-function guestName(v,i){return v.guests?.people[i]?.name||guestNames[i]}
+function visitPerson(v,a){return a.colleague?v.guests.colleague:v.guests.people[a.i]}
+function guestFemale(v,i){
+ if(v.visit?.colleague&&i===v.visit.i&&companyGender(v))return companyGender(v)==='female';
+ return !!((v.guests.seed>>i)&1)}
+function guestName(v,i){return v.visit?.colleague&&i===v.visit.i?companyPeer(v):v.guests?.people[i]?.name||guestNames[i]}
 function changeGuest(v,i,value){
  if(!Number.isInteger(i)||i<0||i>=3||typeof value!=='string')return false;
  const name=value.trim();
@@ -147,25 +150,28 @@ function revealDoorstep(v){
 }
 function startGuest(v,i,random=Math.random,arrival=null){
  if(!Number.isInteger(i)||!guestNames[i]||!canVisit(v))return false;
- const b=ensureGuests(v),p=b.people[i];
+ const b=ensureGuests(v),colleague=!!arrival?.colleague;
+ if(colleague&&(i!==0||b.bell||!companyInvite(v)))return false;
+ const p=colleague?(b.colleague??={...guestRecord(0),gifts:false}):b.people[i];
  if(i===5&&b.next>v.day)return false;
  stopActivity(v);v.holding=0;v.target=null;delete v.house.dodge;
  v.scene='care';p.count++;
  if(!arrival&&b.bell?.i===i)arrival=b.bell;
- if(!arrival?.missed&&(!b.bell||b.bell.i===i))finishDoorstep(v,i);
+ if(!colleague&&!arrival?.missed&&(!b.bell||b.bell.i===i))finishDoorstep(v,i);
  delete b.gone;
  const turn=p.count,rare=random()<.14;
  v.visit={kind:'guest',i,phase:'arrive',t:0,spot:Math.floor(random()*3),miss:-1,
   gift:p.gifts||random()<.24,rare,door:i>=9||i===5&&turn>1&&random()<.35/turn,
   absent:!!arrival?.missed||(arrival?.absent??(i===11&&random()<.65)),variant:(turn-1)%4,trust:p.bond,
   arrivalRoll:random(),roll:random(),approach:random(),result:i>=9?'drop':'apart',held:0};
+ if(colleague){v.visit.colleague=true;v.visit.gift=false}
  if(arrival?.missed)v.visit.missed=true;
  if(arrival?arrival.self:walksIn(i,random))v.visit.self=true;
  return true;
 }
 // Decide whether the cat retreats at the door. Once found, the cat stays in view.
 function guestGreeting(v,a){
- const type=v.guests.people[a.i].type;
+ const type=visitPerson(v,a).type;
  const shy=[.13,.74,.16,.35,.2,.72,.18,.46,.24][type];
  const chance=shy+(v.nature==='sensitive'?.15:0)-Math.min(.22,a.trust*.045);
  return !a.door&&a.arrivalRoll<chance?'hide':guestIndoor(a);
@@ -200,11 +206,12 @@ function guestItem(v,a){
 }
 function guestPhase(a,phase){a.phase=phase;a.t=0}
 function recordGuest(v){
- const a=v.visit,p=v.guests.people[a.i];
+ const a=v.visit,p=visitPerson(v,a);
  const entry={day:v.day,result:a.result,approached:!!a.approached,held:Math.round(a.held*10)/10};
  p.history.push(entry);
  if(p.history.length>24)p.history.shift();
  p.bond=Math.min(10,p.bond+(a.result==='flee'?0:1));
+ if(a.colleague)return;
  if(a.i===9){
   const line=a.missed?'実家からの荷物の不在票を取った。':'実家から'+familyParcels[a.variant][0]+'が届いた。';
   note(v,'来客　'+guestName(v,9)+'　'+line);return;
@@ -212,12 +219,13 @@ function recordGuest(v){
  note(v,'来客　'+guestName(v,a.i)+'　'+(entry.approached&&a.result!=='near'?'自分から寄ってきた。':'')+guestOutcomes[a.result]+(entry.held?'（'+entry.held+'秒）':''));
 }
 function endGuest(v){
+ if(v.visit?.colleague)companyVisited(v);
  delete v.visit;v.scene='room';restCat(v,3);settle(v);
 }
 function guestStep(v,id){
  const a=v.visit;
  if(a?.kind!=='guest')return false;
- const {phase:m,i}=a,p=v.guests.people[i],type=p.type;
+ const {phase:m,i}=a,p=visitPerson(v,a),type=p.type;
  const go=phase=>{delete a.entering;guestPhase(a,phase)};
  if(m==='name'){
   if(id!=='later')return false;
@@ -226,7 +234,7 @@ function guestStep(v,id){
   if(m==='arrive'||i===6&&m==='after'||i>=9&&m!=='delivered')return false;
   if(m==='hold')a.result=a.t>=2?'hug':'slip';
   recordGuest(v);
-  if(i<3&&!p.name)go('name');else endGuest(v);
+  if(!a.colleague&&i<3&&!p.name)go('name');else endGuest(v);
  }else if(m==='arrive'&&id==='open'){
   go(guestGreeting(v,a));
   if(!a.door)a.entering=1.35;
@@ -265,7 +273,7 @@ function sniffDelivery(a){
  return a?.kind==='guest'&&a.phase==='delivered'&&(a.i===11||a.i===9&&!a.missed);
 }
 function tickGuest(v,dt){
- const a=v.visit,p=v.guests.people[a.i];
+ const a=v.visit,p=visitPerson(v,a);
  if(sniffDelivery(a)&&a.t>=2.9&&a.t-dt<2.9){
   note(v,diaryLines.room.inspect);witness(v,'inspection');
  }
@@ -311,7 +319,9 @@ function validGuests(v){
  const dish=b.dish;
  if(dish!==undefined&&(!dish||!int(dish.day)||dish.day<1||dish.day>v.day||!int(dish.i)||
   !({3:chefDishes.slice(0,3),8:['マダムのお惣菜'],10:['ユーバーイーツの料理']})[dish.i]?.includes(dish.label)))return false;
+ if(b.colleague!==undefined&&(!person(b.colleague,0)||b.colleague.type!==0||b.colleague.name||b.colleague.gifts))return false;
  if(!a)return true;
+ if(a.colleague!==undefined&&(a.colleague!==true||a.i!==0||!b.colleague||!companyInvite(v)||a.self||a.gift||a.phase==='name'))return false;
  if(a.self!==undefined&&(a.self!==true||!Object.hasOwn(walkInChance,a.i)))return false;
  if(a.missed!==undefined&&(a.missed!==true||!a.absent||!a.door||a.i<9||a.phase==='arrive'))return false;
  if(a.result==='slipNote'&&(!a.missed||a.i!==9||a.phase!=='delivered'))return false;

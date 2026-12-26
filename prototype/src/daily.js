@@ -611,7 +611,7 @@ function witness(s,id){
  }
  if(id==='thriller')frames.length=0;
  frames.push(end);
- d.album.push({id,day:s.day,...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
+ d.album.push({id,day:s.day,trust:s.contact?.trust??0,cat:residentId(s),...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
  if(id==='thriller'&&s.thrill)d.album.at(-1).thrill={...s.thrill,t:0};
  // Album entries are unique and ordered. Keep the first unannounced
  // entry as the cursor, so a second discovery cannot overwrite it.
@@ -664,25 +664,11 @@ const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱
  'dish-ask':'器の前でおねだり','sun-patch':'ひなたぼっこ',scratch:'爪とぎに夢中',fetch:'遊びに行こう',
  'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',
  belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から'};
-function validDiary(s){
- const d=s.diary,h=s.house;
- if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
- if(!d||!h||!validMoments(s)||!validMatch(s))return false;
- if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):ownerRoom(s))||!s.target))return false;
- if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
+function validRoomFrames(arr){
  const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const bit=v=>v===0||v===1;
- if(h.hugs!==undefined&&(!Number.isInteger(h.hugs)||!num(h.hugs,10)))return false;
- if(h.sofaPillow!==undefined&&h.sofaPillow!==true||h.pillowAt!==undefined&&!num(h.pillowAt))return false;
- if(h.traySniffed!==undefined&&h.traySniffed!==true||d.flehmenWait!==undefined&&!num(d.flehmenWait,60))return false;
- if(h.flehmen!==undefined){
-  const a=h.flehmen;
-  if(!a||!Object.hasOwn(flehmenDefaults,a.kind)||!num(a.t,flehmenDuration(a.kind))||
-   !['pet','room','food','toy','kitchen'].includes(a.scene))return false;
- }
  const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
- if(h.extraFood!==undefined&&(!scoops(h.extraFood)||h.extraFood&&s.meal==='empty'))return false;
  const spots=(v,max=18)=>Array.isArray(v)&&v.length<=max*2&&v.length%2===0&&v.every(n=>num(n,360));
  const prints=v=>spots(v)||Array.isArray(v)&&v.length<=18&&v.every(p=>Array.isArray(p)&&p.length===3&&
   num(p[0],360)&&num(p[1],360)&&Number.isFinite(p[2])&&Math.abs(p[2])<=Math.PI);
@@ -722,7 +708,29 @@ function validDiary(s){
    ['empty','done','return','eat','call','watch','follow','pause','solo'].includes(f[15])&&
    num(f[16],1300)&&['','alone',...outcomes].includes(f[17])&&num(f[19],2000);
  });
- const shot=m=>m&&Number.isInteger(m.day)&&m.day>0&&m.day<=s.day&&Number.isSafeInteger(m.clock)&&m.clock>=0&&
+ return frames(arr);
+}
+function validDiary(s){
+ const d=s.diary,h=s.house;
+ if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
+ if(!d||!h||!validMoments(s)||!validMatch(s))return false;
+ if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):ownerRoom(s))||!s.target))return false;
+ if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
+ const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
+ const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
+ if(h.hugs!==undefined&&(!Number.isInteger(h.hugs)||!num(h.hugs,10)))return false;
+ if(h.sofaPillow!==undefined&&h.sofaPillow!==true||h.pillowAt!==undefined&&!num(h.pillowAt))return false;
+ if(h.traySniffed!==undefined&&h.traySniffed!==true||d.flehmenWait!==undefined&&!num(d.flehmenWait,60))return false;
+ if(h.flehmen!==undefined){
+  const a=h.flehmen;
+  if(!a||!Object.hasOwn(flehmenDefaults,a.kind)||!num(a.t,flehmenDuration(a.kind))||
+   !['pet','room','food','toy','kitchen'].includes(a.scene))return false;
+ }
+ const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
+ if(h.extraFood!==undefined&&(!scoops(h.extraFood)||h.extraFood&&s.meal==='empty'))return false;
+ const frames=validRoomFrames;
+ const capture=m=>m&&(m.trust===undefined||num(m.trust,1))&&(m.cat===undefined||Number.isSafeInteger(m.cat)&&m.cat>0);
+ const shot=m=>capture(m)&&Number.isInteger(m.day)&&m.day>0&&m.day<=s.day&&Number.isSafeInteger(m.clock)&&m.clock>=0&&
   knownCoat(m.coat)&&typeof m.stage==='string'&&Object.hasOwn(growth,m.stage)&&typeof m.kind==='string'&&
   Object.hasOwn(photoLabels,m.kind)&&['room','hug'].includes(m.frame?.[0])&&frames([m.frame]);
  if(h.moments!==undefined&&(!Array.isArray(h.moments)||h.moments.length>3||!h.moments.every(m=>shot(m)&&m.day===s.day)))return false;
@@ -770,7 +778,7 @@ function validDiary(s){
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||
-  !d.album.every(e=>e&&(e.thrill===undefined||e.id==='thriller'&&validThrill(e.thrill)&&e.frames?.[0]?.[0]===(e.thrill.kind==='race'?'kitchen':'room'))&&(e.stage===undefined||typeof e.stage==='string'&&Object.hasOwn(growth,e.stage))&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
+  !d.album.every(e=>capture(e)&&(e.thrill===undefined||e.id==='thriller'&&validThrill(e.thrill)&&e.frames?.[0]?.[0]===(e.thrill.kind==='race'?'kitchen':'room'))&&(e.stage===undefined||typeof e.stage==='string'&&Object.hasOwn(growth,e.stage))&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
    typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
   new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
  return d.discovery===null||!!(d.discovery&&num(d.discovery.t,discoverySeconds)&&d.album.some(e=>e.id===d.discovery.id));

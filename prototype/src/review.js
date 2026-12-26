@@ -156,7 +156,7 @@ function collectMoment(v){
  if(!Object.hasOwn(photoLabels,kind)||hug&&hug.t<1.9||!hug&&kind!=='eat'&&l.time<.85)return;
  const list=(v.house.moments??=[]);
  if(list.length>=3||list.some(m=>m.kind===kind))return;
- list.push({kind,day:v.day,clock:Math.floor(v.clock),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult',frame:pose(v)});
+ list.push({kind,day:v.day,trust:v.contact?.trust??0,cat:residentId(v),clock:Math.floor(v.clock),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult',frame:pose(v)});
 }
 function photoImage(m){
  const canvas=document.createElement('canvas');

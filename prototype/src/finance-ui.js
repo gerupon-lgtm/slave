@@ -58,6 +58,7 @@ function cashBook(){
  cashPage('家計簿',balanceCard()+
   '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+'</b></div>'+
   row(btn('work-menu',w.place+' ・残り'+workTime(w.remaining),'mint'),btn('living-menu','猫の暮らし','mint'))+
+  companyLinks(s)+btn('watch-menu','機材と見守り')+noticeLinks(s)+
   '<h3>目的別の財布　'+f.pockets.length+' / 3</h3>'+boxes+
   row(f.pockets.length<3?cashBtn('new','＋ 財布を作る'):'',f.pockets.length?cashBtn('rules','自動振り分け'):'')+
   '<h3>最近の動き</h3>'+cashRows(f.rows.slice(-10).reverse())+

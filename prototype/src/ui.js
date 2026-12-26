@@ -9,7 +9,7 @@ let pendingTap=null,tapSeries=null,previousScene='',dayReadyAt=0;
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function btn(id,label,style=''){
  if(!testEdition&&['lab','checks','purpose','retry','replay','flehmenRates','thrillerRates'].includes(id))return '';
- if(['sound','vibe','bgm','effects','keepScreen','captions'].includes(id)&&label.endsWith(' 入'))label='✓ '+label;
+ if(['sound','vibe','bgm','effects','keepScreen','hints','captions'].includes(id)&&label.endsWith(' 入'))label='✓ '+label;
  if(id.startsWith('speed-')&&style==='mint')label='✓ '+label;
  if(id.startsWith('bonus-')&&id!=='bonus-later'||['scent-paw','scent-nose','catGuide','estate-own','guest-hold','guest-wait'].includes(id))style='mint';
  if(['back','scent-back','leave','menu','visit-back','guideBack'].includes(id)&&style==='mint')style='';
@@ -105,7 +105,7 @@ function fitsSave(v,raw=JSON.stringify(v)){
  if(raw.length<=saveLimit)return true;
  const digits=resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0);
  if(raw.length-digits>saveLimit+householdLimit)return false;
- const {finance,work,freeBonus,living,closet,...base}=v;
+ const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,...base}=v;
  return JSON.stringify(base).length-digits<=saveLimit;
 }
 // A finite JS number takes at most 25 characters. Only exports carry songs.
@@ -309,7 +309,7 @@ function settingsPage(){
   (testEdition?'<h3>お試しプレイ</h3><small>'+trialNotice+'</small>'+
   (fromTitle?btn('meet','子猫との出会いから試す'):'')+
   btn('replay','１日目の朝から試す')+'<small>今の猫の名前で１日目の朝を体験します。</small><h3>その他の設定</h3>':''):'')+
- btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
+ btn('hints','ひと言の案内 '+(settings.hints===false?'切':'入'))+btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  btn('keepScreen','画面を消灯しない '+(settings.keepScreen?'入':'切'))+
@@ -501,6 +501,10 @@ function activate(id,style=''){
  if((!fromTitle||trial)&&!s.relocation&&!s.quiz&&!s.flow&&!s.thrill){
   if(id.startsWith('cash-'))return financeAction(id);
   if(id.startsWith('work-'))return workAction(id);
+  if(id.startsWith('watch-'))return watchAction(id);
+  if(id.startsWith('notice-'))return noticeAction(id);
+  if(id==='office-welcome')return welcomeColleague();
+  if(id.startsWith('office-'))return companyAction(id);
   if(id.startsWith('living-'))return livingAction(id);
  }
  if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
@@ -603,7 +607,7 @@ function activate(id,style=''){
   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage();
  }
- if(['bgm','effects'].includes(id)){
+ if(['bgm','effects','hints'].includes(id)){
   settings[id]=settings[id]===false;
   if(id==='bgm'&&!settings.bgm)stopOpening();
   if(!effectsEnabled())stopGoodsCue();

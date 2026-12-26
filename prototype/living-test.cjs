@@ -1,7 +1,7 @@
 // Run with node living-test.cjs. Load the same model sources as the game,
 // without the browser, a build, or any files belonging to a player.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const parts=['finance','work','living','claws','jigsaw','cat-appearance','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen','finance-ui','living-ui'];
+const parts=['company','watch','calendar','finance','work','living','claws','jigsaw','cat-appearance','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen','finance-ui','living-ui'];
 const src=parts.map(n=>fs.readFileSync(__dirname+'/src/'+n+'.js','utf8')).join('\n');
 const ui=fs.readFileSync(__dirname+'/src/ui.js','utf8');
 // Use the game's real buttons, quotes, wallet commit and validator. Replace

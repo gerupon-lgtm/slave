@@ -119,7 +119,7 @@ function book(byKind=false,filter=''){
   (s.adoption?btn('catProfile','個体情報','mint'):'')+
   btn('back','閉じる')+'</div>'+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+(sex?sex+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
-  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
+  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?companyLinks(s)+(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='catProfile'?'catProfile':menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);

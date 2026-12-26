@@ -545,6 +545,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(!trial&&started&&!fromTitle&&!document.hidden&&!blocked)calendarFrame(now);
  if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}
  if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;

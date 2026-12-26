@@ -20,6 +20,11 @@
 .workWeek li[aria-current] small{color:inherit}
 .work .workScene{background:#423047;border:1px solid #c59468;border-radius:9px;padding:10px}
 .work .workHint{color:#8cedd3}
+.office .officeReply{background:#173c42;color:#e4fff7;border-radius:12px 12px 2px 12px;padding:10px;margin-left:12%}
+.office .workScene{margin-right:10%;border-radius:12px 12px 12px 2px}
+.office .workTop{margin:8px 0}
+.office .dayShot img{max-width:100%;height:auto}
+.office button small{font-size:12px;line-height:1.4}
 .workTimes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px}
 .workTimes button:nth-child(3n+1):last-child{grid-column:1/-1}
 @media(max-width:340px),(max-height:620px){

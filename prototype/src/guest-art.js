@@ -400,7 +400,7 @@ function arrivalBell(a){
  printLabel(key?'カチャッ':a.self&&a.i===4?'ピンポン連打！':'ピンポーン！',(x+270)/2+(key?0:15),y+18,19,ink,120);
 }
 function drawGuest(v){
- const a=v.visit,{phase:m,i,t}=a,p=v.guests.people[i],type=p.type;
+ const a=v.visit,{phase:m,i,t}=a,p=visitPerson(v,a),type=p.type;
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
  const arriving=m==='arrive',entering=!!a.entering,entry=a.door,after=m==='after',teacher=after&&i===6;
  const u=smooth(t,0,1),step=smooth(t,.34,1.26);

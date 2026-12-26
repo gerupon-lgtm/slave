@@ -1,7 +1,9 @@
 // Independent of the generated HTML, real time, and browser storage.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=['work.js','work-ui.js'].map(file=>fs.readFileSync(__dirname+'/src/'+file,'utf8')).join('\n');
+const source=['work.js','company.js','work-ui.js','company-ui.js'].map(file=>fs.readFileSync(__dirname+'/src/'+file,'utf8')).join('\n');
 function testWork(){
+ let today='2026-12-06';
+ function financeDate(){return today}
  const copy=x=>JSON.parse(JSON.stringify(x));
  const legacy=(day=1)=>({name:'みかん',day,log:[],clock:12345});
  function act(v,key){
@@ -17,7 +19,7 @@ function testWork(){
   const before=copy(v),info=workInfo(v),w=nextWork(v);
   assert.deepEqual(v,before);
   assert.deepEqual(w,nextWork(v));
-  v.work=w;v.day++;
+  v.work=w;v.day++;workMorning(v);
   assert(validWork(copy(v)));
   return info;
  }
@@ -156,6 +158,40 @@ function testWork(){
   assert(html.includes('data-act="work-'+key+'"'),key);
   workAction('work-'+key);
  }
+ function office(key){
+  assert(html.includes('data-act="office-'+key+'"'),key+' not in '+html);
+  companyAction('office-'+key);
+  assert(validWork(copy(s)));
+ }
+ // T143, T380, T386. Draft progress persists outside the daily time budget.
+ for(const invalid of [null,0,-10,1,0.5,'10',true,NaN,Infinity,190,400]){
+  const v=legacy(),before=copy(v);
+  assert(!workSpend(v,invalid));assert.deepEqual(v,before);
+  if(invalid!==0)assert(!validWork({...v,editSpent:invalid}));
+ }
+ s=legacy(400);
+ assert(workSpend(s,30));assert(!s.work);assert(validWork(s));
+ assert.equal(workInfo(s).remaining,150);assert(!workInfo(s).credit);
+ act(s,'change');assert.equal(workInfo(s).remaining,150);
+ assert(workSpend(s,150));assert(!workSpend(s,10));rejected(s,'tick-home-10');
+ assert.equal(night(s).credit,false);assert.equal(s.editSpent,undefined);
+ s=employed(30);while(!workInfo(s).duty)night(s);
+ assert(workSpend(s,30));workMenu();click('leave');click('reason-cat');
+ assert.match(html,/2時間30分 → 5時間30分/);assert.match(html,/編集/);
+ click('approve-cat');assert.equal(workInfo(s).remaining,330);
+ assert(workSpend(s,330));assert(!workSpend(s,10));assert(validWork(s));
+ assert(!validWork({...s,editSpent:370}));night(s);
+ s=legacy();s.freeBonus=30;s.draft={left:180};
+ act(s,'tick-overtime-120');assert(workSpend(s,60));s.draft.left-=60;
+ s=copy(s);assert.equal(workInfo(s).remaining,30);assert(!workSpend(s,40));
+ assert.equal(night(s).extra,2);assert.equal(s.draft.left,120);
+ assert.equal(workInfo(s).remaining,210);s.freeBonus=0;
+ act(s,'tick-home-60');act(s,'tick-study-60');assert(workSpend(s,10));
+ assert.equal(workInfo(s).remaining,50);assert(!validWork({...s,editSpent:70}));
+ while(s.work.slot!==6)night(s);
+ s.freeBonus=30;assert(workSpend(s,390));assert.equal(workInfo(s).remaining,0);
+ assert(validWork(s));night(s);assert.equal(workInfo(s).remaining,210);
+ s=legacy();
  // T387: the five actual introductions count once apiece. A promotion captures the old name.
  const meetings=[];
  while(s.day<=10){
@@ -169,6 +205,7 @@ function testWork(){
   night(s);
  }
  assert.deepEqual(meetings,[1,3,5,8,10]);assert.equal(s.work.service,8);
+ assert.equal(s.company.week.count,5);assert.equal(s.company.week.naps,1);
  workMenu();click('history');assert.match(html,/みかん部長/);
  workEngaged(s);night(s);workEngaged(s);night(s);
  assert.equal(s.work.letters[0].cat,'みかん部長');
@@ -180,7 +217,7 @@ function testWork(){
  assert.equal(workInfo(s).remaining,40);assert.match(s.log.join(''),/勉強/);
  s=employed(9);s.name='<猫>';workMenu();click('start');click('scene');click('finish');
  assert(!html.includes('<猫>'));assert.equal(workInfo(s).promotion,'主任');
- night(s);workMorning(s);workMorning(s);assert.equal(s.log.filter(msg=>msg.startsWith('辞令')).length,1);
+ night(s);workMorning(s);assert.equal(s.log.filter(msg=>msg.startsWith('辞令')).length,1);
  while(!workInfo(s).duty)night(s);
  workMenu();click('history');assert(!html.includes('<猫>'));click('menu');
  click('leave');click('reason-cat');click('menu');assert.equal(s.work.leave,1);
@@ -188,6 +225,100 @@ function testWork(){
  fail=true;click('approve-personal');assert.equal(s.work.leave,1);assert.equal(html,page);assert(!s.deferredOffer);
  fail=false;click('approve-personal');assert.equal(s.work.leave,0);assert(s.deferredOffer);assert.equal(workInfo(s).place,'有休');
  s=legacy();s.busy=true;workMenu();click('start');assert(!s.work);assert.match(html,/別の用事/);
+ // T148–151 / T387. Neither old saves nor silent workdays create a meeting.
+ s=legacy(400);
+ assert(!companyCalendar(s,today));assert(!s.company);
+ workEngaged(s);assert(!s.company.peer);assert(!s.company.week);
+ assert(companyCalendar(s,'2026-12-07'));
+ assert.equal(s.company.reports[0].kind,'care');
+ assert.equal(s.company.minutes.length,0);
+ assert.equal(companyMonday('2027-01-01'),'2026-12-28');
+ for(const date of ['2026-11-27','2026-12-07','2026-02-30','2026-1-3','',null])assert(!companyCalendar(s,date));
+ function officeDay(){
+  if(workInfo(s).duty){
+   act(s,'start');act(s,'scene');act(s,'finish');
+  }
+  night(s);assert(validWork(s));
+ }
+ function introduced(gender){
+  s=legacy();s.adoption={gender,catSex:'male'};
+  officeDay();assert(!s.company.peer.spoken);
+  officeDay();assert(s.company.peer.spoken);assert(!s.company.peer.pending);
+  officeDay();assert(s.company.peer.pending);assert(!s.company.peer.read);
+  return copy(s);
+ }
+ assert.equal(introduced('male').company.peer.gender,'female');
+ assert.equal(introduced('female').company.peer.gender,'male');
+ const first= introduced('');
+ assert.equal(companyGender(s),'');assert.equal(companyPeer(s),'同僚');
+ assert.equal(s.company.reports.length,0);
+ const priorDay=s.day;today='2026-12-07';
+ assert(companyCalendar(s,today));assert.equal(s.day,priorDay);
+ assert.equal(s.company.minutes[0].count,2);assert.equal(s.company.minutes[0].title,'みかん検品主任');
+ assert.equal(s.company.reports.length,1);assert.equal(s.company.reports[0].kind,'box');
+ workMenu();office('menu');office('reports');assert(!s.company.reports[0].read);
+ fail=true;office('report-2026-12-07');assert(!s.company.reports[0].read);
+ fail=false;office('report-2026-12-07');assert(s.company.reports[0].read);
+ office('menu');office('minutes');assert(!s.company.minutes[0].read);
+ office('week-2026-11-30');assert(s.company.minutes[0].read);
+ const restored=copy(s);
+ assert(!companyCalendar(s,'2026-12-06'));assert(!companyCalendar(s,today));assert.deepEqual(restored,s);
+ today='2027-01-20';assert(companyCalendar(s,today));
+ assert.equal(s.company.reports.length,1);assert.equal(s.company.minutes.length,1);
+ assert.deepEqual(s.company.peer,first.company.peer);
+ // T152–153, T388. View and reply are different actions, including across a restore.
+ today='2026-12-06';s=copy(first);workMenu();office('menu');office('mail');
+ assert(s.company.peer.pending&&s.company.peer.read);
+ office('menu');s=copy(s);office('mail');office('pass');
+ assert.equal(s.company.peer.stage,'quiet');assert(!s.company.peer.pending);
+ s=copy(first);workMenu();office('menu');office('mail');office('ask');
+ officeDay();officeDay();assert(!s.company.peer.pending); // no second letter on the same local date
+ today='2026-12-07';companyCalendar(s,today);
+ assert.equal(s.company.peer.message,'dinner');assert(s.company.peer.pending);
+ workMenu();office('menu');office('mail');
+ const invited=copy(s);office('decline');assert.equal(s.company.peer.stage,'friends');
+ s=copy(invited);companyInbox();office('accept');
+ assert.equal(s.company.peer.stage,'meal');assert(!s.company.peer.visit);
+ assert(!companyInvite(s));office('dine');assert.equal(s.company.peer.stage,'friends');
+ const dinner=copy(s);office('friends');assert.equal(s.company.peer.stage,'friends');
+ s=dinner;companyInbox();office('date');assert.equal(s.company.peer.stage,'close');
+ const salary=workInfo(s).salary;
+ office('invite');office('plan-7');assert(!s.company.peer.visit);office('visit-7');
+ assert(!companyInvite(s));night(s);assert(companyInvite(s));
+ assert(companyVisited(s));assert(!companyInvite(s));assert(!companyVisited(s));
+ companyInbox();office('confirm');office('work');assert.equal(s.company.peer.mode,'work');
+ assert.equal(workInfo(s).salary,salary);
+ for(let i=0;i<7;i++)officeDay();
+ assert(!s.company.peer.pending);
+ today='2026-12-08';companyCalendar(s,today);assert(!s.company.peer.pending);
+ companyInbox();office('resume');office('pause');assert.equal(s.company.peer.mode,'pause');
+ // No item in the public notebook is changed by a private reply or a chosen photo.
+ const photoLabels={eat:'ごはん',inBox:'箱'};
+ function clockMark(){return '12時'}
+ function photoCard(m){return photoLabels[m.kind]}
+ s=copy(first);s.diary={photos:[{day:1,kind:'eat',clock:1}]};
+ s.house={moments:[{day:s.day,kind:'inBox',clock:2}]};
+ const publicData=v=>JSON.stringify([v.day,v.log,v.work,v.diary,v.house,v.company.topic,v.company.week,v.company.reports]);
+ const before=publicData(s);companyInbox();office('photo');office('check-1-eat');assert(s.company.peer.pending);
+ office('send-1-eat');assert.equal(s.company.peer.photo,1);assert.equal(s.company.peer.stage,'friends');
+ assert(!companyChange(s,'send-1-eat'));assert.equal(publicData(s),before);
+ s=copy(first);companyInbox();office('cat');assert.equal(s.company.peer.stage,'friends');
+ // A full archive of reports never evicts the weekly sheets.
+ for(let i=0;i<55;i++){
+  today=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10);
+  companyCalendar(s,today);officeDay();
+ }
+ assert.equal(s.company.reports.length,30);assert(s.company.minutes.length>6);
+ while(workInfo(s).place!=='在宅')officeDay();
+ workMenu();click('start');click('seat-lap');assert.match(html,/膝に乗って/);
+ assert.equal(s.company.week.kind,'lap');assert(s.company.week.naps>0);
+ for(const faulty of [null,{},[],{...s.company,unknown:1},{...s.company,date:'2027-02-31'},
+  {...s.company,minutes:[null]},{...s.company,reports:[...s.company.reports,s.company.reports[0]]},
+  {...s.company,week:{...s.company.week,naps:9999}},
+  {...s.company,peer:{...s.company.peer,mode:'other'}},{...s.company,peer:{...s.company.peer,gender:null}}]){
+  assert(!validWork({...s,company:faulty}));
+ }
+ console.log('会社の手帳・猫の呼び名・月曜の議事録・日報の既読・私信・写真・食事・招待 OK');
  console.log('勤務予定・猫の場面・中断再開・昇給・有休・賞与・復元・初週の試算 OK');
 }
 vm.runInNewContext(source+'\n'+testWork.toString().slice('function testWork(){'.length,-1),{assert,console});

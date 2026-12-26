@@ -1135,6 +1135,7 @@ function note(s,msg){
 }
 function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
+ watchNight(s);
  learnFromDay(s);
  const n=fresh(s.name,s.house.memory||s.outcome,s.range,s.gaze,s.sleepy);
  clearDoorstep(s);
@@ -1469,6 +1470,7 @@ function settle(s){
 function resume(s,now){
  upgradeToy(s.toy);upgradeContact(s);
  if(!s.saved)s.saved=now;
+ if(now-s.saved>=72*3600000)s.reunion=true;
  if(s.scene==='room'&&inLap(s))lapReturn(s,(now-s.saved)/1000);
  s.deferred+=Math.max(0,(now-s.saved)/1000);
  s.saved=Math.max(now,s.saved);
@@ -1778,7 +1780,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
- if(!validWork(s)||!validFinance(s)||!validLiving(s))return false;
+ if(!validWatch(s)||!validCalendar(s)||!validWork(s)||!validFinance(s)||!validLiving(s))return false;
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||

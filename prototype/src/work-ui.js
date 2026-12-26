@@ -29,31 +29,39 @@ function workWeekBar(w){
   return '<li'+(!i?' aria-current="date"':'')+'><small>'+(i?s.day+i:'今日')+'</small>'+place+'</li>';
  }).join('')+'</ol>';
 }
-function workScene(w){
- const name=s.name;
+function workScene(w,v=s){
+ const name=v.name;
  if(w.place==='出社'){
-  if(w.phase==='shift')return s.day%3?name+'がバッグから顔を出した。おもちゃで誘い出して出社。上着にはまだ毛が１本。':
+  if(w.phase==='shift')return v.day%3?name+'がバッグから顔を出した。おもちゃで誘い出して出社。上着にはまだ毛が１本。':
    '朝の玄関で'+name+'が大あくび。会社の机に着いたら、今度は自分があくび。';
-  if(w.phase==='reply')return s.day%3?'同僚「肩のところ、今日も一緒に出勤ですね」　取ってもらったら反対側にも１本。':
+  if(w.phase==='reply')return v.day%3?'同僚「肩のところ、今日も一緒に出勤ですね」　取ってもらったら反対側にも１本。':
    '書類を片付けて時計を見たら、もう夕方。あのあくびの後、また寝たのかな。';
-  return s.nature==='sensitive'?'帰宅すると玄関から小さな足音。少し離れて、'+name+'が後をついてくる。':
-   '「ただいま」　'+name+'が玄関にすべり込んできた。朝の布団はしわくちゃだ。';
+  return v.nature==='sensitive'?'帰宅すると玄関から小さな足音。少し離れて、'+name+'が後をついてくる。':
+   '「ただいま」　'+name+'が玄関にすべり込んできた。'+(v.watch?.shift?'':'朝の布団はしわくちゃだ。');
  }
  if(w.phase==='shift')return [
   '画面の下に、'+name+'の片耳がぴょこり。会議が始まるところだ。',
   '資料を出した空き箱に、'+name+'がそっと前足をかけた。',
   '会議のチャット欄に「っっっ」。キーボードの上に小さな前足がある。',
-  '説明を始めたらマイクに低い音。膝の上で'+name+'が喉を鳴らしている。',
+  '画面に映るのは、膝の上の'+name+'のあご。マイクがゴロゴロを拾っている。',
   '席を立った隙に椅子の真ん中で'+name+'が丸くなった。今日は立ち会議かな。',
   '会議に遅れてきた'+name+'が、一番いい席にすとん。'
  ][w.seen];
- if(w.phase==='reply')return [
-  '', '名前を紹介した。上司「'+name+'さん、次はお顔もぜひ」',
-  '箱にすっぽり。同僚「本日から検品主任ですね」',
-  '同僚「議事録係長、ご意見ありがとうございます」',
-  '上司「係長の声、よく聞こえますね」　返事はゴロゴロ。',
-  '同僚「'+name+'部長、ご着席です。先輩、立ったままですか？」'
- ][w.seen];
+ if(w.phase==='reply'){
+  const sheet=v.company?.week??v.company?.minutes.at(-1);
+  if(sheet?.day===v.day){
+   if(sheet.kind==='seat')return '空き箱にすとん。同僚「部長専用席、今日も好評ですね」';
+   if(sheet.kind==='lap')return '膝に乗って、すぐにすやすや。上司「部長がお休みの間に、次の議題です」';
+   if(sheet.kind==='bed')return '寝床に丸くなった姿が画面の端に。同僚「本日は有休ですね」';
+  }
+  return [
+   '', '名前を紹介した。上司「'+name+'さん、次はお顔もぜひ」',
+   '箱にすっぽり。同僚「本日から検品主任ですね」',
+   '同僚「議事録係長、ご意見ありがとうございます」',
+   '上司「係長の声、よく聞こえますね」　返事はゴロゴロ。',
+   '椅子の上ですやすや。同僚「'+name+'部長、お休みです。先輩、立ったままですか？」'
+  ][w.seen];
+ }
  return 'パソコンを閉じたら、'+name+'が机の下からじゃらしを引きずってきた。';
 }
 function workReply(reason){
@@ -64,7 +72,8 @@ function workMenu(){
  const w=workInfo(s),before=w.duty&&w.phase==='ready',shift=['shift','reply'].includes(w.phase);
  const money='基本給 '+w.salary+' ＋ 手当 '+w.extra+' ＋ 賞与 '+w.bonus;
  let body='<div class="workTop">'+workBadge()+'<div><b>'+s.day+'日目　'+w.place+(before?'予定':'')+'</b>'+
-  '<span>自由時間　残り '+workTime(w.remaining)+'</span></div></div>'+workWeekBar(w)+
+  '<span>自由時間　残り '+workTime(w.remaining)+'</span>'+
+  (w.editSpent?'<small>編集に '+workTime(w.editSpent)+' 使用</small>':'')+'</div></div>'+workWeekBar(w)+
   '<p class="workPay">翌朝の収入　<b>＋'+w.paid+'</b> コイン<br><small>'+money+'</small></p>';
  if(w.promotion||w.grant)body+='<p class="workHint">このまま寝ると '+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
@@ -78,10 +87,16 @@ function workMenu(){
  }else{
   body+='<p class="workScene">'+esc(workScene(w))+'</p>';
   if(shift){
-   if(w.phase==='shift')body+=workButton('scene',w.place==='在宅'?'会議で猫を紹介する':'仕事に集中する','mint');
+   if(s.company?.peer?.spoken===s.day)body+='<p>'+companyPeer(s)+'「先日の会議の子、今日も元気ですか？」</p>';
+   if(w.phase==='shift'){
+    if(w.place==='在宅'&&w.seen===5)body+='<small>部長にどの席を勧めよう？</small>'+
+     row(workButton('seat-box','空き箱'),workButton('seat-lap','膝の上'),workButton('seat-bed','寝床'));
+    body+=workButton('scene',w.place==='在宅'?(w.seen?'会議を続ける':'会議で猫を紹介する'):'仕事に集中する','mint');
+   }
    body+=workButton('finish','勤務終了まで進める','sun')+
     '<small>勤務中です。明日は'+w.tomorrow+'。定時で終えても日付は進みません。</small>';
   }
+  if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
  }
  if(!shift){
   const unfinished=w.job&&!w.stopped&&w.minutes<workJobs[w.job];
@@ -92,21 +107,22 @@ function workMenu(){
   if(w.remaining>=rest)body+=workButton('do-study',(rest===60?'勉強する':'勉強の続き')+'　'+rest+'分');
   else body+='<small>勉強にはあと'+(rest-w.remaining)+'分必要です。猫とはいつでも遊べます。</small>';
  }
- body+=workButton('history',w.rank+'　実績 '+w.service+'日　有休 '+w.leave+'日 ›')+
+ body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　有休 '+w.leave+'日 ›')+
   '<small>'+(w.credit?'今日は勤務実績の対象です。':w.duty?'お世話・遊び・勤務の一場面で実績に。':'休日・有休も給料が入ります。')+'</small>';
+ if(typeof companyLinks==='function')body+=companyLinks(s);
  workPage('仕事と勤務予定',body,true);
 }
 function workHistory(){
  const w=workInfo(s);
  const letters=w.letters.map(({day,cat},i)=>'<p class="workScene">'+day+'日目　<b>'+workRanks[i+1]+'に任命</b><br>'+
   (cat?'上司と'+esc(cat)+'の肉球の連名。':'上司からお祝いのひと言。')+'</p>').reverse();
- workPage('勤務記録', '<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　実績 '+w.service+'日</b>'+
+ workPage('勤務記録', '<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
   '<span>基本給 '+w.salary+' コイン／日</span></div></div>'+
   (w.seen?'<p>社内での呼び名　'+esc(workCatTitle(w,s.name))+'</p>':'')+
-  '<p>今日の勉強 '+w.study+'分　追加勤務 '+w.minutes+'分</p>'+
+  '<p>今日の勉強 '+w.study+'分　追加勤務 '+w.minutes+'分'+(w.editSpent?'　編集 '+w.editSpent+'分':'')+'</p>'+
   '<h3>次の節目まで</h3><p>'+(w.nextRank?w.nextRank+'まで あと'+w.untilRank+'勤務日<br>':'')+
   '賞与まで あと'+w.untilBonus+'勤務日<br>有休 '+w.leave+'日　次の付与まで '+w.untilLeave+'勤務日</p>'+
-  '<small>実績は翌朝に１日分まで。20勤務日ごとにその日の基本給２日分が賞与に。10勤務日ごとに有休１日、上限３日です。</small>'+
+  '<small>勤務実績は翌朝に１日分まで。20勤務日ごとにその日の基本給２日分が賞与に。10勤務日ごとに有休１日、上限３日です。</small>'+
   (letters.length?'<h3>届いた辞令</h3>'+letters.join(''):''));
 }
 function workLeave(reason){
@@ -120,6 +136,7 @@ function workLeave(reason){
   Object.entries(workReasons).map(([id,label])=>workButton('reason-'+id,label)).join(''));
  workPage('今日は休みにする？','<p class="workScene">有休 '+w.leave+'日 → '+(w.leave-1)+'日<br>自由時間　'+
   workTime(w.remaining)+' → '+workTime(w.remaining+180)+'</p><p>基本給は満額。勤務実績は増えません。明日は予定どおり'+w.tomorrow+'です。</p>'+
+  (w.editSpent?'<small>編集に使った '+workTime(w.editSpent)+' は引き継ぎます。</small>':'')+
   '<p>理由　'+workReasons[reason]+'</p>'+workButton('approve-'+reason,'今日は休む','sun')+workButton('leave','理由を選び直す'));
 }
 function workAfter(){
@@ -161,7 +178,7 @@ function workAction(id){
  if(action==='after')return workAfter();
  if(action.startsWith('do-')&&Object.hasOwn(workJobs,action.slice(3)))return workTask(action.slice(3));
  const step=action.startsWith('tick-')?action.split('-')[1]:'';
- if(['start','scene','finish'].includes(action)||step){
+ if(['start','scene','finish'].includes(action)||action.startsWith('seat-')||step){
   const why=housingBlock(s);
   if(why)return workPage('ひと区切りついたら','<p>'+esc(why.replace('「住まい」','「仕事」'))+'</p>');
  }
@@ -172,7 +189,7 @@ function workAction(id){
    deferOffer(v);
    note(v,'有休　'+workReply(w.reason));
   }
-  if(action==='scene'||action==='finish')note(v,'仕事　'+workScene(w));
+  if(action==='scene'||action==='finish'||action.startsWith('seat-'))note(v,'仕事　'+workScene(w,v));
   if(step==='study'&&w.study%60===0)note(v,'今日やったこと　勉強を'+workTime(w.study)+'。');
   if(step&&step!=='study'&&(w.minutes%60===0||w.minutes===workJobs[step]))note(v,'仕事　'+w.minutes+'分の追加勤務を終えた。');
   return true;

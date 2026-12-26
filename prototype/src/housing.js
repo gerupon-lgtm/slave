@@ -147,7 +147,7 @@ function arriveHome(s){
  const b=wallet(s);
  if(!payCoins(s,movingPrice(j.to,j.reason),j.reason==='transfer'?'転勤の自己負担':'引っ越し','move'))return;
  s.budget={...s.budget,count:b.count+1,offer:0,nextOffer:s.day+10};
- livingMove(s);
+ livingMove(s);watchMove(s);
  guestMove(s);s.residence=j.to;
  // Preserve daily credits and portable items. Dirt and fixture damage belong to the old address.
  const h=s.house,n=furnishings();

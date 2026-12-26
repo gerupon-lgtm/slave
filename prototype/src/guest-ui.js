@@ -13,7 +13,7 @@ const doorstep=[
  ['大きい箱。開けるまで横を離れない。','中身は小さなブラシ。猫はもう箱の中。','中身は猫用ブラシ。配達写真にも猫が！']
 ];
 function guestScene(v,a){
- const {i,variant:k}=a,p=v.guests.people[i],n=p.count,h=guestHomes[homeId(v)],item=guestItem(v,a);
+ const {i,variant:k}=a,p=visitPerson(v,a),n=p.count,h=guestHomes[homeId(v)],item=guestItem(v,a);
  if(i<=2)return ['「これ、猫ちゃんにどうぞ」\n赤い袋がカサカサ。',item.label+'だ！\n'+giftLines[p.type]];
  if(i===3)return ['「冷蔵庫、ちょっと借りるよ」\n大将が台所で腕まくり。',item.label+'のできあがり！\n'+(k===3?'味付け前に、猫の分も取り分けてくれた。':'残り物でこの味。洗い物まで終わってる。')];
  if(i===4)return [n>1&&n%2?'バッグから替え芯が３本！\n今日も両腕を広げて待っている。':'お茶のあと、両腕を広げた。\n「背中もお願いできます？」','「……はいはい、コロコロね。」\n'+(n%2?'背中まで念入りに。':'あ、替えが切れた。')];
@@ -24,7 +24,7 @@ function guestScene(v,a){
  return ['「ふたりに、はい、お土産！」\n紫の袋を差し出された。','猫には高級猫缶、私にはお惣菜。\n'+(a.rare||k%2?'今度は写真を取り出した。':'おそろいの毛布まで！')];
 }
 function guestCaption(v,a){
- const {i,phase:m}=a,p=v.guests.people[i],type=p.type,name=guestName(v,i);
+ const {i,phase:m}=a,p=visitPerson(v,a),type=p.type,name=guestName(v,i);
  if(m==='arrive'){
   if(a.self)return i===2?'カチャッ。':i===4?'ピンポン、ピンポン、ピンポーン！':'ピンポーン！';
   return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
@@ -52,6 +52,7 @@ function guestCaption(v,a){
  if(m==='away')return guestOutcomes[a.result]+(a.held?'　'+a.held.toFixed(1)+' 秒':'')+'\n少し待ってみる？';
  if(m==='quiet')return type===5&&a.trust?'お互い、この距離がちょうどいい。':'今日はこの距離で、お見送り。';
  if(m==='near'&&type===2)return 'ふたり並んで、窓の外を見ている。';
+ if(a.colleague&&m==='meet')return '「会議のときより、ずっと近いですね」';
  if(m==='near'&&[1,5].includes(type))return '少しずつ近づいて、足元でくんくん。';
  if(m==='near')return '自分から寄っていった！\n'+(meetingLines[type]?.[1]||'すりすり。');
  return (meetingLines[type]?.[0]||['猫にだけ、小さく手を振った。','電源を切ると、猫が戻ってきた。','「おいで。なでてもいい？」'][i-6])+
@@ -74,7 +75,7 @@ function guestPanel(a){
   meet:b('wait','離れて待つ')+b('hold','抱いてもらう'),
   away:b('wait','離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
  }[m];
- return (main?row(main):'')+row(i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
+ return (main?row(main):'')+row(!a.colleague&&i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
 }
 // Reuse the scene artwork for visit history, orders and naming, without exposing the cat's reaction.
 function nyamazonBadge(){
@@ -161,7 +162,7 @@ function guestControl(id){
   close();if(a.phase==='name')endGuest(s);
  }else if(a?.kind==='guest'&&!popup.open){
   if(a.entering||a.phase==='arrive'&&a.self)return;
-  if(id==='name'&&a.i<3)return guestNaming(a.i);
+  if(id==='name'&&a.i<3&&!a.colleague)return guestNaming(a.i);
   if(!guestStep(s,id))return;
   if(!s.visit&&id==='bye'&&!['hide','special'].includes(a.phase)){
    const line=a.i===7?'はかせが帰った途端、梱包紙に大興奮！':a.i===6?'忘れ物？ 戻ってきて、猫をもうひとなで。':a.i===8?'「また来るわね！」と肩をポンポン。':'';

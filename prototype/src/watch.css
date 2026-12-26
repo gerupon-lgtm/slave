@@ -1,0 +1,22 @@
+#popup .watch {overflow-wrap:anywhere}
+#popup .watch h2 {font-size:19px;margin:0 0 9px}
+#popup .watch h3 {margin:12px 0 4px}
+#popup .watch p {margin:7px 0;font-size:14px}
+#popup .watch small {display:block;line-height:1.55;font-size:13px}
+#popup .watch button {font-size:14px;padding:7px 4px;margin-block:3px}
+#popup .watch button.watchItem {text-align:left;padding-inline:12px}
+#popup .watch button small {font-weight:400;color:#fcf3dd}
+#popup .watch button.mint small {color:inherit}
+#popup .watch .watchNote {background:#17162e;padding:9px 11px;border-left:4px solid #95ebdf;border-radius:5px;font-size:14px;margin:7px 0}
+#popup .watch .watchNote b {color:#ffcd78}
+#popup .watchCanvas {width:100%;height:auto;max-height:39dvh;object-fit:contain;aspect-ratio:auto;display:block;pointer-events:none;border-radius:7px;background:#17162e;image-rendering:pixelated}
+#popup .watchGrid,#popup .watchPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px}
+#popup .watchGrid button:only-child {grid-column:span 2}
+#popup .watchPair small {margin:6px auto}
+#popup .watch summary {padding:12px 6px;color:#9eead6;cursor:pointer}
+#popup .watch li {font-size:14px}
+@media(max-width:360px),(max-height:680px){
+ #popup:has(>.watch){padding:11px}
+ #popup .watch button,#popup .watchGrid button {font-size:13px;padding-inline:3px;margin-block:2px}
+ #popup .watch .watchNote {padding:6px}
+}
