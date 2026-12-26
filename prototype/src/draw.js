@@ -758,12 +758,14 @@ function drawRoomInterior(s){
  const skid=s.life.phase==='rug-skid'?21*(smooth(s.life.time,.65,1.12)-smooth(s.life.time,2.3,3)):0;
  roomBase(s.residence,skid,s);hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);sofaAndPillow(s);storyRoom(s);drawGoods(s);
  if(typeof drawLivingDevices==='function')drawLivingDevices(s);
+ if(typeof drawSocialAwards==='function')drawSocialAwards(s);
  if(s.house.tatamiMarks)for(let i=0;i<3;i++){
   r(tatamiAt.x-23+i*2,tatamiAt.y-5+i*3,9,1,'#997740');
   r(tatamiAt.x-24+i*2,tatamiAt.y-4+i*3,7,1,'#fff0a2');
  }
  fixturesArt(s.house);kitchenCorner(s);
  if(s.boxHome?.phase==='placed')boxModel(s,boxSpot.x,boxSpot.y,s.boxHome.wear);
+ fanRoom(s);
  for(const [i,p] of (s.kitchen?.prints||[]).entries())flourPrint(p,roomPrintAngle(s.kitchen.prints,i),.41);
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;

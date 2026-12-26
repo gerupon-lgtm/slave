@@ -1,0 +1,13 @@
+.offer{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-break:strict}
+.offer p,.offer small,.offer h3,.offer .offerPaper{line-height:1.55;text-align:left}
+.offer h3{font-size:17px;margin:10px 0 6px}
+.offer small{display:block;color:#d4d7eb;font-size:14px;font-weight:500}
+.offer .offerPaper{padding:12px 13px;margin:10px 0;background:#1b1932;border:1px solid #565778;border-radius:10px}
+.offer .offerPaper b{color:#ffda83}
+.offer .offerIssue{padding:14px;background:#fff4da;border:4px double #825436;border-radius:4px;margin:12px 0}
+.offer .offerIssue p,.offer .offerIssue h3,.offer .offerIssue small{color:#4d3433}
+.offer .offerIssue h3{font-size:21px;border-bottom:2px solid #9f5d47}
+.offer button{min-width:0;white-space:normal;text-wrap:balance;line-height:1.45}
+.offer .row{flex-wrap:wrap}
+.offer .row button{flex:1 1 6em}
+.offerScene{display:block;margin:12px auto 4px;width:100%;max-width:320px;height:auto;image-rendering:pixelated;border-radius:7px}

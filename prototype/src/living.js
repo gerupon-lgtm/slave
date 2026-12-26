@@ -137,11 +137,11 @@ function livingReceive(v,id){
  if(!Object.hasOwn(livingFood,id)||(v.living?.stock[id]??0)>=Number.MAX_SAFE_INTEGER)return false;
  livingState(v).stock[id]++;return true;
 }
-function livingBuy(v,id,trade=-1,place='on'){
+function livingBuy(v,id,trade=-1,place='on',source=null){
  const q=livingQuote(v,id,trade);
  if(!q||Object.hasOwn(livingFood,id)&&v.living?.stock[id]===Number.MAX_SAFE_INTEGER||
     Object.hasOwn(livingMachines,id)&&!['on','boxed'].includes(place)||
-    id==='mat'&&!['plate','vase'].includes(place)||!payCoins(v,q.cost,q.name,Object.hasOwn(livingRepairs,id)?'repair':'buy'))return false;
+    id==='mat'&&!['plate','vase'].includes(place)||!payPurchase(v,q.cost,q.name,source,Object.hasOwn(livingRepairs,id)?'repair':'buy'))return false;
  if(Object.hasOwn(livingFood,id))return livingReceive(v,id);
  const a=livingState(v);
  if(Object.hasOwn(livingMachines,id)){

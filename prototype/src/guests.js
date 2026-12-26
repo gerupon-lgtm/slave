@@ -167,6 +167,7 @@ function startGuest(v,i,random=Math.random,arrival=null){
  if(colleague){v.visit.colleague=true;v.visit.gift=false}
  if(arrival?.missed)v.visit.missed=true;
  if(arrival?arrival.self:walksIn(i,random))v.visit.self=true;
+ if(!colleague)fanGuest(v);
  return true;
 }
 // Decide whether the cat retreats at the door. Once found, the cat stays in view.

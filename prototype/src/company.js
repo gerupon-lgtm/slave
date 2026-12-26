@@ -23,6 +23,7 @@ function companyVisited(v){
  return true;
 }
 function companyMail(v){
+ if(['leave','off','return'].includes(v.fire?.mode))return false;
  const c=v.company,p=c?.peer;
  if(!p||!p.spoken||p.mode!=='on'||p.pending||p.stage==='meal'||p.sent===c.date||
     v.work.service<p.next)return false;

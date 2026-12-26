@@ -58,12 +58,12 @@ async function run(browser,width){
    visitMenu();
   });
   await click('notice-list');await snapshot('bell');
-  assert.deepEqual(await page.evaluate(()=>s.notices.list.map(x=>[x.fresh,x.read])),[[false,false]]);
-  await click('notice-read-0');await click('work-menu');
-  assert.deepEqual(await page.evaluate(()=>s.notices.list.map(x=>[x.fresh,x.read])),[[false,true]]);
+  assert.deepEqual(await page.evaluate(()=>s.notices.list.filter(x=>x.key==='leave').map(x=>[x.fresh,x.read])),[[false,false]]);
+  await click('notice-read-leave');await click('work-menu');
+  assert.deepEqual(await page.evaluate(()=>s.notices.list.filter(x=>x.key==='leave').map(x=>[x.fresh,x.read])),[[false,true]]);
   assert.equal(await page.evaluate(()=>workInfo(s).leave),1);
   await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
-  assert.deepEqual(await page.evaluate(()=>[s.notices.list[0].read,s.guests.colleague.count,s.guests.people[0].count,s.watch.items?.length||watchItems(s).length]),[true,1,0,1]);
+  assert.deepEqual(await page.evaluate(()=>[s.notices.list.find(x=>x.key==='leave').read,s.guests.colleague.count,s.guests.people[0].count,s.watch.items?.length||watchItems(s).length]),[true,1,0,1]);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'work, camera, private visitor, leave, read state, restore');
  }catch(e){

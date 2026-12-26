@@ -107,12 +107,14 @@ function livingCategory(id){
  if(Object.hasOwn(livingMachines,id)||id==='remote')return ['machines',livingMachinesMenu];
  return ['guards',livingGuardsMenu];
 }
-function livingConfirm(id,trade=-1){
+function livingConfirm(id,trade=-1,source=null){
  const q=livingQuote(s,id,trade);
  if(!q)return;
  const appliance=Object.hasOwn(livingMachines,id),repair=Object.hasOwn(livingRepairs,id);
- const left=BigInt(wallet(s).coins)-BigInt(q.cost),rent=dwelling(s).rent;
- const submit=(place,label,style='sun')=>livingButton('pay-'+id+'-'+(trade+1)+'-'+place+'-'+q.cost,label,style);
+ const payment=purchaseQuote(s,q.cost,source);
+ if(!payment)return;
+ const left=payment.left,charge=source?'-'+source.id+'-'+source.amount:'';
+ const submit=(place,label,style='sun')=>livingButton('pay-'+id+'-'+(trade+1)+'-'+place+'-'+q.cost+charge,label,style);
  const choices=appliance?(s.living?.machines||[]).map((m,i)=>{
   const discount=livingTrade(s,id,i);
   if(!discount)return '';
@@ -127,10 +129,10 @@ function livingConfirm(id,trade=-1){
   (choices?livingButton('view-'+id,'今の品を残す',trade<0?'mint':'')+choices:'')+
   (appliance?'<p>'+(trade<0?'下取りなし。今ある家電も手元に残ります。':'今の１台を手放し、'+q.discount+' コイン引き。')+
    (s.living?.machines.some(m=>m.id===id&&m.status==='on')?'使うと稼働中の１台は押し入れへ。':'')+'</p>':'')+
-  '<p>支払い <b>'+q.cost+' コイン</b>　次の家賃 '+rent+'</p>'+
-  (left<0n?'<p class="livingMessage">あと '+(-left)+' コイン必要です。</p>':
-   livingAmount('支払い後',left)+
-   (left<BigInt(rent)?'<p class="livingMessage">次の家賃１日分を下回ります。</p>':'')+actions)+
+  '<p>支払い <b>'+q.cost+' コイン</b></p>'+
+  (left<0n?'<p class="livingMessage">あと '+(-left)+' コイン必要です。</p>':livingAmount('支払い後のふだんの財布',left))+
+  purchaseOptions(s,q.cost,payment,'living-fund-'+id+'-'+(trade+1)+'-')+
+  (left<0n?'':actions)+
   livingButton(livingCategory(id)[0],'今回は見送る'));
 }
 function livingAction(id){
@@ -144,7 +146,7 @@ function livingAction(id){
  if(!popup.open||!ownerRoom(s)||s.relocation||s.quiz||s.thrill||blocked&&!trial)return;
  if(id==='living-menu')return livingMenu();
  if(menu!=='living')return;
- const [,verb,key,arg,place,amount]=id.split('-');
+ const [,verb,key,arg,place,amount,pocket,use]=id.split('-');
  if(verb==='machines')return livingMachinesMenu();
  if(verb==='food')return livingFoodMenu();
  if(verb==='guards')return livingGuardsMenu();
@@ -152,9 +154,13 @@ function livingAction(id){
  if(verb==='view')return livingConfirm(key,Number(arg||0)-1);
  // Only commands from the currently visible view can change persisted data.
  if(!Array.from(popup.querySelectorAll('button[data-act]')).some(el=>el.dataset.act===id&&!el.disabled))return;
+ if(verb==='fund'){
+  return livingConfirm(key,Number(arg)-1,place==='0'?null:{id:Number(place),amount:Number(amount)});
+ }
  if(verb==='pay'){
   const trade=Number(arg)-1;
-  if(financeCommit(v=>livingQuote(v,key,trade)?.cost===Number(amount)&&livingBuy(v,key,trade,place)))
+  const source=pocket?{id:Number(pocket),amount:Number(use)}:null;
+  if(financeCommit(v=>livingQuote(v,key,trade)?.cost===Number(amount)&&livingBuy(v,key,trade,place,source)))
    livingCategory(key)[1](Object.hasOwn(livingRepairs,key)?'直りました。':'購入しました。');
  }else if(['on','off','store','protect'].includes(verb)){
   if(financeCommit(v=>livingMachine(v,Number(key),verb)))livingMachinesMenu();

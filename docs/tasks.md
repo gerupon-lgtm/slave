@@ -1,5 +1,17 @@
 # 作業と確認の対応　基本設計 0.2
 
+## v0.112.0　家計、SNS、NYASA、FIREをつなぐ
+
+| 関連要件 | 何を照合するか | prototype で実行 |
+|---|---|---|
+| F-087、Q21、T343〜358、T422〜428 | 暦と経過、共演と月収、確保と転居費、手持ち、精算の重複、180日の留守と旅行 | node economy-test.cjs、node calendar-test.cjs、node finance-test.cjs |
+| F-104、媒体と成長、案件と有休 | 下書き、同一素材、制作時間、報酬の差額、盾、打ち合わせと公開 | node social-test.cjs、node offer-test.cjs |
+| 事務所、来客、身バレ、移転 | 受け取り、開封、手紙、確認と無料切り取り、旧居、支出は一度だけ | node fan-test.cjs、node privacy-test.cjs |
+| 積立、週刊記事、FIRE | 注文と端数、優先順位、週単位と日単位、残有休、家賃の救済、繰り返す復職 | node nyasa-test.cjs、node fire-test.cjs |
+| 目的別の財布と素材 | 機材、暮らし、グッズ、保存失敗。容量の閾値は模擬試験 | node watch-test.cjs、node goods-storage-test.cjs、node living-test.cjs |
+
+本編ルートで node tools/check-economy.cjs。撮影から投稿、ガイドの高さ、注文と積立、退職・復職、入金と再読込を確認する。自動テストは[試遊計画](要件定義書_下僕の日常.pdf#page=251)の参加者による確認とは分ける。
+
 ## v0.111.0　会社と留守番
 
 | 要件 | 操作と試験 |

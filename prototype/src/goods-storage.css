@@ -14,6 +14,11 @@
 #popup .tradeOptions button {text-align:left;font-size:14px;margin-block:2px}
 #popup .tradeOptions .mint {box-shadow:inset 4px 0 #98efe1}
 #popup .stock button:focus-visible {outline-offset:-2px}
+#popup .purchaseWallet{margin:8px 0 10px;text-align:left;line-height:1.5;overflow-wrap:anywhere}
+#popup .purchaseWallet h3{font-size:16px;margin:10px 0 5px}
+#popup .purchaseWallet>div{margin-top:5px;padding:8px;background:#1d1a34;border-radius:8px}
+#popup .purchaseWallet button{white-space:normal;line-height:1.45;text-align:left;margin-block:3px}
+#popup .purchaseWallet .stockWarn{padding:9px;border-left:4px solid #ffa775;background:#4b2734;color:#ffe7bc}
 @media(max-width:360px),(max-height:680px){
  #popup:has(>.stock){padding:11px}
  #popup .stock .product canvas,#popup .stockGroup canvas{width:48px}

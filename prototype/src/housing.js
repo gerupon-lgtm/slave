@@ -91,6 +91,7 @@ function deferOffer(v){
  if(wallet(v).offer===v.day)v.budget={...wallet(v),offer:0,nextOffer:v.day+1};
 }
 function checkTransfer(v){
+ if(privacyRequired(v)||!fireEmployed(v))return;
  const b=wallet(v);
  if(!b.offer&&v.day>=(b.nextOffer??3)&&workInfo(v).duty)v.budget={...b,offer:v.day};
 }
@@ -127,10 +128,12 @@ function declineTransfer(v){
  v.budget={...wallet(v),offer:0,nextOffer:v.day+10};note(v,moveLines.decline);return true;
 }
 function beginRelocation(v,to,reason){
- if(housingBlock(v)||!['own','transfer','tour'].includes(reason))return false;
+ if(housingBlock(v)||!['own','transfer','tour','privacy'].includes(reason))return false;
  const tour=reason==='tour',transfer=reason==='transfer',b=wallet(v);
  if(tour&&to!==homeId(v))return false;
- if(!tour&&(!properties(v,transfer).includes(to)||(transfer&&!b.offer)||b.coins<movingPrice(to,reason)))return false;
+ if(reason==='privacy'){
+  if(!privacyDue(v)||!homeIds.includes(to)||moveReserve(v)!==movingPrice(to,reason))return false;
+ }else if(!tour&&(privacyRequired(v)||!properties(v,transfer).includes(to)||(transfer&&!b.offer)||b.coins<movingPrice(to,reason)))return false;
  stopActivity(v);v.holding=0;v.target=null;v.cue=0;
  const j=v.relocation={from:homeId(v),to,reason,stage:tour?'tour':'pack',t:0,
   owner:{...v.p},cat:{...v.cat},target:{...v.p},right:v.life.right,
@@ -145,10 +148,12 @@ function arriveHome(s){
  const j=s.relocation;
  if(j?.stage!=='depart')return;
  const b=wallet(s);
- if(!payCoins(s,movingPrice(j.to,j.reason),j.reason==='transfer'?'転勤の自己負担':'引っ越し','move'))return;
+ if(j.reason==='privacy'){
+  if(!payReservedMove(s,movingPrice(j.to,j.reason)))return;
+ }else if(!payCoins(s,movingPrice(j.to,j.reason),j.reason==='transfer'?'転勤の自己負担':'引っ越し','move'))return;
  s.budget={...s.budget,count:b.count+1,offer:0,nextOffer:s.day+10};
  livingMove(s);watchMove(s);
- guestMove(s);s.residence=j.to;
+ guestMove(s);s.residence=j.to;fanMove(s);privacyMove(s);
  // Preserve daily credits and portable items. Dirt and fixture damage belong to the old address.
  const h=s.house,n=furnishings();
  for(const k of ['water','tray','extraFood','invitation','box','boxPlan','thrillSeen','traySniffed'])if(h[k]!==undefined)n[k]=h[k];
@@ -185,7 +190,7 @@ function housingChoice(s,id){
  const m=j.stage;
  if(m==='lure'&&Object.hasOwn(carrierTools,id))return tryCarrier(s,id);
  if(m==='lure'&&id==='switch'){j.other=!j.other;return true}
- if(id==='cancel'&&['pack','tape','hide','lure','ready'].includes(m)){
+ if(j.reason!=='privacy'&&id==='cancel'&&['pack','tape','hide','lure','ready'].includes(m)){
   relocatePhase(j,'return');return true;
  }
  if(id==='pack'&&m==='pack'&&j.t>=1){
@@ -287,7 +292,7 @@ function validHousing(s){
  if(b!==undefined&&(!b||!isCoins(b.coins)||(b.nextOffer!==undefined&&!int(b.nextOffer,1e7+10))||!int(b.count,1e8)||!int(b.lastRent,6)||!int(b.offer,s.day)))return false;
  if(j===undefined)return true;
  if(!j||!homeIds.includes(j.from)||!homeIds.includes(j.to)||!relocationSteps.includes(j.stage)||
-  !['own','transfer','tour'].includes(j.reason)||s.scene!=='room'||s.flow||s.thrill||s.chore||s.action||s.target||
+  !['own','transfer','tour','privacy'].includes(j.reason)||s.scene!=='room'||s.flow||s.thrill||s.chore||s.action||s.target||
   !['empty','done'].includes(s.meal)||s.life?.phase!=='rest'||s.intro||s.scent||s.house?.flehmen||busyKitchen(s.kitchen))return false;
  if(j.other!==undefined&&typeof j.other!=='boolean')return false;
  if(['approach','bait','carry'].includes(j.stage)){
@@ -295,10 +300,12 @@ function validHousing(s){
      (!j.attempt.won&&(j.stage==='carry'||j.attempt.id==='force')))return false;
  }else if(j.attempt!==undefined)return false;
  const tour=j.reason==='tour',old=oldSteps.includes(j.stage);
- if(tour!==(j.from===j.to)||tour&&!['tour','return'].includes(j.stage)||!tour&&j.stage==='tour')return false;
+ const privacy=j.reason==='privacy';
+ if(privacy&&(old?!privacyDue(s)||moveReserve(s)!==movingPrice(j.to,j.reason):s.privacy?.stage!=='moved'))return false;
+ if(!privacy&&tour!==(j.from===j.to)||tour&&!['tour','return'].includes(j.stage)||!tour&&j.stage==='tour')return false;
  if(j.stage==='return'?![j.from,j.to].includes(homeId(s)):homeId(s)!==(old?j.from:j.to))return false;
  if(!tour&&!old&&j.stage!=='return'&&(!b||b.count===0||b.offer))return false;
- if(old&&(wallet(s).coins<movingPrice(j.to,j.reason)||j.reason==='transfer'&&(!wallet(s).offer||!properties(s,true).includes(j.to))))return false;
+ if(!privacy&&old&&(wallet(s).coins<movingPrice(j.to,j.reason)||j.reason==='transfer'&&(!wallet(s).offer||!properties(s,true).includes(j.to))))return false;
  const point=p=>p&&Number.isFinite(p.x)&&p.x>=0&&p.x<roomLimit(s)&&Number.isFinite(p.y)&&p.y>=0&&p.y<=360;
  return point(j.owner)&&point(j.cat)&&point(j.target)&&int(j.hide,dwelling(s).rooms.length-1)&&
   Number.isFinite(j.t)&&j.t>=0&&j.t<1e9&&Number.isFinite(j.calm)&&j.calm>=0&&j.calm<=150&&int(j.treats,2)&&

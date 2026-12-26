@@ -24,8 +24,15 @@ function workBadge(){
   '<path fill="#82ddc8" d="M34 5h2v2h2v2h-2v2h-2V9h-2V7h2z"/></svg>';
 }
 function workWeekBar(w){
+ let leave=w.leave+w.grant-Number(w.automatic);
  return '<ol class="workWeek" aria-label="今日から７日間の予定">'+workWeek.map((_,i)=>{
-  const place=i?workWeek[(w.slot+i)%7]:w.place;
+  let place=i?workWeek[(w.slot+i)%7]:w.place;
+  if(i&&w.retired)place=s.fire.mode==='return'?workWeek[i-1]:'退職';
+  if(i&&['request','leave'].includes(s.fire?.mode)){
+   if(!leave)place='退職';
+   else if(place!=='休日'){place='有休';leave--}
+  }
+  if(place==='退職中')place='退職';
   return '<li'+(!i?' aria-current="date"':'')+'><small>'+(i?s.day+i:'今日')+'</small>'+place+'</li>';
  }).join('')+'</ol>';
 }
@@ -73,7 +80,7 @@ function workMenu(){
  const money='基本給 '+w.salary+' ＋ 手当 '+w.extra+' ＋ 賞与 '+w.bonus;
  let body='<div class="workTop">'+workBadge()+'<div><b>'+s.day+'日目　'+w.place+(before?'予定':'')+'</b>'+
   '<span>自由時間　残り '+workTime(w.remaining)+'</span>'+
-  (w.editSpent?'<small>編集に '+workTime(w.editSpent)+' 使用</small>':'')+'</div></div>'+workWeekBar(w)+
+  (w.editSpent?'<small>編集・猫の仕事に '+workTime(w.editSpent)+' 使用</small>':'')+'</div></div>'+workWeekBar(w)+
   '<p class="workPay">翌朝の収入　<b>＋'+w.paid+'</b> コイン<br><small>'+money+'</small></p>';
  if(w.promotion||w.grant)body+='<p class="workHint">このまま寝ると '+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
@@ -81,6 +88,12 @@ function workMenu(){
    row(workButton('change',w.place==='在宅'?'今日は出社にする':'今日は在宅にする'),
     workButton('leave','有休を申請する'))+
    '<small>'+(w.switched?'今日だけ'+w.place+'に変更。':'勤務は自動。変更は始業前だけ。')+'明日は'+w.tomorrow+'です。</small>';
+ }else if(w.retired){
+  body+='<p class="workScene">'+(s.fire.mode==='return'?'明日は在宅勤務。今夜の給与はありません。':
+   '今日の予定は自由です。残り時間がなくても、猫とはいつでも遊べます。')+'</p>';
+  if(s.fire.help)body+='<small>今日は管理会社の手伝いで '+s.fire.help+'時間使いました。</small>';
+ }else if(w.automatic){
+  body+='<p class="workScene">退職前の有休です。今日は基本給を満額受け取り、今夜の就寝で１日消化します。</p>';
  }else if(!w.duty){
   body+='<p class="workScene">'+esc(w.reason?'上司'+workReply(w.reason):s.name+'と二度寝。今日も基本給は満額。')+'</p>'+
    '<small>勤務実績は増えず、残業もありません。明日は'+w.tomorrow+'。</small>';
@@ -108,7 +121,9 @@ function workMenu(){
   else body+='<small>勉強にはあと'+(rest-w.remaining)+'分必要です。猫とはいつでも遊べます。</small>';
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　有休 '+w.leave+'日 ›')+
-  '<small>'+(w.credit?'今日は勤務実績の対象です。':w.duty?'お世話・遊び・勤務の一場面で実績に。':'休日・有休も給料が入ります。')+'</small>';
+  '<small>'+(w.credit?'今日は勤務実績の対象です。':w.duty?'お世話・遊び・勤務の一場面で実績に。':
+    w.retired?'以前の役職と勤務実績は復職後も続きます。':'休日・有休も給料が入ります。')+'</small>';
+ if(typeof fireLinks==='function')body+=fireLinks(s);
  if(typeof companyLinks==='function')body+=companyLinks(s);
  workPage('仕事と勤務予定',body,true);
 }
@@ -117,7 +132,7 @@ function workHistory(){
  const letters=w.letters.map(({day,cat},i)=>'<p class="workScene">'+day+'日目　<b>'+workRanks[i+1]+'に任命</b><br>'+
   (cat?'上司と'+esc(cat)+'の肉球の連名。':'上司からお祝いのひと言。')+'</p>').reverse();
  workPage('勤務記録', '<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
-  '<span>基本給 '+w.salary+' コイン／日</span></div></div>'+
+  '<span>'+(w.retired?'復職時の':'')+'基本給 '+(8+workRankIndex(w.service))+' コイン／日</span></div></div>'+
   (w.seen?'<p>社内での呼び名　'+esc(workCatTitle(w,s.name))+'</p>':'')+
   '<p>今日の勉強 '+w.study+'分　追加勤務 '+w.minutes+'分'+(w.editSpent?'　編集 '+w.editSpent+'分':'')+'</p>'+
   '<h3>次の節目まで</h3><p>'+(w.nextRank?w.nextRank+'まで あと'+w.untilRank+'勤務日<br>':'')+
@@ -136,7 +151,7 @@ function workLeave(reason){
   Object.entries(workReasons).map(([id,label])=>workButton('reason-'+id,label)).join(''));
  workPage('今日は休みにする？','<p class="workScene">有休 '+w.leave+'日 → '+(w.leave-1)+'日<br>自由時間　'+
   workTime(w.remaining)+' → '+workTime(w.remaining+180)+'</p><p>基本給は満額。勤務実績は増えません。明日は予定どおり'+w.tomorrow+'です。</p>'+
-  (w.editSpent?'<small>編集に使った '+workTime(w.editSpent)+' は引き継ぎます。</small>':'')+
+  (w.editSpent?'<small>編集・猫の仕事に使った '+workTime(w.editSpent)+' は引き継ぎます。</small>':'')+
   '<p>理由　'+workReasons[reason]+'</p>'+workButton('approve-'+reason,'今日は休む','sun')+workButton('leave','理由を選び直す'));
 }
 function workAfter(){
@@ -171,6 +186,7 @@ function workTask(kind){
 }
 function workAction(id){
  const action=id.slice(5);
+ if((action==='start'||action==='after'&&workInfo(s).phase==='ready')&&typeof offerLastChance==='function'&&offerLastChance(s))return offerWorkWarning();
  if(action==='menu')return workMenu();
  if(action==='history')return workHistory();
  if(action==='leave')return workLeave();

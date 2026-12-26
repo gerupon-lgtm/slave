@@ -68,7 +68,7 @@ async function load(p,buffer){
   }
   assert(await p.evaluate(async()=>{
    let read=false;
-   await $('file').onchange({target:{files:[{size:4*1024*1024,text(){read=true}}]}});
+   await $('file').onchange({target:{files:[{size:3*saveFileLimit()+1,text(){read=true}}]}});
    return menu==='error'&&!read;
   }));
   // No backup, existing backup, and a failed swap from the backup itself.

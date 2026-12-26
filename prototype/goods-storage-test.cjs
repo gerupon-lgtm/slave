@@ -170,6 +170,31 @@ function verify(){
  assert.match(popup.innerHTML,/あご|ひょっこり|のぞかせた/);
  press('lock');press('store');press('list');press('history');press('item-1');
  assert(!popup.innerHTML.includes('goods-put'));assert.match(popup.innerHTML,/下取り済み/);
+ // T298. The same 24-coin purchase can use a six-coin transfer, all 24
+ // from the chosen pocket, or neither. A preview is never a transfer.
+ for(const amount of [6,24]){
+  s=fresh(48);assert(savePocket(s,0,'もなか用',30));assert(transferCoins(s,1,30,true));
+  const before=copy(s);popup.open=true;shop('tower');press('view-pole');
+  assert.match(popup.innerHTML,/あと6コイン/);assert(!popup.innerHTML.includes('goods-commit'));
+  press('fund-1-'+amount);assert.deepEqual(s,before);
+  if(amount===6)assert.match(popup.innerHTML,/次の家賃１日分を下回ります/);
+  press('cancel');assert.deepEqual(s,before);press('view-pole');press('fund-1-'+amount);
+  fail=true;press('commit');assert.equal(menu,'goodsError');assert.deepEqual(s,before);
+  fail=false;shop('tower');press('view-pole');press('fund-1-'+amount);press('commit');
+  goodsAction('goods-commit');
+  assert.equal(wallet(s).coins,amount-6);assert.equal(s.finance.pockets[0].coins,30-amount);
+  assert.equal(coinsOnHand(s),24);assert.equal(s.closet.items.length,1);assert.equal(s.closet.items[0].paid,24);
+  assert.deepEqual(s.finance.rows.map(r=>[r[3],r[4]]),[['put',30],['take',amount],['buy',24]]);check(s);
+ }
+ {
+  const v=fresh(21);assert(installGoods(v,'basket','',random,0,'stored'));
+  assert(savePocket(v,0,'寝床',0));assert(transferCoins(v,1,10,true));
+  assert(savePocket(v,0,'他の貯金',0));assert(transferCoins(v,2,1,true));
+  const buy=(id,amount)=>installGoods(v,'dome','',random,1,'packed',{id,amount});
+  expectNoChange(v,()=>buy(1,3));expectNoChange(v,()=>buy(2,8));expectNoChange(v,()=>buy(1,12));
+  assert(buy(1,6));assert.equal(v.closet.items[1].paid,8);assert.equal(v.closet.items[1].via,1);
+  assert.equal(wallet(v).coins,0);assert.deepEqual(v.finance.pockets.map(p=>p.coins),[4,1]);check(v);
+ }
  console.log('Goods storage, trade-ins, old saves, memories, protection and purchase failures OK');
 }
 vm.runInNewContext(source+'\n'+verify.toString().slice(verify.toString().indexOf('{')+1,-1),{assert,console});

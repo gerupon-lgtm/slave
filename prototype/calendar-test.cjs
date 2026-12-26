@@ -1,6 +1,6 @@
 // T422–424. Exercise the same save validation, private encounters and dates as the built game.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const files=['company','calendar','watch','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
+const files=['company','calendar','social','offer','fan-mail','privacy','nyasa','fire','watch','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
 new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v));
  const check=v=>assert(valid(copy(v)),'invalid on day '+v.day);
@@ -44,7 +44,7 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert(!dailyNotice(v,false));assert.equal(dailyNotice(v,true),'leave');assert(!dailyNotice(v,true));
  assert(calendarTick(v,t+72*h,zone));assert(setNotice(v,'leave',true));assert(!dailyNotice(v,true));
  for(let i=0;i<40;i++){setNotice(v,'nyasa-'+i,true);setNotice(v,'nyasa-'+i,false)}
- assert.equal(v.notices.list.length,31);check(v);
+ assert.equal(v.notices.list.length,32);check(v);
  const bad=copy(v);bad.calendar.zone='not-a-region';assert(!valid(bad));
  const u=adoptKitten('こむぎ','yarn','female','female');enterRoom(u);
  for(const key of ['start','scene','finish'])assert(workChange(u,key));

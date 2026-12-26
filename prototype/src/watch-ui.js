@@ -171,7 +171,7 @@ function watchPage(title,body,back=true){
  display('watch','<section class="watch">'+heading(title)+body+links+'</section>');
 }
 function watchSpace(){
- const used=Math.floor(watchMediaSize(s)*100/watchLimit);
+ const used=Math.floor(watchStorageSize(s)*100/watchLimit);
  if(used<80&&!s.watch?.full)return '';
  return '<p class="watchNote">'+(s.watch?.full?'新しい素材を保存できませんでした。':'')+
   '素材の使用量 '+used+'％ ／ 64 MiB</p>'+((used>=90||s.watch?.full)?row(btn('dump','書き出す'),watchBtn('album','整理する')):'');
@@ -208,34 +208,43 @@ function watchShelf(shop,message=''){
  }
  watchPage(shop?'機材を買う':'設置とお手入れ',body);
 }
-function watchPlaceButtons(type,selected,cmd,id=0){
+function watchPlaceButtons(type,selected,cmd,id=0,tail='',trade=0){
  const opts=watchCamera(type)?[...watchSiteOrder,'store']:['on','store'];
  if(!id)opts.push('box');
  return '<div class="watchGrid">'+opts.map(site=>{
-  const old=watchCameras(s).find(c=>c.site===site&&c.id!==id);
-  return watchBtn(cmd+site,(selected===site?'✓ ':'')+watchSiteLabel(site)+
+  const old=watchCameras(s).find(c=>c.site===site&&c.id!==id&&c.id!==trade);
+  return watchBtn(cmd+site+tail,(selected===site?'✓ ':'')+watchSiteLabel(site)+
    (old?'<small>今の機材は保管</small>':''),selected===site?'mint':'');
  }).join('')+'</div>';
 }
-function watchOffer(type,trade=0,site){
+function watchOffer(type,trade=0,site,pocket=0){
  const [name,price,details]=watchGear[type],old=watchUnit(s,trade),discount=watchDiscount(s,type,trade);
- const payment=price-discount,coins=wallet(s).coins,after=BigInt(coins)-BigInt(payment);
+ const pockets=[{id:0,name:'ふだん',coins:wallet(s).coins},...ledgerInfo(s).pockets];
+ const source=pockets.find(p=>p.id===pocket);
+ if(!source)return watchShelf(true);
+ const payment=price-discount,coins=source.coins,after=BigInt(coins)-BigInt(payment);
+ const tail=pocket?'-'+pocket:'',rentAfter=pocket?BigInt(wallet(s).coins):after;
  site??=(old?old.site:watchCamera(type)?watchSiteOrder.find(p=>!watchCameras(s).some(x=>x.site===p))||'store':'on');
  let body='<p>'+details+'</p><small>定価 '+price+' コイン。維持費はかかりません。</small>';
  const eligible=watchItems(s).filter(c=>watchDiscount(s,type,c.id));
  if(eligible.length){
-  body+='<h3>手元のカメラ</h3>'+watchBtn('offer-'+type+'-0-'+site,(trade?'':'✓ ')+'すべて残す',trade?'':'mint')+
-   eligible.map(c=>watchBtn('offer-'+type+'-'+c.id,(trade===c.id?'✓ ':'')+watchGear[c.type][0]+'を下取り'+
+  body+='<h3>手元のカメラ</h3>'+watchBtn('offer-'+type+'-0-'+site+tail,(trade?'':'✓ ')+'すべて残す',trade?'':'mint')+
+   eligible.map(c=>watchBtn('offer-'+type+'-'+c.id+(pocket?'-auto'+tail:''),(trade===c.id?'✓ ':'')+watchGear[c.type][0]+'を下取り'+
     '<small>'+watchSiteLabel(c.site)+'　支払い '+c.paid+' → 値引き '+watchDiscount(s,type,c.id)+'</small>',trade===c.id?'mint':'')).join('');
   if(old)body+='<p class="watchNote">'+watchSiteLabel(old.site)+'の'+watchGear[old.type][0]+'を手放します。'+
    (old.type==='fixed'&&type!=='fixed'?'在宅の定点撮影はできなくなります。':'')+
    (old.type!=='basic'&&type==='basic'?'新しい機材では自動録画ができません。':'')+'保存済みの素材は残ります。</p>';
  }
- body+='<h3>購入後の状態</h3>'+watchPlaceButtons(type,site,'offer-'+type+'-'+trade+'-')+
-  '<div class="watchNote">支払い　'+price+(discount?' − '+discount:'')+' ＝ <b>'+payment+'</b> コイン<br>'+
-  '手持ち　'+coinDisplay(coins)+(after<0n?'　あと '+(-after)+' コイン必要':' → '+coinDisplay(after))+
-  '<br>次の家賃 '+dwelling(s).rent+' コイン'+(after>=0n&&after<BigInt(dwelling(s).rent)?'　<b>家賃１日分を下回ります。</b>':'')+'</div>'+
-  (after<0n?'':watchBtn('buy-'+type+'-'+trade+'-'+site,payment+' コインで買う','sun'))+
+ body+='<h3>購入後の状態</h3>'+watchPlaceButtons(type,site,'offer-'+type+'-'+trade+'-',0,tail,trade);
+ if(pockets.length>1&&payment){
+  body+='<h3>支払い元</h3>'+pockets.map(p=>watchBtn('offer-'+type+'-'+trade+'-'+site+'-'+p.id,
+   (p.id===pocket?'✓ ':'')+esc(p.name)+'　'+shortCoins(p.coins)+' コイン',p.id===pocket?'mint':'')).join('');
+ }
+ body+='<div class="watchNote">支払い　'+price+(discount?' − '+discount:'')+' ＝ <b>'+payment+'</b> コイン<br>'+
+  esc(source.name)+'　'+coinDisplay(coins)+(after<0n?'　あと '+(-after)+' コイン必要':' → '+coinDisplay(after))+
+  (pocket?'<br>ふだんの残高　'+coinDisplay(wallet(s).coins):'')+
+  '<br>次の家賃 '+dwelling(s).rent+' コイン'+(after>=0n&&rentAfter<BigInt(dwelling(s).rent)?'　<b>家賃１日分を下回ります。</b>':'')+'</div>'+
+  (after<0n?'':watchBtn('buy-'+type+'-'+trade+'-'+site+tail,payment+' コインで買う','sun'))+
   watchBtn('shop','買わずに戻る');
  watchPage(name,body);
 }
@@ -341,7 +350,7 @@ function watchPair(a,b){
  pair.forEach((m,n)=>watchPreview(m,'watchFeed'+n));
 }
 function watchAction(id){
- const [,action,arg,b,c]=id.split('-'),n=Number(arg),other=Number(b);
+ const [,action,arg,b,c,pocket]=id.split('-'),n=Number(arg),other=Number(b);
  if(action==='menu')return watchMenu();
  if(action==='enter'&&menu==='work'){
   if(financeCommit(v=>watchOpen(v,n,true)))watchLivePage(n);
@@ -393,9 +402,9 @@ function watchAction(id){
   if(financeCommit(v=>watchChange(v,n,b)))watchUnitPage(n);
   return;
  }
- if(action==='offer'&&Object.hasOwn(watchGear,arg))return watchOffer(arg,other||0,c);
+ if(action==='offer'&&Object.hasOwn(watchGear,arg))return watchOffer(arg,other||0,c==='auto'?undefined:c,Number(pocket??0));
  if(action==='buy'){
-  if(financeCommit(v=>watchBuy(v,arg,c,other)))watchShelf(false,watchGear[arg][0]+'を購入しました。');
+  if(financeCommit(v=>watchBuy(v,arg,c,other,Number(pocket??0))))watchShelf(false,watchGear[arg][0]+'を購入しました。');
   return;
  }
  if(action==='listen'&&watchHas(s,'mic'))return watchListen(watchHome(s,'mic'));

@@ -1,0 +1,321 @@
+// No sharing APIs. Each click edits a copy of the household. Only a durable
+// publication uses the game-day slot. The original footage stays in its album.
+const socialButton=(id,label,style='')=>btn('social-'+id,label,style);
+function socialLinks(v){return socialButton('menu','SNS','socialEntry')}
+const socialBack=()=>socialButton('menu','SNSに戻る','link');
+const socialNumber=n=>n.toLocaleString('ja-JP');
+const socialCounter=v=>'<div class="socialCounter"><span>自由時間 <b>'+workInfo(v).remaining+'分</b></span><span>今日の投稿 <b>'+
+ (socialAvailable(v)?'残り１本':'公開済み')+'</b></span></div>';
+const socialBox=body=>'<div class="socialCard">'+body+'</div>';
+const socialSite=i=>socialMedia[i].name;
+const socialNotice=message=>message?'<p class="socialNote" role="status">'+esc(message)+'</p>':'';
+function socialPage(label,html,top=false){
+ display('social','<section class="estate social">'+heading(label)+html+(top?'':socialBack())+
+  btn('back','部屋に戻る','link')+'</section>');
+}
+function socialCommit(change){
+ let full=false;
+ const ok=financeCommit(v=>{
+  const ms=Date.now(),date=financeDate(ms);
+  socialState(v,ms,date);
+  if(typeof calendarTick==='function')calendarTick(v,ms,calendarZone(),true);
+  else socialAdvance(v,ms,date,true);
+  if(change(v)===false)return false;
+  full=watchStorageSize(v)>watchLimit;
+  return !full;
+ });
+ if(full)socialPage('撮影素材がいっぱいです',
+  '<p>今回の変更は保存していません。使用していない素材を整理してから、もう一度お試しください。</p>'+btn('watch-album','写真と動画を確認する','mint'));
+ return ok;
+}
+function socialCaptureLink(){
+ const unseen=s.watch?.media.some(m=>socialUnseen(s,m));
+ return (watchOffice(s)?btn('work-menu','勤務予定に戻る'):btn('watch-home-hand','初期スマホで撮る','mint'))+
+  (unseen?btn('watch-album','未確認の録画を見る'):'');
+}
+function socialMenu(message=''){
+ const a=s.social;
+ const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><span>'+m.minutes+'分</span>'+
+  '<small>'+m.format+'　・　'+socialNumber(a.channels[i].followers)+'人</small>','socialChoice')).join('');
+ const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
+  (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
+ const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
+ socialPage('ゲーム内SNS',socialCounter(s)+socialNotice(message)+
+  '<div class="socialId"><b>'+esc(socialName(s))+'</b><small>今週の話題　'+socialTopics[socialTrend(a.date)]+'</small></div>'+
+  row(socialButton('profile','プロフィール'),socialButton('posts-0','投稿と反響','mint'))+
+  btn('cash-reports','日報を読み返す')+
+  (typeof offerLinks==='function'?offerLinks(s):'')+
+  (awards?socialButton('gifts','記念品　'+awards+'件'):'')+
+  (drafts?'<h3>下書き　'+a.drafts.length+' / 5</h3>'+drafts:'')+
+  '<h3>投稿を作る</h3><p>４媒体あわせて１日１本。ゲームの中だけで公開します。</p>'+media+
+  socialCaptureLink()+
+  '<details name="socialHelp"><summary>時間とビュー報酬</summary><p>下書きは５本まで。作った分だけ自由時間を使い、明日も続きから編集できます。投稿枠は寝ると１本に戻ります。</p>'+
+  '<p>ビューは現実の時間で伸びます。現地０時に締め、次に遊んだときに差額を入金。開いたままでも１回だけです。</p>'+
+  socialMedia.map((m,i)=>'<b>'+m.name+'</b><small>'+socialTiers.slice(1).map((x,k)=>socialNumber(x)+' ビューで '+socialRates[1][i][k+1]).join('<br>')+'</small>').join('')+
+  '<p>単位はコイン。届いた段のうち、一番高い額がその作品の累計です。</p></details>',true);
+}
+function socialProfile(){
+ const a=s.social;
+ const cards=a.channels.map((c,i)=>{
+  const hits=socialPublic(s,i).filter(p=>p.views>=10000).length;
+  return socialBox('<h3>'+socialSite(i)+'</h3><b>'+socialNumber(c.followers)+'人</b>　１万ビュー以上 '+hits+'本'+
+   (c.certified?'<p class="socialGold">'+c.certified+'　インフルエンサー認定</p>':'')+
+   (c.nickname?'<small>常連が「下僕さん」と呼ぶようになりました。</small>':''));
+ }).join('');
+ socialPage('プロフィール','<p class="socialGold">'+esc(socialName(s))+'</p>'+
+  '<p>４媒体に共通の呼び方です。昔の投稿には当時の署名を残します。</p>'+
+  row(...socialRoles.map((r,i)=>socialButton('role-'+i,i===a.role?'✓ '+r:r,i===a.role?'mint':'')))+
+  cards+'<p>同じ媒体でフォロワー１万人以上と、１万ビュー以上の公開作３本がそろうと認定されます。</p>'+
+  socialButton('gifts','記念品を見る')+socialButton('posts-0','投稿と反響'));
+}
+function socialStrip(d,parts){
+ return '<div class="socialStrip'+(parts.length===1?' single':'')+'">'+parts.map((x,i)=>{
+  const clip=x.video&&d.channel>=2,f=x.frames[Math.round((x.frames.length-1)*d.focus/2)];
+  const px=f?.[0]==='room'?Math.round(f[2]/3.6):50,py=f?.[0]==='room'?Math.round((f[3]-32)/3.6):50;
+  const cover=d.hidden?' class="socialCrop" style="--x:'+px+'%;--y:'+py+'%"':'';
+  const id='socialFrame'+i;
+  const canvas=x.ref[0]==='w'?watchCanvas(x.m,id):x.ref[0]==='o'?offerCanvas(id):
+   x.ref[0]==='f'?fanCanvas(x,id):'<canvas id="'+id+'" width="360" height="360" aria-label="'+esc(x.label)+'"></canvas>';
+  return '<figure><div'+cover+'>'+canvas+'</div><figcaption>'+(clip?'動画':'写真')+' ・ '+x.day+'日目<br>'+esc(x.label)+'</figcaption></figure>';
+ }).join('')+'</div>';
+}
+function socialPaint(d,parts){
+ for(const [i,x] of parts.entries()){
+  const id='socialFrame'+i,canvas=$(id);
+  if(!canvas)continue;
+  const video=d.channel>=2&&x.video;
+  const offset=video?[0,.5,.86][d.focus]:1;
+  if(x.ref[0]==='o'){offerPaint(x.m,id,x.video,video,offset);continue}
+  if(x.ref[0]==='f'){fanPaint(x,id);continue}
+  if(x.ref[0]==='w'){watchPreview(x.m,id,!video,offset);continue}
+  const frames=x.frames,coat=x.m.coatId??x.m.coat??defaultCoat;
+  let k=Math.floor((frames.length-1)*offset);
+  const paint=()=>{
+   if(!popup.open||$(id)!==canvas)return;
+   const f=frames[k],v=frameState(f,x.day),old=g;
+   Object.assign(v,{coatId:coat,previewAge:x.stage,previewGender:ownerGender(s)});
+   try{
+    g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+    withCatStyle(coat,()=>f[0]==='hug'?drawHug(v):drawRoom(v));
+   }finally{g=old}
+   if(video){k=(k+1)%frames.length;setTimeout(paint,100)}
+  };
+  paint();
+ }
+}
+function socialTextField(d){
+ return '<label for="socialLine">ひと言（任意・40文字まで）</label>'+
+  '<input type="text" id="socialLine" autocomplete="off" value="'+esc(d.text)+'">'+
+  socialButton('text-'+d.id,'ひと言を保存');
+}
+function socialEditor(id,message=''){
+ const d=socialDraft(s,id);
+ if(!d)return socialMenu();
+ const m=socialMedia[d.channel],parts=socialParts(s,d),ready=socialReady(s,d),duplicate=ready&&socialDuplicate(s,d);
+ const controls=parts.map((x,k)=>'<div class="socialScene"><strong>'+(k+1)+'　'+esc(x.label)+'</strong>'+
+  row(x.ref[0]==='o'?'<small>PRの素材</small>':socialButton('pick-'+id+'-'+k+'-0','差し替え'),k?socialButton('up-'+id+'-'+k,'↑ 前へ'):'',
+   parts.length>1&&x.ref[0]!=='o'?socialButton('cut-'+id+'-'+k,'外す'):'')+'</div>').join('');
+ const titles=socialTitles(s,d).map((t,k)=>socialButton('title-'+id+'-'+k,(k===d.headline?'✓ ':'')+esc(t),k===d.headline?'mint':'')).join('');
+ const focus=d.channel<2?'':'<h3>動画の見せ場</h3>'+row(...['冒頭','途中','結末'].map((x,k)=>
+  socialButton('focus-'+id+'-'+k,(k===d.focus?'✓ ':'')+x,k===d.focus?'mint':'')));
+ const max=Math.floor(Math.min(d.left,workInfo(s).remaining)/10)*10;
+ const steps=[...new Set([10,30,60,max])].filter(n=>n>0&&n<=max&&n<=d.left).sort((a,b)=>a-b);
+ const next=!ready?'<p>素材を追加してください。'+m.format+'で作れます。</p>':
+  duplicate?'<p>同じ素材の作品は投稿済みです。新しい場面を加えてみましょう。</p>':
+  d.left?steps.length?row(...steps.map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,n+'分作る',n===max?'sun':''))):
+   '<p>続きは明日。下書きはこのまま残ります。</p>':socialButton('preview-'+id,'完成見本を見る','sun');
+ socialPage(m.name+'の下書き',socialCounter(s)+socialNotice(message)+
+  '<p>'+m.format+'　制作 '+m.minutes+'分のうち残り <b>'+d.left+'分</b></p>'+
+  socialStrip(d,parts)+next+controls+
+  (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
+  '<h3>見出し</h3>'+titles+focus+socialTextField(d)+
+  '<small>選んだ場面と見出しは自動保存します。ひと言は保存ボタンで確定します。</small>'+
+  socialButton('menu','下書きを置いて戻る','mint')+socialButton('erase-'+id,'下書きを消す','link'));
+ socialPaint(d,parts);
+}
+function socialPicker(id,index,page){
+ const d=socialDraft(s,id);
+ if(!d)return socialMenu();
+ const list=socialSources(s,d.channel),used=socialParts(s,d).map(x=>x.key);
+ const cards=list.slice(page*6,page*6+6).map(x=>{
+  const label=({w:'撮影素材',p:'今日の一枚',a:'図鑑',f:'ファンの品'}[x.ref[0]])+' ・ '+x.day+'日目　'+(x.video?'動画':'写真');
+  return used.includes(x.key)?'<p>選択中　'+esc(x.label)+'</p>':
+   socialButton('choose-'+id+'-'+index+'-'+x.ref,'<b>'+esc(x.label)+'</b><small>'+label+'</small>','socialChoice');
+ }).join('');
+ socialPage('場面を選ぶ',cards+socialPager('pick-'+id+'-'+index+'-',list.length,page)+
+  socialCaptureLink()+socialButton('edit-'+id,'編集に戻る','mint'));
+}
+function socialPager(prefix,count,page){
+ return count>6?row(page?socialButton(prefix+(page-1),'前の６件'):'',(page+1)*6<count?socialButton(prefix+(page+1),'次の６件'):''):'';
+}
+function socialPreview(id){
+ const d=socialDraft(s,id);
+ if(!d||d.left||!socialReady(s,d)||socialDuplicate(s,d))return socialEditor(id);
+ const parts=socialParts(s,d);
+ const check=!d.hidden&&typeof privacyPreview==='function'&&typeof privacyLinks==='function'&&privacyPreview(s,d).kind!=='safe';
+ socialPage('完成見本',socialCounter(s)+
+  '<p>'+socialSite(d.channel)+' ・ 制作済み '+socialMedia[d.channel].minutes+'分</p>'+
+  socialBox('<b>'+esc(socialTitles(s,d)[d.headline])+'</b><small>'+esc(socialName(s))+'</small>'+
+   socialStrip(d,parts)+'<p>'+esc(d.text)+'</p>')+
+  (d.hidden?'<small>背景を隠しました。元の素材は手元に残ります。</small>':check?'':socialButton('crop-'+id,'背景を隠す（無料）'))+
+  (socialAvailable(s)?'<p>今日の１枠を使います。実際のSNSには送信されません。</p>'+(check?privacyLinks(s,d):socialButton('publish-'+id,'ゲーム内に投稿','sun')):
+   '<p>今日は公開済みです。完成品を残して、明日またここへ。</p>')+
+  socialButton('edit-'+id,'下書きに戻る'));
+ socialPaint(d,parts);
+ if(check)privacyPaint(s,d,parts);
+}
+function socialPosts(page=0,message=''){
+ const a=s.social,report=a.report,list=a.posts.slice().reverse();
+ const summary=report?socialBox('<h3>'+report.date+' 締めまでの反響</h3><b>＋'+socialNumber(report.views)+'ビュー　＋'+report.coins+'コイン</b>'+
+  socialMedia.map((m,i)=>report.gains[i]||report.losses[i]?'<small>'+m.name+'　新しく'+report.gains[i]+'人、解除'+report.losses[i]+'人</small>':'').join('')+
+  (report.comment?'<p>「'+esc(report.comment)+'」</p>':'')):'';
+ const cards=list.slice(page*6,page*6+6).map(p=>{
+  const title=p.status==='deleted'?'削除済み':esc(socialTitles(s,p)[p.headline]);
+  const label=p.day+'日目 ・ '+socialSite(p.channel)+(p.status==='private'?' ・ 非公開':'');
+  const due=socialReward(p.channel,p.views,p.edition)-p.paid;
+  const body='<b>'+title+'</b><small>'+label+'</small><small>'+socialNumber(p.views)+'ビュー　受領 '+p.paid+'　未精算 '+due+'</small>';
+  return p.status==='deleted'?socialBox(body):socialButton('post-'+p.id,body,'socialChoice');
+ }).join('');
+ socialPage('投稿と反響',socialNotice(message)+summary+
+  '<p>次の現地０時までに増えた分を、日替わり後に精算します。</p>'+
+  (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'));
+}
+function socialArticle(id,message=''){
+ const p=socialPost(s,id);
+ if(!p||p.status==='deleted')return socialPosts();
+ const parts=socialParts(s,p),live=p.status==='public';
+ const followers=socialFollows(p.views,p.mode,p.start);
+ socialPage(socialSite(p.channel),socialNotice(message)+
+  '<small>'+p.day+'日目 ・ '+(live?'公開中':'非公開')+(p.revivals?' ・ 再拡散 '+p.revivals+'回':'')+'</small>'+
+  '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+socialButton('profile',esc(p.signature),'link')+
+  socialStrip(p,parts)+'<p>'+esc(p.text)+'</p>'+
+  socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
+   '<small>累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
+   (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+
+  '<details name="socialEdit"><summary>訂正・公開範囲・削除</summary>'+
+  socialTextField(p)+(p.hidden?'<small>背景を隠しています。</small>':socialButton('crop-'+id,'背景を隠す（元に戻せません）'))+
+  '<p>無料で変更できます。非公開の間は反響が止まります。戻しても投稿枠は使いません。</p>'+
+  socialButton((live?'private-':'recheck-')+id,live?'非公開にする':'再公開前に背景を確認')+socialButton('erase-'+id,'作品を削除する','link')+'</details>'+
+  socialButton('posts-0','投稿一覧へ'));
+ socialPaint(p,parts);
+}
+
+function socialErase(id){
+ const d=socialDraft(s,id),p=socialPost(s,id);
+ if(!d&&(!p||p.status==='deleted'))return socialMenu();
+ const gifts=p?s.social.channels[p.channel].awards.map((g,k)=>g.source===id?socialMedia[p.channel].gifts[k]:'').filter(Boolean):[];
+ socialPage(d?'下書きを消しますか？':'作品を削除しますか？',
+  '<p>元の素材は残ります。削除した作品には戻せません。</p>'+
+  (gifts.length?'<p>次の記念品は標準の肉球柄に戻ります。先にほかの公開作を選ぶこともできます。</p><p>'+gifts.join('、')+'</p>'+socialButton('gifts','記念品を確認'):'')+
+  (d?'<p>制作に使った時間は戻りません。</p>':'<p>公開枠は戻りません。未精算の報酬は次の締めで精算します。</p>')+
+  socialButton((d?'edit-':'post-')+id,'残して戻る','mint')+socialButton('delete-'+id,'削除を確定する'));
+}
+function socialGifts(){
+ const list=s.social.channels.flatMap((c,i)=>c.awards.map((a,k)=>({i,k,a}))).sort((a,b)=>a.a.date.localeCompare(b.a.date));
+ const cards=list.map(({i,k,a})=>{
+  const key=i+'-'+k,source=socialPost(s,a.source),stamp=i===2&&k===0;
+  const action={parcel:['receive',stamp?'手帳で受け取る':'受け取って保管'],kept:['open','開封する'],stored:['display','飾る'],display:['store','しまう']}[a.state];
+  const ready=!['parcel','kept'].includes(a.state);
+  return socialBox('<small>'+a.date+'　'+socialSite(i)+' ・ '+socialNumber(socialThresholds(i)[k])+'人</small>'+
+   '<h3>'+socialMedia[i].gifts[k]+'</h3>'+
+   (ready?'<div class="socialGift"><b>'+(source?esc(source.text||socialTitles(s,source)[source.headline]):'🐾')+'</b><small>'+
+    ({book:'手帳のスタンプ',stored:'保管中',display:'飾っています'}[a.state])+'</small></div>'+socialButton('design-'+key,'絵柄を選ぶ'):'')+
+   (i===3&&k===4&&ready?'<p>お祝いの手紙「ここだけの話、いちばん原価が高かったのは５万人のプラダンです。」</p>':'')+
+   (['bite','worn'].includes(a.wear)?'<p>'+(a.wear==='bite'?'角に歯形があります。':'ぺしゃんこになりました。')+'思い出は残ります。</p>'+
+    socialButton('gift-'+key+'-repair',a.wear==='bite'?'無料で直す':'古い品を渡して無料で交換'):'')+
+   (a.state==='stored'&&socialDisplayed(s).length===5?'<small>棚がいっぱいです。１品しまうと飾れます。</small>':
+    action?socialButton('gift-'+key+'-'+action[0],action[1],'mint'):''));
+ }).join('');
+ socialPage('記念品',cards||'<p>媒体ごとにフォロワー1,000人で、最初の記念品が届きます。</p>');
+}
+function socialDesign(i,k){
+ const items=socialPublic(s,i).map(p=>socialButton('gift-'+i+'-'+k+'-design-'+p.id,esc(socialTitles(s,p)[p.headline]))).join('');
+ socialPage('絵柄を選ぶ','<p>'+socialSite(i)+'の公開作を使えます。</p>'+
+  socialButton('gift-'+i+'-'+k+'-design-0','標準の肉球柄','mint')+items+socialButton('gifts','記念品に戻る'));
+}
+function socialAction(id){
+ if(!ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||blocked&&!trial)return;
+ if(id==='social-menu'){
+  if(!s.social&&!socialCommit(()=>true))return;
+  return socialMenu();
+ }
+ if(!popup.open||menu!=='social'||!s.social||
+    !Array.from(popup.querySelectorAll('button[data-act]')).some(el=>el.dataset.act===id&&!el.disabled))return;
+ const [,command,key,arg,extra,source]=id.split('-'),n=Number(key),k=Number(arg);
+ const edit=()=>socialEditor(n),article=()=>socialArticle(n);
+ function change(fn,after){if(socialCommit(fn))after()}
+ if(command==='profile')return socialProfile();
+ if(command==='role')return change(v=>{v.social.role=n;return true},socialProfile);
+ if(command==='new'){
+  if(s.social.drafts.length>=5)return socialMenu('下書きは５本まで。完成品を投稿するか、下書きを整理してください。');
+  if(!socialSources(s,n).length)return socialPage(socialSite(n),
+   '<p>'+(n===2?'動画を１本':'写真や動画を')+'撮ってみましょう。今日の一枚や図鑑の対応する場面も選べます。</p>'+
+   socialCaptureLink()+btn('watch-menu','機材と見守り'));
+  let created;
+  return change(v=>!!(created=socialCreate(v,n)),()=>socialEditor(created));
+ }
+ if(command==='edit')return edit();
+ if(command==='pick')return socialPicker(n,k,Number(extra));
+ if(command==='choose')return change(v=>socialChangeSource(v,n,extra,k),edit);
+ if(command==='cut'||command==='up')return change(v=>socialCut(v,n,k,command==='cut'),edit);
+ if(command==='title'||command==='focus')return change(v=>{
+  const d=socialDraft(v,n);
+  if(!d)return false;
+  d[command==='title'?'headline':'focus']=k;return true;
+ },edit);
+ if(command==='text'){
+  const el=$('socialLine');
+  if(socialLength(el.value)>40){
+   el.setCustomValidity('ひと言は40文字までです。41文字目からは保存できません。');el.reportValidity();
+   el.oninput=()=>el.setCustomValidity('');return;
+  }
+  return change(v=>socialText(v,n,el.value),()=>socialDraft(s,n)?socialEditor(n,'ひと言を保存しました。'):socialArticle(n,'訂正しました。'));
+ }
+ if(command==='spend')return change(v=>socialSpend(v,n,k,Number(extra)),edit);
+ if(command==='preview')return socialPreview(n);
+ if(command==='publish')return change(v=>socialPublish(v,n),()=>socialArticle(n,'ゲーム内に投稿しました。'));
+ if(command==='posts')return socialPosts(n);
+ if(command==='post')return article();
+ if(command==='recheck'){
+  const p=socialPost(s,n),parts=socialParts(s,p);
+  socialPage('再公開前の確認',socialStrip(p,parts)+
+   (p.hidden?'<p>背景は隠れたままです。</p>':socialButton('crop-'+n,'背景を隠す（元に戻せません）'))+
+   socialButton('public-'+n,'同じ作品を再公開','mint')+socialButton('post-'+n,'非公開のまま戻る'));
+  return socialPaint(p,parts);
+ }
+ if(command==='crop'&&socialDraft(s,n))return change(v=>{socialDraft(v,n).hidden=true;return true},()=>socialPreview(n));
+ if(['crop','private','public'].includes(command))return change(v=>socialVisibility(v,n,command),article);
+ if(command==='erase')return socialErase(n);
+ if(command==='delete'){
+  const draft=!!socialDraft(s,n);
+  return change(v=>draft?socialDeleteDraft(v,n):socialVisibility(v,n,'deleted'),
+   ()=>draft?socialMenu('下書きを削除しました。'):socialPosts(0,'作品を削除しました。'));
+ }
+ if(command==='gifts')return socialGifts();
+ if(command==='design')return socialDesign(n,k);
+ if(command==='gift')return change(v=>socialGift(v,n,k,extra,Number(source||0)),socialGifts);
+}
+
+function socialStampMark(v){
+ return v.social?.channels[2].awards[0]?.state==='book'?
+  '<span class="socialStamp" role="img" aria-label="ニャックトックの記念スタンプ">🐾</span>':'';
+}
+function drawSocialAwards(v){
+ if(!v.social)return;
+ for(const [slot,{g:gift,i,k}] of socialDisplayed(v).entries()){
+  const x=212+slot*28,y=gift.wear==='worn'?286:270;
+  const frame=i===3?['#be713e','#d9974e','#68cac1','#ababbe','#eeb340'][k]:['#be5252','#3c9587','#5d67ac'][i];
+  block(x,y,23,294-y,frame);block(x-2,293,27,5,'#824433');
+  if(gift.wear==='worn')continue;
+  r(x+4,y+4,15,16,cream);
+  if(gift.source){
+   const fill=['#e57e3c','#468c9a','#9962ad','#8f4736'][i];
+   r(x+6,y+7,3,4,fill);r(x+14,y+7,3,4,fill);r(x+6,y+10,11,7,fill);
+   r(x+8,y+12,2,2,ink);r(x+13,y+12,2,2,ink);
+  }else{
+   r(x+8,y+12,8,5,ink);
+   for(let j=0;j<3;j++)r(x+6+4*j,y+8,3,3,ink);
+  }
+  if(gift.wear==='bite'){r(x+17,y,5,3,ink);r(x+20,y+3,3,3,ink)}
+ }
+}

@@ -156,7 +156,8 @@ function collectMoment(v){
  if(!Object.hasOwn(photoLabels,kind)||hug&&hug.t<1.9||!hug&&kind!=='eat'&&l.time<.85)return;
  const list=(v.house.moments??=[]);
  if(list.length>=3||list.some(m=>m.kind===kind))return;
- list.push({kind,day:v.day,trust:v.contact?.trust??0,cat:residentId(v),clock:Math.floor(v.clock),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult',frame:pose(v)});
+ socialKeepPhotos(v);
+ list.push({kind,day:v.day,house:wallet(v).count,trust:v.contact?.trust??0,cat:residentId(v),clock:Math.floor(v.clock),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult',frame:pose(v)});
 }
 function photoImage(m){
  const canvas=document.createElement('canvas');
@@ -187,6 +188,7 @@ function photoChooser(){
 }
 function changeMoment(id){
  if(id==='pasteShot'&&s.house.moments?.includes(previewMoment)){
+  socialKeepPhotos(s);
   const before=s.diary.photos,old=pasted(s.day),length=s.log.length;
   const list=(before||[]).filter(m=>m.day!==s.day);
   if(old?.kind!==previewMoment.kind)list.push(previewMoment);

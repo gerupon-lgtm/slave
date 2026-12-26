@@ -33,6 +33,12 @@ const watchLimit=64*1024*1024;
 function watchMediaSize(v){
  return v.watch?.media?.length?JSON.stringify(v.watch.media).length*2:0;
 }
+// The game save and the export still contain their sources atomically.
+// The two additional media arrays have a separate logical allowance; a
+// device's own lower storage quota is enforced by the save transaction.
+function watchStorageSize(v){
+ return watchMediaSize(v)+(v.social?.photos?.length?JSON.stringify(v.social.photos).length*2:0);
+}
 function watchState(v){
  return v.watch??={next:1,gear:[],media:[],found:[],shift:null,full:false};
 }
@@ -61,12 +67,14 @@ function watchDiscount(v,type,id){
  if(!old||!watchCamera(type)||!watchCamera(old.type)||old.site==='box'||old.lock||watchOffice(v)||v.relocation)return 0;
  return Math.min(watchGear[type][1],Math.floor(old.paid/2));
 }
-function watchBuy(v,type,site,trade=0){
+function watchBuy(v,type,site,trade=0,pocket=0){
  if(watchOffice(v)||v.relocation||!Object.hasOwn(watchGear,type)||!watchCanSet(type,site)||
   !watchCamera(type)&&watchItems(v).some(x=>x.type===type))return false;
  const [name,price]=watchGear[type],discount=watchDiscount(v,type,trade);
  if(trade&&!discount)return false;
  const paid=price-discount;
+ if(pocket!==0&&(!Number.isSafeInteger(pocket)||pocket<1||!ledgerInfo(v).pockets.some(p=>p.id===pocket)||
+    paid&&!transferCoins(v,pocket,paid,false)))return false;
  if(!payCoins(v,paid,name))return false;
  const a=watchState(v);
  if(trade)a.gear=a.gear.filter(x=>x.id!==trade);
@@ -107,7 +115,7 @@ function watchRecord(v,scene,kind){
   }
  }
  media.push(m);
- if(JSON.stringify(media).length*2>watchLimit){a.full=true;return false}
+ if(watchStorageSize({watch:{media},social:v.social})>watchLimit){a.full=true;return false}
  a.media=media;a.next++;a.full=false;
  return m.id;
 }
@@ -252,7 +260,7 @@ function watchRemote(v,action){
 
 function validWatch(v){
  const a=v.watch;
- if(a===undefined)return true;
+ if(a===undefined)return watchStorageSize(v)<=watchLimit;
  const shape=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&
   Object.keys(x).length===fields.length&&fields.every(k=>Object.hasOwn(x,k));
  const whole=(n,lower=0,upper=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=lower&&n<=upper;
@@ -298,5 +306,5 @@ function validWatch(v){
    !whole(m.frames.length,1,19)||!m.frames.every(f=>Array.isArray(f)&&f[0]==='room'&&(f[34]??'studio')===m.home)||
    !validRoomFrames(m.frames))return false;
  }
- return watchMediaSize(v)<=watchLimit;
+ return watchStorageSize(v)<=watchLimit;
 }

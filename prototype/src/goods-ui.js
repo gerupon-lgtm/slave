@@ -43,7 +43,7 @@ function shopArt(id){
   }
  }finally{g=old}
 }
-let shopTrade=0,closetSort='kind',closetKey=0,closetHistory=false,closetBook=false;
+let shopTrade=0,shopSource=null,closetSort='kind',closetKey=0,closetHistory=false,closetBook=false;
 const closetSorts={kind:'種類',recent:'最近使った順',old:'古い順'};
 function goodsCard(id,text,act=''){
  const [,name,,details]=goodsCatalog[id];
@@ -59,7 +59,7 @@ function closetStatus(v,r){
 }
 function shop(group='tower',grant=''){
  if(grant&&!pendingBonuses(s).includes(grant))return housingMenu();
- shopGroup=group;shopGrant=grant;shopItem='';shopTrade=0;closetBook=false;
+ shopGroup=group;shopGrant=grant;shopItem='';shopTrade=0;shopSource=null;closetBook=false;
  const ids=grant?bonusCatalog[grant].choices:Object.keys(goodsCatalog).filter(id=>goodsSlot(id)===group);
  const c=goodsCloset(s);
  const list=ids.map(id=>{
@@ -80,16 +80,38 @@ function shop(group='tower',grant=''){
   btn('estate-menu','住まいと家計へ','link')+btn('back',grant?'あとで選ぶ':'部屋に戻る')+'</section>');
  for(const id of ids)shopArt(id);
 }
-function showProduct(id,trade=0){
+function purchaseOptions(v,cost,q,prefix){
+ const pockets=ledgerInfo(v).pockets;
+ if(!cost)return '';
+ const rent=dwelling(v).rent;
+ const pick=(id,amount,label)=>{
+  const active=(q.pocket?.id||0)===id&&q.amount===amount;
+  return btn(prefix+id+'-'+amount,(active?'✓ ':'')+label,active?'mint':'');
+ };
+ const choices=pockets.map(p=>{
+  const enough=BigInt(p.coins)>=BigInt(cost);
+  const partial=q.missing>0&&q.missing<cost&&BigInt(p.coins)>=BigInt(q.missing);
+  return '<div><strong>'+esc(p.name)+'</strong>　'+coinDisplay(p.coins)+' コイン'+
+   (partial?pick(p.id,q.missing,'不足分だけ　'+q.missing):'')+
+   (enough?pick(p.id,cost,'全額　'+cost):partial?'':'<small>残高が足りません。</small>')+'</div>';
+ }).join('');
+ return '<div class="purchaseWallet"><small>次の家賃 '+rent+' を残すと、ふだんから使えるのは '+coinDisplay(unreserved(v))+' コインです。</small>'+
+  (pockets.length?'<h3>支払い元を選ぶ</h3>'+pick(0,0,'ふだんの財布から')+choices:'')+
+  (q.pocket?'<p>ふだんから '+(cost-q.amount)+'、'+esc(q.pocket.name)+'から '+q.amount+' コイン。</p>'+
+   '<small>'+esc(q.pocket.name)+'の支払い後　'+coinDisplay(BigInt(q.pocket.coins)-BigInt(q.amount))+' コイン</small>':'')+
+  (q.left>=0n&&q.left<BigInt(rent)?'<p class="stockWarn">ふだんの財布は '+q.left+' コインになります。次の家賃１日分を下回ります。</p>':'')+'</div>';
+}
+function showProduct(id,trade=0,source=null){
  if(!Object.hasOwn(goodsCatalog,id))return;
  const use=shopGrant||availableGrant(s,id),c=goodsCloset(s);
  if(!use&&goodsOwned(c,id)||use&&!bonusCatalog[use]?.choices.includes(id))return;
  const [slot,,cost]=goodsCatalog[id],old=c.items[trade-1];
  const off=goodsTradeValue(s,old,id);
  if(trade&&(use||!off))return;
- shopItem=id;shopTrade=trade;
- const paid=use?0:cost-off,left=BigInt(wallet(s).coins)-BigInt(paid);
- const reason=goodsReason(s,id,use,trade);
+ const paid=use?0:cost-off,q=purchaseQuote(s,paid,source);
+ if(!q)return;
+ shopItem=id;shopTrade=trade;shopSource=source;
+ const left=q.left,reason=goodsReason(s,id,use,trade,'room',source);
  const others=use?[]:c.items.map((r,i)=>{
   const discount=goodsTradeValue(s,r,id);
   if(!discount)return '';
@@ -102,8 +124,8 @@ function showProduct(id,trade=0){
   '<small>下取りを選ぶと、実際に払った額の半分まで値引き。お釣りはありません。</small>')+'</div>':'';
  const price=use?'<p>'+bonusCatalog[use].name+'を使います。コインは減りません。</p>':
   '<div class="ledger"><span>支払い '+paid+' コイン'+(trade?'（'+cost+' − '+off+'）':'')+'</span>'+
-  '<strong>残金 '+coinDisplay(wallet(s).coins)+' → '+(left<0n?'あと'+(-left)+'コイン必要':coinDisplay(left)+' コイン')+'</strong></div>'+
-  (paid&&left>=0n&&left<BigInt(dwelling(s).rent)?'<p class="stockWarn">買うと次の家賃 '+dwelling(s).rent+' コイン分が残りません。</p>':'');
+  '<strong>ふだんの財布 '+coinDisplay(wallet(s).coins)+' → '+(left<0n?'あと'+(-left)+'コイン必要':coinDisplay(left)+' コイン')+'</strong></div>'+
+  purchaseOptions(s,paid,q,'goods-fund-');
  const word=use?'無料で受け取る':'購入する';
  const choices=left<0n?'':(reason?'<p>'+reason+'　今は保管できます。</p>':
   btn('goods-commit',use?'無料で受け取って設置':'購入して今すぐ置く','sun'))+
@@ -247,16 +269,20 @@ function goodsAction(id){
  if(menu!=='goodsConfirm')return;
  if(id==='goods-cancel')return shop(shopGroup,shopGrant);
  if(id.startsWith('goods-trade-'))return showProduct(shopItem,Number(id.slice(12)));
+ if(id.startsWith('goods-fund-')){
+  const [, ,key,amount]=id.split('-');
+  return showProduct(shopItem,shopTrade,key==='0'?null:{id:Number(key),amount:Number(amount)});
+ }
  if(!['goods-commit','goods-shelve','goods-pack'].includes(id)||!shopItem)return;
  const item=shopItem,grant=shopGrant||availableGrant(s,item);
  const where=id==='goods-pack'?'packed':id==='goods-shelve'?'stored':'room';
  if(!goodsCommit(v=>{
-  if(!installGoods(v,item,grant,Math.random,shopTrade,where))return false;
+  if(!installGoods(v,item,grant,Math.random,shopTrade,where,shopSource))return false;
   if(item==='small'&&where==='room')v.deliveries.at(-1).assemble=true;
   return true;
  }))return;
  unlockSongs(grant?'goods-gift':'goods-shop');
- shopItem='';shopTrade=0;
+ shopItem='';shopTrade=0;shopSource=null;
  if(where!=='room')return closetList(false);
  close();draw(s);hud();
 }

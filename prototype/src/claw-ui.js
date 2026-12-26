@@ -9,6 +9,7 @@ function clawPanel(){
  if(p==='sofa')return row(btn('clip-warn','こら！'),btn('clip-start','爪を切る','sun'),btn('clip-watch','見守る'));
  if(p==='bill'){
   const cost=clawCost(s);
+  if(cost&&ledgerInfo(s).pockets.length)return row(btn('clip-leave','あとで','mint'),btn('clip-quote','修繕　'+cost+'コイン','sun'));
   return row(btn('clip-leave',cost?'あとで':'部屋に戻る','mint'),!cost?'':wallet(s).coins<cost?
    '<button disabled>残高不足</button>':btn('clip-repair','修繕　'+cost+'コイン','sun'));
  }
@@ -33,12 +34,26 @@ function clawCaption(){
  case 'dash':return '下僕「そっちはソファ……！」';
  case 'shred':return '下僕「ソファを守るために切ったのに！」';
  case 'bill':return !clawDamage(s)&&a.start<18?'下僕「……あれ？　新しい傷がない！」':clawCost(s)>wallet(s).coins?
-  'コインが足りません。「お世話」から後で修繕できます。':'修繕は「お世話」からでもできます。';
+  ledgerInfo(s).pockets.length?'修繕の見積もりで財布を選べます。':'コインが足りません。「お世話」から後で修繕できます。':'修繕は「お世話」からでもできます。';
  case 'done':return '下僕「全部切れた……！」';
  case 'fixed':return '下僕「直したばっかりだよ？」';
  }
 }
 function clawControl(id){
+ if(s.clip?.phase==='bill'&&/^(quote|pay)-?/.test(id)){
+  const [action,key,amt]=id.split('-'),cost=clawCost(s),src=Number(key)?{id:Number(key),amount:Number(amt)}:null;
+  const q=purchaseQuote(s,cost,src);
+  if(!q||!cost||popup.open&&menu!=='clawPay')return;
+  if(action==='quote')return display('clawPay',heading('ソファの修繕')+'<p>費用 '+cost+' コイン</p>'+
+   purchaseOptions(s,cost,q,'clip-quote-')+
+   (q.left>=0n?btn('clip-pay-'+(q.pocket?.id||0)+'-'+q.amount,'この金額で頼む','sun'):'')+btn('back','戻る'));
+  if(menu==='clawPay'&&financeCommit(v=>{
+   if(q.pocket&&!transferCoins(v,q.pocket.id,q.amount,false))return false;
+   return clawRepair(v);
+  })){close();lastPanel='';hud();draw(s)}
+  return;
+ }
+
  if(s.clip){
   if(popup.open||!clawAction(s,id))return;
  }else{

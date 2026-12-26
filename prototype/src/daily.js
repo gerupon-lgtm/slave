@@ -611,7 +611,7 @@ function witness(s,id){
  }
  if(id==='thriller')frames.length=0;
  frames.push(end);
- d.album.push({id,day:s.day,trust:s.contact?.trust??0,cat:residentId(s),...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
+ d.album.push({id,day:s.day,house:wallet(s).count,trust:s.contact?.trust??0,cat:residentId(s),...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
  if(id==='thriller'&&s.thrill)d.album.at(-1).thrill={...s.thrill,t:0};
  // Album entries are unique and ordered. Keep the first unannounced
  // entry as the cursor, so a second discovery cannot overwrite it.
@@ -729,7 +729,7 @@ function validDiary(s){
  const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
  if(h.extraFood!==undefined&&(!scoops(h.extraFood)||h.extraFood&&s.meal==='empty'))return false;
  const frames=validRoomFrames;
- const capture=m=>m&&(m.trust===undefined||num(m.trust,1))&&(m.cat===undefined||Number.isSafeInteger(m.cat)&&m.cat>0);
+ const capture=m=>m&&(m.house===undefined||Number.isSafeInteger(m.house)&&m.house>=0)&&(m.trust===undefined||num(m.trust,1))&&(m.cat===undefined||Number.isSafeInteger(m.cat)&&m.cat>0);
  const shot=m=>capture(m)&&Number.isInteger(m.day)&&m.day>0&&m.day<=s.day&&Number.isSafeInteger(m.clock)&&m.clock>=0&&
   knownCoat(m.coat)&&typeof m.stage==='string'&&Object.hasOwn(growth,m.stage)&&typeof m.kind==='string'&&
   Object.hasOwn(photoLabels,m.kind)&&['room','hug'].includes(m.frame?.[0])&&frames([m.frame]);

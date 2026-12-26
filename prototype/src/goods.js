@@ -273,7 +273,25 @@ function moveGoods(v,key,action){
  v.closet=c;
  return true;
 }
-function goodsReason(v,id,grant='',trade=0,where='room'){
+// A payment source is an explicit choice for this quote only. The transfer
+// and the purchase share one draft, one date and one financeCommit.
+function purchaseQuote(v,cost,source=null){
+ if(!Number.isSafeInteger(cost)||cost<0)return null;
+ const cash=BigInt(wallet(v).coins),price=BigInt(cost);
+ const missing=cash<price?Number(price-cash):0;
+ if(source===null)return {left:cash-price,missing,pocket:null,amount:0};
+ const pocket=ledgerInfo(v).pockets.find(p=>p.id===source.id);
+ if(!pocket||!source.amount||![missing,cost].includes(source.amount)||BigInt(pocket.coins)<BigInt(source.amount))return null;
+ return {left:cash-price+BigInt(source.amount),missing,pocket,amount:source.amount};
+}
+function payPurchase(v,cost,label,source=null,kind='buy'){
+ const q=purchaseQuote(v,cost,source);
+ if(!q||q.left<0n||!['buy','repair'].includes(kind))return false;
+ const date=financeDate();
+ if(q.pocket&&!transferCoins(v,q.pocket.id,q.amount,false,date))return false;
+ return payCoins(v,cost,label,kind,date);
+}
+function goodsReason(v,id,grant='',trade=0,where='room',source=null){
  if(typeof id!=='string'||!Object.hasOwn(goodsCatalog,id)||!['room','stored','packed'].includes(where))return '商品を選び直してください。';
  const [slot,,cost]=goodsCatalog[id],c=goodsCloset(v);
  if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
@@ -284,19 +302,21 @@ function goodsReason(v,id,grant='',trade=0,where='room'){
  }
  const discount=goodsTradeValue(v,c.items[trade-1],id);
  if(!Number.isSafeInteger(trade)||trade<0||trade&&(grant||!discount))return '下取りする品を選び直してください。';
+ if(grant&&source!==null)return '無料のお祝いです。';
  if(!grant&&!goodsOwned(c,id)){
-  const missing=BigInt(cost-discount)-BigInt(wallet(v).coins);
-  if(missing>0n)return 'あと'+missing+'コイン';
+  const quote=purchaseQuote(v,cost-discount,source);
+  if(!quote)return '支払い元を選び直してください。';
+  if(quote.left<0n)return 'あと'+quote.missing+'コイン';
  }
  return '';
 }
-function installGoods(v,id,grant='',random=Math.random,trade=0,where='room'){
- if(goodsReason(v,id,grant,trade,where))return false;
+function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',source=null){
+ if(goodsReason(v,id,grant,trade,where,source))return false;
  const c=goodsCloset(v),old=c.items[trade-1],[slot,name,cost]=goodsCatalog[id];
  if(!grant&&goodsOwned(c,id))return false;
  const paid=grant?0:cost-goodsTradeValue(v,old,id);
  if(grant)v.claimedBonuses=[...(v.claimedBonuses||[]),grant];
- else if(!payCoins(v,paid,name))return false;
+ else if(!payPurchase(v,paid,name,source))return false;
  if(old){
   if(old.state==='room')delete v.goods[slot];
   old.state='gone';delete old.again;

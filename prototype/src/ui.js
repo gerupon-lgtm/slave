@@ -104,13 +104,14 @@ const householdLimit=256*1024;
 function fitsSave(v,raw=JSON.stringify(v)){
  if(raw.length<=saveLimit)return true;
  const digits=resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0);
- if(raw.length-digits>saveLimit+householdLimit)return false;
- const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,...base}=v;
+ const media=typeof watchStorageSize==='function'?watchStorageSize(v):watchMediaSize(v);
+ if(media>watchLimit||raw.length-digits-media/2>saveLimit+householdLimit)return false;
+ const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,social,nyasa,fan,privacy,offer,fire,...base}=v;
  return JSON.stringify(base).length-digits<=saveLimit;
 }
 // A finite JS number takes at most 25 characters. Only exports carry songs.
 function saveFileLimit(){
- return saveLimit+householdLimit+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
+ return saveLimit+householdLimit+watchLimit/2+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
 }
 const tooLarge='記録が大きすぎて復元できません。今の記録はそのままです。';
 function save(verify=false,state=s){
@@ -255,6 +256,7 @@ function reflection(){
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
  display('day',heading(today+'を振り返る')+
   '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+prompt+'</p></div>'+
+  (offerLastChance(s)?'<p>最後の候補日です。このまま寝ると、今回は見送りになります。</p>':'')+
   overnightSummary()+photoChooser()+btn('book','今日の手帳を見る（'+count+'件）','mint')+
   '<p>'+meal+(s.day+1)+'日目の朝に進みます。</p>'+
   btn('next','おやすみなさい','sun')+btn('back','部屋に戻る')+
@@ -498,10 +500,20 @@ function activate(id,style=''){
  }
  if(id==='gripMenu')return gripMenu();
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
+ if((!fromTitle||trial)&&fireMovePending(s)&&['fire-schedule','fire-cancel-transfer'].includes(id))return fireAction(id);
  if((!fromTitle||trial)&&!s.relocation&&!s.quiz&&!s.flow&&!s.thrill){
+  if(id==='cash-book'&&!trial&&!s.notices?.list.some(x=>x.key==='fire')&&fireEmployed(s)){
+   setNotice(s,'fire',true);save();
+  }
   if(id.startsWith('cash-'))return financeAction(id);
   if(id.startsWith('work-'))return workAction(id);
   if(id.startsWith('watch-'))return watchAction(id);
+  if(id.startsWith('social-'))return socialAction(id);
+  if(id.startsWith('offer-'))return offerAction(id);
+  if(id.startsWith('fan-'))return fanAction(id);
+  if(id.startsWith('privacy-'))return privacyAction(id);
+  if(id.startsWith('nyasa-'))return nyasaAction(id);
+  if(id.startsWith('fire-')&&typeof fireAction==='function')return fireAction(id);
   if(id.startsWith('notice-'))return noticeAction(id);
   if(id==='office-welcome')return welcomeColleague();
   if(id.startsWith('office-'))return companyAction(id);
@@ -643,6 +655,7 @@ function activate(id,style=''){
    return;
   }
   s=home;fromTitle=false;started=true;
+  setNotice(s,'social',true);
   if(save(!!received)&&received)unlockSongs('goods-gift');
   close();
   return;
@@ -722,7 +735,11 @@ function activate(id,style=''){
    '<p>ごはん、水替え、扉を開けるなど、違う種類のお世話を２つすると、猫吸いが１回増えます。スタンプの個数は関係ありません。</p>'+sniffGuide(progress(s.diary))+
    '<p>食事の前後に「なでる」から試せます。顔を寄せると１回使います。「匂いをかぐ」は０回でも遊べます。</p>'+btn('back','なでる画面に戻る','mint'));
   return;
- case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;beginFlow(s,'dusk');close();break;
+ case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
+  if(privacyDue(s))return privacyMenu();
+  if(!trial&&calendarTick(s,Date.now())&&!save(true))return errorPage(problem);
+  if(typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return fireRentMenu();
+  beginFlow(s,'dusk');close();break;
  case 'food':
   if(s.scene!=='room')return;
   // Walking back when called must not interrupt the original meal.

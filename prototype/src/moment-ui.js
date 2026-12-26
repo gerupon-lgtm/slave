@@ -313,7 +313,9 @@ function visitMenu(){
  const choice=(id,label,enabled=ready)=>enabled?btn(id,label,'mint'):'<button disabled>'+label+'</button>';
  display('careMenu',heading('お世話')+
   (bell?btn('guest-doorstep','ピンポーン！　玄関へ','mint discovered'):'')+
-  noticeLinks(s)+row(btn('work-menu','仕事　'+workInfo(s).place,'mint'),btn('cash-book','家計簿','mint'))+
+  row(socialLinks(s),noticeLinks(s))+
+  (privacyNotice(s)?btn('privacy-menu',esc(privacyNotice(s)),'sun'):'')+
+  row(btn('work-menu','仕事　'+workInfo(s).place,'mint'),btn('cash-book','家計簿','mint'))+
   row(btn('desk','机へ','mint'),btn('estate-menu',wallet(s).offer?'住まい・転勤の話':'住まい','mint'))+
   choice('clip-open',clawEntry(),ready&&!clawBlocked(s))+
   (clawCost(s)?choice('clip-mend','ソファの修繕　'+clawCost(s)+' コイン'):'')+

@@ -1,0 +1,12 @@
+#popup:has(>.fire){padding:13px;overflow-wrap:anywhere}
+.fire{font-variant-numeric:tabular-nums;line-height:1.5}
+.fire h2{margin:0 0 10px;color:#ffdb8a;font-size:19px}
+.fire h3{margin:10px 0 4px;color:#8ce3d1;font-size:16px}
+.fire p{margin:8px 0}
+.fire small,.fireNotice{display:block;font-size:13px;color:#e3e0f1}
+.fireCard{display:flex;align-items:center;gap:12px;background:#16152e;padding:10px;border:1px solid #736996;border-radius:10px}
+.fireCard div{min-width:0}
+.fireCard b{display:block;color:#ffdb8a}
+.fire button{font-size:14px;padding:5px;line-height:1.5;min-height:44px}
+.fire .row button{font-size:14px}
+.fire .workBadge{width:54px}

@@ -1,7 +1,7 @@
 // Standalone tests for the game-camera model and the office / home actions.
 // No generated page, real-time clock, device or browser storage needed.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const files=['company','calendar','finance','living','work','claws','jigsaw','cat-appearance','match','housing','goods','room-stories',
+const files=['company','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','living','work','claws','jigsaw','cat-appearance','match','housing','goods','room-stories',
  'quiz','guests','moments','daily','model','kitchen','watch','finance-ui','watch-ui'];
 const sources=files.map(f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8')).join('\n');
 function test(){
@@ -120,6 +120,21 @@ function test(){
   assert.equal(watchCameras(v).length,0);assert.equal(v.watch.gear.at(-1).site,'box');check(v);
   const poor=freshOffice(19);denied(poor,()=>watchBuy(poor,'basic','bed'));
  }
+ // Only the discounted payment is moved from a selected savings pocket.
+ {
+  const x=freshOffice(61);assert(savePocket(x,0,'見守り用',60));
+  assert(transferCoins(x,1,60,true));denied(x,()=>watchBuy(x,'basic','bed',0,9));
+  assert(watchBuy(x,'basic','bed',0,1));assert.equal(x.finance.pockets[0].coins,40);
+  assert(watchBuy(x,'auto','bed',1,1));assert.equal(x.finance.pockets[0].coins,10);
+  assert.equal(wallet(x).coins,1);assert.equal(coinsOnHand(x),11);
+  assert.deepEqual(x.finance.rows.slice(-2).map(r=>[r[3],r[4]]),[['take',30],['buy',30]]);
+  denied(x,()=>watchBuy(x,'fixed','bed',2,1));check(x);
+  assert.equal(watchStorageSize(x),0);
+  const scene=watchHome(x,'hand');
+  assert(watchRecord(x,scene,'photo'));
+  const extra=[{name:'重複しない素材'}];
+  assert.equal(watchStorageSize({...x,social:{photos:extra}}),watchMediaSize(x)+2*JSON.stringify(extra).length);
+ }
  // T414–415. Actual home frames remain after moving. A dirty or tipped
  // camera cannot reconstruct missing events. Repaired at no charge.
  {
@@ -145,4 +160,25 @@ function test(){
  }
  console.log('Watch: coverage, remote play, overtime, trade-in, home frames, archive and restore OK');
 }
+// T425. Supply only the serialized length of a large SNS photo library.
+// The camera still serializes its own array and computes the real joint limit.
+function storage(){
+ const threshold=p=>Math.ceil(watchLimit/2*p/100);
+ for(const [chars,warn,actions] of [[threshold(80)-1,false,false],[threshold(80),true,false],
+  [threshold(90)-1,true,false],[threshold(90),true,true],[threshold(100),true,true]]){
+  setLength(chars);
+  const notice=watchSpace();
+  assert.equal(!!notice,warn);
+  assert.equal(notice.includes('整理する')&&notice.includes('書き出す'),actions);
+  assert(validWatch(s));
+ }
+ setLength(threshold(100)+1);assert(!validWatch(s));
+ setLength(threshold(100));
+ assert(!watchRecord(s,{mode:'hand',frames:[]},'video'));assert(s.watch.full);
+ assert.equal(s.watch.media.length,0);assert.equal(s.watch.next,1);
+}
+const photos=[{}],text=(...args)=>args.join(' ');
+let length=0;
+vm.runInNewContext(sources+'\n('+storage+')()',{s:{social:{photos}},assert,row:text,btn:text,
+ JSON:{stringify:x=>x===photos?{length}:JSON.stringify(x)},setLength:n=>{length=n}});
 vm.runInNewContext(sources+'\n('+test+')()',{assert,console});

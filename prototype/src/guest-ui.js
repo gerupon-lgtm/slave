@@ -29,6 +29,7 @@ function guestCaption(v,a){
   if(a.self)return i===2?'カチャッ。':i===4?'ピンポン、ピンポン、ピンポーン！':'ピンポーン！';
   return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
  }
+ if(a.entering&&fanComment(v,a))return fanComment(v,a);
  if(a.entering)return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':name+'が遊びに来た。';
  if(sniffDelivery(a)&&a.t<3.35)return a.t<.53?'下僕「検品が終わるまで使えません。」':'';
  if(i===9){

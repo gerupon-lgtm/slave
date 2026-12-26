@@ -1,0 +1,35 @@
+.social{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-break:strict}
+.social h3,.social p,.social small,.social label,.social summary{line-height:1.55;text-align:left}
+.social h3{font-size:16px;margin:15px 0 6px;color:#9debdc}
+.social small{display:block;font-size:14px;color:#d4d7eb;font-weight:500}
+.social .socialId,.social .socialCard,.social details{margin:10px 0;padding:11px 12px;border:1px solid #535271;background:#1c1932;border-radius:10px;text-align:left}
+.social .socialId{border-left:4px solid #7ce1c8}
+.social .socialCard h3{margin-top:3px}
+.social .socialCounter,.social .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.social .socialCounter{justify-content:space-between;font-size:14px;padding:4px 0}
+.social .socialCounter b,.social .socialGold{color:#ffdb85}
+.social .row button{flex:1 1 4em}
+.social button{min-width:0;line-height:1.45;text-wrap:balance;white-space:normal}
+.social .socialChoice{display:grid;grid-template-columns:1fr auto;gap:3px 8px;text-align:left;padding:10px 12px}
+.social .socialChoice small{grid-column:1/-1}
+.social .socialChoice span{color:#ffdb85}
+.social .socialStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.social .socialStrip.single{grid-template-columns:minmax(0,1fr)}
+.social .socialStrip figure{margin:0;padding:4px;background:#fff1d0;border-radius:6px;color:#26203a;text-align:center}
+.social .socialStrip canvas{display:block;margin:auto;width:100%;height:auto;max-width:280px;image-rendering:pixelated;border-radius:4px}
+.social .socialStrip figcaption{font-size:13px;line-height:1.45;margin-top:4px}
+.social .socialCrop{clip-path:circle(26% at clamp(26%,var(--x),74%) clamp(26%,var(--y),74%))}
+.social .socialScene{border-bottom:1px solid #535271;padding:10px 0;text-align:left}
+.social .socialScene strong{font-size:14px}
+.social label{display:block;margin-top:12px}
+.social input{box-sizing:border-box;width:100%;padding:10px;font-size:16px;color:#181529;background:#fff7e3;border-radius:6px}
+.social .socialNote{background:#473343;color:#ffe3a6;padding:9px 10px;border-left:3px solid #fac771}
+.social .socialGift{text-align:center;border:3px double #bd8c49;background:#49332c;color:#ffecbb;padding:12px}
+.social .socialGift small{text-align:center}
+.social summary{cursor:pointer;padding:4px 0}
+.socialEntry.socialLit{animation:socialWelcome 2s ease-in-out 1}
+@keyframes socialWelcome{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 2px #fff6c9,0 0 11px 3px #ffbf5c}}
+@media(prefers-reduced-motion:reduce){.socialEntry.socialLit{animation:none;outline:2px solid #ffe1a4}}
+.socialStamp{display:inline-block;animation:socialPaw 2.4s ease-in-out infinite;transform-origin:50% 80%;font-size:22px;margin:0 4px}
+@keyframes socialPaw{0%,60%,100%{transform:rotate(-9deg)}75%{transform:rotate(9deg) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.socialStamp{animation:none}}

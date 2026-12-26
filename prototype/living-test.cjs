@@ -1,7 +1,7 @@
 // Run with node living-test.cjs. Load the same model sources as the game,
 // without the browser, a build, or any files belonging to a player.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const parts=['company','watch','calendar','finance','work','living','claws','jigsaw','cat-appearance','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen','finance-ui','living-ui'];
+const parts=['company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','work','living','claws','jigsaw','cat-appearance','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen','finance-ui','goods-ui','living-ui'];
 const src=parts.map(n=>fs.readFileSync(__dirname+'/src/'+n+'.js','utf8')).join('\n');
 const ui=fs.readFileSync(__dirname+'/src/ui.js','utf8');
 // Use the game's real buttons, quotes, wallet commit and validator. Replace
@@ -24,6 +24,25 @@ vm.runInNewContext(src+'\n'+harness+'\n('+function tests(){
  const household=(coins=60)=>{const v=fresh();v.budget={...wallet(v),coins};return v};
  const save=v=>{const restored=copy(v);assert(validLiving(restored));assert(valid(restored));return restored};
  const eat=()=>0,refuse=()=>.9999;
+ // An explicit pocket choice covers the quoted shortfall or entire cost.
+ // Reject stale buttons after the selection or price changes.
+ {
+  s=household(26);assert(savePocket(s,0,'<猫>の貯金',30));assert(transferCoins(s,1,20,true));
+  livingAction('living-menu');livingAction('living-machines');livingAction('living-view-water');
+  assert.match(popup.html,/&lt;猫&gt;/);const before=copy(s);
+  livingAction('living-fund-water-0-1-6');assert.deepEqual(s,before);
+  livingAction('living-pay-water-0-on-12-1-12');assert.deepEqual(s,before);
+  failSave=true;livingAction('living-pay-water-0-on-12-1-6');assert.deepEqual(s,before);
+  failSave=false;livingAction('living-menu');livingAction('living-machines');livingAction('living-view-water');
+  livingAction('living-fund-water-0-1-6');livingAction('living-pay-water-0-on-12-1-6');
+  assert.equal(wallet(s).coins,0);assert.equal(s.finance.pockets[0].coins,14);
+  assert(livingBuy(s,'fish',-1,'on',{id:1,amount:2}));
+  s.house.tears=5;assert(!livingBuy(s,'sofa',-1,'on',{id:1,amount:1}));
+  assert(livingBuy(s,'sofa',-1,'on',{id:1,amount:2}));
+  assert.equal(ledgerInfo(s).rows.at(-1)[3],'repair');assert.equal(coinsOnHand(s),10);save(s);
+  assert(livingMachine(s,0,'store'));assert(livingBuy(s,'water',0,'on',{id:1,amount:6}));
+  assert.equal(wallet(s).coins,0);assert.equal(s.finance.pockets[0].coins,4);save(s);
+ }
  {
   const open=()=>['living-menu','living-machines','living-view-water'].forEach(livingAction);
   const buy='living-pay-water-0-on-12';

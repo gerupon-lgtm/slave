@@ -1135,6 +1135,8 @@ function note(s,msg){
 }
 function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
+ if(privacyDue(s)||typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return false;
+ socialKeepPhotos(s);
  watchNight(s);
  learnFromDay(s);
  const n=fresh(s.name,s.house.memory||s.outcome,s.range,s.gaze,s.sleepy);
@@ -1158,8 +1160,11 @@ function tomorrow(s,continueHome=false){
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
  Object.assign(s,n);
  settlePayday(s,info);
+ workMorning(s,info);
+ privacyMorning(s);
  checkTransfer(s);
- workMorning(s);
+ offerMorning(s);
+ if(typeof socialAwardMorning==='function')socialAwardMorning(s);
  livingMorning(s);
  clawMorning(s);growOvernight(s);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
@@ -1780,6 +1785,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
+ if(!validNyasa(s)||!validOffer(s))return false;
  if(!validWatch(s)||!validCalendar(s)||!validWork(s)||!validFinance(s)||!validLiving(s))return false;
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
@@ -1817,7 +1823,7 @@ function valid(s){
  if(c!==undefined&&!(c&&choice(s.nature,'','patient','sensitive','playful')&&
   choice(c.phase,'pat','patBite','reverse','idle','stroke','refuse','ask','calm','nip','bite','grab','handKick','free','kickDuel','content')&&(c.endless===undefined||typeof c.endless==='boolean')&&
   choice(c.mood,'',...petCases)&&num(c.timer)&&num(c.travel)&&num(c.requests)&&num(c.limit)))return false;
- return !!(s?.schema===1&&validKitchen(s)&&validDiary(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
+ return !!(s?.schema===1&&validKitchen(s)&&validDiary(s)&&validSocial(s)&&validPrivacy(s)&&validFan(s)&&!!moveReserve(s)===privacyRequired(s)&&(s.birdEnding===undefined||choice(s.birdEnding,'ankle','protest'))&&validFlow(s)&&(s.intro===undefined||s.intro===false||
   s.intro===true&&s.day===1&&s.meal==='empty'&&s.scene==='room'&&s.target===null)&&
   (s.greeting===undefined||num(s.greeting,20))&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=16&&
   Number.isSafeInteger(s.day)&&s.day>=1&&s.day<=1e7&&choice(s.prior,'','alone',...outcomes)&&choice(s.outcome,'','alone',...outcomes)&&
