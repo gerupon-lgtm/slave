@@ -48,6 +48,7 @@ function dismissResume(){
  resumeHold=null;last=0;
 }
 function display(k,html){
+ if(k!=='restore')pendingRestore=null;
  if(menu==='songs'&&k!=='songs')stopSong();
  dismissResume();
  $('pawFlight').hidden=true;
@@ -64,6 +65,7 @@ function display(k,html){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ pendingRestore=null;
  if(menu==='songs'){stopSong();previewSongs=false}
  stopThriller();
  journalView=null;
@@ -92,6 +94,18 @@ function sound(pitch=450){
   tone.connect(volume).connect(gameOutput());playShort(tone,t,.18)
  }catch{}
 }
+// Measure compact JSON in UTF-16 units, as in localStorage. A new revision
+// or a fractional clock on resume must not push a full record over the limit.
+const saveLimit=1024*1024;
+const resumeNumbers=['revision','saved','clock','deferred','lead'];
+function fitsSave(v,raw=JSON.stringify(v)){
+ return raw.length<=saveLimit||raw.length-resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0)<=saveLimit;
+}
+// A finite JS number takes at most 25 characters. Only exports carry songs.
+function saveFileLimit(){
+ return saveLimit+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
+}
+const tooLarge='記録が大きすぎて復元できません。今の記録はそのままです。';
 function save(verify=false){
  if(trial||!started||blocked)return;
  s.saved=Math.max(s.saved,Date.now());
@@ -101,8 +115,9 @@ function save(verify=false){
    blocked=true;problem='別画面で更新済み・保存停止';return;
   }
   const next={...s,revision:s.revision+1};
+  if(!valid(next)){problem='保存できません';return}
   const raw=JSON.stringify(next);
-  if(!valid(next)||raw.length>saveLimit){problem='保存できません';return}
+  if(!fitsSave(next,raw)){problem='記録が保存容量の上限を超えました';return}
   localStorage.setItem(key,raw);
   if(verify&&localStorage.getItem(key)!==raw){problem='保存した記録を確認できません';return}
   s.revision=next.revision;problem='';return true;
@@ -127,30 +142,58 @@ function suspendGame(){
  screenLight.sync();
 }
 function dump(){
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({...s,unlockedSongs:songKeys.filter(id=>settings.heard?.includes?.(id))})],{type:'application/json'}));
+ const raw=JSON.stringify({...s,unlockedSongs:songKeys.filter(id=>settings.heard?.includes?.(id))});
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
  link.download='cat-days-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+ // Keep emergency exports available even if this device can no longer save.
+ if(raw.length>saveLimit&&!fitsSave(s))errorPage('記録は書き出せますが、この版で復元できる容量を超えています。ファイルは保管してください。');
 }
-let candidate=null,source=null;
+let pendingRestore=null;
 function preview(raw){
+ pendingRestore=null;
  try{
-  if(!raw||raw.length>saveLimit)throw Error();
+  if(!raw)throw Error();
+  if(raw.length>saveFileLimit())return errorPage(tooLarge);
   const v=JSON.parse(raw);if(!valid(v))throw Error();
-  source=localStorage.getItem(key);candidate=v;
+  const songs=Array.isArray(v.unlockedSongs)?songKeys.filter(id=>v.unlockedSongs.includes(id)):[];
+  delete v.unlockedSongs;
+  if(!fitsSave(v))return errorPage(tooLarge);
+  const source=localStorage.getItem(key);
+  // An unreadable record at launch may be rescued with a good file.
+  // A record created in another tab since an empty launch needs a reload.
+  if(started?(source?JSON.parse(source).revision:0)!==s.revision:!blocked&&source!==null)
+   return errorPage('別画面で更新されています。再読み込みしてからお試しください。');
+  pendingRestore={next:v,source,songs};
   const info=x=>esc(x.name)+'（'+coatFor(x.coatId).label+'）　'+x.day+'日目　'+new Date(x.saved).toLocaleString('ja-JP');
   display('restore',heading('この家に戻りますか？')+'<h3>今の記録</h3><p>'+(started?info(s):'開始前または読み込み不可')+'</p><h3>読み込む記録</h3><p>'+info(v)+'</p><p>今の保存データを退避してから切り替えます。</p>'+btn('replace','復元する','sun')+btn('menu','やめる'))
  }catch{errorPage('記録の内容や形式を確認できませんでした。今の記録はそのままです。')}
 }
 function replace(){
+ if(menu!=='restore'||!pendingRestore)return;
+ const {next,source,songs}=pendingRestore;
+ pendingRestore=null;
  try{
-  if(localStorage.getItem(key)!==source||!valid(candidate))throw Error();
+  next.revision=Math.max(s.revision,next.revision)+1;
+  resume(next,Date.now());
+  if(!valid(next))throw Error();
+  const raw=JSON.stringify(next);
+  if(!fitsSave(next,raw))return errorPage(tooLarge);
+  if(localStorage.getItem(key)!==source)throw Error();
+  const previous=localStorage.getItem(backup);
   if(source)localStorage.setItem(backup,source);
-  const next={...candidate,revision:Math.max(s.revision,candidate.revision)+1};
-  const songs=Array.isArray(next.unlockedSongs)?songKeys.filter(id=>next.unlockedSongs.includes(id)):[];
-  delete next.unlockedSongs;
-  resume(next,Date.now());localStorage.setItem(key,JSON.stringify(next));
-  s=next;fromTitle=false;problem='';blocked=false;started=true;candidate=null;
-  unlockSongs(...songs);restoreSongs(s);resumeBoard()
- }catch{errorPage('保存先の空き、または別画面の更新を確認してください。復元は中止しました。')}
+  try{
+   localStorage.setItem(key,raw);
+  }catch(err){
+   // A failed write must also leave the previous backup available for retry.
+   if(source&&localStorage.getItem(backup)===source){
+    if(previous===null)localStorage.removeItem(backup);
+    else localStorage.setItem(backup,previous);
+   }
+   throw err;
+  }
+ }catch{return errorPage('保存先の空き、または別画面の更新を確認してください。復元は中止しました。')}
+ s=next;fromTitle=false;problem='';blocked=false;started=true;
+ unlockSongs(...songs);restoreSongs(s);resumeBoard()
 }
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
 let fromTitle=false;

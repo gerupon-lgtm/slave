@@ -86,7 +86,7 @@ const doorPhases=['hallClosed','hallAgain','toDoor','doorWait','inHall','turnAwa
 const boxPhases=['toBox','boxWait','boxJump','inBox','boxOut','pastBox'];
 const housePhases=[...doorPhases,...boxPhases,'silent','slowBlink','blinkMeow'];
 const smells=['bliss','zen','escape'];
-const saveLimit=524288;
+const maxLogEntries=524288;
 function newDiary(day=1){
  return {grades:{},mornings:day-1,legacy:0,role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
 }

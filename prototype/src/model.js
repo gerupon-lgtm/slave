@@ -1813,6 +1813,6 @@ function valid(s){
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&
-  Number.isFinite(s.pet)&&s.pet>=-1&&s.pet<=2&&num(s.saved,8640000000000000)&&num(s.remaining,13)&&Array.isArray(s.log)&&s.log.length<=saveLimit&&s.log.every(t=>typeof t==='string'&&t.length<=160)&&
+  Number.isFinite(s.pet)&&s.pet>=-1&&s.pet<=2&&num(s.saved,8640000000000000)&&num(s.remaining,13)&&Array.isArray(s.log)&&s.log.length<=maxLogEntries&&s.log.every(t=>typeof t==='string'&&t.length<=160)&&
   (s.scene!=='food'||s.meal==='empty'||s.house&&!s.action&&!s.target)&&(s.meal!=='done'||s.remaining===0&&s.outcome));
 }

@@ -417,7 +417,10 @@ popup.addEventListener?.('toggle',({target:group})=>{
 popup.oncancel=e=>{e.preventDefault();if(menu==='karuta')return $('karutaFrame').contentWindow.requestExit?.();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{if(f.size>saveLimit)throw Error();preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
+ // UTF-8 needs at most three bytes per UTF-16 unit. Check the actual
+ // record after decoding, just as for a local backup.
+ if(f.size>3*saveFileLimit())return errorPage(tooLarge);
+ try{preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
  if(receiveView&&!popup.open){receiveView.freeze();save();return}
