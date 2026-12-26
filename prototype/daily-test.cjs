@@ -1119,6 +1119,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('standUp');activate('riseYes');assert(!inLap(s));done();
  open('rollOver');step(2.1);assert(seen('belly'));done();
  open('lightKnees');point(160,200);step(1.6);assert(!popup.open);assert.equal(s.p.x,160);done();
+ // An ordinary refusal keeps the idle coat and feet, even at full retreat.
+ {
+  open('cross');stroke(s,100);assert.equal(s.touch.phase,'refuse');
+  const originalCat=cat,originalShadow=shadow;
+  let pose,floor;
+  try{
+   cat=(...args)=>{pose=args};shadow=x=>{floor=x};
+   for(const [travel,t,back] of [[0,0,0],[31,0,6],[100,.8,12],[100,1.09,6],[100,1.38,0]]){
+    for(let frame=0;frame<8;frame++){
+     const view={...s,catTime:frame/3,touch:{...s.touch,travel,timer:t}};
+     pose=floor=undefined;drawContact(view);
+     assert.deepEqual(pose,[204+back,291,frame,1.85]);
+     assert.equal(floor,194+back);
+    }
+   }
+  }finally{cat=originalCat;shadow=originalShadow}
+  done();
+ }
  // The jaw follows the sprite, never the hand, across the whole bite.
  for(const id of ['bite','nip']){
   open(id);stroke(s,s.touch.limit);assert.equal(s.touch.phase,id);

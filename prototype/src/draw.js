@@ -1669,10 +1669,11 @@ function drawContact(s){
   g.restore();
   bubble(kick?'ケリケリッ':'がしっ！',188,68);return;
  }
+ const idleFrame=Math.floor(s.catTime*3)%8;
  if(m==='refuse'){
-  const back=smooth(a.travel,0,62)*(1-smooth(t,.8,1.38));
-  shadow(194+25*back,292,103,13);
-  cat(204+25*back,291-3*back,8+Math.floor(s.catTime*13)%4,1.85);
+  const back=Math.round(12*smooth(a.travel,0,62)*(1-smooth(t,.8,1.38)));
+  shadow(194+back,292,103,13);
+  cat(204+back,291,idleFrame,1.85);
   if(t<.68)bubble('すっ',133,110);
   return;
  }
@@ -1682,7 +1683,7 @@ function drawContact(s){
  const shut=m==='stroke'||m==='calm'||nibble||ask&&lifting>.28||s.finger>0;
  shadow(194,292,103,13);
  const catX=Math.round(204-9*push);
- cat(catX,291-9*lifting,quick?16:shut?30:Math.floor(s.catTime*3)%8,1.85);
+ cat(catX,291-9*lifting,quick?16:shut?30:idleFrame,1.85);
  if(ask){
   sleeve(198,156-12*lifting,Math.PI+.12,1.9);
   if(t<1.4)bubble('ぐいっ',166,90);
