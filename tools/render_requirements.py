@@ -41,6 +41,8 @@ names += ['付録Ｋ　' + item for item in (
     '３社の記録と試験', 'FIREと有休消化', '住居と家計の例', '下落後の生活', '家賃不足のＢ案',
     '復職初日のＢ案', '退職と再起の試験', '復職と上司の反応', '復職の記録と試験',
     'コインの未決事項', '生活と会社の論点', '投稿と報酬の論点', '家賃と投資の論点', '設計と試遊の論点',
+    '目的別のお財布Ｂ案', '支払い元の選択', '自動振り分け', '引っ越しの不足分',
+    'お財布の記録', 'お財布の試験', '精算の３案', '精算順序の提案',
 )]
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -54,11 +56,14 @@ def revision_table(rows):
 pages[0] = (front + '## 1. 文書情報と改訂履歴\n\n**正式名称' + name + '\n\n'
             + revision_table([latest]) + '\n\n' + contents
             + f'\n| １章続き | これまでの改訂履歴 | {len(pages)+1} |')
-pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:13]),
-          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[13:])]
+pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:14]),
+          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[14:])]
 names += ['１章　改訂履歴１', '１章　改訂履歴２']
 assert len(names) == len(pages)
 widths = {
+    'お財布の例':[27,13,13,47], '選んだ支払い方':[32,25,21,22],
+    '設定の例':[22,18,40,20], '転居の段階':[38,13,16,13,20],
+    '精算の案':[24,37,39], '今朝の結果':[20,21,21,18,20], '就寝時の順番':[24,76],
     '下僕の記録':[23,40,37], '先月の明細':[22,64,14],
     '届くまで':[23,39,38], 'ファンが見た投稿':[26,34,40], '見つかったもの':[22,40,38],
     '連絡を受けた後':[23,39,38], '新居の例':[21,22,16,41],
@@ -156,7 +161,7 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .04 if num==62 else .18 if num>=len(pages)-1 else .40)
+    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .004 if num==62 else .18 if num>=len(pages)-1 else .40)
     leading=size*(1.20 if num==1 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
