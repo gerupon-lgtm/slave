@@ -175,7 +175,7 @@ function songsPage(preview=false){
    return btn('listen-'+id,'<small>'+number+'　'+where+'</small><br>▶　'+name+
     (reading?' <small>（'+reading+'）</small>':''));
   }).join('');
-  return '<details><summary><span>'+title+'</span><small>'+count+' / '+tracks.length+'</small></summary>'+buttons+'</details>';
+  return '<details name="songs"><summary><span>'+title+'</span><small>'+count+' / '+tracks.length+'</small></summary>'+buttons+'</details>';
  }).join('');
  display('songs','<section class="credits soundTest">'+heading('サウンドテスト')+
  '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'その場面を体験すると、音を消していても曲が増えます。')+'</p>'+
@@ -183,15 +183,6 @@ function songsPage(preview=false){
  row(btn('stopSong','停止'),'<button data-act="loopSong" aria-label="リピート"></button>')+
  '<div class="songs">'+groups+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
  updateRepeatButton();
- // Keep a category opened near the bottom from expanding entirely out of sight.
- for(const group of popup.querySelectorAll?.('.songs details')||[]){
-  group.ontoggle=()=>{
-   if(!group.open)return;
-   const list=group.parentElement;
-   const top=group.getBoundingClientRect().top-list.getBoundingClientRect().top;
-   if(top+group.offsetHeight>list.clientHeight)list.scrollTop+=top;
-  };
- }
 }
 // Exclude both cyclic pads even if repeat is switched off during playback.
 // Keep the original buffer intact for the game and its seamless loops.

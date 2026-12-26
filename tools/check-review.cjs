@@ -75,9 +75,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    el.querySelector('summary small').textContent===el.querySelectorAll('button:enabled').length+' / '+el.querySelectorAll('button').length&&
    [...el.querySelectorAll('button:disabled')].every(b=>/^\d+　？？？$/.test(b.textContent)))));
   assert.equal(await p.locator('.songs button:enabled').count(),await run('settings.heard?.length||0'));
-  const first=groups.first().locator('summary');
-  await first.tap();assert(await groups.first().evaluate(el=>el.open));
-  await first.tap();assert(!await groups.first().evaluate(el=>el.open));
+  const openGroups=()=>groups.evaluateAll(items=>items.flatMap((el,i)=>el.open?[i]:[]));
+  await groups.first().locator('summary').tap();
+  assert.deepEqual(await openGroups(),[0]);
+  const second=groups.nth(1).locator('summary');
+  await second.tap();
+  assert.deepEqual(await openGroups(),[1],'opening a category closes its predecessor');
+  await second.tap();
+  assert.deepEqual(await openGroups(),[],'the open category can be collapsed');
   if(!normal){
    await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');
    const heard=await run('JSON.stringify(settings.heard)');
@@ -96,12 +101,15 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    assert.equal(await p.locator('[data-act="listen-claws"] small').textContent(),'10　爪切り');
    assert.match(await p.locator('[data-act="listen-assembly"]').textContent(),/説明書は猫の下/);
    assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
+   const showSong=async id=>{
+    const button=p.locator('[data-act="listen-'+id+'"]');
+    const group=groups.filter({has:button});
+    if(!await group.evaluate(el=>el.open))await group.locator('summary').tap();
+    await button.waitFor({state:'visible'});
+    assert.equal((await openGroups()).length,1,id+' category must be the only one open');
+   };
    for(const id of songIds){
-    const group=groups.filter({has:p.locator('[data-act="listen-'+id+'"]')});
-    if(!await group.evaluate(el=>el.open)){
-     await group.locator('summary').tap();
-     await p.locator('[data-act="listen-'+id+'"]').waitFor();
-    }
+    await showSong(id);
     await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
     assert.notEqual(await stopColor(),idleColor,id+' playing');
     assert(await p.evaluate(async id=>{
@@ -119,6 +127,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
      }
      return true;
     },id),id+' audition');
+    if(id==='room'){
+     // Browsing another category must neither stop nor restart the audition.
+     const source=await p.evaluateHandle(()=>listening.source);
+     await showSong('dojo');
+     assert(await p.locator('[data-act="listen-room"]').isHidden());
+     assert(await source.evaluate(src=>listening?.source===src),'category switch interrupted playback');
+     await source.dispose();
+    }
    }
    await tap('loopSong');assert(await run('listening.source.loop'));
    await checkRepeat(true);
@@ -126,7 +142,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    await tap('stopSong');assert(await run('!listening'));
    assert.equal(await stopColor(),idleColor,'manual stop');
    await checkRepeat(true);
-   await tap('loopSong');await checkRepeat(false);await tap('listen-promotion');
+   await tap('loopSong');await checkRepeat(false);
+   await showSong('promotion');await tap('listen-promotion');
    await p.waitForFunction(()=>$('tuneStatus').textContent==='再生終了');
    assert.equal(await stopColor(),idleColor,'natural end');
    assert.equal(await run('JSON.stringify(settings.heard)'),heard);

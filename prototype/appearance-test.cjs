@@ -225,25 +225,72 @@ function checkVisitArt(run,pixels){
  snack('eat',1.21,[[209,'ff7990'],[225,skin]]);
  snack('eat',2.35,[[299,skin]]);
  snack('refuse',2.35,[[299,treat]]);
- // Compare each visitor's cheeks with the sleeveless row of the atlas.
- run("runCheck(checks.find(c=>c.id==='guest-neighbor'));s.visit.variant=0;g.imageSmoothingEnabled=false");
- for(let i=0;i<12;i++)for(let home=0;home<(i===5?6:i<3?2:1);home++){
-  run(`s.residence=homeIds[${home}];s.visit.i=${i};s.guests.seed=${home?7:0};
-   g.clearRect(0,0,360,360);g.drawImage(peopleSheet,guestColumn(s,${i},0)*80,80,80,80,201,129,100,100)`);
-  const face=pixels(238,162,27,23),cheeks=pixels(242,162,19,23);
+ // Like the owner, each visitor stands on row 76 of an unscaled 80px cell.
+ // Ignore the translucent floor shadow, but include both soles.
+ run("runCheck(checks.find(c=>c.id==='guest-neighbor'));g.imageSmoothingEnabled=false");
+ const standing=()=>{
+  const data=pixels(211,148,80,80);
+  for(let k=3;k<data.length;k+=4)if(data[k]<255)data.fill(0,k-3,k+1);
+  return data;
+ };
+ const atlas=(col,row)=>run(`g.clearRect(0,0,360,360);
+  g.drawImage(peopleSheet,${col*80},${row*80},80,80,211,148,80,80)`);
+ // Male/female friends, four bags, six neighbours and all three couriers.
+ const columns=[[19,22],[20,23],[24,21],[0],[1,16,17,18],[8,9,10,11,12,13],[2],[3],[4],[5],[6],[7]];
+ for(const [i,choices] of columns.entries())for(const [choice,col] of choices.entries()){
+  run(`s.residence=homeIds[${i===5?choice:0}];s.guests.seed=${i<3&&choice?7:0};
+   Object.assign(s.visit,{i:${i},variant:${i===4?choice:0},phase:'meet'})`);
+  for(const [t,row] of [[0,0],[3.6,2]]){
+   atlas(col,row);
+   const expected=standing();
+   run(`s.visit.t=${t};g.clearRect(0,0,360,360);guestSprite(s,251,224,'')`);
+   assert(expected.equals(standing()),`guest ${i}/${choice} differs from native cell ${col}, row ${row}`);
+  }
+  // All four bags share the same sleeveless torso.
+  if(i===4&&choice)continue;
+  atlas(col,1);
+  const face=()=>pixels(241,174,21,18),cheeks=()=>pixels(244,174,15,18);
+  const full=face(),centre=cheeks();
   for(const pose of ['rest','up','reach','hold'])for(const t of pose==='hold'?[0,.24,.5]:[0]){
    run(`s.visit.phase='${pose}';s.visit.t=${t};g.clearRect(0,0,360,360);guestSprite(s,251,224,'${pose}')`);
-   assert(pose==='hold'?cheeks.equals(pixels(242,162,19,23)):face.equals(pixels(238,162,27,23)),
-    `guest ${i}/${home} sleeve covers face during ${pose} at ${t}s`);
+   // A sleeve may show through transparent space beside a turned cheek.
+   const [before,after]=pose==='hold'?[centre,cheeks()]:[full,face()];
+   assert(before.every((value,k)=>!before[k|3]||value===after[k]),
+    `guest ${i}/${choice} sleeve covers face during ${pose} at ${t}s`);
   }
  }
- const guest=(i,phase,t,rare=false)=>run(`withCatStyle('silver',()=>drawGuest({...s,previewAge:'adult',
+ const guest=(i,phase,t,rare=false,age='adult')=>run(`withCatStyle('silver',()=>drawGuest({...s,previewAge:'${age}',
   visit:{...s.visit,i:${i},phase:'${phase}',t:${t},door:${i>=9},rare:${rare}}}))`);
  const pixel=(x,y)=>pixels(x,y,1,1).toString('hex',0,3);
+ // Follow both palms and the cat's fur directly above them through the lift.
+ for(const [age,left,right,y] of [['kitten',233,243,216],['young',232,244,215],['adult',232,245,214]]){
+  for(const [step,t] of [0,.24,.5].entries()){
+   guest(0,'hold',t,false,age);
+   for(const [start,offset] of [[left,2],[right,0]]){
+    const x=start+2*step,py=y-3*step;
+    assert.equal(pixel(x,py),skin,`${age} hand at ${x},${py}`);
+    assert.equal(pixel(x+offset,py-8),'99a7ba',`${age} unsupported at ${x},${py}`);
+   }
+  }
+ }
+ // While the cat sleeps on the knees both eyes must stay visible.
+ run("g.clearRect(0,0,360,360);s.visit.i=1;guestSprite(s,263,224,'up')");
+ const eyes=pixels(254,177,18,8);
+ guest(1,'near',1.5);
+ assert(eyes.equals(pixels(254,177,18,8)),'sleeping cat covers visitor eyes');
+ // Each bag keeps its colour and rests on the same baseline as the shoes.
+ for(const [variant,colour] of ['239389','f0af39','7b457e','fff5d6'].entries()){
+  run(`s.visit.variant=${variant}`);
+  for(const phase of ['special','after','hold']){
+   guest(4,phase,1);
+   assert.deepEqual([pixel(285,222),pixel(285,224)],[colour,'211b33'],`bag ${variant} during ${phase}`);
+  }
+ }
+ run('s.visit.variant=0');
  // The roller stays in the owner's hand at rest and at both ends of the stroke.
- for(const [phase,t,x,y] of [['special',0,188,207],['after',.78,220,201],['after',1.3,220,193]]){
+ for(const [phase,t,x,y] of [['special',0,188,207],['after',.78,220,210],['after',1.3,220,204]]){
   guest(4,phase,t);
-  assert.deepEqual([pixel(x,y),pixel(x+8,y),pixel(x+31,y-7)],[skin,'ffd86d','fffdf0'],`roller at ${t}s`);
+  assert.deepEqual([pixel(x,y),pixel(x+8,y),pixel(x+31,y-5)],[skin,'ffd86d','fffdf0'],`roller at ${t}s`);
  }
  // Redrawing the cat halfway across the box must not uncover any hidden pixels.
  guest(9,'delivered',1.69,true);
@@ -271,7 +318,7 @@ function checkVisitArt(run,pixels){
  }
  // The mover uses the same sprite without an active visit.
  run("endTrial();runCheck(checks.find(c=>c.id==='moving-start'));relocatePhase(s.relocation,'ready');draw(s);endTrial()");
- console.log('Rolling pads, snack hand, 20 visitor faces, roller, parcel, delivery photo and mover OK');
+ console.log('Rolling pads, snack hand, 23 native visitor sprites and blinks, 20 faces, 3 cradle sizes, 4 bags, roller, parcel, delivery photo and mover OK');
 }
 async function checkLayouts(){
  const {run,stage}=await init();

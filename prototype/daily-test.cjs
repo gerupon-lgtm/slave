@@ -3003,11 +3003,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(menu,'book');assert.match(popup.innerHTML,/30日目　今日/);
    assert.equal(s.log.length,150);assert.equal(journalView.groups.length,30);
    const diaryBefore=JSON.stringify(s);
-   assert.equal((popup.innerHTML.match(/<details open>/g)||[]).length,1);
+   assert.equal((popup.innerHTML.match(/<details name="journal" open>/g)||[]).length,1);
    assert.match(popup.innerHTML,/もっと前の日を見る/);
    activate('journal-topics');assert.equal(journalView.groups.length,9);
    assert.match(popup.innerHTML,/ごはん・水<small>90件/);
-   assert(!popup.innerHTML.includes('<details open>'));
+   assert(!popup.innerHTML.includes('<details name="journal" open>'));
    $('journalFilter').onchange({target:{value:'30'}});assert.match(popup.innerHTML,/該当 5 件/);
    assert.equal(journalView.groups.length,2);
    activate('journal-daily');$('journalFilter').onchange({target:{value:'play'}});

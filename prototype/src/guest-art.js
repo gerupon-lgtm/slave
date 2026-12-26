@@ -110,7 +110,7 @@ function nyamazonLogo(ctx,x,y){
 // Hold the cat across the torso, with one palm under its chest and one under its hips.
 function guestCradle(v,x,y){
  const a=v.visit,lift=a.phase==='happy'?1:smooth(a.t,0,.48);
- return {x:x-17+6*lift,y:y-10*lift,size:lifeSize(v)};
+ return {x:Math.round(x-14+4*lift),y:Math.round(y-2-6*lift),size:lifeSize(v)};
 }
 function visitorSleeve(col,x,y,side,pose,cradle){
  const cloth=['#fff4de','#ce3656','#414472','#fcf9ea','#a34c9b','#21956c','#304366','#445e96',
@@ -118,37 +118,56 @@ function visitorSleeve(col,x,y,side,pose,cradle){
  const color=cloth[col]||['#39bca5','#f35b40','#a285de'][(col-19)%3];
  const skin=[0,5,8,13].includes(col)?'#eea36b':col===1?'#ffcf9e':'#ffc38a';
  // The arm-free row of the atlas has a lower neckline on the six neighbours.
- const sx=x+side*14,sy=y-(col>=8&&col<=13?31:35);
+ const sx=x+side*11,sy=y-(col>=8&&col<=13?25:28);
  if(cradle){
-  const ex=x+side*20,ey=y-13;
-  const hx=Math.round(cradle.x+(side<0?-5:9)*cradle.size);
-  const hy=Math.round(cradle.y-9*cradle.size);
-  limb(sx,sy,ex,ey,5,color);
+  const ex=x+side*16,ey=y-11;
+  const hx=Math.round(cradle.x+(side<0?-5:8)*cradle.size);
+  const hy=Math.round(cradle.y-8*cradle.size);
+  limb(sx,sy,ex,ey,4,color);
   return ()=>{
    // Bend the elbow below the cat. Cup the chest and haunch with a small raised thumb.
-   limb(ex,ey,hx,hy,5,color);
-   block(hx-5,hy-4,11,9,skin);
+   limb(ex,ey,hx,hy,4,color);
+   block(hx-4,hy-4,9,8,skin);
    r(hx+2*side-2,hy-5,5,2,ink);
    r(hx+2*side-1,hy-3,3,2,skin);
   };
  }
  const up=pose==='up',reach=pose==='reach'&&side===-1;
- const ex=x+side*(up?25:reach?22:18),ey=sy+(up?1:reach?10:9);
- const hx=x+side*(up||reach?34:19),hy=y-(up?43:reach?18:14);
- for(const [radius,c] of [[5,ink],[3,color]]){
+ const ex=x+side*(up?20:reach?18:14),ey=sy+(up?1:reach?8:7);
+ const hx=x+side*(up||reach?27:15),hy=y-(up?35:reach?14:11);
+ for(const [radius,c] of [[4,ink],[2,color]]){
   limbLayer(sx,sy,ex,ey,radius,c);
   limbLayer(ex,ey,hx,hy,radius,c);
  }
- block(hx-5,hy-4,10,9,skin);
+ block(hx-4,hy-4,9,8,skin);
+}
+// Only copy the bag, not the hem and legs behind it. Each strip is
+// [left edge, width, height] in the standing pose, from the top down.
+const ladyBags=[
+ [57,[[42,14,1],[41,16,1],[40,18,7],[41,16,2]]],
+ [56,[[43,12,1],[42,14,1],[41,16,1],[40,18,1],[39,20,5],[40,18,1],[41,16,1],[42,14,1],[43,12,1]]],
+ [55,[[43,12,2],[42,15,10],[43,13,1],[44,11,1]]],
+ [57,[[39,19,1],[38,21,8],[39,19,1]]]
+];
+function ladyBag(col,variant,x,y){
+ const [top,strips]=ladyBags[variant];
+ let sy=top,dy=y+1-strips.reduce((sum,strip)=>sum+strip[2],0);
+ shadow(x,y,12,3);
+ block(x-5,dy-4,10,6,'#ffd04a');
+ for(const [left,w,h] of strips){
+  g.drawImage(peopleSheet,col*80+left,sy,w,h,x+left-49,dy,w,h);
+  sy+=h;dy+=h;
+ }
 }
 function guestSprite(v,x,y,pose){
  const {i,variant,t}=v.visit;
  const col=pose&&i===4?1:guestColumn(v,i,variant);
  const cradle=pose==='hold'&&guestCradle(v,x,y);
- shadow(x,y,21,5);
+ shadow(x,y,17,5);
  // Put the shoulders behind the torso and hair. Only the forearms can cross the cat.
  const arms=pose&&[-1,1].map(d=>visitorSleeve(col,x,y,d,pose,cradle));
- g.save();g.translate(Math.round(x),Math.round(y));g.scale(1.25,1.25);
+ // Same 80px cell and sole baseline as ownerBody, including during entry.
+ g.save();g.translate(Math.round(x),Math.round(y));
  const back=i===4&&v.visit.phase==='after';
  if(back)g.scale(-1,1);
  g.drawImage(peopleSheet,col*80,pose?80:t%3.7>3.56?160:0,80,80,-40,-76,80,80);
@@ -159,16 +178,11 @@ function guestSprite(v,x,y,pose){
   for(const h of [-12,-7,4,10])r(h,-46,2,9,'#773753');
  }
  g.restore();
- if(pose&&i===4){
-  // Put down the same bag while opening both arms.
-  const bx=x+36,by=y-13;
-  block(bx+6,by-5,11,7,gold);
-  g.drawImage(peopleSheet,guestColumn(v,i,variant)*80+38,57,22,12,bx,by,26,15);
- }
+ if(pose&&i===4)ladyBag(guestColumn(v,i,variant),variant,x+34,y);
  if(cradle){
-  cat(cradle.x,cradle.y,24,.6*cradle.size,false,ageOf(v));
+  cat(cradle.x,cradle.y,24,.54*cradle.size,false,ageOf(v));
   // The raised tail passes behind the far cheek.
-  g.drawImage(peopleSheet,col*80+32,80,48,48,x-10,y-95,60,60);
+  g.drawImage(peopleSheet,col*80+32,80,48,48,x-8,y-76,48,48);
   for(const draw of arms)draw();
  }
 }
@@ -249,9 +263,9 @@ function guestTable(v,a,item){
 }
 function guestRoller(v,x,y){
  const t=v.visit.phase==='after'?v.visit.t:0;
- const approach=smooth(t,0,.52),roll=Math.round(4*Math.sin(Math.max(0,t-.52)*6));
+ const approach=smooth(t,0,.52),roll=Math.round(3*Math.sin(Math.max(0,t-.52)*6));
  const ox=Math.round(x-84+26*approach),oy=y-3;
- const hx=ox+21+Math.round(6*approach),hy=oy-14-Math.round(10*approach)+roll;
+ const hx=ox+21+Math.round(6*approach),hy=oy-14+roll;
  shadow(ox,oy,17,5);
  limb(ox-11,oy-26,ox-13,oy-15,4,shirt.blue);block(ox-17,oy-19,9,9,shirt.skin);
  for(const [w,c] of [[5,ink],[3,shirt.blue]]){
@@ -261,12 +275,12 @@ function guestRoller(v,x,y){
  g.save();g.translate(ox,oy);
  ownerBody(ownerGender(v),Math.round(Math.sin(approach*Math.PI*2)*2),true,false,v.catTime);
  g.restore();
- // Both poses use the same grip, axle and paper drum.
- r(hx+3,hy-2,14,5,ink);r(hx+13,hy-9,4,11,ink);r(hx+15,hy-9,8,4,ink);
- r(hx+5,hy,10,1,gold);r(hx+14,hy-7,1,8,cream);r(hx+14,hy-7,6,1,cream);
+ // The drum reaches the centre of her back, between hair and hem.
+ r(hx+3,hy-2,14,5,ink);r(hx+13,hy-7,4,9,ink);r(hx+15,hy-7,8,4,ink);
+ r(hx+5,hy,10,1,gold);r(hx+14,hy-5,1,6,cream);r(hx+14,hy-5,7,1,cream);
  block(hx-5,hy-4,10,10,shirt.skin);
- block(hx+19,hy-13,24,13,'#fffdf0');
- r(hx+22,hy-4,18,2,'#cc9789');
+ block(hx+21,hy-10,20,10,'#fffdf0');
+ r(hx+23,hy-3,16,1,'#cc9789');
 }
 function guestProp(a,x,y){
  const {i,t,phase:m,variant:k}=a;
@@ -375,7 +389,7 @@ function drawGuest(v){
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
  const arriving=m==='arrive',entering=!!a.entering,entry=a.door,after=m==='after',teacher=after&&i===6;
  const u=smooth(t,0,1),step=smooth(t,.34,1.26);
- const roller=i===4&&!entering&&(m==='special'||after);
+ const roller=i===4&&!entering&&(m==='special'||after),lap=close&&type===4;
  const x=entry?313:close&&type===2?196:251+(meet&&type===1?-22*u:meet&&type===5?14*u:close&&type===4?12*u:0);
  const y=entry?137:close&&type===2?176:224;
  g.save();g.imageSmoothingEnabled=false;
@@ -389,10 +403,11 @@ function drawGuest(v){
  }
  const item=guestItem(v,a);
  // Once the item is on the table or doorstep it is no longer in the visitor's arms.
- const armsUp=(close&&type===4)||(meet&&type===1)||(i===4&&(after||m==='special'));
+ const gift=a.gift&&(i<3?after:i<6&&meet),offers=gift&&type!==3&&type!==5;
+ const armsUp=lap||(meet&&type===1)||(i===4&&(after||m==='special'));
  const emptyHands=[5,8,11].includes(i)||
   (m==='delivered'&&(i===9||i===10&&a.rare));
- const pose=holding?'hold':armsUp?'up':teacher||meet&&type===0?'reach':emptyHands?'rest':'';
+ const pose=holding?'hold':armsUp?'up':teacher||offers||meet&&type===0?'reach':emptyHands?'rest':'';
  const spots=guestSearchSpots(v);
  if(entering){
   guestSprite(v,313+(x-313)*step,137+(y-137)*step-3*Math.abs(Math.sin(t*11))*step,'');
@@ -420,18 +435,23 @@ function drawGuest(v){
   const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
   const cx=m==='photo'&&!a.rare?190:
-   close?waitingX+((type===2?148:x-17)-waitingX)*u:
+   close?waitingX+((type===2?148:lap?x-10:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
    delivered?meal?240+30*u:i===9?279:244:
    entry?i===11?276:254:roller?118:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
-  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:close&&type===4?226-37*u:246;
+  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:lap?226:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
   const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
   if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);
-  else if(!holding){
-   if(!(close&&type===4))shadow(cx,pyCat,25,5);
-   cat(cx,pyCat,moving?8+Math.floor(t*10)%4:close&&type===4?30:meet&&type===1&&t>.6&&t<1.3?23:0,.6*lifeSize(v),i!==11&&cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
+  else if(lap&&!moving){
+   // Curl up across the knees, leaving the visitor's expression visible.
+   g.save();g.translate(cx-scratchBowl.x,y-9-scratchBowl.y+4);
+   bowlPose({phase:'bowlSleep',time:t+.16,right:false},{kind:'nap'},lifeSize(v));
+   g.restore();
+  }else if(!holding){
+   if(!lap)shadow(cx,pyCat,25,5);
+   cat(cx,pyCat,moving?8+Math.floor(t*10)%4:meet&&type===1&&t>.6&&t<1.3?23:0,(lap?.54:.6)*lifeSize(v),i!==11&&cx<x&&m!=='away'&&!(meet&&type===1),ageOf(v));
   }
   if(delivered&&!a.missed&&a.rare&&i===10){block(247,180,58,35,'#247667');courierMark(i,268,187,true)}
   if(roller)guestRoller(v,x,y);
@@ -442,12 +462,12 @@ function drawGuest(v){
   if(teacher)bubble('にゃ〜ん♡',239,95);
   if(after&&i===7)bubble('……メモ。',246,98);
   if(item&&item.kind!=='parcel')guestTable(v,a,item);
-  if(a.gift&&i>=3&&i<6&&meet||i<3&&a.gift&&after){
-   const hand=type===3||type===5?103:x-25;
-   block(hand-8,y-37,16,22,'#ffae5d');r(hand-6,y-33,12,4,cream);
-   if(type===0||type===4)block(hand-15,y-22,8,7,gold);
+  if(gift){
+   const hand=offers?x-34:110,top=offers?y-(armsUp?44:30):183;
+   block(hand-8,top,16,22,'#ffae5d');r(hand-6,top+4,12,4,cream);
+   if(type===0||type===4)block(hand-15,top+15,8,7,gold);
   }
-  if(close&&type===4)bubble('た、助けて…',263,94);
+  if(lap)bubble('た、助けて…',263,94);
   if(m==='watch')bubble('……',143,180);
  }
  if(i>=9){

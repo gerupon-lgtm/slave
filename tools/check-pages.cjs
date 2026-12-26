@@ -83,6 +83,39 @@ async function checkToyCues(page) {
   console.log('猫じゃらしの擬音と下僕の心の声を一度ずつ表示 OK');
 }
 
+async function checkSections(page) {
+  const tapHeading=async (list,index,open=true)=>{
+    const details=page.locator(list+' details').nth(index);
+    await details.locator('summary').tap();
+    await page.waitForFunction(([list,index,open])=>{
+      const items=document.querySelectorAll(list+' details');
+      if(![...items].every((item,i)=>item.open===(open&&i===index)))return false;
+      if(!open)return true;
+      const heading=items[index].querySelector('summary').getBoundingClientRect();
+      const box=(list==='.howTo'?popup:document.querySelector(list)).getBoundingClientRect();
+      return heading.top>=box.top-1&&heading.bottom<=box.bottom+1;
+    },[list,index,open],{timeout:3000});
+  };
+  await page.evaluate(()=>{
+    runCheck(checks.find(c=>c.id==='diary'));
+    s.carrierRecords={wand:{tries:2,entered:1}};
+    book();
+  });
+  await tapHeading('#journalList',0); // Carrier notes close today's entry.
+  await tapHeading('#journalList',2);
+  await page.locator('#journalList [data-act^="journal-days-"]').tap();
+  await tapHeading('#journalList',17);
+  await page.locator('#popup [data-act="journal-topics"]').tap();
+  await tapHeading('#journalList',1);
+  await tapHeading('#journalList',2);
+  await tapHeading('#journalList',2,false);
+  await page.evaluate(()=>help());
+  await tapHeading('.howTo',0);
+  await tapHeading('.howTo',1);
+  await tapHeading('.howTo',1,false);
+  console.log('日記の日別・追加分・種類別・キャリー記録と遊び方の開閉 OK');
+}
+
 // Use real touch controls. The room, tools and close-ups share one square.
 async function checkBoardSize(page) {
   const original=page.viewportSize();
@@ -427,6 +460,7 @@ async function check(url) {
       await page.locator('#popup').getByText(/食事を見送って、3日目/).waitFor({timeout:5000});
       await action(page,'back');
       console.log('スマホ幅で食事・見送りの取消・猫じゃらし・振り返り・翌朝の保存と再開 OK');
+      await checkSections(page);
       await checkWarningContrast(page);
       await checkToyCues(page);
     }

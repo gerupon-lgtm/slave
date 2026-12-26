@@ -99,7 +99,7 @@ function currentHelp(){
 
 function help(){
  const rank=progress(s.diary);
- const topic=(title,...lines)=>'<details><summary>'+title+'</summary>'+lines.map(line=>line.startsWith('<p>')?line:'<p>'+line+'</p>').join('')+'</details>';
+ const topic=(title,...lines)=>'<details name="help"><summary>'+title+'</summary>'+lines.map(line=>line.startsWith('<p>')?line:'<p>'+line+'</p>').join('')+'</details>';
  display('help','<div class="howTo">'+heading('どう遊ぶ？')+
   '<section class="nowHelp"><h3>今の画面の操作</h3><p>'+esc(currentHelp())+'</p></section>'+
   btn('back','遊びに戻る','mint')+btn('lesson','はじめての遊び方を見る','sun')+

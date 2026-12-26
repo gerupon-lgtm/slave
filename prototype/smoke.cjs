@@ -116,7 +116,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('say').textContent,/床をタップ/);
  assert(document.getElementById('panel').innerHTML.includes('ごはん'));
- activate('help');assert.equal((popup.innerHTML.match(/<details>/g)||[]).length,12);
+ activate('help');assert.equal((popup.innerHTML.match(/<details name="help">/g)||[]).length,12);
  assert.match(popup.innerHTML,/今の画面の操作/);assert.match(popup.innerHTML,/操作案内をとばす/);
  assert.match(popup.innerHTML,/夜中の大運動会/);assert.match(popup.innerHTML,/退避|復元する/);
  activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);

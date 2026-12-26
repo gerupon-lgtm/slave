@@ -86,7 +86,7 @@ function journalList(start=0){
    html+='<div class="blankDay">'+label+counter+'</div>';
    continue;
   }
-  html+='<details'+(i===first?' open':'')+'><summary>'+label+counter+'</summary>'+
+  html+='<details name="journal"'+(i===first?' open':'')+'><summary>'+label+counter+'</summary>'+
    (!byKind&&pasted(rows[0].day)?photoCard(pasted(rows[0].day)):'')+
    '<div class="journalRows">'+journalRows(i)+'</div></details>';
  }
@@ -96,7 +96,7 @@ function journalList(start=0){
 function carrierNotes(v){
  const rows=Object.entries(v.carrierRecords||{}).map(([id,result])=>
   '<div class="carrierRecord"><b>'+carrierTools[id]+'</b><span>'+result.tries+'回中 '+result.entered+'回 入った</span></div>');
- return rows.length?'<details><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
+ return rows.length?'<details name="journal"><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
 }
 function book(byKind=false,filter=''){
  const previous=menu==='book'||menu==='catProfile'?journalView:null;

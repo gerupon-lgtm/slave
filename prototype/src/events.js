@@ -399,6 +399,21 @@ window.matchMedia?.('(orientation: landscape)')?.addEventListener?.('change',()=
  if(handSource!=null)handUp(handSource,true);
 });
 window.addEventListener('blur',()=>{toolPointer=null;signalDown=signalLast=null;keys.clear();pendingTap=null;releasePointer();stopBuzz()});
+// Capture non-bubbling toggles, including days added by "もっと前の日を見る".
+popup.addEventListener?.('toggle',({target:group})=>{
+ if(!group.open||!group.matches('details[name]'))return;
+ const list=group.parentElement;
+ // Older mobile browsers ignore the native exclusive group attribute.
+ if(!('name' in group)){
+  for(const other of list.querySelectorAll('details[open]')){
+   if(other!==group&&other.getAttribute('name')===group.getAttribute('name'))other.open=false;
+  }
+ }
+ // Collapsing a long section above can move the new heading off screen.
+ const scroller=list.classList.contains('howTo')?popup:list;
+ const top=group.getBoundingClientRect().top-scroller.getBoundingClientRect().top-scroller.clientTop;
+ if(top<0||top+group.offsetHeight>scroller.clientHeight)scroller.scrollTop+=top;
+},true);
 popup.oncancel=e=>{e.preventDefault();if(menu==='karuta')return $('karutaFrame').contentWindow.requestExit?.();if(menu!=='title')activate(menu==='rise'?'riseNo':menu==='checkInfo'?'checks':menu==='view'?'album':'back')};
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
