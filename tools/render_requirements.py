@@ -44,7 +44,8 @@ names += ['付録Ｋ　' + item for item in (
     '目的別のお財布Ｂ案', '支払い元の選択', '自動振り分け', '引っ越しの不足分',
     'お財布の記録', 'お財布の試験', '精算Ｂ案と比較', '精算順序のＢ案',
     '朝の精算の試験', '複数積立のＢ案', '積立の優先順変更',
-    '３回連続の見送り', '複数積立の試験', '積立日の３案', '途中追加と再開の提案',
+    '３回連続の見送り', '複数積立の試験', '積立日のＢ案', '途中追加と再開のＢ案',
+    '積立日の試験', '残る論点の集計', 'NYASAの残る論点',
 )]
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -58,11 +59,12 @@ def revision_table(rows):
 pages[0] = (front + '## 1. 文書情報と改訂履歴\n\n**正式名称' + name + '\n\n'
             + revision_table([latest]) + '\n\n' + contents
             + f'\n| １章続き | これまでの改訂履歴 | {len(pages)+1} |')
-pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:16]),
-          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[16:])]
+pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:17]),
+          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[17:])]
 names += ['１章　改訂履歴１', '１章　改訂履歴２']
 assert len(names) == len(pages)
 widths = {
+    '主な分野':[28,10,62], '元の判断時期':[32,10,58], '残る項目':[23,57,20],
     '積立の機会':[25,24,21,30], '日程の案':[25,21,21,33],
     '朝の予定':[20,11,11,11,11,11,11,14], '追加時の選択':[25,25,25,25],
     '途中の出来事':[31,69],
@@ -169,7 +171,7 @@ def table(t,y,base):
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
     py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .004 if num==62 else .18 if num>=len(pages)-1 else .40)
-    leading=size*(1.20 if num==1 else 1.4)
+    leading=size*(1.20 if num==1 else 1.37 if num==62 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
