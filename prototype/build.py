@@ -6,7 +6,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.108.3'
+version = '0.109.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -104,7 +104,7 @@ if args.normal:
     html = html.replace('</style>','footer bdi{display:none!important}</style>',1)
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
-    content = read(path).replace('@VOICE_FILES@', json.dumps(['music/'+p.name for p in voices]))
+    content = read(path).replace('@MUSIC_FILES@', json.dumps(['music/'+p.name for p in tracks]))
     write(path,content.replace('sikumilab-cat-days-','sikumilab-public-days-') if args.normal else content)
 write('README.md',(root / 'README.md').read_text(encoding='utf-8'))
 if args.embedded:

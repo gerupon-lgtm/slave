@@ -10,7 +10,9 @@ const songGroups=[
   ['toy','とれるもんなら','猫じゃらし'],
   ['pet','あと、ひとなで','なでる・抱っこ'],
   ['search','極秘任務、ソファの裏','捜索'],
-  ['goods-shop','お財布は下僕持ち','お買いもの']
+  ['goods-shop','お財布は下僕持ち','お買いもの'],
+  ['guest','いらっしゃいニャ','来客'],
+  ['claws','爪切り危機一発','爪切り']
  ]],
  ['猫スリラーと夜の大運動会',[
   ['Smooth-Steps','Smooth Steps','猫スリラー'],
@@ -23,6 +25,18 @@ const songGroups=[
   ['mole','そこ、押さえてるにゃ！','下僕、そこ！'],
   ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ'],
   ['otetsuki','お手つき御免','猫あるあるカルタ']
+ ]],
+ ['組み立て',[
+  ['assembly','説明書は猫の下','組み立て・パズル'],
+  ['complete','検品お願いします！','完成'],
+  ['failure','ネジがひとつ足りない','失敗'],
+  ['rampage','あっ、ぜんぶ！','大暴れ']
+ ]],
+ ['うちの子クイズ',[
+  ['quiz-start','さて、問題です！','出題'],
+  ['quiz-clock','チクタク、チクタク','考え中'],
+  ['quiz-correct','ピンポーン！','正解'],
+  ['quiz-incorrect','ブッ、ブー','不正解']
  ]],
  ['勝敗と昇格',[
   ['win','勝ってしまった…','下僕の勝利'],
@@ -58,6 +72,14 @@ function trackSceneSongs(v){
   return;
  }
  if(v.diary?.stamp?.up)unlockSongs('promotion');
+ const event=eventTrack(v);
+ if(event===null)return;
+ if(event){
+  // Opening and clock belong to the same question, even with an instant answer.
+  if(event==='quiz-clock')unlockSongs('quiz-start',event);
+  else unlockSongs(event);
+  return;
+ }
  const race=v.scene==='kitchen'&&v.kitchen?.run;
  if(race?.track)unlockSongs('race-'+race.track);
  if(v.thrill)unlockSongs(thrillSong(v.thrill));
@@ -69,6 +91,14 @@ function restoreSongs(v){
  const d=v.diary,earned=new Set(['welcome']);
  if(v.claimedBonuses?.includes('welcome'))earned.add('goods-gift');
  if(v.played)earned.add('toy');
+ if(v.guests?.people.some((p,i)=>i<9&&p.history.length)||
+    v.guests?.past.some(h=>h.person.history.length))earned.add('guest');
+ if(v.nails?.cut.length||v.nails?.angry)earned.add('claws');
+ if(Object.keys(v.buildTimes||{}).length)earned.add('assembly').add('complete');
+ if(v.jigsaw&&!['ready','countdown'].includes(v.jigsaw.phase))earned.add('assembly');
+ // A clue can be skipped before the question, so lastQuiz alone proves nothing.
+ if(v.quiz&&v.quiz.phase!=='clue')earned.add('quiz-start').add('quiz-clock');
+ if(Object.keys(v.catGuides||{}).length)earned.add('quiz-start').add('quiz-clock').add('quiz-correct');
  if(d){
   const jobs=new Set(d.jobs.map(jobKind));
   if(progress(d).level>1)earned.add('promotion');
@@ -83,8 +113,17 @@ function restoreSongs(v){
    if(['tail','caught','clue'].includes(e.id))earned.add('search');
   }
  }
+ const {play,care,room}=diaryLines;
+ const clipped=[care.trim,care.allClipped,room.fury,room.survived];
+ const assembling=[play.jigTheft,play.towerTheft,play.planeTheft,play.cartonTheft,play.planePaper,play.cartonIn];
+ const built=[play.jigsaw,play.cartonBuilt,play.towerBuilt,play.planeBuilt];
+ const scattered=[play.jigRage,play.cartonRage,play.towerRage,play.planeRage,play.cartonChase];
  for(const row of v.log){
   const line=row.replace(/^\d+日目　/,'');
+  if(clipped.includes(line))earned.add('claws');
+  if(assembling.includes(line))earned.add('assembly');
+  if(built.includes(line))earned.add('assembly').add('complete');
+  if(scattered.includes(line))earned.add('assembly').add('rampage');
   if(/^\d+コインで/.test(line))earned.add('goods-shop');
   const score=/^猫と下僕とラリーと　下僕 (\d+) 対 (\d+) /.exec(line);
   if(score){
@@ -180,7 +219,7 @@ async function playSong(id){
   const region=music.loopRegion(id);
   src.buffer=auditionBuffer(buffer,region);
   if(region)src.loopEnd=region.period;
-  src.loop=repeatSong;gain.gain.value=.45;src.connect(gain);gain.connect(gameOutput());
+  src.loop=repeatSong;gain.gain.value=eventTrackLevel(id)??.45;src.connect(gain);gain.connect(gameOutput());
   src.onended=()=>{
    src.disconnect();gain.disconnect();
    if(listening!==token)return;

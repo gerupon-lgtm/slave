@@ -1,6 +1,108 @@
-const music=makePlayer({'my-tsurugi':2116800,mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816,otetsuki:2540160},'@VER@',@EMBED@);
+const music=makePlayer({'my-tsurugi':2116800,mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816,otetsuki:2540160,
+ guest:1128960,claws:705600,assembly:1323000,'quiz-clock':441000},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
+// Scene selection is shared with the song book, even when the sound is off.
+const eventLevels={guest:.42,claws:.52,assembly:.42,complete:.42,failure:.42,rampage:.42,
+ 'quiz-start':.32,'quiz-clock':.32,'quiz-correct':.32,'quiz-incorrect':.32};
+function eventTrackLevel(id){return eventLevels[id]}
+// null reserves silence for other effects; '' leaves the ambient score alone.
+function eventTrack(v){
+ const q=v.quiz,a=v.jigsaw,g=v.visit;
+ if(q){
+  if(q.phase==='ask')return 'quiz-clock';
+  if(q.phase==='result')return q.options[q.pick]===q.answer?'quiz-correct':'quiz-incorrect';
+  return null;
+ }
+ if(a){
+  if(a.phase==='ready')return '';
+  if(a.phase==='countdown')return null;
+  if(['inspect','won'].includes(a.phase))return 'complete';
+  if(a.phase==='lost')return 'failure';
+  if(['rage','scatter','chase'].includes(a.phase))return 'rampage';
+  return 'assembly';
+ }
+ if(v.clip&&['ready','press','snap','pause'].includes(v.clip.phase))return 'claws';
+ if(v.clip&&['rage','dash','shred'].includes(v.clip.phase))return null;
+ if(g?.kind==='guest'&&g.i<9&&!['arrive','name'].includes(g.phase))return 'guest';
+ return '';
+}
+let eventCue=null;
+const preparedEvents=new WeakSet(),quizOpenings=new WeakSet(),eventResults=new WeakMap();
+function stopEventCue(){
+ const cue=eventCue;
+ eventCue=null;
+ for(const part of cue?.parts||[]){
+  if(part.begin>audio.currentTime)part.source.stop();
+  else fadeMusic(part,audio.currentTime,.025);
+ }
+}
+function startEventPart(cue,id,buffer,begin){
+ const source=audio.createBufferSource(),gain=audio.createGain(),loop=music.loopRegion(id);
+ source.buffer=buffer;gain.gain.value=eventTrackLevel(id);
+ source.connect(gain);gain.connect(gameOutput());
+ if(loop){
+  source.loop=true;source.loopStart=loop.offset;source.loopEnd=loop.offset+loop.period;
+ }
+ const part={source,gain,begin};
+ cue.parts.add(part);
+ source.onended=()=>{cue.parts.delete(part);source.disconnect();gain.disconnect()};
+ source.start(begin,loop?.offset??0);
+ cue.until=begin+buffer.duration;
+}
+function playEventCue(owner,id,when){
+ const cue=eventCue={owner,id,parts:new Set()};
+ const intro=id==='quiz-clock'&&!quizOpenings.has(owner);
+ const opening=intro?music.voice('quiz-start').catch(()=>null):null;
+ Promise.all([opening,music.voice(id)]).then(([start,buffer])=>{
+  if(eventCue!==cue||owner!==(s.quiz||s.jigsaw)||eventTrack(s)!==id||
+     !effectsEnabled()||popup.open||document.hidden||readingResume(s))return;
+  let at=Math.max(when,audio.currentTime);
+  if(start){
+   startEventPart(cue,'quiz-start',start,at);
+   quizOpenings.add(owner);
+   at+=1.1425; // The first woodblock hit follows the approved opening.
+  }
+  startEventPart(cue,id,buffer,at);
+  if(id!=='quiz-clock')eventResults.set(owner,id);
+ }).catch(()=>{});
+}
+function syncEventMusic(){
+ const owner=s.quiz||s.jigsaw,id=eventTrack(s);
+ const active=audio?.decodeAudioData&&settings.sound&&!popup.open&&!document.hidden;
+ if((owner||s.clip||s.visit)&&(!active||readingResume(s))){
+  stopEventCue();music.stop();return true;
+ }
+ const effects=effectsEnabled();
+ if(owner&&effects&&!preparedEvents.has(owner)){
+  preparedEvents.add(owner);
+  const ids=s.quiz?['quiz-start','quiz-clock','quiz-correct','quiz-incorrect']:['complete','failure','rampage'];
+  for(const name of ids)music.voice(name).catch(()=>{});
+ }
+ // The scattering animation can end just before the last note.
+ if(eventCue?.id==='rampage'&&eventCue.owner===owner&&id==='assembly'&&effects&&audio.currentTime<eventCue.until)return true;
+ if(eventCue&&(!effects||eventCue.owner!==owner||eventCue.id!==id))stopEventCue();
+ if(id===null){music.stop(!s.jigsaw);return true}
+ if(!id)return false;
+ lastCare='';
+ if(['guest','claws','assembly'].includes(id)){
+  if(owner)eventResults.delete(owner);
+  if(settings.bgm===false)music.stop();
+  else music.play(id,eventTrackLevel(id));
+  return true;
+ }
+ // Keep the quiz silent during the clue and reveal. A repeated clue or
+ // resumed question may restart the clock, but never repeats the sting.
+ const quiet=music.stop(!!s.quiz||id==='rampage');
+ if(!effects){
+  if(id==='quiz-clock')quizOpenings.add(owner);
+  else eventResults.set(owner,id);
+ }else if(!eventCue&&eventResults.get(owner)!==id){
+  // Assembly delay includes the 150 ms release of the previous loop.
+  playEventCue(owner,id,s.quiz?quiet:audio.currentTime+.3125);
+ }
+ return true;
+}
 // The album and live scene share one non-looping cue. A late fetch
 // must never start a second copy or leak into the next screen.
 let thrillCue=null,impactSource=null;
@@ -168,6 +270,7 @@ function syncMusic(){
  }
  stopThriller();
  if(syncRaceMusic(s.scene==='kitchen'?s.kitchen?.run:null))return;
+ if(syncEventMusic())return;
  if(!settings.sound||settings.bgm===false||document.hidden||popup.open||!audio){
   music.stop();return;
  }
@@ -180,7 +283,6 @@ function syncMusic(){
   else music.play(matchSong(s.match),.42);
   return;
  }
- if(s.clip&&['press','snap','pause','rage','dash','shred'].includes(s.clip.phase)){music.stop();return}
  const flow=s.flow?.kind;
  if(flow==='dusk'||flow==='dawn'){
   lastCare='';music.stop(false);return;

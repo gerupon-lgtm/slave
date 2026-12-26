@@ -650,8 +650,38 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  {
   const prior=settings,v=fresh();
   settings={sound:false,effects:false,bgm:false,heard:['opening']};
-  trial='test';unlockSongs('goods-gift');trackSceneSongs(v);trial=null;
+  trial='test';unlockSongs('goods-gift');trackSceneSongs(v);
+  trackSceneSongs({...v,scene:'jigsaw',jigsaw:{phase:'inspect'}});
+  trackSceneSongs({...v,quiz:{phase:'ask'}});trial=null;
   assert.deepEqual(settings.heard,['opening']);
+  const old=fresh();
+  ensureGuests(old).people[9].history.push({day:1,result:'drop',held:0});
+  restoreSongs(old);
+  assert(!canListen('guest')&&!canListen('claws')&&!canListen('assembly')&&!canListen('quiz-start'));
+  old.guests.people[0].history.push({day:1,result:'apart',held:0});
+  old.buildTimes={plane:201};old.catGuides={1:{correct:1,nature:'patient',hearty:false}};
+  old.log=[diaryLines.care.trim,diaryLines.play.jigRage].map(line=>'1日目　'+line);
+  restoreSongs(old);
+  assert(['guest','claws','assembly','complete','rampage','quiz-start','quiz-clock','quiz-correct'].every(canListen));
+  assert(!canListen('failure')&&!canListen('quiz-incorrect'));
+  settings.heard=['opening'];
+  const guest=(i,phase)=>trackSceneSongs({...v,scene:'care',visit:{kind:'guest',i,phase}});
+  guest(0,'arrive');guest(9,'delivery');assert(!canListen('guest'));
+  guest(0,'meet');assert(canListen('guest'));
+  const clip=phase=>trackSceneSongs({...v,scene:'clipping',clip:{phase}});
+  clip('sofa');assert(!canListen('claws'));clip('ready');assert(canListen('claws'));
+  const jig=phase=>trackSceneSongs({...v,scene:'jigsaw',jigsaw:{phase}});
+  jig('countdown');assert(!canListen('assembly'));
+  jig('watch');assert(canListen('assembly')&&!canListen('complete')&&!canListen('rampage'));
+  jig('rage');assert(canListen('rampage')&&!canListen('failure'));
+  jig('lost');assert(canListen('failure')&&!canListen('complete'));
+  jig('inspect');assert(canListen('complete'));
+  const quiz=(phase,pick=-1)=>trackSceneSongs({...v,scene:'room',quiz:{phase,pick,options:['one','two','three'],answer:'two'}});
+  quiz('clue');assert(!canListen('quiz-start')&&!canListen('quiz-clock'));
+  quiz('ask');assert(canListen('quiz-start')&&canListen('quiz-clock'));
+  quiz('reveal',1);assert(!canListen('quiz-correct')&&!canListen('quiz-incorrect'));
+  quiz('result',1);assert(canListen('quiz-correct')&&!canListen('quiz-incorrect'));
+  quiz('result',0);assert(canListen('quiz-incorrect'));
   v.claimedBonuses=['welcome'];v.log=['1日目　4コインでねこ座布団を置いた。'];
   v.diary.jobs=Array.from({length:20},(_,i)=>(i+1)+'food');
   restoreSongs(v);
@@ -679,7 +709,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   unlockSongs('otetsuki');
   assert.deepEqual(JSON.parse(localStorage.getItem(config)).heard.sort(),[...songKeys].sort());
   settings=prior;write(config,JSON.stringify(settings));
-  console.log('All 19 songs while muted, legacy receipts, random variants and trial isolation OK');
+  console.log('All '+songKeys.length+' songs while muted, legacy receipts, random variants and trial isolation OK');
  }
  const newer={...s,revision:s.revision+1};write(key,JSON.stringify(newer));
  activate('suspend');assert.equal(menu,'saveError');assert(blocked);

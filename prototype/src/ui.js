@@ -23,6 +23,7 @@ function stopShortSounds(){
  shortSounds.clear();
 }
 function stopBuzz(){
+ stopEventCue();
  stopRaceMusic();
  stopThriller();
  currentStamp=null;handSource=null;pauseHand(s.match);
@@ -164,7 +165,7 @@ function toggleMaster(){
  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
  updateSoundSwitch();
  if(!settings.sound){
-  stopGoodsCue();stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
+  stopGoodsCue();stopEventCue();stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
   stopShortSounds();
  }else unlockScore();
  if(!popup.open){
@@ -415,8 +416,8 @@ function activate(id,style=''){
  }
  if(s.quizInvite)delete s.quizInvite;
  if(!popup.open&&s.quiz&&['ask','clue'].includes(s.quiz.phase)){
-  if(id==='quiz-pass'){delete s.quiz;save();hud();return}
-  if(id==='quiz-again'&&s.quiz.phase==='ask'){watchClue(s.quiz);save();hud();return}
+  if(id==='quiz-pass'){stopEventCue();delete s.quiz;save();hud();return}
+  if(id==='quiz-again'&&s.quiz.phase==='ask'){stopEventCue();watchClue(s.quiz);save();hud();return}
  }
  if(!popup.open)dismissResume();
  if(menu==='resume'&&id==='back')id='continue';
@@ -454,7 +455,7 @@ function activate(id,style=''){
  if(id.startsWith('visit-'))return visitControl(id.slice(6));
  if(s.visit&&!popup.open&&!['menu','help','book','card','camera','masterAudio'].includes(id))return;
  if(id.startsWith('quiz-')){
-  if(!popup.open&&pickQuiz(s,Number(id.slice(5)))){unlockScore();sound(630);save();hud()}
+  if(!popup.open&&pickQuiz(s,Number(id.slice(5)))){stopEventCue();unlockScore();sound(630);save();hud()}
   return;
  }
  if(s.quiz){

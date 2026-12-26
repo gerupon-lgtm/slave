@@ -12,12 +12,12 @@ const audio={currentTime:2,decodeAudioData:async()=>({duration:fetches.at(-1)?.i
   const node={connect(g){this.g=g},start(t,offset){this.begin=t;this.offset=offset},stop(t){this.stopped=true;this.end=t}};
   tracks.push(node);return node;
  }};
-const env={menu:"",openingSource:null,openingDownbeat:0,audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
+const env={readingResume:()=>false,menu:"",openingSource:null,openingDownbeat:0,audio,settings:{sound:true},document:{hidden:false},popup:{open:false},s:{scene:'room'},trial:false,isPurring:()=>false,
  fetch:async url=>{
   assert(url.endsWith('?v='+ver));fetches.push(url);
   const path=url.slice(2).split('?')[0];
-  assert(fs.statSync(root+path).size>(/ready|fight|win|lose|goods-/.test(path)?12000:100000));
-  assert(fs.readFileSync(root+'sw.js','utf8').includes("'"+path+"'"));
+  assert(fs.statSync(root+path).size>(/ready|fight|win|lose|goods-|quiz-|complete|failure|rampage/.test(path)?12000:100000));
+  assert(fs.readFileSync(root+'sw.js','utf8').includes(JSON.stringify(path)));
   return {ok:true,arrayBuffer:()=>new ArrayBuffer(32)};
  }};
 const scene=fs.readFileSync(__dirname+'/src/scene-music.js','utf8').trim().replace('@VER@',ver).replace('@EMBED@','null');
@@ -26,7 +26,9 @@ const music=vm.runInNewContext(script.slice(0,script.indexOf(scene)+scene.length
 async function sync(id){
  env.syncMusic();await new Promise(r=>setImmediate(r));
  assert.equal(music.track,id);
- if(id){const t=tracks.at(-1);if(id==='my-tsurugi'){assert(t.loop&&t.loopStart===0&&t.loopEnd===48);return}if(id==='mole'){assert(t.loop&&t.loopStart===0&&t.loopEnd===40);return}if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
+ if(id){const t=tracks.at(-1);const period={guest:25.6,claws:16,assembly:30}[id];
+  if(period){assert(t.loop&&t.loopStart===.2&&t.loopEnd===.2+period);return}
+  if(id==='my-tsurugi'){assert(t.loop&&t.loopStart===0&&t.loopEnd===48);return}if(id==='mole'){assert(t.loop&&t.loopStart===0&&t.loopEnd===40);return}if(id==='dojo')assert.equal(t.loopEnd,.2+2171077/44100);assert(t.loop&&t.loopStart===.2&&t.loopEnd>49)}
 }
 (async()=>{
  const model=fs.readFileSync(__dirname+'/src/model.js','utf8');
@@ -239,6 +241,52 @@ async function sync(id){
  assert.equal(resumed.g.gain.rampAt,resumed.begin+.2);
  const lateGift=env.playGoodsCue(true);env.stopGoodsCue();await lateGift;
  assert.equal(tracks.at(-1),resumed);
+ // Event loops, independent settings and cancellation at scene boundaries.
+ env.s={scene:'room',visit:{kind:'guest',i:1,phase:'arrive'}};
+ await sync('room');
+ env.s.visit.phase='stay';await sync('guest');
+ assert.equal(tracks.at(-1).g.gain.value,.42);
+ delete env.s.visit;env.s.clip={phase:'ready'};await sync('claws');
+ assert.equal(tracks.at(-1).g.gain.value,.52);
+ env.s.clip.phase='rage';await sync('');delete env.s.clip;
+ const a=env.s.jigsaw={phase:'countdown'};
+ await sync('');a.phase='watch';await sync('assembly');
+ const build=tracks.at(-1);
+ audio.currentTime+=1;
+ a.phase='rage';await sync('');
+ const crash=tracks.at(-1);
+ assert.equal(build.g.gain.rampAt,audio.currentTime+.15);
+ assert.equal(crash.begin,audio.currentTime+.3125);
+ assert.equal(crash.g.gain.value,.42);
+ a.phase='scatter';await sync('');assert.equal(tracks.at(-1),crash);
+ a.phase='spectate';audio.currentTime+=2.67;await sync('');assert(!crash.stopped);
+ finishCue(crash);await sync('assembly');
+ a.phase='inspect';await sync('');const done=tracks.at(-1);
+ assert.equal(done.begin,audio.currentTime+.3125);
+ env.popup.open=true;await sync('');assert(done.stopped);
+ env.popup.open=false;a.phase='won';await sync('');assert.equal(tracks.at(-1),done);
+ env.settings.effects=false;a.phase='watch';await sync('assembly');
+ a.phase='lost';const previous=tracks.length;await sync('');assert.equal(tracks.length,previous);
+ delete env.s.jigsaw;
+ env.settings.effects=true;env.settings.bgm=false;
+ const q=env.s.quiz={phase:'ask',options:['yes','no'],answer:'yes',pick:0};
+ await sync('');const [intro,clock]=tracks.slice(-2);
+ assert.equal(clock.begin,intro.begin+1.1425);
+ assert.equal(clock.g.gain.value,.32);assert(clock.loop&&clock.loopStart===.2&&clock.loopEnd===10.2);
+ audio.currentTime=intro.begin+.2;q.phase='clue';await sync('');
+ assert(intro.stopped&&clock.stopped);
+ const beforeClock=tracks.length;
+ q.phase='ask';await sync('');assert.equal(tracks.length,beforeClock+1);
+ assert(tracks.at(-1).loop);
+ q.phase='reveal';await sync('');assert(tracks.at(-1).stopped);
+ q.phase='result';await sync('');const correct=tracks.at(-1);
+ assert(!correct.loop&&correct.g.gain.value===.32);
+ env.settings.sound=false;await sync('');assert(correct.stopped);
+ env.settings.sound=true;await sync('');assert.equal(tracks.at(-1),correct);
+ // A fast answer before the asynchronous decode also cancels both sources.
+ env.s.quiz={phase:'ask'};env.syncMusic();env.s.quiz.phase='reveal';await sync('');
+ assert.equal(tracks.at(-1),correct);
+ console.log('Event loop regions, cue gaps, clock cancellation and independent mute OK');
  console.log('Exclusive jingles, queued shopping, full fade, resume position and mute OK');
  console.log('Race music, timing, pause, encore, impact and final chord OK');
  console.log('Home match Ready B, Fight, independent effects and music settings OK');

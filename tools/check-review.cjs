@@ -70,7 +70,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(new Set(songIds).size,songIds.length);
   assert.equal(await p.locator('.songs button').count(),songIds.length);
   assert.deepEqual(await p.locator('.songs summary span').allTextContents(),
-    ['お迎え','いつもの暮らし','猫スリラーと夜の大運動会','ミニゲーム','勝敗と昇格']);
+    ['お迎え','いつもの暮らし','猫スリラーと夜の大運動会','ミニゲーム','組み立て','うちの子クイズ','勝敗と昇格']);
   assert(await groups.evaluateAll(elements=>elements.every(el=>!el.open&&
    el.querySelector('summary small').textContent===el.querySelectorAll('button:enabled').length+' / '+el.querySelectorAll('button').length&&
    [...el.querySelectorAll('button:disabled')].every(b=>/^\d+　？？？$/.test(b.textContent)))));
@@ -90,8 +90,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     assert.equal(await repeatButton.evaluate(el=>el.classList.contains('mint')),on);
    };
    await checkRepeat(false);
-   assert.deepEqual(await p.locator('.songs summary small').allTextContents(),['3 / 3','5 / 5','4 / 4','4 / 4','3 / 3']);
-   assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'13　ねこぱんち道場');
+   assert.deepEqual(await p.locator('.songs summary small').allTextContents(),['3 / 3','7 / 7','4 / 4','4 / 4','4 / 4','4 / 4','3 / 3']);
+   assert.equal(await p.locator('[data-act="listen-dojo"] small').textContent(),'15　ねこぱんち道場');
+   assert.equal(await p.locator('[data-act="listen-guest"] small').textContent(),'9　来客');
+   assert.equal(await p.locator('[data-act="listen-claws"] small').textContent(),'10　爪切り');
+   assert.match(await p.locator('[data-act="listen-assembly"]').textContent(),/説明書は猫の下/);
    assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
    for(const id of songIds){
     const group=groups.filter({has:p.locator('[data-act="listen-'+id+'"]')});
@@ -104,7 +107,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     assert(await p.evaluate(async id=>{
      const source=listening.source,clip=source.buffer;
      const raw=id==='promotion'?promotionSound():await music.voice(id);
-     const samples={room:2257920,toy:2565816,pet:2565818,search:2321053,dojo:2171077,otetsuki:2540160}[id];
+     const samples={room:2257920,toy:2565816,pet:2565818,search:2321053,dojo:2171077,otetsuki:2540160,
+      guest:1128960,claws:705600,assembly:1323000,'quiz-clock':441000}[id];
      if(!samples)return clip===raw&&clip.duration>0&&(!source.loopStart);
      const first=Math.round(.2*raw.sampleRate);
      if(clip.length!==Math.round(samples*raw.sampleRate/44100)||clip.numberOfChannels!==raw.numberOfChannels||

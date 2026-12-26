@@ -611,10 +611,7 @@ function loop(now){
   }
   if(s.quiz&&quizCall(s.quiz)>previousCall)touchSound('meow');
   if(s.quiz?.phase==='affection'&&s.life.phase==='headRub'&&previousLife!=='headRub')touchSound('nuzzle',1);
-  if(previousQuiz!==s.quiz?.phase){
-   if(s.quiz?.phase==='result')sound(s.quiz.options[s.quiz.pick]===s.quiz.answer?990:410);
-   save();
-  }
+  if(previousQuiz!==s.quiz?.phase)save();
   if(!previousOffer&&s.scene==='room'&&dojoOffer(s)){
    // A held direction led to the encounter. Only a new gesture can walk past.
    if(keys.size||press?.stick)s.life.goal={...s.p};
