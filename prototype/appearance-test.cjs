@@ -266,10 +266,23 @@ function checkVisitArt(run,pixels){
  for(const [age,left,right,y] of [['kitten',233,243,216],['young',232,244,215],['adult',232,245,214]]){
   for(const [step,t] of [0,.24,.5].entries()){
    guest(0,'hold',t,false,age);
+   const py=y-3*step;
    for(const [start,offset] of [[left,2],[right,0]]){
-    const x=start+2*step,py=y-3*step;
+    const x=start+2*step;
     assert.equal(pixel(x,py),skin,`${age} hand at ${x},${py}`);
     assert.equal(pixel(x+offset,py-8),'99a7ba',`${age} unsupported at ${x},${py}`);
+   }
+   // Follow the near sleeve around the bend, where a second outline used to cut it in two.
+   const sleeve='39bca5',bend=Math.min(212,py+2);
+   for(const [x,h] of [[262,196],[264,bend-4],[263,bend-2],[261,bend],[257,bend]]){
+    assert.equal(pixel(x,h),sleeve,`${age} split sleeve at ${x},${h}`);
+   }
+   assert.notEqual(pixel(267,213),sleeve,`${age} elbow sticks out`);
+   assert.notEqual(pixel(left+2*step,py+5),sleeve,`${age} far sleeve below palm`);
+   if(t===.5){
+    const pose=pixels(197,156,80,70);
+    guest(0,'happy',0,false,age);
+    assert(pose.equals(pixels(197,156,80,70)),`${age} arms jump after lift`);
    }
   }
  }

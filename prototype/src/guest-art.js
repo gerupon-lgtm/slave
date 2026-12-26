@@ -120,13 +120,28 @@ function visitorSleeve(col,x,y,side,pose,cradle){
  // The arm-free row of the atlas has a lower neckline on the six neighbours.
  const sx=x+side*11,sy=y-(col>=8&&col<=13?25:28);
  if(cradle){
-  const ex=x+side*16,ey=y-11;
   const hx=Math.round(cradle.x+(side<0?-5:8)*cradle.size);
   const hy=Math.round(cradle.y-8*cradle.size);
-  limb(sx,sy,ex,ey,4,color);
+  const ey=Math.min(y-12,hy+2);
+  // The far elbow stays behind the cat. Only its palm comes around the chest.
+  if(side<0){
+   for(const [radius,c] of [[4,ink],[2,color]]){
+    limbLayer(sx,sy,x-10,ey,radius,c);
+    limbLayer(x-10,ey,hx,hy,radius,c);
+   }
+  }
   return ()=>{
-   // Bend the elbow below the cat. Cup the chest and haunch with a small raised thumb.
-   limb(ex,ey,hx,hy,4,color);
+   if(side>0){
+    // Round the near sleeve in one outline. Tuck the elbow in as the wrist rises.
+    const ex=x+13;
+    for(const [radius,c] of [[4,ink],[2,color]]){
+     limbLayer(sx,sy,ex,ey-4,radius,c);
+     limbLayer(ex,ey-4,ex-1,ey-1,radius,c);
+     limbLayer(ex-1,ey-1,ex-4,ey,radius,c);
+     limbLayer(ex-4,ey,hx,hy,radius,c);
+    }
+    limbLayer(sx,sy,sx-3,sy,2,color);
+   }
    block(hx-4,hy-4,9,8,skin);
    r(hx+2*side-2,hy-5,5,2,ink);
    r(hx+2*side-1,hy-3,3,2,skin);
@@ -164,7 +179,7 @@ function guestSprite(v,x,y,pose){
  const col=pose&&i===4?1:guestColumn(v,i,variant);
  const cradle=pose==='hold'&&guestCradle(v,x,y);
  shadow(x,y,17,5);
- // Put the shoulders behind the torso and hair. Only the forearms can cross the cat.
+ // During a hold the near sleeve and both palms pass in front of the cat.
  const arms=pose&&[-1,1].map(d=>visitorSleeve(col,x,y,d,pose,cradle));
  // Same 80px cell and sole baseline as ownerBody, including during entry.
  g.save();g.translate(Math.round(x),Math.round(y));
