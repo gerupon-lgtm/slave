@@ -52,11 +52,13 @@ function calendarTick(v,ms,zone=calendarZone(),force=false){
  if(v.social&&socialAdvance(v,ms,date,force||zone!==prior,prior))changed=true;
  if(!a||a.date<date){
   if(companyCalendar(v,date))changed=true;
-  if(nyasaCalendar(v,date))changed=true;
   if(settleMonths(v,date))changed=true;
  }
  if(!a||a.zone!==zone||a.date<date){
   const latest=[a?.date||'',date,target].sort()[2];
+  // A new local Monday can arrive just from changing zones. Issue only
+  // the latest paper, even on a long absence, without another daily close.
+  nyasaCalendar(v,latest);
   if(v.social&&zone!==prior&&target>v.social.date){
    v.social.date=target;v.social.pending.date=target;
   }
@@ -69,6 +71,7 @@ function calendarTick(v,ms,zone=calendarZone(),force=false){
  if(setNotice(v,'leave',workInfo(v).leave>0&&fireEmployed(v)))changed=true;
  if(v.notices.list.some(x=>x.key==='fire')&&setNotice(v,'fire',fireEmployed(v)))changed=true;
  if(setNotice(v,'return',fireRetired(v)))changed=true;
+ if(setNotice(v,'offer',!!v.offer?.current))changed=true;
  if(setNotice(v,'mail',fanUnread(v)>0))changed=true;
  if(setNotice(v,'address',!!privacyNotice(v)))changed=true;
  return changed;
@@ -109,7 +112,7 @@ function validCalendar(v){
  }
  if(n===undefined)return true;
  return !!n&&Array.isArray(n.list)&&n.list.length<=64&&n.list.filter(x=>!x?.active).length<=30&&
-  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
+  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|offer|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
    [x.active,x.read,x.fresh].every(b=>typeof b==='boolean')&&(!x.fresh||x.active&&!x.read))&&
   new Set(n.list.map(x=>x.key)).size===n.list.length&&Array.isArray(n.shown)&&n.shown.every(k=>['social','leave','fire','return'].includes(k))&&
   new Set(n.shown).size===n.shown.length&&(n.last===''||companyDate(n.last));

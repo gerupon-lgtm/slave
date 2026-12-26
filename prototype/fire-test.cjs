@@ -1,7 +1,7 @@
 // Run the actual day transition, including payroll, offered moves, the
 // calendar, the market and the household's JSON save validator.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const files=['company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
+const files=['company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen','nyasa-ui','fire-ui'];
 const model=files.map(src=>fs.readFileSync(__dirname+'/src/'+src+'.js','utf8')).join('\n');
 new Function('assert',model+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v));
@@ -50,6 +50,65 @@ new Function('assert',model+'\n('+function verify(){
  for(const id of homeIds){
   const rent=residences[id].rent,home={...v,residence:id};
   assert.equal(fireProjection(home,[1]).totalDays,BigInt(Math.floor(180/rent)));
+ }
+ // Q34, T279. The price changes once as specified by each story, then
+ // stays flat. The game's normal trade, distribution and settlement code runs.
+ {
+  const rate=nyRate;
+  nyRate=()=>0;
+  const week=v=>{for(let i=0;i<7;i++)night(v)};
+  const home=worker(1);home.budget.coins=214;
+  assert(nyConfirm(home,nyQuote(home,3,'buy',100n)));
+  retire(home);assert.equal(wallet(home).coins,120);assert.deepEqual(fireWeeks(home),[]);
+  assert.match(fireWeeksReport(home),/記録なし/);
+  const day=home.day;
+  for(const reinvest of [false,true]){
+   const x=copy(home),f=x.nyasa.funds[3];
+   f.reinvest=reinvest;f.price='10200000';
+   assert(creditSocial(x,6,'ビュー報酬',financeDate(),1));assert(payCoins(x,2,'猫缶'));
+   assert(savePocket(x,0,'もなか用',0));assert(transferCoins(x,1,8,true));
+   assert.equal(fireWeeks(x)[0].cash,4n);
+   week(x);
+   const before=copy(x),[r]=fireWeeks(x);
+   assert.equal(fireWeeks(x).length,1);assert(!r.partial);
+   assert.equal(r.start,day);assert.equal(r.end,day+7);
+   assert.equal(r.rent,14n);assert.equal(r.spent,16n);
+   assert.equal(r.dividend,reinvest?0n:2n);assert.equal(r.cash,reinvest?-10n:-8n);
+   assert.equal(r.total,-8n*nyScale);assert.equal(r.funds,reinvest?2n*nyScale:0n);
+   assert.deepEqual(x,before);
+   assert(reserveMove(x,4,[{id:1,amount:4}]));assert.deepEqual(fireWeeks(x),[r]);
+   assert(payReservedMove(x,4));
+   const [current,closed]=fireWeeks(x);
+   assert(current.partial);assert.equal(current.cash,-4n);assert.deepEqual(closed,r);
+  }
+  const sale=copy(home);sale.nyasa.funds[3].price='7000000';
+  assert(nyConfirm(sale,nyQuote(sale,3,'sell',3n*nyUnit)));
+  week(sale);
+  const [sold]=fireWeeks(sale);
+  assert.equal(sold.income,0n);assert.equal(sold.sell,21n);
+  assert.equal(sold.cash,7n);assert.equal(sold.total,-44n*nyScale);
+  assert.match(fireWeeksReport(sale),/手持ちの収支　<b>＋7<\/b><br>総資産の増減　<b>−44<\/b>/);
+  const plan=copy(home);assert(nySet(plan,1,3n));week(plan);
+  const [saved]=fireWeeks(plan);
+  assert.equal(saved.invest,3n);assert.equal(saved.cash,-17n);assert.equal(saved.total,-14n*nyScale);
+  assert(nyConfirm(plan,nyQuote(plan,1,'buy',2n)));
+  assert.match(fireWeeksReport(plan),/第2週（途中）/);
+  assert.equal(fireWeeks(plan)[0].cash,-2n);assert.deepEqual(fireWeeks(plan)[1],saved);
+  for(let i=0;i<4;i++)week(plan);
+  assert.deepEqual(fireWeeks(plan).map(r=>r.week),[5,4,3,2]);
+  assert.equal(fireWeeks(plan).at(-1).invest,5n);
+  assert.deepEqual(fireWeeks(copy(plan)),fireWeeks(plan));
+  const short=copy(plan);short.nyasa.days=short.nyasa.days.slice(-16);
+  assert.deepEqual(fireWeeks(short).map(r=>r.week),[5,4]);
+  assert.match(fireWeeksReport(short),/これより前は記録なし/);
+  const huge=copy(home),income=10000000000000000002n;
+  assert(creditOffer(huge,coinValue(income),'出演料',financeDate(),1));night(huge);
+  assert.equal(fireWeeks(huge)[0].total,(income-2n)*nyScale);
+  for(const field of ['finance','nyasa']){
+   const missing=copy(plan);delete missing[field];assert.deepEqual(fireWeeks(missing),[]);
+  }
+  const missing=copy(plan);missing.finance.rows.pop();assert.deepEqual(fireWeeks(missing),[]);
+  nyRate=rate;
  }
  // T180–181, T289: the application day's promotion, bonus and new leave survive.
  v=worker(59);v.work.leave=0;workEngaged(v);
@@ -109,5 +168,5 @@ new Function('assert',model+'\n('+function verify(){
  const moving=copy(v);moving.relocation.stage='depart';
  assert(!fireChoice(moving,'cancel-transfer'));assert(!fireChoice(v,'apply'));
  assert(fireChoice(v,'cancel-transfer'));assert(!v.relocation);assert(!v.budget.offer);check(v);
- console.log('FIRE　試算・転勤・有休の自動消化・不足保留・手伝い・復職５回・給与と資産の復元 OK');
+ console.log('FIRE　試算・４週の現金収支と総資産・転勤・有休の自動消化・不足保留・手伝い・復職５回・給与と資産の復元 OK');
 }.toString()+')()')(assert);

@@ -1,7 +1,7 @@
 // No projection moves coins. Rent is always settled at the normal day boundary.
 const fireBtn=(key,label,style='')=>btn('fire-'+key,label,style);
 function fireLinks(v){
- const label={request:'退職までの予定',leave:'退職までの予定',off:'復職するには',return:'復職の予定'}[v.fire?.mode];
+ const label={request:'退職までの予定',leave:'退職までの予定',off:'退職後の家計・復職',return:'退職後の家計・復職の予定'}[v.fire?.mode];
  return fireBtn('menu',label||'退職後の家計を見る','mint');
 }
 function fireSummary(v){
@@ -18,7 +18,7 @@ function fireSummary(v){
 let fireReviewDay=0;
 function firePage(title,body){
  display('fire','<section class="fire">'+heading(title)+body+
-  (s.relocation?btn('back','戻る','link'):row(btn('cash-book','家計簿へ','link'),btn('back','部屋に戻る','link')))+'</section>');
+  (s.relocation?btn('back',fireMovePending(s)?'転勤を先にする':'戻る','link'):row(btn('cash-book','家計簿へ','link'),btn('back','部屋に戻る','link')))+'</section>');
 }
 function fireMenu(drop=0,mask=0,long=false){
  const f=s.fire,w=workInfo(s),pockets=ledgerInfo(s).pockets;
@@ -31,6 +31,7 @@ function fireMenu(drop=0,mask=0,long=false){
   '<b>現金で '+q.cashDays+' 日</b><b>投信も含めて '+q.totalDays+' 日</b></div></div>';
  let body=intro;
  if(f?.mode==='off')body+=fireBtn('return','復職するには','sun');
+ if(w.retired)body+=fireBtn('weeks-'+drop+'-'+mask+'-'+Number(long),'直近４週の収支を見る','mint');
  if(f&&!fireEmployed(s)){
   body+=fireSummary(s);
   if(f.mode==='request'||f.mode==='leave')body+=fireBtn('schedule','有休と最終給与の予定');
@@ -52,6 +53,30 @@ function fireMenu(drop=0,mask=0,long=false){
  if(w.retired)body+=btn('work-menu','今日の自由時間を見る');
  firePage(w.retired?'退職後の家計':'会社を辞めたら',body);
 }
+function fireWeeksReport(v){
+ const periods=fireWeeks(v);
+ const section=r=>{
+  const range=r.start+'日目の朝から'+(r.partial?'現在':r.end+'日目の朝')+'まで';
+  const line=(label,n)=>n?'<small>'+label+'　'+n+'</small>':'';
+  return '<h3>第'+r.week+'週'+(r.partial?'（途中）':'')+'</h3><small>'+range+'</small>'+
+   '<p>手持ちの収支　<b>'+nySigned(r.cash*nyScale)+'</b><br>総資産の増減　<b>'+nySigned(r.total)+'</b></p>'+
+   '<details name="fireWeek"><summary>入出金と投信の内訳</summary>'+
+   '<p>収入　'+r.income+line('SNS',r.social)+line('案件の謝礼',r.offer)+line('分配金の受取',r.dividend)+'</p>'+
+   '<p>支出　'+r.spent+line('家賃',r.rent)+line('買い物',r.buy)+line('修繕費',r.repair)+line('転居費',r.move)+'</p>'+
+   '<p>投信の購入　'+r.invest+'<br>売却の入金　'+r.sell+'<br>投信と端数の増減　'+nySigned(r.funds)+'</p></details>';
+ };
+ const oldest=periods.at(-1);
+ return '<small>退職初日（'+v.fire.since+'日目）の朝の精算後から、７ゲーム日ずつ。単位はコインです。</small>'+
+  (periods.length?periods.map(section).join(''):'<p>記録なし</p><small>退職後に記録のそろった期間だけを表示します。</small>')+
+  (oldest?.week>1&&periods.length<4?'<small>これより前は記録なし</small>':'')+
+  '<p>手持ちはふだんの財布、貯金、転居の確保分の合計です。総資産には投信と端数も含めます。</p>'+
+  '<small>売却は投信の取り崩しです。未入金の報酬や再投資分は手持ちに含めません。ここでは下落の試算を使いません。</small>';
+}
+function fireWeeksPage(drop,mask,long){
+ if(!fireRetired(s))return fireMenu();
+ firePage('直近４週の収支',fireWeeksReport(s)+
+  fireBtn('view-'+drop+'-'+mask+'-'+long,'退職後の家計に戻る','mint'));
+}
 function fireSchedulePage(){
  const w=workInfo(s),plan=fireSchedule(s),applying=fireEmployed(s);
  if(w.retired)return fireMenu();
@@ -65,7 +90,7 @@ function fireSchedulePage(){
   '<p>退職後は基本８時間の自由時間。給与は止まり、家賃 '+dwelling(s).rent+' は毎日必要です。役職と勤務実績は残り、家計簿から無料で復職を申し込めます。</p>';
  if(applying){
   if(fireMovePending(s))body+='<p>未出発の転勤があります。取り消すと会社補助は終了し、今の家に残ります。取消料はかかりません。</p>'+
-   fireBtn('cancel-transfer','転勤を取り消して退職を申し込む','sun')+btn('back','転勤を先にする');
+   fireBtn('cancel-transfer','転勤を取り消して退職を申し込む','sun');
   else body+=(wallet(s).offer?'<p>未回答の転勤の打診は終了します。</p>':'')+
    fireBtn('apply','退職を申し込む','sun');
  }
@@ -107,6 +132,7 @@ function fireAction(id){
  const key=id.slice(5),[action,arg,extra,more]=key.split('-');
  if(key==='menu'){fireReviewDay=0;return fireMenu()}
  if(action==='view')return fireMenu(Number(arg),Number(extra),more==='1');
+ if(action==='weeks')return fireWeeksPage(Number(arg),Number(extra),Number(more));
  if(key==='schedule')return fireSchedulePage();
  if(key==='return')return fireReturnPage();
  if(key==='review'&&fireReviewDay===s.day&&!fireNeedsHelp(s))return reflection();

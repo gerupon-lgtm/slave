@@ -106,6 +106,25 @@ function tests(){
  assert.equal(v.nyasa.active,days);assert.equal(nyNext(v),31);
  nyPlan(v,0,'resume');assert.equal(nyScheduled(v),2n);
  nyPlan(v,1,'remove');nyPlan(v,0,'remove');assert.equal(nyNext(v),33);
+ // T327. Rent pending on the evening of day 23. Preserve the schedule
+ // through reordering, a new amount, an extra fund and a save roundtrip.
+ v=state(100,10);nySet(v,1,3n);nySet(v,0,2n);
+ for(let k=0;k<13;k++)morning(v);
+ assert(nyHold(v));assert.equal(nyNext(v),31);assert(!nyHold(v));
+ nyPlan(v,0,'up');nySet(v,1,1n);nySet(v,2,4n,true);
+ assert.equal(v.nyasa.plans[2].start,38);
+ assert(validNyasa(v));const corrupt=copy(v);corrupt.nyasa.hold.orders[1][0]=1;
+ assert(!validNyasa(corrupt));const removed=copy(v);
+ v=copy(v);v.budget.coins=5;morning(v);
+ assert.equal(v.budget.coins,2);assert(!v.nyasa.hold);assert(!nyasaMorning(v,date));
+ assert.deepEqual(v.nyasa.trades.slice(-2).map(t=>t.slice(1,3)),[[1,'auto'],[0,'miss']]);
+ for(let k=0;k<7;k++){v.budget.coins=5;morning(v)}
+ assert.deepEqual(v.nyasa.trades.slice(-2).map(t=>t.slice(1,3)),[[0,'auto'],[1,'auto']]);
+ assert.equal(v.budget.coins,2);
+ nyPlan(removed,1,'remove');nyPlan(removed,0,'remove');nyPlan(removed,2,'remove');
+ nySet(removed,1,2n);assert.equal(nyNext(removed),30);
+ removed.budget.coins=4;morning(removed);
+ assert.equal(removed.nyasa.plans[0].missed,0);assert.equal(removed.budget.coins,2);
  // 365-day accounting and stale/malformed saves.
  v=state(9000);nySet(v,1,10n);
  for(let i=1;i<=366;i++){

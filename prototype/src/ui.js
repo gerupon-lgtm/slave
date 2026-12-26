@@ -36,6 +36,7 @@ function stopBuzz(){
 let resumeHold=null;
 const resumeSeconds=3;
 function resumeBoard(){
+ if(clinicAway(s))return clinicMenu();
  close();
  if(!trial)resumeDoorstep(s);
  blend=null;viewOwner=null;lastView='';
@@ -58,6 +59,9 @@ function display(k,html){
  if(!welcoming(k)||!welcoming(menu))music.stop(!welcoming(menu),k==='estate'?.18:musicRelease);
  if(!popup.open&&k!=='title')stopBuzz();
  const changed=popup.open&&(menu!==k||k==='tutorial');
+ if(testEdition&&trial&&currentCheck&&/^(clinic|eco)-/.test(currentCheck.id)&&
+    ['clinic','finance','work','offer','privacy','watch','fire','social','fan','nyasa'].includes(k))
+  html+=btn('check-result','判定を見る','link');
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
  if(!popup.open)showDialog();
@@ -106,7 +110,7 @@ function fitsSave(v,raw=JSON.stringify(v)){
  const digits=resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0);
  const media=typeof watchStorageSize==='function'?watchStorageSize(v):watchMediaSize(v);
  if(media>watchLimit||raw.length-digits-media/2>saveLimit+householdLimit)return false;
- const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,social,nyasa,fan,privacy,offer,fire,...base}=v;
+ const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,social,nyasa,fan,privacy,offer,fire,clinic,firstMeeting,...base}=v;
  return JSON.stringify(base).length-digits<=saveLimit;
 }
 // A finite JS number takes at most 25 characters. Only exports carry songs.
@@ -132,7 +136,7 @@ function save(verify=false,state=s){
  }catch{problem='端末保存不可・設定で書き出し'}
 }
 function suspendGame(){
- if(trial||fromTitle||!started||popup.open&&!['menu','saveError'].includes(menu))return;
+ if(trial||fromTitle||!started||popup.open&&!['menu','saveError','clinic'].includes(menu))return;
  if(recording){flash('録画を停止してから中断できます。');return}
  // Settle held controls before taking the same snapshot used for a cold launch.
  keys.clear();pendingTap=null;releasePointer();pauseHand(s.match);
@@ -424,6 +428,8 @@ function startTrial(state,showCard=false,check=null){
  if(check&&s.match)prepareMatchVoice();
  if(showCard)card();
  else if(check?.id==='diary')book();
+ else if(check?.id.startsWith('clinic-'))clinicMenu();
+ else if(check?.id.startsWith('eco-'))openEconomyCheck(check.id);
 }
 function canSkipMeal(){
  return (!fromTitle||!!trial)&&!s.intro&&s.meal==='empty'&&dayContext();
@@ -458,6 +464,7 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(testEdition&&trial&&currentCheck)checkControl(id);
  if(!testEdition&&['lab','checks','purpose','retry','replay','flehmenRates','thrillerRates','tryHome','compareHome'].includes(id))return;
  if(testEdition&&menu==='lab'&&id==='allSongs')return songsPage(true);
  if((id==='credits'||menu==='songs'||menu==='credits')&&creditAction(id))return;
@@ -473,6 +480,7 @@ function activate(id,style=''){
  }
  if(!popup.open)dismissResume();
  if(menu==='resume'&&id==='back')id='continue';
+ if(id==='back'&&(!fromTitle||trial)&&clinicAway(s)&&menu!=='suspended')return clinicMenu();
  if(id==='suspend')return suspendGame();
  if(menu==='suspended'){
   if(id==='savedTitle')title();
@@ -517,6 +525,7 @@ function activate(id,style=''){
   if(id.startsWith('notice-'))return noticeAction(id);
   if(id==='office-welcome')return welcomeColleague();
   if(id.startsWith('office-'))return companyAction(id);
+  if(id.startsWith('clinic-'))return clinicAction(id);
   if(id.startsWith('living-'))return livingAction(id);
  }
  if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
@@ -654,6 +663,7 @@ function activate(id,style=''){
    startTrial(home);
    return;
   }
+  home.firstMeeting={...litters[settings.litterIndex]};
   s=home;fromTitle=false;started=true;
   setNotice(s,'social',true);
   if(save(!!received)&&received)unlockSongs('goods-gift');
@@ -738,7 +748,10 @@ function activate(id,style=''){
  case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
   if(privacyDue(s))return privacyMenu();
   if(!trial&&calendarTick(s,Date.now())&&!save(true))return errorPage(problem);
-  if(typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return fireRentMenu();
+  if(typeof fireNeedsHelp==='function'&&fireNeedsHelp(s)){
+   if(nyShouldHold(s)&&!financeCommit(nyHold))return;
+   return fireRentMenu();
+  }
   beginFlow(s,'dusk');close();break;
  case 'food':
   if(s.scene!=='room')return;

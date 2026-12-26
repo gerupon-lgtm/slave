@@ -78,6 +78,7 @@ function interact(pt,down){
   const inFur=s.napTouch?Math.hypot((pt.x-180)/112,(pt.y-188)/65)<1:(Math.hypot((pt.x-154)/54,(pt.y-204)/52)<1||
    Math.hypot((pt.x-222)/75,(pt.y-236)/47)<1||
    Math.hypot((pt.x-235)/53,(pt.y-(s.touch.bristle>=3?191:215))/38)<1);
+  const inspect=testEdition&&trial&&currentCheck?{level:s.touch.bristle||0,phase:s.touch.phase,travel:s.touch.travel}:null;
   const prev=press.fur;press.fur=inFur?{x:pt.x,y:pt.y}:null;
   if(!inFur)delete press.backStart;
   if(!down&&prev&&inFur){
@@ -93,6 +94,7 @@ function interact(pt,down){
     else stopPurr(true);
    }
   }
+  if(inspect)checkPetResult(pt,inFur,prev,inspect);
  }else if(s.scene==='food'){
   if(down&&dist(pt,{x:87,y:296})<58)activate('serve');
  }else if(down&&pt.x<75&&pt.y>114&&pt.y<174)activate('food','dish');

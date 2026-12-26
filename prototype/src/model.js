@@ -1135,6 +1135,7 @@ function note(s,msg){
 }
 function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
+ if(s.clinic&&clinicAway(s))return false;
  if(privacyDue(s)||typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return false;
  socialKeepPhotos(s);
  watchNight(s);
@@ -1479,6 +1480,7 @@ function resume(s,now){
  if(s.scene==='room'&&inLap(s))lapReturn(s,(now-s.saved)/1000);
  s.deferred+=Math.max(0,(now-s.saved)/1000);
  s.saved=Math.max(now,s.saved);
+ if(s.clinic&&clinicAway(s))return;
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
 }
 // Each cause gets one draw per game day, shared across saves and re-entries.
@@ -1785,10 +1787,16 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
+ if(s.clinic!==undefined&&!validClinic(s))return false;
  if(!validNyasa(s)||!validOffer(s))return false;
  if(!validWatch(s)||!validCalendar(s)||!validWork(s)||!validFinance(s)||!validLiving(s))return false;
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
+ if(s.firstMeeting!==undefined){
+  const m=s.firstMeeting;
+  if(!m||!adoption||Object.keys(m).length!==3||m[adoption.id]!==adoption.catSex||
+    !litters.some(l=>Object.keys(kittens).every(key=>l[key]===m[key])))return false;
+ }
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||
   (adoption.catSex!==undefined&&!['male','female'].includes(adoption.catSex))||!validTraits(adoption)||
   (adoption.chosenCoat===undefined?kittens[adoption.id].coat!==s.coatId:

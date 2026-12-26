@@ -1,0 +1,15 @@
+.clinic{min-width:0;overflow-wrap:anywhere;line-break:strict}
+.clinicHead small{display:block;color:#93e2d0;font-size:13px;text-align:center}
+#popup .clinicHead h2{font-size:clamp(18px,5vw,22px);line-height:1.4;margin:3px 0 10px;text-align:center}
+#clinicArt{display:block;width:100%;height:auto;aspect-ratio:auto;pointer-events:none;border-radius:8px;image-rendering:pixelated;background:#f5d49b}
+#popup .clinicStory{margin:12px 0;padding:9px 12px;background:#15152d;color:#fff2d5;border-left:3px solid #efaa6b;border-radius:3px 8px 8px 3px;font-size:15px;line-height:1.55}
+.clinic .row{gap:6px}
+.clinic button{line-height:1.35;min-height:42px}
+.clinicLog{padding:6px 4px;margin:4px 0;color:#a8eddf;font-size:14px}
+.clinicLog summary{padding:5px 0;cursor:pointer}
+.clinicLog p{font-size:14px;color:#eae3f7}
+@media(max-height:610px){
+ #popup:has(>.clinic){padding:10px 14px}
+ #popup .clinicStory{margin:7px 0;font-size:14px}
+ .clinic button{margin-block:3px}
+}

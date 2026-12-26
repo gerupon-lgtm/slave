@@ -96,6 +96,10 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/女の子/);
  assert.match(popup.innerHTML,/もなか/);activate('begin');
  assert.equal(s.adoption.id,'lace');assert.equal(s.adoption.catSex,'female');assert.equal(s.residence,'studio');
+ assert.deepEqual(s.firstMeeting,litters[0]);
+ assert.deepEqual(JSON.parse(localStorage.getItem(key)).firstMeeting,litters[0]);
+ assert(valid(s));assert(!valid({...s,firstMeeting:litters[1]}));
+ const older=JSON.parse(JSON.stringify(s));delete older.firstMeeting;assert(valid(older));
  let now=10;function run(n){for(let i=0;i<n;i++){now+=50;advance(now);loop(now)}}
  function readResume(){
   activate('continue');assert(readingResume(s));assert.match($('say').textContent,/つづきから/);

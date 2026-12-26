@@ -179,9 +179,25 @@ function nyasaMarket(v,date=financeDate(),draw){
  return coinValue(cash);
 }
 
-function nyNext(v){
+// Freeze the eligible instalments at the first rent prompt. The amount of
+// available cash and execution price are still determined at settlement.
+function nyDue(a,day){
+ return a.anchor&&(day-a.anchor)%7===0?
+  a.plans.filter(p=>!p.paused&&p.start<=day).map(p=>[p.i,p.amount]):[];
+}
+function nyShouldHold(v){
  const a=v.nyasa;
- return a.anchor?a.anchor+7*(Math.floor((v.day-a.anchor)/7)+1):v.day+7;
+ return !!a?.anchor&&!a.hold&&(v.day+1-a.anchor)%7===0;
+}
+function nyHold(v){
+ if(!nyShouldHold(v))return false;
+ const a=v.nyasa;
+ a.hold={day:v.day+1,anchor:a.anchor,active:a.plans.some(p=>!p.paused),orders:nyDue(a,v.day+1)};
+ return true;
+}
+function nyNext(v){
+ const a=v.nyasa,day=a.hold?.day??v.day;
+ return a.anchor?a.anchor+7*(Math.floor((day-a.anchor)/7)+1):v.day+7;
 }
 function nyScheduled(v,day=nyNext(v)){
  return v.nyasa.plans.reduce((sum,p)=>sum+(!p.paused&&p.start<=day?BigInt(p.amount):0n),0n);
@@ -255,16 +271,20 @@ function nyasaMorning(v,date=financeDate()){
  const a=v.nyasa;
  if(!a||a.day!==v.day||a.settled>=v.day)return false;
  a.settled=v.day;
- if(a.plans.some(p=>!p.paused))a.active++;
- if(a.anchor&&(v.day-a.anchor)%7===0){
+ const held=a.hold,orders=held?.orders??nyDue(a,v.day);
+ delete a.hold;
+ if(held?.active??a.plans.some(p=>!p.paused))a.active++;
+ if(orders.length){
   const misses=[];
-  for(const p of a.plans){
-   if(p.paused||p.start>v.day)continue;
-   const coins=BigInt(p.amount),available=BigInt(unreserved(v));
-   if(available>=coins&&nyBuy(v,p.i,coins,true,date))nyClear(v,p);
-   else{
-    nyRow(v,p.i,'miss',coins*nyScale,0,0,available);
-    if(++p.missed===3)misses.push(p);
+  for(const [i,amount] of orders){
+   // A removed plan can settle once. A re-created plan has its own streak.
+   const p=a.plans.find(item=>item.i===i&&item.start<=v.day);
+   const coins=BigInt(amount),available=BigInt(unreserved(v));
+   if(available>=coins&&nyBuy(v,i,coins,true,date)){
+    if(p)nyClear(v,p);
+   }else{
+    nyRow(v,i,'miss',coins*nyScale,0,0,available);
+    if(p&&++p.missed===3)misses.push(p);
    }
   }
   if(misses.length){
@@ -288,7 +308,7 @@ function validNyasa(v){
  const signed=x=>amount(x)||typeof x==='string'&&/^-[1-9]\d*$/.test(x);
  const pos=x=>amount(x)&&x!=='0';
  if(!shape(a,['start','day','settled','seed','climate','left','cool','broker','welcome','ordered','funds',
-   'dust','paid','received','anchor','plans','active','count','total','news','days','opening','trades','marks'])||
+   'dust','paid','received','anchor','plans','active','count','total','news','days','opening','trades','marks',...(a.hold?['hold']:[])])||
   !nat(a.start)||!a.start||a.day!==v.day||a.settled!==v.day||!nat(a.seed,4294967295)||
   ![-2,-1,0,1].includes(a.climate)||!nat(a.left,a.climate===1?13:a.climate===-1?9:0)||!nat(a.cool,30)||
   !nat(a.broker,3)||typeof a.welcome!=='boolean'||typeof a.ordered!=='boolean'||
@@ -301,9 +321,16 @@ function validNyasa(v){
   typeof f.reinvest==='boolean'&&(nyFunds[i].cap||!f.reinvest)))return false;
  const check=a.funds.reduce((n,f)=>n+nyWorth(f)-BigInt(f.cost)+BigInt(f.realized)+BigInt(f.income),0n);
  if(check!==nyProfit(v))return false;
+ if(a.hold){
+  const h=a.hold;
+  if(!shape(h,['day','anchor','active','orders'])||h.day!==v.day+1||!nat(h.anchor)||h.anchor<a.start||
+   (h.day-h.anchor)%7||typeof h.active!=='boolean'||!Array.isArray(h.orders)||h.orders.length>5||
+   (!h.active&&h.orders.length)||!h.orders.every(row=>Array.isArray(row)&&row.length===2&&nat(row[0],4)&&pos(row[1]))||
+   new Set(h.orders.map(row=>row[0])).size!==h.orders.length)return false;
+ }
  if(!Array.isArray(a.plans)||a.plans.length>5||!!a.plans.length!==!!a.anchor||
   !a.plans.every(p=>shape(p,['i','start','amount','paused','missed','notice'])&&nat(p.i,4)&&
-   nat(p.start,v.day+14)&&p.start>a.anchor&&(p.start-a.anchor)%7===0&&pos(p.amount)&&
+   nat(p.start,(a.hold?.day??v.day)+14)&&p.start>a.anchor&&(p.start-a.anchor)%7===0&&pos(p.amount)&&
    typeof p.paused==='boolean'&&nat(p.missed)&&typeof p.notice==='string'&&
    (p.missed<3?p.notice==='':/^[0-4]{1,5}$/.test(p.notice)&&p.notice.includes(p.i)))||
   new Set(a.plans.map(p=>p.i)).size!==a.plans.length)return false;

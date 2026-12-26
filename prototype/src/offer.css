@@ -10,4 +10,4 @@
 .offer button{min-width:0;white-space:normal;text-wrap:balance;line-height:1.45}
 .offer .row{flex-wrap:wrap}
 .offer .row button{flex:1 1 6em}
-.offerScene{display:block;margin:12px auto 4px;width:100%;max-width:320px;height:auto;image-rendering:pixelated;border-radius:7px}
+.offerScene{display:block;aspect-ratio:auto;touch-action:pan-y;margin:12px auto 4px;width:100%;max-width:320px;height:auto;image-rendering:pixelated;border-radius:7px}

@@ -3036,6 +3036,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(JSON.stringify(s),diaryBefore);activate('back');
   }
   if(c.id==='card'){assert.equal(menu,'card');assert.match(popup.innerHTML,/19 \/ 20/);activate('back')}
+  if(/^(clinic|eco)-/.test(c.id)){
+   assert(popup.open&&menu!=='checkInfo'&&menu!=='checks',c.id);
+   assert.match(popup.innerHTML,/data-act="check-result"/,c.id);
+   const before=JSON.stringify(s);
+   activate('check-result');assert.equal(menu,'judgement',c.id);assert(popup.innerHTML.includes(c.id));
+   assert.equal(JSON.stringify(s),before,c.id);
+   activate('check-retry');assert.equal(JSON.stringify(s),before,c.id);
+   close(); // Render the underlying room for the common animation checks below.
+  }
   assert(!popup.open&&!$('checkBar').hidden&&trial&&valid(s),c.id);
   if(c.id==='more')assert(voice?.src);
   if(c.id==='quiet')assert(!voice);

@@ -3,7 +3,7 @@
 const topics={
  kitchen:'台所・お風呂',
  food:'ごはん・水',touch:'ふれあい',play:'遊び',rest:'ひざ・休憩',care:'トイレ・掃除',
- room:'部屋・箱',window:'窓辺',guests:'来客・配達',gesture:'しぐさ',dojo:'道場',other:'その他'
+ room:'部屋・箱',window:'窓辺',guests:'来客・配達',gesture:'しぐさ',dojo:'道場',clinic:'通院',company:'仕事・家計',media:'SNS・猫の仕事',other:'その他'
 };
 const topicByText=new Map();
 for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
@@ -12,7 +12,13 @@ for(const [key,lines] of Object.entries({...diaryLines,kitchen:kitchenLines})){
 for(const [id,story] of Object.entries(roomStories))topicByText.set(story[5],['night-glass','rain-drop','window-cat','sun-patch','veranda'].includes(id)?'window':'room');
 for(const line of [...Object.values(moveLines),...homeIds.map(arrivalLine)])topicByText.set(line,'room');
 for(const id of Object.keys(carrierTools))for(const won of [true,false])topicByText.set(invitationLine(id,won),'room');
+for(const job of Object.values(offerTypes))for(const result of Object.values(offerResults))topicByText.set(job.name+'　'+result,'media');
+for(const [gift,,line] of Object.values(fanGifts))topicByText.set(gift+'　'+line,'media');
 function topicFor(text){
+ if(text.startsWith('通院　'))return 'clinic';
+ if(/^(月収　|辞令　|復職　|退職　|今朝は管理会社|朝寝坊３日目。|家で過ごす朝が30日。)/.test(text)||text.endsWith('と朝のひなたを分け合うのも、今日で10日目。'))return 'company';
+ if(/^(見守りで初めて見た姿　|ただいま。)/.test(text))return 'room';
+ if(/^(事務所経由で、|管理会社から|問い合わせが収まった。|家族と荷物は新居へ。|「発売に間に合わないため、|掲載された雑誌が届いた。|テレビの向こうにも、)/.test(text))return 'media';
  if(text.startsWith('来客　')||text.startsWith('引っ越し前日、ご近所さん'))return 'guests';
  if(text.endsWith(diaryLines.dojo.win)||text.endsWith(diaryLines.dojo.bored))return 'dojo';
  return topicByText.get(text)||'other';

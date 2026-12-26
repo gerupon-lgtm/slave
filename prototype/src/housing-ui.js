@@ -121,6 +121,12 @@ function relocationPanel(){
 function relocationCaption(v){
  const j=v.relocation,m=j.stage,t=j.t;
  const reply={call:'ぴくっ。名前に反応した。',wait:'そっと見守ろう。',finger:'すんすん。',snack:'カリ、カリ。',blanket:'いつもの匂いだ。',stroke:'ごろごろ……。'};
+ if(m==='hide'&&v.clinic){
+  const cue=clinicCarrierCue(v);
+  if(cue==='door')return '病院へ行った日みたいに、扉の音で隠れた。';
+  if(cue==='bag')return '見覚えのあるキャリー。さっと姿を隠した。';
+  if(cue==='calm')return '前にも入ったキャリー。どこからか見ている。';
+ }
  if(m==='ready')return '引っ越し前日。ご近所さんが手土産を持って、猫にお別れ。';
  if(j.reply)return reply[j.reply];
  if(m==='lure'&&v.hearty&&t%8>5.8)return 'ごはんの袋が鳴ると、耳がぴん。';

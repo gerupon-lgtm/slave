@@ -148,6 +148,9 @@ function nyPlans(focus=''){
  let body='<div class="nyCard">'+(a.plans.length?'次の共通日　'+next+'日目（あと'+(next-s.day)+'回就寝）<br>予定 '+amount+' コイン':'最初の設定から７回寝ると初回')+
   '<small>今の財布 '+wallet(s).coins+' − 次の家賃 '+dwelling(s).rent+'<br>今の余裕 '+free+' コイン</small></div>'+
   '<p>残高が足りない朝は上から順に、定額で買えるものだけ購入します。貯金や転居用の確保額は使いません。</p>';
+ if(a.hold)body='<p>家賃の精算待ち　'+a.hold.day+'日目の積立は'+
+  (a.hold.orders.map(([i,n])=>nyFunds[i].short+' '+n).join(' → ')||'なし')+
+  '。ここでの変更は、その朝の精算後から反映します。</p>'+body;
  a.plans.forEach((p,j)=>{
   const i=p.i,name=nyFunds[i].short;
   body+='<article'+(focus.includes(String(i))?' class="nyFocus"':'')+'><b>'+(j+1)+'　'+name+'　'+p.amount+'</b>'+

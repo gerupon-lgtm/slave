@@ -40,6 +40,35 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert.equal(v.calendar.date,'2026-03-08');
  assert(calendarTick(v,t+5*h,'America/Los_Angeles'));assert.equal(v.calendar.date,'2026-03-08');
  assert.equal(v.day,1);
+ // T424. A flight crosses Monday without crossing midnight in the old zone.
+ // Publish the local issue immediately, but leave unpaid views for a real close.
+ const la='America/Los_Angeles',tokyo='Asia/Tokyo',depart=Date.parse('2026-03-08T16:00:00Z');
+ let trip=fresh();
+ assert(calendarTick(trip,depart,la));assert.equal(trip.nyasa.news[0].week,'2026-03-02');
+ const beforeTravel=copy(trip);
+ socialState(trip,depart,trip.calendar.date);
+ trip.catTime+=5;assert(watchRecord(trip,watchHome(trip,'hand'),'video'));
+ const id=socialCreate(trip,0),draft=socialDraft(trip,id);
+ assert(socialSpend(trip,id,draft.left,draft.left));assert(socialPublish(trip,id,()=>.6));
+ socialGain(trip,socialPost(trip,id),1000,trip.social.date);
+ assert(calendarTick(trip,depart+h,tokyo));assert.equal(trip.calendar.date,'2026-03-09');
+ assert.deepEqual(trip.nyasa.news.map(x=>x.week),['2026-03-09','2026-03-02']);
+ trip.nyasa.news[0].read=true;
+ const issued=copy(trip.nyasa);
+ for(const [offset,region] of [[2,la],[3,tokyo],[4,tokyo]]){
+  trip=copy(trip);calendarTick(trip,depart+offset*h,region);check(trip);
+  assert.deepEqual(trip.nyasa,issued);assert.equal(trip.social.report,null);
+  assert.equal(wallet(trip).coins,16);assert.equal(trip.day,1);
+ }
+ for(const offset of [23,24]){
+  calendarTick(trip,depart+offset*h,tokyo);check(trip);
+  assert.deepEqual(trip.nyasa,issued);
+  assert.equal(wallet(trip).coins,17);assert.equal(trip.social.report.coins,1);
+ }
+ // A long absence ending on the same crossing must not backfill last week's issue.
+ assert(calendarTick(beforeTravel,Date.parse('2026-09-06T17:00:00Z'),tokyo));
+ assert.deepEqual(beforeTravel.nyasa.news.map(x=>x.week),['2026-09-07','2026-03-02']);
+ check(beforeTravel);
  assert(setNotice(v,'leave',true));assert(!setNotice(v,'leave',true));
  assert(!dailyNotice(v,false));assert.equal(dailyNotice(v,true),'leave');assert(!dailyNotice(v,true));
  assert(calendarTick(v,t+72*h,zone));assert(setNotice(v,'leave',true));assert(!dailyNotice(v,true));

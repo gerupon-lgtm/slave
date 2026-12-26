@@ -786,6 +786,16 @@ function registerChecks(){
  add('dusk','おやすみから翌朝へ','フクロウ、暗転、朝のジングルと鳥の声。',v=>beginFlow(v,'dusk'));
  add('dawn','朝の始まり','朝のジングル、鳥の声と明るくなる部屋。',v=>beginFlow(v,'dawn'));
  for(const id of outcomes)add('morning-'+id,'前日・'+({early:'先に戻った',called:'呼ばれて戻った',stayed:'そばにいた',selfReturn:'猫だけ戻った'})[id],'２日目の朝、食事前のしぐさ。',null,id);
+ group='猫の体調と通院';
+ for(const [id,label,hint] of [
+  ['check','初めての健診','隠れた子を探して、キャリーに誘ってみよう。'],
+  ['vaccine','予防接種','先生にお願いし、そばで声をかけます。'],
+  ['watch','いつもと違う朝','家で様子を見たあと、病院で相談できます。'],
+  ['again','２度目の通院','前回の経験でキャリーへの反応が変わります。'],
+  ['floor','薬を飲んだふり','床を確かめます。服薬は後回しにもできます。']
+ ])add('clinic-'+id,label,hint,v=>{if(!clinicTrial(v,id))throw Error(id)});
+ group='家計・仕事・SNS・NYASA';
+ addEconomyChecks(add);
 }
 registerChecks();
 
@@ -863,6 +873,7 @@ function checkInfo(c){
  (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
  (c.id==='night'?btn('check-race-track','曲　'+(racePreview||'ランダム')+'　⇄')+
   btn('check-race-delay','号砲から曲まで　'+raceLabels[previewDelay??raceTiming()]+'　⇄')+btn('check-bake','ホットケーキを焼くところから','mint'):'')+
+ (currentCheck===c&&trial?btn('check-result','判定を見る','mint'):'')+
  coatSelector()+btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
  '<p><small>確認中の記録は終了時に消えます。</small></p>'+
  (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
@@ -905,11 +916,12 @@ function releaseStampResult(){
 for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,releaseStampResult,true);
 function setCheck(c){
  currentCheck=c;
+ if(!c||checkDecision?.home!==s)startDecision();
  heldStamp=c?.id==='stamp-zero'&&s.diary.stamp?.kind==='toy'?s.diary.stamp:null;
  const bar=$('checkBar');bar.hidden=!c;
  if(!c){bar.innerHTML='';syncCheckLink();return}
  syncCheckLink('#event='+c.id);
- bar.innerHTML=btn('info-'+c.id,c.name,'checkName')+btn('check-retry','もう一度','mint')+
+ bar.innerHTML=btn('info-'+c.id,c.name,'checkName')+btn('check-result','判定')+btn('check-retry','もう一度','mint')+
   (nextCheck()?btn('check-next','次へ'):'<button disabled>次へ</button>')+btn('checks','一覧')+btn('check-exit','終了');
 }
 function runCheck(c){
@@ -941,6 +953,7 @@ function checkAction(id){
  if(recording){flash('録画を停止してから切り替えてください。');return true}
  unlockScore();
  if(menu==='checks')checkScroll=$('checkList').scrollTop;
+ if(id==='check-result'){decisionPage();return true}
  if(id==='check-bake'){
   const v=checkState();v.coatId=previewId();v.clock=3600;
   enterKitchen(v);startTrial(v,false,checks.find(c=>c.id==='night'));

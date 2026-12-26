@@ -70,8 +70,30 @@ async function run(browser,width){
   assert.deepEqual(await state(),[3,'on',1,1,1,1,true]);
   await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
   assert.deepEqual(await state(),[3,'on',1,1,1,1,true]);
+  // T327. Enter the rent prompt through the actual bedtime control. A later
+  // transfer can fund tomorrow's order, but cannot switch its priority.
+  await page.evaluate(()=>{
+   s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
+   started=true;fromTitle=false;close();
+   s.budget={...wallet(s),coins:19};s.work=freshWork();s.fire={mode:'off',since:1,returns:0,help:0,choice:0};
+   nyasaCalendar(s,financeDate());s.nyasa.welcome=true;nySet(s,1,3n);nySet(s,0,2n);
+   for(let k=0;k<6;k++)if(!tomorrow(s,true))throw Error('cannot prepare evening');
+   if(!savePocket(s,0,'予備',10)||!transferCoins(s,1,wallet(s).coins,true))throw Error('transfer');
+   s.revision=JSON.parse(localStorage.getItem(key)).revision;
+   if(!save(true))throw Error(problem);
+   reflection();
+  });
+  await click('next');assert.deepEqual(await page.evaluate(()=>[s.day,menu,s.nyasa.hold?.orders]),[7,'fire',[[1,'3'],[0,'2']]]);
+  await page.evaluate(()=>nyPlans());await click('nyasa-up-0');
+  assert.match(await page.locator('#popup').innerText(),/家賃の精算待ち/);
+  await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
+  assert.deepEqual(await page.evaluate(()=>[s.nyasa.plans[0].i,s.nyasa.hold?.orders]),[0,[[1,'3'],[0,'2']]]);
+  assert.deepEqual(await page.evaluate(()=>{
+   if(!transferCoins(s,1,7,false)||!tomorrow(s,true))throw Error('settlement');
+   return [s.day,wallet(s).coins,s.nyasa.trades.map(t=>t.slice(1,3)),valid(s),nyasaMorning(s)];
+  }),[8,2,[[1,'auto'],[0,'miss']],true,false]);
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'publish, guide, order, plan, FIRE, return, close, restore');
+  console.log('PASS',width,'publish, guide, order, plan, FIRE, return, close, restore, rent hold');
  }catch(e){
   console.error(width,errors,await page.evaluate(()=>[menu,problem,popup.innerText.slice(0,320)]));
   throw e;
