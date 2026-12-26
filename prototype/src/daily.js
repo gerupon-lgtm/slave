@@ -121,7 +121,7 @@ function upgradeDiary(s){
   const arrival=arrivalLine(homeId(s));
   for(let i=s.log.length-1;i>=0;i--){
    const line=s.log[i];
-   if(line.endsWith(arrival))break;
+   if(line.endsWith(arrival)||line.endsWith(diaryLines.room.mend))break;
    if(line.endsWith(diaryLines.room.caught)||line.endsWith(diaryLines.room.clue)){
     s.house.scuffs=true;break;
    }
@@ -200,6 +200,7 @@ function stampFor(d,index){
 function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
+ if(!kind.startsWith('album')&&!['collection','mercy','improve'].includes(kind))workEngaged(s);
  if(d.stamp)d.stamp.index=stampIndex(d);
  const fixed=kind.startsWith('album')||['collection','mercy','improve','ball','mole','karuta'].includes(kind);
  const rolled=grade??(fixed||standardTrials.has(s)?0:catGrade());

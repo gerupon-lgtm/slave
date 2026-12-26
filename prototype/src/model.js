@@ -371,6 +371,7 @@ function stroke(s,travel,point){
  if(s.napTouch)return napStroke(s,travel,point);
  const c=s.touch;
  if(!travel||petLocked(c)||s.finger>0)return false;
+ workEngaged(s);
  if(!c.mood)beginPet(s);
  const a=s.touch;
  const again=a.phase==='ask';
@@ -641,6 +642,7 @@ function hitsWand(s,pt){
  return distance<18&&distance<dist(pt,{x:s.cat.x,y:s.cat.y-16})-4;
 }
 function takeWand(s){
+ workEngaged(s);
  const l=s.life;
  stopTease(s,'play');
  if(l.phase==='offer'||l.phase==='carry')note(s,diaryLines.play.offer);
@@ -1139,7 +1141,11 @@ function tomorrow(s,continueHome=false){
  delete s.playHint;delete s.hintUntil;
  delete s.quizInvite;
  n.coatId=s.coatId??defaultCoat;
- n.budget=nextBudget(s);
+ const info=workInfo(s);
+ n.work=nextWork(s);
+ n.freeBonus=livingBonus(s);
+ n.budget=wallet(s);
+ if(s.finance)n.finance=s.finance;
  if(ownsPillow(s.house))n.house.sofaPillow=true;
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
  Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
@@ -1149,7 +1155,12 @@ function tomorrow(s,continueHome=false){
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
- Object.assign(s,n);clawMorning(s);growOvernight(s);
+ Object.assign(s,n);
+ settlePayday(s,info);
+ checkTransfer(s);
+ workMorning(s);
+ livingMorning(s);
+ clawMorning(s);growOvernight(s);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
  return true;
 }
@@ -1598,6 +1609,7 @@ function tickPace(v){
  if(v.scene!=='room'||v.intro||v.flow||v.visit||v.thrill||v.quiz||v.relocation||v.chore||v.action||v.target||
     v.cue||v.holding||v.quizInvite||v.guests?.bell||v.life.phase!=='rest'||v.age<3||h.dodge||h.flehmen||h.reply||h.seated||mealInProgress(v))return;
  const p=mealPlan(v);
+ if(livingHousework(v,p))return;
  if(v.clock>=p.next){
   if(h.extraFood){
    h.extraFood--;anotherMeal(v);note(v,'器に残っていたごはんを食べ始めた。');return;
@@ -1766,6 +1778,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
+ if(!validWork(s)||!validFinance(s)||!validLiving(s))return false;
  if(!clawValid(s)||!validBoxHome(s)||!validHousing(s)||!validQuiz(s)||!validGoods(s))return false;
  const adoption=s?.adoption;
  if(adoption!==undefined&&(!adoption||typeof adoption.id!=='string'||!Object.hasOwn(kittens,adoption.id)||

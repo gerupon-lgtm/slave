@@ -53,7 +53,7 @@ function clawExit(v){
 function clawRepair(v,random=Math.random){
  const cost=clawCost(v),b=wallet(v);
  if(!cost||b.coins<cost||v.scene!=='clipping'||v.clip.phase!=='bill')return false;
- v.budget={...b,coins:b.coins-cost};
+ if(!payCoins(v,cost,'ソファ','repair'))return false;
  const h=v.house;h.tears=0;h.scuffs=false;h.sofaThreads=false;h.unseen=false;
  // Decide once at payment. Resuming a repair must replay the same gesture.
  v.clip.pat??=random()<1/3;
@@ -107,9 +107,9 @@ function tickClaws(v,dt){
  case 'dash':v.cat={x:54,y:132};clawPhase(a,'shred');break;
  case 'shred':{
   const old=v.house.tears||0;
-  a.damage=Math.min(18-old,clawDamage(v));
+  a.damage=Math.min(18-old,livingTears(v,clawDamage(v)));
   v.house.tears=old+a.damage;
-  note(v,clawDamage(v)?diaryLines.room.fury:diaryLines.room.survived);
+  note(v,a.damage?diaryLines.room.fury:diaryLines.room.survived);
   clawPhase(a,'bill');break;
  }
  case 'fixed':clawExit(v);break;

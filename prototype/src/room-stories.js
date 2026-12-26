@@ -66,6 +66,7 @@ function idleStory(s){
  return choices[Math.floor(Math.random()*choices.length)];
 }
 function startStory(s,m){
+ if(s.living)s.living.lured=false;
  const l=s.life;
  l.round++;l.previous='floor';s.house.lastStory=m;
  roomPhase(l,m);
@@ -190,6 +191,7 @@ function storyTick(s,dt){
  }
  if(m==='cushion'&&t>.35)go(145,202,206);
  if(m==='curtain-climb'){
+  if(t>=1.8&&t-dt<1.8)livingBreak(s,'curtain');
   if(h.helping){
    if(t-dt<6.85){
     if(dist(s.p,rescuePoint(s))<3)l.time=6.85;

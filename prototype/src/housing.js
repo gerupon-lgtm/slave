@@ -83,9 +83,16 @@ const moveLines={
  safe:'新居でもいつもの匂いの毛布に頬を寄せた。',settled:'新しい家を自分の足で巡った。ようやく、いつもの日常。'
 };
 const arrivalLine=id=>residences[id].name+'へ引っ越した。荷物の隙間にしっぽが見える。';
-function nextBudget(s){
- const b=wallet(s),rent=dwelling(s).rent;
- return {...b,coins:b.coins+homeIncome-rent,lastRent:rent,offer:b.offer||(s.day%5===2?s.day+1:0)};
+function movingPrice(to,reason){
+ const fee=residences[to].fee;
+ return reason==='transfer'?fee-Math.floor(fee/2):fee;
+}
+function deferOffer(v){
+ if(wallet(v).offer===v.day)v.budget={...wallet(v),offer:0,nextOffer:v.day+1};
+}
+function checkTransfer(v){
+ const b=wallet(v);
+ if(!b.offer&&v.day>=(b.nextOffer??3)&&workInfo(v).duty)v.budget={...b,offer:v.day};
 }
 function properties(v,transfer){
  const ids=homeIds.filter(id=>id!==homeId(v));
@@ -117,13 +124,13 @@ function housingBlock(v){
 }
 function declineTransfer(v){
  if(!wallet(v).offer||v.relocation)return false;
- v.budget={...wallet(v),offer:0};note(v,moveLines.decline);return true;
+ v.budget={...wallet(v),offer:0,nextOffer:v.day+10};note(v,moveLines.decline);return true;
 }
 function beginRelocation(v,to,reason){
  if(housingBlock(v)||!['own','transfer','tour'].includes(reason))return false;
  const tour=reason==='tour',transfer=reason==='transfer',b=wallet(v);
  if(tour&&to!==homeId(v))return false;
- if(!tour&&(!properties(v,transfer).includes(to)||(transfer&&!b.offer)||b.coins<residences[to].fee))return false;
+ if(!tour&&(!properties(v,transfer).includes(to)||(transfer&&!b.offer)||b.coins<movingPrice(to,reason)))return false;
  stopActivity(v);v.holding=0;v.target=null;v.cue=0;
  const j=v.relocation={from:homeId(v),to,reason,stage:tour?'tour':'pack',t:0,
   owner:{...v.p},cat:{...v.cat},target:{...v.p},right:v.life.right,
@@ -138,7 +145,9 @@ function arriveHome(s){
  const j=s.relocation;
  if(j?.stage!=='depart')return;
  const b=wallet(s);
- s.budget={...b,count:b.count+1,coins:b.coins-residences[j.to].fee,offer:0};
+ if(!payCoins(s,movingPrice(j.to,j.reason),j.reason==='transfer'?'転勤の自己負担':'引っ越し','move'))return;
+ s.budget={...s.budget,count:b.count+1,offer:0,nextOffer:s.day+10};
+ livingMove(s);
  guestMove(s);s.residence=j.to;
  // Preserve daily credits and portable items. Dirt and fixture damage belong to the old address.
  const h=s.house,n=furnishings();
@@ -275,7 +284,7 @@ function validHousing(s){
   }
  }
  const int=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
- if(b!==undefined&&(!b||!int(b.coins,1e9)||!int(b.count,1e8)||!int(b.lastRent,6)||!int(b.offer,s.day)))return false;
+ if(b!==undefined&&(!b||!isCoins(b.coins)||(b.nextOffer!==undefined&&!int(b.nextOffer,1e7+10))||!int(b.count,1e8)||!int(b.lastRent,6)||!int(b.offer,s.day)))return false;
  if(j===undefined)return true;
  if(!j||!homeIds.includes(j.from)||!homeIds.includes(j.to)||!relocationSteps.includes(j.stage)||
   !['own','transfer','tour'].includes(j.reason)||s.scene!=='room'||s.flow||s.thrill||s.chore||s.action||s.target||
@@ -289,7 +298,7 @@ function validHousing(s){
  if(tour!==(j.from===j.to)||tour&&!['tour','return'].includes(j.stage)||!tour&&j.stage==='tour')return false;
  if(j.stage==='return'?![j.from,j.to].includes(homeId(s)):homeId(s)!==(old?j.from:j.to))return false;
  if(!tour&&!old&&j.stage!=='return'&&(!b||b.count===0||b.offer))return false;
- if(old&&(wallet(s).coins<residences[j.to].fee||j.reason==='transfer'&&(!wallet(s).offer||!properties(s,true).includes(j.to))))return false;
+ if(old&&(wallet(s).coins<movingPrice(j.to,j.reason)||j.reason==='transfer'&&(!wallet(s).offer||!properties(s,true).includes(j.to))))return false;
  const point=p=>p&&Number.isFinite(p.x)&&p.x>=0&&p.x<roomLimit(s)&&Number.isFinite(p.y)&&p.y>=0&&p.y<=360;
  return point(j.owner)&&point(j.cat)&&point(j.target)&&int(j.hide,dwelling(s).rooms.length-1)&&
   Number.isFinite(j.t)&&j.t>=0&&j.t<1e9&&Number.isFinite(j.calm)&&j.calm>=0&&j.calm<=150&&int(j.treats,2)&&

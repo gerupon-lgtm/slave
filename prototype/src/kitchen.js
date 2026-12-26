@@ -439,11 +439,17 @@ function tickRace(s,dt){
  }
  const trial=raceTrials.get(n);
  if(trial==='intact'&&t>=1.25&&n.vase==='shelf')catchDish(s,'vase');
- if(t>=1.8&&n.plate==='shelf')n.plate='fall';
+ if(t>=1.8&&n.plate==='shelf'){
+  if(livingGrip(s,'plate')){n.plate='saved';k.dishes.push('saved')}
+  else n.plate='fall';
+ }
  if(trial&&trial!=='lost'&&t>=2.66&&n.plate==='fall')catchDish(s,'plate');
  if(trial==='intact'&&t>=3.52&&k.phase==='reach')putFlourAway(s);
- if(t>=3.55&&n.plate==='fall'){n.plate='broken';k.dishes.push(n.plate);note(s,kitchenLines.broken)}
- if(t>=3.6&&n.vase==='shelf'){n.vase=k.vase='tipped';note(s,kitchenLines.tipped)}
+ if(t>=3.55&&n.plate==='fall'){n.plate='broken';livingBreak(s,'plate');k.dishes.push(n.plate);note(s,kitchenLines.broken)}
+ if(t>=3.6&&n.vase==='shelf'){
+  if(livingGrip(s,'vase'))n.vase=k.vase='saved';
+  else{n.vase=k.vase='tipped';livingBreak(s,'vase');note(s,kitchenLines.tipped)}
+ }
  if(t>=3.85&&t-dt<3.85&&k.phase==='reach'){
   k.fallen|=loose.bag;knockFlour(s);
  }

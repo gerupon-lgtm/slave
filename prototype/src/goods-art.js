@@ -99,6 +99,7 @@ function cartonOverlay(nyamazon=false){
  cartonLabel(nyamazon,192);
 }
 function drawGoodsCarton(v,t,nyamazon=false){
+ if(!t&&v.closet?.box)t=unpack.ready;
  const inside=['goods-box','inspection'].includes(v.life.phase);
  if(!inside&&!v.life.cartonLeft&&!t)return;
  g.save();

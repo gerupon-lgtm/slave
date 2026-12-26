@@ -1,0 +1,22 @@
+/* Keep item illustrations and the ledger readable on narrow screens. */
+#popup .stock {overflow-wrap:anywhere}
+#popup .stock .ledger {gap:3px 8px;margin-block:8px}
+#popup .stock .ledger strong {font-variant-numeric:tabular-nums}
+#popup .stock small {display:block;line-height:1.55}
+#popup .stock p {font-size:14px}
+#popup .stock button small {font-size:13px;color:#fff4d9}
+#popup .stock .stockWarn {padding:9px;border-left:4px solid #ffa775;background:#4b2734}
+#popup .stockGroup {display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px;background:#17162e;border-radius:10px}
+#popup .stockGroup>div {flex:1;min-width:0}
+#popup .stockGroup h3 {margin:0 0 4px}
+#popup .stockGroup canvas {width:61px;height:auto;aspect-ratio:auto;flex:none}
+#popup .stockGroup button {text-align:left;margin-block:2px;font-size:14px}
+#popup .tradeOptions button {text-align:left;font-size:14px;margin-block:2px}
+#popup .tradeOptions .mint {box-shadow:inset 4px 0 #98efe1}
+#popup .stock button:focus-visible {outline-offset:-2px}
+@media(max-width:360px),(max-height:680px){
+ #popup:has(>.stock){padding:11px}
+ #popup .stock .product canvas,#popup .stockGroup canvas{width:48px}
+ #popup .stock .product {font-size:15px;padding:5px}
+ #popup .stock .row button {font-size:13px;padding-inline:2px}
+}

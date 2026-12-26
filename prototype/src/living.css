@@ -1,0 +1,12 @@
+.living{overflow-wrap:anywhere;line-break:strict}
+.living .ledger>div{min-width:0;max-width:100%;font-weight:700}
+.living .livingCard{display:grid;gap:4px;text-align:left;padding:11px 12px;line-height:1.45}
+.living .livingCard b,.living .livingItem h3{color:#a5edd8;font-size:16px}
+.living small{display:block;font-size:14px;line-height:1.55;font-weight:500}
+.living .livingItem{background:#1a1930;border:1px solid #514d69;border-radius:10px;margin:9px 0;padding:10px}
+.living .livingItem h3{margin:0 0 5px}
+.living .livingItem .row{align-items:stretch;flex-wrap:wrap}
+.living .livingItem .row button{flex:1 1 5em;line-height:1.4}
+.living .livingMessage{padding:9px 10px;background:#433143;border-left:3px solid #ffca7d;border-radius:4px;color:#ffdf9b}
+.living button{white-space:normal;text-wrap:balance;line-height:1.45}
+.living button:focus-visible{outline-offset:1px}

@@ -1,0 +1,31 @@
+#popup:has(>.work){padding:14px;overflow-wrap:anywhere}
+.work{font-variant-numeric:tabular-nums;line-height:1.5}
+.work h2{margin:0 0 8px;font-size:19px}
+.work h3{margin:10px 0 5px}
+.work p{margin:8px 0;font-size:15px}
+.work small{display:block;font-size:13px;color:#e1dff1}
+.work button{margin:3px 0;font-size:14px;min-height:44px;padding:5px}
+.work button.link{margin:0}
+.work .row{gap:6px;align-items:stretch}
+.work .row button{font-size:14px}
+.workTop{display:flex;gap:10px;align-items:center;background:#17162e;border-radius:10px;padding:7px 10px}
+.workBadge{width:68px;flex:none}
+.workTop b,.workTop span{display:block}
+.workTop b,.work .workPay b{color:#ffda83;font-size:17px}
+.workTop span{font-size:14px}
+.workWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;list-style:none;margin:7px 0;padding:0}
+.workWeek li{background:#363453;text-align:center;font-size:clamp(12px,3.6vw,14px);border-radius:6px;line-height:1.35;padding:5px 0}
+.workWeek li small{font-size:12px;margin-bottom:3px}
+.workWeek li[aria-current]{background:#ffda83;color:#241a32}
+.workWeek li[aria-current] small{color:inherit}
+.work .workScene{background:#423047;border:1px solid #c59468;border-radius:9px;padding:10px}
+.work .workHint{color:#8cedd3}
+.workTimes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px}
+.workTimes button:nth-child(3n+1):last-child{grid-column:1/-1}
+@media(max-width:340px),(max-height:620px){
+ #popup:has(>.work){padding:10px}
+ .work h2{margin-bottom:5px}
+ .workBadge{width:55px}
+ .work .row button{font-size:13px}
+ .work .workPay{margin:4px 0}
+}

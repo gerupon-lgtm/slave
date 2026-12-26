@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync(__dirname+'/src/claws.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/jigsaw.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/guests.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
+const code=['finance','living','work'].map(name=>fs.readFileSync(__dirname+'/src/'+name+'.js','utf8')).join('\n')+'\n'+fs.readFileSync(__dirname+'/src/claws.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/jigsaw.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/guests.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
  // Only new discoveries today count. A miss stays a miss after a reload.
  {
@@ -192,8 +192,9 @@ vm.runInNewContext(code+'\n('+function tests(){
   const before=wallet(v).coins;
   assert(declineTransfer(v));assert(!declineTransfer(v));assert.equal(wallet(v).coins,before);
   assert(!beginRelocation(v,'loft','transfer'));assert(!v.budget.offer);
-  for(let day=4;day<=8;day++)assert(tomorrow(v,true));
-  assert.equal(v.budget.offer,8);
+  // T179: ten days after declining on day 3 falls on a weekend.
+  for(let day=4;day<=14;day++){assert(tomorrow(v,true));assert.equal(v.budget.offer,0)}
+  assert(tomorrow(v,true));assert.equal(v.budget.offer,15);
   const offers=properties(v,true);assert.equal(new Set(offers).size,2);
   assert(beginRelocation(v,offers[0],'transfer'));
   const savings=wallet(v).coins;
@@ -202,7 +203,7 @@ vm.runInNewContext(code+'\n('+function tests(){
   advance(1.2);choose('pack');advance(1.2);choose('seal');
   awaitStage('lure');choose('force');awaitStage('ready');choose('leave');advance(1.2);assert.equal(homeId(v),'studio');
   advance(.4);assert.equal(homeId(v),offers[1]);assert.equal(wallet(v).offer,0);
-  assert.equal(wallet(v).coins,savings-residences[offers[1]].fee);
+  assert.equal(wallet(v).coins,savings-Math.ceil(residences[offers[1]].fee/2));
   for(const id of homeIds){
    v=fresh();v.residence=id==='garden'?'studio':'garden';
    if(v.residence==='garden')v.house.paper=2;

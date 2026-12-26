@@ -113,39 +113,222 @@ function validGoods(v){
     (p.checked===undefined||p.checked===true)&&
     (p.story===undefined||typeof p.story==='string'&&(p.box?p.story==='goods-box':goodsEvents[p.story]?.item===p.id)))||
     new Set(queue.map(p=>p.id)).size!==queue.length)return false;
+ if(v.closet!==undefined&&!validCloset(v))return false;
  const left=v.life?.cartonLeft;
  if(left!==undefined&&(!Number.isFinite(left)||left<0||left>cartonLinger))return false;
  const event=goodsEvents[v.life?.phase];
- return !event||(event.item?goods?.[event.slot]===event.item:Object.keys(goods||{}).length>0);
+ return !event||(event.item?goods?.[event.slot]===event.item:Object.keys(goods||{}).length>0||v.life.phase==='goods-box'&&!!v.closet?.box);
 }
-function goodsReason(v,id,grant=''){
- if(!Object.hasOwn(goodsCatalog,id))return '商品を選び直してください。';
- const [slot,,cost]=goodsCatalog[id];
- if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
- if(v.life.phase==='inspection'&&goodsCatalog[activeParcel(v)?.id]?.[0]===slot)return '検品が終わるまで待ってね。';
- if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
- // A replacement reserves its slot before it is unpacked. The old item is
- // still in the room until then, including for gifts and pending deliveries.
- if(displayedGoods(v)[slot]===id)return '入れ替え中';
- if(goodsEvents[v.life?.phase]?.item&&goodsEvents[v.life.phase].slot===slot)return '猫が遊び終わるまで待ってね。';
- if(!grant&&wallet(v).coins<cost)return 'あと'+(cost-wallet(v).coins)+'コイン';
+// Each receipt keeps its position for life, including after a trade. References
+// are one-based so 0 always means "keep everything". Merely looking at an old
+// save never changes it. It has no individual payment ledger, even for a parcel.
+function goodsCloset(v){
+ return v.closet??{items:Object.values(v.goods||{}).map(id=>({id,day:null,paid:null,state:'room'}))};
+}
+const goodsSlot=id=>goodsCatalog[id][0];
+function goodsInRoom(c,slot){
+ return c.items.find(r=>r.state==='room'&&goodsSlot(r.id)===slot);
+}
+function goodsOwned(c,id){
+ return c.items.find(r=>r.id===id&&r.state==='room')||c.items.find(r=>r.id===id&&r.state!=='gone');
+}
+function goodsParcel(v,r){
+ return r.state==='room'&&pendingDeliveries(v).find(p=>p.id===r.id);
+}
+function goodsUnopened(v,r){
+ const p=goodsParcel(v,r);
+ return r.state==='packed'||!!p&&(p.assemble||p.elapsed<unpack.reveal);
+}
+function goodsBusy(v,slot){
+ const phase=v.life.phase;
+ if(phase==='inspection'&&goodsCatalog[activeParcel(v)?.id]?.[0]===slot)return '検品が終わるまで待ってね。';
+ if(goodsEvents[phase]?.item&&goodsEvents[phase].slot===slot||
+    phase==='goods-box'&&goodsCatalog[pendingDeliveries(v)[0]?.id]?.[0]===slot||
+    slot==='tower'&&v.jigsaw?.picture==='tower')return '猫が遊び終わるまで待ってね。';
  return '';
 }
-function installGoods(v,id,grant='',random=Math.random){
- if(goodsReason(v,id,grant))return false;
- const [slot,name,cost]=goodsCatalog[id];
- const old=v.goods?.[slot],previous=displayedGoods(v)[slot];
- if(grant)v.claimedBonuses=[...(v.claimedBonuses||[]),grant];
- else v.budget={...wallet(v),coins:wallet(v).coins-cost};
- v.goods={...v.goods,[slot]:id};
- // Decide at delivery so a save/reload cannot reroll the cat's reaction.
- // A traded-in item cannot be played with. Keep all other arrivals in order.
- v.deliveries=pendingDeliveries(v).filter(p=>p.id!==old);
- delete v.delivery;
- v.deliveries.push({id,elapsed:0,watch:0,gift:!!grant,previous,box:random()<(v.nature==='sensitive'?.42:.28)});
- if(v.life.phase==='rest')v.life.pause=Math.min(v.life.pause,v.life.time+unpack.ready);
- note(v,grant==='welcome'&&id==='small'?diaryLines.play.towerGift:(grant?bonusCatalog[grant].name+'で':cost+'コインで')+(old?goodsCatalog[old][1]+'を'+name+'に買い替えた。':name+'を置いた。'));
+function goodsDiscount(old,id){
+ return Math.min(goodsCatalog[id][2],Math.floor(old.paid/2));
+}
+function goodsTradeValue(v,r,id){
+ if(!r||!Object.hasOwn(goodsCatalog,id)||r.id===id||goodsSlot(r.id)!==goodsSlot(id)||
+    !r.paid||r.lock||r.state==='gone'||goodsUnopened(v,r)||goodsParcel(v,r)||
+    r.state==='room'&&goodsBusy(v,goodsSlot(r.id))||
+    r.state==='stored'&&displayedGoods(v)[goodsSlot(id)]===r.id)return 0;
+ return goodsDiscount(r,id);
+}
+function validCloset(v){
+ const c=v.closet,object=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>fields.includes(k));
+ const positive=n=>Number.isSafeInteger(n)&&n>0;
+ const day=n=>positive(n)&&n<=v.day;
+ if(!object(c,['items','box'])||!Array.isArray(c.items)||!c.items.length)return false;
+ const room=new Set(),paid=new Set(),gifts=new Set(),traded=new Set();
+ for(const [i,r] of c.items.entries()){
+  if(!object(r,['id','day','paid','gift','via','state','lock','reaction','uses','again','kit'])||
+     typeof r.id!=='string'||!Object.hasOwn(goodsCatalog,r.id)||
+     !['room','stored','packed','gone'].includes(r.state)||
+     r.lock!==undefined&&(r.lock!==true||r.state==='gone')||
+     (r.state==='packed'?typeof r.reaction!=='boolean':r.reaction!==undefined)||
+     r.kit!==undefined&&(r.kit!==true||r.id!=='small'||r.state!=='stored'&&r.state!=='gone'))return false;
+  const slot=goodsSlot(r.id);
+  if(r.state==='room'){
+   if(room.has(slot)||v.goods?.[slot]!==r.id)return false;
+   room.add(slot);
+  }
+  if(r.day===null){
+   if(r.paid!==null||r.gift!==undefined||r.via!==undefined||r.state==='gone')return false;
+  }else if(!day(r.day))return false;
+  else if(r.gift!==undefined){
+   if(r.paid!==0||r.via!==undefined||r.state==='gone'||typeof r.gift!=='string'||
+      !v.claimedBonuses?.includes(r.gift)||gifts.has(r.gift)||
+      Object.hasOwn(bonusCatalog,r.gift)&&!bonusCatalog[r.gift].choices.includes(r.id))return false;
+   gifts.add(r.gift);
+  }else{
+   let price=goodsCatalog[r.id][2];
+   if(r.via!==undefined){
+    if(!positive(r.via)||r.via>i||traded.has(r.via))return false;
+    const old=c.items[r.via-1];
+    if(old.state!=='gone'||old.id===r.id||old.day>r.day||goodsSlot(old.id)!==slot||!goodsDiscount(old,r.id))return false;
+    traded.add(r.via);price-=goodsDiscount(old,r.id);
+   }
+   if(r.paid!==price)return false;
+  }
+  if(!r.gift&&r.state!=='gone'){
+   if(paid.has(r.id))return false;
+   paid.add(r.id);
+  }
+  if(r.again!==undefined&&(r.again!==true||r.state!=='room'||!r.uses))return false;
+  if(r.uses!==undefined){
+   if(!Array.isArray(r.uses)||!r.uses.length||r.state==='packed'||r.kit)return false;
+   const cats=new Set();
+   const seen=a=>Array.isArray(a)&&a.length===2&&day(a[0])&&a[0]>=r.day&&
+    typeof a[1]==='string'&&goodsEvents[a[1]]?.item===r.id;
+   for(const u of r.uses){
+    if(!object(u,['cat','count','first','last','return'])||!positive(u.cat)||cats.has(u.cat)||!positive(u.count)||
+       !seen(u.first)||!seen(u.last)||u.first[0]>u.last[0]||
+       u.count===1&&(u.first[0]!==u.last[0]||u.first[1]!==u.last[1])||
+       u.return!==undefined&&(u.count<2||!seen(u.return)||u.return[0]<u.first[0]||u.return[0]>u.last[0]))return false;
+    cats.add(u.cat);
+   }
+  }
+ }
+ if(room.size!==Object.keys(v.goods||{}).length||c.items.some((r,i)=>r.state==='gone'&&!traded.has(i+1)))return false;
+ if(c.box!==undefined){
+  if(!positive(c.box)||c.box>c.items.length)return false;
+  const r=c.items[c.box-1];
+  if(!r.day||r.kit||goodsUnopened(v,r))return false;
+ }
  return true;
+}
+// Only the current parcel in each slot participates in the animation. An
+// unopened displaced parcel remains individually claimable in the cupboard.
+function storeGoods(v,r){
+ const parcel=goodsParcel(v,r),packed=goodsUnopened(v,r);
+ if(packed)r.reaction=parcel.box;
+ r.state=packed?'packed':'stored';
+ delete r.again;
+ if(parcel){
+  v.deliveries=pendingDeliveries(v).filter(p=>p!==parcel);
+  delete v.delivery;
+  if(!v.deliveries.length)delete v.deliveries;
+ }
+ delete v.goods[goodsSlot(r.id)];
+}
+function placeGoods(v,c,r,assemble=false){
+ const {id}=r,slot=goodsSlot(id),old=goodsInRoom(c,slot),previous=displayedGoods(v)[slot];
+ if(old)storeGoods(v,old);
+ v.goods={...v.goods,[slot]:id};
+ if(r.state==='packed'||r.kit){
+  const p={id,elapsed:0,watch:0,gift:!!r.gift,box:r.reaction??false};
+  if(previous)p.previous=previous;
+  if(id==='small'&&(assemble||r.kit))p.assemble=true;
+  v.deliveries=[...pendingDeliveries(v),p];
+  delete v.delivery;delete r.reaction;delete r.kit;
+  if(v.life.phase==='rest')v.life.pause=Math.min(v.life.pause,v.life.time+unpack.ready);
+ }
+ r.state='room';
+ if(r.uses)r.again=true;
+}
+function moveGoods(v,key,action){
+ const c=goodsCloset(v),r=c.items[key-1];
+ if(!Number.isSafeInteger(key)||!r)return false;
+ if(action==='box'){
+  if(!r.day||r.kit||r.state==='gone'&&c.box!==key||goodsUnopened(v,r)||
+     ['goods-box','inspection'].includes(v.life.phase)||pendingDeliveries(v).length)return false;
+  if(c.box===key)delete c.box;else{c.box=key;v.goods??={}}
+ }else if(r.state==='gone')return false;
+ else if(action==='lock'){
+  if(r.lock)delete r.lock;else r.lock=true;
+ }else if(action==='open'&&r.state==='packed'){
+  r.state='stored';delete r.reaction;
+  if(r.id==='small')r.kit=true;
+ }else if(action==='put'&&r.state!=='room'){
+  const slot=goodsSlot(r.id);
+  if(goodsBusy(v,slot)||pendingDeliveries(v).some(p=>p.id===r.id||p.previous===r.id&&p.elapsed<unpack.reveal))return false;
+  placeGoods(v,c,r,true);
+ }else if(action==='store'&&r.state==='room'){
+  if(goodsBusy(v,goodsSlot(r.id)))return false;
+  storeGoods(v,r);
+ }else return false;
+ v.closet=c;
+ return true;
+}
+function goodsReason(v,id,grant='',trade=0,where='room'){
+ if(typeof id!=='string'||!Object.hasOwn(goodsCatalog,id)||!['room','stored','packed'].includes(where))return '商品を選び直してください。';
+ const [slot,,cost]=goodsCatalog[id],c=goodsCloset(v);
+ if(grant&&(!pendingBonuses(v).includes(grant)||!bonusCatalog[grant].choices.includes(id)))return 'このお祝いは選べません。';
+ if(where==='room'){
+  if(v.goods?.[slot]===id)return pendingDeliveries(v).some(p=>p.id===id&&p.elapsed<unpack.reveal)?'配送中':'設置中';
+  if(displayedGoods(v)[slot]===id)return '入れ替え中';
+  const busy=goodsBusy(v,slot);if(busy)return busy;
+ }
+ const discount=goodsTradeValue(v,c.items[trade-1],id);
+ if(!Number.isSafeInteger(trade)||trade<0||trade&&(grant||!discount))return '下取りする品を選び直してください。';
+ if(!grant&&!goodsOwned(c,id)){
+  const missing=BigInt(cost-discount)-BigInt(wallet(v).coins);
+  if(missing>0n)return 'あと'+missing+'コイン';
+ }
+ return '';
+}
+function installGoods(v,id,grant='',random=Math.random,trade=0,where='room'){
+ if(goodsReason(v,id,grant,trade,where))return false;
+ const c=goodsCloset(v),old=c.items[trade-1],[slot,name,cost]=goodsCatalog[id];
+ if(!grant&&goodsOwned(c,id))return false;
+ const paid=grant?0:cost-goodsTradeValue(v,old,id);
+ if(grant)v.claimedBonuses=[...(v.claimedBonuses||[]),grant];
+ else if(!payCoins(v,paid,name))return false;
+ if(old){
+  if(old.state==='room')delete v.goods[slot];
+  old.state='gone';delete old.again;
+ }
+ const r={id,day:v.day,paid,state:where==='stored'?'stored':'packed'};
+ if(grant)r.gift=grant;
+ if(old)r.via=trade;
+ if(r.state==='packed')r.reaction=random()<(v.nature==='sensitive'?.42:.28);
+ else if(id==='small')r.kit=true;
+ c.items.push(r);
+ if(where==='room')placeGoods(v,c,r);
+ v.closet=c;
+ const action=where==='packed'?'を受け取った。':where==='stored'?'を押し入れにしまった。':'を置いた。';
+ note(v,grant==='welcome'&&id==='small'&&where==='room'?diaryLines.play.towerGift:
+  (grant?bonusCatalog[grant].name+'で':paid+'コインで')+(old?goodsCatalog[old.id][1]+'を下取りに出して、':'')+name+action);
+ return true;
+}
+// Runs only when the room story ends, not during drawing, replay or inspection.
+function rememberGoods(v,story){
+ const event=goodsEvents[story];
+ if(!event?.item||v.life.phase!==story)return;
+ const c=goodsCloset(v),r=goodsInRoom(c,event.slot);
+ if(r?.id!==event.item)return;
+ const cat=residentId(v),seen=[v.day,story];
+ r.uses??=[];
+ const u=r.uses.find(entry=>entry.cat===cat);
+ if(u){
+  u.count++;u.last=seen;
+  if(r.again)u.return=seen;
+ }else r.uses.push({cat,count:1,first:seen,last:seen});
+ delete r.again;
+ v.closet=c;
 }
 const goodsEvents=Object.create(null);
 function goodsEvent(key,item,name,hint,line,duration=5){
@@ -201,6 +384,7 @@ function tryGoods(v,random=Math.random){
   return true;
  }
  if(v.life.previous==='floor')return false;
+ if(v.closet?.box&&random()<.05){startStory(v,'goods-box');return true}
  const options=[];
  for(const [slot,id] of Object.entries(v.goods)){
   const favorite=({playful:'toy',patient:'bed',sensitive:'tower'})[v.nature]===slot;
@@ -212,6 +396,7 @@ function tryGoods(v,random=Math.random){
  startStory(v,chooseGoods(options[Math.floor(random()*options.length)],random));return true;
 }
 function finishDelivery(v,story){
+ rememberGoods(v,story);
  const queue=pendingDeliveries(v);
  if(queue[0]?.story!==story)return;
  if(queue[0].elapsed!==undefined)v.life.cartonLeft=cartonLinger;

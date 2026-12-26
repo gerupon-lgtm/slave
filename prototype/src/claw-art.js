@@ -353,7 +353,7 @@ function drawClaws(v){
  if(['sofa','dash','shred','bill','fixed'].includes(p))clawSofa(v);else clawLap(v);
  block(0,0,360,35,midnight);
  printLabel(p==='sofa'?'ソファで爪とぎ':'爪切り　'+n+' / 18',93,17,16,cream);
- printLabel(['ready','press','snap','pause'].includes(p)?clawNames[a.paw]:'所持　'+wallet(v).coins+' コイン',266,17,15,gold);
+ printLabel(['ready','press','snap','pause'].includes(p)?clawNames[a.paw]:'所持　'+shortCoins(wallet(v).coins)+' コイン',266,17,15,gold);
  if(['bill','fixed','done'].includes(p)){
   g.save();g.translate(0,190);block(12,49,336,101,vellum);
   const title=p==='fixed'?'修繕完了':p==='done'?'18本、切れた！':!a.damage?

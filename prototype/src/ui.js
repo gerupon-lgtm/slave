@@ -98,29 +98,36 @@ function sound(pitch=450){
 // or a fractional clock on resume must not push a full record over the limit.
 const saveLimit=1024*1024;
 const resumeNumbers=['revision','saved','clock','deferred','lead'];
+// Leave room for the new household records without consuming space from a
+// legacy save at its exact limit. Never exempt unrelated or unknown fields.
+const householdLimit=256*1024;
 function fitsSave(v,raw=JSON.stringify(v)){
- return raw.length<=saveLimit||raw.length-resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0)<=saveLimit;
+ if(raw.length<=saveLimit)return true;
+ const digits=resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0);
+ if(raw.length-digits>saveLimit+householdLimit)return false;
+ const {finance,work,freeBonus,living,closet,...base}=v;
+ return JSON.stringify(base).length-digits<=saveLimit;
 }
 // A finite JS number takes at most 25 characters. Only exports carry songs.
 function saveFileLimit(){
- return saveLimit+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
+ return saveLimit+householdLimit+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
 }
 const tooLarge='記録が大きすぎて復元できません。今の記録はそのままです。';
-function save(verify=false){
+function save(verify=false,state=s){
  if(trial||!started||blocked)return;
- s.saved=Math.max(s.saved,Date.now());
+ state.saved=Math.max(state.saved,Date.now());
  try{
   const current=localStorage.getItem(key);
-  if((current?JSON.parse(current).revision:0)!==s.revision){
+  if((current?JSON.parse(current).revision:0)!==state.revision){
    blocked=true;problem='別画面で更新済み・保存停止';return;
   }
-  const next={...s,revision:s.revision+1};
+  const next={...state,revision:state.revision+1};
   if(!valid(next)){problem='保存できません';return}
   const raw=JSON.stringify(next);
   if(!fitsSave(next,raw)){problem='記録が保存容量の上限を超えました';return}
   localStorage.setItem(key,raw);
   if(verify&&localStorage.getItem(key)!==raw){problem='保存した記録を確認できません';return}
-  s.revision=next.revision;problem='';return true;
+  state.revision=next.revision;problem='';return true;
  }catch{problem='端末保存不可・設定で書き出し'}
 }
 function suspendGame(){
@@ -248,7 +255,7 @@ function reflection(){
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
  display('day',heading(today+'を振り返る')+
   '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+prompt+'</p></div>'+
-  photoChooser()+btn('book','今日の手帳を見る（'+count+'件）','mint')+
+  overnightSummary()+photoChooser()+btn('book','今日の手帳を見る（'+count+'件）','mint')+
   '<p>'+meal+(s.day+1)+'日目の朝に進みます。</p>'+
   btn('next','おやすみなさい','sun')+btn('back','部屋に戻る')+
   row(sceneSoundButton(),btn('purpose','テストの目的','link')));
@@ -491,6 +498,11 @@ function activate(id,style=''){
  }
  if(id==='gripMenu')return gripMenu();
  if(menu==='gripMenu'&&id.startsWith('grip-'))return chooseGrip(id.slice(5));
+ if((!fromTitle||trial)&&!s.relocation&&!s.quiz&&!s.flow&&!s.thrill){
+  if(id.startsWith('cash-'))return financeAction(id);
+  if(id.startsWith('work-'))return workAction(id);
+  if(id.startsWith('living-'))return livingAction(id);
+ }
  if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
  if(checkAction(id))return;
  if(id.startsWith('clip-'))return clawControl(id.slice(5));
@@ -815,7 +827,7 @@ function roomActions(){
   action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
    action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
-  (clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
+  livingScratcherButton(s)+(clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
 }
 function flowCaption({kind,t,extra}){
  if(extra&&kind==='focus')return s.meal==='done'?'もう一杯、いっとく？':'まだ残ってるけど……。';
@@ -1208,7 +1220,7 @@ function hud(){
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
  const sniffHelp=btn('sniffHelp','猫吸い０回\n増やし方','sniff link');
- let panelKey=[s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[room&&livingLureReady(s),s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey){if(s.match)updateHandPad(s.match);return}
  lastPanel=panelKey;

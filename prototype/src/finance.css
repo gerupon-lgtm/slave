@@ -1,0 +1,19 @@
+.cash,.estate,.payNote{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cash h3{font-size:15px;text-align:left;margin:16px 0 6px}
+.cash button{min-width:0}
+.cash .cashCard,.payNote,.cash .cashRule,.cash details:not(.fullCoins){text-align:left;line-height:1.5;padding:12px 14px;background:#191a33;border:1px solid #4b506d;border-radius:12px;margin:10px 0}
+.cashCard b{display:block;color:#ffdb85;font-size:23px;margin:3px 0}
+.cashCard small,.payNote small,.cashEntries small{display:block;color:#b8c3e0}
+.cashLine,.cashEntries li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;padding:5px 0}
+.cashEntries{padding:0;list-style:none;text-align:left;line-height:1.45;margin:4px 0}
+.cashEntries li{border-bottom:1px solid #585b76;font-size:15px}
+.cashEntries .income{color:#8ee9db}
+.cashEntries .bill{color:#ffd594}
+.cashEntries .shift{color:#c7bcff}
+.cash summary,.fullCoins summary{cursor:pointer;padding:4px 0}
+.fullCoins{font-size:14px;overflow-wrap:anywhere}
+.cash label{display:block;text-align:left;margin:10px 0;font-size:14px}
+.cash input:not([type=checkbox]),.cash select{display:block;box-sizing:border-box;width:100%;max-width:100%;border:1px solid #9987a4;border-radius:8px;background:#fffbea;color:#222438;font:inherit;font-size:16px;padding:10px;margin-top:5px;user-select:text;touch-action:auto}
+.cash input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#cash-error{color:#ffd091;font-size:14px}
+.payNote strong{color:#ffdb85}
