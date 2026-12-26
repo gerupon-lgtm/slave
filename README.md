@@ -21,6 +21,8 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 [猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.109.4)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
+**家計の要件**　[付録Ｋ（62〜81頁）](docs/要件定義書_下僕の日常.pdf#page=62)に、現行の収支、仕事、下僕のSNS、NYASA・FIRE、身バレによる転居案と未決事項を整理しました。新機能は検討段階です。
+
 ## 本編 v0.109.4　長期記録の復元
 
 日本語の日記が増えて読み込めなかった旧版のセーブファイルを、そのまま復元できます。「設定・復元」→「読み込む」で以前の JSON ファイルを選び、猫の名前と日数を確かめて「復元する」を押してください。直前の記録は「退避分を確認」から戻せます。
@@ -141,7 +143,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 [猫と下僕とラリーと 単体版](https://gerupon-lgtm.github.io/sikumilab-tests/neko-rally/?v=0.81.0)　／　[本編のラリーを試す](https://cat-slave.sikumilab.com/?v=0.109.4#event=ball-play)　相手が逃したら１点。「シャー」も猫に１点。先に３点取った方の勝ちです。
 
 - [引き継ぎドキュメント](HANDOFF.md) で次に決めることと初回試作の流れを確認
-- [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全61ページ](docs/要件定義書_下僕の日常.pdf)
+- [要件定義書の原本](docs/要件定義書_下僕の日常.md) ／ [閲覧用PDF・全83ページ](docs/要件定義書_下僕の日常.pdf)
 - [演出の見本と音源](references/README.md) ／ [もなかのゴロゴロ研究室](https://gerupon-lgtm.github.io/sikumilab-tests/purr-touch/)
 
 ## 本編 v0.77.0　暮らしの時間と発見

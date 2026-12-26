@@ -10,14 +10,38 @@ import re, os
 src = Path(__file__).resolve().parents[1] / 'docs/要件定義書_下僕の日常.md'
 md = src.read_text(encoding='utf-8')
 pages = md.strip().split('\n---\n')
-version, date = re.search(r'^\| ([0-9.]+) \| ([0-9-]+) \|', md, re.M).groups()
+version, date = re.search(r'^\| ([0-9.]+)(?: 追記)? \| ([0-9-]+) \|', md, re.M).groups()
 names = '目次 目的と範囲 最初の一話 翌日と再開 初回の機能 遊びの広がり 原案の11場面 個性と家計 用事の連鎖 小麦粉事件 通院の理由 画面と操作 品質と保存 端末と運用 試作と確認 実機試験 未決事項 付録Ａ　個別開始 付録Ａ　分岐 付録Ｂ　昇格 付録Ｂ　育成 付録Ｃ　しぐさ 付録Ｃ　実機確認 付録Ｃ　絵柄比較 付録Ｄ　追加機能 付録Ｄ　食事の個性 付録Ｄ　猫じゃらしと合図 付録Ｄ　指と催促 付録Ｄ　抱っこといたずら 付録Ｄ　ケリケリと心の声 付録Ｄ　試験１ 付録Ｄ　試験２'.split(' ')
 names += ['付録Ｅ　追加機能', '付録Ｅ　猫砂と掃除', '付録Ｅ　引っ越し', '付録Ｅ　新居', '付録Ｅ　車移動の候補', '付録Ｅ　試験', '付録Ｆ　見下ろし', '付録Ｆ　接写']
 names += ['付録Ｇ　追加機能', '付録Ｇ　日常の時計', '付録Ｇ　再開の選択', '付録Ｇ　お風呂の例', '付録Ｇ　再会と膝乗り', '付録Ｇ　広い家と擬音', '付録Ｇ　操作５画面', '付録Ｇ　中断の試験', '付録Ｇ　操作の試験']
 names += ['付録Ｈ　基本設計へ','付録Ｈ　動きと遊び','付録Ｈ　初めて見た日','付録Ｈ　道場と延長戦','付録Ｈ　捜索と図鑑','付録Ｈ　追加の試験','付録Ｉ　審議と競技']
 names += ['付録Ｊ　来客と名付け', '付録Ｊ　猫との距離', '付録Ｊ　住まいと来客', '付録Ｊ　たまに来る３人', '付録Ｊ　配達と試験']
+names += ['付録Ｋ　' + item for item in (
+    '家計の方針', '追加機能', '現在の収支', '買い物と修繕', '仕事と昇給',
+    '下僕のSNS', 'ビューと収益', 'ファンと来客', '機材と猫の時間', 'NYASA',
+    '暴落とFIRE', '日報と時計', '記録の保護', '身バレ転居', '先に決めること',
+    '機能ごとの判断', '試遊と追加構想', '収支と投稿の試験', '兼業と資産の試験', '転居の試験と試作順',
+)]
+
+# 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
+front, chapter = pages[0].split('## 1. 文書情報と改訂履歴\n\n', 1)
+notes, meta = chapter.split('**正式名称', 1)
+name, history, contents = meta.strip().split('\n\n')
+header, sep, latest, *older = history.splitlines()
+def revision_table(rows):
+    return '\n'.join([header, sep, *rows])
+
+pages[0] = (front + '## 1. 文書情報と改訂履歴\n\n**正式名称' + name + '\n\n'
+            + revision_table([latest]) + '\n\n' + contents
+            + f'\n| １章続き | これまでの改訂履歴 | {len(pages)+1} |')
+pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:8]),
+          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[8:])]
+names += ['１章　改訂履歴１', '１章　改訂履歴２']
 assert len(names) == len(pages)
 widths = {
+    '論点':[19,37,44], '範囲':[21,68,11], '物件':[25,13,20,15,27], '指標':[25,75],
+    '累計ビュー':[27,16,57], '相手':[22,78], '機材の候補':[25,14,61], '残す対象':[23,77],
+    '商品名の候補':[31,25,44], '媒体の仮称':[24,39,37], '段階':[17,40,43],
     '区分':[10,38,52], '来客の区分': [24,38,38], '発明品の例':[42,58], '配達の人':[23,39,38], '版':[10,16,23,51], '章':[18,72,10],
     '機能ID':[9,13,15,25,7,31], '試験':[9,41,50], '番号':[9,44,21,26],
     '標準':[17,17,66], '原案':[19,40,41], '項目':[22,78], '観点':[22,78],
@@ -32,7 +56,7 @@ for weight in ('Regular','Bold'):
     face=TTFont(fontdir / f'NotoSansCJK-{weight}.ttc',fontNumber=0)
     assert 'JP' in face['name'].getDebugName(1)
     subset=Subsetter(options=Options(retain_gids=True,layout_features=[]))
-    subset.populate(text=md+''.join(names)+'要件定義書　第版／.0123456789 /')
+    subset.populate(text=''.join(pages+names)+'要件定義書　第版／.0123456789 /')
     subset.subset(face)
     out=BytesIO()
     face.save(out)
@@ -93,8 +117,8 @@ def table(t,y,base):
         for k,lines in enumerate(cells):
             for i,line in enumerate(lines):
                 label(x+px,y+py+leading*i,line,size,k==0 or j==0,white if j==0 else teal if k==0 else ink)
-            if draw and num==1 and j and k==0 and rows[0][0]=='章':
-                links.append(((left,y,right,y+h),int(row[-1])-1))
+            if draw and j and k==0 and rows[0][0] in ('章','範囲') and rows[0][-1]=='頁':
+                links.append((num-1,(left,y,right,y+h),int(row[-1])-1))
             x+=w[k]
         y+=h
         rect(left,y-.4,width,.4,rule)
@@ -153,6 +177,8 @@ def layout(body,base):
             quote=t.startswith('> ')
             match=re.fullmatch(r'\[(.*?)\]\((https://[^)]+)\)',t)
             plain=match[1] if match else t.removeprefix('> ').replace('**','')
+            struck = re.search(r'~~(.+?)~~', plain)
+            plain = plain.replace('~~', '')
             pad=10 if quote else 0
             lines=wrap(plain,base,width-2*pad,False)
             h=len(lines)*base*1.62+1.3*pad
@@ -163,6 +189,9 @@ def layout(body,base):
                 page.insert_link({'kind':pdf.LINK_URI,'from':pdf.Rect(left,y,right,y+h),'uri':match[2]})
             for i,line in enumerate(lines):
                 label(left+pad,y+pad*.65+i*base*1.62,line,base,False,teal if quote or match else ink)
+                if struck and struck[1] in line:
+                    x = left + pad + measure(line.split(struck[1], 1)[0], False) * base
+                    rect(x, y+pad*.65+i*base*1.62+base*.63, measure(struck[1],False)*base, .8, ink)
             y+=h
         y+=base*(.45 if num==1 else .7)
     return y
@@ -198,8 +227,8 @@ for num,body in enumerate(pages,1):
     label(right-37,804,f'{num:02} / {len(pages):02}',10,True,teal)
     print(num,base,round(end))
 
-for box,index in links:
-    doc[0].insert_link({'kind':pdf.LINK_GOTO,'from':pdf.Rect(box),'page':index,'to':pdf.Point(0,0)})
+for origin,box,index in links:
+    doc[origin].insert_link({'kind':pdf.LINK_GOTO,'from':pdf.Rect(box),'page':index,'to':pdf.Point(0,0)})
 doc.set_toc([[1,name,i+1] for i,name in enumerate(names)])
 doc.save(src.with_suffix('.pdf'),garbage=4,deflate=True)
 
