@@ -40,12 +40,14 @@ names += ['付録Ｋ　' + item for item in (
     '積立と案内の記録', '積立と案内の試験', '景気の頻度Ｂ案', '先読みＢ案', '証券会社Ｂ案', '相場の試験',
     '３社の記録と試験', 'FIREと有休消化', '住居と家計の例', '下落後の生活', '家賃不足のＢ案',
     '復職初日のＢ案', '退職と再起の試験', '復職と上司の反応', '復職の記録と試験',
-    'コインの未決事項', '生活と会社の論点', '投稿と報酬の論点', '家賃と投資の論点', '設計と試遊の論点',
+    'コインの未決事項', '生活と会社の論点', '投稿と報酬の論点', '家賃と投資の決定', '設計と試遊の論点',
     '目的別のお財布Ｂ案', '支払い元の選択', '自動振り分け', '引っ越しの不足分',
     'お財布の記録', 'お財布の試験', '精算Ｂ案と比較', '精算順序のＢ案',
     '朝の精算の試験', '複数積立のＢ案', '積立の優先順変更',
     '３回連続の見送り', '複数積立の試験', '積立日のＢ案', '途中追加と再開のＢ案',
-    '積立日の試験', '残る論点の集計', 'NYASAの残る論点',
+    '積立日の試験', '残る論点の集計', 'NYASAの６つの決定',
+    '売買・端数・分配', '値動きと長期の試算', '窓口と手帳', 'NYASAの確認',
+    '家計簿の６つの提案', '自動振り分けの提案', 'まとめ入金と目標の提案', '収入の内訳の提案', '明細と復元の提案',
 )]
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -56,15 +58,26 @@ header, sep, latest, *older = history.splitlines()
 def revision_table(rows):
     return '\n'.join([header, sep, *rows])
 
+first_history_page = len(pages) + 1
+entries_per_page = 16
 pages[0] = (front + '## 1. 文書情報と改訂履歴\n\n**正式名称' + name + '\n\n'
             + revision_table([latest]) + '\n\n' + contents
-            + f'\n| １章続き | これまでの改訂履歴 | {len(pages)+1} |')
-pages += ['## １章の続き　これまでの改訂履歴（１）\n\n' + notes.strip() + '\n\n' + revision_table(older[:17]),
-          '## １章の続き　これまでの改訂履歴（２）\n\n' + revision_table(older[17:])]
-names += ['１章　改訂履歴１', '１章　改訂履歴２']
+            + f'\n| １章続き | これまでの改訂履歴 | {first_history_page} |')
+# 履歴が増えても本文の頁と目次のリンク先を変えず、読める大きさを保つ。
+for part, start in enumerate(range(0, len(older), entries_per_page), 1):
+    preface = notes.strip() + '\n\n' if start == 0 else ''
+    pages.append(f'## １章の続き　これまでの改訂履歴（{part}）\n\n'
+                 + preface + revision_table(older[start:start + entries_per_page]))
+    names.append(f'１章　改訂履歴{part}')
+
 assert len(names) == len(pages)
 widths = {
-    '主な分野':[28,10,62], '元の判断時期':[32,10,58], '残る項目':[23,57,20],
+    '決めたこと':[24,55,21], 'ふだん１、家賃２':[25,10,13,52],
+    '商品の略称':[22,19,12,12,12,23], '１本に投資':[23,19,19,19,20],
+    '選んだ窓口':[22,40,38], '相談したいこと':[31,56,13],
+    '設定の違い':[30,15,15,14,26], '入ってきたお金':[25,38,37],
+    '今回の操作':[22,19,20,39], '見たいもの':[20,38,42],
+    '主な分野':[28,10,62], '元の判断時期':[32,10,58],
     '積立の機会':[25,24,21,30], '日程の案':[25,21,21,33],
     '朝の予定':[20,11,11,11,11,11,11,14], '追加時の選択':[25,25,25,25],
     '途中の出来事':[31,69],
@@ -170,8 +183,8 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .004 if num==62 else .18 if num>=len(pages)-1 else .40)
-    leading=size*(1.20 if num==1 else 1.37 if num==62 else 1.4)
+    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .004 if num==62 else .18 if num>=first_history_page else .40)
+    leading=size*(1.20 if num==1 else 1.33 if num==62 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
