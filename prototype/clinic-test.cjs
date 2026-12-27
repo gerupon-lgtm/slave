@@ -54,11 +54,11 @@ function tests(){
  // T63, T137. An injection is delivered just once, even on a cold resume.
  run(v,['vaccine','sofa','force','consult']);assert.equal(step(v),'shot');
  const shot=copy(v),before=shot.clock;
- resume(shot,shot.saved+7200000);assert.equal(shot.deferred,7200);assert.equal(shot.clock,before);
+ resume(shot,shot.saved+7200000);assert.equal(shot.deferred,0);assert.equal(shot.clock,before);
  assert(!tomorrow(shot,true));assert.equal(step(shot),'shot');
  run(shot,['comfort']);blocked(shot,'comfort');
  assert.equal(clinicPatient(shot).shots,1);
- run(shot,['return']);blocked(shot,'return');assert.equal(shot.deferred,0);assert.equal(shot.clock,before+7200);
+ run(shot,['return']);blocked(shot,'return');assert.equal(shot.deferred,0);assert.equal(shot.clock,before);
  run(shot,['finish']);
  assert.equal(wallet(shot).coins,0);assert(!shot.finance);
  assert.equal(shot.diary.jobs.length,0);assert.equal(shot.contact.trust,v.contact.trust);

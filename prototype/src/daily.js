@@ -91,10 +91,10 @@ function newDiary(day=1){
  return {grades:{},mornings:day-1,legacy:0,role:'',jobs:[],attempts:[],album:[],reel:[],ticket:'',sniff:null,stamp:null,discovery:null};
 }
 function furnishings(){
- return {sand:[],water:false,tray:false,scuffs:false,door:'shut',box:'sealed',doorPlan:'',boxPlan:'',looked:false};
+ return {sand:[],water:false,tray:false,scuffs:false,door:'shut',box:'none',doorPlan:'',boxPlan:'',looked:false};
 }
-// A placed parcel is today's first cushion unless we already own one.
-const floorPillow=h=>!h.sofaPillow&&['placed','nest','ignore'].includes(h.box);
+// Only legacy cushion parcels can provide a pillow.
+const floorPillow=h=>!h.goodsBox&&!h.sofaPillow&&['placed','nest','ignore'].includes(h.box);
 const ownsPillow=h=>!!h.sofaPillow||floorPillow(h);
 function upgradeDiary(s){
  if(!s.diary){
@@ -127,7 +127,7 @@ function upgradeDiary(s){
    }
   }
  }
- if(s.diary.jobs.some(job=>/^[1-9]\d*box$/.test(job)&&job!==s.day+'box'))s.house.sofaPillow=true;
+ if(!s.gameStart&&s.diary.jobs.some(job=>/^[1-9]\d*box$/.test(job)&&job!==s.day+'box'))s.house.sofaPillow=true;
 }
 function progress(d){
  let points=0,old=0,n=0,zeros=0;
@@ -498,7 +498,7 @@ function unpackPrints(data=[]){
 function pose(s){
  const l=s.life,d=s.diary,h=s.house;
  const n=Math.round;
- const flags=+!!h.highSeat+2*!!h.afterSniff+4*!!h.sofaPillow+8*!!h.sofaThreads;
+ const flags=+!!h.highSeat+2*!!h.afterSniff+4*!!h.sofaPillow+8*!!h.sofaThreads+16*!!h.goodsBox;
  if(s.scene==='kitchen')return kitchenPose(s.kitchen);
  if(s.scene==='hug')return ['hug',n(d.hug.t*100),d.hug.result];
  if(s.scene==='sniff')return ['sniff',n(d.sniff.t*100),+d.sniff.tried,d.ticket,...(d.sniff.nap?[d.sniff.nap,+l.right]:[])];
@@ -512,7 +512,7 @@ function pose(s){
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
   +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packPrints(s.kitchen?.prints),h.extraFood||0,
-  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100)]]:l.phase==='inspection'?[verdict(s)]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
+  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100),...(opening.ship?[1]:[])]]:l.phase==='inspection'?[verdict(s)]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads||h.goodsBox?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -576,9 +576,9 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  const opening=Array.isArray(frame[37])?frame[37]:null;
- return {day,...(opening?{deliveries:[{id:opening[0],previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+ return {day,...(opening?{deliveries:[{id:opening[0],...(opening[2]?{ship:true}:{}),previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   ...(frame[36]?{goods:{...frame[36]}}:frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
-  life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
+  life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,goodsBox:!!(frame[33]&16),water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 function witness(s,id){
@@ -665,7 +665,7 @@ const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱
  'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',
  belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から'};
 function validRoomFrames(arr){
- const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
+ const doors=['shut','open','through','pass'],boxes=['none','sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  const bit=v=>v===0||v===1;
  const scoops=v=>Number.isInteger(v)&&num(v,maxScoops);
@@ -700,8 +700,8 @@ function validRoomFrames(arr){
   const roomReply=validNapReply(f[35])&&
    ['bowlSleep','onLap','bellyUp','mat-curl','bed-chin','pillow-nap','new-pillow','sun-patch','veranda'].includes(f[8]);
   const furnished=(f.length===37||f.length===38&&(f[8]==='inspection'&&inspectionResults.includes(f[37])||
-   f[8]==='rest'&&Array.isArray(f[37])&&f[37].length===2&&typeof f[37][0]==='string'&&Object.hasOwn(goodsCatalog,f[37][0])&&num(f[37][1],810)))&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
-  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],15))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
+   f[8]==='rest'&&Array.isArray(f[37])&&(f[37].length===2||f[37].length===3&&f[37][2]===1)&&typeof f[37][0]==='string'&&Object.hasOwn(goodsCatalog,f[37][0])&&num(f[37][1],810)))&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
+  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],31))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&
@@ -716,7 +716,7 @@ function validDiary(s){
  if(!d||!h||!validMoments(s)||!validMatch(s))return false;
  if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):ownerRoom(s))||!s.target))return false;
  if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
- const doors=['shut','open','through','pass'],boxes=['sealed','unpacked','placed','nest','ignore'];
+ const doors=['shut','open','through','pass'],boxes=['none','sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
  if(h.hugs!==undefined&&(!Number.isInteger(h.hugs)||!num(h.hugs,10)))return false;
  if(h.sofaPillow!==undefined&&h.sofaPillow!==true||h.pillowAt!==undefined&&!num(h.pillowAt))return false;
@@ -758,7 +758,10 @@ function validDiary(s){
  if(!legacy&&(!Array.isArray(h.sand)||h.sand.length>spray.length||h.sand.some(p=>!p||!num(p.x,360)||!num(p.y,360))||
   h.water!==d.jobs.includes(s.day+'water')||h.tray!==d.jobs.includes(s.day+'tray')||typeof h.scuffs!=='boolean'))return false;
  if(typeof h.looked!=='boolean'||!doors.includes(h.door)||!boxes.includes(h.box)||!['','through','pass'].includes(h.doorPlan)||!['','nest','ignore'].includes(h.boxPlan)||
-  (h.door!=='shut'&&!d.jobs.includes(s.day+'door'))||(!['sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')||
+  (h.door!=='shut'&&!d.jobs.includes(s.day+'door'))||
+  h.goodsBox!==undefined&&(h.goodsBox!==true||!['placed','nest','ignore'].includes(h.box)||s.closet?.items?.[s.closet.box-1]?.ship!=='opened')||
+  !h.goodsBox&&(!['none','sealed','unpacked'].includes(h.box))!==d.jobs.includes(s.day+'box')&&
+   !(h.box==='none'&&s.closet?.items?.some(r=>r.ship==='opened'))||
   (h.door==='open'&&!h.doorPlan)||(h.box==='placed'&&!h.boxPlan))return false;
  if(s.scene==='hug'){
   if(!d.hug||!hugs.includes(d.hug.result)||!num(d.hug.t,5)||!['empty','done'].includes(s.meal))return false;

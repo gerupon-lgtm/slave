@@ -19,7 +19,7 @@ function testWork(){
   const before=copy(v),info=workInfo(v),w=nextWork(v);
   assert.deepEqual(v,before);
   assert.deepEqual(w,nextWork(v));
-  v.work=w;v.day++;workMorning(v);
+  v.work=w;v.day++;workMorning(v);if(v.clock>25200)v.clock=25200;
   assert(validWork(copy(v)));
   return info;
  }
@@ -106,7 +106,8 @@ function testWork(){
   let coins=0,time=0;
   for(let i=1;i<=7;i++){
    workEngaged(v);
-   if(i===5&&leave){act(v,'approve-cat');rejected(v,'approve-personal')}
+   if(i===4&&leave)assert(planLeave(v,v.day+1,'cat'));
+   if(i===5&&leave){assert.equal(v.work.reason,'cat');rejected(v,'approve-personal')}
    if(i>5||i===5&&leave){
     rejected(v,'tick-home-10');rejected(v,'start');rejected(v,'approve-cat');rejected(v,'change');
    }
@@ -126,7 +127,7 @@ function testWork(){
   [60,10,20,'課長'],[80,11,22,''],[100,11,22,'部長'],[120,12,24,'']]);
  assert.equal(employee.work.leave,3);assert.equal(employee.work.accrued,0);
  while(!workInfo(employee).duty)night(employee);
- act(employee,'tick-study-30');act(employee,'approve-clinic');
+ act(employee,'tick-study-30');act(employee,'approve-emergency');
  assert.equal(workInfo(employee).remaining,330);assert.equal(employee.work.leave,2);
  assert.equal(night(employee).credit,false);
  const bad=copy(employee);bad.work.letters[0].day=0;assert(!validWork(bad));
@@ -136,6 +137,70 @@ function testWork(){
   {...valid,reason:'toString'},{...valid,job:'study'},{...valid,minutes:10},
   {...valid,study:31},{...valid,letters:[]},{...valid,seen:6},{...valid,stopped:true}]){
   assert.equal(validWork({...employee,work:w}),false,JSON.stringify(w));
+ }
+ // A last-minute return from the office costs exactly twenty minutes.
+ // Aggregate the day's minutes before rounding. Keep accrual and promotion separate.
+ {
+  const v=employed(9);while(!workInfo(v).duty)night(v);
+  if(workInfo(v).place!=='出社')act(v,'change');
+  v.clock=510*60;assert(workBegin(v));assert(workDesk(v));
+  assert.equal(workClock(v),530);v.clock=535*60;
+  assert.equal(workScheduleChange(v).late,15);act(v,'change');
+  assert.equal(workClock(v),555);assert(workBegin(v));rejected(v,'change');
+  const d=v.work.desk;assert.equal(d.late,900);assert.equal(workInfo(v).salary,7);
+  d.watching=true;workTimer(v,240);d.watching=false;workTimer(v,3599);
+  assert.equal(d.risk,240);d.watching=true;workTimer(v,60);
+  assert.equal(d.caught,300);assert.equal(workInfo(v).deduction,1);
+  assert.equal(workInfo(v).promotion,'');assert(workEnd(v));night(v);
+  assert.equal(workInfo(v).service,10);assert.equal(v.work.leave,1);
+  assert.equal(workInfo(v).untilRank,1);assert.equal(workInfo(v).rank,'平社員');
+  while(!workInfo(v).duty)night(v);
+  act(v,'start');assert.equal(workInfo(v).promotion,'主任');night(v);
+  assert.equal(workInfo(v).rank,'主任');
+  assert.equal(workDeduction(10,{late:3600,caught:60}),3);
+  assert.equal(workDeduction(12,{late:86400}),12);
+ }
+ {
+  const v=legacy();act(v,'change');assert(workBegin(v,true));
+  const d=v.work.desk;d.watching=true;
+  workTimer(v,300,()=>0.52);assert.equal(d.visitor,'junior');
+  workTimer(v,300,()=>0.81);assert.equal(d.caught,0);
+  workTimer(v,300,()=>0.99);assert.equal(d.caught,900);
+  d.watching=true;workTimer(v,290);d.watching=false;workTimer(v,3600);
+  assert.equal(d.caught,900);assert.equal(d.risk,0);
+  v.clock=720*60;d.watching=true;workTimer(v,1200);
+  assert.equal(d.risk,0);assert(validWork(v));
+ }
+ // Reserved days stay reserved until cancellation. Changes are atomic.
+ {
+  const v=employed(30);while(v.work.slot)night(v);
+  const w=v.work,day=v.day;
+  assert(!planLeave(v,day));assert(!planLeave(v,day+5));
+  assert(planLeave(v,day+2,'cat'));assert.equal(w.leave,2);
+  assert(!planLeave(v,day+2,'cat'));assert(!planLeave(v,day+5,'personal',day+2));
+  assert.equal(workPlan(v,day+2),'有休');assert(validWork(copy(v)));
+  assert(planLeave(v,day+3,'clinic',day+2));assert.equal(w.leave,2);
+  assert.equal(workPlan(v,day+2),'在宅');
+  assert(planLeave(v,day+3,'cancel'));assert.equal(w.leave,3);
+  assert(planLeave(v,day+1,'cat'));night(v);assert.equal(v.work.reason,'cat');
+  assert(!planLeave(v,v.day,'cancel'));assert.equal(v.work.leave,2);
+  assert.equal(workInfo(v).salary,workInfo(v).base);
+  night(v);v.clock=540*60;rejected(v,'approve-emergency');
+ }
+ {
+  const v=legacy(14);v.clock=12*3600;
+  workAdoptSchedule(v);assert(validWork(v));assert(workBegin(v));assert.equal(v.work.desk.late,0);
+  const restored=legacy(12);act(restored,'change');act(restored,'start');
+  workAdoptSchedule(restored);assert(workDesk(restored));assert(restored.work.desk.office);
+  assert(validWork(restored));
+ }
+ {
+  const v=employed(39);while(!workInfo(v).duty)night(v);
+  const day=v.day+7;
+  assert(planLeave(v,day));assert.equal(v.work.leave,2);
+  workEngaged(v);assert.equal(workInfo(v).grant,0);night(v);
+  assert(planLeave(v,day,'cancel'));assert.equal(v.work.leave,3);
+  assert.equal(workInfo(v).booked,0);assert(validWork(v));
  }
  // Render and drive the same UI handlers as the board. Only committed edits persist.
  let s=legacy(),html='',fail=false;
@@ -176,9 +241,9 @@ function testWork(){
  assert(workSpend(s,150));assert(!workSpend(s,10));rejected(s,'tick-home-10');
  assert.equal(night(s).credit,false);assert.equal(s.editSpent,undefined);
  s=employed(30);while(!workInfo(s).duty)night(s);
- assert(workSpend(s,30));workMenu();click('leave');click('reason-cat');
+ assert(workSpend(s,30));workMenu();click('leave');
  assert.match(html,/2時間30分 → 5時間30分/);assert.match(html,/編集/);
- click('approve-cat');assert.equal(workInfo(s).remaining,330);
+ click('approve-emergency');assert.equal(workInfo(s).remaining,330);
  assert(workSpend(s,330));assert(!workSpend(s,10));assert(validWork(s));
  assert(!validWork({...s,editSpent:370}));night(s);
  s=legacy();s.freeBonus=30;s.draft={left:180};
@@ -208,22 +273,22 @@ function testWork(){
  assert.equal(s.company.week.count,5);assert.equal(s.company.week.naps,1);
  workMenu();click('history');assert.match(html,/みかん部長/);
  workEngaged(s);night(s);workEngaged(s);night(s);
- assert.equal(s.work.letters[0].cat,'みかん部長');
- s.name='ゆず';workMenu();click('history');assert.match(html,/ゆず部長/);assert.match(html,/みかん部長/);
+ assert.equal(s.work.letters[0].cat,'');
+ s.name='ゆず';workMenu();click('history');assert.match(html,/ゆず部長/);click('letter-0');assert.doesNotMatch(html,/みかん|ゆず/);assert.match(html,/肉球印/);
  s=legacy();
- workMenu();click('change');click('start');click('scene');click('finish');assert.match(html,/ただいま/);
- click('after');click('do-overtime');click('tick-overtime-20');workMenu();click('do-overtime');click('tick-overtime-60');
- click('stop');click('do-study');click('tick-study-10');workMenu();click('do-study');click('tick-study-50');
+ workMenu();click('change');click('switch');click('start');click('scene');click('finish');assert.match(s.log.join(''),/ただいま/);
+ click('more');click('after');click('do-overtime');click('tick-overtime-20');workMenu();click('more');click('do-overtime');click('tick-overtime-60');
+ click('stop');click('more');click('do-study');click('tick-study-10');workMenu();click('more');click('do-study');click('tick-study-50');
  assert.equal(workInfo(s).remaining,40);assert.match(s.log.join(''),/勉強/);
  s=employed(9);s.name='<猫>';workMenu();click('start');click('scene');click('finish');
  assert(!html.includes('<猫>'));assert.equal(workInfo(s).promotion,'主任');
  night(s);workMorning(s);assert.equal(s.log.filter(msg=>msg.startsWith('辞令')).length,1);
  while(!workInfo(s).duty)night(s);
  workMenu();click('history');assert(!html.includes('<猫>'));click('menu');
- click('leave');click('reason-cat');click('menu');assert.equal(s.work.leave,1);
- click('leave');click('reason-personal');const page=html;
- fail=true;click('approve-personal');assert.equal(s.work.leave,1);assert.equal(html,page);assert(!s.deferredOffer);
- fail=false;click('approve-personal');assert.equal(s.work.leave,0);assert(s.deferredOffer);assert.equal(workInfo(s).place,'有休');
+ click('leave');click('menu');assert.equal(s.work.leave,1);
+ click('leave');const page=html;
+ fail=true;click('approve-emergency');assert.equal(s.work.leave,1);assert.equal(html,page);assert(!s.deferredOffer);
+ fail=false;click('approve-emergency');assert.equal(s.work.leave,0);assert(s.deferredOffer);assert.equal(workInfo(s).place,'有休');
  s=legacy();s.busy=true;workMenu();click('start');assert(!s.work);assert.match(html,/別の用事/);
  // T148–151 / T387. Neither old saves nor silent workdays create a meeting.
  s=legacy(400);
@@ -256,7 +321,7 @@ function testWork(){
  assert(companyCalendar(s,today));assert.equal(s.day,priorDay);
  assert.equal(s.company.minutes[0].count,2);assert.equal(s.company.minutes[0].title,'みかん検品主任');
  assert.equal(s.company.reports.length,1);assert.equal(s.company.reports[0].kind,'box');
- workMenu();office('menu');office('reports');assert(!s.company.reports[0].read);
+ workMenu();click('more');office('menu');office('reports');assert(!s.company.reports[0].read);
  fail=true;office('report-2026-12-07');assert(!s.company.reports[0].read);
  fail=false;office('report-2026-12-07');assert(s.company.reports[0].read);
  office('menu');office('minutes');assert(!s.company.minutes[0].read);
@@ -267,15 +332,15 @@ function testWork(){
  assert.equal(s.company.reports.length,1);assert.equal(s.company.minutes.length,1);
  assert.deepEqual(s.company.peer,first.company.peer);
  // T152–153, T388. View and reply are different actions, including across a restore.
- today='2026-12-06';s=copy(first);workMenu();office('menu');office('mail');
+ today='2026-12-06';s=copy(first);workMenu();click('more');office('menu');office('mail');
  assert(s.company.peer.pending&&s.company.peer.read);
  office('menu');s=copy(s);office('mail');office('pass');
  assert.equal(s.company.peer.stage,'quiet');assert(!s.company.peer.pending);
- s=copy(first);workMenu();office('menu');office('mail');office('ask');
+ s=copy(first);workMenu();click('more');office('menu');office('mail');office('ask');
  officeDay();officeDay();assert(!s.company.peer.pending); // no second letter on the same local date
  today='2026-12-07';companyCalendar(s,today);
  assert.equal(s.company.peer.message,'dinner');assert(s.company.peer.pending);
- workMenu();office('menu');office('mail');
+ workMenu();click('more');office('menu');office('mail');
  const invited=copy(s);office('decline');assert.equal(s.company.peer.stage,'friends');
  s=copy(invited);companyInbox();office('accept');
  assert.equal(s.company.peer.stage,'meal');assert(!s.company.peer.visit);
@@ -310,7 +375,7 @@ function testWork(){
  }
  assert.equal(s.company.reports.length,30);assert(s.company.minutes.length>6);
  while(workInfo(s).place!=='在宅')officeDay();
- workMenu();click('start');click('seat-lap');assert.match(html,/膝に乗って/);
+ workMenu();click('start');click('seat-lap');assert.match(s.log.join(''),/膝に乗って/);
  assert.equal(s.company.week.kind,'lap');assert(s.company.week.naps>0);
  for(const faulty of [null,{},[],{...s.company,unknown:1},{...s.company,date:'2027-02-31'},
   {...s.company,minutes:[null]},{...s.company,reports:[...s.company.reports,s.company.reports[0]]},

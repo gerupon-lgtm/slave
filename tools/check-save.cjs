@@ -97,11 +97,13 @@ async function load(p,buffer){
   await p.reload();await p.waitForFunction(()=>menu==='title'&&started);
   assert.equal(await load(p,buffer),'restore');
   await p.locator('[data-act="replace"]').click();
+  await p.waitForFunction(()=>menu==='gameDate');
+  await p.locator('[data-act="startConfirm"]').click();
   await p.waitForFunction(()=>!popup.open);
   const [raw,previous]=await read(p);
   assert.equal(previous,changed);
   const home=JSON.parse(raw);
-  assert.equal(home.revision,10);
+  assert.equal(home.revision,11);assert(home.gameStart);
   assert.equal(home.name,file.name);
   assert.deepEqual(home.log,file.log);
   assert(!('unlockedSongs' in home));
@@ -117,6 +119,8 @@ async function load(p,buffer){
   await p.reload();await p.waitForFunction(()=>menu==='title'&&blocked);
   assert.equal(await load(p,Buffer.from(oldText)),'restore');
   await p.locator('[data-act="replace"]').click();
+  await p.waitForFunction(()=>menu==='gameDate');
+  await p.locator('[data-act="startConfirm"]').click();
   await p.waitForFunction(()=>!popup.open&&!blocked);
   const [rescued,broken]=await read(p);
   assert.deepEqual(JSON.parse(rescued).log,legacy.log);

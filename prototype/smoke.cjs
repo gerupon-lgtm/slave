@@ -120,7 +120,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(40);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert.equal(voices.length,0);
  activate('food');assert(!s.action);run(65);assert(!s.flow);assert(s.intro);assert.match($('say').textContent,/床をタップ/);
  assert(document.getElementById('panel').innerHTML.includes('ごはん'));
- activate('help');assert.equal((popup.innerHTML.match(/<details name="help">/g)||[]).length,14);assert.match(popup.innerHTML,/お知らせと会社の手帳/);assert.match(popup.innerHTML,/猫のお仕事・NYASA/);
+ activate('help');assert.equal((popup.innerHTML.match(/<details name="help">/g)||[]).length,15);assert.match(popup.innerHTML,/ゲームの日付と下僕観察日記/);assert.match(popup.innerHTML,/お知らせと会社の手帳/);assert.match(popup.innerHTML,/猫のお仕事・NYASA/);
  assert.match(popup.innerHTML,/今の画面の操作/);assert.match(popup.innerHTML,/操作案内をとばす/);
  assert.match(popup.innerHTML,/夜中の大運動会/);assert.match(popup.innerHTML,/退避|復元する/);
  activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);
@@ -593,7 +593,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('savedTitle');assert.equal(menu,'title');activate('continue');
  {
   const saved=s;
-  s=fresh('みけ');s.revision=saved.revision;witness(s,'stare');
+  s=fresh('みけ');chooseStart(s,'2026-11-03');s.revision=saved.revision;witness(s,'stare');
   roomPhase(s.life,'floorSlide');s.life.time=.4;
   viewEntry(0);playEntry(now);assert(viewing);pause();
   assert.equal(menu,'resume');assert(!viewing);assert.equal(s.life.phase,'floorSlide');

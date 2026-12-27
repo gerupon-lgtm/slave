@@ -9,6 +9,14 @@ const nyFunds=[
  {name:'またたび新興国ファンド',short:'またたび',about:'またたびの産地の農園や加工、輸送。輸出で伸びても、不作や通貨安で大きく下がることも。',cap:0,week:[115,88,60],rates:[.070,2.20,.35,-.50,25,40]}
 ];
 const nyBrokers=['あとで','楽猫証券','野良ねこ証券','猫井証券'];
+const nySouvenirs=['','楽猫印の段ボール','野良ねこの座布団','肉球貯金箱'];
+const nyRecommendations=['','今週の経済記事','初心者向けガイド','積立の見通し'];
+// Broker and souvenir are one permanent choice; no second balance or award.
+function nyChooseBroker(v,id){
+ if(!Number.isInteger(id)||id<1||id>=nyBrokers.length||v.nyasa.broker&&v.nyasa.broker!==id)return false;
+ v.nyasa.broker=id;
+ return true;
+}
 const nyMarkLabels=['初めての積立','積立100日','投資資産500','運用益が月給を超えた','１年分の家賃を超えた','FIREが視野に'];
 function nyFund(){
  return {price:'10000000',base:'10000000',units:'0',cost:'0',carry:'0',realized:'0',income:'0',change:0,reinvest:false};
@@ -134,7 +142,7 @@ function nyQuote(v,i,kind,n){
  const change=kind==='buy'?-n:(BigInt(a.dust)+price*n+(n===held?carry:0n))/nyScale;
  return {i,kind,n,price,held,cash,carry,dust:a.dust,units,change,after:cash+change,rent:dwelling(v).rent,day:v.day};
 }
-function nyConfirm(v,q,date=financeDate()){
+function nyConfirm(v,q,date=v.gameStart?gameDate(v):financeDate()){
  const now=q&&nyQuote(v,q.i,q.kind,q.n);
  if(!now||Object.keys(now).some(k=>now[k]!==q[k]))return false;
  const ok=q.kind==='buy'?nyBuy(v,q.i,q.n,false,date):nySell(v,q.i,q.n,date);
@@ -156,7 +164,7 @@ function nyDividend(v,i,date){
 }
 // The parent calls this only after paying rent, before allocating savings.
 // Its return value is the cash already deposited, never a second credit.
-function nyasaMarket(v,date=financeDate(),draw){
+function nyasaMarket(v,date=v.gameStart?gameDate(v):financeDate(),draw){
  const a=v.nyasa??=nyFresh(Math.max(1,v.day-1));
  nyasaCalendar(v,date);
  if(a.day>=v.day)return 0;
@@ -267,7 +275,7 @@ function nyMilestones(v,date){
 }
 // The parent has already reserved the next rent and applied saving rules.
 // Never borrow from a pocket or reduce an order to fit the remaining balance.
-function nyasaMorning(v,date=financeDate()){
+function nyasaMorning(v,date=v.gameStart?gameDate(v):financeDate()){
  const a=v.nyasa;
  if(!a||a.day!==v.day||a.settled>=v.day)return false;
  a.settled=v.day;

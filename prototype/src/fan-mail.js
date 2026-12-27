@@ -186,8 +186,10 @@ function validFan(v){
  let last='',prior='';
  for(let i=0;i<a.mail.length;i++){
   const m=a.mail[i],p=posts.get(m?.post);
+  if(!socialDateValid(m?.date))return false;
+  const mailDate=i<v.legacyDates?.mail?socialDatePlus(m.date,v.legacyDates.shift):m.date;
   if(!p||!seen.has(m.post)||!exact(m,['id','date','kind','channel','post','theme','gift','writer','cat','coat','name','signature','house','state','thanks','photo'])||
-   m.id!==i+1||!date(m.date)||m.date<prior||!number(m.channel,0,3)||m.channel!==p.channel||
+   m.id!==i+1||!date(mailDate)||mailDate<prior||!number(m.channel,0,3)||m.channel!==p.channel||
    !['letter','gift','draw'].includes(m.kind)||typeof m.theme!=='string'||!Object.hasOwn(fanGifts,m.theme)||
    typeof m.gift!=='boolean'||!number(m.writer,0,fanWriters.length-1)||!number(m.cat,1)||!knownCoat(m.coat)||
    typeof m.name!=='string'||!m.name.trim()||m.name.length>16||typeof m.signature!=='string'||!m.signature.trim()||m.signature.length>32||
@@ -204,13 +206,13 @@ function validFan(v){
   }
   const key=m.channel+'-'+m.kind;
   if(m.kind==='draw'){
-   if(last&&socialDatePlus(last,7)>m.date||!first.has(m.channel+'-letter')||m.gift&&!first.has(m.channel+'-gift'))return false;
-   last=m.date;
+   if(last&&socialDatePlus(last,7)>mailDate||!first.has(m.channel+'-letter')||m.gift&&!first.has(m.channel+'-gift'))return false;
+   last=mailDate;
   }else{
    if(first.has(key)||m.gift!==(m.kind==='gift')||m.gift&&!first.has(m.channel+'-letter'))return false;
    first.add(key);
   }
-  prior=m.date;
+  prior=mailDate;
  }
  return a.last===last;
 }

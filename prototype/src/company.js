@@ -27,6 +27,7 @@ function companyMail(v){
  const c=v.company,p=c?.peer;
  if(!p||!p.spoken||p.mode!=='on'||p.pending||p.stage==='meal'||p.sent===c.date||
     v.work.service<p.next)return false;
+ delete p.share;
  p.sent=c.date;p.pending=true;p.read=false;p.answer='';p.photo=0;
  p.message={open:p.box?'box':'cat',curious:'dinner',friends:'mug',quiet:'hello',close:'walk'}[p.stage];
  return true;
@@ -51,7 +52,7 @@ function companyCalendar(v,localDate){
  return companyMail(v)||changed;
 }
 function companyRecord(v,kind){
- const date=financeDate(),w=v.work;
+ const date=(v.gameStart?gameDate(v):financeDate()),w=v.work;
  const c=v.company??={date,topic:null,week:null,reports:[],minutes:[],peer:null};
  companyCalendar(v,date);
  const meeting=companyMeetings.includes(kind);
@@ -90,7 +91,7 @@ function companyMorning(v,promoted){
  const c=v.company;
  if(!c)return;
  if(c.peer&&c.peer.visit<v.day)c.peer.visit=0;
- companyCalendar(v,financeDate());
+ companyCalendar(v,(v.gameStart?gameDate(v):financeDate()));
  if(promoted)companyRecord(v,'promotion');
 }
 // The only eligible pictures come from in-game memories. No canvas export,
@@ -99,6 +100,43 @@ function companyPhotos(v){
  const shots=new Map();
  for(const m of [...(v.diary?.photos??[]),...(v.house?.moments??[])])shots.set(m.day+'-'+m.kind,m);
  return [...shots.entries()].sort((a,b)=>b[1].day-a[1].day);
+}
+// Private messages refer only to sources already in this game. The saved
+// receipt remembers a caption and a day, never a copied image or device file.
+const nyainTexts=['見て見て！','またやってる（笑）','今日も元気だよ。'];
+function nyainChoices(v){
+ const choices=[];
+ for(const m of (v.watch?.media??[]).slice().reverse()){
+  // Don't reveal an automatic recording before the player discovers it.
+  if(m.mode==='live'&&!m.photo&&!m.video&&!v.watch.found.includes(m.event))continue;
+  if(m.video||m.auto)choices.push({key:'clip'+m.id,type:'video',source:'camera',day:m.day,m});
+  if(m.photo)choices.push({key:'pic'+m.id,type:'photo',source:'camera',day:m.day,m});
+ }
+ const o=v.observations;
+ if(o)for(const p of [o.current,...o.pages.slice().reverse()]){
+  for(let i=p.shots.length-1;i>=0;i--){
+   const shot=p.shots[i];
+   if(!shot.watch)choices.push({key:'shot'+p.date+'x'+i,type:'photo',source:'diary',day:shot.day,m:shot});
+  }
+ }
+ for(const [key,m] of companyPhotos(v))choices.push({key,type:'photo',source:'book',day:m.day,m});
+ for(const [i,m] of (v.diary?.album??[]).entries()){
+  if(m.frames?.length)choices.push({key:'entry'+i,type:'video',source:'album',day:m.day,m});
+ }
+ return choices.sort((a,b)=>b.day-a.day);
+}
+function nyainSend(v,caption,key){
+ const p=v.company?.peer;
+ if(!p?.spoken||p.mode!=='on'||p.pending&&!p.read||!Number.isInteger(caption)||!nyainTexts[caption])return false;
+ const a=key==='none'?null:nyainChoices(v).find(item=>item.key===key);
+ if(!a&&key!=='none')return false;
+ const roll=a?.m.event==='roll'||a?.m.id==='wormRoll';
+ p.share={caption,day:a?.day??0,type:a?.type??'none',roll};
+ if(p.pending){
+  p.pending=false;p.stage='friends';p.answer=a?'photo':'cat';p.photo=a?.day??0;
+  p.next=v.work.service+2;
+ }
+ return true;
 }
 function companyRest(v){return !workInfo(v).duty}
 function companyChange(v,action){
@@ -117,11 +155,14 @@ function companyChange(v,action){
  }
  if(action==='pause'&&p.mode==='on'){p.mode='pause';return true}
  if(action==='work'&&p.mode!=='work'){
+  delete p.share;
   p.mode='work';p.stage='open';p.pending=false;p.read=true;
   p.answer='';p.message='';p.photo=0;p.visit=0;return true;
  }
  if(action==='cancel'&&p.visit){p.visit=0;return true}
  if(p.mode!=='on')return false;
+ const reply=/^share-(\d)-(.+)$/.exec(action);
+ if(reply)return nyainSend(v,Number(reply[1]),reply[2]);
  if(action.startsWith('visit-')&&['friends','close','meal'].includes(p.stage)&&!p.visit){
   const day=Number(action.slice(6));
   if(!Number.isSafeInteger(day)||day<=v.day||day>v.day+7)return false;
@@ -161,20 +202,26 @@ function validCompany(v){
   x.title.length>0&&x.title.length<=21;
  if(c.topic!==null&&(!exact(c.topic,['day','kind','title'])||!event(c.topic)))return false;
  if(!Array.isArray(c.reports)||c.reports.length>30||!c.reports.every((r,i)=>
-  exact(r,['day','kind','title','date','read'])&&event(r)&&typeof r.read==='boolean'&&
-  companyDate(r.date)&&r.date<=c.date&&(!i||c.reports[i-1].date<r.date)))return false;
+  exact(r,['day','kind','title','date','read',...(r?.legacy===true?['legacy']:[])])&&event(r)&&typeof r.read==='boolean'&&
+  companyDate(r.date)&&r.date<=(r.legacy?v.legacyDates?.company:c.date)&&(!i||c.reports[i-1].legacy&&!r.legacy||c.reports[i-1].date<r.date)))return false;
  const monday=companyMonday(c.date);
  const sheet=x=>exact(x,['monday','title','day','count','naps','kind','read'])&&event(x)&&
   companyMeetings.includes(x.kind)&&int(x.count,x.day)&&(x.naps===0||int(x.naps,x.count))&&
   typeof x.read==='boolean'&&companyDate(x.monday)&&x.monday===companyMonday(x.monday);
  if(c.week!==null&&(!sheet(c.week)||c.week.monday!==monday||c.week.read))return false;
- if(!Array.isArray(c.minutes)||!c.minutes.every((x,i)=>sheet(x)&&x.monday<monday&&
-   (!i||c.minutes[i-1].monday<x.monday&&c.minutes[i-1].day<x.day)))return false;
+ if(!Array.isArray(c.minutes)||!c.minutes.every((x,i)=>sheet(x)&&x.monday<(i<v.legacyDates?.minutes?companyMonday(v.legacyDates.company):monday)&&
+   (!i||(i===v.legacyDates?.minutes||c.minutes[i-1].monday<x.monday)&&c.minutes[i-1].day<x.day)))return false;
  if(c.week&&c.minutes.length&&c.minutes.at(-1).day>=c.week.day)return false;
  const p=c.peer;
  if(p===null)return !c.week&&!c.minutes.length&&!companyMeetings.includes(c.topic?.kind)&&
   !c.reports.some(x=>companyMeetings.includes(x.kind));
- if(!v.work.seen||!exact(p,['met','spoken','gender','box','stage','mode','next','sent','pending','read','message','answer','photo','visit']))return false;
+ if(!v.work.seen||!exact(p,['met','spoken','gender','box','stage','mode','next','sent','pending','read','message','answer','photo','visit',...(p?.share?['share']:[])]))return false;
+ if(p.share){
+  const q=p.share;
+  if(!p.spoken||p.mode==='work'||p.pending||!exact(q,['caption','day','type','roll'])||
+     !Number.isInteger(q.caption)||!nyainTexts[q.caption]||typeof q.roll!=='boolean'||
+     !(q.type==='none'?q.day===0&&!q.roll:['photo','video'].includes(q.type)&&int(q.day)))return false;
+ }
  const first=c.minutes[0]??c.week;
  if(!first||p.met>first.day||
   !p.spoken&&(p.sent||p.visit||p.stage!=='open'||p.mode!=='on')||

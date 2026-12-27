@@ -69,27 +69,30 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  savePocket(z,0,'余裕',0);configureRule(z,rule('offer',1,30,true));
  creditOffer(z,large,'案件',jan,1);
  assert.equal(z.finance.pockets[0].coins,String(BigInt(large)*30n/100n));check(z);
- // T423–424. One clock governs elapsed views, another the civil closing.
+ // T423–424. Only a game-day close can grow posts, even across DST.
  const tz='America/New_York',start=Date.parse('2027-03-13T18:00Z');
- assert.equal(calendarMidnight('2027-03-14',tz),Date.parse('2027-03-14T05:00Z'));
- assert.equal(calendarMidnight('2027-03-15',tz),Date.parse('2027-03-15T04:00Z'));
- const g=freshCash(16);calendarTick(g,start,tz);socialState(g,start,g.calendar.date);
+ assert.equal(calendarDate(Date.parse('2027-03-14T05:00Z'),tz),'2027-03-14');
+ assert.equal(calendarDate(Date.parse('2027-03-15T04:00Z'),tz),'2027-03-15');
+ const g=freshCash(16);assert(chooseStart(g,'2027-03-13'));calendarTick(g,start,tz);socialState(g,start,g.calendar.date);
  assert(watchRecord(g,watchHome(g,'hand'),'photo'));
  const draft=socialCreate(g,0);
  assert(socialSpend(g,draft,10,10));assert(socialPublish(g,draft,()=>.002,'crop'));
  const end=start+180*86400000;
- calendarTick(g,end,tz);check(g);
+ const before=copy(g.social);
+ calendarTick(g,end,tz);check(g);assert.deepEqual(g.social,before);
+ assert.equal(wallet(g).coins,16);assert.equal(g.day,1);assert.equal(g.nyasa.day,1);
+ assert(tomorrow(g,true));check(g);
  const previous=copy(g),post=g.social.posts[0];
  assert.equal(g.finance.reports.length,1);
- assert.equal(wallet(g).coins,16+socialReward(0,post.views,1));
- assert.equal(g.day,1);assert.equal(g.nyasa.day,1);
+ assert.equal(wallet(g).coins,22+socialReward(0,post.views,1));
+ assert.equal(g.day,2);assert.equal(g.nyasa.day,2);
  assert(!calendarTick(g,end-86400000,tz));assert(!calendarTick(g,end,tz));
  assert.deepEqual(g,previous);
  // A calendar date reached by air travel alone is not an extra closing.
  const a=freshCash(0),t=Date.parse('2027-01-31T19:00Z');
  calendarTick(a,t,'Europe/London');socialState(a,t,a.calendar.date);
  calendarTick(a,t+1,'Asia/Tokyo');
- assert.equal(a.social.date,feb);assert.equal(a.social.report,null);
+ assert.equal(a.social.date,jan);assert.equal(a.social.report,null);
  assert.equal(coinsOnHand(a),0);check(a);
  console.log('Monthly pay and joint appearances, exact savings, SNS reserves, NYASA, DST, 180-day pause, travel and rollback OK');
 }.toString()+')()')(assert);

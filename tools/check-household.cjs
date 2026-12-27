@@ -46,7 +46,10 @@ async function run(browser,width){
   assert.deepEqual(await page.evaluate(()=>[wallet(s).coins,livingBonus(s),coinsOnHand(s)]),[1,10,4]);
   await page.evaluate(()=>housingMenu());
   await click('work-menu');await snapshot('work');
-  await click('work-start');await click('work-scene');await click('work-finish');
+  await click('work-start');
+  await page.locator('#panel [data-act="work-scene"]').click();
+  await page.locator('#panel [data-act="work-finish"]').click();
+  await page.evaluate(()=>workMenu());await click('work-more');
   await click('work-after');await click('work-do-home');await click('work-tick-home-20');
   await click('work-tick-home-40');
   assert.equal(await page.evaluate(()=>workInfo(s).remaining),120);

@@ -28,7 +28,10 @@ async function run(browser,width){
  };
  try{
   await click('notice-list');await click('work-menu');
-  await click('work-start');await click('work-scene');await click('work-finish');
+  await click('work-start');
+  await page.locator('#panel [data-act="work-scene"]').click();
+  await page.locator('#panel [data-act="work-finish"]').click();
+  await page.evaluate(()=>workMenu());await click('work-more');
   await click('office-menu');await snapshot('company');
   await page.evaluate(()=>{
    if(!tomorrow(s,true)||!save(true))throw Error(problem);
@@ -39,15 +42,17 @@ async function run(browser,width){
   await click('watch-buy-basic-0-bed');
   assert.equal(await page.evaluate(()=>wallet(s).coins),2);
   await page.evaluate(()=>workMenu());
-  await click('work-start');await click('watch-enter-1');await snapshot('watch');
-  await click('watch-next-1');await click('work-finish');
+  await click('work-start');
+  await page.locator('#panel [data-act="work-watch"]').click();await snapshot('watch');
+  await page.locator('#panel [data-act="work-back"]').click();
+  await page.locator('#panel [data-act="work-finish"]').click();
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
   await page.evaluate(()=>{
    s.company.peer.stage='friends';
    if(!companyChange(s,'visit-3')||!tomorrow(s,true)||!save(true))throw Error(problem);
    workMenu();
   });
-  await click('office-menu');await click('office-mail');await snapshot('mail');
+  await click('work-more');await click('office-menu');await click('office-mail');await snapshot('mail');
   await page.locator('[data-act="office-welcome"]').click();
   await page.waitForFunction(()=>s.visit?.colleague);
   assert.equal(await page.evaluate(()=>guestName(s,0)),'後輩');

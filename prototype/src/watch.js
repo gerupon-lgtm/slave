@@ -37,7 +37,7 @@ function watchMediaSize(v){
 // The two additional media arrays have a separate logical allowance; a
 // device's own lower storage quota is enforced by the save transaction.
 function watchStorageSize(v){
- return watchMediaSize(v)+(v.social?.photos?.length?JSON.stringify(v.social.photos).length*2:0);
+ return watchMediaSize(v)+(v.social?.photos?.length?JSON.stringify(v.social.photos).length*2:0)+(typeof diaryMediaSize==='function'?diaryMediaSize(v):0);
 }
 function watchState(v){
  return v.watch??={next:1,gear:[],media:[],found:[],shift:null,full:false};
@@ -103,7 +103,11 @@ function watchRecord(v,scene,kind){
  const match=a.media.findLast(m=>m.day===v.day&&m.cat===scene.cat&&m.house===scene.house&&
   (scene.key?m.key===scene.key:m.mode===scene.mode&&m.site===scene.site&&m.coat===scene.coat&&
    JSON.stringify(m.frames)===JSON.stringify(scene.frames)));
- if(match){match[kind]=true;return match.id}
+ if(match){
+  match[kind]=true;
+  if(kind==='photo'&&typeof observeWatch==='function')observeWatch(v,match);
+  return match.id;
+ }
  const m={...scene,id:a.next,auto:kind==='auto',video:kind==='video',photo:kind==='photo',lock:false,uses:[]};
  const media=a.media.slice();
  if(m.auto){
@@ -115,8 +119,9 @@ function watchRecord(v,scene,kind){
   }
  }
  media.push(m);
- if(watchStorageSize({watch:{media},social:v.social})>watchLimit){a.full=true;return false}
+ if(watchStorageSize({...v,watch:{media}})>watchLimit){a.full=true;return false}
  a.media=media;a.next++;a.full=false;
+ if(kind==='photo'&&typeof observeWatch==='function')observeWatch(v,m);
  return m.id;
 }
 function watchClip(v,id){return v.watch?.media.find(m=>m.id===id)}
@@ -129,7 +134,7 @@ function watchUse(v,id,role,used){
 }
 function watchRemove(v,id){
  const m=watchClip(v,id);
- if(!m||m.lock||m.uses.length)return false;
+ if(!m||m.lock||m.uses.length||typeof diaryUsesWatch==='function'&&diaryUsesWatch(v,id))return false;
  v.watch.media=v.watch.media.filter(x=>x!==m);
  v.watch.full=false;
  return true;
@@ -223,13 +228,11 @@ function watchNight(v){
  if(v.watch.shift?.active)watchShift(v,'finish');
  v.watch.shift=null;
 }
-function watchOpen(v,id,enter=false,random=Math.random){
+function watchOpen(v,id,enter=false){
  const q=v.watch?.shift,cam=watchUnit(v,id);
  if(!q?.active||!watchOffice(v)||!cam||!Object.hasOwn(watchSites,cam.site))return false;
- if(enter&&q.visits<3&&++q.visits===3){
-  const w=workInfo(v);
-  if(!w.job&&w.remaining>=120&&random()<1/3)q.request='ask';
- }
+ // Legacy visit counts remain readable; opening a camera never triggers overtime.
+ if(enter&&q.visits<3)q.visits++;
  watchDiscover(v,watchLive(v,cam));
  return true;
 }

@@ -30,3 +30,32 @@
  .nySheet .nyCard{padding:7px}
  .nyCaution .row button{line-break:strict;padding:3px 1px;font-size:13px}
 }
+.nyasa .nyCompany,.nyGift,.nyPress{display:flex;gap:9px;align-items:center;justify-content:space-between}
+.nyasa .nyCompany{min-height:57px;text-align:left}
+.nyCompany>span:first-child{display:grid;place-items:center;width:27%;background:#fff;padding:3px;border-radius:5px}
+.nyCompany svg,.nyMini svg{display:block;max-width:100%;height:49px}
+.nyCompany .souvenir,.nyGift .souvenir{height:49px;width:49px;flex:none}
+.nyGift{justify-content:center;margin:10px auto}
+.nyMini{display:grid;place-items:center;width:57px;background:#fff;border-radius:5px;padding:2px}
+.nyMini svg{height:26px}
+.nyPress{margin:7px 0;flex-wrap:wrap}
+.nyPress i{display:block;font:italic 900 20px/1.4 sans-serif;letter-spacing:.02em;background:#0e304c;color:white;padding:1px 8px}
+.nyasa .nyLabel{justify-content:space-between}
+.nyasa .nyLabel small{margin-left:auto;font-size:12px}
+#popup.inPhone .nyasa .nyLabel button{min-height:36px;font-size:13px;padding:2px}
+#popup.inPhone .nyasa nav button{font-size:13px;padding:4px 0}
+#popup.inPhone .nyasa :is(.nyExamples,.nyCard){background:#fffaf0;border-color:#c4936c;color:#2c2743}
+#popup.inPhone .nyasa :is(.nyCard,.nyExamples) b{color:#00695d}
+#popup.inPhone .nyasa :is(input,select){background:#fffdf7;color:#302840;border-color:#936f55}
+#popup.inPhone .nyasa [role=alert]{color:#933126}
+@media(max-width:360px){
+ #popup.inPhone .nyasa nav button{font-size:12px}
+ .nyCompany .souvenir{width:37px;height:37px}
+ .nyCompany{gap:5px;font-size:13px}
+ .nyCompany small{font-size:12px}
+ .nyMini{width:42px}
+ .nyMini svg{height:23px}
+}
+@media(max-width:360px){
+ #popup.inPhone:has(.nyPress) .phoneTop strong{font-size:14px}
+}

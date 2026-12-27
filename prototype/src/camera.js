@@ -55,6 +55,7 @@ function camera(origin='stage'){
  still={image,name,day,origin,page:cardPage};
  $('caption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
  paintPhoto();
+ if(origin==='stage'&&!trial&&typeof diaryCapture==='function')$('photoStatus').textContent=diaryCapture(s,image)||'';
 }
 $('photoFile').onchange=async e=>{
  const pending=still,f=e.target.files[0];e.target.value='';

@@ -156,7 +156,7 @@ function arriveHome(s){
  guestMove(s);s.residence=j.to;fanMove(s);privacyMove(s);
  // Preserve daily credits and portable items. Dirt and fixture damage belong to the old address.
  const h=s.house,n=furnishings();
- for(const k of ['water','tray','extraFood','invitation','box','boxPlan','thrillSeen','traySniffed'])if(h[k]!==undefined)n[k]=h[k];
+ for(const k of ['water','tray','extraFood','invitation','box','boxPlan','goodsBox','thrillSeen','traySniffed'])if(h[k]!==undefined)n[k]=h[k];
  if(h.door!=='shut'){n.door='through';n.doorPlan='through'}
  if(ownsPillow(h))n.sofaPillow=true;
  s.house=n;s.life=roomLife();s.diary.reel=[];s.diary.sample=0;

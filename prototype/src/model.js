@@ -875,7 +875,7 @@ function fresh(name='もなか',prior='',range='near',gaze='either',sleepy=false
   house:furnishings(),diary:newDiary(prior?2:1),life:roomLife(),contact:contact(),intro:false,afterToy:0,greeting:20,p:{...desk},cat:{...bowl},target:null,action:'',look:true,near:false,
   meal:'empty',remaining:13,wait:0,outcome:'',called:false,away:false,solo:false,
   age:0,cue:0,visiting:false,played:false,nature:'',touch:newTouch(),pet:0,finger:0,catTime:0,holding:0,
-  toy:toy(),log:[],clock:8*3600,lead:0,deferred:0,saved:0,revision:0};
+  toy:toy(),log:[],clock:7*3600,lead:0,deferred:0,saved:0,revision:0};
 }
 // Only a new playthrough gets the walk-up. Skip and replay never change the saved home.
 function firstMorning(name){
@@ -1130,6 +1130,7 @@ const diaryLines={
  }
 };
 function note(s,msg){
+ if(typeof observeMoment==='function')observeMoment(s,msg);
  const d=s.day+'日目　'+msg;
  if(!s.log.includes(d))s.log.push(d);
 }
@@ -1137,6 +1138,11 @@ function tomorrow(s,continueHome=false){
  if(s.relocation||(s.day>1&&!continueHome)||s.chore||inLap(s)||s.scene!=='room'||!['empty','done'].includes(s.meal))return false;
  if(s.clinic&&clinicAway(s))return false;
  if(privacyDue(s)||typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return false;
+ // A skipped daytime delivery remains outside, never lost at the day boundary.
+ if(s.gameStart&&typeof advanceOrders==='function')advanceOrders(s,'home');
+ const closingDate=s.gameStart?gameDate(s):financeDate();
+ const closing=s.gameStart?{before:coinsOnHand(s),from:ledgerInfo(s).last,date:closingDate,day:s.day}:null;
+ const socialPay=s.gameStart?closeGamePosts(s,closingDate):0;
  socialKeepPhotos(s);
  watchNight(s);
  learnFromDay(s);
@@ -1151,8 +1157,9 @@ function tomorrow(s,continueHome=false){
  n.budget=wallet(s);
  if(s.finance)n.finance=s.finance;
  if(ownsPillow(s.house))n.house.sofaPillow=true;
+ if(s.house.goodsBox)Object.assign(n.house,{goodsBox:true,box:s.house.box,boxPlan:s.house.boxPlan});
  n.diary={...s.diary,mornings:s.day,reel:[],sample:0,stamp:null};delete n.diary.reconsider;n.diary.ticket='';
- Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:Math.max(s.clock,(s.day*24+8)*3600)});
+ Object.assign(n,{nature:s.nature,contact:contact(s.contact.trust),day:s.day+1,log:s.log.slice(),revision:s.revision,saved:s.saved,clock:(s.day*24+7)*3600});
  if(!busyKitchen(s.kitchen))delete s.kitchen;
  else if(!s.kitchen.run)s.kitchen.night=false;
  for(const k of ['paper','invitation','lastStory','tatamiMarks','tears','sofaThreads','scuffs','unseen'])if(s.house[k]!==undefined)n.house[k]=s.house[k];
@@ -1160,13 +1167,22 @@ function tomorrow(s,continueHome=false){
  delete s.scentCount;delete s.scentUntil;
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
  Object.assign(s,n);
- settlePayday(s,info);
+ settlePayday(s,info,closingDate,socialPay);
+ if(closing){
+  const f=editLedger(s),recent=f.closings??=[];
+  recent.push({...closing,after:coinsOnHand(s),to:f.last});
+  if(recent.length>30)recent.shift();
+ }
  workMorning(s,info);
  privacyMorning(s);
  checkTransfer(s);
  offerMorning(s);
  if(typeof socialAwardMorning==='function')socialAwardMorning(s);
  livingMorning(s);
+ if(s.gameStart){
+  openGameMorning(s);
+  if(s.observations&&typeof observeDay==='function')observeDay(s,Date.now());
+ }
  clawMorning(s);growOvernight(s);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
  return true;
@@ -1470,15 +1486,14 @@ function validFlow(s){
  return s.meal===(after&&f.kind==='pour'?'return':'empty');
 }
 function settle(s){
- let delta=s.deferred,cut=Math.min(s.lead,delta/2);
- s.clock+=delta-cut;s.lead-=cut;s.deferred=0;
+ // Old releases accumulated wall time here. Resuming never advances the household.
+ s.lead=0;s.deferred=0;
 }
 function resume(s,now){
  upgradeToy(s.toy);upgradeContact(s);
  if(!s.saved)s.saved=now;
- if(now-s.saved>=72*3600000)s.reunion=true;
- if(s.scene==='room'&&inLap(s))lapReturn(s,(now-s.saved)/1000);
- s.deferred+=Math.max(0,(now-s.saved)/1000);
+ if(now-s.saved>=72*3600000){s.reunion=true;s.reunionDays=Math.floor((now-s.saved)/86400000)}
+ s.deferred=0;
  s.saved=Math.max(now,s.saved);
  if(s.clinic&&clinicAway(s))return;
  if(s.scene==='room'&&['empty','done'].includes(s.meal))settle(s);
@@ -1562,8 +1577,8 @@ function tickThrill(s,dt){
 const guidedTrials=new WeakSet();
 const wallRate=30;
 function advanceWallTime(v,dt){
- v.clock+=wallRate*dt;
- v.lead+=(wallRate-1)*dt;
+ // Manual sleep is the only date boundary.
+ v.clock=Math.min((Math.floor(v.clock/86400)+1)*86400-1,v.clock+wallRate*dt);
 }
 function aroundWater(c,goal,go,speed){
  if(Math.min(c.y,goal.y)<125&&Math.max(c.y,goal.y)>122){
@@ -1786,6 +1801,7 @@ function validPlay(a,num,point){
   (a.phase!=='miss'||num(a.land,360))&&a.phase!=='end';
 }
 function valid(s){
+ if(!s||typeof validObservations==='function'&&!validObservations(s))return false;
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
  if(s.clinic!==undefined&&!validClinic(s))return false;
  if(!validNyasa(s)||!validOffer(s))return false;

@@ -177,11 +177,17 @@ function tests(){
  const first=copy(s);
  click('guide','guide-2','demo-2-1');
  const sheet=html;click('warning','return');assert.equal(html,sheet);
- function preview(){click('funds','fund-3','buy-3','preview-buy-3','confirm')}
+ function preview(){click('funds','fund-3','buy-3','preview-buy-3','confirm','broker-1')}
  preview();click('assets');nyasaAction('nyasa-execute');assert.deepEqual(s,first);
  preview();fail=true;click('execute');assert.deepEqual(s,first);
  fail=false;click('execute');assert.equal(wallet(s).coins,900);
+ assert.equal(s.nyasa.broker,1);assert(!nyChooseBroker(s,3));assert(html.includes('楽猫印の段ボール'));
  const bought=copy(s);nyasaAction('nyasa-execute');assert.deepEqual(s,bought);
+ nyasaAction('nyasa-menu');assert(html.includes('運用中の資産'));
+ nyasaAction('nyasa-broker-3');assert.deepEqual(s,bought);
+ s.legacyDates={news:copy(s.nyasa.news)};const prior=copy(s);
+ click('news','archive','oldstory-5-'+s.legacyDates.news[0].week);
+ assert(html.includes('NYANKEI')&&!html.includes('Rakuneko'));assert.deepEqual(s,prior);delete s.legacyDates;
  // Public mentions can disappear for privacy. Nothing read or removed affects prices.
  s.social={posts:[{id:11,status:'public',campaign:'house1',catName:'<前作>'},
   {id:12,status:'private',campaign:'house2',catName:'ひみつ'}]};

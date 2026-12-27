@@ -1726,6 +1726,7 @@ function drawLens(s){
 }
 function draw(s){
  canvasBubbles.set(g,{owner:s,text:''});
+ if(typeof workDraw==='function'&&workDraw(s))return;
  return withCatStyle(s.coatId,()=>drawScene(s))
 }
 function drawThriller(a,s){

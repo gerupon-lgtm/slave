@@ -34,3 +34,15 @@
  .work .row button{font-size:13px}
  .work .workPay{margin:4px 0}
 }
+#workTimerLabel{color:#97ead9;display:grid;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-weight:bold}
+.work .workRest{text-align:center;color:#978670;padding:7px 0}
+.workLetter{background:#fffaf0;color:#332544;border:3px double #ae7445;border-radius:6px;text-align:center;padding:16px 12px;margin-block:12px}
+.workLetter p{font-size:18px;font-weight:700;margin:18px 0}
+.workLetter small{color:#714f43}
+.workLetter span{position:relative;color:#ac9075}
+.workLetter svg{position:absolute;left:50%;top:50%;width:41px;height:41px;transform:translate(-50%,-50%) rotate(-14deg);color:#c64a34;fill:currentColor;opacity:.86}
+.work.phoneBody .workTop{color:#fff6da}
+#popup.inPhone .workWeek li{color:#fff6da}
+#popup.inPhone .workWeek li small{color:inherit}
+#popup.inPhone .workWeek li[aria-current]{color:#271d31}
+.work.phoneBody .workScene{color:#fff6da}

@@ -118,6 +118,7 @@ function nameKitten(id){
   '<label>名前<input id="catname" maxlength="8" autocomplete="off" value="'+esc(editedName?draftName:k.suggestion[meetingSex(id)])+'"></label>'+
   '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
    '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+  (started?'':'<label class="startDate">お迎え記念日<input id="startDate" type="date" required min="1900-01-01" max="9900-12-31" value="'+financeDate()+'"></label>')+
   welcomeGift()+'<div id="nameError" role="alert"></div>'+(started?'<small>'+trialNotice+'</small>':'')+btn('begin',started?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
  $('catname').oninput=()=>{editedName=true};
  $('playerGender').onchange=e=>{playerGender=e.target.value;welcomeFrame=-1};

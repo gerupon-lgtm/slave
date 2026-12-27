@@ -5,8 +5,8 @@ function noticeLinks(v){
 }
 function noticeText(key){
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
- return {social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
-  offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
+ return {nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
+  parcel:'シロネコ急便から荷物が届きました。',offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
 function noticeList(){
@@ -25,10 +25,10 @@ function noticeAction(id){
  if(!x)return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
  display('notice',heading('お知らせ')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
-  (x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
+  (x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
-  (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、次の勤務日の始業前に申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+
+  (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+
   btn('notice-list','一覧へ')+btn('back','部屋に戻る','link'));
 }
 function companyVisitLinks(v){
@@ -38,9 +38,9 @@ function welcomeColleague(){
  if(!companyInvite(s)||!canVisit(s)||s.guests?.bell)return companyMenu();
  if(financeCommit(v=>startGuest(v,0,Math.random,{colleague:true,self:false}))){close();hud()}
 }
-let calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
+let morningSeen=0,calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
 function calendarFrame(now){
- if(readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
+ if(!s.gameStart||readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
  let changed=false;
  const post=$('firstPost');
  if(firstLine&&s!==calendarHome){firstLine=0;secondLine=0;if(post)post.hidden=true}
@@ -53,11 +53,33 @@ function calendarFrame(now){
  }
  if(s!==calendarHome||now>=calendarCheck){
   calendarHome=s;calendarCheck=now+1000;
-  changed=calendarTick(s,Date.now());
+  const ms=Date.now();
+  changed=calendarTick(s,ms);
+  if(typeof observeDay==='function'&&observeDay(s,ms))changed=true;
  }
- if(!popup.open&&!readingResume(s)&&!press&&!pendingTap&&!recording&&now>=until){
-  const reply=greetAgain(s);
-  if(reply){flash(reply,3);changed=true}
+ if(!popup.open&&!(typeof workDesk==='function'&&workDesk(s))&&!readingResume(s)&&!press&&!pendingTap&&!recording&&now>=until){
+  if(!s.flow&&s.scene==='room'&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.target&&!s.thrill&&!s.quiz&&!s.relocation&&!s.guests?.bell&&typeof advanceOrders==='function'){
+   const arrival=advanceOrders(s);
+   if(arrival){save();flash(arrival,3.5);return}
+  }
+  if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.guests?.bell&&!s.reunion&&morningSeen!==s.day){
+   morningSeen=s.day;
+   if(s.day>1&&s.age<10){
+    const last=s.finance?.closings?.at(-1);
+    const change=last?coinDifference(last.after,last.before):0;
+    const balance=last?'手持ち '+shortCoins(last.before)+' → '+shortCoins(last.after)+'（'+(BigInt(change)>0n?'＋':'')+shortCoins(change)+'）':'手持ち '+shortCoins(coinsOnHand(s))+'コイン';
+    if(changed)save();
+    flash(anniversary(s)?'今日はお迎え記念日。いつもありがとう！':balance+'\n家計簿の「お金の履歴」に記録しました。',3.5);
+    return;
+   }
+  }
+  if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.guests?.bell&&!s.reunion&&
+      !s.thrill&&!s.quiz&&!s.action&&canVisit(s)&&typeof announceDiary==='function'){
+   const message=announceDiary(s);
+   if(message){flash(message,4);save();return}
+  }
+  const away=s.reunionDays,reply=greetAgain(s);
+  if(reply){flash('おかえりなさい。'+(away?away+'日ぶりですね。':'')+'\n'+reply,4);changed=true}
   else if(!s.reunion&&s.scene==='room'&&s.life.phase==='rest'&&!s.intro&&!s.target&&!s.guests?.bell&&canVisit(s)){
    const delivery=fanDelivery(s);
    if(delivery){

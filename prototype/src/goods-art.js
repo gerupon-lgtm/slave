@@ -65,7 +65,14 @@ function drawGood(v,slot,id){
  if(slot==='bed')goodsBed(id,layoutFor(v).bed.x,layoutFor(v).bed.y);
  if(slot==='toy')goodsToy(v,id);
 }
+// The same 58 x 37 carton, tape and shipping mark stay in the owner's hands.
+function deliveredCarton(v,x,y){
+ g.save();g.translate(Math.round(x)-151,Math.round(y)-208);
+ drawGoodsCarton(v,.55,true);g.restore();
+}
 function drawGoods(v){
+ const queued=pendingDeliveries(v).some(p=>p.ship&&p.watch===0);
+ if(hasPackage(v,'in')||queued)deliveredCarton(v,parcelDoor.x,parcelDoor.y+24);
  if(!v.goods)return;
  const items=displayedGoods(v),p=activeParcel(v),t=p?.elapsed;
  for(const [slot,id] of Object.entries(items)){
@@ -99,7 +106,7 @@ function cartonOverlay(nyamazon=false){
  cartonLabel(nyamazon,192);
 }
 function drawGoodsCarton(v,t,nyamazon=false){
- if(!t&&v.closet?.box)t=unpack.ready;
+ if(!t&&v.closet?.box&&!v.house.goodsBox)t=unpack.ready;
  const inside=['goods-box','inspection'].includes(v.life.phase);
  if(!inside&&!v.life.cartonLeft&&!t)return;
  g.save();
@@ -129,8 +136,24 @@ function drawGoodsCarton(v,t,nyamazon=false){
 function unpackOwner(v,p){
  const {x,y}=v.p,t=p.watch,a=unboxTime,slot=goodsCatalog[p.id][0];
  const {carry,leave}=parcelRoute(v,t),dest=inspectionSpot(v);
+ if(p.ship&&t<a.arrive){
+  if(t<.5){deliveredCarton(v,parcelDoor.x,parcelDoor.y+24);human(v);return}
+  const lift=smooth(t,.5,.8)*(1-smooth(t,a.arrive-.3,a.arrive));
+  const stride=Math.round(2*Math.sin(17*v.catTime));
+  shadow(x,y,16,4);
+  g.save();g.translate(Math.round(x),Math.round(y)-Math.abs(stride));
+  ownerBody(ownerGender(v),stride,true,false,v.catTime);g.restore();
+  const bottom=y+24-22*lift;
+  for(const side of [-1,1]){
+   limb(x+side*11,y-30,x+side*26,y-21,5,shirt.blue);
+   limb(x+side*26,y-21,x+side*28,bottom-14,4,shirt.skin);
+  }
+  deliveredCarton(v,x,bottom);
+  for(const side of [-1,1])oval(x+side*28,bottom-14,4,4,shirt.skin);
+  return;
+ }
  if(t>=a.arrive&&dist(v.p,parcelRoute(v,t))>3){
-  drawGoodsCarton(v,p.elapsed,p.nyamazon);human(v);return;
+  drawGoodsCarton(v,p.elapsed,p.nyamazon||p.ship);human(v);return;
  }
  const reached=dist(v.p,cartonStand)<1;
  const holding=t>=a.lift&&t<a.placed;
@@ -138,12 +161,12 @@ function unpackOwner(v,p){
  const moving=!busy||carry>0&&carry<1||leave>0&&leave<1;
  const stride=moving?Math.round(2.5*Math.sin(v.catTime*17)):0;
  const inFront=y>207||carry>.18&&slot!=='tower';
- if(inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon);
+ if(inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon||p.ship);
  shadow(x,y,16,4);
  g.save();g.translate(Math.round(x),Math.round(y)-Math.abs(stride));
  ownerBody(ownerGender(v),stride,busy,false,v.catTime);
  g.restore();
- if(!inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon);
+ if(!inFront)drawGoodsCarton(v,p.elapsed,p.nyamazon||p.ship);
  if(!busy)return;
  const flap=smooth(p.elapsed,unpack.open,unpack.reveal);
  const open=smooth(t,a.open-.6,a.open)*(1-smooth(t,a.peek,a.peek+.55));
@@ -202,7 +225,7 @@ function drawUnboxing(v,p){
  cat(0,0,frame,roomCatScale,moving&&!steppingBack&&v.life.right);
  g.restore();
  if(peek>.12){
-  cartonOverlay(p.nyamazon);
+  cartonOverlay(p.nyamazon||p.ship);
   if(peek>.8)for(const px of [161,171])block(px,183,8,7,catStyle.socks);
  }
 }

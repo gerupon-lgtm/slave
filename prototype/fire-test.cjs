@@ -35,6 +35,15 @@ new Function('assert',model+'\n('+function verify(){
   assert.equal(v.work.leave,0);assert.equal(workInfo(v).salary,0);assert.equal(workInfo(v).remaining,480);
   assert(!wallet(v).offer);assert(!workChange(v,'start'));
  }
+ // Retirement consolidates both a reserved day and an unused day.
+ {
+  const reserved=worker(20);
+  while(reserved.work.slot)night(reserved);
+  assert(planLeave(reserved,reserved.day+8,'cat'));check(reserved);
+  assert.equal(reserved.work.leave,1);
+  const planned=fireSchedule(reserved);assert.equal(planned.first,reserved.day+3);
+  retire(reserved);assert.equal(reserved.day,planned.first);
+ }
  // T275–279: projections never trade, never use all savings implicitly.
  let v=worker(1);
  v.budget.coins=180;

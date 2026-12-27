@@ -105,7 +105,7 @@ function carrierNotes(v){
  return rows.length?'<details name="journal"><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
 }
 function book(byKind=false,filter=''){
- const previous=menu==='book'||menu==='catProfile'?journalView:null;
+ const previous=menu==='book'||menu==='catProfile'||menu==='observation'?journalView:null;
  const index=previous?.index??indexJournal(s);
  const groups=journalGroups(index,byKind,filter);
  const fromDay=menu==='day'||previous?.fromDay;
@@ -123,7 +123,7 @@ function book(byKind=false,filter=''){
  const sex=catSexLabel(s.adoption?.catSex);
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
   (s.adoption?btn('catProfile','個体情報','mint'):'')+
-  btn('back','閉じる')+'</div>'+tools+
+  btn('back','閉じる')+'</div>'+(typeof diaryEntrance==='function'&&!trial?diaryEntrance(s):'')+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+(sex?sex+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
   '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?companyLinks(s)+(typeof socialStampMark==='function'?socialStampMark(s):'')+(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
@@ -158,6 +158,7 @@ function catProfile(){
  }finally{g=previous}
 }
 function journalAction(id){
+ if(id.startsWith('journal-memory-')&&typeof diaryAction==='function')return diaryAction(id.slice(15));
  if(menu!=='book'||!journalView)return;
  if(id==='journal-daily'||id==='journal-topics'){
   const byKind=id==='journal-topics';

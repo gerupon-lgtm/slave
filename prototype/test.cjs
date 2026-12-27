@@ -124,6 +124,7 @@ vm.runInNewContext(code+'\n('+function tests(){
  // Sofa wear belongs to the room. The parcel cushion belongs to the household.
  {
   const v=fresh();v.goods={bed:'mat'};
+  assert.equal(v.house.box,'none');v.house.box='sealed';
   useObject(v,'box');useObject(v,'box');assert(floorPillow(v.house));
   Object.assign(v.house,{scuffs:true,sofaThreads:true});
   assert(tomorrow(v));assert(v.house.sofaPillow&&v.house.scuffs&&v.house.sofaThreads);
@@ -444,7 +445,7 @@ vm.runInNewContext(code+'\n('+function tests(){
    if(k!=='early'){
     run(s,4);assert.equal(s.meal,'call');
     s=JSON.parse(JSON.stringify(s));s.saved=1000;resume(s,3601000);
-    assert.equal(s.meal,'call');assert.equal(s.outcome,'');assert.equal(s.deferred,3600);
+    assert.equal(s.meal,'call');assert.equal(s.outcome,'');assert.equal(s.deferred,0);
    }
    if(k!=='selfReturn')move(s,side.x,side.y)
   }
@@ -707,6 +708,8 @@ vm.runInNewContext(code+'\n('+function tests(){
   try{
    Math.random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
    let lifeTest=firstMorning();lifeTest.life.birdIn=wait;
+   // Preserve the seeded legacy idle sequence, including its visit to the cushion parcel.
+   lifeTest.house.box='sealed';
    // Scratching followed by a nap can delay the offer past 33 seconds.
    // The invitation still has to precede the 38-second bird visit.
    const delivered=()=>lifeTest.log.some(x=>x.includes('足元に置いた'));
@@ -838,8 +841,8 @@ vm.runInNewContext(code+'\n('+function tests(){
   assert(!valid({...v,diary:{...v.diary,photos:[{day:1}]}}));
  }
  console.log('Wall clock, hunger by temperament, repeat serving, morning memory and first game unlock OK');
- const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b+5);
- resume(v,11000);resume(v,5);assert.equal(v.clock,b+5);
+ const v=fresh();let b=v.clock;v.lead=20;v.saved=1000;resume(v,11000);assert.equal(v.clock,b);
+ resume(v,11000);resume(v,5);assert.equal(v.clock,b);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));
  console.log('9 preferences, 3 toy outcomes, save guards and clock OK')
 }.toString()+')()',{assert,console,settings:{flehmen:{finger:0,food:0,tray:0,groom:0}}});

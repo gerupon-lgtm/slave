@@ -512,13 +512,13 @@ function registerChecks(){
  }
  group='扉・通販の箱';
  add('pillow-open','通販の箱を開ける','左の箱をタップして開封。もう一度タップしてクッションを取り出します。',v=>{
-  v.p={x:134,y:277};v.house.boxPlan='nest';
+  v.house.box='sealed';v.p={x:134,y:277};v.house.boxPlan='nest';
  });
  add('pillow-floor','クッションを箱の横へ','取り出したら少し離れて見守ります。猫が選ぶのは……。',v=>{
-  useObject(v,'box');v.house.boxPlan='nest';v.p={...desk};useObject(v,'box');v.diary.stamp=null;
+  v.house.box='sealed';useObject(v,'box');v.house.boxPlan='nest';v.p={...desk};useObject(v,'box');v.diary.stamp=null;
  });
- add('pillow-morning','翌朝、ソファの上に','日付が変わるとクッションは左上のソファへ。新しい箱には替えカバーが届きます。',v=>{
-  useObject(v,'box');useObject(v,'box');tomorrow(v);v.life.pause=12;
+ add('pillow-morning','翌朝、ソファの上に','日付が変わるとクッションは左上のソファへ。空き箱は片付きます。',v=>{
+  v.house.box='sealed';useObject(v,'box');useObject(v,'box');tomorrow(v);v.life.pause=12;
  });
  add('pillow-move','クッションも一緒にお引っ越し','「ここで暮らす」で新居へ。持ってきたクッションを猫が見つけます。',v=>{
   v.house.sofaPillow=true;beginRelocation(v,'garden','own');relocatePhase(v.relocation,'depart');arriveHome(v);

@@ -40,7 +40,10 @@ function tapDeadline(now){
 function interact(pt,down){
  if(s.scene==='sniff'||s.scene==='hug')return;
  if(s.scene==='room'&&down&&!s.intro&&!hitsWand(s,pt)){
-  const item=pt.x<77&&pt.y>=211&&pt.y<273?'box':'';
+  if(pt.x>=269&&pt.x<=337&&pt.y>=103&&pt.y<=153&&hasPackage(s,'in')){
+   press=null;activate('goods-parcel-'+(s.closet.items.findIndex(r=>r.ship==='in')+1));return;
+  }
+  const item=s.house.box!=='none'&&pt.x<77&&pt.y>=211&&pt.y<273?'box':'';
   if(item){press=null;activate(item);return}
  }
  if(s.scene==='room'&&down&&hitsWand(s,pt)){
@@ -562,6 +565,10 @@ function loop(now){
     requestAnimationFrame(loop);return;
    }
    resumeHold=null;dt=0;
+  }
+  if(!trial&&started&&typeof workFrame==='function'&&workFrame(dt)){
+   if(now-savedAt>2500){save();savedAt=now}
+   drawLive(now);hud();requestAnimationFrame(loop);return;
   }
   if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
      now>=until&&offerQuiz(s)){

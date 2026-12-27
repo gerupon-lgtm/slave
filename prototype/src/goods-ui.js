@@ -52,6 +52,7 @@ function goodsCard(id,text,act=''){
  return act?btn(act,body,'product'):'<div class="product">'+body+'</div>';
 }
 function closetStatus(v,r){
+ if(r.ship&&r.ship!=='opened')return {road:(r.day+1)+'日目に配達予定',bell:'配達員が玄関にいます',out:'置き配・ドアの外',in:'玄関の中・未開封'}[r.ship];
  if(r.state==='gone')return '下取り済み';
  if(r.state==='packed')return '未開封';
  if(r.state==='stored')return '押し入れ';
@@ -65,7 +66,7 @@ function shop(group='tower',grant=''){
  const list=ids.map(id=>{
   const use=grant||availableGrant(s,id),owned=goodsOwned(c,id);
   if(owned&&!use){
-   const text=closetStatus(s,owned)+(owned.state==='stored'?'　無料で取り出す':owned.state==='packed'?'　開封する':'　確認');
+   const text=closetStatus(s,owned)+(owned.state==='stored'?'　無料で取り出す':owned.state==='packed'&&(!owned.ship||owned.ship==='in')?'　開封する':'　確認');
    return goodsCard(id,text,'goods-item-'+(c.items.indexOf(owned)+1));
   }
   const price=goodsCatalog[id][2],best=c.items.reduce((n,r)=>Math.max(n,goodsTradeValue(s,r,id)),0);
@@ -127,11 +128,12 @@ function showProduct(id,trade=0,source=null){
   '<strong>ふだんの財布 '+coinDisplay(wallet(s).coins)+' → '+(left<0n?'あと'+(-left)+'コイン必要':coinDisplay(left)+' コイン')+'</strong></div>'+
   purchaseOptions(s,paid,q,'goods-fund-');
  const word=use?'無料で受け取る':'購入する';
- const choices=left<0n?'':(reason?'<p>'+reason+'　今は保管できます。</p>':
+ const ordered=!use&&s.gameStart&&!trial;
+ const choices=left<0n?'':ordered?btn('goods-commit','注文する　明日配達','sun'):(reason?'<p>'+reason+'　今は保管できます。</p>':
   btn('goods-commit',use?'無料で受け取って設置':'購入して今すぐ置く','sun'))+
   row(btn('goods-shelve',word+'<small>開封して保管</small>'),btn('goods-pack',word+'<small>開封はあとで</small>'));
  const prev=goodsInRoom(c,slot);
- const reminder=prev&&old!==prev?'<small>今すぐ置くと、前の「'+goodsCatalog[prev.id][1]+'」は'+
+ const reminder=ordered?'<p>配達予定　'+(s.day+1)+'日目　シロネコ急便</p>':prev&&old!==prev?'<small>今すぐ置くと、前の「'+goodsCatalog[prev.id][1]+'」は'+
   (goodsUnopened(s,prev)?'未開封のまま':'')+'押し入れに残ります。</small>':'';
  display('goodsConfirm','<section class="estate stock">'+heading(use?'お祝いを選ぶ':'購入の確認')+
   goodsCard(id,use?'無料':cost+' コイン')+keep+price+reminder+
@@ -188,6 +190,7 @@ function goodsMemory(r){
 function closetItem(key){
  const c=goodsCloset(s),r=c.items[key-1];
  if(!r||!Number.isSafeInteger(key)||r.state==='gone'&&!closetHistory)return;
+ if(!closetHistory&&r.ship&&r.ship!=='opened'&&(r.ship!=='in'||workDesk(s)))return orderList(key);
  closetKey=key;
  const slot=goodsSlot(r.id),busy=goodsBusy(s,slot),current=goodsInRoom(c,slot);
  const when=r.day?r.day+'日目　'+(r.gift?(bonusCatalog[r.gift]?.name||'贈り物'):'支払い '+r.paid+' コイン'):'旧版から引き継ぎ　入手日・支払額不明';
@@ -224,7 +227,44 @@ function goodsCommit(change){
  panelOwner=s;
  return true;
 }
+function orderList(key=0){
+ const orders=(s.closet?.items||[]).map((r,i)=>({r,key:i+1})).filter(x=>x.r.ship)
+  .sort((a,b)=>Number(a.r.ship==='opened')-Number(b.r.ship==='opened')||b.key-a.key);
+ const index=Math.max(0,orders.findIndex(x=>x.key===key)),entry=orders[index];
+ const back=btn('back','スマホをしまう','link');
+ if(!entry)return display('goodsStore',heading('注文したもの')+'<p>配達待ちや未開封の箱はありません。</p>'+back);
+ const r=entry.r,desk=workDesk(s);
+ const busy=goodsBusy(s,goodsSlot(r.id))||(pendingDeliveries(s).some(p=>p.id===r.id||p.previous===r.id&&p.elapsed<unpack.reveal)?'入れ替えが終わるまで待ってね。':'');
+ let actions='';
+ if(r.ship==='bell')actions=row(btn('goods-receive-'+entry.key,'受け取る','sun'),btn('goods-outside-'+entry.key,'置き配を頼む'));
+ if(r.ship==='out')actions=desk?'<p>'+(s.work.desk.office?'帰宅時に自動で運び入れます。':'終業後にドアをあけてください。')+'</p>':btn('goods-door-'+entry.key,'ドアをあける','mint');
+ if(r.ship==='in')actions=desk?'<p>終業後に箱を開けられます。</p>':
+  (busy?'<p>'+busy+'</p>':btn('goods-unpack-'+entry.key,'箱を開けて置く','sun'))+
+   btn('goods-stock-'+entry.key,'開けて押し入れへ');
+ const page=orders.length<2?'':row(index?btn('goods-parcel-'+orders[index-1].key,'前の荷物'):'',
+  index+1<orders.length?btn('goods-parcel-'+orders[index+1].key,'次の荷物'):'');
+ display('goodsStore','<section class="estate stock">'+heading('注文したもの　'+(index+1)+' / '+orders.length)+
+  goodsCard(r.id,(r.ship==='opened'?'開封済み　':'')+closetStatus(s,r))+'<p>'+r.day+'日目に注文　'+r.paid+' コイン</p>'+actions+page+
+  (r.ship==='in'&&!desk?btn('back','あとで開ける','link'):back)+'</section>');
+ shopArt(r.id);
+}
 function goodsAction(id){
+ if((!fromTitle||trial)&&!s.intro&&s.scene==='room'&&!s.relocation&&!s.visit&&!s.chore&&!s.flow&&!s.quiz&&!s.thrill){
+  if(id==='goods-orders')return orderList();
+  if(id.startsWith('goods-parcel-')&&(!popup.open||menu==='goodsStore'))return orderList(Number(id.split('-')[2]));
+  if(/^goods-(receive|outside|door)(-[1-9][0-9]*)?$/.test(id)){
+   const [,method,index]=id.split('-');
+   let message='';
+   if(!goodsCommit(v=>!!(message=receiveOrder(v,method,Math.random,Number(index||0)))))return;
+   if(popup.open)close();
+   lastPanel='';flash(message,3.2);draw(s);hud();return;
+  }
+  if(menu==='goodsStore'&&/^goods-(unpack|stock)-[0-9]+$/.test(id)){
+   const [,action,key]=id.split('-');
+   if(!goodsCommit(v=>v.closet?.items[key-1]?.ship==='in'&&moveGoods(v,Number(key),action==='unpack'?'put':'open')))return;
+   close();draw(s);hud();if(action==='stock')flash('押し入れにしまった。');return;
+  }
+ }
  if(popup.open&&id==='goods-history'&&menu==='book'){
   closetBook=true;
   return closetList(true);
@@ -275,18 +315,30 @@ function goodsAction(id){
  }
  if(!['goods-commit','goods-shelve','goods-pack'].includes(id)||!shopItem)return;
  const item=shopItem,grant=shopGrant||availableGrant(s,item);
- const where=id==='goods-pack'?'packed':id==='goods-shelve'?'stored':'room';
+ const ordered=!grant&&s.gameStart&&!trial;
+ const where=ordered||id==='goods-pack'?'packed':id==='goods-shelve'?'stored':'room';
  if(!goodsCommit(v=>{
-  if(!installGoods(v,item,grant,Math.random,shopTrade,where,shopSource))return false;
+  if(!installGoods(v,item,grant,Math.random,shopTrade,where,shopSource,!!ordered))return false;
   if(item==='small'&&where==='room')v.deliveries.at(-1).assemble=true;
   return true;
  }))return;
  unlockSongs(grant?'goods-gift':'goods-shop');
+ const pocket=ordered&&shopSource&&ledgerInfo(s).pockets.find(p=>p.id===shopSource.id);
  shopItem='';shopTrade=0;shopSource=null;
+ if(ordered){
+  const receipt=s.closet.items.at(-1);
+  display('goodsStore','<section class="estate stock">'+heading('注文しました')+
+   goodsCard(item,'シロネコ急便　'+(s.day+1)+'日目に配達予定')+
+   '<div class="ledger">支払い '+receipt.paid+' コイン<br>ふだんの財布 '+coinDisplay(wallet(s).coins)+' コイン'+
+    (pocket?'<br>'+esc(pocket.name)+' '+coinDisplay(pocket.coins)+' コイン':'')+'</div>'+
+   btn('back','スマホをしまう','mint')+btn('goods-orders','注文したものを見る','link')+'</section>');
+  return shopArt(item);
+ }
  if(where!=='room')return closetList(false);
  close();draw(s);hud();
 }
 function deliveryCaption(v,msg){
+ if(!v.guests?.bell&&hasPackage(v,'bell'))return 'シロネコ急便「お届けものです！」';
  const p=activeParcel(v);
  if(!p?.elapsed||p.elapsed>=unpack.ready)return msg;
  if(p.watch>=unboxTime.placed&&goodsCatalog[p.id][0]==='tower')return '下僕がタワーを組み立てている。';

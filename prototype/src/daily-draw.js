@@ -38,6 +38,7 @@ function sofaAndPillow(v){
  }
 }
 function parcel(h,front=false){
+ if(h.box==='none')return;
  const x=boxAt.x,y=boxAt.y,k=h.box;
  if(!front){
   shadow(x,y+7,33,6);

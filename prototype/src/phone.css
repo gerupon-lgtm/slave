@@ -1,0 +1,73 @@
+#phoneTool,#bookTool{position:relative}
+#top button[data-fresh=yes]::after,.appTile.dot::after{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border:1px solid #fff7d8;border-radius:50%;background:#eb6450}
+#footInfo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.15}
+#wallDate{font-size:clamp(10px,2.7vw,12px);white-space:nowrap}
+#top #time{width:auto;max-width:100%;line-height:1.24}
+#topControls>div:has(#time[title^="ゲーム内"]){line-height:1.05}
+#top #time[title^="ゲーム内"]{white-space:pre;font-size:clamp(11px,3.2vw,14px)}
+#popup .startDate{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap}
+#popup #startDate{padding:5px 6px;background:#fffdf2;border:1px solid #9d8367;color:#231e38;font-size:16px;min-height:42px;border-radius:7px;width:min(58%,210px);-webkit-appearance:none}
+#popup.inPhone:is([open],.leaving){
+ width:min(94vw,400px);height:min(92dvh,756px);max-height:96dvh;max-width:98vw;
+ padding:0 0 11px;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ border:7px solid #454460;outline:2px solid #7f7e97;background:#fff5da;color:#27223e;
+ border-radius:26px;overflow:hidden;line-height:1.4;box-shadow:0 5px 0 #16162d,0 9px 32px #0c0b2499}
+#popup.inPhone::after{content:"";position:absolute;bottom:5px;left:41%;width:18%;border-top:4px solid #302843;border-radius:9px}
+#popup.inPhone .phoneTop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:#a2ddde;border-bottom:2px solid #26203c;min-height:57px;padding:7px 2px 0;position:relative;text-align:center;line-height:1.2;font-size:18px}
+.phoneTop::before{content:"";position:absolute;top:5px;left:44%;width:12%;border-top:4px solid #302843;border-radius:9px}
+#popup.inPhone .phoneContent{min-height:0;padding:12px 14px;min-width:0;overflow-wrap:anywhere;overflow:hidden}
+#popup.inPhone :is(b,strong,h2,h3,label,p,span,li,summary){color:inherit}
+#popup.inPhone small{color:#5c5260}
+#popup.inPhone :is(.cashCard,.payNote,.socialCard,.cashRule,.letter,.workScene,.workCard,.fireCard,.nySummary,.socialId,.property,.nyLabel,.ledger,article,details,.socialCounter,.workTimes,.workNote){background:#fffbf0;color:#302840;border-color:#cc9868}
+#popup.inPhone :is(.income,.socialGold,.cashLine b,.socialCounter b){color:#006960}
+#popup.inPhone :is(.bill,.shift){color:#a03e32}
+#popup.inPhone button{background:#fffaf0;color:#28233f;box-shadow:inset 0 -2px #332c4c;border:1px solid #453952;padding:8px 5px;min-height:43px;font-weight:700;font-size:15px}
+#popup.inPhone button.sun{background:#ffdb83}
+#popup.inPhone button.mint{background:#106d63;color:white}
+#popup.inPhone button.mint :is(b,span,small){color:white}
+#popup.inPhone button.link{color:#086357;box-shadow:none;border:0;background:none;text-decoration:underline;text-underline-offset:4px}
+#popup.inPhone .phoneTop button{font-size:28px;padding:0;background:transparent;border:none;box-shadow:none;margin:0}
+#popup.inPhone [hidden]{display:none!important}
+#popup.inPhone .handsetTimes{padding:5% 0;text-align:center;background:#fff9e8;border:1px solid #d19f68;border-radius:12px;display:grid;gap:5px}
+#popup.inPhone .handsetTimes small{font-size:13px}
+.appGrid{display:grid;grid-template:repeat(3,1fr)/repeat(3,minmax(0,1fr));gap:8px 4px;align-items:center;height:calc(100% - 105px)}
+#popup.inPhone button.appTile{background:none;border:0;box-shadow:none;display:grid;justify-items:center;align-content:center;font-size:clamp(12px,3.65vw,15px);white-space:nowrap;position:relative;gap:6px;margin:0;padding:0}
+.appTile svg{width:clamp(42px,8.6dvh,64px);height:auto;stroke-width:1.7;stroke:#292340;stroke-linecap:round;stroke-linejoin:round;fill:none;border-radius:14px;border:2px solid #2a2540;box-shadow:0 3px #2a2540;padding:8px}
+#popup.inPhone .appTile.dot::after{right:17%;width:12px;height:12px;top:-2px}
+.sheetTurns{display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;text-align:center;padding:0 12px 4px;background:#ffecc0;border-top:1px solid #d1a972}
+#popup.inPhone button:is([data-act=phonePrev],[data-act=phoneNext]){min-height:38px;padding:4px}
+@media(max-height:520px){
+ #popup.inPhone:is([open],.leaving){width:min(94vw,690px);height:93dvh}
+ #popup.inPhone .phoneTop{min-height:44px;font-size:16px;padding:0}
+ #popup.inPhone .phoneTop::before{display:none}
+ #popup.inPhone .phoneContent{padding:5px 12px}
+ #popup.inPhone .handsetTimes{padding:4px;display:flex;align-items:center;justify-content:space-around}
+ .appGrid{height:calc(100% - 40px);gap:1px 4px}
+ #popup.inPhone button.appTile{display:flex;align-items:center;font-size:14px;gap:9px;justify-content:flex-start;padding-left:10%}
+ .appTile svg{width:36px;padding:5px;border-radius:9px}
+}
+@media(max-width:450px) and (max-height:760px){
+ #popup:has(#catname) #welcomeArt{max-height:15dvh;width:auto;max-width:100%;margin:auto}
+ #popup:has(#catname) .welcomeBody label{margin:3px 0}
+}
+.socialGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+#popup.inPhone .socialGrid button{margin:0;background:#ffedbf}
+#popup.inPhone .socialGrid small{display:block;font-size:12px;text-align:center}
+#popup.inPhone :is(select,input:not([type=range],[type=checkbox])){background:#fffdf5;color:#322746;border-color:#986c51}
+#popup.inPhone .phoneContent section{min-width:0}
+#popup.inPhone .phoneContent :is(button,h3,p){overflow-wrap:anywhere}
+#popup.inPhone .phoneContent button.mint :is(small,b){color:#fffdf5}
+@media(min-width:550px) and (max-height:460px){
+ #popup .welcome:has(#catname){grid-template-columns:minmax(190px,41%) 1fr;grid-template-rows:auto auto 1fr auto auto;gap:4px 0;padding:6px 12px}
+ #popup .welcome:has(#catname)>h2{grid-area:1/1;margin:0;font-size:18px}
+ #popup .welcome:has(#catname) canvas{grid-area:3/1;max-height:35dvh;object-fit:contain}
+ #popup:has(#catname) .welcomeBody{display:contents}
+ #popup:has(#catname) .welcomeBody p{grid-area:2/1;margin:0}
+ #popup:has(#catname) .welcomeBody label{grid-column:2;margin:2px 0 2px 10px;font-size:14px}
+ #popup:has(#catname) .welcomeBody :is(select,input){min-height:36px;height:38px;margin:0}
+ #popup:has(#catname) .welcomeBody small{grid-column:2;font-size:12px}
+ #popup:has(#catname) .welcomeBody #nameError{grid-column:2}
+ #popup:has(#catname) .welcomeBody button{margin:0;min-height:40px}
+ #popup:has(#catname) .welcomeBody button[data-act=begin]{grid-area:4/1}
+ #popup:has(#catname) .welcomeBody button[data-act=meet]{grid-area:5/1}
+}

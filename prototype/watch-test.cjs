@@ -69,15 +69,15 @@ function test(){
    }finally{Math.random=random}
   }
  }
- // T169. A single roll on the third actual entry. Cost applies only at work.
+ // T169. Opening the camera does not prompt for overtime. Cost applies only at work.
  for(const minutes of [0,60,120]){
   const v=freshOffice();watchBuy(v,'auto','bed');start(v);
   let calls=0;
   for(let i=1;i<=5;i++){
    assert(watchOpen(v,1,true,()=>{calls++;return .12}));
-   assert(watchOpen(v,1,false));assert.equal(calls,i>=3?1:0);
+   assert(watchOpen(v,1,false));assert.equal(calls,0);
   }
-  assert.equal(v.watch.shift.request,'ask');assert(watchRemote(v,minutes?'yes':'no'));
+  assert.equal(v.watch.shift.request,'');assert(!watchRemote(v,minutes?'yes':'no'));
   assert(workChange(v,minutes?'tick-overtime-'+minutes:'finish'));
   assert(!v.watch.shift.active);assert.equal(workInfo(v).remaining,180-minutes);
   assert.equal(workInfo(v).extra,minutes/60);check(v);

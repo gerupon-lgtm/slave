@@ -86,24 +86,20 @@ function offerScheduleView(q){
   '<p>相談は'+meeting+'分。定時後・休日・有休に変更できます。'+(cm?'':'写真と文章だけでの取材も可能です。')+'</p>'+
    (w.duty&&w.phase!=='done'?btn('work-menu','勤務予定と有休を確認する'):
     accept('受けて、'+(w.duty?'定時後':'今日')+'に相談する','mint'));
- let leave=w.leave+w.grant-Number(w.automatic);
  const dates=q.dates.map((day,i)=>{
-  const today=day===s.day,delta=day-s.day;
-  let planned=today?w.place:workWeek[(w.slot+delta+7)%7];
-  if(delta>0&&w.retired)planned=s.fire.mode==='return'?workWeek[delta-1]:'退職中';
-  if(delta>0&&['request','leave'].includes(s.fire?.mode)){
-   if(!leave)planned='退職中';
-   else if(planned!=='休日'){planned='有休';leave--}
-  }
-  return '<div class="offerPaper"><b>'+(i?'代替日':'第一希望')+'　'+day+'日目の昼</b>'+
-   (delta<0?'<small>過ぎた候補です</small>':'<p>'+planned+(q.hold===day?'　仮押さえ中':'')+'</p>'+
-    (today?(!w.duty?accept('この日時で受けて相談する','sun'):
-     w.phase==='ready'?btn('work-leave','有休を申請する'):'<small>勤務が始まったため、この日は選べません。</small>'):
-     q.hold===day?'':offerBtn('reserve-'+day,'この日を仮押さえ')))+
-   '</div>';
+  const today=day===s.day,delta=day-s.day,held=q.hold===day;
+  const planned=delta<0?'':workPlan(s,day);
+  const short=typeof workShortDate==='function'?workShortDate(s,day)+'　':'';
+  const leaveNeeded=planned==='出社'||planned==='在宅';
+  const choose=today?(w.duty||w.reason==='emergency'?'<small>今日は立ち会えません</small>':accept('打ち合わせに参加　'+meeting+'分','sun')):
+   !held?offerBtn('reserve-'+day,'この日を仮押さえ'):leaveNeeded?
+   (w.leave?btn('work-plan-'+day,'この日の有休を申請','sun'):'<small>有休がありません。別の候補日へ。</small>'):
+   '<small>当日ここから参加できます。</small>';
+  return '<div class="offerPaper"><b>'+short+day+'日目　11時</b>'+
+   (delta<0?'<small>過ぎた候補です</small>':'<p>'+planned+(held?'　仮押さえ中':'')+'</p>'+choose)+'</div>';
  }).join('');
- const limited='<h3>日程限定 ・ 下僕の立ち会いが必要</h3><p>出社も在宅も、勤務中は打ち合わせできません。相談は'+meeting+'分です。</p>'+
-  (q.phase==='new'?'<p>日程の相談を始めた翌日と、その次の日の昼が候補です。</p>'+offerBtn('dates','候補日を確認する','mint'):
+ const limited='<h3>打ち合わせ　'+meeting+'分</h3>'+
+  (q.phase==='new'?'<p>日程の相談を始めた翌日と、その次の日の11時が候補です。</p>'+offerBtn('dates','候補日を確認する','mint'):
    dates+(w.retired?'':'<small>有休 '+w.leave+'日 ・ 次の付与まで '+w.untilLeave+'勤務日。仮押さえだけでは消費しません。</small>')+
    offerBtn('missed','日程が合わないと伝える'));
  return (q.limited?limited:regular)+offerBtn('menu','あとで')+offerBtn('decline','今回は見送る','link');
@@ -196,7 +192,15 @@ function offerAction(id){
  if(cmd==='start'){
   const why=housingBlock(s);
   if(why)return workPage('ひと区切りついたら','<p>'+esc(why.replace('「住まい」','「仕事」'))+'</p>');
-  return update(v=>offerLastChance(v)&&workChange(v,'start')&&offerFinish(v,'missed'),workMenu);
+  return update(v=>offerLastChance(v)&&workBegin(v,true)&&offerFinish(v,'missed'),close);
+ }
+ const held=s.offer?.current?.hold;
+ if(['decline','missed','reserve'].includes(cmd)&&held>s.day&&held!==n&&s.work&&workBooking(s.work,held)){
+  return update(v=>offerSchedule(v,cmd,n),()=>offerPage('予定していた有休',
+   '<p>'+workShortDate(s,held)+'の打ち合わせはなくなりました。</p><p>この日の休みはどうしますか？</p>'+
+   offerBtn(s.offer?.current?'current':'menu','そのまま休む','mint')+
+   btn('work-cancel-'+held,'取り消して１日戻す')+
+   btn('work-plan-'+held,'休む日を変える','link')));
  }
  if(['toggle','dates','reserve','accept','missed','decline'].includes(cmd))return update(v=>offerSchedule(v,cmd,n));
  if(cmd==='window'||cmd==='mat')return update(v=>offerTry(v,offerProduct(v.offer.current)?'place':'prepare',cmd));

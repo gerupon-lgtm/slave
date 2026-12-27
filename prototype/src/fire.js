@@ -4,7 +4,8 @@ function fireEmployed(v){return !v.fire||v.fire.mode==='on'}
 function fireRetired(v){return ['off','return'].includes(v.fire?.mode)}
 function fireShort(v){
  if(!fireRetired(v))return 0;
- const gap=BigInt(dwelling(v).rent)-BigInt(wallet(v).coins);
+ const pending=v.gameStart&&typeof pendingGameIncome==='function'?pendingGameIncome(v):0;
+ const gap=BigInt(dwelling(v).rent)-BigInt(wallet(v).coins)-BigInt(pending);
  return gap>0n?Number(gap):0;
 }
 function fireNeedsHelp(v){
@@ -21,6 +22,9 @@ function fireChoice(v,action,expected=0){
    delete v.relocation;
   }else if(action==='cancel-transfer')return false;
   v.work??=freshWork();
+  // Reserved days are still owned; consolidate them exactly once before the run-out.
+  v.work.leave+=v.work.plans?.length||0;
+  v.work.plans=[];
   v.fire={mode:'request',since:v.day,returns:v.fire?.returns??0,help:0,choice:0};
   if(wallet(v).offer)v.budget={...wallet(v),offer:0};
   return true;
@@ -64,7 +68,7 @@ function fireMorning(v,info){
 function fireSchedule(v){
  const w=workInfo(v),days=[];
  const now=v.fire?.mode==='leave';
- let leave=w.leave+(now?0:w.grant),i=now?0:1;
+ let leave=w.leave+w.booked+(now?0:w.grant),i=now?0:1;
  while(leave>0){
   const rest=(w.slot+i)%7>=5;
   days.push(rest?'休日':'有休');

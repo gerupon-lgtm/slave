@@ -34,6 +34,8 @@ async function run(browser,width){
   assert(await page.evaluate(()=>popup.open&&clinicAway(s)&&clinicCurrent(s).step==='shot'));
   await click('suspend');await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
   await click('continue');
+  // A pre-calendar save first chooses its anniversary. The visit stays in progress.
+  assert.equal(await page.evaluate(()=>menu),'gameDate');await click('startConfirm');
   assert.deepEqual(await page.evaluate(()=>[menu,clinicCurrent(s).step,clinicPatient(s).visits]),['clinic','shot',1]);
   await click('clinic-comfort');await click('clinic-return');
   assert.deepEqual(await page.evaluate(()=>[clinicPatient(s).shots,clinicPatient(s).visits,wallet(s).coins,valid(s)]),[1,1,16,true]);

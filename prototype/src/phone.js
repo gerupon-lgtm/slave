@@ -1,0 +1,150 @@
+// The phone contains appointments and accounts. Memory pages live in the journal.
+function askGameDate(){
+ const suggested=suggestedStart(s);
+ display('gameDate',heading(esc(s.name)+'をお迎えした日は？')+
+  '<p>一緒に暮らして、今日で'+s.day+'日目。<br>１日目を記念日にしましょう。</p>'+
+  '<label class="startDate">お迎え記念日<input type="date" id="startDate" min="1900-01-01" max="9900-12-31" required value="'+suggested+'"></label>'+
+  '<p id="gamePreview" aria-live="polite"></p><small>日数、時刻、持ち物や予定は引き継ぎます。記念日は一度だけ決められます。</small>'+
+  btn('startConfirm','この日にする','sun')+btn('back','決めずにタイトルへ','link'));
+ const field=$('startDate');
+ const previewDate=()=>{
+  const start=field.value;
+  $('gamePreview').textContent=companyDate(start)&&start>=field.min&&start<=field.max?
+    'ゲームの今日は '+gameLabel(socialDatePlus(start,s.day-1)):'カレンダーから日付を選んでください。';
+ };
+ field.oninput=previewDate;previewDate();
+}
+function dateAction(id){
+ if(id==='back')return title();
+ if(id!=='startConfirm')return;
+ const start=$('startDate').value;
+ if(!companyDate(start)||start<'1900-01-01'||start>'9900-12-31'){
+  $('gamePreview').textContent='お迎え日をカレンダーで選んでください。';return;
+ }
+ if(financeCommit(v=>chooseStart(v,start))){
+  observeDay(s,Date.now());resumeBoard();
+ }
+}
+let stampMinute=-1,wallLabel='';
+function updateHomeClock(time){
+ const book=$('bookTool'),device=$('phoneTool'),wall=$('wallDate');
+ if(!book||!device||!wall)return;
+ const mark=typeof hasNewDiary==='function'&&hasNewDiary(s);
+ if(book.dataset&&book.dataset.fresh!==(mark?'yes':'no'))book.dataset.fresh=mark?'yes':'no';
+ const fresh=s.notices?.list.some(x=>x.fresh)?'yes':'no';
+ if(device.dataset&&device.dataset.fresh!==fresh)device.dataset.fresh=fresh;
+ const locked=!!(s.relocation||s.flow||s.thrill||s.quiz||s.visit||s.chore||s.match||s.scene!=='room');
+ if(device.disabled!==locked)device.disabled=locked;
+ if(!s.gameStart||trial){wall.textContent='';return}
+ const minute=Math.floor(Date.now()/60000);
+ if(minute!==stampMinute){
+  stampMinute=minute;
+  wallLabel=new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ }
+ const day=gameDate(s),md=day.slice(5).replace('-','/');
+ const current='現実 '+wallLabel;
+ if(wall.textContent!==current)wall.textContent=current;
+ const clock=$('time');
+
+ const label=md+' '+time;
+ if(clock.textContent!==label){clock.textContent=label;clock.title='ゲーム内 '+gameLabel(day)+'　'+time}
+}
+const phoneApps=[
+ ['social-menu','SNS','#7ccccc','M4 6h16v10h-7l-4 4v-4H4z M8 10h1v1H8z M12 10h1v1h-1z M16 10h1v1h-1z'],
+ ['phoneChat','NYAIN','#99d595','M5 18V5l5 3h4l5-3v13l-4 2H9z M9 12v1m6-1v1m-4 3h2'],
+ ['notice-list','お知らせ','#ffd57b','M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M11 20h2 M12 3V2'],
+ ['work-menu','仕事','#91bde6','M3 8h18v12H3z M9 8V5h6v3 M3 12h18 M12 11v3'],
+ ['cash-book','家計簿','#ffa774','M5 8l11-4v4 M4 8h16v12H4z M20 12h-6v4h6 M16 14h1'],
+ ['nyasa-menu','NYASA','#d4b5ef','M4 4v16h16 M7 15l4-5 3 2 6-7 M15 5h5v5'],
+ ['phoneShop','買い物','#f5bdc5','M3 5h3l2 10h10l3-7H7 M9 18v1m8-1v1'],
+ ['estate-menu','住まい','#ffcf8d','M3 11l9-8 9 8h-3v9H6v-9z M10 20v-6h4v6'],
+ ['phoneGuests','来客と配達','#9bd8e2','M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4v4']
+];
+function phoneAction(id){
+ if(!started&&!trial||fromTitle&&!trial)return;
+ if(id==='phoneClose')return close();
+ if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);
+ if(id==='phoneChat'){
+  if(s.company?.peer?.spoken)return companyInbox();
+  return display('phone',heading('NYAIN')+'<p>まだメッセージはありません。</p><small>Web会議で'+esc(s.name)+'の姿を見た後輩が、声をかけてくれるかも。</small>'+btn('phone','スマホに戻る'));
+ }
+ if(id==='phoneGuests'){
+  return display('phone',heading('来客と配達')+(canVisit(s)&&!workDesk(s)?btn('guest-list','来客の手帳','mint'):'<p>今の用事が済んだら、玄関を確認できます。</p>')+
+   btn('goods-orders','注文したもの')+btn('fan-menu','事務所の受取箱')+btn('notice-list','お知らせ')+btn('phone','スマホに戻る','link'));
+ }
+ if(id==='phoneShop')return display('phone',heading('買い物')+btn('phoneStore','猫グッズ','mint')+
+  btn('goods-orders','注文したもの')+btn('living-menu','ごちそう・家電・修繕')+btn('watch-menu','機材と見守り')+btn('goods-closet','押し入れ')+btn('phone','スマホに戻る','link'));
+ if(id==='phoneStore')return shop();
+ if(id!=='phone'||s.flow||s.thrill||s.relocation||s.quiz||s.visit||s.match||s.scene!=='room')return;
+ if(s.intro)enterRoom(s);
+ const fresh=s.notices?.list.some(x=>x.fresh);
+ const apps=phoneApps.map(([key,label,color,path])=>btn(key,
+  '<svg aria-hidden="true" viewBox="0 0 24 24" style="background:'+color+'"><path d="'+path+'"/></svg><span>'+label+'</span>',
+  'appTile'+(key==='notice-list'&&fresh||key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read?' dot':''))).join('');
+ const time=$('time').textContent.split(' ').at(-1);
+ display('phoneHome',heading('下僕のスマホ')+'<div class="handsetTimes"><b>ゲーム内　'+gameLabel(gameDate(s))+'　'+time+'</b><small>'+s.day+'日目　／　'+esc(wallLabel?'現実 '+wallLabel:financeDate())+'</small></div><div class="appGrid">'+apps+'</div>');
+}
+const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy','goodsStore','living','estate','guestBook']);
+let phoneSheet=null;
+function formatPhone(k){
+ if(!popup.classList?.toggle||!popup.ownerDocument)return;
+ const on=phoneScreens.has(k)&&!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle;
+ popup.classList.toggle('inPhone',!!on);
+ phoneSheet=null;
+ if(!on)return;
+ const wrap=document.createElement('div');
+ wrap.className='phoneContent';
+ while(popup.firstChild)wrap.appendChild(popup.firstChild);
+ const title=wrap.querySelector('h2');
+ const top=document.createElement('div');
+ top.className='phoneTop';
+ top.innerHTML=(k==='phoneHome'?'<span></span>':'<button aria-label="スマホのホーム" data-act="phone">‹</button>')+
+  '<strong>'+esc(title?.textContent||'下僕のスマホ')+'</strong><button aria-label="スマホをしまう" data-act="phoneClose">×</button>';
+ title?.remove();
+ const nav=document.createElement('div');
+ nav.className='sheetTurns';nav.hidden=true;
+ nav.innerHTML=btn('phonePrev','‹ 前へ')+'<span></span>'+btn('phoneNext','次へ ›');
+ popup.append(top,wrap,nav);
+ phoneSheet={wrap,nav,page:0};
+ if(k!=='phoneHome')requestAnimationFrame(()=>{if(phoneSheet?.wrap===wrap)layoutPhone()});
+}
+// Paginate actual DOM nodes. Inputs, listeners and focus survive a page turn.
+function layoutPhone(){
+ if(!phoneSheet||!popup.open||menu==='phoneHome')return;
+ const {wrap,nav}=phoneSheet;
+ const container=wrap.children.length===1&&wrap.firstElementChild.matches('section')?wrap.firstElementChild:wrap;
+ for(const list of [...container.children])if(list.matches('.cashEntries'))list.style.display='contents';
+ const nodes=[...container.children].flatMap(n=>n.matches('.cashEntries')?[...n.children]:[n]);
+ nodes.forEach(n=>{if(n.dataset.fold){n.hidden=false;delete n.dataset.fold}});
+ nav.hidden=true;wrap.style.overflow='hidden';wrap.scrollTop=0;
+ const pages=[[]];
+ if(wrap.scrollHeight>wrap.clientHeight+2){
+  nav.hidden=false;
+  const room=wrap.clientHeight-8;
+  let start=wrap.getBoundingClientRect().top;
+  for(const item of nodes){
+   if(item.hidden||!item.offsetHeight)continue;
+   const bounds=item.getBoundingClientRect();
+   if(bounds.bottom-start>room&&pages.at(-1).length){pages.push([]);start=bounds.top}
+   pages.at(-1).push(item);
+  }
+ }else pages[0]=nodes;
+ phoneSheet.pages=pages;
+ turnPhone(0);
+}
+function turnPhone(delta){
+ if(!phoneSheet?.pages)return;
+ const {pages,wrap,nav}=phoneSheet;
+ const index=phoneSheet.page=Math.max(0,Math.min(pages.length-1,phoneSheet.page+delta));
+ pages.forEach((page,n)=>page.forEach(item=>{
+  if(n!==index){item.hidden=true;item.dataset.fold='1'}
+  else if(item.dataset.fold){item.hidden=false;delete item.dataset.fold}
+ }));
+ nav.hidden=pages.length<2;
+ nav.firstElementChild.disabled=index===0;nav.lastElementChild.disabled=index===pages.length-1;
+ nav.querySelector('span').textContent=(index+1)+' / '+pages.length;
+ wrap.scrollTop=0;
+ // A single illustration or expanded explanation may be taller than a short landscape display.
+ wrap.style.overflowY=wrap.scrollHeight>wrap.clientHeight+2?'auto':'hidden';
+}
+globalThis.addEventListener?.('resize',()=>{if(phoneSheet)requestAnimationFrame(layoutPhone)});

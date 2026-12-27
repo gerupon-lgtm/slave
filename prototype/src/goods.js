@@ -49,7 +49,12 @@ function watchingParcel(v){
 }
 // The owner's feet, fingers and load use the same release point.
 const cartonStand={x:151,y:184};
+const parcelDoor={x:302,y:122};
 function parcelRoute(v,t){
+ if(activeParcel(v)?.ship&&t<unboxTime.arrive){
+  const u=smooth(t,.52,unboxTime.arrive);
+  return {x:parcelDoor.x+(cartonStand.x-parcelDoor.x)*u,y:parcelDoor.y+(cartonStand.y-parcelDoor.y)*u,carry:0,leave:0};
+ }
  const dest=inspectionSpot(v),a=unboxTime;
  const carry=smooth(t,a.lift+.2,a.placed-.15),leave=smooth(t,a.placed+.09,a.done);
  const goal={x:dest.x-26,y:dest.y+9};
@@ -66,7 +71,7 @@ function advanceParcel(v,dt){
  const a=unboxTime,c=v.cat;
  const next=Math.min(p.assemble?a.placed:a.done,p.watch+dt*(p.watch>=a.lift?.52:1));
  const goal=parcelRoute(v,next);
- if(!walk(v.p,goal,165,dt)&&p.watch>=a.arrive)return;
+ if(!walk(v.p,goal,165,dt)&&(p.watch>=a.arrive||p.ship&&next>=.5))return;
  if(next>0)delete v.house.seated;
  p.watch=next;
  if(p.watch>.22){
@@ -106,6 +111,7 @@ function validGoods(v){
  const queue=pendingDeliveries(v),installed=Object.values(goods||{});
  if(queue.length>installed.length||!queue.every(p=>p&&typeof p.box==='boolean'&&installed.includes(p.id)&&
     (p.elapsed===undefined||Number.isFinite(p.elapsed)&&p.elapsed>=0&&p.elapsed<=unpack.ready&&typeof p.gift==='boolean')&&
+    (p.ship===undefined||p.ship===true)&&
     (p.previous===undefined||typeof p.previous==='string'&&Object.hasOwn(goodsCatalog,p.previous)&&goodsCatalog[p.previous][0]===goodsCatalog[p.id][0])&&
     (p.watch===undefined||Number.isFinite(p.watch)&&p.watch>=0&&p.watch<=unboxTime.done&&p.elapsed===parcelClock(p.watch))&&
     (p.verdict===undefined||inspectionResults.includes(p.verdict))&&
@@ -164,9 +170,11 @@ function validCloset(v){
  if(!object(c,['items','box'])||!Array.isArray(c.items)||!c.items.length)return false;
  const room=new Set(),paid=new Set(),gifts=new Set(),traded=new Set();
  for(const [i,r] of c.items.entries()){
-  if(!object(r,['id','day','paid','gift','via','state','lock','reaction','uses','again','kit'])||
+  if(!object(r,['id','day','paid','gift','via','state','lock','reaction','uses','again','kit','ship'])||
      typeof r.id!=='string'||!Object.hasOwn(goodsCatalog,r.id)||
      !['room','stored','packed','gone'].includes(r.state)||
+     r.ship!==undefined&&(!r.day||r.gift!==undefined||!['road','bell','out','in','opened'].includes(r.ship)||
+       r.ship!=='road'&&r.day>=v.day||r.ship!=='opened'&&r.state!=='packed')||
      r.lock!==undefined&&(r.lock!==true||r.state==='gone')||
      (r.state==='packed'?typeof r.reaction!=='boolean':r.reaction!==undefined)||
      r.kit!==undefined&&(r.kit!==true||r.id!=='small'||r.state!=='stored'&&r.state!=='gone'))return false;
@@ -240,6 +248,7 @@ function placeGoods(v,c,r,assemble=false){
  v.goods={...v.goods,[slot]:id};
  if(r.state==='packed'||r.kit){
   const p={id,elapsed:0,watch:0,gift:!!r.gift,box:r.reaction??false};
+  if(r.ship==='in')p.ship=true;
   if(previous)p.previous=previous;
   if(id==='small'&&(assemble||r.kit))p.assemble=true;
   v.deliveries=[...pendingDeliveries(v),p];
@@ -252,10 +261,26 @@ function placeGoods(v,c,r,assemble=false){
 function moveGoods(v,key,action){
  const c=goodsCloset(v),r=c.items[key-1];
  if(!Number.isSafeInteger(key)||!r)return false;
+ if(r.ship&&r.ship!=='opened'&&(r.ship!=='in'||workDesk(v)))return false;
  if(action==='box'){
   if(!r.day||r.kit||r.state==='gone'&&c.box!==key||goodsUnopened(v,r)||
      ['goods-box','inspection'].includes(v.life.phase)||pendingDeliveries(v).length)return false;
-  if(c.box===key)delete c.box;else{c.box=key;v.goods??={}}
+  // A deliberately placed shipping carton can still trigger the original
+  // nest, walk-past and paw games. Never create an unsolicited cushion.
+  const h=v.house;
+  if(h?.goodsBox&&(boxPhases.includes(v.life.phase)||v.life.phase==='boxMole'||v.match))return false;
+  if(r.ship&&h?.box!=='none'&&!h?.goodsBox)return false;
+  if(h?.goodsBox){delete h.goodsBox;h.box='none';h.boxPlan=''}
+  if(c.box===key)delete c.box;
+  else{
+   c.box=key;v.goods??={};
+   if(r.ship){
+    h.goodsBox=true;h.box='placed';
+    h.boxPlan=Math.random()<(v.nature==='sensitive'?.5:.76)?'nest':'ignore';
+    delete v.life.cartonLeft;
+    note(v,diaryLines.room.put);complete(v,'box');
+   }
+  }
  }else if(r.state==='gone')return false;
  else if(action==='lock'){
   if(r.lock)delete r.lock;else r.lock=true;
@@ -271,6 +296,10 @@ function moveGoods(v,key,action){
   storeGoods(v,r);
  }else return false;
  v.closet=c;
+ if(r.ship==='in'&&(action==='put'||action==='open')){
+  r.ship='opened';
+  parcelNotice(v);
+ }
  return true;
 }
 // A payment source is an explicit choice for this quote only. The transfer
@@ -287,7 +316,7 @@ function purchaseQuote(v,cost,source=null){
 function payPurchase(v,cost,label,source=null,kind='buy'){
  const q=purchaseQuote(v,cost,source);
  if(!q||q.left<0n||!['buy','repair'].includes(kind))return false;
- const date=financeDate();
+ const date=v.gameStart?gameDate(v):financeDate();
  if(q.pocket&&!transferCoins(v,q.pocket.id,q.amount,false,date))return false;
  return payCoins(v,cost,label,kind,date);
 }
@@ -310,7 +339,8 @@ function goodsReason(v,id,grant='',trade=0,where='room',source=null){
  }
  return '';
 }
-function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',source=null){
+function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',source=null,ordered=false){
+ if(ordered&&(where!=='packed'||grant))return false;
  if(goodsReason(v,id,grant,trade,where,source))return false;
  const c=goodsCloset(v),old=c.items[trade-1],[slot,name,cost]=goodsCatalog[id];
  if(!grant&&goodsOwned(c,id))return false;
@@ -323,16 +353,56 @@ function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',sour
  }
  const r={id,day:v.day,paid,state:where==='stored'?'stored':'packed'};
  if(grant)r.gift=grant;
+ if(ordered)r.ship='road';
  if(old)r.via=trade;
  if(r.state==='packed')r.reaction=random()<(v.nature==='sensitive'?.42:.28);
  else if(id==='small')r.kit=true;
  c.items.push(r);
  if(where==='room')placeGoods(v,c,r);
  v.closet=c;
- const action=where==='packed'?'を受け取った。':where==='stored'?'を押し入れにしまった。':'を置いた。';
+ const action=ordered?'を注文した。':where==='packed'?'を受け取った。':where==='stored'?'を押し入れにしまった。':'を置いた。';
  note(v,grant==='welcome'&&id==='small'&&where==='room'?diaryLines.play.towerGift:
   (grant?bonusCatalog[grant].name+'で':paid+'コインで')+(old?goodsCatalog[old.id][1]+'を下取りに出して、':'')+name+action);
  return true;
+}
+// The receipt is the parcel. Reading a notice never collects or opens it.
+// Gifts and legacy unopened inventory have no shipping leg.
+function hasPackage(v,stage){return v.closet?.items.some(r=>r.ship===stage)??false}
+function parcelNotice(v){
+ setNotice(v,'parcel',hasPackage(v,'bell')||hasPackage(v,'out')||hasPackage(v,'in'));
+}
+function advanceOrders(v,end=''){
+ if(!v.closet||!end&&workClock(v)<600)return '';
+ const office=end==='office'||workDesk(v)&&v.work.desk.office;
+ let message='';
+ for(const r of v.closet.items){
+  if(r.day>=v.day)continue;
+  if(r.ship==='road'||r.ship==='bell'&&(end||r.day+1<v.day)){
+   r.ship=office||end||r.day+1<v.day?'out':'bell';
+   message=r.ship==='out'?'シロネコ急便　玄関先に置き配が届きました。':'ピンポーン！　シロネコ急便です。';
+  }
+  if(end==='office'&&r.ship==='out'){
+   r.ship='in';
+   message='ただいま！　玄関に荷物を運び入れた。';
+  }
+ }
+ if(message){
+  // Each new visit lights the bell even if an earlier box is unopened.
+  setNotice(v,'parcel',false);parcelNotice(v);note(v,message);
+ }
+ return message;
+}
+function receiveOrder(v,action,random=Math.random,key=0){
+ const desk=workDesk(v);
+ if(desk&&(v.work.desk.office||action==='door'))return '';
+ const r=v.closet?.items.find((x,i)=>(!key||i+1===key)&&x.ship===(action==='door'?'out':'bell'));
+ if(!r||!['door','outside','receive'].includes(action))return '';
+ r.ship=action==='outside'?'out':'in';
+ const message=action==='outside'?'置き配にした。荷物はドアの外にある。':
+  action==='door'?'ドアを開けて荷物を運び入れた。':
+  random()<.05?v.name+'が肉球で受領！　箱を玄関に置いた。':'ドアを開けて受け取った。箱は玄関に置いた。';
+ parcelNotice(v);note(v,message);
+ return message;
 }
 // Runs only when the room story ends, not during drawing, replay or inspection.
 function rememberGoods(v,story){
@@ -404,7 +474,7 @@ function tryGoods(v,random=Math.random){
   return true;
  }
  if(v.life.previous==='floor')return false;
- if(v.closet?.box&&random()<.05){startStory(v,'goods-box');return true}
+ if(v.closet?.box&&!v.house.goodsBox&&random()<.05){startStory(v,'goods-box');return true}
  const options=[];
  for(const [slot,id] of Object.entries(v.goods)){
   const favorite=({playful:'toy',patient:'bed',sensitive:'tower'})[v.nature]===slot;

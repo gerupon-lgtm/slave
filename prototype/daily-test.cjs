@@ -964,6 +964,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('catProfile');assert.match(popup.innerHTML,/記録なし/);activate('back');assert.equal(menu,'book');close();
   s=fresh();book();assert.doesNotMatch(popup.innerHTML,/catProfile/);close();s=home;
  }
+ assert.equal(s.house.box,'none');s.house.box='sealed'; // legacy opened-cushion fixture
  s.house.doorPlan='pass';s.house.boxPlan='nest';s.life.birdIn=-1;
  point(309,51);point(313,49);step(1.63);assert.equal(s.house.door,'open');
  assert.equal(progress(s.diary).points,1);restart();step(6);assert(seen('pass'));
@@ -1001,7 +1002,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('Room taps, interrupted stamp, C7-B once, name, waiting, sniff withdrawal/refusal and replay OK');
  activate('food');step(5);activate('serve');step(4.4);assert.equal(progress(s.diary).points,6);
  assert.equal(s.house.door,'shut');step(14);assert.equal(s.meal,'done');assert(seen('stayed'));
- assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'sealed');
+ assert(s.diary.jobs.includes("1"+albumJob(5)));assert(tomorrow(s));assert.equal(progress(s.diary).points,8);assert.equal(s.house.box,'none');s.house.box='sealed'; // explicitly exercise a legacy save
  // Keep the day-two hallway test independent of unsolicited walk-in guests.
  s.guests.seed=3;assert.equal(atDoor(s),-1);
  step(9);s.house.doorPlan='through';s.house.boxPlan='nest';
@@ -1291,7 +1292,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(m.diary.stamp&&m.meal==='eat');return m;
   };
   for(const id of ['door','box','seat','water']){
-   const m=fed();
+   const m=fed();if(id==='box')m.house.box='sealed'; // preserved legacy parcel
    assert(['box','door'].includes(id)?inspect(m,id):goToFixture(m,id));
    assert(valid(copy(m)));prepareUntil(m,()=>!m.action);
    if(id==='box'){assert(inspect(m,id));prepareUntil(m,()=>!m.action)}
@@ -2679,10 +2680,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   kitchenTrial('bath');s.saved=100000;s.clock=20.5*3600;s.lead=25*60;
   point(118,257);const partial=copy(s.kitchen);
   resume(s,100000+6*3600000);resume(s,100000+655*60000);assert.deepEqual(copy(s.kitchen),partial);
-  assert.equal(s.clock,20.5*3600);assert.equal(s.deferred,655*60);
+  assert.equal(s.clock,20.5*3600);assert.equal(s.deferred,0);
   for(let i=0;i<300;i++)tick(s,1);
   rub(bathSpots.slice(1));rub(bathSpots);activate('kit-back');
-  assert.equal(s.clock,31*3600+5*60);assert(!s.deferred);assert.equal(s.kitchen.floor,63);
+  assert.equal(s.clock,20.5*3600+300*wallRate);assert(!s.deferred);assert.equal(s.kitchen.floor,63);
   const before=s.clock;point(160,319);activate('kit-back');assert.equal(s.clock,before);done();
   kitchenTrial('bath');point(118,257);pause();assert.match(popup.innerHTML,/お風呂の途中/);
   activate('deferKitchen');assert.equal(s.scene,'room');step(4);point(159,317);

@@ -1,11 +1,11 @@
-"""要件定義書専用のPDF生成。Python 3.10+、PyMuPDF、fonttools、Noto Sans CJK JP。"""
+"""要件定義書と基本設計書（--design）のPDF生成。Python 3.10+、PyMuPDF、fonttools、Noto Sans CJK JP。"""
 from pathlib import Path
 from functools import lru_cache
 from io import BytesIO
 from fontTools.ttLib import TTFont
 from fontTools.subset import Subsetter, Options
 import pymupdf as pdf
-import re, os
+import re, os, sys
 
 src = Path(__file__).resolve().parents[1] / 'docs/要件定義書_下僕の日常.md'
 md = src.read_text(encoding='utf-8')
@@ -62,7 +62,19 @@ names += ['付録Ｋ　' + item for item in (
 )]
 names += ['付録Ｌ　' + item for item in (
     '働く日の見取り図', '朝から帰宅まで', 'デスクと小窓', '足音と仕事への復帰',
-    '始業と宅配', '後輩とNYAIN', '追加機能と確認事項', '勤務の確認', '在宅と交流の確認',
+    '始業と宅配', '後輩とNYAIN', '追加機能と決定事項', '勤務の確認', '在宅と交流の確認',
+)]
+
+names += ['付録Ｍ　' + item for item in ('通販と暮らし', '届いた箱と開封', '住まいと機材', '注文と荷物の記録', '通販の確認')]
+
+names += ['付録Ｎ　' + item for item in (
+    '暮らしと思い出', '記念日と暦', '朝の収支と再開', '下僕観察日記', '写真アルバム',
+    '家とスマホ', 'SNSと人間関係', '仕事と人生設計', '機能と決定事項', '日付の確認', '写真と予定の確認'
+)]
+
+names += ['付録Ｏ　' + item for item in (
+    '９つの決定', '給与と勤務先', '記念日と旧記録', '日記と写真',
+    '有休の変更', '同時の用事と復元', '勤務と暦の確認', '日記と復元の確認',
 )]
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -88,6 +100,11 @@ for part, start in enumerate(range(0, len(older), entries_per_page), 1):
 
 assert len(names) == len(pages)
 widths = {
+    '当日の役職':[22,18,20,20,20], 'ゲームの年':[22,39,39], '語り手の候補':[22,40,38],
+    '確定後に起きたこと':[26,33,41], '優先順':[30,70],
+    'ゲーム日数':[19,22,19,24,16], '基準':[21,41,38], '予定を立てる場面':[23,35,42],
+    '見たいこと':[22,39,39], 'いつ':[21,37,42], '画面例':[23,31,46],
+    '見本':[16,40,44],
     'ゲーム時刻':[17,43,40], '右下の小窓':[21,43,36],
     '拡大してから':[19,44,37], '最初の人':[24,41,35],
     '届いたとき':[21,39,40], 'スマホの操作':[22,42,36],
@@ -163,13 +180,55 @@ widths = {
     '称号の例':[35,65], 'コマンド':[23,36,41], '下僕の対応【想定】':[24,38,38],
 }
 
+design = '--design' in sys.argv
+title = '基本設計書' if design else '要件定義書'
+if design:
+    # 画面・保存・処理・試験の現行節から組み立てる。過去版の観察記録はMarkdownに残す。
+    root = src.parent.parent
+    src = src.parent / '基本設計書_下僕の日常.pdf'
+    def sections(path):
+        text = path.read_text(encoding='utf-8').strip()
+        return [part.strip() for part in re.split(r'\n(?=## )', text)]
+    summary = sections(root / '基本設計サマリ.md')
+    screens = sections(src.parent / 'screens.md')
+    model = sections(src.parent / 'data-model.md')
+    api = sections(src.parent / 'api-design.md')
+    tasks = (src.parent / 'tasks.md').read_text(encoding='utf-8')
+    version = re.search(r'基本設計 ([0-9.]+)', summary[0])[1]
+    summary[0] = summary[0].replace('（PDF・参考図付き）', '')
+    details, recovery = model[1].split('### 保存が重なるとき')
+    checks = '## 作業ごとの完了条件\n\n| 作業 | 画面 | 対応試験 | 通しで確かめること |\n|---|---|---|---|\n'
+    checks += '\n'.join(line for line in tasks.splitlines() if re.match(r'\|D(5[6-9]|6[01])\|', line))
+    checks += '\n\n### ２つの時計' + tasks.split('### ２つの時計', 1)[1].split('## 0.3　', 1)[0]
+    pages = [
+        summary[0] + '\n\n' + summary[1], summary[2],
+        screens[1], screens[2], screens[5], screens[3],
+        details.strip(), '## 保存と移行\n\n### 保存が重なるとき' + recovery,
+        api[0] + '\n\n' + api[1], api[2] + '\n\n' + api[3], api[4] + '\n\n' + api[5],
+        checks, summary[3], summary[4].split('\n\n以下は')[0],
+        screens[4], model[2], api[6], api[7],
+    ]
+    assert screens[5].startswith('## 参考図') and '復元' in pages[-1]
+    pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
+    names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
+             '２つの参考図', '予定とお金', '主な記録', '保存と移行', '更新のきっかけ',
+             '日付別の処理', '重複と復旧', '作業と試験', '要件との対応', '９つの決定',
+             '勤務地と復元', '整合条件', '勤務の確定', '手帳と復元の確定']
+    assert len(names) == len(pages)
+    first_history_page = len(pages) + 1
+    widths = {
+        '例':[22,38,40], '入り口':[20,38,42], '場面':[21,40,39],
+        '記録':[22,37,41], '入力':[23,40,37], '作業':[10,19,20,51],
+        '要件と入口':[28,30,42], '決定':[24,54,22], '入口と条件':[24,38,38],
+    }
+
 fontdir = Path(os.environ.get('NOTO_DIR', '/usr/share/fonts/opentype/noto'))
 fonts, buffers = [], []
 for weight in ('Regular','Bold'):
     face=TTFont(fontdir / f'NotoSansCJK-{weight}.ttc',fontNumber=0)
     assert 'JP' in face['name'].getDebugName(1)
     subset=Subsetter(options=Options(retain_gids=True,layout_features=[]))
-    subset.populate(text=''.join(pages+names)+'要件定義書　第版／.0123456789 /')
+    subset.populate(text=''.join(pages+names)+title+'　第版／.0123456789 /')
     subset.subset(face)
     out=BytesIO()
     face.save(out)
@@ -183,7 +242,7 @@ ink,teal,rule,light,cream,orange,white = [
 left, right = 37, 558
 width=right-left
 doc=pdf.open()
-doc.set_metadata({'title':f'下僕の日常　要件定義書　第{version}版','author':'シクミラボ'})
+doc.set_metadata({'title':f'下僕の日常　{title}　第{version}版','author':'シクミラボ'})
 
 @lru_cache(None)
 def measure(s,bold):
@@ -221,8 +280,8 @@ def table(t,y,base):
     w=[width*v/100 for v in widths.get(rows[0][0],[18,41,41])]
     size=base*(.91 if len(w)==6 else .94)
     px=3 if len(w)==6 else 4
-    py=base*(.05 if num==1 else .25 if num in (5,6,25,41,48,49,50,51,55,56) else .004 if num==62 else .18 if num>=first_history_page else .40)
-    leading=size*(1.20 if num==1 else 1.18 if num==62 else 1.4)
+    py=base*(.05 if num==1 and not design else .25 if num in ((6,7,12) if design else (5,6,25,41,48,49,50,51,55,56)) else .004 if num==62 else .18 if num>=first_history_page else .40)
+    leading=size*(1.20 if num==1 and not design else 1.18 if num==62 else 1.4)
     for j,row in enumerate(rows):
         assert len(row)==len(w)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
@@ -309,7 +368,7 @@ def layout(body,base):
                     x = left + pad + measure(line.split(struck[1], 1)[0], False) * base
                     rect(x, y+pad*.65+i*base*1.62+base*.63, measure(struck[1],False)*base, .8, ink)
             y+=h
-        y+=base*(.45 if num==1 else .7)
+        y+=base*(.45 if num==1 and not design else .7)
     return y
 
 images={}
@@ -319,13 +378,17 @@ for name in ('rank','pounce','styles'):
 for path in (src.parent.parent / 'references/mockups').glob('*.png'):
     info=pdf.Pixmap(str(path))
     images[path.stem]=info.height/info.width
+if design:
+    for path in (src.parent / 'diary-reference').glob('*.png'):
+        info = pdf.Pixmap(str(path))
+        images[path.stem] = info.height / info.width
 links=[]
 for num,body in enumerate(pages,1):
     page=doc.new_page(width=595,height=842)
     for idx,buf in enumerate(buffers):
         page.insert_font(fontname=('JR','JB')[idx],fontbuffer=buf)
     draw=False
-    for step in range(119,65 if num==1 else 81,-1):
+    for step in (range(124,86,-1) if design else range(119,65 if num==1 else 81,-1)):
         base=step/10
         if layout(body,base)<=787:
             break
@@ -333,7 +396,7 @@ for num,body in enumerate(pages,1):
         raise ValueError(f'Page {num} does not fit')
     draw=True
     rect(0,0,595,842,cream)
-    label(left,23,f'下僕の日常　 ／ 　要件定義書　第{version}版',10,True,teal)
+    label(left,23,f'下僕の日常　 ／ 　{title}　第{version}版',10,True,teal)
     caption=date.replace('-','.')+'　　　'+names[num-1]
     label(right-measure(caption,True)*9,24,caption,9,True,teal)
     rect(left,43,width,.8,rule)

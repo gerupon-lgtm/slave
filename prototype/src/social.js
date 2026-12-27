@@ -1,5 +1,4 @@
-// In-game posts never leave the save. Game days gate publication, UTC runs
-// the audience and the local calendar determines which month earns a payment.
+// The audience clock advances once per successful game sleep. Old elapsed counters remain readable.
 const socialMedia=[
  {name:'ニャッター',minutes:10,min:1,max:1,format:'写真１枚とひと言',gifts:['ひと言マグネット','下僕語録の日めくり','名言のれん']},
  {name:'にゃんすた',minutes:30,min:2,max:4,format:'写真２〜４枚',gifts:['記念フォトフレーム','成長アルバム','等身大パネル']},
@@ -16,10 +15,10 @@ function socialReward(channel,views,edition=1){
 const socialRoles=['パパ','ママ','飼い主'];
 const socialTopics=['箱と遊び','お昼寝','ごはん','くつろぎ','お出迎え','小さな発見'];
 const socialMs=86400000;
-const socialDateValid=date=>typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&date>='1970-01-01'&&
+const socialDateValid=date=>typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&date>='0001-01-01'&&
  Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date;
 const socialDatePlus=(date,n)=>new Date(Date.parse(date+'T00:00:00Z')+n*socialMs).toISOString().slice(0,10);
-const socialWeek=date=>Math.floor((Date.parse(date+'T00:00:00Z')/socialMs+3)/7);
+const socialWeek=date=>Math.floor((Date.parse(date+'T00:00:00Z')/socialMs+3)/7)+4002000;
 const socialTrend=date=>socialWeek(date)%socialTopics.length;
 function socialRole(v){
  return v.social?.role??({male:0,female:1}[v.adoption?.gender]??2);
@@ -32,7 +31,7 @@ const socialName=v=>(socialFirst(v)||'うちの猫')+'の'+socialRoles[socialRol
 function socialReport(date){
  return {date,coins:0,views:0,gains:[0,0,0,0],losses:[0,0,0,0],comment:''};
 }
-function socialState(v,ms=Date.now(),date=financeDate(ms)){
+function socialState(v,ms=Date.now(),date=v.gameStart?gameDate(v):financeDate(ms)){
  return v.social??={first:socialFirst(v),role:socialRole(v),next:1,utc:ms,date,picked:-1,
   channels:socialMedia.map(()=>({followers:0,certified:'',nickname:0,awards:[]})),
   drafts:[],posts:[],photos:[],pending:socialReport(date),report:null};
@@ -361,6 +360,7 @@ function socialGrow(v,until){
 }
 function socialAdvance(v,utcMs,localDate,force=false,zone=undefined){
  const a=v.social;
+ if(v.gameStart)return false;
  if(!a||!Number.isSafeInteger(utcMs)||utcMs<a.utc||!socialDateValid(localDate))return false;
  const changed=a.first!==socialFirst(v);
  if(changed)a.first=socialFirst(v);
@@ -377,7 +377,7 @@ function socialAdvance(v,utcMs,localDate,force=false,zone=undefined){
   const step=active||report.views!==priorViews||a.posts.some(p=>p.paid<socialReward(p.channel,p.views,p.edition))?1:
    a.posts.some(p=>p.status==='public')?7-(Date.parse(a.date+'T00:00:00Z')/socialMs+3)%7:0;
   const next=!step||Date.parse(localDate)-Date.parse(a.date)<=step*socialMs?localDate:socialDatePlus(a.date,step);
-  const midnight=zone?calendarMidnight(next,zone):+new Date(next+'T00:00:00');
+  const midnight=+new Date(next+'T00:00:00');
   socialGrow(v,Math.min(midnight,utcMs));
   for(const p of a.posts){
    const total=socialReward(p.channel,p.views,p.edition);
@@ -407,7 +407,7 @@ function validSocial(v){
  const text=(x,length)=>typeof x==='string'&&x.length<=length;
  const list=(x,count)=>Array.isArray(x)&&(count===undefined||x.length===count)&&Object.keys(x).length===x.length;
  const vector=x=>list(x,4)&&x.every(n=>nat(n));
- const date=x=>socialDateValid(x)&&x<=a.date;
+ const date=x=>socialDateValid(x)&&(x<=a.date||x<=v.legacyDates?.social);
  const report=r=>fields(r,Object.keys(socialReport('')))&&date(r.date)&&nat(r.coins)&&nat(r.views)&&
   vector(r.gains)&&vector(r.losses)&&text(r.comment,100);
  if(!fields(a,['first','role','next','utc','date','picked','channels','drafts','posts','photos','pending','report'])||

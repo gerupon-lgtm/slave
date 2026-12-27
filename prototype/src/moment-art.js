@@ -524,14 +524,14 @@ function wormPose(s){
  function leg(front,side){
   const q=front?-.47:.54,a=angle(q),v=Math.sin(a),w=Math.cos(a);
   const near=-side*v,fold=Math.abs(v);
-  const ax=front?-14:19,ay=spine(q)+side*8*w+5*v;
+  const ax=front?-15:21,ay=spine(q)+side*(front?9:10)*w+3*v;
   let px=front?-8+side*2+fold*4+near*6:36-fold*13-near*6;
   let py=spine(q)+side*(front?15:22)*w+(front?26:29)*v+side*3*fold;
   const kick=trap&&clock>=trapKick&&clock<trapKick+1.2?
    .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
   px+=grip*((front?2+side*3:34-17*kick)-px);
   py+=grip*((front?side*5:9+side*(17-12*kick))-py);
-  const mx=front?-9:28,my=ay+(py-ay)*.52+side*grip*(front?3:6);
+  const mx=front?-10:26-fold*4,my=ay+(py-ay)*.55+side*grip*(front?3:6);
   // Outline the whole leg before filling it so a foreshortened wrist
   // doesn't leave a dark ring immediately behind the white paw.
   for(const inset of [0,2]){
@@ -539,16 +539,25 @@ function wormPose(s){
    limbLayer(ax,ay,mx,my,(front?7:9)-inset,color);
    limbLayer(mx,my,px,py,(front?6:7)-inset,color);
   }
+  // Continue the coat over the shoulder and hip, without a dark cap on
+  // each joint. Clip the merge to the torso even when a paw kicks out.
+  if(body.length){
+   g.save();g.beginPath();
+   for(let i=0;i<body.length;i+=2)g[i?'lineTo':'moveTo'](body[i],body[i+1]);
+   g.closePath();g.clip();
+   shoulderFur(ax,ay,front?7:9,front?-3:4,-3*v-side*w*2);
+   g.restore();
+  }
   // The pads turn in against the player's arm during a grab or kick.
   const tuck=front?grip:kick*grip;
   upturnedPaw(px,py,front?.83:.93,front,side,a-side*1.32*tuck);
  }
  // Hide the far pair behind the flank and bring both pairs forward on the back.
- const visibility=(front,side)=>1-smooth(side*Math.sin(angle(front?-.47:.54)),.08,.58);
- for(const front of [false,true])for(const side of [-1,1]){
-  if(visibility(front,side)<1)leg(front,side);
- }
  const body=[],bib=[];
+ const behind=(front,side)=>side*Math.sin(angle(front?-.47:.54))>.36;
+ for(const front of [false,true])for(const side of [-1,1]){
+  if(behind(front,side))leg(front,side);
+ }
  // The edge of the white patch disappears around the side of the torso.
  for(const side of [-1,1])for(let j=-22;j<=22;j++){
   const q=j*side/22,h=depth*Math.sqrt(1-q*q);
@@ -573,8 +582,7 @@ function wormPose(s){
  }
  if(trap)trapArm(s,bite);
  for(const front of [false,true])for(const side of [-1,1]){
-  const alpha=visibility(front,side);
-  if(alpha>0){g.save();g.globalAlpha*=alpha;leg(front,side);g.restore()}
+  if(!behind(front,side))leg(front,side);
  }
  g.save();g.translate(-length+10*bite,spine(-1)+4*chest+2*bite);
  g.scale(.80,.80);face(0,0,!trap||clock<.21||bite>.6,-Math.PI/2+1.12*chest+.16*bite);g.restore();

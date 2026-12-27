@@ -1,0 +1,67 @@
+// Exercise the bundled app in disposable profiles, without a live save or network.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
+async function run(browser,width){
+ const page=await browser.newPage({locale:'ja-JP',timezoneId:'Asia/Tokyo',viewport:{width,height:width>500?820:720},
+  serviceWorkers:'block',hasTouch:width<500,isMobile:width<500});
+ const errors=[];
+ page.setDefaultTimeout(5000);
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?
+  r.fulfill({path:path.join(dir,'index.html')}):r.abort());
+ await page.goto('http://localhost/');
+ await page.waitForFunction(()=>menu==='title'&&popup.open);
+ await page.evaluate(()=>{
+  s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
+  started=true;fromTitle=false;
+  if(!chooseStart(s,'2026-04-17'))throw Error('日付設定');
+  if(!workChange(s,'change'))throw Error('勤務変更');
+  s.clock=510*60;close();workFrame(0);
+  if(!save(true))throw Error(problem);
+ });
+ const click=async id=>{
+  await page.locator('#popup [data-act="'+id+'"]').first().click();
+  assert(await page.evaluate(()=>popup.scrollWidth<=popup.clientWidth+1),'overflow: '+id);
+  if(errors.length)throw Error(errors.join('\n'));
+ };
+ const snapshot=async tag=>{
+  if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,tag+'-'+width+'.png')});
+ };
+ try{
+  const desk=async id=>page.locator('#panel [data-act="work-'+id+'"]').click();
+  const wait=()=>page.waitForTimeout(300);
+  await wait();await snapshot('entrance');
+  assert(await page.evaluate(()=>workDesk(s)&&s.work.desk.office&&s.work.phase==='ready'));
+  await page.evaluate(()=>{s.clock=535*60;workMenu()});
+  await wait();await snapshot('plan');
+  await click('work-change');await wait();await snapshot('change');
+  await click('work-switch');
+  await wait();await snapshot('wfh');
+  assert.equal(await page.evaluate(()=>s.work.desk.late),15*60);
+  await desk('watch');await wait();await snapshot('pet');
+  await page.evaluate(()=>{workFrame(10);if(!save(true)||!valid(s))throw Error(problem||'保存')});
+  assert.equal(await page.evaluate(()=>s.work.desk.caught),300);
+  await wait();await snapshot('caught');
+  await desk('finish');
+  await page.evaluate(()=>{if(!tomorrow(s,true)||!save(true))throw Error(problem);close();s.clock=510*60;workFrame(0);workFrame(20)});
+  await wait();await snapshot('desk');
+  assert(await page.evaluate(()=>workDesk(s)&&s.work.desk.office));
+  await page.evaluate(()=>{s.clock=719*60;workFrame(1)});
+  await wait();await snapshot('lunch');
+  assert(await page.evaluate(()=>workLunch(s)));
+  await desk('lunch');
+  await page.evaluate(()=>{s.clock=1079*60;workFrame(1)});
+  assert(await page.evaluate(()=>!workDesk(s)&&s.work.phase==='done'&&valid(s)));
+  if(errors.length)throw Error(errors.join('\n'));
+  console.log('PASS',width,'auto commute, change at 08:55, private time, lunch, return');
+ }catch(e){
+  console.error(width,errors,await page.evaluate(()=>[menu,problem,popup.innerText.slice(0,320)]));
+  throw e;
+ }finally{await page.close()}
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+ try{for(const width of [390,320,1024])await run(browser,width)}
+ finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

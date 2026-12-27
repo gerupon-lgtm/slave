@@ -28,7 +28,7 @@ function offerPay(v,q,part){
  const type=offerTypes[q.kind],paid=part==='release';
  const label=paid?(q.kind==='magazine'?'雑誌発売':q.kind==='cm'?'CM初放送':'PR投稿'):
   q.kind==='magazine'?'雑誌取材':q.kind==='cm'?'CM撮影協力':'試用報告';
- creditOffer(v,type[part],label,financeDate(),q.catId);
+ creditOffer(v,type[part],label,typeof gameDate==='function'?gameDate(v):financeDate(),q.catId);
 }
 function offerFinish(v,reason){
  const a=v.offer,q=a?.current;
@@ -94,7 +94,7 @@ function offerSchedule(v,action,day=0){
  if(action==='missed'&&q.phase==='dates')return offerFinish(v,'missed');
  if(action!=='accept')return false;
  if(q.limited){
-  if(q.phase!=='dates'||!q.dates.includes(v.day)||w.duty||
+  if(q.phase!=='dates'||!q.dates.includes(v.day)||w.duty||w.reason==='emergency'||
      !workSpend(v,q.kind==='cm'?20:10))return false;
   q.hold=v.day;q.time=q.kind==='cm'?20:10;q.method='day';
  }else if(!offerProduct(q)){

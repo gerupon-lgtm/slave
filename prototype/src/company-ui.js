@@ -34,7 +34,7 @@ function companyMenu(){
  const count=items=>items.some(x=>!x.read)?'　未読あり':'';
  html+='<h3>仕事の思い出</h3>'+officeButton('reports','日報　'+c.reports.length+'通'+count(c.reports))+
   officeButton('minutes','週の議事録　'+c.minutes.length+'枚'+count(c.minutes))+
-  '<small>現実の翌日に１話まで。猫が会議に出た週は、翌週の月曜に議事録が届きます。</small>';
+  '<small>ゲームの翌日に１話まで。猫が会議に出た週は、翌週の月曜に議事録が届きます。</small>';
  if(p?.spoken){
   const notice=p.mode==='pause'?'お休み中':p.mode==='work'?'仕事のみ':p.pending?(p.read?'返信はいつでも':'新着１件'):
    p.stage==='meal'?'食事の約束':companyInvite(s)?'今日の招待':'私信';
@@ -48,8 +48,8 @@ function companyArchive(daily,page){
  const kind=daily?'reports':'minutes';
  const first=page*6;
  if(first&&first>=list.length)return companyMenu();
- let html=list.length?'':'<p class="workScene">'+(daily?'仕事や猫との時間の続きは、現実の翌日のお楽しみ。':
-  'Web会議に猫が映った週の記録を、現地の月曜にまとめます。')+'</p>';
+ let html=list.length?'':'<p class="workScene">'+(daily?'仕事や猫との時間の続きは、ゲームの翌日のお楽しみ。':
+  'Web会議に猫が映った週の記録を、ゲームの月曜にまとめます。')+'</p>';
  for(const item of list.slice(first,first+6)){
   const label=daily?companyNotes[item.kind][0]:esc(item.title)+'の議事録';
   html+=officeButton(daily?'report-'+item.date:'week-'+item.monday,
@@ -107,11 +107,13 @@ function companyInbox(){
    if(p.message==='dinner')body+=officeButton('accept','休日にふたりで食事する','sun')+officeButton('decline','食事は断る');
    else if(p.message==='walk')body+=officeButton('walk','ふたりで行きたい','sun');
    else body+=officeButton('ask','好きなお店を聞いてみる');
-   body+=officeButton('photo','写真を見せる')+officeButton('cat','猫の話をする','mint')+
+   body+=officeButton('photo','写真・動画やひと言を送る')+officeButton('cat','猫の話をする','mint')+
     row(officeButton('pass','また今度'),officeButton('later','あとで返事する'));
   }else{
-   if(p.answer)body+='<p class="officeReply">'+(p.photo?p.photo+'日目の一枚を見せた。':'')+peerAnswers[p.answer]+'</p>';
+   if(p.share)body+=nyainReceipt(p.share);
+   else if(p.answer)body+='<p class="officeReply">'+(p.photo?p.photo+'日目の一枚を見せた。':'')+peerAnswers[p.answer]+'</p>';
    else body+='<p>会議の話から、あの子の話へ。連絡が来たらここに届きます。</p>';
+   body+=officeButton('photo','写真・動画やひと言を送る','mint');
    if(p.stage==='meal')body+=(companyRest(s)?officeButton('dine','今日はふたりで食事に行く','sun'):'<p>休日か有休に、ここから食事に行けます。</p>')+
     officeButton('decline','食事の約束を取り消す');
    if(p.answer==='dine')body+=officeButton('date','次はデートに誘う')+officeButton('friends','猫友達のままでいたい');
@@ -122,25 +124,85 @@ function companyInbox(){
  if(p.visit)body+='<p>'+p.visit+'日目に家へ招く約束があります。</p>'+
   (companyInvite(s)&&typeof companyVisitLinks==='function'?companyVisitLinks(s):'')+officeButton('cancel','招待を取り消す');
  if(p.mode!=='work')body+=officeButton('confirm','連絡は仕事だけにする','link');
- companyPage('猫好きの'+companyPeer(s)+'から',body);
+ companyPage('NYAIN　猫好きの'+companyPeer(s),body);
 }
-function companyChoosePhoto(page){
- const photos=companyPhotos(s),first=page*4;
- if(first&&first>=photos.length)return companyInbox();
- let body='<p>見せる写真を１枚選んでください。</p>';
- if(!photos.length)body='<p>今は写真がありません。手帳に貼った写真と「今日の一枚」から選べます。</p>';
- for(const [key,m] of photos.slice(first,first+4)){
-  body+=officeButton('check-'+key,m.day+'日目　'+photoLabels[m.kind]+'　'+clockMark(m.clock));
+function nyainPage(title,body){
+ display('work','<section class="work office">'+heading(title)+body+'</section>');
+}
+function nyainLabel(a){
+ if(a.source==='camera')return (a.m.mode==='live'?'見守り　':'')+watchTitle(a.m);
+ if(a.source==='album')return endings[a.m.id];
+ if(a.source==='diary')return '撮影　'+clockMark(a.m.at);
+ return photoLabels[a.m.kind]+'　'+clockMark(a.m.clock);
+}
+function companyChoosePhoto(page,album=false){
+ const all=nyainChoices(s),photos=all.filter(x=>(x.source==='album')===album),first=page*4;
+ if(first&&first>=photos.length)return companyChoosePhoto(0,album);
+ let body=row(officeButton('photo','撮影・手帳',album?'':'mint'),officeButton('guide','あるある図鑑',album?'mint':''));
+ if(!photos.length)body+='<p>'+(album?'見つけたしぐさの動画を選べます。':'お部屋で「撮影」すると、ここから写真を選べます。')+'</p>';
+ for(const x of photos.slice(first,first+4)){
+  body+=officeButton('check-'+x.key,(x.type==='video'?'▶ 動画':'写真')+'　'+x.day+'日目<small>'+esc(nyainLabel(x))+'</small>');
  }
- if(page||photos.length>4)body+=row(page?officeButton('photo-'+(page-1),'新しい方へ'):'',
-  first+4<photos.length?officeButton('photo-'+(page+1),'前の写真へ'):'');
- companyPage('ゲーム内の写真',body+officeButton('mail','私信に戻る'));
+ const key=album?'guide-':'photo-';
+ if(page||photos.length>4)body+=row(page?officeButton(key+(page-1),'新しい方へ'):'',
+  first+4<photos.length?officeButton(key+(page+1),'前の記録へ'):'');
+ nyainPage('NYAIN　添付を１つ選ぶ',body+officeButton('check-none','ひと言だけ送る')+officeButton('mail','トークに戻る','link'));
+}
+function nyainReplay(e){
+ // Reuse the unlocked film renderer, without entering its discovery or
+ // sharing flows and without touching the current stage or the global player.
+ const film=$('film'),start=performance.now();
+ if(!film)return;
+ const duration=e.thrill?thrillEnd(e.thrill.kind)-thrillStart(e.thrill.kind):
+  e.id==='sakanade'?reverseDuration:e.frames.length*.1;
+ function tick(){
+  if(!popup.open||$('film')!==film)return;
+  const t=((performance.now()-start)/1000)%duration;
+  const i=Math.min(e.frames.length-1,Math.floor(t*10)),f=e.frames[i],v=frameState(f,e.day);
+  if(e.id==='sakanade'){
+   v.catTime=t;v.touch={phase:'reverse',showStrokes:true,bristle:1,timer:t};
+  }
+  Object.assign(v,{coatId:e.coatId??defaultCoat,previewGender:ownerGender(s),previewAge:e.stage??(s.adoption?'kitten':'adult')});
+  withCatStyle(v.coatId,()=>paintAlbumFrame({e,t:e.thrill?thrillStart(e.thrill.kind)+t:t},f,v,i));
+  setTimeout(tick,100);
+ }
+ tick();
+}
+function nyainCheck(key,line=0){
+ const a=nyainChoices(s).find(x=>x.key===key);
+ if(!nyainTexts[line]||!a&&key!=='none')return companyChoosePhoto(0);
+ let art='',send='share-'+line+'-'+key;
+ if(a?.source==='book'){
+  art=photoCard(a.m);
+  if(!line&&s.company.peer.pending)send='send-'+key;
+ }else if(a?.source==='camera')art=watchCanvas(a.m,'nyainClip');
+ else if(a?.source==='diary'){
+  const image=diaryPicture(null,a.m);
+  if(!image)return nyainPage('写真を読み込めませんでした',officeButton('photo','選び直す'));
+  art='<img class="watchCanvas" src="'+esc(image)+'" alt="選んだ写真">';
+ }else if(a?.source==='album'){
+  art='<canvas id="film" class="watchCanvas" width="360" height="360" aria-label="図鑑の動画"></canvas><progress hidden id="elapsed"></progress>';
+ }
+ const change=a?.source==='album'?'guide':'photo';
+ nyainPage('NYAIN　'+companyPeer(s)+'に送る',art+
+  '<small>ゲーム内だけ　'+(a?(a.type==='video'?'動画１本':'写真１枚')+'　'+a.day+'日目':'添付なし')+'</small>'+
+  nyainTexts.map((text,i)=>officeButton('say-'+i+'-'+key,(line===i?'✓ ':'')+text,line===i?'mint':'')).join('')+
+  officeButton(send,'この内容で送る','sun')+row(officeButton(change,'選び直す'),officeButton('mail','やめる')));
+ if(a?.source==='camera')watchPreview(a.m,'nyainClip',a.type==='photo',a.m.mode==='live'?.28:1);
+ if(a?.source==='album')nyainReplay(a.m);
+}
+function nyainReceipt(q){
+ const sent=q.type==='none'?'':'<br>'+q.day+'日目の'+(q.type==='video'?'動画':'写真');
+ const reply=q.roll?'これが例のいもむしですか！':q.type==='video'?'動いてるところ、ずっと見ていたいです。':
+  q.type==='photo'?'いい顔してますね！':q.caption===2?'元気そうでよかったです！':'何かありました？';
+ return '<p class="officeReply" style="color:#e4fff7">'+nyainTexts[q.caption]+sent+'</p>'+
+  '<p class="workScene">'+reply+'　🐾</p>';
 }
 function companyAction(id){
  const action=id.slice(7);
  if(action==='menu'||action==='later'||!s.company)return companyMenu();
- const page=/^(reports|minutes|photo)(?:-(\d+))?$/.exec(action);
- if(page&&page[1]!=='photo')return companyArchive(page[1]==='reports',Number(page[2]??0));
+ const page=/^(reports|minutes|photo|guide)(?:-(\d+))?$/.exec(action);
+ if(page&&!['photo','guide'].includes(page[1]))return companyArchive(page[1]==='reports',Number(page[2]??0));
  if(action.startsWith('report-')||action.startsWith('week-'))return companyRead(action);
  const p=s.company.peer;
  if(!p?.spoken)return companyMenu();
@@ -156,13 +218,10 @@ function companyAction(id){
   return companyPage('招待の確認','<p>'+day+'日目に、猫好きの'+companyPeer(s)+'を家に招きますか？</p>'+
    officeButton('visit-'+day,'この日に招待する','sun')+officeButton('invite','選び直す'));
  }
- if(page)return companyChoosePhoto(Number(page[2]??0));
- if(action.startsWith('check-')){
-  const key=action.slice(6),pair=companyPhotos(s).find(([k])=>k===key);
-  if(!pair)return companyInbox();
-  return companyPage('この一枚を見せる？',photoCard(pair[1])+'<small>ゲーム内の相手だけに見せます。手帳の写真はそのままです。</small>'+
-   officeButton('send-'+key,'この写真を見せる','sun')+officeButton('photo','選び直す'));
- }
+ if(page&&p.mode==='on')return companyChoosePhoto(Number(page[2]??0),page[1]==='guide');
+ if(action.startsWith('check-')&&p.mode==='on')return nyainCheck(action.slice(6));
+ const say=/^say-(\d)-(.+)$/.exec(action);
+ if(say&&p.mode==='on')return nyainCheck(say[2],Number(say[1]));
  if(action==='dine'){
   const why=housingBlock(s);
   if(why)return companyPage('出かける前に','<p>'+esc(why)+'</p>'+officeButton('mail','私信に戻る'));

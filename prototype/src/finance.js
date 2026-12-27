@@ -33,10 +33,11 @@ function financeDate(ms=Date.now()){
  const part=k=>parts.find(p=>p.type===k).value;
  return [part('year'),part('month'),part('day')].join('-');
 }
-function ledgerEntry(v,kind,amount,label,id=0,date=financeDate()){
+function ledgerEntry(v,kind,amount,label,id=0,date=v.gameStart?gameDate(v):financeDate()){
  if(!amount)return;
  const f=editLedger(v);
- f.rows.push([++f.last,v.day,date,kind,amount,label,id]);
+ const day=v.gameStart&&v.day>1&&date===gameDate(v,v.day-1)?v.day-1:v.day;
+ f.rows.push([++f.last,day,date,kind,amount,label,id]);
 }
 function ledgerAggregate(groups,row){
  const [,,date,kind,amount,label,id]=row;
@@ -129,19 +130,33 @@ function allocatePay(v,amounts,date){
   }
   if(n>0n&&transferCoins(v,p.id,coinValue(n),true,date)){
    left[r.source]=coinValue(BigInt(left[r.source])-n);allocated+=n;
+   if(r.source==='social'&&v.gameStart&&f.reports?.at(-1)?.start===date)f.reports.at(-1).saved+=Number(n);
   }
  }
  return coinValue(allocated);
 }
-function settlePayday(v,info,date=financeDate()){
+function settlePayday(v,info,date=v.gameStart?gameDate(v):financeDate(),socialPay=0){
  const amounts={salary:info.salary,extra:info.extra,bonus:info.bonus};
  const b=wallet(v),rent=dwelling(v).rent-(info.relief||0);
  const pay=amounts.salary+amounts.extra+amounts.bonus;
  if(BigInt(b.coins)+BigInt(pay)<BigInt(rent))return false;
  v.budget={...b,coins:coinValue(BigInt(b.coins)+BigInt(pay)),lastRent:rent};
- for(const [kind,n] of Object.entries(amounts))ledgerEntry(v,kind,n,ledgerKinds[kind],0,date);
+ for(const [kind,n] of Object.entries(amounts)){
+  let label=ledgerKinds[kind];
+  if(kind==='salary'&&info.deduction){
+   const {late,caught}=info.desk;
+   label+='（'+[late?'遅刻'+Math.ceil(late/60)+'分':'',caught?'私用'+Math.ceil(caught/60)+'分':''].filter(Boolean).join('・')+' −'+info.deduction+'）';
+  }
+  ledgerEntry(v,kind,n,label,0,date);
+ }
  payCoins(v,rent,'家賃', 'rent',date);
  if(typeof nyasaMarket==='function')amounts.dividend=nyasaMarket(v,date);
+ if(v.gameStart&&v.social?.report?.date===date){
+  amounts.social=socialPay;
+  const list=editLedger(v).reports??=[];
+  list.push({start:date,end:gameDate(v),views:v.social.report.views,coins:socialPay,saved:0});
+  if(list.length>30)list.shift();
+ }
  allocatePay(v,amounts,date);
  if(typeof nyasaMorning==='function')nyasaMorning(v,date);
  archiveLedger(v,date);
@@ -232,7 +247,7 @@ function receiveIncome(v,kind,amount,label,date,catId){
  ledgerEntry(v,kind,amount,label,0,date);
  return true;
 }
-function creditOffer(v,amount,label,date=financeDate(),catId){
+function creditOffer(v,amount,label,date=v.gameStart?gameDate(v):financeDate(),catId){
  if(!receiveIncome(v,'offer',amount,label,date,catId))return false;
  allocatePay(v,{offer:amount},date);
  return true;
@@ -286,6 +301,10 @@ function validIncome(v,f){
  if(f.cats!==undefined&&(!Array.isArray(f.cats)||!f.cats.every(x=>x&&month(x.date)&&id(x.id)&&
   typeof x.name==='string'&&x.name.length<=40&&isCoins(x.social)&&isCoins(x.offer))||
   new Set(f.cats.map(x=>x.date+'-'+x.id)).size!==f.cats.length))return false;
+ if(f.closings!==undefined&&(!v.gameStart||!Array.isArray(f.closings)||f.closings.length>30||
+  !f.closings.every((x,i)=>x&&id(x.day)&&x.day>0&&x.day<v.day&&x.date===gameDate(v,x.day)&&
+   isCoins(x.before)&&isCoins(x.after)&&id(x.from)&&id(x.to)&&x.from<=x.to&&x.to<=f.last&&
+   (!i||x.day>f.closings[i-1].day&&x.from>=f.closings[i-1].to))))return false;
  if(f.compared!==undefined&&!month(f.compared))return false;
  if(f.first!==undefined&&(!Array.isArray(f.first)||!f.first.every(x=>x&&id(x.id)&&month(x.date))||
   new Set(f.first.map(x=>x.id)).size!==f.first.length))return false;

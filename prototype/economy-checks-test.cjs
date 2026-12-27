@@ -20,9 +20,9 @@ function verify(){
  const list=[],copy=v=>JSON.parse(JSON.stringify(v)),original=copy(normal);
  const expect={
   wallet:['finance','自動振り分け'],earnings:['finance','初めて下僕の月収を超えた'],
-  leave:['work','有休を申請する'],promotion:['work','課長'],watch:['watch','定時で帰る'],
+  leave:['work','有休の申請'],promotion:['work','課長'],watch:['watch','仕事に戻る'],
   camera:['watch','写真と動画'],video:['social','残り <b>120分'],awards:['social','段ボールの盾'],
-  house:['offer','第２号の開発'],meeting:['offer','有休を申請する'],cm:['offer','監督と確認'],
+  house:['offer','第２号の開発'],meeting:['offer','この日の有休を申請'],cm:['offer','監督と確認'],
   warning:['privacy','連絡を読む'],move:['social','費用を確認する'],
   nyasa:['nyasa','連続見送り 3回'],sell:['nyasa','全世界猫式'],
   retire:['fire','退職して初めての朝'],crash:['fire','投信 240 → 168'],fire:['fire','復職で不足分を免除する']
@@ -51,14 +51,14 @@ function verify(){
     const x=monthlyIncome(s,s.finance.first[0].date);assert.equal(x.salary,8);assert.equal(x.cats[0].total,16);
    }
    if(key==='leave'){
-    assert.equal(workInfo(s).leave,1);assert(workChange(s,'approve-cat'));assert.equal(workInfo(s).tomorrow,'休日');
+    assert.equal(workInfo(s).leave,1);assert(planLeave(s,s.day+1,'cat'));assert.equal(workInfo(s).tomorrow,'有休');assert(tomorrow(s,true));assert.equal(workInfo(s).tomorrow,'休日');
    }
    if(key==='promotion'){
     assert.equal(workInfo(s).bonus,20);assert(tomorrow(s,true));assert.equal(workInfo(s).rank,'課長');
    }
    if(key==='watch'){
-    assert.equal(s.watch.shift.request,'ask');assert.equal(watchNow(s.watch.shift).event,'roll');
-    assert(watchRemote(s,'no'));assert(workChange(s,'finish'));assert.equal(s.watch.media.length,2);
+    assert.equal(s.watch.shift.request,'');assert.equal(watchNow(s.watch.shift).event,'roll');
+    assert(!watchRemote(s,'no'));assert(workChange(s,'finish'));assert.equal(s.watch.media.length,2);
    }
    if(key==='camera'){
     assert(watchHas(s,'pc'));assert.equal(s.watch.media.length,2);
@@ -74,8 +74,8 @@ function verify(){
    }
    if(key==='house'){assert.equal(s.offer.current.outcome,'broken');assert(offerStop(s))}
    if(key==='meeting'){
-    assert(offerLastChance(s));assert(!offerSchedule(s,'accept'));
-    assert(workChange(s,'approve-personal'));assert(offerSchedule(s,'accept'));
+    assert(!offerLastChance(s));assert(!offerSchedule(s,'accept'));
+    assert(planLeave(s,s.day+1));assert(tomorrow(s,true));assert(offerLastChance(s));assert(offerSchedule(s,'accept'));
    }
    if(key==='cm'){
     assert(offerTry(s,'finish'));assert(offerApprove(s));

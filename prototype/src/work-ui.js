@@ -6,9 +6,8 @@ function workButton(action,label,style=''){
  return btn('work-'+action,label,style);
 }
 function workPage(title,body,home=false,back='部屋に戻る'){
- const links=row(home?btn('estate-menu','住まいと家計','link'):workButton('menu','勤務予定に戻る','link'),
-  btn('back',back,'link'));
- display('work','<section class="work">'+heading(title)+body+links+'</section>');
+ const links=row(home?'':workButton('menu','仕事に戻る','link'),btn('back','スマホを閉じる','link'));
+ display('work','<section class="work phoneBody">'+heading(title)+body+links+'</section>');
 }
 function workBadge(){
  const c=coatFor(s.coatId);
@@ -26,7 +25,7 @@ function workBadge(){
 function workWeekBar(w){
  let leave=w.leave+w.grant-Number(w.automatic);
  return '<ol class="workWeek" aria-label="今日から７日間の予定">'+workWeek.map((_,i)=>{
-  let place=i?workWeek[(w.slot+i)%7]:w.place;
+  let place=i?workPlan(s,s.day+i):w.place;
   if(i&&w.retired)place=s.fire.mode==='return'?workWeek[i-1]:'退職';
   if(i&&['request','leave'].includes(s.fire?.mode)){
    if(!leave)place='退職';
@@ -72,87 +71,127 @@ function workScene(w,v=s){
  return 'パソコンを閉じたら、'+name+'が机の下からじゃらしを引きずってきた。';
 }
 function workReply(reason){
- return {cat:'「いいですね。今日はふたりでのんびりどうぞ」',clinic:'「こちらは大丈夫です。気をつけて」',
+ return {emergency:'「無理せず、お大事に」',cat:'「いいですね。今日はふたりでのんびりどうぞ」',clinic:'「こちらは大丈夫です。気をつけて」',
   personal:'「了解です。ゆっくり休んでください」'}[reason];
 }
+function workShortDate(v,day){
+ if(typeof gameDate!=='function')return day+'日目';
+ const date=gameDate(v,day);
+ if(!date)return day+'日目';
+ const weekday='日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()];
+ return date.slice(5).replace('-','/')+'（'+weekday+'）';
+}
 function workMenu(){
- const w=workInfo(s),before=w.duty&&w.phase==='ready',shift=['shift','reply'].includes(w.phase);
- const money='基本給 '+w.salary+' ＋ 手当 '+w.extra+' ＋ 賞与 '+w.bonus;
- let body='<div class="workTop">'+workBadge()+'<div><b>'+s.day+'日目　'+w.place+(before?'予定':'')+'</b>'+
-  '<span>自由時間　残り '+workTime(w.remaining)+'</span>'+
-  (w.editSpent?'<small>編集・猫の仕事に '+workTime(w.editSpent)+' 使用</small>':'')+'</div></div>'+workWeekBar(w)+
-  '<p class="workPay">翌朝の収入　<b>＋'+w.paid+'</b> コイン<br><small>'+money+'</small></p>';
- if(w.promotion||w.grant)body+='<p class="workHint">このまま寝ると '+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
- if(before){
-  body+=workButton('start',w.place==='在宅'?'机で仕事を始める':'会社へ行く','sun')+
-   row(workButton('change',w.place==='在宅'?'今日は出社にする':'今日は在宅にする'),
-    workButton('leave','有休を申請する'))+
-   '<small>'+(w.switched?'今日だけ'+w.place+'に変更。':'勤務は自動。変更は始業前だけ。')+'明日は'+w.tomorrow+'です。</small>';
- }else if(w.retired){
-  body+='<p class="workScene">'+(s.fire.mode==='return'?'明日は在宅勤務。今夜の給与はありません。':
-   '今日の予定は自由です。残り時間がなくても、猫とはいつでも遊べます。')+'</p>';
-  if(s.fire.help)body+='<small>今日は管理会社の手伝いで '+s.fire.help+'時間使いました。</small>';
- }else if(w.automatic){
-  body+='<p class="workScene">退職前の有休です。今日は基本給を満額受け取り、今夜の就寝で１日消化します。</p>';
- }else if(!w.duty){
-  body+='<p class="workScene">'+esc(w.reason?'上司'+workReply(w.reason):s.name+'と二度寝。今日も基本給は満額。')+'</p>'+
-   '<small>勤務実績は増えず、残業もありません。明日は'+w.tomorrow+'。</small>';
- }else{
-  body+='<p class="workScene">'+esc(workScene(w))+'</p>';
-  if(shift){
-   if(s.company?.peer?.spoken===s.day)body+='<p>'+companyPeer(s)+'「先日の会議の子、今日も元気ですか？」</p>';
-   if(w.phase==='shift'){
-    if(w.place==='在宅'&&w.seen===5)body+='<small>部長にどの席を勧めよう？</small>'+
-     row(workButton('seat-box','空き箱'),workButton('seat-lap','膝の上'),workButton('seat-bed','寝床'));
-    body+=workButton('scene',w.place==='在宅'?(w.seen?'会議を続ける':'会議で猫を紹介する'):'仕事に集中する','mint');
-   }
-   body+=workButton('finish','勤務終了まで進める','sun')+
-    '<small>勤務中です。明日は'+w.tomorrow+'。定時で終えても日付は進みません。</small>';
-  }
-  if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
+ const w=workInfo(s),before=!!workScheduleChange(s),shift=['shift','reply'].includes(w.phase);
+ const employed=!s.fire||s.fire.mode==='on';
+ let body='<div class="workTop">'+workBadge()+'<div><b>'+workShortDate(s,s.day)+'　'+w.place+'</b>'+
+  '<span>自由時間　残り '+workTime(w.remaining)+'</span></div></div>'+workWeekBar(w);
+ if(w.promotion||w.grant)body+='<p class="workHint">明朝　'+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
+ if(before)body+=row(workButton('change',w.place==='在宅'?'今日は出社':'今日は在宅'),
+    w.leave&&employed?workButton('leave','急な休み'):'')+workButton('start','始業まで進める','mint');
+ else if(shift){
+  if(w.phase==='shift'&&w.place==='在宅'&&w.seen===5)
+   body+=row(workButton('seat-box','空き箱'),workButton('seat-lap','膝の上'),workButton('seat-bed','寝床'));
+  body+=row(w.phase==='shift'?workButton('scene',w.place==='在宅'?'会議で猫を紹介':'仕事に集中'):'',
+   workButton('finish','勤務終了まで進める','sun'));
  }
- if(!shift){
-  const unfinished=w.job&&!w.stopped&&w.minutes<workJobs[w.job];
-  if(w.duty&&!w.job)body+=workButton('after','定時後の仕事を選ぶ','mint');
-  if(unfinished)body+=workButton('do-'+w.job,'仕事の続き　'+w.minutes+'／'+workJobs[w.job]+'分','mint');
-  if(w.job&&!unfinished)body+='<p>追加勤務'+(w.stopped?'を切り上げた':'を終えた')+'　'+w.minutes+'分</p>';
-  const rest=60-w.study%60;
-  if(w.remaining>=rest)body+=workButton('do-study',(rest===60?'勉強する':'勉強の続き')+'　'+rest+'分');
-  else body+='<small>勉強にはあと'+(rest-w.remaining)+'分必要です。猫とはいつでも遊べます。</small>';
+ else if(w.duty)body+='<p class="workHint">本日の勤務は終了しました。</p>';
+ else if(w.automatic)body+='<p>退職前の有休消化中です。</p>';
+ else if(w.reason)body+='<p>上司'+workReply(w.reason)+'</p>';
+ if(employed)body+=workButton('plans','勤務予定・有休の申請　›')+
+  '<small>使える有休 '+w.leave+'日　予約中 '+w.booked+'日</small>';
+ body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
+  '<small>給与 '+w.salary+'　手当 '+w.extra+'　賞与 '+w.bonus+(w.deduction?'　減額 −'+w.deduction:'')+'</small>'+
+  workButton('more','会社の手帳・その他　›','link');
+ workPage('仕事',body,true);
+}
+function workMore(){
+ const w=workInfo(s);
+ let body='';
+ if(!['shift','reply'].includes(w.phase)){
+  if(w.duty&&w.phase==='done'&&!w.job)body+=workButton('after','定時後の仕事を選ぶ');
+  if(w.job&&!w.stopped&&w.minutes<workJobs[w.job])body+=workButton('do-'+w.job,'追加勤務の続き');
+  if(w.remaining>=60-w.study%60)body+=workButton('do-study',w.study%60?'勉強の続き':'勉強する');
  }
- body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　有休 '+w.leave+'日 ›')+
-  '<small>'+(w.credit?'今日は勤務実績の対象です。':w.duty?'お世話・遊び・勤務の一場面で実績に。':
-    w.retired?'以前の役職と勤務実績は復職後も続きます。':'休日・有休も給料が入ります。')+'</small>';
- if(typeof fireLinks==='function')body+=fireLinks(s);
  if(typeof companyLinks==='function')body+=companyLinks(s);
- workPage('仕事と勤務予定',body,true);
+ if(typeof fireLinks==='function')body+=fireLinks(s);
+ if(!workDesk(s))body+=btn('watch-menu','機材と見守り');
+ if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
+ workPage('会社の手帳・その他',body);
 }
 function workHistory(){
  const w=workInfo(s);
- const letters=w.letters.map(({day,cat},i)=>'<p class="workScene">'+day+'日目　<b>'+workRanks[i+1]+'に任命</b><br>'+
-  (cat?'上司と'+esc(cat)+'の肉球の連名。':'上司からお祝いのひと言。')+'</p>').reverse();
- workPage('勤務記録', '<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
-  '<span>'+(w.retired?'復職時の':'')+'基本給 '+(8+workRankIndex(w.service))+' コイン／日</span></div></div>'+
-  (w.seen?'<p>社内での呼び名　'+esc(workCatTitle(w,s.name))+'</p>':'')+
-  '<p>今日の勉強 '+w.study+'分　追加勤務 '+w.minutes+'分'+(w.editSpent?'　編集 '+w.editSpent+'分':'')+'</p>'+
-  '<h3>次の節目まで</h3><p>'+(w.nextRank?w.nextRank+'まで あと'+w.untilRank+'勤務日<br>':'')+
+ workPage('勤務記録','<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
+  '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+' コイン／日</span></div></div>'+
+  (w.seen?'<p>社内の愛称　'+esc(workCatTitle(w,s.name))+'</p>':'')+
+  '<p>'+(w.nextRank?w.nextRank+'まで あと'+w.untilRank+'勤務日<br>':'')+
   '賞与まで あと'+w.untilBonus+'勤務日<br>有休 '+w.leave+'日　次の付与まで '+w.untilLeave+'勤務日</p>'+
-  '<small>勤務実績は翌朝に１日分まで。20勤務日ごとにその日の基本給２日分が賞与に。10勤務日ごとに有休１日、上限３日です。</small>'+
-  (letters.length?'<h3>届いた辞令</h3>'+letters.join(''):''));
+  (w.deduction?'<p>遅刻 '+w.desk.late/60+'分・私用 '+w.desk.caught/60+'分<br>給与 −'+w.deduction+' コイン'+
+    (w.nextRank?'　昇進１勤務日延期':'')+'</p>':'')+
+  '<small>賞与は20勤務日ごと。有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
+  (w.letters.length?workButton('letter-'+(w.letters.length-1),'辞令を見る'):''));
 }
-function workLeave(reason){
+function workLetter(i){
+ const w=workInfo(s),letter=w.letters[i];
+ if(!letter)return workHistory();
+ workPage('辞令','<article class="workLetter"><small>'+letter.day+'日目</small><p>'+workRanks[i+1]+' に任命します</p>'+
+  '<p>上司　<span>印<svg viewBox="0 0 40 40" aria-label="肉球印"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2" fill="none"/>'+
+  '<ellipse cx="20" cy="25" rx="9" ry="6"/>'+[9,16,24,31].map(x=>'<ellipse cx="'+x+'" cy="'+(x===9||x===31?17:12)+'" rx="2.7" ry="4"/>').join('')+'</svg></span></p></article>'+
+  row(i?workButton('letter-'+(i-1),'前の辞令'):'',i+1<w.letters.length?workButton('letter-'+(i+1),'次の辞令'):'')+
+  workButton('history','勤務記録に戻る'));
+}
+function workLeave(){
  const w=workInfo(s);
- if(!w.duty||w.phase!=='ready'||!w.leave){
-  const why=!w.duty?'今日はもうお休みです。':w.phase!=='ready'?'勤務開始後は申請できません。':
-   'まだ有休がありません。あと'+w.untilLeave+'勤務日で１日もらえます。';
-  return workPage('有休の申請','<p>'+why+'</p>');
+ if(!workScheduleChange(s)||!w.leave)return workMenu();
+ workPage('今日の急な休み','<p>急病・急な通院のための有休です。企業との打ち合わせには使えません。</p>'+
+  '<div class="workScene">有休 '+w.leave+'日 → '+(w.leave-1)+'日<br>自由時間　'+
+  workTime(w.remaining)+' → '+workTime(w.remaining+180)+'</div><p>基本給は満額。勤務実績は増えません。</p>'+
+  (w.editSpent?'<small>編集に使った '+workTime(w.editSpent)+' は引き継ぎます。</small>':'')+
+  workButton('approve-emergency','今日は休む','sun'));
+}
+function workDates(offset=1,from=0){
+ const w=workInfo(s),page=4;
+ let body='<small>使える有休 '+w.leave+'日　予約中 '+w.booked+'日</small>';
+ for(let i=offset;i<offset+page;i++){
+  const day=s.day+i,place=workPlan(s,day);
+  const text=workShortDate(s,day)+'　'+day+'日目　'+place;
+  body+=place==='休日'||from&&place==='有休'?'<p class="workRest">'+text+'</p>':
+   workButton('plan-'+day+'-'+from,text+' ›',w.plans?.some(p=>p.day===day)?'mint':'');
  }
- if(!reason)return workPage('有休を申請する','<p>今日の勤務を１日だけ休めます。理由は任意です。</p>'+
-  Object.entries(workReasons).map(([id,label])=>workButton('reason-'+id,label)).join(''));
- workPage('今日は休みにする？','<p class="workScene">有休 '+w.leave+'日 → '+(w.leave-1)+'日<br>自由時間　'+
-  workTime(w.remaining)+' → '+workTime(w.remaining+180)+'</p><p>基本給は満額。勤務実績は増えません。明日は予定どおり'+w.tomorrow+'です。</p>'+
-  (w.editSpent?'<small>編集・猫の仕事に使った '+workTime(w.editSpent)+' は引き継ぎます。</small>':'')+
-  '<p>理由　'+workReasons[reason]+'</p>'+workButton('approve-'+reason,'今日は休む','sun')+workButton('leave','理由を選び直す'));
+ const go=i=>'dates-'+i+'-'+from;
+ body+=row(offset>1?workButton(go(offset-page),'‹ 前の４日'):'',workButton(go(offset+page),'次の４日 ›'))+
+  '<small>予約の変更・取消は、前日の就寝まで。</small>';
+ workPage(from?'変更先の勤務日':'勤務予定・有休の申請',body);
+}
+function workPlanPage(day,from=0,reason='personal'){
+ const w=workInfo(s),reserved=workBooking(w,day),held=s.offer?.current?.hold===day&&s.offer.current.phase==='dates';
+ const place=workPlan(s,day);
+ if(day<=s.day||place==='休日'||w.retired||w.automatic)return workMenu();
+ let body='<p><b>'+workShortDate(s,day)+'　'+day+'日目　'+place+'</b></p>'+
+  (held?'<p class="workHint">11時　打ち合わせを仮押さえ中</p>':'');
+ if(reserved){
+  body+='<p>前日の就寝まで変更できます。先方の予定には影響しません。</p>'+
+   workButton('dates-1-'+day,'別の日に変更する')+workButton('cancel-'+day,'取り消して１日戻す')+
+   (held?workButton('inquiry','依頼に戻る','mint'):'');
+ }else if(!w.leave&&!from)body+='<p>使える有休がありません。次の付与まであと'+w.untilLeave+'勤務日です。</p>';
+ else{
+  const post=from?w.leave:w.leave-1;
+  if(from)reason=workBooking(w,from)?.reason||'personal';
+  body+='<div class="workScene">'+(from?from+'日目から変更<br>':'')+'使える有休　'+w.leave+'日 → '+post+'日<br>基本給あり　勤務実績は増えません</div>';
+  if(!from)body+='<small>理由は任意です。</small>'+row(...['personal','cat','clinic'].map((r,i)=>workButton('plan-'+day+'-0-'+r,['なし','猫と過ごす','通院'][i],reason===r?'mint':'')));
+  body+=workButton('book-'+day+'-'+from+'-'+reason,from?'変更を確定':day+'日目の有休を申請','sun');
+ }
+ body+=workButton('dates-'+(1+4*Math.floor((day-s.day-1)/4))+'-'+from,'勤務予定の一覧に戻る','link');
+ workPage(reserved?'予約済みの有休':'有休の申請',body);
+}
+function workAt(min){return Math.floor(min/60)+':'+String(min%60).padStart(2,'0')}
+function workPlacePage(){
+ const p=workScheduleChange(s);
+ if(!p)return workMenu();
+ workPage('勤務地の変更','<p>今日は'+p.place+'勤務にしますか？</p><div class="workScene">'+
+   (p.place==='出社'||s.work?.desk?.office?(p.place==='出社'?'到着':'帰宅')+'予定　'+workAt(p.move)+'<br>':'')+
+   '始業予定　'+workAt(p.begin)+(p.late?'<br>'+p.late+'分の遅刻になります。':'')+'</div>'+
+   workButton('switch',p.place+'勤務に変更する','sun')+workButton('menu','変更しない'));
 }
 function workAfter(){
  const w=workInfo(s);
@@ -185,31 +224,266 @@ function workTask(kind){
  workPage(label,body,false,done?'中断して戻る':'部屋に戻る');
 }
 function workAction(id){
- const action=id.slice(5);
- if((action==='start'||action==='after'&&workInfo(s).phase==='ready')&&typeof offerLastChance==='function'&&offerLastChance(s))return offerWorkWarning();
+ const action=id.slice(5),[op,a,b,c]=action.split('-');
  if(action==='menu')return workMenu();
+ if(action==='more')return workMore();
  if(action==='history')return workHistory();
+ if(op==='letter')return workLetter(Number(a));
  if(action==='leave')return workLeave();
- if(action.startsWith('reason-')&&Object.hasOwn(workReasons,action.slice(7)))return workLeave(action.slice(7));
+ if(action==='change')return workPlacePage();
  if(action==='after')return workAfter();
- if(action.startsWith('do-')&&Object.hasOwn(workJobs,action.slice(3)))return workTask(action.slice(3));
- const step=action.startsWith('tick-')?action.split('-')[1]:'';
- if(['start','scene','finish'].includes(action)||action.startsWith('seat-')||step){
+ if(action==='plans')return workDates();
+ if(op==='dates')return workDates(Number(a),Number(b)||0);
+ if(op==='plan')return workPlanPage(Number(a),Number(b)||0,c);
+ if(op==='inquiry')return offerCurrent();
+ if(op==='book'||op==='cancel'){
+  const day=Number(a);
+  if(!financeCommit(v=>planLeave(v,day,op==='cancel'?'cancel':c,Number(b)||0)))return;
+  const held=s.offer?.current?.phase==='dates'&&s.offer.current.hold===day;
+  return workPage(op==='cancel'?'有休を取り消しました':'有休を確保しました',
+   '<p>'+workShortDate(s,day)+'　'+workPlan(s,day)+'</p><p>使える有休 '+s.work.leave+'日　予約中 '+s.work.plans.length+'日</p>'+
+   (held?workButton('inquiry','打ち合わせの予定に戻る','mint'):'')+workButton('plans','勤務予定を見る'));
+ }
+ if(op==='do'&&Object.hasOwn(workJobs,a))return workTask(a);
+ if(action==='start'&&typeof offerLastChance==='function'&&offerLastChance(s)&&workInfo(s).duty)return offerWorkWarning();
+ const step=op==='tick'?a:'';
+ if(action==='start'||step){
   const why=housingBlock(s);
   if(why)return workPage('ひと区切りついたら','<p>'+esc(why.replace('「住まい」','「仕事」'))+'</p>');
  }
+ if(['start','scene','finish','seat','watch','back','switchcam','remote','camera','shoot','overtime','lunch'].includes(op))return workDeskAction(action);
  if(!financeCommit(v=>{
-  if(!workChange(v,action))return false;
+  if(!workChange(v,action==='switch'?'change':action))return false;
+  if(action==='switch'&&workClock(v)>=540)return workBegin(v);
   const w=workInfo(v);
-  if(action.startsWith('approve-')){
+  if(op==='approve'){
    deferOffer(v);
    note(v,'有休　'+workReply(w.reason));
   }
-  if(action==='scene'||action==='finish'||action.startsWith('seat-'))note(v,'仕事　'+workScene(w,v));
   if(step==='study'&&w.study%60===0)note(v,'今日やったこと　勉強を'+workTime(w.study)+'。');
   if(step&&step!=='study'&&(w.minutes%60===0||w.minutes===workJobs[step]))note(v,'仕事　'+w.minutes+'分の追加勤務を終えた。');
   return true;
  }))return;
+ if(action==='switch'&&workDesk(s)&&typeof close==='function')return close();
  if(step==='study'&&s.work.study%60||step&&step!=='study'&&s.work.minutes<workJobs[step])return workTask(step);
  workMenu();
 }
+
+function deskCamera(v){
+ return watchUnit(v,v.work?.desk?.cam)||watchCameras(v)[0];
+}
+function workReturnToBoard(){
+ if(typeof close!=='function'){workMenu();return}
+ close();draw(s);hud();
+}
+function workDeskAction(action){
+ const [op,key]=action.split('-');
+ let message='';
+ if(action==='camera'){
+  const cam=deskCamera(s);
+  if(!s.work.desk.office)return workPage('撮影','<p>机を離れたら、いつもの部屋で撮影できます。</p>');
+  if(!cam||!s.work.desk.watching)return workPage('撮影','<p>見守りカメラを開くと撮影できます。</p>');
+  return workPage('見守りの記録',row(workButton('shoot-photo','写真を撮る','mint'),workButton('shoot-video','動画を残す')));
+ }
+ if(!financeCommit(v=>{
+  if(action==='start')return workBegin(v,true);
+  if(!v.work)return false;
+  const w=v.work,d=workLog(w);
+  if(action==='finish'){
+   const end=workEnd(v);
+   if(end)note(v,'仕事　'+workScene(workInfo(v),v));
+   return end;
+  }
+  if(op==='scene'||op==='seat'){
+   if(!workChange(v,action))return false;
+   message=workScene(workInfo(v),v);note(v,'仕事　'+message);
+   return true;
+  }
+  if(!['shift','reply'].includes(w.phase))return false;
+  if(action==='lunch'&&workLunch(v)){
+   workAdvance(v,780);d.watching=false;
+   return true;
+  }
+  if(op==='overtime'&&workOvertime(v)){
+   d.extra=key;message=key==='yes'?'残業を引き受けた。':'今日は定時で帰ろう。';return true;
+  }
+  if(action==='back'){d.watching=false;return true}
+  if(action==='watch'&&!d.office){d.watching=true;d.focus=0;return true}
+  const cams=watchCameras(v),cam=deskCamera(v);
+  if(!d.office||!cam)return false;
+  if(action==='switchcam'&&cams.length>1){
+   d.cam=cams[(cams.indexOf(cam)+1)%cams.length].id;
+   return watchOpen(v,d.cam);
+  }
+  if(action==='watch'){
+   d.cam=cam.id;d.watching=true;d.focus=0;
+   return watchOpen(v,cam.id,true);
+  }
+  if(op==='remote'&&d.watching&&watchRemote(v,key))return watchOpen(v,cam.id);
+  if(op==='shoot'&&d.watching){
+   const view=watchLive(v,cam);
+   if(!view||!watchEvents[view.event]){message='猫が映ったときに撮影できます。';return true}
+   message=watchRecord(v,view,key)?'見守りの記録に保存しました。':'容量を確認してください。';
+   return true;
+  }
+  return false;
+ }))return;
+ workReturnToBoard();
+ if(typeof flash==='function'){
+  if(message)flash(message,2.6);
+  else if(action==='finish')flash(shiftEndMessage(s),3.4);
+ }
+}
+
+function workOvertime(v){
+ const w=v.work;
+ return workClock(v)>=1050&&workClock(v)<1080&&!w.desk.extra&&
+  (v.day+w.slot)%3===1&&!w.job&&workInfo(v).remaining>=60;
+}
+// The same clock feeds the desk and the cameras. A dialog, suspended game
+// or background tab never enters this function.
+function workFrame(dt){
+ if(s.flow||s.visit||s.relocation||s.thrill||s.quiz||s.intro||s.chore||s.clip||s.jigsaw||s.match||recording||s.clinic&&clinicAway(s))return false;
+ const now=workClock(s),w=s.work;
+ if(!workDesk(s)){
+  if(w?.phase&&w.phase!=='ready'||now<500)return false;
+  const info=workInfo(s);
+  if(!info.duty||now>=1080)return false;
+  const start=info.place==='出社'?510:540;
+  if(now>=start-10&&!w?.desk?.warned){
+   workLog(s.work??=freshWork()).warned=true;
+   flash(start===510?'８時30分に出発します。':'９時から在宅勤務です。',4);
+  }
+  if(now<start)return false;
+  if(['pet','toy'].includes(s.scene)&&!s.scent&&!s.napTouch&&!s.house.flehmen){
+   if(press||petLocked(s.touch)&&s.scene==='pet'||s.scene==='toy'&&['jump','hold','slip'].includes(s.toy.phase)){
+    if(performance.now()>=until)flash('手を離すと仕事へ。９時を過ぎると遅刻です。',3);
+    return false;
+   }
+   leaveScene();
+  }
+  if(s.scene!=='room'||press||inLap(s)||mealInProgress(s))return false;
+  s.target=null;s.action='';keys.clear();pendingTap=null;press=null;
+  if(!workBegin(s))return false;
+  save();
+  flash(s.work.phase==='ready'?'会社に到着。９時から業務開始です。':'おはようございます。業務を開始しました。');
+  return true;
+ }
+ const d=w.desk,waiting=w.phase==='ready',lunch=workLunch(s);
+ const arrival=typeof advanceOrders==='function'&&advanceOrders(s);
+ if(arrival){
+  if(!d.office)d.watching=false; // Answering the door is not private phone use.
+  flash(arrival,3.5);save();
+ }
+ // Split at the hour so neither lunch nor the end-of-shift boundary
+ // contributes a fraction of an extra minute to the private-use timer.
+ const limit=waiting?540:now<720?720:lunch?780:1080;
+ const delta=Math.max(0,Math.min(dt*(waiting||lunch||d.watching?30:180),60*limit-s.clock%86400));
+ if(!waiting&&!lunch)workTimer(s,delta);
+ s.clock+=delta;s.lead+=Math.max(0,delta-dt);s.catTime+=dt;
+ if(waiting&&workClock(s)>=540){
+  workBegin(s);
+  flash('おはようございます。業務を開始しました。',2);
+ }
+ if(d.office&&s.watch?.shift?.active){
+  const step=workClock(s)>=900?2:workClock(s)>=720?1:0;
+  while(s.watch.shift.step<step)watchAdvance(s);
+  const cam=deskCamera(s);
+  if(cam)watchDiscover(s,watchLive(s,cam));
+ }
+ if(workLunch(s)!==lunch){
+  workClearTimer(d);d.watching=false;
+  flash(lunch?'午後の業務を始めよう。':'お昼休み。13時までひと息。');
+ }
+ if(workClock(s)>=1080){
+  workEnd(s);note(s,'仕事　'+workScene(workInfo(s),s));
+  flash(shiftEndMessage(s),3.4);save();lastPanel='';
+ }
+ return true;
+}
+function shiftEndMessage(v){
+ if(typeof hasPackage==='function'){
+  if(hasPackage(v,'out'))return '終業しました。玄関の外に置き配があります。';
+  if(hasPackage(v,'in'))return 'お疲れさま！　玄関の中に荷物があります。';
+ }
+ return v.work.desk.office?'ただいま！':'終業報告を送りました。';
+}
+function deskMessage(w,d,lunch){
+ if(typeof readingResume==='function'&&readingResume(s))return '保存した勤務の続きから再開します。';
+ if(performance.now()<until)return banner;
+ if(typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell'))return 'シロネコ急便「お届けものです！」';
+ if(w.phase==='ready')return '会社に到着。９時から業務開始です。';
+ if(lunch)return '13時まで昼休み。今ならゆっくり見られます。';
+ if(d.visitor&&workSeconds(s)-d.at<540)return {
+  boss:d.office?'上司「……今、何を見てたのかな？」':'上司「……今、猫と遊んでた？」',
+  junior:'後輩「あ、今、寝返りしましたよ！」',peer:'同僚「そろそろ課長が来るよ」',pass:'足音が遠ざかった。'
+ }[d.visitor];
+ if(d.watching){
+  const t=d.risk-300*d.visits;
+  if(!d.office)return t>=240?'上司から業務連絡が届いた。':'ゴロゴロ……。';
+  return t>=270?'デスクのそばに人影……。':t>=240?'足音が大きくなった。':t>=180?'コツ、コツ……。':watchTitle(watchLive(s,deskCamera(s)));
+ }
+ if(workOvertime(s))return '上司「今日、もう１件だけお願いできる？」';
+ if(d.risk)return '仕事に戻ってから '+Math.floor(d.focus/60)+' 分。連続60分でリセット。';
+ if(!d.office&&s.fire?.mode==='on'&&s.fire.since===s.day&&workClock(s)<600)
+  return '上司「おかえり。'+(w.seen?workCatTitle(w,s.name)+'は元気か？':'また一緒に働けるね。')+'」';
+ if(d.office&&s.company?.peer?.spoken===s.day&&workClock(s)<600)return companyPeer(s)+'「先日の会議の子、今日も元気ですか？」';
+ if(!d.office&&workClock(s)>=570&&workClock(s)<660)return s.name+'が膝に乗ってきた。そっと仕事を続けよう。';
+ return d.office?'カタカタ……。今日も書類が山積みだ。':'Web会議中。パソコンの向こうから声がする。';
+}
+function workHud(){
+ if(!workDesk(s))return false;
+ const w=s.work,d=w.desk,waiting=w.phase==='ready',lunch=workLunch(s);
+ const cam=d.office&&deskCamera(s),multiple=cam&&watchCameras(s).length>1;
+ const message=deskMessage(w,d,lunch);
+ const panel=$('panel'),caption=$('say');
+ $('name').disabled=true;$('skipGuide').hidden=true;
+ $('roomTools').hidden=$('ribbon').hidden=true;
+ $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
+ $('status').textContent=d.office?'会社':'在宅勤務';
+ caption.classList.remove('besideCat');
+ if(caption.textContent!==message)caption.textContent=message;
+ $('camera').disabled=d.office&&!d.watching;
+ panel.inert=false;panel.style.opacity='1';
+ const delivery=typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell');
+ const key=['desk',delivery,w.phase,w.seen,d.watching,d.office,cam?.id,lunch,workOvertime(s),s.watch?.shift?.toy].join();
+ if(lastPanel!==key){
+  lastPanel=key;
+  panel.setAttribute('data-scene','desk');
+  stage.setAttribute('aria-label',d.office?'会社の机と見守りの小窓':'自宅の机でWeb会議中');
+  let buttons='';
+  if(delivery)buttons=row(btn('goods-receive','受け取る','sun'),btn('goods-outside','置き配を頼む'));
+  else if(waiting)buttons=row(workButton('start','９時まで進める','mint'),workButton('menu','仕事の予定'));
+  else if(d.watching){
+   if(d.office){
+    const q=s.watch.shift;
+    const tools=[watchHas(s,'speaker')&&workButton('remote-call','名前を呼ぶ'),
+     watchHas(s,'toy')&&workButton('remote-'+(q.toy?'stop':'start'),q.toy?'止める':'おもちゃ'),
+     s.living?.remote&&workButton('remote-feed','おやつ')].filter(Boolean);
+    if(tools.length)buttons+=row(...tools);
+   }
+   buttons+=row(workButton('back',lunch?'ひと休みする':'仕事に戻る','sun'),multiple?workButton('switchcam','カメラ切替'):'');
+  }else{
+   if(workOvertime(s))buttons=row(workButton('overtime-yes','残業する'),workButton('overtime-no','定時で帰る','sun'));
+   else if(d.office)buttons=row(cam?workButton('watch','見守りを開く','mint'):workButton('menu','仕事の予定'),
+    multiple?workButton('switchcam','小窓を切替'):'');
+   else buttons=row(workButton('watch','なでる','mint'),w.phase==='shift'&&!lunch?workButton('scene','会議で猫を紹介'):'');
+   buttons+=row(lunch?workButton('lunch','午後の業務へ'):'',workButton('finish','勤務終了まで進める'));
+  }
+  panel.innerHTML='<div id="workTimerLabel"></div>'+buttons;
+ }
+ const timer=$('workTimerLabel');
+ const seconds=Math.floor(d.risk),text=waiting?'始業前':lunch?'昼休み':d.watching?
+  'サボり中　'+Math.floor(seconds/60)+'分 '+String(seconds%60).padStart(2,'0')+'秒':
+  (d.office?'出社':'在宅')+'　'+(workClock(s)<720?'午前':'午後')+'の業務';
+ if(timer&&timer.textContent!==text)timer.textContent=text;
+ return true;
+}
+if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('pointerdown',e=>{
+ if(!workDesk(s)||popup.open)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const pt=coord(e);
+ if(s.work.phase==='ready'||!s.work.desk.office&&typeof hasPackage==='function'&&hasPackage(s,'bell'))return;
+ if(s.work.desk.watching)workAction('work-back');
+ else if(s.work.desk.office&&pt.x>=215&&pt.y>=250&&deskCamera(s)||!s.work.desk.office&&pt.y>177)workAction('work-watch');
+},true);

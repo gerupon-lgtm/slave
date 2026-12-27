@@ -16,7 +16,7 @@ function socialPage(label,html,top=false){
 function socialCommit(change){
  let full=false;
  const ok=financeCommit(v=>{
-  const ms=Date.now(),date=financeDate(ms);
+  const ms=Date.now(),date=gameDate(v);
   socialState(v,ms,date);
   if(typeof calendarTick==='function')calendarTick(v,ms,calendarZone(),true);
   else socialAdvance(v,ms,date,true);
@@ -40,17 +40,25 @@ function socialMenu(message=''){
  const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
   (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
  const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
+ if(!trial&&s.gameStart){
+  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
+  return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
+   socialCounter(s)+socialNotice(message)+'<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
+   '<div class="socialGrid">'+items+'</div><small>１日１本。ゲーム内だけで公開。</small>'+
+   row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
+   row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>');
+ }
  socialPage('ゲーム内SNS',socialCounter(s)+socialNotice(message)+
   '<div class="socialId"><b>'+esc(socialName(s))+'</b><small>今週の話題　'+socialTopics[socialTrend(a.date)]+'</small></div>'+
   row(socialButton('profile','プロフィール'),socialButton('posts-0','投稿と反響','mint'))+
-  btn('cash-reports','日報を読み返す')+
+  btn('cash-reports','反響と入金を見る')+
   (typeof offerLinks==='function'?offerLinks(s):'')+
   (awards?socialButton('gifts','記念品　'+awards+'件'):'')+
   (drafts?'<h3>下書き　'+a.drafts.length+' / 5</h3>'+drafts:'')+
   '<h3>投稿を作る</h3><p>４媒体あわせて１日１本。ゲームの中だけで公開します。</p>'+media+
   socialCaptureLink()+
   '<details name="socialHelp"><summary>時間とビュー報酬</summary><p>下書きは５本まで。作った分だけ自由時間を使い、明日も続きから編集できます。投稿枠は寝ると１本に戻ります。</p>'+
-  '<p>ビューは現実の時間で伸びます。現地０時に締め、次に遊んだときに差額を入金。開いたままでも１回だけです。</p>'+
+  '<p>投稿の反響は「翌日へ」で更新します。翌朝、増えた報酬だけが入ります。</p>'+
   socialMedia.map((m,i)=>'<b>'+m.name+'</b><small>'+socialTiers.slice(1).map((x,k)=>socialNumber(x)+' ビューで '+socialRates[1][i][k+1]).join('<br>')+'</small>').join('')+
   '<p>単位はコイン。届いた段のうち、一番高い額がその作品の累計です。</p></details>',true);
 }
@@ -177,7 +185,7 @@ function socialPosts(page=0,message=''){
   return p.status==='deleted'?socialBox(body):socialButton('post-'+p.id,body,'socialChoice');
  }).join('');
  socialPage('投稿と反響',socialNotice(message)+summary+
-  '<p>次の現地０時までに増えた分を、日替わり後に精算します。</p>'+
+  '<p>「翌日へ」で増えた分を精算します。</p>'+
   (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'));
 }
 function socialArticle(id,message=''){
@@ -244,6 +252,13 @@ function socialAction(id){
  const [,command,key,arg,extra,source]=id.split('-'),n=Number(key),k=Number(arg);
  const edit=()=>socialEditor(n),article=()=>socialArticle(n);
  function change(fn,after){if(socialCommit(fn))after()}
+ if(command==='drafts')return socialPage('下書き',socialCounter(s)+(s.social.drafts.map(d=>
+  socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+(d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('')||'<p>まだ下書きはありません。<br>途中まで作った投稿の続きはここから。</p>')+socialCaptureLink());
+ if(command==='more')return socialPage('お仕事と特典',(typeof offerLinks==='function'?offerLinks(s):'')+
+  socialButton('gifts','記念品')+btn('fan-menu','事務所の受取箱')+btn('cash-reports','反響と入金を見る')+btn('privacy-menu','住まいの相談')+
+  socialButton('rates','ビュー報酬の目安','link'));
+ if(command==='rates')return socialPage('ビュー報酬の目安','<p>ゲームの翌朝、増えた分だけ入金。額は作品ごとの累計です。</p>'+
+  socialMedia.map((m,i)=>socialBox('<b>'+m.name+'</b><small>'+socialTiers.slice(1).map((x,k)=>socialNumber(x)+' ビューで '+socialRates[1][i][k+1]).join('<br>')+'</small>')).join(''));
  if(command==='profile')return socialProfile();
  if(command==='role')return change(v=>{v.social.role=n;return true},socialProfile);
  if(command==='new'){

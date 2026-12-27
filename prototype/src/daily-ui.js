@@ -245,7 +245,7 @@ function dailyState(id){
  else{
   const door=id.startsWith('door');
   if(door)v.house.doorPlan=id==='doorPass'?'pass':'through';
-  else v.house.boxPlan=id==='boxNest'?'nest':'ignore';
+  else{v.house.box='sealed';v.house.boxPlan=id==='boxNest'?'nest':'ignore'}
   v.cat=door?doorStand(v):{x:92,y:241};
   roomPhase(v.life,door?'doorWait':'boxWait');
  }
@@ -281,7 +281,7 @@ function houseCaption(msg){
  if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return (h.sofaPillow?'替えカバーだ。':'クッションだ。')+'もう一度、箱をタップ。';
  if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return floorPillow(h)?'クッションを箱の横へ。少し離れてみよう。':'空き箱を置いた。少し離れてみよう。';
  return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':'……開けて？'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
- toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:h.sofaPillow?'下僕「やっぱり箱か……」':'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
+ toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:h.sofaPillow||h.goodsBox?'下僕「やっぱり箱か……」':'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
 }
 function dailyAction(id){
  if(Object.hasOwn(dailyTrials,id))return dailyTrial(id);
@@ -295,6 +295,8 @@ function dailyAction(id){
   return;
  }
  if(id==='door'||id==='box'){
+  if(id==='box'&&s.house.box==='none')return;
+  if(id==='door'&&!s.guests?.bell&&!outside(s.life.phase)&&hasPackage(s,'out'))return goodsAction('goods-door');
   if(!inspect(s,id))return flash(id==='door'?'扉は開いている。':'空き箱が置いてある。');
   until=0;save();return;
  }

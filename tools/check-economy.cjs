@@ -46,30 +46,34 @@ async function run(browser,width){
   }
   await click('nyasa-funds');await click('nyasa-fund-3');await click('nyasa-buy-3');
   await page.fill('#nyAmount','3');await click('nyasa-preview-buy-3');
-  await click('nyasa-confirm');await click('nyasa-execute');
+  await click('nyasa-confirm');await click('nyasa-broker-1');await click('nyasa-execute');
   assert.deepEqual(await page.evaluate(()=>[wallet(s).coins,String(nyasaValue(s))]),[13,'300000000000000']);
   await click('nyasa-plans');await click('nyasa-save-3');await page.fill('#nyAmount','1');
   await click('nyasa-preview-save-3');await click('nyasa-execute');
   await page.evaluate(()=>cashBook());await click('fire-menu');await snapshot('fire');
   await click('fire-schedule');await click('fire-apply');
   await page.evaluate(()=>{
-   if(!tomorrow(s,true)||!save(true))throw Error(problem||'retirement');
+   if(!chooseStart(s,'2024-02-29')||!tomorrow(s,true)||!save(true))throw Error(problem||'retirement');
    cashBook();
   });
   assert.equal(await page.evaluate(()=>s.fire.mode),'off');
   await click('fire-menu');await click('fire-return');await click('fire-book-0');
   await page.evaluate(()=>{
    if(!tomorrow(s,true)||!save(true))throw Error(problem||'return');
+   const before=JSON.stringify([s.finance,s.social,s.nyasa,s.work]);
    const ms=Date.now()+48*3600*1000;
    calendarTick(s,ms);
+   if(before!==JSON.stringify([s.finance,s.social,s.nyasa,s.work]))throw Error('real time caused a payment');
    if(!save(true))throw Error(problem||'settle');
    cashBook();
   });
-  await click('cash-months');await snapshot('month');
+  await click('cash-mornings');await click('cash-mornings-2');
+  assert(await page.evaluate(()=>popup.innerText.includes('手持ち合計')&&s.finance.closings.length===2));
+  await click('cash-mornings');await click('cash-months');await snapshot('month');
   const state=()=>page.evaluate(()=>[s.day,s.fire.mode,s.fire.returns,s.nyasa.plans.length,s.social.posts.length,s.finance.reports.length,valid(s)]);
-  assert.deepEqual(await state(),[3,'on',1,1,1,1,true]);
+  assert.deepEqual(await state(),[3,'on',1,1,1,2,true]);
   await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
-  assert.deepEqual(await state(),[3,'on',1,1,1,1,true]);
+  assert.deepEqual(await state(),[3,'on',1,1,1,2,true]);
   // T327. Enter the rent prompt through the actual bedtime control. A later
   // transfer can fund tomorrow's order, but cannot switch its priority.
   await page.evaluate(()=>{

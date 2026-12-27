@@ -72,14 +72,14 @@ function watchDrawLive(m,t){
  const x=event==='dash'?411-465*t:event==='pillow'?125:event==='search'?186+46*Math.cos(t*6.28):183;
  const clock=t*6.6,hop=event==='leap'?49*Math.max(0,Math.sin(2*Math.PI*t)):0;
  if(event==='roll'){
-  g.save();g.translate(180,121);g.scale(1.83*size,1.83*size);
+  g.save();g.translate(180,121);g.scale(1.35*size,1.35*size);
   wormPose({cat:{x:0,y:20},life:{phase:'wormRoll',right:false,time:clock}});
   g.restore();return;
  }
  shadow(x,base,50*size,9);
  if(['nap','pillow','sleep','ear'].includes(event)){
   g.save();g.translate(x-scratchBowl.x,base-scratchBowl.y);
-  bowlPose({phase:'bowlSleep',time:1.4+clock,right:false},null,2.53*size);
+  bowlPose({phase:'bowlSleep',time:1.4+clock,right:false},null,1.94*size);
   g.restore();
   if(event==='ear'&&t>.2&&t<.4)for(let i=0;i<3;i++)r(x-56+i*10,base-84+i*2,4,9,gold);
  }else{
@@ -112,6 +112,9 @@ function watchDrawHome(m,p){
   g.beginPath();g.ellipse(v.cat.x,v.cat.y-28,43,43,0,0,Math.PI*2);g.clip();
  }
  drawRoom(v);
+ if(mode==='mic'){
+  g.save();g.translate(v.cat.x<178?297:43,317);watchMicArt();g.restore();
+ }
  if(mode==='light'){
   const glow=g.createRadialGradient(v.cat.x,v.cat.y-33,12,v.cat.x,v.cat.y-33,175);
   glow.addColorStop(0,'#fff7b921');glow.addColorStop(1,'#37194942');r(0,0,360,360,glow);
@@ -137,6 +140,86 @@ function watchPreview(m,id,still=false,offset=0){
   if(!still&&(!home||m.frames.length>1))requestAnimationFrame(paint);
  }
  paint(start);
+}
+// The same tufted windscreen appears on the shelf, on the camera and in
+// the close-up. Only the tips follow the cat's mouth. No microphone input.
+function watchMicArt(tug=0){
+ block(5,-7,49,15,'#455276');
+ r(16,-4,33,3,'#869fbb');r(16,3,37,2,'#303357');
+ r(22,-5,3,11,gold);r(26,-5,2,11,ink);
+ r(38,0,6,3,'#76e9cd');
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12;
+  const x=17*Math.cos(a),y=13*Math.sin(a);
+  const length=1+i%3;
+  shape([x*.82,y*.82,x+length*Math.cos(a)-1,y+length*Math.sin(a)],null,ink,5);
+ }
+ oval(0,0,20,15,'#8289a5');
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,x=17*Math.cos(a),y=13*Math.sin(a);
+  const length=1+i%3;
+  shape([x*.76,y*.76,x+length*Math.cos(a)-1,y+length*Math.sin(a)],null,
+   y<0?'#d7d6e6':i%2?'#606680':'#a0a5c3',3);
+ }
+ for(let row=-1;row<=1;row++)for(let j=-2;j<=2;j++){
+  const x=j*6,y=row*7+(j%2?2:0);
+  shape([x+2,y+2,x-1,y-2],null,(j+row)%2?'#c3c7d7':'#606780',2);
+ }
+ for(let i=-1;i<=1;i++){
+  const tip=[-13,-3+i*5,-20-tug,-6+i*(4-.5*tug)-.6*tug];
+  shape(tip,null,ink,4);shape(tip,null,i?'#929ab4':'#f2eded',2);
+ }
+}
+function watchMicIcon(type){
+ if(type!=='mic'||typeof document==='undefined')return '';
+ const canvas=document.createElement('canvas'),before=g;
+ if(!canvas.toDataURL)return '';
+ canvas.width=88;canvas.height=52;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.translate(29,21);g.rotate(.14);watchMicArt();
+  return '<img alt="ふわふわの風防" width="70" height="42" style="float:left;image-rendering:pixelated;margin:0 7px 0 0" src="'+canvas.toDataURL()+'">';
+ }finally{g=before}
+}
+function watchMicFrame(t){
+ const tug=Math.sin(Math.PI*clamp((t-.62)/.96,0,1));
+ watchBackdrop({home:homeId(s),site:'table'},0);
+ oval(112,166,76,66,catStyle.fur);
+ oval(108,166,53,45,catStyle.bib);
+ g.save();g.translate(113-8*tug,76-6*tug);g.scale(2.35,2.35);
+ face(0,0,t<.4||tug>.58,-.06);
+ g.restore();
+ for(const x of [63,155]){g.save();g.translate(x,157);g.scale(2.3,2.3);paw(0,0);g.restore()}
+ g.save();g.translate(146,128);g.scale(2,2);g.rotate(.21);watchMicArt(5*tug);g.restore();
+ r(0,178,360,32,'#1e1935ee');
+ for(let i=0;i<66;i++){
+  const h=2+Math.abs(Math.sin(i*.85+9*t))*4+tug*(i>22&&i<51?Math.abs(Math.cos(i))*8:0);
+  r(16+i*5,194-h,3,Math.round(2*h),tug>.5?gold:'#90dfde');
+ }
+}
+function watchMicSample(){
+ const scene=watchHome(s,'mic');
+ if(!scene)return;
+ watchPage('外付けマイク','<canvas id="watchMic" class="watchCanvas" width="360" height="210" aria-label="猫がふわふわの風防をかじる"></canvas>'+
+   '<p class="watchNote">ごろごろ……カサッ。<br>ふわふわの風防をかじる音まで録れた。</p>'+
+   watchBtn('listen','もう一度試す')+watchBtn('home-mic','撮影に戻る','mint'));
+ watchListen(scene);
+ if(effectsEnabled()&&audio&&typeof effectSamples==='function'){
+  const pcm=effectSamples('swish'),fx=audio.createBuffer(1,pcm.length,24000);
+  fx.copyToChannel(pcm,0);
+  const src=audio.createBufferSource();src.buffer=fx;src.playbackRate.value=.84;
+  src.connect(gameOutput());playShort(src,audio.currentTime+.84,fx.duration/.84);
+ }
+ const canvas=$('watchMic'),start=performance.now();
+ function tick(now){
+  if(!canvas||!popup.open||$('watchMic')!==canvas)return;
+  const before=g,t=Math.min(1.8,(now-start)/1000);
+  try{
+   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+   withCatStyle(scene.coat,()=>watchMicFrame(t));
+  }finally{g=before}
+  if(t<1.8)requestAnimationFrame(tick);
+ }
+ tick(start);
 }
 function watchListen(m){
  if(m.mode!=='mic'||!effectsEnabled())return;
@@ -198,11 +281,11 @@ function watchShelf(shop,message=''){
    if(type==='speaker')body+='<h3>遠隔操作</h3><small>設置済みの見守りカメラが必要です。給餌は「暮らしの道具」で給餌器18、遠隔機能15とおやつを準備します。</small>';
    if(type==='stand')body+='<h3>家で撮影・編集</h3><small>初期スマホでも写真と動画を残せます。</small>';
    const owned=!watchCamera(type)&&items.find(x=>x.type===type);
-   body+=watchBtn(owned?'unit-'+owned.id:'offer-'+type,title+'　'+(owned?'購入済み':price+' コイン')+'<small>'+details+'</small>','watchItem');
+   body+=watchBtn(owned?'unit-'+owned.id:'offer-'+type,watchMicIcon(type)+title+'　'+(owned?'購入済み':price+' コイン')+'<small>'+details+'</small>','watchItem');
   }
  }else{
   if(!items.length)body+='<p>買った機材はここで設置できます。</p>';
-  body+=items.map(x=>watchBtn('unit-'+x.id,watchGear[x.type][0]+'　'+watchSiteLabel(x.site)+
+  body+=items.map(x=>watchBtn('unit-'+x.id,watchMicIcon(x.type)+watchGear[x.type][0]+'　'+watchSiteLabel(x.site)+
    '<small>支払い '+x.paid+' コイン'+(x.lock?'　保護中':'')+(x.fault?'　'+watchFaults[x.fault]:'')+'</small>','watchItem')).join('')+
    watchBtn('shop','機材を買う','mint');
  }
@@ -225,7 +308,7 @@ function watchOffer(type,trade=0,site,pocket=0){
  const payment=price-discount,coins=source.coins,after=BigInt(coins)-BigInt(payment);
  const tail=pocket?'-'+pocket:'',rentAfter=pocket?BigInt(wallet(s).coins):after;
  site??=(old?old.site:watchCamera(type)?watchSiteOrder.find(p=>!watchCameras(s).some(x=>x.site===p))||'store':'on');
- let body='<p>'+details+'</p><small>定価 '+price+' コイン。維持費はかかりません。</small>';
+ let body=watchMicIcon(type)+'<p>'+details+'</p><small>定価 '+price+' コイン。維持費はかかりません。</small>';
  const eligible=watchItems(s).filter(c=>watchDiscount(s,type,c.id));
  if(eligible.length){
   body+='<h3>手元のカメラ</h3>'+watchBtn('offer-'+type+'-0-'+site+tail,(trade?'':'✓ ')+'すべて残す',trade?'':'mint')+
@@ -250,8 +333,9 @@ function watchOffer(type,trade=0,site,pocket=0){
 }
 function watchUnitPage(id){
  const x=watchUnit(s,id),[name,,details]=watchGear[x.type];
- watchPage(name,'<p>'+details+'</p><small>支払い '+x.paid+' コイン　'+watchSiteLabel(x.site)+'</small>'+
+ watchPage(name,watchMicIcon(x.type)+'<p>'+details+'</p><small>支払い '+x.paid+' コイン　'+watchSiteLabel(x.site)+'</small>'+
   (x.fault?watchBtn('change-'+id+'-fix',x.fault==='nose'?'レンズを拭く　無料':'向きを直す　無料','sun'):'')+
+  (x.type==='mic'&&x.site==='on'?watchBtn('listen','近くで録る','mint'):'')+
   '<h3>'+(x.site==='box'?'開封して使う':watchCamera(x.type)?'設置場所':'使用と保管')+'</h3>'+
   watchPlaceButtons(x.type,x.site,'change-'+id+'-',id)+
   watchBtn('change-'+id+'-lock',x.lock?'保護を外す':'下取りから保護する')+
@@ -290,7 +374,7 @@ function watchRecordPage(mode,id=0,message=''){
   row(watchBtn('shoot-'+mode+'-'+id+'-photo','写真を撮る','mint'),
    mode!=='end'?watchBtn('shoot-'+mode+'-'+id+'-video','動画を残す'):'')+
   '<small>今の姿を写真に、直前の動きを動画に。ゲームの中だけで記録します。</small>';
- if(mode==='mic')body+=watchBtn('listen','喉の音を試す');
+ if(mode==='mic')body+=watchBtn('listen','近くで録る');
  if(mode==='light')body+=watchBtn('home-hand','明かりを消す');
  body+='<div class="watchGrid">';
  for(const [value,label] of Object.entries(watchModes)){
@@ -407,7 +491,7 @@ function watchAction(id){
   if(financeCommit(v=>watchBuy(v,arg,c,other,Number(pocket??0))))watchShelf(false,watchGear[arg][0]+'を購入しました。');
   return;
  }
- if(action==='listen'&&watchHas(s,'mic'))return watchListen(watchHome(s,'mic'));
+ if(action==='listen'&&watchHas(s,'mic'))return watchMicSample();
  if(action==='shoot'&&['photo','video'].includes(c)){
   let saved=false;
   if(financeCommit(v=>{

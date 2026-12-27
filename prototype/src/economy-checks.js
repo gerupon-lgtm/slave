@@ -105,14 +105,14 @@ function addEconomyChecks(add){
   finishSocial(v,{date:prior,coins:12,views:100000},socialDatePlus(prior,1));
   socialState(v);
  });
- sample('leave','今日休むと３連休','勤務予定で「有休を申請する」。有休１日と明日からの休日を確認できます。',v=>{
-  day(v,19);office(v,10,4,1);
+ sample('leave','明日休むと３連休','「仕事」から明日の有休を事前申請できます。',v=>{
+  day(v,18);office(v,10,3,1);
  });
  sample('promotion','昇進と賞与が重なる朝へ','勤務予定で翌朝の収入を確認。部屋から翌日へ進めて、課長の辞令を見てみましょう。',v=>{
   day(v,82);office(v,59,4,2);
   requireStep(workChange(v,'start')&&workChange(v,'finish'));
  });
- sample('watch','見守り３回目、上司からひと言','勤務中の見守りでベッドの猫を確認。残業の返事や声かけ、おやつも試せます。',v=>{
+ sample('watch','見守りカメラで留守番を確認','勤務中の見守りでベッドの猫を確認。声かけやおやつも試せます。',v=>{
   cash(v,180);
   requireStep(watchBuy(v,'auto','bed')&&watchBuy(v,'auto','table'));
   requireStep(watchBuy(v,'speaker','on')&&watchBuy(v,'toy','on'));
@@ -143,11 +143,11 @@ function addEconomyChecks(add){
   for(let i=0;i<3;i++)requireStep(offerTry(v,'watch',null,()=>.8));
   requireStep(offerTry(v,'report'));
  });
- sample('meeting','雑誌の打ち合わせ、最後の候補日','SNSの「猫への依頼」で日程を確認。有休を取るか、勤務して今回は見送るかを選べます。',(v,date,now)=>{
+ sample('meeting','雑誌の打ち合わせ、前日に申請','明日の候補日を仮押さえ済み。有休を事前申請するか、見送るかを選べます。',(v,date,now)=>{
   inquiry(v,now,'magazine');
   day(v,17);office(v,10,2,1);
   requireStep(offerSchedule(v,'dates')&&offerSchedule(v,'reserve',19));
-  day(v,19);v.work.slot=4;
+  day(v,18);v.work.slot=3;
  });
  sample('cm','猫のCM、撮影を続ける？','SNSの「猫への依頼」で撮影を終了し、放送見本を確認。承諾から３回寝ると初放送です。',(v,date,now)=>{
   inquiry(v,now,'cm');
