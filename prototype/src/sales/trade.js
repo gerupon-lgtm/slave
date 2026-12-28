@@ -14,7 +14,7 @@ const [shop,fixed,max,cap]=briefs[deal],store=['小麦堂','麦の家','麦日�
 const unit=1,standard=3,limit=n=>n===base?cap:2,allowed=n=>n>=base&&n<=max;
 const count=n=>(n*100).toLocaleString('ja-JP'),cash=n=>n+' コイン',signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
 const best=Math.max(base*(cap-unit),max*(2-unit))-fixed;
-let price=2,qty=base,attempts=0,tally=base,screen='start',from='request';
+let price=2,qty=base,attempts=0,tally=base,screen='start',from='request',heard=false;
 const profit=()=>qty*(price-unit)-fixed,score=n=>n>0?3:n<0?-2:1;
 const brief=store+'から注文の相談です。<br>開店チラシ、'+count(base)+'枚。';
 const btn=(id,title,cls='',attr='')=>'<button type="button" data-action="'+id+'" class="'+cls+'" '+attr+'>'+title+'</button>';
@@ -25,7 +25,7 @@ const note=(t,ok=false)=>'<div class="banner '+(ok?'ok':'')+'">'+t+'</div>';
 const detail=(t,style='')=>'<div class="detail '+style+'">'+t+'</div>';
 const pair=(a,b,c,d,cl='terms')=>'<div class="'+cl+'"><div>'+a+'<b>'+b+'</b></div><div>'+c+'<b>'+d+'</b></div></div>';
 const selects=(id,options,render,sel)=>'<div class="pick">'+options.map(n=>btn(id+'-'+n,render(n),'',
- 'aria-pressed="'+(sel===n)+'"'+(id==='q'&&!allowed(n)?' disabled':''))).join('')+'</div>';
+ 'aria-pressed="'+(sel===n)+'"'+(id==='q'&&(n<base||heard&&n>max)?' disabled':''))).join('')+'</div>';
 const stamp='<div class="seal"><svg viewBox="0 0 40 32" fill="currentColor"><ellipse cx="5" cy="13" rx="4" ry="6" transform="rotate(-20 5 13)"/><ellipse cx="14" cy="6" rx="4" ry="6"/><ellipse cx="26" cy="6" rx="4" ry="6"/><ellipse cx="35" cy="13" rx="4" ry="6" transform="rotate(20 35 13)"/><path d="M9 23Q20 7 31 23C38 34 23 29 20 29S2 34 9 23Z"/></svg>'+(opts.manager?'承認':'成約')+'</div>';
 function priceTerms(){
  const list=standard*qty,quote=price*qty,diff=list-quote;
@@ -70,16 +70,18 @@ function show(id){
  }else if(id==='offer'){
   const prompt=from==='single'?'駅前店の希望は'+count(base)+'枚。<br>単価を相談しよう。':
    from==='both'?'２店舗で最大'+count(max)+'枚。<br>何枚を、いくらで提案しよう？':'何枚を、いくらで提案しよう？';
-  const message=ready?(qty===base?'駅前店だけで':'２店舗分をまとめて')+'、<br>'+units+'を100枚'+price+'コインで。':
+  const proposal=qty===base?'駅前店だけで、':heard?'２店舗分をまとめて、':'ほかのお店の分もまとめませんか？';
+  const message=ready?proposal+'<br>'+units+'を100枚'+price+'コインで。':
    !qty&&!price?prompt:!price?'100枚あたりの単価を決めよう。':'何枚なら引き受けられるかな？';
-  msg(manager?'見積もりの相談':'価格交渉','下僕',message);
+  if(from==='capacity'&&!qty)msg('枚数の相談',person,'本店と合わせても'+count(max)+'枚までです。<br>枚数を変えてもらえますか？');
+  else msg(manager?'見積もりの相談':'価格交渉','下僕',message);
   content=card('注文数','提案　'+(attempts+1)+' / 3',
    selects('q',[10,15,20],n=>count(n)+'枚',qty)+
    '<div><div class="h">100枚あたり<small>社内標準 ３コイン'+(price&&price!==standard?'　'+cmp.summary:'')+'</small></div>'+selects('p',[2,3,4],n=>n+' コイン',price)+'</div>'+
    figures(),'offerRates')+cta(btn('send',manager?'後輩に提案を頼む':'提案する','sun',ready?'':'disabled'),btn('pass','見送る','subtle'));
  }else if(id==='agree'){
   mood='accept';
-  msg(manager?'承認の確認':'契約の確認',person,qty>base?'では、２店舗分をお願いします！':price===3?'急ぎなので、今回はその単価で！':'助かります！　それでお願いします。');
+  msg(manager?'承認の確認':'契約の確認',person,qty>base?'本店の分も一緒にお願いします！':price===3?'急ぎなので、今回はその単価で！':'助かります！　それでお願いします。');
   content='<div class="paper estimate">'+
    '<div class="letterhead"><strong>'+store+'<span>御中</span></strong><b>御見積書</b></div>'+
    '<div class="bodyRows"><div class="itemRow"><span>開店チラシ印刷</span><b>'+units+'</b></div>'+
@@ -113,7 +115,7 @@ function show(id){
    cta(btn('result','結果に戻る','sun'),btn('learn','レクチャーに戻る','plain'));
  }else if(id==='no'){
   mood='no';const last=attempts>=3;
-  msg(last?ending:'再交渉',person,last?'今回は予算が合いませんね。<br>またの機会にお願いします。':(qty>base?'２店舗分なら、':'駅前店だけなら、')+'<br>100枚'+limit(qty)+'コインが上限です。');
+  msg(last?ending:'再交渉',person,last?'今回は予算が合いませんね。<br>またの機会にお願いします。':(qty>base?'本店の分も一緒なら、':'駅前店だけなら、')+'<br>100枚'+limit(qty)+'コインが上限です。');
   content=last?card('今回は不成立','提案３回',line('注文数',units)+line('最終提案',cash(cmp.quote))+line('業績評価','±０','hi','divider'))+finished():
     card('単価の相談','残り '+(3-attempts)+' 回',line('注文数',units)+line('こちらの提案','100枚 '+price+'コイン')+line('店長の希望','100枚 '+limit(qty)+'コイン','hi','divider profit'))+
     cta(btn('counter','希望額で見積もり直す','sun'),row(btn('offer','条件を変える'),btn('pass','見送る')));
@@ -157,7 +159,7 @@ let passFrom='offer';
 function act(id){
  if(!workTime.tick())return;
  const [mode,val]=id.split('-');
- if(id==='listen')workSound.fx('idea');
+ if(id==='listen'){heard=true;workSound.fx('idea')}
  if(id==='plea')workSound.fx('plea');
  if(['offer','joint','both','single','counter','change'].includes(id))workSound.fx('flip');
  if(['q','p','t'].includes(mode)){
@@ -171,6 +173,13 @@ function act(id){
  }
  if(id==='counter'){price=limit(qty);return show('offer')}
  if(id==='send'){
+  // A quantity check is not a rejected price proposal.
+  if(qty>base&&!heard){
+   heard=true;
+   if(qty>max){
+    qty=0;from='capacity';workSound.fx('idea');return show('offer')
+   }
+  }
   if(attempts>=3||!price||!allowed(qty))return;
   attempts++;from='offer';
   const accepted=price<=limit(qty);
@@ -196,12 +205,13 @@ function size(){
    if([0,2,3,4].includes(state.price))price=state.price;
    if([0,10,15,20].includes(state.qty))qty=state.qty;
    if([0,1,2,3].includes(state.attempts))attempts=state.attempts;
-   if(['request','plea','offer','joint','both','single'].includes(state.from))from=state.from;
+   if(['request','plea','offer','joint','both','single','capacity'].includes(state.from))from=state.from;
+   heard=state.heard===true||['both','single','capacity'].includes(from)||state.screen==='listen';
    if(['no','agree','offer','plea'].includes(state.passFrom))passFrom=state.passFrom;
    if(['request','plea','listen','offer','agree','no','pass'].includes(state.screen))screen=state.screen;
   }
   show(screen==='start'?'request':screen)
  }
  return {open,act,size,brief,expire:()=>{show('expired');workSound.fx('end')},
-  save:()=>({deal,price,qty,attempts,screen,from,passFrom})};
+  save:()=>({deal,price,qty,attempts,screen,from,passFrom,heard})};
 })();

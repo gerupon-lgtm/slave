@@ -24,11 +24,13 @@ function coinDisplay(n){
 }
 function overnightSummary(){
  const sns=pendingGameIncome(s),w=workInfo(s),rent=dwelling(s).rent-(w.relief||0),extra=livingBonus(s),expiry=livingExpiry(s);
+ const review=w.closing?.review;
  return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>収入と家賃の差額　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+' コイン</strong>'+
   '<small>給与 ＋'+w.salary+(sns?'　SNS ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'</small>'+
   (w.duty?'<small>'+(w.credit?'勤務実績 ＋１日':'今日は勤務実績の加算なし')+
    (w.promotion?'　明日から'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
-  '<small>明日は'+w.tomorrow+(extra?'　家電で自由時間 ＋'+extra+'分':'')+'</small>'+
+  '<small>明日は'+w.tomorrow+(review?'　査定 '+review.grade+(review.recovered?'・延期１日解消':''):'')+
+   (extra?'　家電で自由時間 ＋'+extra+'分':'')+'</small>'+
   (expiry?'<small>'+esc(expiry)+'</small>':'')+'</div>';
 }
 const cashBtn=(action,title,style='')=>btn('cash-'+action,title,style);

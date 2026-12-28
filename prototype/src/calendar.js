@@ -17,6 +17,7 @@ function setNotice(v,key,active){
  if(entry)n.list.splice(n.list.indexOf(entry),1);
  else entry={key,read:false,fresh:true};
  entry.active=active;
+ if(key==='review'&&active)entry.day=v.day;
  if(!active)entry.fresh=false;
  else{entry.fresh=true;entry.read=false}
  n.list.unshift(entry);
@@ -137,6 +138,10 @@ function calendarTick(v,ms,zone=calendarZone()){
 function dailyNotice(v,allowed){
  const n=v.notices,date=gameDate(v);
  if(!allowed||!n||!date||date<=n.last)return '';
+ if(n.list.some(x=>x.key==='review'&&x.active&&!x.read&&x.day===v.day)){
+  n.last=date;
+  return 'review';
+ }
  const id=['social','leave','return','fire'].find(k=>(k!=='social'||v.day===1)&&
   n.list.some(x=>x.key===k&&x.active&&!x.read)&&!n.shown.includes(k));
  if(!id)return '';

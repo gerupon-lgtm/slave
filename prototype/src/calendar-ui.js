@@ -4,6 +4,10 @@ function noticeLinks(v){
  return btn('notice-list','🔔 お知らせ'+(unread?'　・新着':''),'link');
 }
 function noticeText(key){
+ if(key==='review'){
+  const h=s.work?.career?.history.at(-1);
+  if(h)return '営業部の査定 '+h.grade+'　'+(h.recovered?'昇進の遅れを１日解消':'賞与 '+salesPoints(h.adjust)+'コイン');
+ }
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
  return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
   parcel:'シロネコ急便から荷物が届きました。',offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
@@ -68,8 +72,11 @@ function calendarFrame(now){
     const last=s.finance?.closings?.at(-1);
     const change=last?coinDifference(last.after,last.before):0;
     const balance=last?'手持ち '+shortCoins(last.before)+' → '+shortCoins(last.after)+'（'+(BigInt(change)>0n?'＋':'')+shortCoins(change)+'）':'手持ち '+shortCoins(coinsOnHand(s))+'コイン';
-    if(changed)save();
-    flash(anniversary(s)?'今日はお迎え記念日。いつもありがとう！':balance+'\n家計簿の「お金の履歴」に記録しました。',3.5);
+    const review=s.notices?.list.some(x=>x.key==='review'&&x.day===s.day&&x.active&&!x.read)&&
+     dailyNotice(s,settings.hints!==false)==='review';
+    if(changed||review)save();
+    const first=anniversary(s)?'今日はお迎え記念日。いつもありがとう！':balance;
+    flash(first+(review?'\n'+noticeText('review'):anniversary(s)?'':'\n家計簿の「お金の履歴」に記録しました。'),4);
     return;
    }
   }

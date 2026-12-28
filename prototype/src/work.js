@@ -248,6 +248,9 @@ function careerClosing(w,credit,deduction,grade){
  const recovery=review?.recovered??0;
  return {personal:personal-recovery,late,review,delayed:(w.delayed||0)+Number(held)-recovery};
 }
+function workCatOnLap(v,time=workClock(v)){
+ return !!v.work?.sales?.lap&&time>=570&&time<660;
+}
 function workCatTitle(w,name){
  return name+['','さん','検品主任','議事録係長','議事録係長','部長'][w.seen];
 }

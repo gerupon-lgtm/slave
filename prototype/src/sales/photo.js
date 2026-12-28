@@ -170,7 +170,8 @@ const makePhoto=(()=>{
   }
   function result(){
    const shot=shots[selection];
-   if(!shot)return {score:0,headline:'撮影の途中',detail:'撮影した写真　'+shots.length+' / 3 枚',tip:'角度を少し変えると、<br>反射を避けられるよ。'};
+   if(!shot)return {score:0,headline:'撮影の途中',detail:'撮影した写真　'+shots.length+' / 3 枚',
+    tip:shots.length===3?'撮影はできたね。時間内に<br>写真を１枚選んで送ろう。':'まずは３枚撮って、<br>時間内に１枚選んで送ろう。'};
    const sharp=shot.front&&!shot.glare;
    return {score:sharp?2:shot.front||Math.abs(shot.angle)<.9&&!shot.glare?1:0,
     headline:sharp?'カタログに採用！':shot.glare?'反射が惜しい！':'ロゴが見えにくいね',

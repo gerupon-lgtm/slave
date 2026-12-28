@@ -23,7 +23,7 @@ function makeDemo(remote){
    const buttons=replies.map(id=>'<button type="button" data-pick="'+id+'" aria-pressed="'+(picked===id)+'">'+choices[id]+'</button>').join('');
    return {speaker:remote?'画面の向こうのお客様':'お客様',say:'ちょっと失敗したように見えました。<br>大丈夫ですか？',html:'<div class="dx-retry"><div class="dx-top"><b>どう答える？</b><div>'+status()+'</div></div>'+buttons+'</div>',action:'この返事を伝える',ready:picked!==-1}
   }
-  const next=stage<2?'次の実演へ':successes()===3?'実演を終える':'お客様に答える';
+  const next=stage<2?'次の実演へ':'お客様に答える';
   const txt=s?(s.ok?done:miss)[stage]:lines[stage]+'<br>▼が緑の中に来たらタップ！';
   return {speaker:'上司',say:txt,html:'<div class="dx"><div class="dx-top"><b>'+names[stage]+'</b><div>'+status()+'</div></div>'+
    '<canvas class="dx-table" width="165" height="90" role="img" aria-label="'+names[stage]+'の実演"></canvas>'+
@@ -36,12 +36,14 @@ function makeDemo(remote){
   const prev=impressions[stage];
   if(!prev){
    const x=position(t);
-   impressions.push({x,t,ok:Math.abs(x)<=actions[stage].limit});return false
+   impressions.push({x,t,ok:Math.abs(x)<=actions[stage].limit});
+   completed=successes()===3;
+   return completed
   }
   if(t-prev.t<.65)return false;
   if(stage<2){stage++;shownAt=t;return false}
-  if(successes()===3)completed=true;else talk=true;
-  return completed
+  talk=true;
+  return false
  }
  function pick(id){if(talk&&!completed&&/^[012]$/.test(id))picked=Number(id)}
  function suggest(t){

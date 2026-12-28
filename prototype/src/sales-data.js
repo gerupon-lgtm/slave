@@ -13,11 +13,15 @@ const salesGroups=[
  [20,['route','order','cost','load']],[10,['flow','meet']],[20,['photo','demo','pitch']]
 ];
 const salesChains=['proof','inspect','route'];
-function salesWeek(random=Math.random){
+function salesWeek(random=Math.random,previous=31){
  const roll=random(),count=roll<.2?2:roll<.8?3:4;
  const choices=[];
  for(let mask=0;mask<32;mask++){
   if(mask&(mask>>1)&(mask>>2))continue;
+  // Slots 3 and 4 precede next Monday. Reject three empty weekdays
+  // before choosing a layout, without redrawing the week's job count.
+  const quiet=~((mask<<2)|(previous>>3))&127;
+  if(quiet&(quiet>>1)&(quiet>>2))continue;
   if(mask.toString(2).split('1').length-1===count)choices.push(mask);
  }
  return choices[Math.floor(random()*choices.length)];
@@ -30,7 +34,7 @@ function nextSales(v){
  const w=v.work,p=w?.sales;
  if(!p)return;
  const reset=w.slot===6||['return','off'].includes(v.fire?.mode);
- return {...p,job:null,lap:false,special:false,plannedDay:0,week:reset?salesWeek():p.week,manager:reset?false:p.manager,
+ return {...p,job:null,lap:false,special:false,plannedDay:0,week:reset?salesWeek(Math.random,w.slot===6?p.week:31):p.week,manager:reset?false:p.manager,
   warned:w.engaged&&w.service%10===9?false:p.warned};
 }
 function salesReplan(w,p,manager,random){

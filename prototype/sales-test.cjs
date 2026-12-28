@@ -18,6 +18,19 @@ new Function('assert','Math',code+'\n('+function check(){
  }
  for(const [n,target] of [[2,2000],[3,6000],[4,2000]])assert(Math.abs(counts[n]-target)<160);
  assert(masks.has(27));
+ // Include the last two weekdays when drawing the next week. No reroll
+ // of the number of jobs, even after an old week ending in two blank days.
+ for(let previous=0;previous<=31;previous++){
+  for(const [chance,count] of [[0,2],[.2,3],[.8,4]]){
+   for(const position of [0,.25,.5,.75,.999]){
+    const sample=[chance,position];
+    const week=salesWeek(()=>sample.shift(),previous);
+    assert.equal(week.toString(2).replaceAll('0','').length,count);
+    const days=week<<2|previous>>3;
+    for(let d=0;d<5;d++)assert((days>>d)&7);
+   }
+  }
+ }
  let recent=[];
  const kinds=new Set();
  for(let i=0;i<3000;i++){

@@ -106,6 +106,21 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert(setNotice(v,'leave',true));assert(!setNotice(v,'leave',true));
  assert(!dailyNotice(v,false));assert.equal(dailyNotice(v,true),'leave');assert(!dailyNotice(v,true));
  assert(calendarTick(v,t+72*h,zone));assert(setNotice(v,'leave',true));assert(!dailyNotice(v,true));
+ // A new review takes precedence on its morning. Old unread reviews stay in the bell.
+ const morning=copy(v);
+ morning.day++;
+ assert(setNotice(morning,'return',true));
+ assert(setNotice(morning,'review',true));
+ assert(!dailyNotice(morning,false));
+ assert.equal(dailyNotice(morning,true),'review');
+ assert(!dailyNotice(morning,true));
+ morning.day++;
+ assert.equal(dailyNotice(morning,true),'return');
+ assert(setNotice(morning,'review',false));assert(setNotice(morning,'review',true));
+ morning.day++;
+ assert(!dailyNotice(morning,true));
+ assert(setNotice(morning,'review',false));assert(setNotice(morning,'review',true));
+ assert.equal(dailyNotice(morning,true),'review');
  for(let i=0;i<40;i++){setNotice(v,'nyasa-'+i,true);setNotice(v,'nyasa-'+i,false)}
  assert.equal(v.notices.list.length,32);check(v);
  const bad=copy(v);bad.calendar.zone='not-a-region';assert(!valid(bad));

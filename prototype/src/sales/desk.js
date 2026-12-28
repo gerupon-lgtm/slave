@@ -4,6 +4,7 @@ const actionGame=['photo','inspect','demo','pitch'].includes(opts.id);
 const special=opts.id==='sales'?trade:opts.id==='proof'?proofSheet:null;
 const workTime=shiftClock(start,expire,()=>pauseSales());
 let report=null,reported=false,rendered='',lastSave=0,historyLog=[],replyTimer;
+let pressAt=-Infinity;
 function fit(){
  if(special&&phase!=='ready')return special.size();
  const W=$('shell').clientWidth,H=$('shell').clientHeight,wide=W/H>1.16;
@@ -62,8 +63,9 @@ function renderAction(){
   if(!workTime.tick())return;
   const t=workTime.elapsed;
   game?.paint?.(main.querySelector('.panel'),t);
-  if(game?.ended?.(t))return finish();
+  if(game?.ended?.(t))return expire();
   if(visitDue()&&!visitAfterAnswer.has(current.id)&&!drag&&!main.querySelector('button:active')&&
+    performance.now()-pressAt>240&&
     (current.id!=='pitch'||game.betweenSlides(t)))startVisit()
  }
  if(performance.now()-lastSave>950)progress();
@@ -131,6 +133,7 @@ function playInput(b){
   workSound.fx(name==='シャッター'?'shutter':['名刺を切る','資料をとじる'].includes(name)?'stamp':'flip')
  }else return;
  if(historyLog.length<800)historyLog.push([t,pick??'!']);
+ if(game.ended?.(t))return expire();
  syncPanel(t);
  if(action==='commit'&&visitDue()&&visitAfterAnswer.has(current.id)&&
    (!game.betweenRounds||game.betweenRounds()))startVisit();
@@ -138,20 +141,23 @@ function playInput(b){
 }
 function complete(score,reason,extra={}){
  if(phase!=='active')return;
- cancelAnimationFrame(frameRequest);workTime.stop();phase='result';lockUntil=performance.now()+320;
+ cancelAnimationFrame(frameRequest);workTime.stop();phase='result';lockUntil=Math.max(lockUntil,performance.now()+320);
  workSound.scene('quiet');
  if(reported)return;
  reported=true;
  // Normalize records to standard speed so changing pace never improves a time.
  const tenths=Math.max(1,Math.ceil(workTime.elapsed*10));
  if(extra.outcome==='win'){
-  const best=Math.min(opts.record?.best[opts.level||0]||tenths,tenths);
+  const level=opts.level||0,best=Math.min(opts.record?.best[level]||tenths,tenths);
   const streak=(opts.record?.streak||0)+1;
-  whoTag='<div class="who">'+(streak===1?'成功！':streak+'回連続成功')+'<small>ベスト '+(best/10).toFixed(1)+'秒</small></div>';
+  whoTag='<div class="who record">'+(streak===1?'成功！':streak+'回連続成功')+
+   '<small>慣れ'+(level+1)+'・ふつう換算 今回'+(tenths/10).toFixed(1)+'秒 ベスト'+(best/10).toFixed(1)+'秒</small></div>';
  }
  send('onResult',{score,reason,tenths,minutes:Math.min(30,workTime.now()-start),speed:workTime.speed,cameo:visited,...extra})
 }
 function expire(){
+ // A last tap aimed at the outgoing controls can land on the result instead.
+ lockUntil=performance.now()+750;
  if(special){special.expire();progress();return}
  // Inspection and presentation end on their own. An attempted performance
  // receives its regular grade, an unattended one counts as a timeout.
@@ -206,6 +212,7 @@ function stopSales(){
 const isPlay=b=>b&&(b.dataset.action==='commit'||b.hasAttribute('data-pick'));
 main.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button');
+ if(e.isPrimary&&e.button===0)pressAt=performance.now();
  if(e.button===0&&e.isPrimary&&isPlay(b)&&actionGame){e.preventDefault();playInput(b)}
 });
 let lastAction=null;
@@ -226,7 +233,7 @@ main.addEventListener('click',e=>{
   if(action==='delegate')send('onClose');
   return
  }
- if(e.detail&&now<lockUntil)return;
+ if(e.detail&&(now<lockUntil||Number.isFinite(pressAt)&&pressAt<lockUntil))return;
  if(e.detail&&lastAction&&now-lastAction.at<280&&lastAction.action!==action&&
    Math.hypot(e.clientX-lastAction.x,e.clientY-lastAction.y)<30&&
    ['result','back','skip','acceptloss','other'].includes(action))return;

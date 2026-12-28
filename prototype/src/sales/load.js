@@ -88,8 +88,10 @@ const makeLoad=(()=>{
        (warning?warning+'<br>':'')+'赤い印を置くマスをタップ！';
      const preview=ids.map((id,i)=>{
        const active=i===step;
-       const blocks=shapes[id].map(d=>'<span style="grid-column:'+((d%4)+1)+';grid-row:'+(Math.floor(d/4)+1)+'">'+(active&&!d?carton(i,true):cartons[i])+'</span>').join('');
-       return '<div class="ld-shape '+(active?'ld-now':step>i?'ld-ok':'')+'"><b>'+(step>i?'✓':active?'次':i+1)+'</b><div>'+blocks+'</div></div>';
+       const shape=shapes[id],vertical=shape.every(d=>d%4===0),horizontal=shape.every(d=>d<4);
+       const size=vertical||horizontal?'<small>'+(vertical?'縦':'横')+shape.length+'</small>':'';
+       const blocks=shape.map(d=>'<span style="grid-column:'+((d%4)+1)+';grid-row:'+(Math.floor(d/4)+1)+'">'+(active&&!d?carton(i,true):cartons[i])+'</span>').join('');
+       return '<div class="ld-shape '+(active?'ld-now':step>i?'ld-ok':'')+(horizontal?' ld-flat':vertical?' ld-tall':'')+'"><b>'+(step>i?'✓':active?'次':i+1)+size+'</b><div>'+blocks+'</div></div>';
      }).join('');
      const bed=indices.map(i=>{
        const bit=1<<i,kind=fixed&bit?4:history.findIndex(m=>m&bit);

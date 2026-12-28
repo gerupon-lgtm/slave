@@ -156,11 +156,28 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await tap('menu');await checkCredit();await tap('menu');await tap('back');
   console.log(normal?'Normal':'Test','sound and credits OK',await run('settings.heard'));
   await run("enterRoom(s);s.lessonFlags=31;s.greeting=20;s.life.pause=20;s.life.birdIn=-1;note(s,'いつもの場所。');for(const k of ['wash','chatter','wash','scratch','fetch']){roomPhase(s.life,k);s.life.time=1;collectMoment(s)}roomPhase(s.life,'rest');reflection()");
-  assert.equal(await p.locator('.shotGrid button').count(),3);
+  const checkNight=async arrows=>{
+   assert.equal(await p.locator('.nightPhoto img').count(),1);
+   assert.equal(await p.locator('.nightFrame button').count(),arrows);
+   for(const [width,height] of [[320,568],[390,844],[844,390],[360,580]]){
+    await p.setViewportSize({width,height});
+    assert(await p.locator('#popup').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1&&
+     [...el.querySelectorAll('button')].every(button=>{
+      const r=button.getBoundingClientRect();
+      return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===button;
+     })),`Night controls at ${width}x${height}`);
+   }
+  };
+  await run('window.allShots=s.house.moments;s.house.moments=allShots.slice(0,1);reflection()');
+  await checkNight(0);
+  await run('s.house.moments=allShots;delete window.allShots;reflection()');
+  await checkNight(2);
+  await tap('shot-prev');assert(await run('previewMoment.kind==="scratch"'));
+  await tap('shot-next');
   await tap('pasteShot');assert(await run('valid(s)&&pasted(1)?.kind==="wash"'));
-  await tap('shot-1');await tap('pasteShot');assert(await run('s.diary.photos.length===1&&pasted(1)?.kind==="chatter"'));
+  await tap('shot-next');await tap('pasteShot');assert(await run('s.diary.photos.length===1&&pasted(1)?.kind==="chatter"'));
   await tap('pasteShot');assert(await run('!s.diary.photos.length'));
-  await tap('shot-2');await tap('pasteShot');await tap('book');
+  await tap('shot-next');await tap('pasteShot');await tap('book');
   assert.equal(await p.locator('.journalRows').first().innerText().then(t=>t.includes('いつもの場所。')),true);
   assert.equal(await p.locator('.dayShot img').count(),1);
   await tap('back');await tap('next');

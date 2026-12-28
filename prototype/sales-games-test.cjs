@@ -100,6 +100,7 @@ async function run(){
      for(const target of targets())putMark({x:target.x,y:target.y});
      for(const key of ['submit','recheck','stamp','result']){click(key);layout()}
      advance(.5);click('other');click('submit');click('help');click('recheck');click('stamp');click('result');
+     if(main.querySelector('.record'))throw Error('first proof record shown on practice sheet');
     }else if(id==='call'){
      for(let i=0;i<3;i++){pick(0);click('commit')}
     }else if(id==='flow'){pick(0);pick(1);click('commit')}
@@ -119,9 +120,12 @@ async function run(){
       cancelAnimationFrame(frameRequest);renderAction();
       if(visiting&&id==='pitch'&&!main.querySelector('.pt-cue.listen'))throw Error('pitch cue covered');
       finishVisit();
+      if(id==='pitch'&&Boolean(main.querySelector('#say mark'))!==Boolean(main.querySelector('.pt-cue.go')))throw Error('pitch cue timing');
       const tip=game.suggest(workTime.elapsed);
       if(tip==='commit')click(tip);
-      else if(tip!=null)pick(tip)
+      else if(tip!=null)pick(tip);
+      if(id==='inspect'&&main.querySelector('.qc-count strong')?.textContent==='0箱')throw Error('empty conveyor still running');
+      if(id==='demo'&&game.result().score===2&&workTime.active)throw Error('clock running after demonstration');
      }
     }
     layout();
@@ -149,6 +153,33 @@ async function run(){
    },action);
    assert.deepEqual(await page.evaluate(()=>testState.results.map(x=>x.score)),[expected],id+' deadline');
   }
+  // Normalized time and the previous best belong to the current level.
+  // A last-second tap must not dismiss the result, even on a long press.
+  const recorded=await open('load',{level:1,record:{streak:1,best:[50,123,180]},speed:2,home:false});
+  await recorded.evaluate(()=>{
+   main.querySelector('[data-action=begin]').click();
+   let ms=performance.now()+500;performance.now=()=>ms;
+   for(const pick of game.solution())main.querySelector('[data-pick="'+pick+'"]').click();
+   ms+=15000;workTime.tick();
+   const record=main.querySelector('header .record small');
+   if(!record?.textContent.includes('慣れ2・ふつう換算 今回30.0秒 ベスト12.3秒'))throw Error('record '+record?.textContent);
+   if(record.getBoundingClientRect().right>=main.querySelector('header button').getBoundingClientRect().left)throw Error('record overlaps sound');
+   const back=main.querySelector('[data-action=back]');
+   const down=()=>back.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,button:0}));
+   const tap=()=>back.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+   ms+=450;down();tap();down();ms+=350;tap()
+  });
+  assert.equal(await page.evaluate(()=>testState.closed),0);
+  await recorded.locator('[data-action=back]').click();
+  assert.equal(await page.evaluate(()=>testState.closed),1);
+  const photo=await open('photo',{home:false});
+  await photo.evaluate(()=>{
+   main.querySelector('[data-action=begin]').click();
+   let ms=performance.now();performance.now=()=>ms;
+   for(let i=0;i<3;i++){ms+=900;main.querySelector('[data-action=commit]').click()}
+   ms+=61000;workTime.tick();
+   if(!main.querySelector('#say').textContent.includes('写真を１枚選んで送ろう'))throw Error('missing photo submission tip')
+  });
   const timed=await open('proof',{home:false});
   await timed.evaluate(()=>{
    main.querySelector('[data-action=begin]').click();
@@ -190,16 +221,37 @@ async function run(){
       !main.querySelector('.apart').textContent.includes('1,000枚の利益＋5'))throw Error('lecture changed the agreed price')
   });
   const brief={manager:false,cameo:false,home:false,order:null};
+  const direct=await open('sales',{...brief,seed:1});
+  await direct.evaluate(()=>{
+   const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+   click('begin');click('offer');click('q-20');click('p-2');
+   if(!main.querySelector('#say').textContent.includes('ほかのお店'))throw Error('unconfirmed second store');
+   click('send');
+   if(!main.querySelector('#say').textContent.includes('1,500枚')||!main.querySelector('[data-action=q-20]').disabled)
+    throw Error('store did not clarify its limit');
+   click('pause')
+  });
+  const checked=await page.evaluate(()=>testState.saved);
+  assert.equal(checked.special.attempts,0);
+  const revised=await open('sales',{...brief,saved:checked});
+  await revised.evaluate(()=>{
+   const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+   click('resume');
+   if(!main.querySelector('[data-action=q-20]').disabled)throw Error('forgot store limit');
+   click('q-15');click('send');click('result')
+  });
+  assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.qty,r.price,r.score])),[[1500,2,3]]);
   for(const [seed,volume,price,shop,profit] of [[1,15,2,1,3],[2,20,2,2,3],[3,10,3,1,3],[5,15,3,2,6],[11,20,2,0,-1]]){
    const trade=await open('sales',{...brief,seed,level:2});
-   await trade.evaluate(({volume,price,shop,profit})=>{
+   await trade.evaluate(({seed,volume,price,shop,profit})=>{
     const click=a=>main.querySelector('[data-action="'+a+'"]').click();
     click('begin');click('listen');click('both');
+    if(seed===1&&!main.querySelector('[data-action=q-20]').disabled)throw Error('ignored store limit');
     if(shop===2&&!main.querySelector('[data-action=q-10]').disabled)throw Error('unsupported quantity');
     click('q-'+volume);click('p-'+price);
     if(!main.querySelector('.sale').textContent.includes('利益 '+signed(profit)))throw Error('wrong cost basis');
     click('send');click('result')
-   },{volume,price,shop,profit});
+   },{seed,volume,price,shop,profit});
    const [r]=await page.evaluate(()=>testState.results);
    assert.deepEqual([r.qty,r.price,r.shop,r.score],[volume*100,price,shop,profit>0?3:-2])
   }

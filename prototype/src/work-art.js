@@ -536,7 +536,7 @@ function workShowVisitor(d,v){
 function drawRemoteDesk(v,time,watching,visiting=false){
  const t=v.catTime;
  drawRoomInterior(v);
- const lap=watching||v.work?.sales?.lap&&time>=570&&time<660;
+ const lap=watching||workCatOnLap(v,time);
  drawWFH(g,peopleSheet,259,359,watching?'pet':lap?'lap':'type',t);
  if(visiting)return;
  if(lap){

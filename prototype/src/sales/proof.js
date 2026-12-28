@@ -51,7 +51,8 @@ function size(){
  }
 }
 function head(title,time){
- return '<header>'+whoTag+'<b>'+title+'</b><div class="headR"><span class="clock">'+time+'</span>'+(workTime.active?btn('pause','中断','pause'):soundKey())+'</div></header>'
+ const label=job?'<div class="who">練習<small>'+(job+1)+'枚目</small></div>':whoTag;
+ return '<header>'+label+'<b>'+title+'</b><div class="headR"><span class="clock">'+time+'</span>'+(workTime.active?btn('pause','中断','pause'):soundKey())+'</div></header>'
 }
 function pages(copy,label,detail){
  const top=copy==='original',fix=copy==='fixed',done=mode==='stamped';

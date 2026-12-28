@@ -55,6 +55,7 @@ function workScene(w,v=s){
   '会議に遅れてきた'+name+'が、一番いい席にすとん。'
  ][w.seen];
  if(w.phase==='reply'){
+  if(workCatOnLap(v))return '膝の上から参加。同僚「'+workCatTitle(w,name)+'、映っていますよ！」';
   const sheet=v.company?.week??v.company?.minutes.at(-1);
   if(sheet?.day===v.day){
    if(sheet.kind==='seat')return '空き箱にすとん。同僚「部長専用席、今日も好評ですね」';
@@ -63,10 +64,10 @@ function workScene(w,v=s){
   }
   return [
    '', '名前を紹介した。上司「'+name+'さん、次はお顔もぜひ」',
-   '箱にすっぽり。同僚「本日から検品主任ですね」',
+   '同僚「本日から検品主任ですね」',
    '同僚「議事録係長、ご意見ありがとうございます」',
    '上司「係長の声、よく聞こえますね」　返事はゴロゴロ。',
-   '椅子の上ですやすや。同僚「'+name+'部長、お休みです。先輩、立ったままですか？」'
+   '同僚「'+name+'部長、今日もご出席ですね！」'
   ][w.seen];
  }
  return 'パソコンを閉じたら、'+name+'が机の下からじゃらしを引きずってきた。';
@@ -81,6 +82,12 @@ function workShortDate(v,day){
  if(!date)return day+'日目';
  const weekday='日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()];
  return date.slice(5).replace('-','/')+'（'+weekday+'）';
+}
+function workAdvanceLabel(w){
+ return w.sales?.job?.status==='planned'?'次の依頼へ':'終業まで進む';
+}
+function workRankLabel(w){
+ return w.promotion&&w.phase==='done'?'明朝、'+w.promotion+'へ':w.nextRank+'まで あと'+w.untilRank+'勤務日';
 }
 function workMenu(){
  const w=workInfo(s),before=!!workScheduleChange(s),shift=['shift','reply'].includes(w.phase);
@@ -100,7 +107,7 @@ function workMenu(){
   if(w.phase==='shift'&&w.place==='在宅'&&w.seen===5)
    body+=row(workButton('seat-box','空き箱'),workButton('seat-lap','膝の上'),workButton('seat-bed','寝床'));
   body+=row(w.phase==='shift'?workButton('scene',w.place==='在宅'?'会議で猫を紹介':'仕事に集中'):'',
-   workButton('finish','終業まで進む','sun'));
+   workButton('finish',workAdvanceLabel(w),'sun'));
  }
  else if(w.duty)body+='<p class="workHint">本日の勤務は終了しました。</p>';
  else if(w.automatic)body+='<p>退職前の有休消化中です。</p>';
@@ -109,7 +116,7 @@ function workMenu(){
   '<small>使える有休 '+w.leave+'日　予約中 '+w.booked+'日</small>';
  if(typeof salesReviews==='function'){
   const c=careerInfo(s);
-  body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　査定まで'+c.untilReview+'勤務日 ›');
+  body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　'+(w.phase==='done'&&w.closing.review?'今夜の査定':'査定まで'+c.untilReview+'勤務日')+' ›');
   if(c.manager)body+='<small>責任者　あと'+c.dutyLeft+'勤務日'+(c.report?'　今日は本社報告 −60分':'')+'</small>';
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
@@ -137,8 +144,9 @@ function workHistory(){
  workPage('勤務記録','<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
   '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+' コイン／日</span></div></div>'+
   (w.seen?'<p>社内の愛称　'+esc(workCatTitle(w,s.name))+'</p>':'')+
-  '<p>'+(w.nextRank?w.nextRank+'まで あと'+w.untilRank+'勤務日<br>':'')+
-  '賞与まで あと'+w.untilBonus+'勤務日<br>有休 '+w.leave+'日　次の付与まで '+w.untilLeave+'勤務日</p>'+
+  '<p>'+(w.nextRank?workRankLabel(w)+'<br>':'')+
+  (w.phase==='done'&&w.bonus?'明朝の賞与 '+w.bonus+'コイン':'賞与まで あと'+w.untilBonus+'勤務日')+
+  '<br>有休 '+w.leave+'日　'+(w.phase==='done'&&w.grant?'明朝＋１日':'次の付与まで '+w.untilLeave+'勤務日')+'</p>'+
   (w.deduction?'<p>遅刻 '+w.desk.late/60+'分・私用 '+w.desk.caught/60+'分<br>給与 −'+w.deduction+' コイン'+
     (w.nextRank?'　昇進１勤務日延期':'')+'</p>':'')+
   '<small>賞与は20勤務日ごと。有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
@@ -475,7 +483,7 @@ function workHud(){
  panel.inert=false;panel.style.opacity='1';
  const delivery=typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell');
  const job=typeof salesAvailable==='function'&&salesAvailable(s);
- const key=['desk',job?.id,delivery,w.phase,w.seen,d.watching,d.office,cam?.id,lunch,workOvertime(s),s.watch?.shift?.toy].join();
+ const key=['desk',job?.id,w.sales?.job?.status,delivery,w.phase,w.seen,d.watching,d.office,cam?.id,lunch,workOvertime(s),s.watch?.shift?.toy].join();
  if(lastPanel!==key){
   lastPanel=key;
   panel.setAttribute('data-scene','desk');
@@ -498,7 +506,7 @@ function workHud(){
     multiple?workButton('switchcam','小窓を切替'):'');
    else buttons=row(workButton('watch','なでる','mint'),w.phase==='shift'&&!lunch?workButton('scene','会議で猫を紹介'):'');
    const left=job?workButton('assignment',salesTitle(s,job),'sun'):lunch?workButton('lunch','午後の業務へ'):'';
-   buttons+=row(left,workButton('finish','終業まで進む'));
+   buttons+=row(left,workButton('finish',workAdvanceLabel(w)));
   }
   panel.innerHTML='<div id="workTimerLabel"></div>'+buttons;
  }

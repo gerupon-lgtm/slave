@@ -278,13 +278,13 @@ function reflection(){
   s.prior?'今朝の様子は昨日とどう違ったかな？　今日、いちばん印象に残ったしぐさは？':
   '昨日は食事を見送ったね。今日はどんなしぐさが心に残った？';
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
- display('day',heading(today+'を振り返る')+
+ display('day','<section class="nightReview"><div class="nightSummary">'+heading(today+'を振り返る')+
   '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+prompt+'</p></div>'+
-  (offerLastChance(s)?'<p>最後の候補日です。このまま寝ると、今回は見送りになります。</p>':'')+
-  overnightSummary()+photoChooser()+btn('book','今日の手帳を見る（'+count+'件）','mint')+
-  '<p>'+meal+(s.day+1)+'日目の朝に進みます。</p>'+
-  btn('next','おやすみなさい','sun')+btn('back','部屋に戻る')+
-  row(sceneSoundButton(),btn('purpose','テストの目的','link')));
+  (offerLastChance(s)?'<p class="nightWarning">最終候補日。寝ると案件は見送りです。</p>':'')+
+  overnightSummary()+'</div>'+photoChooser()+'<div class="nightFooter">'+btn('book','今日の手帳を見る（'+count+'件）')+
+  '<p>'+meal+(s.day+1)+'日目の朝へ。</p>'+
+  row(btn('back','部屋に戻る'),btn('next','おやすみなさい','sun'))+
+  row(sceneSoundButton(),btn('purpose','テストの目的','link'))+'</div></section>');
 }
 function canChooseCoat(){return started&&!trial&&!blocked}
 function coatPicker(id=s.coatId??defaultCoat){

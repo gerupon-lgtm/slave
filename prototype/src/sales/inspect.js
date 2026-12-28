@@ -73,7 +73,8 @@ const makeInspect=(()=>{
     '<div class="qc-log"><span class="qc-msg"></span><b></b></div></div>';
   const view=t=>({speaker:'倉庫の検品カメラ',say:'見本と違う箱だけタップ。<br>箱の傷みやラベルを見てね。',action:'違う箱をタップして止めよう',ready:false,html});
   const passed=(i,t)=>center(i,t)>379;
-  const ended=t=>passed(count-1,t-.45);
+  // Removing the last box may still leave an earlier box visible on the belt.
+  const ended=t=>errors.every((_,i)=>stopped.has(i)||passed(i,t));
   let feedback='',lastTime=-5,verdict=false;
   function pick(id,t){
    if(!/^box\d+$/.test(id))return;

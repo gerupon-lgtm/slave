@@ -181,10 +181,14 @@ function photoChooser(){
  if(!list?.length)return '';
  const attached=pasted(s.day);
  if(!list.includes(previewMoment))previewMoment=list.find(p=>p.kind===attached?.kind)||list[0];
- const selected=attached?.kind===previewMoment.kind;
- return '<h3>今日の一枚</h3><div class="shotGrid">'+list.map((m,i)=>btn('shot-'+i,photoImage(m)+clockMark(m.clock),m===previewMoment?'mint':'')).join('')+
-  '</div>'+photoCard(previewMoment)+btn('pasteShot',selected?'手帳から外す':attached?'この一枚に貼り替える':'この一枚を手帳に貼る','mint')+
-  '<small>'+(attached?'手帳に貼りました　'+clockMark(attached.clock):'写真を貼らなくても、日記は残ります。')+'</small>';
+ const selected=attached?.kind===previewMoment.kind,multiple=list.length>1;
+ const index=multiple?'　'+(list.indexOf(previewMoment)+1)+' / '+list.length:'';
+ const status=selected?'手帳に貼りました':attached?'手帳の写真　'+clockMark(attached.clock):'';
+ return '<div class="nightPhoto"><h3>今日の一枚'+index+'<small>'+status+'</small></h3>'+
+  '<div class="nightFrame">'+(multiple?'<button data-act="shot-prev" aria-label="前の写真">‹</button>':'')+
+  '<div aria-live="polite">'+photoImage(previewMoment)+'<span>'+clockMark(previewMoment.clock)+'　'+photoLabels[previewMoment.kind]+'</span></div>'+
+  (multiple?'<button data-act="shot-next" aria-label="次の写真">›</button>':'')+'</div>'+
+  btn('pasteShot',selected?'手帳から外す':attached?'この一枚に貼り替える':'この一枚を手帳に貼る','mint')+'</div>';
 }
 function changeMoment(id){
  if(id==='pasteShot'&&s.house.moments?.includes(previewMoment)){
@@ -197,7 +201,12 @@ function changeMoment(id){
   if(!trial&&!save(true)){
    s.log.length=length;s.diary.photos=before;errorPage(problem||'写真を保存できませんでした。');return;
   }
- }else previewMoment=s.house.moments?.[Number(id.slice(5))];
+ }else{
+  const list=s.house.moments;
+  if(!list?.length)return;
+  const offset=id==='shot-next'?1:-1;
+  previewMoment=list[(list.indexOf(previewMoment)+offset+list.length)%list.length];
+ }
  reflection();
 }
 const clues={

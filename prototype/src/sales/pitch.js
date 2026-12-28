@@ -103,9 +103,9 @@ const makePitch=(()=>{
    p.querySelector('.pt-crowd').innerHTML=crowd[stage]+'<b>'+label[stage]+'</b>';
    const c=p.querySelector('.pt-cue');
    c.className='pt-cue '+stage;
-   c.innerHTML=finished?(success?'✓　説明とぴったり！':'次は合図の言葉で送ろう'):'合図　「'+b.card[0]+'」';
+   c.innerHTML=finished?(success?'✓　説明とぴったり！':stage==='late'?'言葉が出たらすぐ送ろう':'合図の言葉まで待とう'):'合図　「'+b.card[0]+'」';
    const s=document.querySelector('#say div');
-   if(s)s.innerHTML=waiting?(intro?lead[idx]:b.card[1]+'…'):b.card[1]+'<br>'+b.card[2]+b.card[3];
+   if(s)s.innerHTML=waiting?(intro?lead[idx]:b.card[1]+'…'):b.card[1]+'<br>'+(cue?'<mark>'+b.card[2]+'</mark>':b.card[2])+b.card[3];
    const action=document.querySelector('[data-action="commit"]');if(action)action.disabled=finished;
   }
   function commit(t){
