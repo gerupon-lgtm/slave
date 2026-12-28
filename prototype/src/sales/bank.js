@@ -39,6 +39,12 @@ const {rollProof, correctionPair, fieldLabel}=(()=>{
  let latest=null;
  function rollProof(n){
   const j=jobs[n],selected=pick(sets.filter(set=>set!==previous[n]&&set!==latest));
+  if(n===0&&orderQty){
+   const name=bakery.split('　')[0];
+   j.store=j.fields[0]=name;
+   if(name==='麦の家')bank[0][0]=shop(name,'麦の屋','麦の里','麦の宿');
+   if(name==='麦日和')bank[0][0]=shop(name,'麦目和','麦日話','麦日輪');
+  }
   previous[n]=latest=selected;
   j.edits={};j.hints={};pairs[n]={};
   for(const i of selected){

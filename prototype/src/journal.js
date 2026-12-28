@@ -79,6 +79,13 @@ function journalRows(i,start=0){
  if(stop<rows.length)html+=btn('journal-more-'+i+'-'+stop,'続きを読む（残り'+(rows.length-stop)+'件）','journalMore');
  return html;
 }
+function deskPhotoLabel(m){
+ return m.favorite?'★ 会社の机から外す':'☆ 会社の机に飾る';
+}
+function journalPhoto(day){
+ const m=pasted(day);
+ return m?photoCard(m)+(trial?'':btn('journal-desk-'+day,deskPhotoLabel(m),'link')):'';
+}
 function journalList(start=0){
  const {byKind,groups}=journalView;
  if(!groups.length||!journalView.index.used.length)return '<p class="blankPage">まだ、まっさら。</p>';
@@ -93,7 +100,8 @@ function journalList(start=0){
    continue;
   }
   html+='<details name="journal"'+(i===first?' open':'')+'><summary>'+label+counter+'</summary>'+
-   (!byKind&&pasted(rows[0].day)?photoCard(pasted(rows[0].day)):'')+
+   (!byKind?journalPhoto(rows[0].day):'')+
+   (!byKind&&s.nyasa?.marks?.some(m=>m[0]===rows[0].day)?btn('journal-mark-'+rows[0].day,'この日のNYASAの思い出'):'')+
    '<div class="journalRows">'+journalRows(i)+'</div></details>';
  }
  if(stop<groups.length)html+=btn('journal-days-'+stop,'もっと前の日を見る（残り'+(groups.length-stop)+'日）','journalMore');
@@ -125,7 +133,8 @@ function book(byKind=false,filter=''){
   (s.adoption?btn('catProfile','個体情報','mint'):'')+
   btn('back','閉じる')+'</div>'+(typeof diaryEntrance==='function'&&!trial?diaryEntrance(s):'')+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+(sex?sex+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
-  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(!filter?companyLinks(s)+(typeof socialStampMark==='function'?socialStampMark(s):'')+(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
+  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+((!filter||!byKind&&filter==='company')&&(s.nyasa?.broker||s.nyasa?.marks?.length)?btn('journal-nyasa','NYASAの思い出'):'')+
+  (!filter?companyLinks(s)+(typeof socialStampMark==='function'?socialStampMark(s):'')+(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='catProfile'?'catProfile':menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);
@@ -159,7 +168,35 @@ function catProfile(){
 }
 function journalAction(id){
  if(id.startsWith('journal-memory-')&&typeof diaryAction==='function')return diaryAction(id.slice(15));
+ if(id==='journal-return'&&menu==='nyBook'&&journalView?.page){
+  const {page,scroll,focus}=journalView;
+  display('book','');popup.append(page);
+  $('journalList').scrollTop=scroll;
+  focus?.focus({preventScroll:true});
+  delete journalView.page;delete journalView.focus;
+  return;
+ }
  if(menu!=='book'||!journalView)return;
+ if((id==='journal-nyasa'||id.startsWith('journal-mark-'))&&s.nyasa){
+  Object.assign(journalView,{page:popup.querySelector('.notebook'),scroll:$('journalList').scrollTop,focus:popup.querySelector('[data-act="'+id+'"]')});
+  return nyDiary(true,Number(id.split('-')[2])||0);
+ }
+ if(id.startsWith('journal-desk-')){
+  const day=Number(id.slice(13)),m=pasted(day);
+  if(!m||trial)return;
+  const pin=!m.favorite;
+  if(financeCommit(v=>{
+   for(const shot of v.diary.photos){
+    if(pin&&shot.day===day)shot.favorite=true;
+    else delete shot.favorite;
+   }
+  })){
+   for(const button of popup.querySelectorAll('[data-act^="journal-desk-"]')){
+    button.textContent=deskPhotoLabel(pasted(Number(button.dataset.act.slice(13))));
+   }
+  }
+  return;
+ }
  if(id==='journal-daily'||id==='journal-topics'){
   const byKind=id==='journal-topics';
   if(byKind!==journalView.byKind)book(byKind);
@@ -209,6 +246,7 @@ function catGuide(){
   '<div>'+(title?esc(insightTitle(s.name,title)):'最初の称号まであと１問')+'</div>'+
   '<progress value="'+n+'" max="'+(next?.[0]||n)+'" aria-label="次の称号までの正解数"></progress>'+
   '<small>'+(next?'次の称号まであと'+(next[0]-n)+'問':'すべての称号を獲得！')+'</small></div>'+
+  '<a class="specLink" href="https://gerupon-lgtm.github.io/sikumilab-tests/neko-spec/?v=0.4.1" target="_blank" rel="noopener noreferrer">もなかの仕様図を見る ↗<small>別タブで開く試作です。セーブは共有しません。</small></a>'+
   '<p>クイズに正解するたびに理解度が１上がります。お世話スタンプとは別の記録です。</p>'+
   (trial?'<p class="guideTrial">イベント確認中の記録は本編に残りません。</p>':'')+
   '<h3>分かったこと　'+unlocked+' / '+entries.length+'</h3><dl>'+facts+'</dl>'+

@@ -82,7 +82,7 @@ function makeCall() {
     return a;
   });
   const replies = [];
-  let picked = -1;
+  let picked = -1, reading = false;
   const phone = '<svg width="23" height="23" viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges"><path fill="#0d694f" d="M2 1h5v3h1v3H6v3h2v2h2v2h3v-2h3v1h3v5h-2v1h-5v-1H9v-2H6v-2H4v-3H2V8H1V3h1z"/><path fill="#bd6738" d="M11 1h4v1h2v2h2v5h-2V5h-2V4h-1V3h-3zm0 5h3v1h1v3h-2V8h-2z"/></svg>';
   return {
     view() {
@@ -93,18 +93,21 @@ function makeCall() {
         '<button type="button" data-pick="' + k + '" aria-pressed="' + (picked === k) + '">' +
         '<i aria-hidden="true">' + (picked === k ? '✓' : 'ABC'[k]) + '</i><span>' + options[i] + '</span></button>'
       ).join('');
+      const reference = reading || opts.legacy ?
+        '<div class="call-note"><b>'+note+'</b><span>'+facts+'</span></div>' :
+        '<button data-pick="read" class="call-open">資料を見る　›</button>';
       const html = '<div class="call"><div class="call-title">' + phone + '<strong>' + title +
-        '</strong><small>' + (round+1) + ' / 3</small></div><div class="call-note"><b>' +
-        note + '</b><span>' + facts + '</span></div>' + buttons + '</div>';
+        '</strong><small>' + (round+1) + ' / 3</small></div>' + reference + buttons + '</div>';
       return {speaker:item.who, say, html, action:'この返事をする', ready:picked >= 0 && replies.length < 3};
     },
     pick(id) {
+      if (id === 'read') reading = true;
       if (replies.length < 3 && /^[012]$/.test(id)) picked = Number(id);
     },
     commit() {
       if (picked >= 0 && replies.length < 3) {
         replies.push(order[replies.length][picked] === 0);
-        picked = -1;
+        picked = -1; reading = false;
       }
       return replies.length === 3;
     },

@@ -49,7 +49,7 @@ function dismissResume(){
  if(!resumeHold)return;
  resumeHold=null;last=0;
 }
-function display(k,html){
+function display(k,html,phoneRoute){
  if(k!=='restore')pendingRestore=null;
  if(menu==='songs'&&k!=='songs')stopSong();
  dismissResume();
@@ -64,13 +64,14 @@ function display(k,html){
     ['clinic','finance','work','offer','privacy','watch','fire','social','fan','nyasa'].includes(k))
   html+=btn('check-result','判定を見る','link');
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
- if(typeof formatPhone==='function')formatPhone(k);
+ if(typeof formatPhone==='function')formatPhone(k,phoneRoute);
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
  if(!popup.open)showDialog();
  else if(changed)for(const child of popup.children||[])revealPage(child);
  popup.scrollTop=0;last=0;
 }
 function close(){
+ if(typeof resetPhone==='function')resetPhone();
  pendingRestore=null;
  if(menu==='songs'){stopSong();previewSongs=false}
  stopThriller();
@@ -391,6 +392,7 @@ function lab(){
  const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
  display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>'+trialNotice+'</small>'+
  (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','お試しを終了','mint')):'')+
+ (testEdition?'<a class="labMorning" href="https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-morning.html" target="_blank" rel="noopener noreferrer" style="color:#a3f1e7;display:block;padding:10px">朝７時から試す　出社・在宅 ↗</a>':'')+
  btn('allSongs','全'+songbook.length+'曲を確認する')+btn('compareHome','成長と住まいを見比べる','mint')+
  '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
  '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+

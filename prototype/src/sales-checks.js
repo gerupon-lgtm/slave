@@ -4,10 +4,13 @@ function addSalesChecks(add){
   v.day=36;v.clock=(35*24+7)*3600;v.diary.mornings=35;v.catId=1;
  }
  for(const [id,label] of Object.entries({...salesTitles,warning:'全件お任せの予告'})){
-  add('job-'+id,label,id==='warning'?'今期４件目。担当すると全件お任せを回避できます。':
+  add('job-'+id,label,id==='warning'?'今期４件目。これまでの３件はお任せで、今は−３点です。':
    '速さを選んで始めます。結果を見たら勤務に戻り、スマホの「仕事」で業績を確認できます。',v=>{
    home(v);
-   if(id==='warning')careerFixture(v,'',true);
+   if(id==='warning'){
+    careerFixture(v,'',true);
+    for(const job of v.work.career.jobs)job.points=-1;
+   }
    else v.work=freshWork();
    v.work.switched=['sales','flow','memo','meet','load','demo'].includes(id);
    workBegin(v,true);workAdvance(v,600);

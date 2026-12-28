@@ -5,10 +5,10 @@ function workTime(n){
 function workButton(action,label,style=''){
  return btn('work-'+action,label,style);
 }
-function workPage(title,body,home=false,back='menu'){
+function workPage(title,body,home=false,back='menu',route){
  const parent=home?'phone':'work-'+back;
  const links=row(home?'':workButton(back,back==='reviews'?'業績に戻る':'仕事に戻る','link'),btn('back','スマホを閉じる','link'));
- display('work','<section class="work phoneBody" data-phone-back="'+parent+'">'+heading(title)+body+links+'</section>');
+ display('work','<section class="work phoneBody" data-phone-back="'+parent+'">'+heading(title)+body+links+'</section>',home?workMenu:route);
 }
 function workBadge(){
  const c=coatFor(s.coatId);
@@ -130,7 +130,7 @@ function workMore(){
  if(typeof fireLinks==='function')body+=fireLinks(s);
  if(!workDesk(s))body+=btn('watch-menu','機材と見守り');
  if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
- workPage('会社の手帳・その他',body);
+ workPage('会社の手帳・その他',body,false,'menu',workMore);
 }
 function workHistory(){
  const w=workInfo(s);
@@ -174,7 +174,7 @@ function workDates(offset=1,from=0){
  const go=i=>'dates-'+i+'-'+from;
  body+=row(offset>1?workButton(go(offset-page),'‹ 前の４日'):'',workButton(go(offset+page),'次の４日 ›'))+
   '<small>予約の変更・取消は、前日の就寝まで。</small>';
- workPage(from?'変更先の勤務日':'勤務予定・有休の申請',body);
+ workPage(from?'変更先の勤務日':'勤務予定・有休の申請',body,false,'menu',()=>workDates(offset,from));
 }
 function workPlanPage(day,from=0,reason='personal'){
  const w=workInfo(s),reserved=workBooking(w,day),held=s.offer?.current?.hold===day&&s.offer.current.phase==='dates';
@@ -290,7 +290,7 @@ function workReturnToBoard(){
  if(typeof close!=='function'){workMenu();return}
  close();draw(s);hud();
 }
-function workDeskAction(action){
+function workDeskAction(action,selected=0){
  const [op,key]=action.split('-');
  if(action==='finish'&&typeof salesPlan==='function'){
   const j=salesPlan(s);
@@ -331,7 +331,7 @@ function workDeskAction(action){
   }
   if(action==='back'){d.watching=false;return true}
   if(action==='watch'&&!d.office){d.watching=true;d.focus=0;return true}
-  const cams=watchCameras(v),cam=deskCamera(v);
+  const cams=watchCameras(v),cam=selected?cams.find(c=>c.id===selected):deskCamera(v);
   if(!d.office||!cam)return false;
   if(action==='switchcam'&&cams.length>1){
    d.cam=cams[(cams.indexOf(cam)+1)%cams.length].id;
@@ -455,6 +455,8 @@ function deskMessage(w,d,lunch){
  if(!d.office&&w.sales?.special&&!w.sales.job&&workClock(s)>=840&&workClock(s)<900)
   return s.name+'が会議に飛び入り。上司「発言は順番にね」';
  if(!d.office&&w.sales?.lap&&workClock(s)>=570&&workClock(s)<660)return s.name+'が膝に乗ってきた。そっと仕事を続けよう。';
+ const plan=w.sales?.job;
+ if(plan?.status==='planned'&&workClock(s)<plan.at)return workAt(plan.at)+'ごろ　営業部から依頼予定';
  return d.office?'カタカタ……。今日も書類が山積みだ。':'Web会議中。パソコンの向こうから声がする。';
 }
 function workHud(){

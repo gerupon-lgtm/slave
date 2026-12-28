@@ -21,5 +21,6 @@ header .who{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #main .report [data-action="back"]{width:100%}
 #main .readycard.warn{grid-template-rows:57px 33px 55px 24px 58px}
 #main .readycard.warn .pixel{height:57px;width:65px}
+#main .readycard .familiar{color:#12625f;font-size:14px}
 #main .readycard .warning{color:#8a3029;background:#ffe4c3;padding:2px 8px;border-radius:6px;font-size:14px}
 #main .headR .audioToggle{white-space:nowrap;color:#fff6df;background:#373557;font-size:14px;min-width:58px;padding-inline:4px}

@@ -123,7 +123,15 @@ function nyGiftLine(i){
  return '<div class="nyGift">'+nyGiftArt(i)+'<div><b>'+nyBrokers[i]+'</b><small>記念品　'+nySouvenirs[i]+'</small></div></div>';
 }
 let nyPageHTML='',nyReturn=null,nyPending=null;
-function nyShow(title,body,tab='',sheet=false){
+// Pending quotes belong to the visible form only. A trip through 注意 or
+// broker selection can be reversed without committing or re-quoting it.
+function nyRoute(render,key){
+ const html=nyPageHTML,notice=nyReturn,pending=nyPending&&{...nyPending};
+ return {render,key,resume(){
+  nyPageHTML=html;nyReturn=notice;nyPending=pending&&{...pending};
+ }};
+}
+function nyShow(title,body,tab='',sheet=false,render,key){
  const tabs=nyTabs.map(([id,text])=>nyBtn(id,text,tab===id?'mint':'')).join('');
  const broker=s.nyasa.broker;
  const logo=tab==='news'||!broker?'':'<span class="nyMini">'+nyLogos[broker]+'</span>';
@@ -132,17 +140,17 @@ function nyShow(title,body,tab='',sheet=false){
  const footer=sheet?'':rent+row(nyBtn('menu','NYASAトップ','link'),btn('back','スマホを閉じる','link'));
  nyPageHTML='<section class="nyasa phoneBody'+(sheet?' nySheet':'')+'">'+label+
   (['home','choose','order'].includes(tab)?'':'<nav aria-label="NYASAのメニュー">'+tabs+'</nav>')+heading(title)+body+footer+'</section>';
- display('nyasa',nyPageHTML);
+ display('nyasa',nyPageHTML,nyRoute(render,key));
 }
 function nyWarning(type){
- if(type==='read')nyReturn={html:nyPageHTML,value:nyText('nyAmount'),scroll:typeof popup==='undefined'?0:popup.scrollTop,
+ if(type==='read')nyReturn={html:nyPageHTML,route:typeof phoneSheet==='undefined'?null:phoneSheet?.route,value:nyText('nyAmount'),scroll:typeof popup==='undefined'?0:popup.scrollTop,
   fields:['nyFilter','nyDelay'].map(id=>[id,nyText(id)])};
  const actions=type==='first'?row(nyBtn('guide','ガイドを見る','sun'),nyBtn('later','あとで'),btn('back','閉じる')):
   type==='order'?row(nyBtn('confirm','注文内容へ','sun'),nyBtn('assets','やめておく')):nyBtn('return','元の画面に戻る','mint');
  display('nyasa','<section class="nyasa nySheet nyCaution">'+heading('NYASAを開く前に')+
   '<p><b>NYASAは『下僕の日常』の中だけの架空のサービスです。</b>証券会社・商品・ニュースはゲーム専用です。使うのはゲーム内コインだけ。実際の取引はできません。</p>'+
   '<h3>実際の投資を考える方へ</h3><p>このゲームは投資の勧誘や助言を目的としていません。現実の投資では元本を下回り、損失が生じることがあります。金融庁などの資料で基礎を学び、商品の交付目論見書で費用やリスクを確認し、ご自身で判断してください。本ゲームを参考にした実際の投資による損失について、制作者は責任を負いかねます。</p>'+
-  actions+'</section>');
+  actions+'</section>',nyRoute(null,'warning-'+type));
 }
 function nyGuide(i,choice=0){
  const titles=['投資信託って何？','同じ額でも、何口買える？','分配金はどこから？','ここからはゲームのルール'];
@@ -182,7 +190,7 @@ function nyDesk(){
   row(nyBtn('assets','保有商品・売却'),nyBtn('history-0','運用の記録'))+
   nyBtn('news','週刊ニャーサ経済ニュース'+(issue.read?'':'　●'))+
   (id?tip+nyBtn('diary','記念品と思い出','link'):'<small>初めての購入・積立で証券会社を選べます。</small>')+
-  nyBtn('guide','はじめてのNYASA','link'),'home',true);
+  nyBtn('guide','はじめてのNYASA','link'),'home',true,nyDesk);
 }
 function nyQuoteLine(i){
  const f=s.nyasa.funds[i];
@@ -190,7 +198,7 @@ function nyQuoteLine(i){
 }
 function nyFundsPage(){
  nyShow('商品・売買','<p>１コインから。数字が大きいほど値動きや投資先の偏りに注意。１でも元本割れがあります。</p>'+
-  nyFunds.map((item,i)=>nyBtn('fund-'+i,item.name+'<small>リスク '+(i+1)+'／５　'+(item.cap?'分配あり・０の週も':'分配なし')+'</small>'+nyQuoteLine(i))).join(''),'funds');
+  nyFunds.map((item,i)=>nyBtn('fund-'+i,item.name+'<small>リスク '+(i+1)+'／５　'+(item.cap?'分配あり・０の週も':'分配なし')+'</small>'+nyQuoteLine(i))).join(''),'funds',false,nyFundsPage);
 }
 function nyFundPage(i){
  const item=nyFunds[i],f=s.nyasa.funds[i],held=f.units!=='0'||f.carry!=='0';
@@ -201,7 +209,7 @@ function nyFundPage(i){
   nyBtn('div-'+i,(f.reinvest?'再投資':'現金で受取')+'　変更する');
  else body+='<p>分配なし。売却時に受け取ります。</p>';
  nyShow(item.name,body+row(nyBtn('buy-'+i,'購入する','sun'),nyBtn('save-'+i,'積立を設定'))+
-  (held?nyBtn('sell-'+i,'保有分を売却'):'')+nyBtn('funds','商品の一覧へ','link'),'funds');
+  (held?nyBtn('sell-'+i,'保有分を売却'):'')+nyBtn('funds','商品の一覧へ','link'),'funds',false,()=>nyFundPage(i));
 }
 function nyAssets(){
  const a=s.nyasa,held=a.funds.reduce((sum,f)=>sum+nyWorth(f),0n),value=nyasaValue(s);
@@ -220,7 +228,7 @@ function nyAssets(){
  }).join('');
  body+=positions||'<p>今は保有している投資信託がありません。商品ごとの試算は無料で読めます。</p>';
  body+='<p>時価 '+nyFmt(held)+'　端数計 '+nyFmt(value-held)+'<br>うち現金側 '+nyFmt(a.dust)+'</p><small>売却・現金分配の端数は合算し、整数分だけ財布へ。買付の余りは同じ商品で繰り越し、全売却時に合流します。</small>';
- nyShow('資産',body,'assets');
+ nyShow('資産',body,'assets',false,nyAssets);
 }
 function nyPeriods(n){
  const r=nyPeriod(s,n);
@@ -243,14 +251,18 @@ function nyHistory(page){
  body+=row(page?nyBtn('history-'+(page-1),'新しい記録'):'',rows.length>page*7+7?nyBtn('history-'+(page+1),'前の記録'):'');
  nyShow('取引と積立の記録',body+nyBtn('assets','資産に戻る','link'),'assets');
 }
-function nyDiary(){
+function nyDiary(inBook=false,markDay=0){
  const a=s.nyasa,lines=['「今日は、ここから」しおりの隅に、小さな足跡。','あのころと同じ箱。今は前足だけ入る。','桁を数える指を、猫の目が追っている。','「ひと月働いた分か……」キーボードの上でひと休み。','この部屋で過ごした１年を振り返った。','「そろそろ、仕事辞めてもいいかなぁ」猫はひとつあくび。'];
  const first=a.trades.find(x=>x[2]==='auto');
- let html=first?'<p>初めての積立　'+first[0]+'日目　'+nyFunds[first[1]].short+' '+first[7]+' コイン</p>':'';
+ let html=first&&(!markDay||first[0]===markDay)?'<p>初めての積立　'+first[0]+'日目　'+nyFunds[first[1]].short+' '+first[7]+' コイン</p>':'';
  for(const [day,name,bits] of a.marks){
+  if(markDay&&day!==markDay)continue;
   html+='<article><h3>'+day+'日目　'+esc(name)+'と</h3>'+nyMarkLabels.map((label,i)=>bits&(1<<i)?'<p><b>'+label+'</b><br>'+lines[i]+'</p>':'').join('')+'</article>';
  }
- nyShow('NYASAの思い出',(a.broker?nyGiftLine(a.broker):'')+(html||'<p>暮らしの中で迎えた節目を、ここに残します。</p>')+
+ const memories=(a.broker?nyGiftLine(a.broker):'')+(html||'<p>暮らしの中で迎えた節目を、ここに残します。</p>');
+ if(inBook)return display('nyBook','<section class="notebook"><div class="bookTitle">'+heading('NYASAの思い出')+btn('journal-return','手帳へ')+
+  '</div><div class="nyasa guideScroll" tabindex="0">'+memories+'</div></section>');
+ nyShow('NYASAの思い出',memories+
   '<small>値下がりや大きな買い物で見通しは変わります。売却や退職の手続きは行いません。</small>'+nyBtn('assets','資産に戻る'),'assets');
 }
 function nyPlans(focus=''){
@@ -269,7 +281,7 @@ function nyPlans(focus=''){
    row(nyBtn((p.paused?'resume-':'pause-')+i,p.paused?'再開':'休止'),nyBtn('remove-'+i,'解除','link'))+'</article>';
  });
  const add=nyFunds.map((item,i)=>a.plans.some(p=>p.i===i)?'':nyBtn('save-'+i,item.name+'　＋')).join('');
- nyShow('積立',body+(add?'<h3>積立に追加</h3>'+add:'')+nyBtn('history-0','購入と見送りの記録','link'),'plans');
+ nyShow('積立',body+(add?'<h3>積立に追加</h3>'+add:'')+nyBtn('history-0','購入と見送りの記録','link'),'plans',false,nyPlans);
 }
 function nyOrder(kind,i,error=''){
  const a=s.nyasa,f=a.funds[i],plan=a.plans.find(p=>p.i===i),sell=kind==='sell',save=kind==='save';
@@ -403,7 +415,8 @@ function nyNews(filter=5,opened='',legacy=false){
    (legacy?'':nyBtn('fund-'+(x.story%5),'関係する商品へ','link'))+'</article>';
  }
  if(!list.some(show))body+='<p>この商品の記事はまだ届いていません。</p>';
- nyShow('週刊ニャーサ経済ニュース',body,'news');
+ nyShow('週刊ニャーサ経済ニュース',body,'news',false,()=>nyNews(filter,opened,legacy),
+  (legacy?'old-':'')+(list.some(x=>x.week===opened)?'story':'news'));
 }
 function nyasaAction(id){
  const key=id.slice(6);
@@ -418,7 +431,8 @@ function nyasaAction(id){
  }
  if(key==='warning')return nyWarning('read');
  if(key==='return'&&nyReturn){
-  display('nyasa',nyPageHTML=nyReturn.html);
+  nyPageHTML=nyReturn.html;
+  display('nyasa',nyPageHTML,nyReturn.route||nyRoute());
   if(typeof document!=='undefined'){
    const input=document.getElementById('nyAmount');
    if(input)input.value=nyReturn.value;

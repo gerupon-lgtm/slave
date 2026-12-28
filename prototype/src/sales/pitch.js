@@ -19,6 +19,13 @@ const makePitch=(()=>{
   ['車輪','移動しやすいように','車輪','を付けました。','移動も簡単','wheel'],
   ['節電','使わないときは','節電','モードに入ります。','省エネ設計','power']
  ];
+ // Decoys share a stem or topic with the cue. Never show a separate visual go signal.
+ const decoys={
+  quiet:'会議室の静けさも大切です。',size:'小物を置く場所も確保できます。',
+  stack:'まずは要点をまとめます。',reverse:'紙の送り方も工夫しました。',
+  strip:'細かな点にも配慮しました。',bin:'窓口へのご要望を受けて、',
+  wheel:'台車を使わずに運べます。',power:'節約の工夫はほかにも。'
+ };
  const random=a=>a[Math.floor(drawRandom()*a.length)];
  let previous='';
  function audience(mood,remote){
@@ -61,6 +68,8 @@ const makePitch=(()=>{
    const at=start+random([2.55,2.95,3.45,3.8]),until=at+1.64,end=until+1.55;
    const b={at,until,start,end,card,answer:null};start=end;return b
   });
+  // Keep the random clock sequence of old attempts independent from the new dialogue.
+  const lead=beats.map(({card},i)=>!opts.legacy&&(taskLevel||i%2===0)?decoys[card[5]]:'');
   const current=t=>beats.findIndex(b=>t<b.end);
   const state=t=>{
    let idx=current(t);
@@ -69,7 +78,7 @@ const makePitch=(()=>{
    return {idx,b,stage:b.answer||(passed?'late':t>=b.at?'go':'listen')}
   };
   const count=()=>beats.filter(b=>b.answer==='yes').length;
-  const label={listen:'説明中',go:'注目している',yes:'いいタイミング！',early:'少し早かった',late:'少し遅かった'};
+  const label={listen:'説明中',go:'説明中',yes:'いいタイミング！',early:'少し早かった',late:'少し遅かった'};
   function project(idx){
    const item=idx>=0?deck[idx]:null;
    return '<div>'+picture(item?.[5]||'default')+'</div><div><small>新型シュレッダー</small><b>'+(item?item[4]:opts.manager?'営業所の報告':'製品のご紹介')+'</b></div>'
@@ -83,7 +92,8 @@ const makePitch=(()=>{
   }
   function paint(panel,t){
    const {idx,b,stage}=state(t),p=panel.querySelector('.pt');if(!p)return;
-   const key=idx+stage;
+   const intro=lead[idx]&&t<b.at-1.2;
+   const key=idx+stage+intro;
    if(p.dataset.frame===key)return;
    p.dataset.frame=key;
    p.querySelector('.pt-bar span').textContent=(idx+1)+' / 4';
@@ -93,11 +103,10 @@ const makePitch=(()=>{
    p.querySelector('.pt-crowd').innerHTML=crowd[stage]+'<b>'+label[stage]+'</b>';
    const c=p.querySelector('.pt-cue');
    c.className='pt-cue '+stage;
-   c.innerHTML=finished?(success?'✓　説明とぴったり！':'次は合図の言葉で送ろう'):'合図　「'+b.card[0]+'」'+(cue?'　今だ！':'');
+   c.innerHTML=finished?(success?'✓　説明とぴったり！':'次は合図の言葉で送ろう'):'合図　「'+b.card[0]+'」';
    const s=document.querySelector('#say div');
-   if(s)s.innerHTML=waiting?b.card[1]+'…':b.card[1]+'<br>'+
-     (cue||success?'<strong class="pt-key">'+b.card[2]+'</strong>':b.card[2])+b.card[3];
-   const action=document.querySelector('[data-action="commit"]');if(action){action.disabled=finished;action.classList.toggle('turn-now',cue)}
+   if(s)s.innerHTML=waiting?(intro?lead[idx]:b.card[1]+'…'):b.card[1]+'<br>'+b.card[2]+b.card[3];
+   const action=document.querySelector('[data-action="commit"]');if(action)action.disabled=finished;
   }
   function commit(t){
    const {b,stage}=state(t);

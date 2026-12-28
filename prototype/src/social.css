@@ -14,6 +14,13 @@
 .social .socialChoice small{grid-column:1/-1}
 .social .socialChoice span{color:#ffdb85}
 .social .socialStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#popup .albumPick img{display:block;margin:auto;width:100%;max-width:min(114px,16dvh);image-rendering:pixelated;border-radius:4px}
+#popup .albumPick button{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px;margin:0}
+#popup .albumPick small{text-align:center;margin:0}
+.social .albumPick:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+#popup .albumPick>:only-child img{max-width:min(220px,31dvh)}
+#popup .albumPick>div{color:#26203a;text-align:center}
+#popup .albumPick>div small{color:inherit}
 .social .socialStrip.single{grid-template-columns:minmax(0,1fr)}
 .social .socialStrip figure{margin:0;padding:4px;background:#fff1d0;border-radius:6px;color:#26203a;text-align:center}
 .social .socialStrip canvas{display:block;margin:auto;width:100%;height:auto;max-width:280px;image-rendering:pixelated;border-radius:4px}

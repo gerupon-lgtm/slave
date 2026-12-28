@@ -260,7 +260,14 @@ function watchSpace(){
   '素材の使用量 '+used+'％ ／ 64 MiB</p>'+((used>=90||s.watch?.full)?row(btn('dump','書き出す'),watchBtn('album','整理する')):'');
 }
 function watchMenu(){
- if(watchOffice(s))return workMenu();
+ if(watchOffice(s)){
+  if(trial||!workDesk(s))return workMenu();
+  const cameras=watchCameras(s);
+  return workPage('見守りカメラ',cameras.length?
+   '<small>'+(workLunch(s)?'昼休み中は自由に見られます。':'開いている間はサボり時間に数えます。')+'</small>'+
+    (cameras.length===1?workButton('watch','見守りを開く','mint'):watchCoverage(s)):
+   '<p>帰宅後に「機材と見守り」でカメラを設置できます。</p>');
+ }
  const cameras=watchCameras(s);
  watchPage('機材と見守り',watchSpace()+
   '<p>設置中 '+cameras.length+'台　記録 '+(s.watch?.media.length??0)+'件</p>'+
@@ -437,6 +444,7 @@ function watchAction(id){
  const [,action,arg,b,c,pocket]=id.split('-'),n=Number(arg),other=Number(b);
  if(action==='menu')return watchMenu();
  if(action==='enter'&&menu==='work'){
+  if(!trial&&workDesk(s)&&watchOffice(s))return workDeskAction('watch',n);
   if(financeCommit(v=>watchOpen(v,n,true)))watchLivePage(n);
   return;
  }

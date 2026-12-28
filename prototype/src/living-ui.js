@@ -21,7 +21,7 @@ function livingMenu(){
   card('food','特別なごはん',count?'取り置き '+count+'食　もう一度出せます':'高級猫缶・記念日のおやつ・最近の好み')+
   card('machines','家電と押し入れ','今のまま寝ると、明日の自由時間 ＋'+livingBonus(s)+'分')+
   card('guards','予防と修繕',repairs?'見積もり '+repairs+'件　直すかどうかは自由です':'カバー・爪とぎ器・滑り止め')+
-  btn('estate-menu','住まいと家計へ','link')+btn('back','部屋に戻る','link')+'</section>');
+  btn('estate-menu','住まいと家計へ','link')+btn('back','部屋に戻る','link')+'</section>',livingMenu);
 }
 function livingShopButton(id){
  const item=livingQuote(s,id);

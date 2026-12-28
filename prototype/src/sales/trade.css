@@ -56,6 +56,8 @@ section{display:flex;flex-direction:column;gap:11px;padding:13px 13px 15px;min-h
 .pick button{flex:1;min-height:44px;padding:5px 0 7px;color:#382840;background:#fffdf5;box-shadow:inset 0 -3px #d9b48a;border:1.5px solid #92694b;font-size:16px}
 .pick button[aria-pressed="true"]{background:#126b62;color:#fffbea;border-color:#0a514a;box-shadow:inset 0 -3px #094844}
 .pick button[aria-pressed="true"]::before{content:"✓ ";font-size:13px}
+#main .pick button:disabled{cursor:default;color:#827675;background:#e7dbc1;box-shadow:inset 0 -3px #c6b89c;border-color:#ad9880}
+#main .ctas .sun:disabled{cursor:default;background:#504e68;border-color:#746e8c;color:#c7c3d4;box-shadow:inset 0 -4px #29243f}
 .h{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:15px}
 .h small{font-size:13px}
 .num{font-size:20px}

@@ -191,7 +191,7 @@ function changeMoment(id){
   socialKeepPhotos(s);
   const before=s.diary.photos,old=pasted(s.day),length=s.log.length;
   const list=(before||[]).filter(m=>m.day!==s.day);
-  if(old?.kind!==previewMoment.kind)list.push(previewMoment);
+  if(old?.kind!==previewMoment.kind)list.push({...previewMoment});
   s.diary.photos=list;
   if(list.includes(previewMoment)&&!s.log.some(l=>l.startsWith(s.day+'日目　')))note(s,'今日の一枚を手帳に貼った。');
   if(!trial&&!save(true)){

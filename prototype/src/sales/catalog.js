@@ -1,10 +1,12 @@
+// New jobs learn one step at a time. A saved 0.115 job keeps its original puzzle.
+const taskLevel=opts.legacy?0:opts.level||0;
 const catalog=[
  {id:'call',name:'クレーム対応',tag:'返事を選ぶ',tune:'sales',factory:makeCall,
-  ask:'お客さまから、お困りの連絡だよ。<br>まずは話を聞いてみよう。',rule:'返事を１つ選んで伝えよう。<br>やり取りは３回だよ。'},
+  ask:'お客さまから、お困りの連絡だよ。<br>まずは話を聞いてみよう。',rule:'返事を選んで３回伝えよう。<br>資料を見ても時計は進むよ。'},
  {id:'flow',name:'業務改善',tag:'応援を送る',tune:'proof',factory:makeFlow,
-  ask:'印刷の仕事が増えてきたね。<br>２人、手伝いに出せるよ。',rule:'遅い工程に応援を送ろう。<br>２人を同じ所に送ってもＯＫ。'},
+  ask:'印刷の仕事が増えてきたね。<br>応援に行けるのは'+(taskLevel?'３':'２')+'人だよ。',rule:'全工程で目標を満たそう。<br>同じ所に何人送ってもＯＫ。'},
  {id:'route',name:'納品ルート',tag:'地図をたどる',tune:'proof',factory:makeRoute,
-  ask:'今日の納品先は３店だよ。<br>いちばん短い道を探してくれる？',rule:'会社から回る順に店をタップ。<br>最後のお店でゴール！'},
+  ask:'今日の納品先は'+(taskLevel===2?'４':'３')+'店だよ。<br>いちばん短い道を探してくれる？',rule:'会社から回る順に店をタップ。<br>最後のお店でゴール！'},
  {id:'order',name:'ぴったり発注',tag:'箱を選ぶ',tune:'sales',factory:makeOrder,
   rule:'注文ぴったりに３箱選ぼう。<br>同じ箱を何度選んでもＯＫ。'},
  {id:'memo',name:'電話メモ',tag:'注文を覚える',tune:'proof',factory:makeMemo,
@@ -16,7 +18,7 @@ const catalog=[
  {id:'cost',name:'仕入れ比べ',tag:'送料も足す',tune:'sales',factory:makeCost,
   ask:'今日は事務用品の仕入れだよ。<br>３社から見積もりが届いてる。',rule:'送料込みで一番安い会社を選ぼう。<br>送料は１注文につき１回だよ。'},
  {id:'load',name:'荷台パズル',tag:'荷物を積む',tune:'proof',factory:makeLoad,
-  ask:'出荷前に積み方を考えよう。<br>３つとも載せられるかな？',rule:'左の荷物から順に積もう。<br>赤い●を置くマスをタップ！'},
+  ask:'出荷前に積み方を考えよう。<br>'+(taskLevel?'４':'３')+'つとも載せられるかな？',rule:'左の荷物から順に積もう。<br>赤い●を置くマスをタップ！'},
  {id:'photo',name:'カタログ撮影',tag:'シャッター',tune:'proof',factory:makePhoto,
   ask:['この新商品、カタログに載せたいな。<br>撮影台で３枚撮ってくれる？','借りた撮影台、もう届いてる？<br>自宅で新商品を撮ってみよう。'],
   rule:'回る箱のロゴが正面に来たら撮影。<br>反射の少ない１枚を選ぼう。'},
@@ -28,8 +30,8 @@ const catalog=[
   rule:'切る、フィルムを通す、とじる。<br>▼が緑の中に来たらタップ！'},
  {id:'pitch',name:'プレゼン',tag:'画面を送る',tune:'sales',factory:makePitch,
   ask:['新型シュレッダーを紹介しよう。<br>お客様が会議室で待ってるよ。','オンライン商談の時間だよ。<br>画面を共有して新商品を紹介しよう。'],
-  rule:'合図の言葉を下僕が話したら、<br>「スライドを送る」を押そう。'},
- {id:'sales',name:'商談・価格交渉',tune:'sales',ask:'小麦堂から注文の相談です。<br>開店フェアのチラシ、1,000枚。',rule:'注文数と単価を選び、黒字を目指そう。<br>提案は３回まで。'},
+  rule:'合図の言葉が出たら送ろう。<br>似た言葉に気をつけて！'},
+ {id:'sales',name:'商談・価格交渉',tune:'sales',get ask(){return trade.brief},rule:'黒字を目指そう。赤字なら見送りも。<br>枚数と単価の提案は３回まで。'},
  {id:'proof',name:'間違い探し',tune:'proof',ask:'小麦堂のチラシの校正刷りです。<br>印刷前の確認をお願いします。',rule:'校正刷りの違いに赤丸を３つ付けよう。<br>時間が来たら、そのまま提出。'}
 ];
 const managerTasks={

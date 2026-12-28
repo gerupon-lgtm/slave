@@ -9,9 +9,9 @@ const socialCounter=v=>'<div class="socialCounter"><span>自由時間 <b>'+workI
 const socialBox=body=>'<div class="socialCard">'+body+'</div>';
 const socialSite=i=>socialMedia[i].name;
 const socialNotice=message=>message?'<p class="socialNote" role="status">'+esc(message)+'</p>':'';
-function socialPage(label,html,top=false){
+function socialPage(label,html,top=false,render){
  display('social','<section class="estate social">'+heading(label)+html+(top?'':socialBack())+
-  btn('back','部屋に戻る','link')+'</section>');
+  btn('back','部屋に戻る','link')+'</section>',render);
 }
 function socialCommit(change){
  let full=false;
@@ -46,7 +46,7 @@ function socialMenu(message=''){
    socialCounter(s)+socialNotice(message)+'<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
    '<div class="socialGrid">'+items+'</div><small>１日１本。ゲーム内だけで公開。</small>'+
    row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
-   row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>');
+   row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>',socialMenu);
  }
  socialPage('ゲーム内SNS',socialCounter(s)+socialNotice(message)+
   '<div class="socialId"><b>'+esc(socialName(s))+'</b><small>今週の話題　'+socialTopics[socialTrend(a.date)]+'</small></div>'+
@@ -141,6 +141,23 @@ function socialEditor(id,message=''){
   socialButton('menu','下書きを置いて戻る','mint')+socialButton('erase-'+id,'下書きを消す','link'));
  socialPaint(d,parts);
 }
+function albumChoices(channel){
+ return socialSources(s,channel,true).filter(x=>x.m.kind==='snapshot');
+}
+function socialAlbum(id,index,page){
+ // id 0 starts a new draft with the explicitly selected album photograph.
+ const d=id?socialDraft(s,id):null;
+ const photos=albumChoices(d?.channel??index),used=d?socialParts(s,d).map(x=>x.key):[];
+ const cards=photos.slice(page*4,page*4+4).map(x=>{
+  const label=photoImage(x.m)+'<small>'+x.day+'日目　'+clockMark(x.m.clock)+'</small>';
+  return used.includes(x.key)?'<div>'+label+'選択中</div>':
+   socialButton((d?'choose-'+id+'-'+index:'startphoto-'+index)+'-'+x.ref,label);
+ }).join('');
+ socialPage('写真アルバム','<p>'+(d?'使いたい写真を選んでください。':socialSite(index)+'の下書きに使う写真を選んでください。')+'</p><div class="socialStrip albumPick">'+cards+'</div>'+
+  (photos.length>4?row(page?socialButton('album-'+id+'-'+index+'-'+(page-1),'前の４枚'):'',
+   (page+1)*4<photos.length?socialButton('album-'+id+'-'+index+'-'+(page+1),'次の４枚'):''):'')+
+  (d?socialButton('pick-'+id+'-'+index+'-0','場面を選ぶに戻る'):''));
+}
 function socialPicker(id,index,page){
  const d=socialDraft(s,id);
  if(!d)return socialMenu();
@@ -150,7 +167,7 @@ function socialPicker(id,index,page){
   return used.includes(x.key)?'<p>選択中　'+esc(x.label)+'</p>':
    socialButton('choose-'+id+'-'+index+'-'+x.ref,'<b>'+esc(x.label)+'</b><small>'+label+'</small>','socialChoice');
  }).join('');
- socialPage('場面を選ぶ',cards+socialPager('pick-'+id+'-'+index+'-',list.length,page)+
+ socialPage('場面を選ぶ',(albumChoices(d.channel).length?socialButton('album-'+id+'-'+index+'-0','写真アルバムから選ぶ','mint'):'')+cards+socialPager('pick-'+id+'-'+index+'-',list.length,page)+
   socialCaptureLink()+socialButton('edit-'+id,'編集に戻る','mint'));
 }
 function socialPager(prefix,count,page){
@@ -186,7 +203,7 @@ function socialPosts(page=0,message=''){
  }).join('');
  socialPage('投稿と反響',socialNotice(message)+summary+
   '<p>「翌日へ」で増えた分を精算します。</p>'+
-  (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'));
+  (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'),false,()=>socialPosts(page));
 }
 function socialArticle(id,message=''){
  const p=socialPost(s,id);
@@ -241,6 +258,15 @@ function socialDesign(i,k){
  socialPage('絵柄を選ぶ','<p>'+socialSite(i)+'の公開作を使えます。</p>'+
   socialButton('gift-'+i+'-'+k+'-design-0','標準の肉球柄','mint')+items+socialButton('gifts','記念品に戻る'));
 }
+function socialDrafts(){
+ return socialPage('下書き',socialCounter(s)+(s.social.drafts.map(d=>
+  socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+(d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('')||'<p>まだ下書きはありません。<br>途中まで作った投稿の続きはここから。</p>')+socialCaptureLink(),false,socialDrafts);
+}
+function socialMore(){
+ return socialPage('お仕事と特典',(typeof offerLinks==='function'?offerLinks(s):'')+
+  socialButton('gifts','記念品')+btn('fan-menu','事務所の受取箱')+btn('cash-reports','反響と入金を見る')+btn('privacy-menu','住まいの相談')+
+  socialButton('rates','ビュー報酬の目安','link'),false,socialMore);
+}
 function socialAction(id){
  if(!ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||blocked&&!trial)return;
  if(id==='social-menu'){
@@ -252,17 +278,20 @@ function socialAction(id){
  const [,command,key,arg,extra,source]=id.split('-'),n=Number(key),k=Number(arg);
  const edit=()=>socialEditor(n),article=()=>socialArticle(n);
  function change(fn,after){if(socialCommit(fn))after()}
- if(command==='drafts')return socialPage('下書き',socialCounter(s)+(s.social.drafts.map(d=>
-  socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+(d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('')||'<p>まだ下書きはありません。<br>途中まで作った投稿の続きはここから。</p>')+socialCaptureLink());
- if(command==='more')return socialPage('お仕事と特典',(typeof offerLinks==='function'?offerLinks(s):'')+
-  socialButton('gifts','記念品')+btn('fan-menu','事務所の受取箱')+btn('cash-reports','反響と入金を見る')+btn('privacy-menu','住まいの相談')+
-  socialButton('rates','ビュー報酬の目安','link'));
+ if(command==='drafts')return socialDrafts();
+ if(command==='more')return socialMore();
  if(command==='rates')return socialPage('ビュー報酬の目安','<p>ゲームの翌朝、増えた分だけ入金。額は作品ごとの累計です。</p>'+
   socialMedia.map((m,i)=>socialBox('<b>'+m.name+'</b><small>'+socialTiers.slice(1).map((x,k)=>socialNumber(x)+' ビューで '+socialRates[1][i][k+1]).join('<br>')+'</small>')).join(''));
  if(command==='profile')return socialProfile();
  if(command==='role')return change(v=>{v.social.role=n;return true},socialProfile);
+ if(command==='album')return socialAlbum(n,k,Number(extra));
+ if(command==='startphoto'){
+  let created;
+  return change(v=>!!(created=socialCreate(v,n,arg)),()=>socialEditor(created));
+ }
  if(command==='new'){
   if(s.social.drafts.length>=5)return socialMenu('下書きは５本まで。完成品を投稿するか、下書きを整理してください。');
+  if(!socialSources(s,n).length&&albumChoices(n).length)return socialAlbum(0,n,0);
   if(!socialSources(s,n).length)return socialPage(socialSite(n),
    '<p>'+(n===2?'動画を１本':'写真や動画を')+'撮ってみましょう。今日の一枚や図鑑の対応する場面も選べます。</p>'+
    socialCaptureLink()+btn('watch-menu','機材と見守り'));

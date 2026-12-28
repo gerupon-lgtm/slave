@@ -42,7 +42,21 @@ const socialDraft=(v,id)=>Array.isArray(v.social?.drafts)?v.social.drafts.find(d
 const socialPost=(v,id)=>Array.isArray(v.social?.posts)?v.social.posts.find(p=>p?.id===id):undefined;
 const socialPublic=(v,i)=>v.social.posts.filter(p=>p.channel===i&&p.status==='public');
 const socialPhotoKey=m=>'p'+m.day+'_'+Object.keys(photoLabels).indexOf(m.kind)+'_'+m.clock;
-const socialPhotos=v=>[...v.diary?.photos??[],...v.house?.moments??[],...v.social?.photos??[]];
+// Only reproducible room/hug poses qualify. Never import outside pictures,
+// caption edits, raster screenshots or undiscovered watch recordings.
+function socialPhotos(v){
+ const photos=[...v.social?.photos??[],...v.diary?.photos??[],...v.house?.moments??[]];
+ const o=v.observations;
+ if(o&&Array.isArray(o.pages))for(const page of [...o.pages,o.current]){
+  if(!Array.isArray(page?.shots))continue;
+  for(const x of page.shots){
+   if(!['room','hug'].includes(x?.frame?.[0]))continue;
+   const {day,coat,stage,frame,cat,trust,house}=x;
+   photos.push({day,clock:x.at,coat,stage,frame,kind:'snapshot',cat,trust,house});
+  }
+ }
+ return photos;
+}
 const socialReferences=a=>[...a.drafts,...a.posts].flatMap(x=>x.refs);
 // The diary can unpin a photograph and the room forgets its candidates each
 // morning. Reserve the frame in the same save as its first use, so that a
@@ -53,7 +67,10 @@ function socialKeepPhotos(v){
  const refs=new Set(socialReferences(a));
  for(const m of socialPhotos(v)){
   const key=socialPhotoKey(m);
-  if(refs.has(key)&&!a.photos.some(p=>socialPhotoKey(p)===key))a.photos.push(m);
+  if(refs.has(key)&&!a.photos.some(p=>socialPhotoKey(p)===key)){
+   const {favorite,...photo}=m;
+   a.photos.push(photo);
+  }
  }
 }
 function socialLocks(v){
@@ -70,7 +87,7 @@ function socialLocks(v){
 }
 // An album item, watch clip and camera still may all contain the same moment.
 // Use the recorded frame time, never a caption or the medium, for duplicates.
-function socialSource(v,ref){
+function socialSource(v,ref,photos){
  if(ref[0]==='o'&&typeof offerSource==='function')return offerSource(v,ref);
  if(ref[0]==='f'&&typeof fanSource==='function'){
   const m=Array.isArray(v.fan?.mail)&&fanLetter(v,Number(ref.slice(1)));
@@ -89,7 +106,7 @@ function socialSource(v,ref){
   if(!m||!m.frames.length||!m.frames.every(f=>['room','hug'].includes(f[0])))return null;
   frames=m.frames;video=frames.length>1;action=m.id;label=endings[m.id];
  }else{
-  m=socialPhotos(v).find(x=>socialPhotoKey(x)===ref);
+  m=photos?photos.get(ref):v.social?.photos?.find(x=>socialPhotoKey(x)===ref)??socialPhotos(v).find(x=>socialPhotoKey(x)===ref);
   if(!m)return null;
   frames=[m.frame];action=m.kind;label=photoLabels[action];
  }
@@ -101,12 +118,18 @@ function socialSource(v,ref){
   key:cat+'_'+m.day+'_'+moment,stage:m.stage||'adult'};
 }
 function socialUnseen(v,m){return m.mode==='live'&&!v.watch.found.includes(m.event)}
-function socialSources(v,i){
+function socialSources(v,i,album=false){
  // Discover an automatic recording in the album before offering its title
  // or quietly inserting it into an unrelated draft or magazine interview.
  const known=(v.watch?.media??[]).filter(m=>!socialUnseen(v,m));
- const ids=[...(typeof fanSources==='function'?fanSources(v):[]),...known.map(x=>'w'+x.id),...(v.diary?.album??[]).map((x,k)=>'a'+(k+1)),...socialPhotos(v).map(socialPhotoKey)];
- return [...new Set(ids)].reverse().map(ref=>socialSource(v,ref)).filter(x=>x&&(i!==2||x.video))
+ const photos=new Map();
+ for(const m of socialPhotos(v)){
+  if(!album&&m.kind==='snapshot')continue;
+  const key=socialPhotoKey(m);
+  if(!photos.has(key))photos.set(key,m);
+ }
+ const ids=[...(typeof fanSources==='function'?fanSources(v):[]),...known.map(x=>'w'+x.id),...(v.diary?.album??[]).map((x,k)=>'a'+(k+1)),...photos.keys()];
+ return [...new Set(ids)].reverse().map(ref=>socialSource(v,ref,photos)).filter(x=>x&&(i!==2||x.video))
   .sort((a,b)=>b.day-a.day||Number(b.video)-Number(a.video));
 }
 function socialParts(v,d){return d.refs.map(ref=>socialSource(v,ref))}
@@ -120,10 +143,15 @@ function socialDuplicate(v,d){
  const stamp=socialStamp(socialParts(v,d));
  return v.social.posts.some(p=>p.stamp===stamp);
 }
-function socialCreate(v,channel){
+function socialCreate(v,channel,chosen){
  const media=socialMedia[channel],a=v.social;
  if(!a||!media||a.drafts.length>=5)return false;
  const choices=socialSources(v,channel);
+ if(chosen){
+  const selected=socialSource(v,chosen);
+  if(!selected||selected.m.kind!=='snapshot'||channel===2)return false;
+  choices.unshift(selected);
+ }
  if(!choices.length)return false;
  const selected=[];
  for(const x of choices){

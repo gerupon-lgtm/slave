@@ -5,7 +5,7 @@ function offerLinks(v){
 }
 function offerPage(title,body,top=false){
  display('offer','<section class="estate offer">'+heading(title)+body+
-  (top?'':offerBtn('menu','依頼の一覧へ','link'))+socialButton('menu','SNSへ','link')+btn('back','部屋に戻る','link')+'</section>');
+  (top?'':offerBtn('menu','依頼の一覧へ','link'))+socialButton('menu','SNSへ','link')+btn('back','部屋に戻る','link')+'</section>',top?offerMenu:null);
 }
 const offerCanvas=id=>'<canvas class="offerScene" id="'+id+'" width="320" height="174" aria-label="案件の場面"></canvas>';
 // The trial prop lives only in the sample scene. Neither a collapsed model

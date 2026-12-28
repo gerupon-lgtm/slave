@@ -9,7 +9,7 @@ function diaryCapture(v,image){
    !v.relocation&&!v.house.flehmen&&!watchOffice(v)?pose(v):null;
  let media;
  if(frame&&validRoomFrames([frame])){
-  media={frame,gender:ownerGender(v),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult'};
+  media={frame,cat:residentId(v),house:wallet(v).count,trust:v.contact?.trust??0,gender:ownerGender(v),coat:v.coatId??defaultCoat,stage:ageOf(v)||'adult'};
  }else{
   // A compact raster only for scenes the pose player cannot reproduce.
   try{

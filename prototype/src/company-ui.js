@@ -6,10 +6,10 @@ function companyLinks(v){
  const mail=c.peer?.mode==='on'&&c.peer.pending&&!c.peer.read;
  return officeButton('menu','会社の手帳'+(news?'　新着':'')+(mail?'　私信あり':''),'mint');
 }
-function companyPage(title,body,root=false){
+function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
   officeButton('menu','会社の手帳に戻る','link');
- display('work','<section class="work office">'+heading(title)+body+links+btn('back','部屋に戻る','link')+'</section>');
+ display('work','<section class="work office">'+heading(title)+body+links+btn('back','部屋に戻る','link')+'</section>',root?companyMenu:render);
 }
 const companyNotes={
  ear:['画面の端から','同僚「片耳だけのご参加、ありがとうございました。次はお顔もぜひ」','次は画面の端にも席を用意する。'],
@@ -57,7 +57,7 @@ function companyArchive(daily,page){
  }
  if(page||list.length>6)html+=row(page?officeButton(kind+'-'+(page-1),'新しい方へ'):'',
    first+6<list.length?officeButton(kind+'-'+(page+1),'前の記録へ'):'');
- companyPage(daily?'日報　直近30通':'週の議事録',html);
+ companyPage(daily?'日報　直近30通':'週の議事録',html,false,()=>companyArchive(daily,page));
 }
 function companyRead(action){
  const daily=action.startsWith('report-'),key=daily?'reports':'minutes';

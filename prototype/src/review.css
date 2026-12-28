@@ -65,6 +65,8 @@
  .soundTest .songs{grid-column:2;grid-row:1/-1;align-self:stretch;margin:0}
  .soundTest button{font-size:13px;padding-inline:4px}
 }
+.catGuide .specLink{display:block;margin:8px 0;padding:8px;border:1px solid #77d5cb;border-radius:8px;text-align:center;color:#a3f1e7}
+.catGuide .specLink small{display:block;color:#f6ebd2}
 .dayShot{margin:6px auto;text-align:center;color:#ffdf94}
 .dayShot img,.shotGrid img{display:block;margin:auto;width:100%;max-width:min(220px,32dvh);image-rendering:pixelated}
 .shotGrid{display:flex;gap:6px}

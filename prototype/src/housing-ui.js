@@ -35,7 +35,7 @@ function housingMenu(){
   bonusLinks()+btn('goods-shop','猫グッズ　購入・買い替え','mint')+
   (why?'<p>'+why+'</p>':btn('estate-tour','今の家を歩く　'+h.rooms.length+'区画','mint'))+
   (privacyRequired(s)?btn('privacy-menu','住まいの相談','sun'):btn('estate-own','引っ越し先を探す','sun'))+
-  '<small>猫が走れる広さや、隠れ場所を見比べられます。内見は無料です。</small>'+btn('back','部屋に戻る','link')+'</section>');
+  '<small>猫が走れる広さや、隠れ場所を見比べられます。内見は無料です。</small>'+btn('back','部屋に戻る','link')+'</section>',housingMenu);
 }
 function listHomes(reason){
  const cards=properties(s,false).map(id=>{

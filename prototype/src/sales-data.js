@@ -73,7 +73,8 @@ function salesPlan(v,random=Math.random){
  const at=(random()<.5?570:810)+15*Math.floor(random()*7);
  const home=!w.desk.office;
  const special=p.special;
- return p.job={id,at,seed:1+Math.floor(random()*2147483646),follow,special,
+ const level=p.practice?.[id]?.level??0;
+ return p.job={id,at,level,seed:1+Math.floor(random()*2147483646),follow,special,
   cameo:home&&(special||random()<.3),status:'planned',start:0,saved:null};
 }
 function salesAttention(v){
@@ -90,13 +91,31 @@ function salesOffer(v){
 function salesBegin(v){
  const w=v.work,j=w?.sales?.job;
  if(!j||j.status!=='offered'||w.desk.watching||workLunch(v))return false;
+ // Planned requests from 0.115 start with today's puzzles. Only an already
+ // active legacy request must replay the old generation rules after loading.
+ j.level??=0;
  j.status='active';j.start=workClock(v);
  return true;
 }
 function salesResolve(v,result=null){
  const w=v.work,p=w?.sales,j=p?.job;
  if(!j||j.status!==(result?'active':'offered'))return false;
- if(!careerRecord(v,j.id,result?result.score:0,!result))return false;
+ const points=result?result.score:-1;
+ if(!careerRecord(v,j.id,points,!result))return false;
+ const outcome=result?.outcome??(!result?'delegate':points===careerPoints[j.id]?'win':points>0?'partial':points===0?'neutral':'loss');
+ if(result){
+  p.practice??={};
+  const level=j.level??0;
+  const record=p.practice[j.id]??={level,streak:0,best:[0,0,0]};
+  if(outcome==='win'){
+   record.level=Math.min(level+1,2);record.streak++;
+   const time=result.tenths;
+   if(Number.isInteger(time)&&time>0&&time<=600)record.best[level]=Math.min(record.best[level]||time,time);
+  }else{
+   record.streak=0;
+   if(outcome==='loss'||outcome==='timeout')record.level=Math.max(0,level-1);
+  }
+ }
  if(result){
   const delta=Math.max(0,Math.min(30,Math.ceil(Number(result.minutes)||0)));
   const end=Math.min(j.start+delta,j.start<720?720:1080);
@@ -109,16 +128,17 @@ function salesResolve(v,result=null){
  // create a delivery. Later stages carry the same quantity and quote.
  if(j.follow&&p.chain){
   if(++p.chain.step===salesChains.length)p.chain=null;
- }else if(j.id==='sales'&&(!result||result.qty>0)){
-  const qty=result?.qty||2000,price=result?.price||2;
+ }else if(j.id==='sales'&&result?.qty>0){
+  // Follow up only on the player's actual contract, never on an assumed order.
+  const {qty,price}=result;
   if([1000,1500,2000].includes(qty)&&[2,3].includes(price)){
-   p.chain={qty,price,step:0,day:v.day};
+   p.chain={qty,price,step:0,day:v.day,shop:result?.shop??0};
   }
  }
  p.recent=[...p.recent.slice(-4),j.id];
  j.status='done';j.saved=null;
- const points=result?.score;
- note(v,'営業部　'+salesTitles[j.id]+'　'+(result?(points>0?'成功 ＋'+points:points<0?'失敗 '+points:'中立 ０')+'点':'下僕が対応'));
+ const label={win:'成功',partial:'部分正解',neutral:'見送り',timeout:'時間切れ',loss:'失敗',delegate:'お任せ'}[outcome];
+ note(v,'営業部　'+salesTitles[j.id]+'　'+label+' '+(points>0?'＋':'')+points+'点');
  return true;
 }
 function validSales(v){
@@ -130,11 +150,15 @@ function validSales(v){
   p.plannedDay!==undefined&&(!range(p.plannedDay,0,v.day)||!bool(p.lap)||!bool(p.special))||
   !bool(p.manager)||!bool(p.warned)||!range(p.speed,0,2)||!Array.isArray(p.recent)||
   p.recent.length>5||!p.recent.every(kind))return false;
+ // This field is absent in pre-0.116 saves, even in the middle of a task.
+ if(p.practice!==undefined&&(!plain(p.practice)||!Object.entries(p.practice).every(([id,r])=>
+   kind(id)&&plain(r)&&range(r.level,0,2)&&range(r.streak,0,v.day)&&
+   Array.isArray(r.best)&&r.best.length===3&&r.best.every(t=>range(t,0,600)))))return false;
  const c=p.chain,j=p.job;
- if(c!==null&&(!plain(c)||!range(c.step,0,2)||!range(c.day,1,v.day)||
+ if(c!==null&&(!plain(c)||!range(c.shop??0,0,2)||!range(c.step,0,2)||!range(c.day,1,v.day)||
    ![1000,1500,2000].includes(c.qty)||![2,3].includes(c.price)))return false;
  if(j===null)return true;
- if(!plain(j)||!kind(j.id)||!(p.week&(1<<w.slot))||!w.engaged||!w.desk||
+ if(!plain(j)||!kind(j.id)||!range(j.level??0,0,2)||!(p.week&(1<<w.slot))||!w.engaged||!w.desk||
   !range(j.at,540,1049)||!range(j.seed,1,2147483647)||
   ![j.special,j.cameo,j.follow,j.warning??false].every(bool)||
   !['planned','offered','active','done'].includes(j.status)||!range(j.start,0,1079))return false;
@@ -144,7 +168,7 @@ function validSales(v){
  if(j.saved===null)return true;
  const b=j.saved;
  return j.status==='active'&&plain(b)&&b.v===1&&b.id===j.id&&range(b.speed,0,2)&&
-  bool(b.visited)&&(b.visitMs===null||Number.isFinite(b.visitMs)&&b.visitMs>=0)&&
+  (b.played===undefined||Number.isFinite(b.played)&&b.played>=0&&b.played<=121)&&bool(b.visited)&&(b.visitMs===null||Number.isFinite(b.visitMs)&&b.visitMs>=0)&&
   Number.isFinite(b.elapsed)&&b.elapsed>=0&&b.elapsed<=60&&Array.isArray(b.actions)&&b.actions.length<=800&&
   b.actions.every(a=>Array.isArray(a)&&Number.isFinite(a[0])&&a[0]>=0&&a[0]<=b.elapsed&&typeof a[1]==='string'&&a[1].length<=96)&&
   JSON.stringify(b).length<=40960;

@@ -663,7 +663,7 @@ const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱
  onLap:'ひざの上でひと休み',bellyUp:'おなかを見せてごろん',wash:'せっせと毛づくろい',slowBlink:'ゆっくり、まばたき',
  'dish-ask':'器の前でおねだり','sun-patch':'ひなたぼっこ',scratch:'爪とぎに夢中',fetch:'遊びに行こう',
  'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',
- belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から'};
+ belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から',snapshot:'アルバムの一枚'};
 function validRoomFrames(arr){
  const doors=['shut','open','through','pass'],boxes=['none','sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
@@ -734,7 +734,7 @@ function validDiary(s){
   knownCoat(m.coat)&&typeof m.stage==='string'&&Object.hasOwn(growth,m.stage)&&typeof m.kind==='string'&&
   Object.hasOwn(photoLabels,m.kind)&&['room','hug'].includes(m.frame?.[0])&&frames([m.frame]);
  if(h.moments!==undefined&&(!Array.isArray(h.moments)||h.moments.length>3||!h.moments.every(m=>shot(m)&&m.day===s.day)))return false;
- if(d.photos!==undefined&&(!Array.isArray(d.photos)||!d.photos.every(shot)||new Set(d.photos.map(m=>m.day)).size!==d.photos.length))return false;
+ if(d.photos!==undefined&&(!Array.isArray(d.photos)||!d.photos.every(m=>shot(m)&&(m.favorite===undefined||typeof m.favorite==='boolean'))||d.photos.filter(m=>m.favorite).length>1||new Set(d.photos.map(m=>m.day)).size!==d.photos.length))return false;
  const legacy=d.mornings===undefined;
  if(legacy?s.day>2||d.legacy!==undefined:!Number.isSafeInteger(d.mornings)||d.mornings!==s.day-1)return false;
  if(d.priorCards!==undefined&&(!Number.isSafeInteger(d.priorCards)||d.priorCards<0||d.priorCards>8))return false;

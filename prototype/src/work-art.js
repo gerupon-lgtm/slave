@@ -566,7 +566,7 @@ function workDraw(v){
      if(who)drawVisitor(g,peopleSheet,64,356,who);
     }else{
      const photo=v.diary.photos?.find(x=>x.favorite)||v.diary.photos?.at(-1);
-     workCard(226,280,116,view?'● '+watchSites[cam.site]:photo?'お気に入り':'うちの子',()=>{
+     workCard(226,280,116,view?'● '+watchSites[cam.site]:photo?.favorite?'お気に入り':photo?'今日の一枚':'うちの子',()=>{
       if(view){g.scale(116/360,60/210);watchDrawLive(view,t/6.6%1)}
       else if(photo?.frame){
        const frame=frameState(photo.frame,photo.day);

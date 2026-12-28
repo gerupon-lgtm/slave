@@ -16,3 +16,6 @@
 .ld-bed button:enabled::before,.ld-bed button:enabled::after{position:absolute;content:"";width:14px;height:2px;left:calc(50% - 7px);top:calc(50% - 1px);background:#bdab93}
 .ld-bed button:enabled::after{transform:rotate(90deg)}
 .ld-bed button:disabled{box-shadow:none;border:none;background:#413947}
+.ld-row.ld-four{grid-template-columns:repeat(4,60px) 74px;gap:4px}
+.ld-row.ld-four .ld-shape{grid-template-columns:14px 1fr;padding:1px}
+.ld-row.ld-four .ld-shape>div{grid-auto-columns:13px;grid-auto-rows:13px}

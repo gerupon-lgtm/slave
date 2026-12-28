@@ -24,8 +24,9 @@ function branchAction(action,arg){
  const duty='最初の20勤務日は週４件の依頼<br>週２日は本社報告で<br>自由時間 '+free(180)+' → '+free(120);
  function page(title,story,choices){
   const hero=local&&['conditions','homes','confirm'].includes(t.step)?'<canvas id="branchTown" width="151" height="63"></canvas>':'';
+  const back={homes:'conditions',visit:'homes',confirm:'visit'}[t.step];
   display('estate','<section class="branch">'+heading(title)+'<div class="branchStory">'+hero+story+
-   '</div><div class="branchChoices">'+choices+'</div></section>');
+   '</div><div class="branchChoices">'+choices+'</div></section>',{back:back&&'estate-branch-'+back});
   if(hero)drawBranchTown($('branchTown'));
   transferNotices.set(s,{offer:b.offer,until:0});
  }

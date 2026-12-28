@@ -100,10 +100,10 @@ function drawFrame(canvas,scene,time,mood){
   ctx.imageSmoothingEnabled=false;
   frameElement.desk.drawHomeDesk(ctx,time,!!visiting);
   // Short displays frame the rug and desk. Taller ones show the entire room.
-  const w=Math.min(360,Math.max(260,h),Math.floor(h*360/190));
-  const height=Math.min(360,h),sourceHeight=height*360/w;
+  // Keep both the ears on the rug and the seated worker in a short frame.
+  const height=Math.min(360,h),top=Math.min(360-height,186+Math.max(0,Math.round((110-height)/2)));
   rect(0,0,360,h,'#211f37');
-  g.drawImage(deskRoom,0,360-sourceHeight,360,sourceHeight,360-w,h-height,w,height);
+  g.drawImage(deskRoom,0,top,360,height,0,h-height,360,height);
   if(mood==='arrive'&&h>=135)mail(49,h-26);
   if(!desk&&['sales','proof'].includes(current.id)){
    // The speaker is in a video call, never sitting beside the cat.

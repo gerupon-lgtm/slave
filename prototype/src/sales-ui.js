@@ -36,8 +36,8 @@ function salesShortcut(j){
  const c=careerInfo(s),warn=!c.handled&&c.count>=3;
  display('work','<section class="work phoneBody">'+heading('勤務を終える前に')+'<div class="workTop">'+workBadge()+'<div><b>'+salesTitle(s,j)+'</b>'+
   '<span>今日の依頼　あと１件</span></div></div>'+
-  '<p>勤務を終えると下僕が対応します。<br>この依頼の貢献点は０点です。</p>'+
-  (warn?'<p class="workHint">今期の担当はまだ０件。全件お任せで査定Ｄ（−４点）になります。</p>':
+  '<p>自分で担当　最大＋'+careerPoints[j.id]+'点<br>下僕に任せる　−１点</p>'+
+  (warn?'<p class="workHint">今期の担当はまだ０件。全件お任せで査定Ｄになります。</p>':
    '<small>今期４件以上で全件お任せなら査定Ｄです。</small>')+
   workButton('assignment',j.status==='offered'?'依頼を開く':'依頼の時間まで進める','mint')+
   workButton('delegate','下僕に任せて終業')+btn('back','勤務を続ける','link')+'</section>');
@@ -83,6 +83,9 @@ function openSales(){
  SalesGames.open({
   id:j.id,name:s.name,seed:j.seed,home:!w.desk.office,day:s.day,start:j.start||workClock(s),
   manager:careerManaging(w),order:j.follow?p.chain:null,warning:!!j.warning,
+  trial:!!trial,level:j.level??0,legacy:j.level===undefined&&j.status==='active',
+  // Keep the same helper on a resumed seed. A friendly cat offers a hint more often.
+  helper:(j.seed%100)<10+40*(s.contact?.trust??0),record:p.practice?.[j.id],
   cameo:j.cameo,special:j.special,saved:j.saved,speed:p.speed,
   sound:settings.sound,bgm:settings.bgm!==false,effects:settings.effects!==false,
   onBack(){
@@ -116,7 +119,7 @@ function openSales(){
    if(delegated&&!settle(null))return;
    releaseSales();draw(s);hud();
    const c=careerInfo(s);
-   flash(delegated?'下僕が対応しました。':'今期の貢献点　'+salesPoints(c.score)+'点　査定まであと'+c.untilReview+'勤務日',3);
+   flash(delegated?'下僕が対応しました。貢献点 −１点。':'今期の貢献点　'+salesPoints(c.score)+'点　査定まであと'+c.untilReview+'勤務日',3);
    syncMusic();
   }
  });
@@ -128,14 +131,15 @@ function salesReviews(){
    (c.report?'今日は本社報告で自由時間 −60分':'週２日は本社報告で自由時間 −60分')+'</p>':'';
  const held=c.personal+c.late+c.unknown;
  const goal=!w.nextRank||!c.personal?'':c.score>=5?'査定で延期を１日解消予定':
-  !c.handled&&c.count>=4?'１件担当で全件お任せを回避':'あと'+(5-c.score)+'点で延期を１日解消';
+  !c.handled&&c.count>=4?'全件お任せでＤ　次の依頼に挑戦しよう':'あと'+(5-c.score)+'点で延期を１日解消';
  const progress=w.nextRank?'<p>'+w.nextRank+'まで あと'+w.untilRank+'勤務日'+
   (held?'<small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+'</p>':'';
+ const target=c.score>=8?'Ｓに到達':(c.score<5?'Ａまであと'+(5-c.score)+'点　':'')+'Ｓまであと'+(8-c.score)+'点';
  const history=c.history.slice(-3).reverse().map((h,i)=>workButton('period-'+(c.history.length-1-i),
   h.service+'勤務日目　'+h.grade+'　'+salesPoints(h.score)+'点'+(h.recovered?'　延期解消':'')+'　›')).join('');
  workPage('営業部の業績','<div class="workTop">'+workBadge()+'<div>'+
   (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
-  '<span>査定まであと '+c.untilReview+' 勤務日</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+c.grade+'</span></div></div>'+duty+
+  '<span>査定まであと '+c.untilReview+' 勤務日</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+c.grade+'</span><small>'+target+'</small></div></div>'+duty+
   workButton('period-'+c.history.length,'担当 '+c.handled+'件 ／ 依頼 '+c.count+'件　内訳 ›','mint')+
   progress+'<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+' コイン　確定済みの査定を反映</small></p>'+
   (history?'<h3>前回までの査定</h3>'+history:''));
@@ -144,13 +148,13 @@ function salesPeriod(n){
  const c=careerInfo(s),h=c.history[n],jobs=h?.jobs||c.jobs;
  const title=h?h.service+'勤務日目の査定':'今期の内訳';
  const detail=jobs.map(j=>'<p>'+j.day+'日目　'+salesTitles[j.kind]+'　'+
-  (j.delegated?'お任せ':salesPoints(j.points)+'点')+'</p>').join('');
+  (j.delegated?'お任せ ':'')+salesPoints(j.points)+'点'+'</p>').join('');
  workPage(title,'<div class="workTop">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||c).grade+
    '　'+salesPoints((h||c).score)+'点</b><span>'+(h?'賞与 '+salesPoints(h.adjust)+' コイン'+(h.recovered?'　延期１日解消':''):
     'あと '+c.untilReview+' 勤務日で査定')+'</span></div></div>'+
    (h?'<p>上司「'+careerComment[h.grade]+'」</p>':'')+
    (detail||'<p>今期の依頼はまだありません。</p>')+
-   '<small>担当した仕事の合計で査定します。<br>４件以上すべてお任せだと −４点。</small>'+
+   (h?'':'<small>部分正解 ＋１点、成果なしの時間切れ・お任せ −１点。<br>４件以上すべてお任せならＤです。</small>')+
    '<small class="reviewGuide">Ａは５点から、Ｓは８点から。<br>Ａ以上で私用の延期を１日解消。<br>遅刻は対象外です。</small>'+
    row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):''),
    false,'reviews');

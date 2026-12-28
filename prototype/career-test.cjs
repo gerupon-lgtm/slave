@@ -79,7 +79,7 @@ new Function('assert',code+'\n('+function check(){
    const v=game();
    assert(!careerRecord(v,id,n));
    workEngaged(v);
-   assert.equal(careerRecord(v,id,n),n===win||n===0||n===(win===3?-2:-1));
+   assert.equal(careerRecord(v,id,n),n===win||[-1,0,1].includes(n)||win===3&&n===-2);
    ensure(v);
    if(n===0){
     assert(!careerRecord(v,id,win));

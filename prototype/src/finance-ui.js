@@ -33,8 +33,8 @@ function overnightSummary(){
 }
 const cashBtn=(action,title,style='')=>btn('cash-'+action,title,style);
 const cashBack=()=>cashBtn('book','家計簿に戻る','link');
-function cashPage(title,body){
- display('finance','<section class="estate cash">'+heading(title)+body+'</section>');
+function cashPage(title,body,route){
+ display('finance','<section class="estate cash">'+heading(title)+body+'</section>',route);
 }
 function balanceCard(){
  const b=wallet(s),rent=dwelling(s).rent;
@@ -74,7 +74,7 @@ function cashWallets(){
  const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+' コイン</span>'+
   (p.goal?'<small>目標 '+shortCoins(p.goal)+(BigInt(p.coins)>=BigInt(p.goal)?'　達成！':'')+'</small>':''),'property')).join('');
  return cashPage('お財布の一覧',balanceCard()+'<h3>目的別の財布　'+f.pockets.length+' / 3</h3>'+boxes+
-  (f.pockets.length<3?cashBtn('new','＋ 財布を作る','mint'):'')+(f.pockets.length?cashBtn('rules','自動振り分け'):'')+cashBack());
+  (f.pockets.length<3?cashBtn('new','＋ 財布を作る','mint'):'')+(f.pockets.length?cashBtn('rules','自動振り分け'):'')+cashBack(),cashWallets);
 }
 function cashBook(){
  const f=ledgerInfo(s),w=workInfo(s);
@@ -86,7 +86,7 @@ function cashBook(){
    cashBtn('wallets','お財布の一覧・振り分け','mint')+
    row(cashBtn('mornings','お金の履歴'),cashBtn('months','月ごとの収支'))+
    cashBtn('reports','SNSの反響と入金'+(report?'　＋'+coinDisplay(report.coins):''))+
-   (typeof fireLinks==='function'?fireLinks(s):'')+btn('phone','スマホに戻る','link'));
+   (typeof fireLinks==='function'?fireLinks(s):'')+btn('phone','スマホに戻る','link'),cashBook);
  }
  const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+' コイン</span>'+
   (p.goal?'<small>目標 '+shortCoins(p.goal)+(BigInt(p.coins)>=BigInt(p.goal)?'　達成！':'')+'</small>':''),'property')).join('');
@@ -155,7 +155,7 @@ function pocketView(p){
   (p.goal?'目標 '+coinDisplay(p.goal)+'　'+(BigInt(p.coins)>=BigInt(p.goal)?'達成！':'あと '+coinDisplay(coinDifference(p.goal,p.coins))):'目標なし')+'</div>'+
   '<p>ふだんの財布　'+coinDisplay(wallet(s).coins)+' コイン</p>'+cashInput('amount','移すコイン')+
   '<div id="cash-error" role="alert"></div>'+row(cashBtn('put-'+id,'ここへ貯める','mint'),cashBtn('take-'+id,'ふだんへ戻す'))+
-  cashBtn('wallets','財布の一覧に戻る')+cashBtn('rules','自動振り分け')+cashBtn('edit-'+id,'名前と目標を変える')+cashBtn('close-'+id,'財布を閉じる','link')+cashBack());
+  cashBtn('wallets','財布の一覧に戻る')+cashBtn('rules','自動振り分け')+cashBtn('edit-'+id,'名前と目標を変える')+cashBtn('close-'+id,'財布を閉じる','link')+cashBack(),{key:'pocket-'+id});
 }
 function readCoins(id){
  const raw=$('cash-'+id).value.trim().replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296));

@@ -14,7 +14,7 @@ function noticeList(){
  display('notice',heading('お知らせ')+
   (list.length?list.map(x=>btn('notice-read-'+x.key,(x.active?'':'終了　')+(x.read?'':'未読　')+noticeText(x.key),x.active?'mint':'')).join(''):'<p>新しいお知らせはありません。</p>')+
   '<small>ひと言の案内は「設定と保存」で切り替えられます。</small>'+
-  row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'));
+  row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
 }
 function noticeAction(id){
  if(id==='notice-list'){
@@ -24,7 +24,7 @@ function noticeAction(id){
  const i=s.notices?.list.findIndex(item=>item.key===id.slice(12)),x=s.notices?.list[i];
  if(!x)return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
- display('notice',heading('お知らせ')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
+ display('notice',heading('お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
   (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+

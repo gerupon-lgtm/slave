@@ -3,9 +3,10 @@ const makeCost=(()=>{
  const suppliers=['青空文具','こまち屋','緑の商会'];
  const goods=['コピー用紙','封筒','ボールペン','付せん','クリップ','伝票'];
  const choose=items=>items[Math.floor(drawRandom()*items.length)];
- const options=[1,2].map(qty=>{
+ const options=[1,2,3,4].map(qty=>{
   const group=[[],[]];
-  for(let a=0;a<=6;a++)for(let b=0;b<=6;b++)for(let c=0;c<=6;c++){
+  const cap=qty>2?9:6;
+  for(let a=0;a<=cap;a++)for(let b=0;b<=cap;b++)for(let c=0;c<=cap;c++){
    const shipping=[a,b,c],total=shipping.map((s,i)=>s+i*qty);
    if(new Set(total).size!==3)continue;
    // Half the examples reward rechecking a tempting low unit price.
@@ -29,10 +30,10 @@ const makeCost=(()=>{
  return function makeCost(){
   const reverse=choose([0,1]),rounds=[];
   for(const i of [0,1]){
-   const qty=i+1;
+   const qty=i+(opts.legacy?1:taskLevel===2?3:2);
    const product=choose(goods.filter(g=>g!==last[i]&&g!==rounds[0]?.product));
    const base=choose([3,4,5,6,7,8]);
-   const fees=choose(options[i][i^reverse]);
+   const fees=choose(options[qty-1][i^reverse]);
    const rows=choose(perms).map(k=>({unit:base+k,ship:fees[k],total:(base+k)*qty+fees[k]}));
    const winner=rows.findIndex(r=>r.total===Math.min(...rows.map(x=>x.total)));
    rounds.push({qty,product,rows,winner})
@@ -47,10 +48,10 @@ const makeCost=(()=>{
     const buttons=rows.map(({unit,ship},i)=>
       '<button type="button" data-pick="'+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+suppliers[i]+'、１箱'+unit+'コイン、送料'+ship+'コイン">'+
       '<span>'+shops[i]+suppliers[i]+'</span><b>'+unit+'</b><b>'+(ship||'無料')+'</b></button>').join('');
-    return {speaker:'上司',say:qty===1?'送料は１注文につき１回。<br>送料込みで安いお店はどこ？':'今度は２箱まとめて頼むよ。<br>送料は１回分だけだよ。',
-     html:'<div class="cost"><div class="cost-job"><b>'+product+'　'+qty+'箱</b><span>'+qty+' / 2</span></div>'+
+    return {speaker:'上司',say:'今回は'+qty+'箱まとめて頼むよ。<br>送料は１回分だけだよ。',
+     html:'<div class="cost"><div class="cost-job"><b>'+product+'　'+qty+'箱</b><span>'+(chosen.length+1)+' / 2</span></div>'+
       '<div class="cost-units">単位　コイン</div><div class="cost-columns"><span>仕入れ先</span><span>１箱の値段</span><span>送料</span></div>'+buttons+'</div>',
-     action:qty===1?'次の注文へ':'この２件を発注',ready:selected!==-1&&chosen.length<2}
+     action:!chosen.length?'次の注文へ':'この２件を発注',ready:selected!==-1&&chosen.length<2}
    },
    pick(id){if(chosen.length<2&&/^[012]$/.test(id))selected=Number(id)},
    commit(){if(selected>=0&&chosen.length<2){chosen.push(selected);selected=-1}return chosen.length===2},
@@ -59,7 +60,7 @@ const makeCost=(()=>{
     const score=chosen.filter((answer,i)=>rounds[i].rows[answer].total===rounds[i].rows[rounds[i].winner].total).length;
     const lines=rounds.map(({qty,winner,rows},i)=>{
      const best=rows[winner];
-     const expression=best.unit+(qty===2?'×2':'')+'＋'+best.ship+'＝'+best.total;
+     const expression=best.unit+(qty>1?'×'+qty:'')+'＋'+best.ship+'＝'+best.total;
      const check=chosen[i]==null?'―':rows[chosen[i]].total===best.total?'○':'×';
      return qty+'箱 '+check+'　'+suppliers[winner]+'　'+expression
     });

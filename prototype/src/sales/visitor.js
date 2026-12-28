@@ -1,6 +1,6 @@
 // Only this animation clock advances while the cat is in front of the camera.
 const lines={
- sales:'店長「交渉役がもうひとり？」',proof:'校正刷りに肉球の印が……！',
+ sales:'店長「交渉役がもうひとり？」',proof:'赤丸が気になるみたい。',
  call:'電話口から「今の声は……？」',flow:'応援に来てくれたの？',
  route:'地図の上でお昼寝は困るよ。',order:'気になるのは空き箱のほう？',
  memo:'メモはこれから使うよ！',ink:'肉球がもう１色……！',
@@ -9,15 +9,15 @@ const lines={
  inspect:'流れる箱が気になるの？',demo:'名刺を持って行かないで！',
  pitch:opts.manager?'本社「もう一度映して！」':'お客様「もう一度映して！」'
 };
-// No surprise input loss. Use a natural page break, or the opening cut
-// before the first playable frame for uninterrupted tasks such as proofing.
+// Count real seconds at the desk, excluding pauses. Never cover a timed cue.
 const visitAfterAnswer=new Set(['ink','meet','cost','call','demo','photo']);
-function visitDue(){return remote&&!visited&&workTime.active&&(opts.cameo||opts.special)}
+function visitDue(){return remote&&!visited&&workTime.active&&workTime.played>=5&&workTime.remaining>2&&(opts.cameo||opts.special)}
 function syncVisitInput(){
  for(const el of main.children)el.inert=!!visiting&&!el.matches('header,.visitor')
 }
 function startVisit(ms=0){
  const id=current.id;
+ const hint=opts.helper&&game?.catTip?.();
  const effect=['demo','order','memo'].includes(id)?'demo':
   ['inspect','proof','flow','ink','route','load'].includes(id)?'inspect':
   ['photo','cost','sales'].includes(id)?'photo':'pitch';
@@ -25,7 +25,7 @@ function startVisit(ms=0){
  main.insertAdjacentHTML('beforeend','<div class="visitor">'+
    '<canvas width="330" height="156"></canvas><div class="message" role="status"><b>'+
    escapeText(catName)+(opts.special?'が飛び入り参加！':'がやってきた')+
-   '</b>'+lines[id]+'<small>時計は停止中　・　自動で再開します</small></div></div>');
+   '</b>'+escapeText(hint||lines[id])+'<small>時計は停止中　・　自動で再開します</small></div></div>');
  visiting={ms,last:performance.now(),cat:main.querySelector('.visitor canvas'),effect};
  syncVisitInput();redrawArt?.();workSound.fx('cat');progress()
 }

@@ -69,8 +69,8 @@ function fanPostcard(m,id){
 }
 const fanButton=(action,label,style='')=>btn('fan-'+action,label,style);
 const fanStatus={held:'事務所でお預かり',sent:'シロネコ急便',received:'未開封',opened:'開封済み',placed:'設置中'};
-function fanPage(title,body){
- display('fan','<section class="fan">'+heading(title)+body+row(btn('social-menu','SNSへ','link'),btn('back','部屋に戻る','link'))+'</section>');
+function fanPage(title,body,render){
+ display('fan','<section class="fan">'+heading(title)+body+row(btn('social-menu','SNSへ','link'),btn('back','部屋に戻る','link'))+'</section>',render);
 }
 function fanMenu(page=0,all=false,message=''){
  const mail=fanList(s),pending=mail.filter(fanPending).length,unread=fanUnread(s);
@@ -91,7 +91,7 @@ function fanMenu(page=0,all=false,message=''){
   const tail=all?'-1':'-0';
   if(more||page)body+=row(page?fanButton('page-'+(page-1)+tail,'前の便'):'',more?fanButton('page-'+(page+1)+tail,'次の便'):'');
  }
- fanPage('事務所の受取箱',body);
+ fanPage('事務所の受取箱',body,()=>fanMenu(page,all));
 }
 function fanDetail(id){
  const m=fanLetter(s,id),p=socialPost(s,m.post);

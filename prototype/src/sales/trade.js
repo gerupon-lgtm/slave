@@ -1,7 +1,22 @@
 const trade=(()=>{
-let price=2,qty=10,attempts=0,tally=10,screen='start',from='request';
-const fixed=15,unit=1, count=n=>(n*100).toLocaleString('ja-JP'),cash=n=>n+' コイン',signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
-const profit=()=>qty*(price-unit)-fixed, score=n=>n>0?3:n<0?-2:0;
+// Volumes are in hundreds. The shop determines the initial order. In some
+// briefs no quantity can cover preparation, even at the customer's limit.
+const briefs=[
+ // shop, preparation, maximum quantity, single-store price ceiling
+ [0,15,20,3],[1,12,15,2],[2,17,20,2],[1,17,15,3],[0,18,15,2],
+ [2,24,20,3],[1,19,20,2],[2,22,20,2],
+ [0,16,15,3],[1,23,20,2],[2,27,20,3],[0,21,20,2]
+];
+const prior=saved?.special;
+const deal=Number.isInteger(prior?.deal)&&briefs[prior.deal]?prior.deal:
+ opts.legacy||prior?0:(opts.seed>>>0)%([5,8,12][opts.level]||5);
+const [shop,fixed,max,cap]=briefs[deal],store=['小麦堂','麦の家','麦日和'][shop],base=shop===2?15:10;
+const unit=1,standard=3,limit=n=>n===base?cap:2,allowed=n=>n>=base&&n<=max;
+const count=n=>(n*100).toLocaleString('ja-JP'),cash=n=>n+' コイン',signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
+const best=Math.max(base*(cap-unit),max*(2-unit))-fixed;
+let price=2,qty=base,attempts=0,tally=base,screen='start',from='request';
+const profit=()=>qty*(price-unit)-fixed,score=n=>n>0?3:n<0?-2:1;
+const brief=store+'から注文の相談です。<br>開店チラシ、'+count(base)+'枚。';
 const btn=(id,title,cls='',attr='')=>'<button type="button" data-action="'+id+'" class="'+cls+'" '+attr+'>'+title+'</button>';
 const row=(...x)=>'<div class="row">'+x.join('')+'</div>',cta=(...x)=>'<div class="ctas">'+x.join('')+'</div>';
 const card=(t,mark,x,klass='')=>'<div class="paper '+klass+'"><div class="top"><span>'+t+'</span><span class="pill">'+mark+'</span></div>'+x+'</div>';
@@ -9,32 +24,34 @@ const line=(k,v,style='',cl='')=>'<div class="apart '+cl+'"><span>'+k+'</span><b
 const note=(t,ok=false)=>'<div class="banner '+(ok?'ok':'')+'">'+t+'</div>';
 const detail=(t,style='')=>'<div class="detail '+style+'">'+t+'</div>';
 const pair=(a,b,c,d,cl='terms')=>'<div class="'+cl+'"><div>'+a+'<b>'+b+'</b></div><div>'+c+'<b>'+d+'</b></div></div>';
-const selects=(id,options,render,sel)=>'<div class="pick">'+options.map(n=>btn(id+'-'+n,render(n),'','aria-pressed="'+(sel===n)+'"')).join('')+'</div>';
+const selects=(id,options,render,sel)=>'<div class="pick">'+options.map(n=>btn(id+'-'+n,render(n),'',
+ 'aria-pressed="'+(sel===n)+'"'+(id==='q'&&!allowed(n)?' disabled':''))).join('')+'</div>';
 const stamp='<div class="seal"><svg viewBox="0 0 40 32" fill="currentColor"><ellipse cx="5" cy="13" rx="4" ry="6" transform="rotate(-20 5 13)"/><ellipse cx="14" cy="6" rx="4" ry="6"/><ellipse cx="26" cy="6" rx="4" ry="6"/><ellipse cx="35" cy="13" rx="4" ry="6" transform="rotate(20 35 13)"/><path d="M9 23Q20 7 31 23C38 34 23 29 20 29S2 34 9 23Z"/></svg>'+(opts.manager?'承認':'成約')+'</div>';
-const standard=3;
 function priceTerms(){
  const list=standard*qty,quote=price*qty,diff=list-quote;
- const rate='約'+(Math.abs(diff)/list*100).toFixed(1)+'％';
- const summary=diff===0?'標準価格どおり':diff>0?rate+'引き':rate+'増し';
- const paper=qty*unit,totalCost=fixed+paper,per100=Number((totalCost/qty).toFixed(2));
- return {list,quote,diff,rate,summary,totalCost,per100,paper}
+ const rate='約'+(Math.abs(standard-price)/standard*100).toFixed(1)+'％';
+ const summary=price===standard?'標準価格どおり':price<standard?rate+'引き':rate+'増し';
+ const paper=qty*unit,totalCost=fixed+paper;
+ return {list,quote,diff,summary,totalCost,paper}
 }
 function show(id){
  const prev=screen;
- if(id==='result')complete(score(profit()),'会社の利益 '+signed(profit())+' コイン',{qty:qty*100,price});
- if(id==='skipped'||id==='expired'||(id==='no'&&attempts>=3))
-  complete(0,id==='expired'?'時間切れ・契約なし':id==='skipped'?'受注を見送り':'商談不成立');
+ const amount=profit(),t=signed(score(amount)),ready=!!(qty&&price);
+ if(id==='result')complete(score(amount),'会社の利益 '+signed(amount)+' コイン',
+  {qty:qty*100,price,shop,outcome:amount>0?'win':amount<0?'loss':'partial'});
+ if(id==='skipped')complete(best<0?3:0,'受注を見送り',{outcome:best<0?'win':'neutral'});
+ if(id==='expired')complete(-1,'時間切れ・契約なし',{outcome:'timeout'});
+ if(id==='no'&&attempts>=3)complete(0,'商談不成立',{outcome:'neutral'});
  screen=id;
- const amount=profit(),t=signed(score(amount));
- let title='価格交渉',person=opts.manager?'後輩（店長の伝言）':'小麦堂の店長',quote='',content='',scene='meet',mood='';
- const cmp=priceTerms(),units=count(qty)+'枚';
+ let title='価格交渉',person=opts.manager?'後輩（店長の伝言）':store+'の店長',quote='',content='',scene='meet',mood='';
+ const cmp=priceTerms(),units=qty?count(qty)+'枚':'未選択';
  const manager=opts.manager,ending=manager?'承認の結果':'商談終了';
  const msg=(a,b,c)=>{title=a;person=b;quote=c};
  const marginLine=()=>line('見込み利益',signed(amount)+' コイン',amount<0?'loss':'hi','divider profit');
- const figures=(label='見積額')=>'<div class="figures" aria-live="polite"><div class="sale"><b><span>'+label+'</span>'+cash(cmp.quote)+'</b>'+
-  (id==='offer'?'<b class="'+(amount<0?'loss':'hi')+'">利益 '+signed(amount)+' コイン</b>':
+ const figures=(label='見積額')=>'<div class="figures" aria-live="polite"><div class="sale"><b><span>'+label+'</span>'+(ready?cash(cmp.quote):'—')+'</b>'+
+  (id==='offer'?'<b class="'+(ready&&amount<0?'loss':'hi')+'">利益 '+(ready?signed(amount)+' コイン':'—')+'</b>':
    '<small>'+(cmp.diff===0?'標準価格どおり':'標準'+cmp.list+'コインの'+cmp.summary)+'</small>')+'</div>'+
-  '<div class="costLine"><b><span>原価</span>'+cash(cmp.totalCost)+'</b><small>準備代 <strong>'+fixed+'</strong>＋紙・インク代 <strong>'+cmp.paper+'</strong></small></div></div>';
+  '<div class="costLine"><b><span>原価</span>'+(qty?cash(cmp.totalCost):'—')+'</b><small>準備代 <strong>'+fixed+'</strong>＋紙・インク代 <strong>'+(qty?cmp.paper:'—')+'</strong></small></div></div>';
  const pairButtons=(a,b,c,d)=>cta(btn(a,b,'sun'),btn(c,d,'subtle'));
  const finished=()=>cta(btn('back','仕事に戻る','sun'));
  if(id==='request'||id==='plea'){
@@ -44,22 +61,27 @@ function show(id){
   const total='<div class="totalSub"><span>'+units+'　100枚'+price+'コイン</span><small>標準 ３コイン</small></div>';
   content=card(first?'開店チラシ':'今回のご注文','駅前店',total+figures(first?'希望額':'見積額')+marginLine(),'finalBill')+
    (first?cta(btn('listen',manager?'ほかの店舗の予定を聞く':'ほかの店舗でも配りますか？','sun'),row(btn('offer','条件を変える'),btn('plea','このまま進む'))):
-    cta(btn('joint',manager?'後輩に2,000枚で再提案を頼む':'2,000枚で提案し直す','sun'),row(btn('acceptloss',manager?'赤字で承認する':'赤字で契約する'),btn('pass','見送る'))));
+    cta(btn('joint',manager?'後輩に再提案を頼む':'枚数と単価を変えて再提案','sun'),row(btn('acceptloss',manager?'赤字で承認する':'赤字で契約する'),btn('pass','見送る'))));
  }else if(id==='listen'){
   mood='idea';msg('聞き取り',person,'実は、本店でも配る予定です。<br>同じデザインでいいですよ。');
-  content=card('開店チラシ','２店舗分',line('駅前店','1,000 枚')+line('本店','500〜1,000 枚')+line('合計','最大 2,000 枚','hi','divider profit'))+
+  const more=count(max-base);
+  content=card('開店チラシ','２店舗分',line('駅前店',count(base)+' 枚')+line('本店',(max-base>5?'500〜':'')+more+' 枚')+line('合計','最大 '+count(max)+' 枚','hi','divider profit'))+
    pairButtons('both','２店舗分をまとめて見積もる','single','駅前店だけで交渉する');
  }else if(id==='offer'){
-  msg(manager?'見積もりの相談':'価格交渉','下僕',cmp.diff>0?(qty===10?'1,000枚でこの単価だと、<br>ちょっと厳しいな…。':qty===15?'あと500枚、同じデザインで<br>まとめていただければ…。':'1,000枚は厳しいですが、<br>2,000枚なら、その単価で！'):cmp.diff===0?'いつもの単価でお願いしてみよう。':'少し高めだけど、どうかな。');
+  const prompt=from==='single'?'駅前店の希望は'+count(base)+'枚。<br>単価を相談しよう。':
+   from==='both'?'２店舗で最大'+count(max)+'枚。<br>何枚を、いくらで提案しよう？':'何枚を、いくらで提案しよう？';
+  const message=ready?(qty===base?'駅前店だけで':'２店舗分をまとめて')+'、<br>'+units+'を100枚'+price+'コインで。':
+   !qty&&!price?prompt:!price?'100枚あたりの単価を決めよう。':'何枚なら引き受けられるかな？';
+  msg(manager?'見積もりの相談':'価格交渉','下僕',message);
   content=card('注文数','提案　'+(attempts+1)+' / 3',
    selects('q',[10,15,20],n=>count(n)+'枚',qty)+
-   '<div><div class="h">100枚あたり<small>社内標準 ３コイン'+(cmp.diff?'　'+cmp.summary:'')+'</small></div>'+selects('p',[2,3,4],n=>n+' コイン',price)+'</div>'+
-   figures(),'offerRates')+pairButtons('send',manager?'後輩に提案を頼む':'提案する','pass','見送る');
+   '<div><div class="h">100枚あたり<small>社内標準 ３コイン'+(price&&price!==standard?'　'+cmp.summary:'')+'</small></div>'+selects('p',[2,3,4],n=>n+' コイン',price)+'</div>'+
+   figures(),'offerRates')+cta(btn('send',manager?'後輩に提案を頼む':'提案する','sun',ready?'':'disabled'),btn('pass','見送る','subtle'));
  }else if(id==='agree'){
   mood='accept';
-  msg(manager?'承認の確認':'契約の確認',person,qty>10?'では、２店舗分をお願いします！':price===3?'急ぎなので、今回はその単価で！':'助かります！　それでお願いします。');
+  msg(manager?'承認の確認':'契約の確認',person,qty>base?'では、２店舗分をお願いします！':price===3?'急ぎなので、今回はその単価で！':'助かります！　それでお願いします。');
   content='<div class="paper estimate">'+
-   '<div class="letterhead"><strong>小麦堂<span>御中</span></strong><b>御見積書</b></div>'+
+   '<div class="letterhead"><strong>'+store+'<span>御中</span></strong><b>御見積書</b></div>'+
    '<div class="bodyRows"><div class="itemRow"><span>開店チラシ印刷</span><b>'+units+'</b></div>'+
    '<div class="itemRow rateRow"><span>単価</span><b>100枚あたり '+price+'コイン</b></div></div>'+
    '<div class="sumDue"><span>合計</span><strong>'+cmp.quote+'<small>コイン</small></strong></div></div>'+
@@ -68,45 +90,50 @@ function show(id){
  }else if(id==='learn'){
   const margin=price-unit,rem=tally*margin-fixed;
   scene='report';mood='idea';
-  const n=fixed*100/margin,pc=n/2000*100,l=Math.min(tally*5,pc),r=Math.max(0,tally*5-pc);
+  const n=fixed*100/margin,scale=Math.max(2000,Math.ceil(n/500)*500+500);
+  const pc=n/scale*100,fill=tally*10000/scale,l=Math.min(fill,pc),r=Math.max(0,fill-pc);
   const threshold=n.toLocaleString('ja-JP')+'枚';
   msg('損益分岐点','上司','今回の単価は100枚'+price+'コイン。<br>紙代などを引くと'+margin+'コイン残るよ。');
   content=card('損益分岐点','利益がゼロになる枚数',
   '<div class="note">準備代'+fixed+' ÷（'+price+' − '+unit+'）× 100枚 ＝ '+threshold+'</div>'+
-  '<div class="chart" style="--pos:'+pc+'%"><div class="bar"><div style="width:'+l+'%"></div><div style="width:'+r+'%"></div></div><div class="scale">０<span>'+threshold+'</span>2,000枚</div></div>'+
+  '<div class="chart" style="--pos:'+pc+'%"><div class="bar"><div style="width:'+l+'%"></div><div style="width:'+r+'%"></div></div><div class="scale">０<span>'+threshold+'</span>'+scale.toLocaleString('ja-JP')+'枚</div></div>'+
   selects('t',[10,15,20],k=>count(k)+'枚',tally)+
   line(count(tally)+'枚の利益',signed(rem)+' コイン',rem<0?'loss':'hi','divider'))+
   cta(btn('result','結果に戻る','sun'),btn('compare',price===standard?'もし値引きしたら？　２つの例を比べる':'同じ利益になる２つの例を比べる','plain'));
  }else if(id==='compare'){
   scene='report';mood='win';
-  msg('利益くらべ','上司','売上は10コインも違うけど、<br>どっちも利益は５コインなんだ。');
+  const same=20-fixed;
+  msg('利益くらべ','上司','売上の差は10コインだけど、<br>どちらも利益は'+signed(same)+'コインだよ。');
   const tri=(a,b,c,style='')=>'<div class="compareRow '+style+'"><span>'+a+'</span><b>'+b+'</b><b>'+c+'</b></div>';
-  content=card('２つの黒字契約','単位　コイン',
+  content=card('２つの試算','単位　コイン',
      tri('注文数','1,000枚','2,000枚')+tri('100枚の単価','３','２')+
      tri('売上','30','40','divider')+
-     tri('紙・インク代','−10','−20')+tri('準備代','−15','−15')+
-     tri('利益','＋５','＋５','hi divider'),'compareSheet')+
+     tri('紙・インク代','−10','−20')+tri('準備代',signed(-fixed),signed(-fixed))+
+     tri('利益',signed(same),signed(same),(same<0?'loss':'hi')+' divider'),'compareSheet')+
    cta(btn('result','結果に戻る','sun'),btn('learn','レクチャーに戻る','plain'));
  }else if(id==='no'){
   mood='no';const last=attempts>=3;
-  msg(last?ending:'再交渉',person,last?'今回は予算が合いませんね。<br>またの機会にお願いします。':qty>10?'２店舗分なら、<br>100枚２コインが上限です。':'駅前店だけなら、<br>100枚３コインでどうですか？');
+  msg(last?ending:'再交渉',person,last?'今回は予算が合いませんね。<br>またの機会にお願いします。':(qty>base?'２店舗分なら、':'駅前店だけなら、')+'<br>100枚'+limit(qty)+'コインが上限です。');
   content=last?card('今回は不成立','提案３回',line('注文数',units)+line('最終提案',cash(cmp.quote))+line('業績評価','±０','hi','divider'))+finished():
-    card('単価の相談','残り '+(3-attempts)+' 回',line('注文数',units)+line('こちらの提案','100枚 '+price+'コイン')+line('店長の希望','100枚 '+(qty>10?2:3)+'コイン','hi','divider profit'))+
+    card('単価の相談','残り '+(3-attempts)+' 回',line('注文数',units)+line('こちらの提案','100枚 '+price+'コイン')+line('店長の希望','100枚 '+limit(qty)+'コイン','hi','divider profit'))+
     cta(btn('counter','希望額で見積もり直す','sun'),row(btn('offer','条件を変える'),btn('pass','見送る')));
  }else if(id==='skipped'){
-  scene='report';msg(ending,'上司','無理な条件なら断るのも仕事だよ。');
-  content=card('受注を見送り','契約なし',line('今回の提案',attempts+' 回')+line('業績評価','±０','hi','divider'))+finished();
+  scene='report';mood=best<0?'win':'';
+  msg(ending,'上司',best<0?'この予算では何枚でも赤字だ。<br>見送って正解だね。':'次は予算と枚数を聞いてみよう。');
+  content=card('受注を見送り','契約なし',line('今回の提案',attempts+' 回')+
+   line('予算内の最大利益',signed(best)+' コイン',best<0?'loss':'hi')+
+   line('業績評価',signed(best<0?3:0),'hi','divider'))+finished();
  }else if(id==='expired'){
   mood='no';msg(ending,person,'すみません、そろそろ開店の準備で。<br>またの機会にお願いします。');
-  content=card('時間切れ','契約なし',line('今回の提案',attempts+' 回')+line('業績評価','±０','hi','divider'))+finished();
+  content=card('時間切れ','契約なし',line('今回の提案',attempts+' 回')+line('業績評価','−1','loss','divider'))+finished();
  }else if(id==='pass'){
   msg(manager?'承認の見送り':'商談の見送り','下僕','今回は見送ろうか？');
-  content=card('開店チラシ','未契約',line('注文数',units)+line('見積額',cash(cmp.quote))+line('見送り時の評価','±０','hi','divider'))+cta(btn('cancel','交渉に戻る','sun'),btn('skip','今回は見送る'));
+  content=card('開店チラシ','未契約',line('注文数',units)+line('見積額',ready?cash(cmp.quote):'—')+line('提案済み',attempts+' 回','','divider'))+cta(btn('cancel','交渉に戻る','sun'),btn('skip','今回は見送る'));
  }else if(id==='result'){
   scene='report';mood=amount>0?'win':amount<0?'bad':'';
-  msg(manager?'承認の結果':'商談結果','上司',amount>0?manager?'いい判断だったね。<br>後輩にも伝えておいて。':qty>10?'２店舗まとめて受注か。<br>うまくやったね！':'１店舗分でこの単価か。<br>いい交渉だったね！':amount<0?(from==='plea'?'その「次」、先月も聞いたぞ。<br>……ちょっと会議室に来てもらえる？':'……ちょっと会議室に来てもらえる？<br>準備代、入れた？'):'ぴったりトントンだね。');
+  msg(manager?'承認の結果':'商談結果','上司',amount>0?manager?'いい判断だったね。<br>後輩にも伝えておいて。':qty>base?'２店舗まとめて受注か。<br>うまくやったね！':'１店舗分でこの単価か。<br>いい交渉だったね！':amount<0?(from==='plea'?'その「次」、先月も聞いたぞ。<br>……ちょっと会議室に来てもらえる？':'……ちょっと会議室に来てもらえる？<br>準備代、入れた？'):'ぴったりトントンだね。');
   content='<div class="paper result">'+stamp+'<div class="head"><div class="top">'+(amount>0?(manager?'黒字で承認！':'黒字で成約！'):amount<0?(from==='plea'?'お付き合いで赤字':'まさかの赤字…'):'ちょうどトントン')+'</div>'+
-   '<div class="summary">小麦堂　開店チラシ '+units+'</div></div>'+
+   '<div class="summary">'+store+'　開店チラシ '+units+'</div></div>'+
    line('会社の利益',signed(amount)+' コイン','large '+(amount<0?'loss':'hi'),'')+
    line('業績評価',t,(amount<0?'loss':'hi')+' rating')+'</div>'+
    cta(btn('back','仕事に戻る','sun'),btn('learn','損益分岐点のレクチャーを聞く','lecture plain'));
@@ -119,8 +146,8 @@ function show(id){
 
  const clock=clockText(mins);
  main.innerHTML='<header>'+whoTag+'<b>'+title+'</b><div class="headR"><span class="clock">'+clock+'</span>'+(workTime.active?btn('pause','中断','pause'):soundKey())+'</div></header>'+
- '<div id="scene"><canvas id="art" aria-label="'+(scene==='report'?'上司と下僕が結果を確認':manager?'後輩と下僕が見積もりを確認':'小麦堂の店長と下僕が商談中')+'"></canvas>'+
- (remote?'':'<span class="tag">'+(scene==='report'?'上司':opts.manager?'後輩':'小麦堂　店長')+'</span><span class="tag me">下僕</span>')+
+ '<div id="scene"><canvas id="art" aria-label="'+(scene==='report'?'上司と下僕が結果を確認':manager?'後輩と下僕が見積もりを確認':store+'の店長と下僕が商談中')+'"></canvas>'+
+ (remote?'':'<span class="tag">'+(scene==='report'?'上司':opts.manager?'後輩':store+'　店長')+'</span><span class="tag me">下僕</span>')+
  '</div><div id="say" aria-live="polite"><strong class="'+(person==='上司'?'boss':'')+'">'+(id==='result'&&!manager?'商談後　':'')+person+'</strong><div>'+quote+'</div></div>'+
  '<section>'+content+'</section>';
  const redraw=t=>drawFrame($('art'),scene,t,mood);
@@ -138,13 +165,15 @@ function act(id){
   workSound.fx('tick');show(screen);document.querySelector('[data-action="'+id+'"]')?.focus({preventScroll:true});return;
  }
  if(id==='acceptloss'){from='plea';id='result'}
- if(id==='joint'){qty=20;price=2;return show('offer')}
- if(id==='both'||id==='single'){qty=id==='both'?20:10;price=id==='both'?2:3;return show('offer')}
- if(id==='counter'){price=qty===10?3:2;return show('offer')}
+ if(['joint','both','single','offer'].includes(id)){
+  from=id;qty=price=0;
+  return show('offer')
+ }
+ if(id==='counter'){price=limit(qty);return show('offer')}
  if(id==='send'){
-  if(attempts>=3)return;
+  if(attempts>=3||!price||!allowed(qty))return;
   attempts++;from='offer';
-  const accepted=price<=(qty>10?2:3);
+  const accepted=price<=limit(qty);
   show(accepted?'agree':'no');workSound.fx(accepted?'accept':'reject');return;
  }
  if(id==='change')return show('offer');
@@ -164,15 +193,15 @@ function size(){
 
  function open(state){
   if(state){
-   if([2,3,4].includes(state.price))price=state.price;
-   if([10,15,20].includes(state.qty))qty=state.qty;
+   if([0,2,3,4].includes(state.price))price=state.price;
+   if([0,10,15,20].includes(state.qty))qty=state.qty;
    if([0,1,2,3].includes(state.attempts))attempts=state.attempts;
-   if(['request','plea','offer'].includes(state.from))from=state.from;
+   if(['request','plea','offer','joint','both','single'].includes(state.from))from=state.from;
    if(['no','agree','offer','plea'].includes(state.passFrom))passFrom=state.passFrom;
    if(['request','plea','listen','offer','agree','no','pass'].includes(state.screen))screen=state.screen;
   }
   show(screen==='start'?'request':screen)
  }
- return {open,act,size,expire:()=>{show('expired');workSound.fx('end')},
-  save:()=>({price,qty,attempts,screen,from,passFrom})};
+ return {open,act,size,brief,expire:()=>{show('expired');workSound.fx('end')},
+  save:()=>({deal,price,qty,attempts,screen,from,passFrom})};
 })();

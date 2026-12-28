@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const ids='company watch calendar social offer fan-mail privacy nyasa fire finance work career-fixture sales-data living cat-appearance jigsaw claws match housing branch goods room-stories quiz guests moments daily model kitchen'.split(' ');
 const code=ids.map(id=>fs.readFileSync(__dirname+'/src/'+id+'.js','utf8')).join('\n');
-new Function('assert',code+'\n('+function check(){
+new Function('assert','Math',code+'\n('+function check(){
  const copy=x=>JSON.parse(JSON.stringify(x));
  const ensure=v=>assert(valid(copy(v)),JSON.stringify([v.day,v.work]));
  const game=()=>{
@@ -79,5 +79,117 @@ new Function('assert',code+'\n('+function check(){
  const skip=copy(warn);assert(salesResolve(skip));assert.equal(careerInfo(skip).score,-4);ensure(skip);
  assert(salesBegin(warn));assert(salesResolve(warn,{score:0,minutes:2}));ensure(warn);
  assert.equal(careerInfo(warn).score,0);
+ // An open v0.115.1 job has no level, practice data or elapsed wall time.
+ // Simulate the old zero-point delegation and one-point memo win before
+ // closing the first period. Resuming the next job must not regrade them.
+ const old=game();
+ for(let i=0;i<14;i++){
+  if(workInfo(old).duty){
+   assert(workBegin(old,true));
+   if(i===0)assert(careerRecord(old,'pitch',0,true));
+   if(i===1)assert(careerRecord(old,'memo',1));
+   assert(workEnd(old));
+  }
+  assert(tomorrow(old,true));
+ }
+ const original=copy(careerInfo(old).history[0]);
+ assert.equal(original.score,1);assert.equal(original.grade,'B');
+ assert(workBegin(old,true));salesInit(old).week=27;
+ const legacy=salesPlan(old,()=>.55);
+ assert.equal(legacy.id,'cost');
+ delete legacy.level;
+ workAdvance(old,legacy.at);assert(salesOffer(old));assert(salesBegin(old));
+ assert.equal(legacy.level,0); // accepted on this version
+ delete legacy.level; // a separate case, already in play before updating
+ legacy.saved={v:1,id:legacy.id,speed:1,elapsed:2,actions:[[1,'0']],visited:false,visitMs:null};
+ ensure(old);
+ const resumed=copy(old);
+ const active=salesPlan(resumed,()=>assert.fail('rerolled a saved puzzle'));
+ assert.deepEqual(active,legacy);
+ assert.equal(active.status,'active');
+ const invalid=copy(resumed);invalid.work.sales.job.saved.played=122;
+ assert(!valid(invalid));invalid.work.sales.job.saved.played=2;ensure(invalid);
+ invalid.work.sales.job.level=3;assert(!valid(invalid));
+ const win={score:careerPoints[active.id],outcome:'win',minutes:9,tenths:90};
+ assert(salesResolve(resumed,win));assert(!salesResolve(resumed,win));
+ assert.deepEqual(resumed.work.sales.practice[active.id],{level:1,streak:1,best:[90,0,0]});
+ assert(workEnd(resumed));assert(tomorrow(resumed,true));ensure(resumed);
+ assert.deepEqual(careerInfo(resumed).history[0],original);
+
+ // Isolate repeated proof jobs with linked orders. Streak and personal
+ // best are per game. A delegation costs one point and is not an attempt.
+ const practice=game();
+ function proofJob(level,outcome,tenths){
+  while(!workInfo(practice).duty||practice.work.slot===2)assert(tomorrow(practice,true));
+  assert(workBegin(practice,true));
+  const p=salesInit(practice);p.week=27;
+  p.chain={qty:2000,price:2,day:practice.day,step:0};
+  const j=salesPlan(practice,()=>.1);
+  assert.equal(j.id,'proof');assert.equal(j.level,level);
+  workAdvance(practice,j.at);assert(salesOffer(practice));
+  if(outcome==='delegate'){
+   assert(salesResolve(practice));
+   assert.deepEqual(careerInfo(practice).jobs.at(-1),{day:practice.day,kind:'proof',points:-1,delegated:true});
+  }else{
+   assert(salesBegin(practice));
+   const score={win:2,partial:1,timeout:-1,loss:-1}[outcome];
+   assert(salesResolve(practice,{score,outcome,minutes:Math.ceil(tenths/10),tenths}));
+  }
+  assert(workEnd(practice));assert(tomorrow(practice,true));ensure(practice);
+  return copy(practice.work.sales.practice.proof);
+ }
+ assert.deepEqual(proofJob(0,'win',170),{level:1,streak:1,best:[170,0,0]});
+ const two=proofJob(1,'win',200);
+ assert.deepEqual(two,{level:2,streak:2,best:[170,200,0]});
+ assert.deepEqual(proofJob(2,'delegate'),two);
+ assert.deepEqual(proofJob(2,'win',240),{level:2,streak:3,best:[170,200,240]});
+ assert.deepEqual(proofJob(2,'win',255),{level:2,streak:4,best:[170,200,240]});
+ assert.deepEqual(proofJob(2,'win',215),{level:2,streak:5,best:[170,200,215]});
+ assert.deepEqual(proofJob(2,'partial',120),{level:2,streak:0,best:[170,200,215]});
+ assert.deepEqual(proofJob(2,'timeout',300),{level:1,streak:0,best:[170,200,215]});
+ assert.deepEqual(proofJob(1,'loss',80),{level:0,streak:0,best:[170,200,215]});
+ assert.deepEqual(proofJob(0,'loss',100),{level:0,streak:0,best:[170,200,215]});
+ for(const bad of [{level:3},{streak:-1},{best:[100,200]},{best:[0,0,601]}]){
+  const broken=copy(practice);
+  Object.assign(broken.work.sales.practice.proof,bad);
+  assert(!valid(broken));
+ }
+
+ // Three real review cycles, including six weekly draws, home/office days
+ // and linked orders. Only outcomes are simulated. The local Math parameter
+ // also seeds the weekend draws in nextSales, without changing global Math.
+ function simulate(outcomes){
+  let seed=226;
+  Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+  const sample=game();
+  let count=0;
+  for(let i=0;i<42;i++){
+   if(workInfo(sample).duty){
+    assert(workBegin(sample,true));
+    const j=salesPlan(sample);
+    if(j){
+     workAdvance(sample,j.at);assert(salesOffer(sample));
+     const outcome=outcomes(count++);
+     if(outcome==='delegate')assert(salesResolve(sample));
+     else{
+      assert(salesBegin(sample));
+      const score={win:careerPoints[j.id],partial:1,timeout:-1}[outcome];
+      const minutes=outcome==='timeout'?30:12;
+      assert(salesResolve(sample,{score,outcome,minutes,qty:2000,price:2,tenths:minutes*10}));
+     }
+    }
+    assert(workEnd(sample));
+   }
+   assert(tomorrow(sample,true));ensure(sample);
+  }
+  assert.equal(sample.work.service,30);
+  return careerInfo(sample).history.map(review=>[review.jobs.length,review.score,review.grade]);
+ }
+ const steady=simulate(i=>i%5===4?'delegate':i%3===1?'partial':'win');
+ const pattern=['wpwwdw','wpwdwt','wpdtwpd'].join('');
+ const mixed=simulate(i=>({w:'win',p:'partial',d:'delegate',t:'timeout'})[pattern[i]]);
+ assert.deepEqual(steady,[[6,9,'S'],[6,9,'S'],[7,10,'S']]);
+ assert.deepEqual(mixed,[[6,9,'S'],[6,6,'A'],[7,4,'B']]);
+ console.log('PASS legacy mid-job save, practice levels, per-level best and 30-shift reviews',steady,mixed);
  console.log('PASS 10,000 week draws, 15 job kinds, 84 days, transaction handoffs, duplicate results, validation, warning and delegation');
-}.toString()+')(assert)')(assert);
+}.toString()+')(assert)')(assert,Object.create(Math));

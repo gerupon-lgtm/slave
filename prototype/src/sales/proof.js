@@ -131,8 +131,9 @@ function draw(next){
  let title='営業部',when='14:05',speaker='印刷会社から',line='',mood='',contents='';
  const speech=(a,b,c,d)=>{title=a;when=b;speaker=c;line=d};
  if(next==='result'){
-  const score=perfect?2:hit===2?0:-1;
-  complete(score,'校正 '+hit+' / 3 か所正解');
+  const score=perfect?2:hit===2?1:-1;
+  const outcome=perfect?'win':hit===2?'partial':timeUp?'timeout':'loss';
+  complete(score,'校正 '+hit+' / 3 か所正解',{outcome});
   speech('校正結果','14:50','上司',perfect?'今日は赤字を出してくれて助かったよ。<br>……校正の話だからね。':'印刷前に直せてよかったね。<br>'+j.tip);
   mood=perfect?'win':'';
   const subject=j.store+'　'+(job===0?'開店チラシ':j.noun)+' '+j.volume;
@@ -188,7 +189,7 @@ const proofSheet={
  open:state=>{
   if(orderQty){
    jobs[0].volume=orderQty.toLocaleString('ja-JP')+'枚';
-   if(orderQty===1000)jobs[0].fields[5]='駅前店　開店記念の限定セール'
+   if(orderQty===singleQty)jobs[0].fields[5]='駅前店　開店記念の限定セール'
   }
   startJob(0,state)
  },

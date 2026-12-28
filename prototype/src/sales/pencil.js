@@ -6,8 +6,9 @@ function toPaper(p,clientX,clientY){
  const r=p.getBoundingClientRect();
  return {x:clip((clientX-r.left)*360/r.width,0,360),y:clip((clientY-r.top)*220/r.height,0,220)}
 }
-// Use the actual changed characters as printed by this device's fonts.
-// Artwork is 80 x 58 pixels. Only the changed detail counts.
+// The correction slip already identifies the whole word (e.g. 小麦館).
+// Measure that word in the displayed font. Keep unrelated words in long
+// captions and the unchanged parts of the artwork outside the hit area.
 function targets(){
  const p=sheet(),j=jobs[job];
  if(!p)return judged?.targets||[];
@@ -19,12 +20,10 @@ function targets(){
    const pt=toPaper(p,r.left+r.width*x/80,r.top+r.height*y/58);
    return {i,...pt,w:w*1.9,h:h*1.9}
   }
-  const a=j.fields[i], b=j.edits[i], el=f.querySelector('span'), node=el.firstChild;
-  let start=0,end=b.length;
-  while(start<end&&a[start]===b[start])start++;
-  while(end>start&&a[a.length-b.length+end-1]===b[end-1])end--;
+  const word=correctionPair(job,i)[0],start=j.edits[i].indexOf(word);
+  const el=f.querySelector('span'),node=el.firstChild;
   const range=document.createRange();
-  range.setStart(node,start);range.setEnd(node,end);
+  range.setStart(node,start);range.setEnd(node,start+word.length);
   const r=range.getBoundingClientRect(), box=el.getBoundingClientRect();
   const l=toPaper(p,r.left,box.top),u=toPaper(p,r.right,box.bottom);
   return {i,x:(l.x+u.x)/2,y:(l.y+u.y)/2,w:u.x-l.x,h:u.y-l.y};
@@ -37,9 +36,8 @@ function distanceToAnswer(m,t){
   const by=clip(m.y-t.y,-36,36);
   return Math.hypot((m.x-t.x+by*.45)/22,(m.y-t.y-by)/17)
  }
- const rx=t.i===6?Math.max(22,t.w/2+9):t.w/2+16;
- const ry=t.i===6?t.h/2+11:Math.min(19,t.h/2+8);
- return Math.hypot(dx/rx,dy/ry)
+ if(t.i===6)return Math.hypot(dx/Math.max(22,t.w/2+9),dy/(t.h/2+11));
+ return Math.max(dx/(t.w/2+10),dy/Math.min(18,t.h/2+7))
 }
 function grade(){
  // Each mark can earn one place only, even if two circles touch one letter.

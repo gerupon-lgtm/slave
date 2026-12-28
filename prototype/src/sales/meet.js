@@ -10,9 +10,14 @@ function makeMeet(){
   // For the hour, leave one extra opening that cannot fit a full meeting.
   const decoy=r?pickOne(cols.filter(c=>c<answer-1||c>answer+2)):-1;
   const busy=cols.map(c=>c===decoy||c>=answer&&c<=answer+r?0:pickOne([1,2,4,3,5,6]));
-  return {answer,busy,start};
+  if(taskLevel===2){
+   // A second isolated free column makes a pair of consecutive free slots valuable.
+   const spare=cols.filter(c=>busy[c]&&Math.abs(c-decoy)>1&&(c<answer-1||c>answer+2));
+   if(spare.length)busy[pickOne(spare)]=0;
+  }
+  return {answer,busy,start,r};
  };
- const daysData=[makeDay(0,540),makeDay(1,pickOne([780,840,900]))];
+ const daysData=[makeDay(taskLevel?1:0,540),makeDay(1,pickOne([780,840,900]))];
  makeMeet.last=daysData.map(d=>d.answer);
  let round=0,choice=-1;
  const submitted=[];
@@ -23,27 +28,27 @@ function makeMeet(){
  '<path fill="#31273f" d="M5 7h1v2H5zm5 0h1v2h-1z"/><path fill="#b44949" d="M7 10h2v1H7z"/>'+
  ['<path fill="none" stroke="#25213f" d="M3.5 6.5h4v3h-4zm5 0h4v3h-4z"/>','<path fill="#5ed4da" d="M10 3h3v2h-3z"/>','<path fill="#613723" d="M4 4h5v1H8v1H6v1H4z"/><path fill="#ffad33" d="M2 5h3v1H2z"/>'][n]+'</svg>';
  function view(){
-  const {start,busy}=daysData[round];
-  const selected=choice===-1?'開始時刻を選ぼう':clock(start+30*choice)+' ～ '+clock(start+30*(choice+round+1));
+  const {start,busy,r}=daysData[round];
+  const selected=choice===-1?'開始時刻を選ぼう':clock(start+30*choice)+' ～ '+clock(start+30*(choice+r+1));
   const people=names.map((v,n)=>'<span>'+face(n)+v+'</span>').join('');
   const times=cols.map(i=>{
-   const time=clock(start+i*30),blocked=i+round>=6;
+   const time=clock(start+i*30),blocked=i+r>=6;
    const free=names.filter((_,n)=>!(busy[i]&(1<<n)));
    const label=time+'、空き '+free.join('、')+(blocked?'。１時間の枠なし':'');
    const rows=names.map((_,n)=>'<span class="'+(busy[i]&(1<<n)?'mt-busy':'mt-open')+'">'+(busy[i]&(1<<n)?'×':'○')+'</span>').join('');
-   const inside=choice!==-1&&i>=choice&&i<=choice+round;
+   const inside=choice!==-1&&i>=choice&&i<=choice+r;
    return '<button type="button" class="mt-col'+(inside?' mt-on':'')+'" data-pick="'+i+'" aria-label="'+label+'" aria-pressed="'+(choice===i)+'" '+(blocked?'disabled':'')+'>'+rows+'<b>'+time+'</b></button>';
   }).join('');
-  const html='<div class="mt-calendar"><div class="mt-top"><b>'+days[round]+'　'+(round?'１時間':'30分')+'</b><span>○ 空き　× 予定</span><small>'+(round+1)+' / 2</small></div>'+
+  const html='<div class="mt-calendar"><div class="mt-top"><b>'+days[round]+'　'+(r?'１時間':'30分')+'</b><span>○ 空き　× 予定</span><small>'+(round+1)+' / 2</small></div>'+
    '<div class="mt-grid"><div class="mt-labels">'+people+'<b>開始</b></div>'+times+'</div>'+
    '<div class="mt-selection"><span>１列30分</span><b>'+selected+'</b></div></div>';
   const say=opts.manager?
-    (round?'次は１時間の会議です。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>開始時刻を選んでください。'):
-    (round?'次は１時間の打ち合わせだよ。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>打ち合わせの開始時刻を選ぼう。');
+    (r?'１時間の会議です。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>開始時刻を選んでください。'):
+    (r?'１時間の打ち合わせだよ。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>打ち合わせの開始時刻を選ぼう。');
   return {speaker:opts.manager?'後輩':'上司',say,html,action:round?'２件の予定を送る':'次の予定へ',ready:choice!==-1&&submitted.length<2};
  }
  return {view,
-  pick(id){if(submitted.length<2&&/^[0-5]$/.test(id)&&Number(id)+round<6)choice=Number(id)},
+  pick(id){if(submitted.length<2&&/^[0-5]$/.test(id)&&Number(id)+daysData[round].r<6)choice=Number(id)},
   solution(){return [String(daysData[round].answer)]},
   commit(){
    if(choice===-1||submitted.length===2)return false;
@@ -53,9 +58,9 @@ function makeMeet(){
   },
   result(){
    const score=submitted.filter((v,i)=>v===daysData[i].answer).length;
-   const best=daysData.map(({start,answer},i)=>{
+   const best=daysData.map(({start,answer,r},i)=>{
     const from=start+answer*30;
-    return days[i]+'　'+clock(from)+' 〜 '+clock(from+(i+1)*30)
+    return days[i]+'　'+clock(from)+' 〜 '+clock(from+(r+1)*30)
    }).join('<br>');
    return {score,headline:score===2?'２件とも予約完了！':score?'１件は再調整':'時間を見直そう',detail:best,
     tip:score===2?'全員そろうね。招待には、<br>開始と終了の両方を書いておこう。':'全員の予定が合うのはこの時間だよ。<br>１時間なら○が２列続くか確認しよう。'}

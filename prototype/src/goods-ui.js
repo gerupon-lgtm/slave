@@ -165,6 +165,7 @@ function closetList(history=closetHistory,sort=closetSort){
   return '<div class="stockGroup"><canvas width="78" height="98" id="sample-'+id+'" aria-hidden="true"></canvas><div>'+
    '<h3>'+goodsCatalog[id][1]+(group.length>1?'　'+group.length+'点':'')+'</h3>'+choices+'</div></div>';
  }).join('');
+ const bookView=closetBook;
  const sorts=Object.entries(closetSorts).map(([k,name])=>btn('goods-sort-'+k,name,k===sort?'mint':''));
  display('goodsStore','<section class="estate stock">'+heading(history?'グッズの思い出':'押し入れ')+
   '<small>'+(history?'手放した品も、使った日の記録は残ります。':'入れ替えと保管は無料。品を選んで開封・設置・保護できます。')+'</small>'+
@@ -173,7 +174,10 @@ function closetList(history=closetHistory,sort=closetSort){
     btn('goods-storebox','下取りに出した品の空き箱をしまう')):'')+
   (rows?row(...sorts)+rows:'<p>まだグッズがありません。</p>')+
   (closetBook?btn('goods-book','手帳へ戻る','mint'):row(btn('goods-shop','売り場へ'),btn('goods-'+(history?'closet':'history'),history?'押し入れ':'思い出')))+
-  btn('back','閉じる','link')+'</section>');
+  btn('back','閉じる','link')+'</section>',{
+   back:bookView?'goods-book':'',
+   resume(){closetBook=bookView;closetHistory=history;closetSort=sort;closetKey=0}
+  });
  for(const id of groups.keys())shopArt(id);
 }
 function goodsMemory(r){
@@ -289,6 +293,7 @@ function goodsAction(id){
   flash('「住まい」からいつでも受け取れます。',3);return;
  }
  if(!popup.open)return;
+ if(menu==='phone'&&id==='goods-closet'){closetBook=false;return closetList(false)}
  if(id==='goods-shop'&&['estate','goodsStore','goodsItem'].includes(menu))return shop(menu==='estate'?'tower':shopGroup);
  if(id.startsWith('bonus-pick-')&&['estate','goods'].includes(menu))return shop('tower',id.slice(11));
  if(['goods','goodsStore'].includes(menu)){

@@ -140,7 +140,7 @@ function workRankIndex(days){
 // original "delayed" total remains readable in pre-review saves. Any part
 // without a known cause stays non-recoverable instead of guessing its cause.
 const careerPoints={
- sales:3,proof:2,call:3,flow:2,route:2,order:1,memo:1,ink:1,meet:1,cost:2,
+ sales:3,proof:2,call:3,flow:2,route:2,order:2,memo:2,ink:2,meet:2,cost:2,
  load:2,photo:2,inspect:2,demo:3,pitch:3
 };
 const careerAdjust={S:3,A:2,B:0,C:0,D:-2};
@@ -150,7 +150,8 @@ function careerState(w){
 function careerJobOK(kind,points,delegated){
  if(typeof kind!=='string'||!Object.hasOwn(careerPoints,kind)||typeof delegated!=='boolean')return false;
  const win=careerPoints[kind];
- return points===0||!delegated&&(points===win||points===(win===3?-2:-1));
+ // Historical scores (including zero-point delegation) are immutable.
+ return points===0||points===-1||!delegated&&(points===1||points===win||win===3&&points===-2);
 }
 function careerRecord(v,kind,points,delegated=false){
  const w=v.work;
@@ -163,7 +164,9 @@ function careerRecord(v,kind,points,delegated=false){
 }
 function careerTally(jobs){
  const handled=jobs.filter(j=>!j.delegated).length;
- const score=jobs.length>=4&&!handled?-4:jobs.reduce((n,j)=>n+j.points,0);
+ const sum=jobs.reduce((n,j)=>n+j.points,0);
+ // A whole old period could have four or more zero-point delegations.
+ const score=jobs.length>=4&&!handled?Math.min(-4,sum):sum;
  const grade=score>=8?'S':score>=5?'A':score>=0?'B':score>=-3?'C':'D';
  return {count:jobs.length,handled,score,grade,adjust:careerAdjust[grade]};
 }

@@ -63,6 +63,7 @@ const phoneApps=[
 function phoneAction(id){
  if(!started&&!trial||fromTitle&&!trial)return;
  if(id==='phoneClose')return close();
+ if(id==='phoneReturn')return returnPhone();
  if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);
  if(id==='phoneChat'){
   if(s.company?.peer?.spoken)return companyInbox();
@@ -70,10 +71,10 @@ function phoneAction(id){
  }
  if(id==='phoneGuests'){
   return display('phone',heading('来客と配達')+(canVisit(s)&&!workDesk(s)?btn('guest-list','来客の手帳','mint'):'<p>今の用事が済んだら、玄関を確認できます。</p>')+
-   btn('goods-orders','注文したもの')+btn('fan-menu','事務所の受取箱')+btn('notice-list','お知らせ')+btn('phone','スマホに戻る','link'));
+   btn('goods-orders','注文したもの')+btn('fan-menu','事務所の受取箱')+btn('notice-list','お知らせ')+btn('phone','スマホに戻る','link'),()=>phoneAction(id));
  }
  if(id==='phoneShop')return display('phone',heading('買い物')+btn('phoneStore','猫グッズ','mint')+
-  btn('goods-orders','注文したもの')+btn('living-menu','ごちそう・家電・修繕')+btn('watch-menu','機材と見守り')+btn('goods-closet','押し入れ')+btn('phone','スマホに戻る','link'));
+  btn('goods-orders','注文したもの')+btn('living-menu','ごちそう・家電・修繕')+btn('watch-menu','機材と見守り')+btn('goods-closet','押し入れ')+btn('phone','スマホに戻る','link'),()=>phoneAction(id));
  if(id==='phoneStore')return shop();
  if(id!=='phone'||s.flow||s.thrill||s.relocation||s.quiz||s.visit||s.match||s.scene!=='room')return;
  if(s.intro)enterRoom(s);
@@ -85,29 +86,78 @@ function phoneAction(id){
  display('phoneHome',heading('下僕のスマホ')+'<div class="handsetTimes"><b>ゲーム内　'+gameLabel(gameDate(s))+'　'+time+'</b><small>'+s.day+'日目　／　'+esc(wallLabel?'現実 '+wallLabel:financeDate())+'</small></div><div class="appGrid">'+apps+'</div>');
 }
 const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy','goodsStore','living','estate','guestBook']);
+// Keep the previous view, never the button that opened it. After a save only
+// explicit read-only renderers can be used, never an old confirmation or form.
 let phoneSheet=null;
-function formatPhone(k){
+const phoneTrail=[];
+function resetPhone(){phoneSheet=null;phoneTrail.length=0}
+function currentPhoneSheet(sheet){
+ // In a job preview the disposable work record is replaced on commit,
+ // while the regular save revision stays unchanged.
+ return sheet.owner===s&&sheet.revision===s.revision&&(!trial||sheet.work&&sheet.work===s.work);
+}
+function returnPhone(){
+ if(!popup.open||!phoneSheet)return;
+ if(phoneSheet.owner!==s)return close();
+ while(phoneTrail.length){
+  const previous=phoneTrail.pop();
+  if(currentPhoneSheet(previous)){
+   menu=previous.menu;
+   phoneSheet=previous;
+   previous.route?.resume?.();
+   popup.replaceChildren(previous.top,previous.wrap,previous.nav);
+   popup.scrollTop=0;
+   layoutPhone();
+   return;
+  }
+  if(previous.render){
+   phoneSheet=null;
+   previous.render();
+   if(phoneSheet?.key===previous.key)phoneSheet.page=previous.page;
+   return;
+  }
+ }
+ return phoneAction('phone');
+}
+function formatPhone(k,route){
  if(!popup.classList?.toggle||!popup.ownerDocument)return;
  const deskExample=trial&&currentCheck?.id.startsWith('job-');
  const on=phoneScreens.has(k)&&(deskExample||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
  popup.classList.toggle('inPhone',!!on);
- phoneSheet=null;
+ if(!on||!popup.open||s.relocation||k==='phoneHome'||phoneSheet&&phoneSheet.owner!==s)resetPhone();
  if(!on)return;
  const wrap=document.createElement('div');
  wrap.className='phoneContent';
  while(popup.firstChild)wrap.appendChild(popup.firstChild);
  const title=wrap.querySelector('h2');
- const back=wrap.firstElementChild?.dataset.phoneBack||'phone';
+ const key=k+'|'+(route?.key||title?.textContent);
+ let page=0;
+ if(phoneSheet&&phoneSheet.menu!=='phoneHome'&&phoneSheet.key!==key){
+  const parent=phoneTrail.findIndex(sheet=>sheet.key===key);
+  if(parent>=0)page=phoneTrail.splice(parent)[0].page;
+  else{
+   phoneTrail.push(phoneSheet);
+   if(phoneTrail.length>12)phoneTrail.shift();
+  }
+ }
+ for(let i=phoneTrail.length-1;i>=0;i--){
+  const sheet=phoneTrail[i];
+  if(currentPhoneSheet(sheet))continue;
+  if(sheet.render)phoneTrail[i]={key:sheet.key,page:sheet.page,render:sheet.render};
+  else phoneTrail.splice(i,1);
+ }
+ const back=route?.back||(phoneTrail.length?'phoneReturn':wrap.firstElementChild?.dataset.phoneBack||'phone');
  const top=document.createElement('div');
  top.className='phoneTop';
- top.innerHTML=(k==='phoneHome'?'<span></span>':'<button aria-label="'+(back==='phone'?'スマホのホーム':'前の画面に戻る')+'" data-act="'+esc(back)+'">‹</button>')+
+ top.innerHTML=(k==='phoneHome'||s.relocation?'<span></span>':'<button aria-label="'+(back==='phone'?'スマホのホーム':'前の画面に戻る')+'" data-act="'+esc(back)+'">‹</button>')+
   '<strong>'+esc(title?.textContent||'下僕のスマホ')+'</strong><button aria-label="スマホをしまう" data-act="phoneClose">×</button>';
  title?.remove();
  const nav=document.createElement('div');
  nav.className='sheetTurns';nav.hidden=true;
  nav.innerHTML=btn('phonePrev','‹ 前へ')+'<span></span>'+btn('phoneNext','次へ ›');
  popup.append(top,wrap,nav);
- phoneSheet={wrap,nav,page:0};
+ phoneSheet={wrap,nav,top,key,page,menu:k,owner:s,revision:s.revision,work:trial?s.work:null,route,
+  render:typeof route==='function'?route:route?.render};
  if(k!=='phoneHome')requestAnimationFrame(()=>{if(phoneSheet?.wrap===wrap)layoutPhone()});
 }
 // Paginate actual DOM nodes. Inputs, listeners and focus survive a page turn.

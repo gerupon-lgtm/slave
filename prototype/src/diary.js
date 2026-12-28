@@ -142,7 +142,8 @@ function validObservations(v){
  const image=x=>x&&day(x.day)&&nat(x.at)&&
   ['watch','frame','image'].filter(k=>Object.hasOwn(x,k)).length===1&&(
   Object.hasOwn(x,'watch')?nat(x.watch,1):
-  Object.hasOwn(x,'frame')?style(x)&&Array.isArray(x.frame)&&['room','hug'].includes(x.frame[0])&&validRoomFrames([x.frame]):
+  Object.hasOwn(x,'frame')?style(x)&&(x.cat===undefined||nat(x.cat,1))&&(x.house===undefined||nat(x.house))&&
+   (x.trust===undefined||Number.isFinite(x.trust)&&x.trust>=0&&x.trust<=1)&&Array.isArray(x.frame)&&['room','hug'].includes(x.frame[0])&&validRoomFrames([x.frame]):
    typeof x.image==='string'&&/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x.image));
  const record=p=>p&&date(p.date)&&Array.isArray(p.shots)&&p.shots.every(image)&&nat(p.count)&&p.count>=p.shots.length&&
   (p.shots.length?nat(p.selected)&&p.selected<p.shots.length:p.selected===-1);

@@ -42,15 +42,16 @@ function prepare(){
  game=current.factory?.(remote);workTime.plan(game?.duration);
  workSound.toggle(!!opts.sound);
  if(saved)return launch();
- const warning=opts.warning?'<span class="warning">今期の担当０件　全件お任せで査定Ｄ</span>':'<div class="line"></div>';
- const inner='<div class="readycard'+(opts.warning?' warn':'')+'">'+icon(current.id)+'<b>'+current.name+'</b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+'</div>';
+ const level=opts.level||0;
+ const warning=opts.warning?'<span class="warning">今期の担当０件　全件お任せで査定Ｄ</span>':level?'<span class="familiar">慣れ '+(level+1)+' / 3'+(opts.record?.streak?'　'+opts.record.streak+'回連続成功':'')+'</span>':'<div class="line"></div>';
+ const inner='<div class="readycard'+(opts.warning||level?' warn':'')+'">'+icon(current.id)+'<b>'+current.name+'</b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+'</div>';
  frame(who(manager?'後輩':'上司'),game?.request||(Array.isArray(current.ask)?current.ask[+remote]:current.ask),inner,
-  btn('delegate','下僕に任せる','dim')+btn('begin','仕事を始める','sun'))
+  btn('delegate','お任せ −1点','dim')+btn('begin','仕事を始める','sun'))
 }
 function progress(){
  if(closed||reported||phase!=='active')return;
  lastSave=performance.now();
- const data={v:1,id:opts.id,speed:workTime.speed,elapsed:workTime.elapsed,visited,
+ const data={v:1,id:opts.id,speed:workTime.speed,elapsed:workTime.elapsed,played:workTime.played,visited,
   visitMs:visiting?.ms??null,actions:historyLog,special:special?.save()};
  send('onProgress',JSON.parse(JSON.stringify(data)))
 }
@@ -62,7 +63,8 @@ function renderAction(){
   const t=workTime.elapsed;
   game?.paint?.(main.querySelector('.panel'),t);
   if(game?.ended?.(t))return finish();
-  if(visitDue()&&current.id==='pitch'&&game.betweenSlides(t))startVisit()
+  if(visitDue()&&!visitAfterAnswer.has(current.id)&&!drag&&!main.querySelector('button:active')&&
+    (current.id!=='pitch'||game.betweenSlides(t)))startVisit()
  }
  if(performance.now()-lastSave>950)progress();
  frameRequest=requestAnimationFrame(renderAction)
@@ -97,7 +99,6 @@ function launch(){
   syncPanel(workTime.elapsed)
  }
  if(remote&&visited&&Number.isFinite(saved?.visitMs))startVisit(Math.max(0,Math.min(3800,saved.visitMs)));
- else if(!saved&&visitDue()&&!visitAfterAnswer.has(current.id)&&current.id!=='pitch')startVisit();
  lockUntil=performance.now()+180;
  progress();
  if(saved||document.hidden)pauseSales();
@@ -141,21 +142,31 @@ function complete(score,reason,extra={}){
  workSound.scene('quiet');
  if(reported)return;
  reported=true;
- send('onResult',{score,reason,minutes:Math.min(30,workTime.now()-start),speed:workTime.speed,cameo:visited,...extra})
+ // Normalize records to standard speed so changing pace never improves a time.
+ const tenths=Math.max(1,Math.ceil(workTime.elapsed*10));
+ if(extra.outcome==='win'){
+  const best=Math.min(opts.record?.best[opts.level||0]||tenths,tenths);
+  const streak=(opts.record?.streak||0)+1;
+  whoTag='<div class="who">'+(streak===1?'成功！':streak+'回連続成功')+'<small>ベスト '+(best/10).toFixed(1)+'秒</small></div>';
+ }
+ send('onResult',{score,reason,tenths,minutes:Math.min(30,workTime.now()-start),speed:workTime.speed,cameo:visited,...extra})
 }
 function expire(){
- if(special)return special.expire();
- finish(!['inspect','pitch','route','load'].includes(current.id))
+ if(special){special.expire();progress();return}
+ // Inspection and presentation end on their own. An attempted performance
+ // receives its regular grade, an unattended one counts as a timeout.
+ finish(!game.duration||!historyLog.length)
 }
 function finish(timeout=false){
  if(phase!=='active')return;
  report=game.result();
- if(timeout)report={score:1,headline:'時間切れ',detail:'残りの作業は上司が担当',tip:'時間だね。ここからは私が引き受けるよ。'};
- const kind=['call','demo','pitch'].includes(current.id)?[-2,0,3]:['order','memo','ink','meet'].includes(current.id)?[-1,0,1]:[-1,0,2];
- const points=kind[report.score];
- complete(points,report.headline);
+ // A deadline preserves real progress. A deliberate bad decision can cost more.
+ const outcome=report.score===2?'win':report.score===1?'partial':timeout?'timeout':'loss';
+ const points=outcome==='win'?opts.max:outcome==='partial'?1:outcome==='loss'&&opts.max===3?-2:-1;
+ if(outcome==='timeout')report={...report,headline:'時間切れ',reply:''};
+ complete(points,report.headline,{outcome});
  const contents='<div class="report"><div class="result-title"><div><span>'+current.name+'</span><h1>'+report.headline+'</h1></div>'+icon(current.id)+'</div><p>'+report.detail+'</p><div class="score"><b>業績評価</b><strong class="'+(points<0?'loss':'')+'">'+signed(points)+'</strong></div></div>';
- workSound.fx(timeout?'end':points>0?'win':points<0?'loss':'flat');
+ workSound.fx(outcome==='timeout'?'end':points>0?'win':points<0?'loss':'flat');
  const back=btn('back','仕事に戻る','sun');
  frame(who('上司'),report.tip,contents,back);
  if(report.reply){
