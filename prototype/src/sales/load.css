@@ -6,6 +6,7 @@
 .ld-shape>div{display:grid;grid-auto-columns:16px;grid-auto-rows:16px;justify-content:center}
 .ld-shape svg,.ld-bed svg{display:block;width:100%;height:100%;pointer-events:none}
 .ld-shape.ld-now{background:#d8f4e7;border-color:#106457;color:#155c50}
+.ld-shape.ld-now>div{grid-auto-columns:17px;grid-auto-rows:17px}
 .ld-shape.ld-ok{color:#12675a}
 .ld-shape.ld-ok>div{opacity:.5}
 .ld-road{position:relative;border-radius:8px;overflow:hidden}

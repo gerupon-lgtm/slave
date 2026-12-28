@@ -39,7 +39,7 @@ const makeRoute=(()=>{
    '<path fill="#cff6ea" d="M1 64h7v1H1zm8 5h6v1H9zm141-2h6v1h-6zm9 4h5v1h-5z"/>'+trees.map(tree).join('')+'</svg>';
  }
  const landscape=scenery(),icons=places.map((_,i)=>i?icon(orderQty>1000&&i===2?1:i):'');
- return function makeRoute(){
+ return function makeRoute(home){
   const weights=pickOne(patterns),perm=pickOne(paths.filter(p=>p!==previous));
   previous=perm;
   const order=[],cost=Array.from({length:4},()=>[0,0,0,0]),map=[0,...perm];
@@ -73,13 +73,13 @@ const makeRoute=(()=>{
    }).join('');
    const chosenNames=[0,1,2].map(n=>'<span>'+(order[n]?places[order[n]]:'―')+'</span>').join('<i>→</i>');
    return {
-    speaker:'上司',say:'会社から回る順に３店をタップ。<br>目標の距離で届けよう！',
+    speaker:'上司',say:'会社から回る順に３店をタップ。<br>'+(home?'最短ルートを配送係に教えよう！':'目標の距離で届けよう！'),
     html:'<div class="route"><div class="route-map">'+landscape+
      '<svg class="route-roads" viewBox="0 0 330 210" aria-hidden="true">'+roads+'</svg>'+distances+
      '<span class="route-origin">会社</span><span class="route-target">目標<b>'+goal+' km</b></span>'+
      '<span class="route-total">合計<b>'+km+' km</b></span>'+stops+
      '</div><div class="route-order" aria-live="polite">'+chosenNames+'</div><button type="button" data-pick="undo" class="route-undo" '+(order.length?'':'disabled')+'>１つ戻す</button></div>',
-    action:'この順で出発',ready:complete
+    action:home?'配送係に送る':'この順で出発',ready:complete
    }
   }
   function pick(id){
@@ -92,9 +92,10 @@ const makeRoute=(()=>{
   function result(){
    const complete=order.length===3,km=dist(order),exact=complete&&km===goal;
    return {score:exact?2:(complete?km-goal<=2:order.length===2)?1:0,
-    headline:exact?'最短ルートでお届け！':complete?'３店にお届け！':'上司がルートを決定',
-    detail:complete?'合計 '+km+' km　最短 '+goal+' km':order.length+'店を選択　最短 '+goal+' km',
-    tip:best.map(i=>places[i]).join('→')+'が最短。'+(dist(best.slice(0,1))>Math.min(...cost[0].slice(1))?'近い店が先とは限らない。':'最後の道の長さも比べよう。')
+    headline:exact?(home?'最短ルートを提案！':'最短ルートでお届け！'):complete?(home?'配送係に送信！':'３店にお届け！'):'上司がルートを決定',
+    detail:(complete?'合計 '+km+' km':order.length+'店を選択')+'　最短 '+goal+' km'+
+     (exact?'':'<br>最短順　'+best.map(i=>places[i]).join(' → ')),
+    tip:places[best[0]]+'から回ると最短だね。<br>'+(cost[0][best[0]]>Math.min(...cost[0].slice(1))?'近い店が先とは限らないよ。':'最後の道の長さも比べよう。')
    }
   }
   return {view,pick,commit:()=>order.length===3,result}

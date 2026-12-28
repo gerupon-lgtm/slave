@@ -38,7 +38,7 @@ const makeInk=(()=>{
   }
   function result(){
    const hits=rounds.map(r=>!r.x&&!r.y),score=hits.filter(Boolean).length;
-   return {score,headline:score===2?'くっきり印刷できた！':'もう一度、色合わせ',detail:hits.map((ok,i)=>(i+1)+'枚目　'+(ok?'ぴったり':'ずれあり')).join('　／　'),
+   return {score,headline:score===2?'くっきり印刷できた！':score?'１枚は色ずれが残った':'２枚とも色ずれが残った',detail:hits.map((ok,i)=>(i+1)+'枚目　'+(ok?'ぴったり':'ずれあり')).join('　／　'),
     tip:score===2?'色の位置合わせに使う印を<br>「トンボ」と呼ぶんだよ。':'絵より先に、端の十字を重ねると<br>ずれが見つけやすいよ。'}
   }
   return {view,pick,solution,result,commit(){if(!cur().touched)return false;if(idx)return true;idx=1;return false}}

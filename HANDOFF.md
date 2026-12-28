@@ -4,15 +4,23 @@
 
 [要件定義書・付録Ｎ](docs/要件定義書_下僕の日常.pdf#page=269)と[付録Ｏ](docs/要件定義書_下僕の日常.pdf#page=280)、[基本設計書](docs/基本設計書_下僕の日常.pdf)（[本文](基本設計サマリ.md)）を参照。勤務と査定については付録Ｐの改訂を優先。９項目は[作業表 D62〜70](docs/tasks.md)で確認。以下の旧版の説明、旧暦や旧画面は当時の記録。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
-## 本編 v0.115.0　下僕、営業部で働く
+## 本編 v0.115.1　営業部の仕事と猫のいる暮らし
+
+[出社の朝７時](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1&morning=office) ／ [在宅勤務の朝７時](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1&morning=home)
+
+朝７時の試遊は再読み込みでリセットされ、普段のセーブには残りません。試遊初日は必ず１件の依頼があります。勤務中の「終業まで進む」は右下に固定。依頼は開始前に戻っても引き受けられます。猫の飛び入り中は制限時間と操作が止まります。
+
+商談の利益と解説、校正の赤丸、電話の話者、業績画面の目標と戻り先、転勤時の案内も見直しました。
 
 出社・在宅のどちらでも、週に２〜４件、１日に１件まで仕事の依頼が届きます。依頼を開いて速さを選ぶと開始できます。下僕に任せることもできます。スマホの「仕事」から今期の貢献点と昇進までの日数を確認できます。
 
-- [価格交渉](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-sales) ／ [間違い探し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-proof) ／ [出荷前の検品](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-inspect)
-- [昇進の遅れ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-recovery) ／ [二階級特進の打診](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-lead) ／ [責任者の初仕事](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-manager)
+- [価格交渉](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-sales) ／ [間違い探し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-proof) ／ [出荷前の検品](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-inspect)
+- [昇進の遅れ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-recovery) ／ [二階級特進の打診](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-lead) ／ [責任者の初仕事](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-manager)
 - [全15本と査定・転勤の試し方](docs/checks-v0.115.0.md)　個別の確認では、いつものセーブは変わりません。
+
+朝７時は検証版の `morning-checks.js` で起動し、記録と設定は `gameStorage()` 経由でタブ内に隔離。`node tools/check-morning.cjs` で読み込み失敗時の復帰、依頼の保留、既存記録の保護を確認する。
 
 勤務日に生成した依頼と中断中の入力は work.sales、査定と着任は work.career、転勤の保留と地域は budget に保存。依頼の採点・委任は salesResolve、査定と昇進は就寝精算、特進は新居到着時に確定。追加原稿は練習扱い。次の実機確認では、着信音、片手の操作、中断・復帰、猫の割り込みと早送りを優先する。
 

@@ -80,7 +80,7 @@ function phoneAction(id){
  const fresh=s.notices?.list.some(x=>x.fresh);
  const apps=phoneApps.map(([key,label,color,path])=>btn(key,
   '<svg aria-hidden="true" viewBox="0 0 24 24" style="background:'+color+'"><path d="'+path+'"/></svg><span>'+label+'</span>',
-  'appTile'+(key==='notice-list'&&fresh||key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read?' dot':''))).join('');
+  'appTile'+(key==='notice-list'&&fresh||key==='estate-menu'&&pendingBonuses(s).length||key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read?' dot':''))).join('');
  const time=$('time').textContent.split(' ').at(-1);
  display('phoneHome',heading('下僕のスマホ')+'<div class="handsetTimes"><b>ゲーム内　'+gameLabel(gameDate(s))+'　'+time+'</b><small>'+s.day+'日目　／　'+esc(wallLabel?'現実 '+wallLabel:financeDate())+'</small></div><div class="appGrid">'+apps+'</div>');
 }
@@ -97,9 +97,10 @@ function formatPhone(k){
  wrap.className='phoneContent';
  while(popup.firstChild)wrap.appendChild(popup.firstChild);
  const title=wrap.querySelector('h2');
+ const back=wrap.firstElementChild?.dataset.phoneBack||'phone';
  const top=document.createElement('div');
  top.className='phoneTop';
- top.innerHTML=(k==='phoneHome'?'<span></span>':'<button aria-label="スマホのホーム" data-act="phone">‹</button>')+
+ top.innerHTML=(k==='phoneHome'?'<span></span>':'<button aria-label="'+(back==='phone'?'スマホのホーム':'前の画面に戻る')+'" data-act="'+esc(back)+'">‹</button>')+
   '<strong>'+esc(title?.textContent||'下僕のスマホ')+'</strong><button aria-label="スマホをしまう" data-act="phoneClose">×</button>';
  title?.remove();
  const nav=document.createElement('div');

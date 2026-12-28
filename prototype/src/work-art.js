@@ -533,6 +533,17 @@ function workShowVisitor(d,v){
  if(d.watching&&d.risk-d.visits*300>=270)return 'shadow';
  return d.visitor&&workSeconds(v)-d.at<540?d.visitor:'';
 }
+function drawRemoteDesk(v,time,watching,visiting=false){
+ const t=v.catTime;
+ drawRoomInterior(v);
+ const lap=watching||v.work?.sales?.lap&&time>=570&&time<660;
+ drawWFH(g,peopleSheet,259,359,watching?'pet':lap?'lap':'type',t);
+ if(visiting)return;
+ if(lap){
+  cat(258,295,Math.sin(t*1.2)>.5?31:0,.52*lifeSize(v),false,ageOf(v));
+  if(watching)drawWFHHand(g,259,359,t);
+ }else cat(169,242,Math.floor(t*2)%8,.54*lifeSize(v),true,ageOf(v));
+}
 function workDraw(v){
  if(!workDesk(v))return false;
  const w=v.work,d=w.desk,time=workClock(v),t=v.catTime;
@@ -567,13 +578,7 @@ function workDraw(v){
      });
     }
    }else{
-    drawRoomInterior(v);
-    const lap=d.watching||w.sales?.lap&&time>=570&&time<660;
-    drawWFH(g,peopleSheet,259,359,d.watching?'pet':lap?'lap':'type',t);
-    if(lap){
-     cat(258,295,Math.sin(t*1.2)>.5?31:0,.52*lifeSize(v),false,ageOf(v));
-     if(d.watching)drawWFHHand(g,259,359,t);
-    }else cat(169,242,Math.floor(t*2)%8,.54*lifeSize(v),true,ageOf(v));
+    drawRemoteDesk(v,time,d.watching);
     if(!workLunch(v))workCard(10,113,101,'Web会議中　上司',()=>{
      g.scale(101/80,1);drawCaller(g,peopleSheet,'boss',t);
     });

@@ -21,7 +21,7 @@ function branchAction(action,arg){
  const later=row(hold,decline);
  const tile=(title,more)=>'<div class="branchCard"><b>'+title+'</b><span>'+more+'</span></div>';
  const free=min=>workTime(min+(s.freeBonus||0));
- const duty='20勤務日、週４件。週２日は本社報告で<br>自由時間 '+free(180)+' → '+free(120);
+ const duty='最初の20勤務日は週４件の依頼<br>週２日は本社報告で<br>自由時間 '+free(180)+' → '+free(120);
  function page(title,story,choices){
   const hero=local&&['conditions','homes','confirm'].includes(t.step)?'<canvas id="branchTown" width="151" height="63"></canvas>':'';
   display('estate','<section class="branch">'+heading(title)+'<div class="branchStory">'+hero+story+

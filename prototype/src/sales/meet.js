@@ -37,7 +37,10 @@ function makeMeet(){
   const html='<div class="mt-calendar"><div class="mt-top"><b>'+days[round]+'　'+(round?'１時間':'30分')+'</b><span>○ 空き　× 予定</span><small>'+(round+1)+' / 2</small></div>'+
    '<div class="mt-grid"><div class="mt-labels">'+people+'<b>開始</b></div>'+times+'</div>'+
    '<div class="mt-selection"><span>１列30分</span><b>'+selected+'</b></div></div>';
-  return {speaker:'上司',say:round?'次は１時間の打ち合わせだよ。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>打ち合わせの開始時刻を選ぼう。',html,action:round?'２件の予定を送る':'次の予定へ',ready:choice!==-1&&submitted.length<2};
+  const say=opts.manager?
+    (round?'次は１時間の会議です。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>開始時刻を選んでください。'):
+    (round?'次は１時間の打ち合わせだよ。<br>３人とも○が２列続くのは？':'３人とも○の列をタップして、<br>打ち合わせの開始時刻を選ぼう。');
+  return {speaker:opts.manager?'後輩':'上司',say,html,action:round?'２件の予定を送る':'次の予定へ',ready:choice!==-1&&submitted.length<2};
  }
  return {view,
   pick(id){if(submitted.length<2&&/^[0-5]$/.test(id)&&Number(id)+round<6)choice=Number(id)},
@@ -50,8 +53,11 @@ function makeMeet(){
   },
   result(){
    const score=submitted.filter((v,i)=>v===daysData[i].answer).length;
-   const best=daysData.map(({start,answer},i)=>days[i]+' '+clock(start+answer*30)).join('　');
-   return {score,headline:score===2?'２件とも予約完了！':score?'１件は再調整':'時間を見直そう',detail:'全員の空き　'+best,
+   const best=daysData.map(({start,answer},i)=>{
+    const from=start+answer*30;
+    return days[i]+'　'+clock(from)+' 〜 '+clock(from+(i+1)*30)
+   }).join('<br>');
+   return {score,headline:score===2?'２件とも予約完了！':score?'１件は再調整':'時間を見直そう',detail:best,
     tip:score===2?'全員そろうね。招待には、<br>開始と終了の両方を書いておこう。':'全員の予定が合うのはこの時間だよ。<br>１時間なら○が２列続くか確認しよう。'}
   }}
 }

@@ -16,7 +16,7 @@ function bonusToast(now){
  if(!safe){el.hidden=true;return}
  if(!activeBonus&&!press&&!s.action&&!s.target&&s.life.phase==='rest'&&now>=until){
   const shown=shownBonuses.get(s)||new Set();
-  const id=pendingBonuses(s).find(k=>!shown.has(k));
+  const id=pendingBonuses(s).find(k=>!shown.has(k)&&!(k==='welcome'&&s.gameStart&&s.day===1));
   if(id){
    shown.add(id);shownBonuses.set(s,shown);
    activeBonus={id,home:s,until:now+12000};

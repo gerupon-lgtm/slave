@@ -438,7 +438,7 @@ function jigSetTimes(reset){
   save();draw(s);
  }
  try{
-  localStorage.setItem(config,JSON.stringify(settings));
+  gameStorage().setItem(config,JSON.stringify(settings));
   status.textContent=reset?'標準に戻しました。':'保存しました。';
  }catch{status.textContent='端末に保存できないため、今回だけ反映します。'}
 }

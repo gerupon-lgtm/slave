@@ -1,8 +1,8 @@
 // The installed shortcut can keep its original start_url for months.
-if(location.protocol!=='file:'&&'serviceWorker' in navigator){
+if((typeof morningTrial==='undefined'||!morningTrial)&&location.protocol!=='file:'&&'serviceWorker' in navigator){
  const workers=navigator.serviceWorker;
  const version='@VER@';
- let checking=false,ready='',leaving=false;
+ let checking=false,reconnected=false,ready='',leaving=false;
  function apply(){
   // Do not interrupt naming, trials, play, imports or active recordings.
   if(!ready||leaving||document.hidden||trial||blocked||problem||recording)return;
@@ -46,9 +46,13 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
    if(reg.active&&!reg.installing)await reg.update();
    ask();
   }catch{} // Keep the installed build usable and retry on reconnect.
-  finally{checking=false}
+  finally{
+   checking=false;
+   // Online can fire while an offline startup probe is still in flight.
+   if(reconnected){reconnected=false;check()}
+  }
  }
- window.addEventListener('online',check);
+ window.addEventListener('online',()=>{if(checking)reconnected=true;else check()});
  setInterval(check,15*60*1000);
  window.addEventListener('pageshow',e=>{if(e.persisted)check()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});

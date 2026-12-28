@@ -47,7 +47,7 @@ const makeCost=(()=>{
     const buttons=rows.map(({unit,ship},i)=>
       '<button type="button" data-pick="'+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+suppliers[i]+'、１箱'+unit+'コイン、送料'+ship+'コイン">'+
       '<span>'+shops[i]+suppliers[i]+'</span><b>'+unit+'</b><b>'+(ship||'無料')+'</b></button>').join('');
-    return {speaker:'上司',say:qty===1?'送料も足して比べてみよう。<br>いちばん安いお店はどこ？':'今度は２箱まとめて頼むよ。<br>送料は１回分だけだよ。',
+    return {speaker:'上司',say:qty===1?'送料は１注文につき１回。<br>送料込みで安いお店はどこ？':'今度は２箱まとめて頼むよ。<br>送料は１回分だけだよ。',
      html:'<div class="cost"><div class="cost-job"><b>'+product+'　'+qty+'箱</b><span>'+qty+' / 2</span></div>'+
       '<div class="cost-units">単位　コイン</div><div class="cost-columns"><span>仕入れ先</span><span>１箱の値段</span><span>送料</span></div>'+buttons+'</div>',
      action:qty===1?'次の注文へ':'この２件を発注',ready:selected!==-1&&chosen.length<2}

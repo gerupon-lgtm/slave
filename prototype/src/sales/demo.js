@@ -25,7 +25,7 @@ function makeDemo(remote){
   }
   const next=stage<2?'次の実演へ':successes()===3?'実演を終える':'お客様に答える';
   const txt=s?(s.ok?done:miss)[stage]:lines[stage]+'<br>▼が緑の中に来たらタップ！';
-  return {speaker:remote?'上司（通話中）':'上司',say:txt,html:'<div class="dx"><div class="dx-top"><b>'+names[stage]+'</b><div>'+status()+'</div></div>'+
+  return {speaker:'上司',say:txt,html:'<div class="dx"><div class="dx-top"><b>'+names[stage]+'</b><div>'+status()+'</div></div>'+
    '<canvas class="dx-table" width="165" height="90" role="img" aria-label="'+names[stage]+'の実演"></canvas>'+
    '<div class="dx-meter"><div aria-hidden="true"><b style="width:'+(actions[stage].limit*100)+'%"></b><i></i></div><span></span></div></div>',
    action:s?next:action[stage],ready:true}
@@ -142,5 +142,5 @@ function makeDemo(remote){
   }
   if(held&&hit){shine(12,19,4);shine(151,67,4);shine(143,74,2)}
  }
- return {view,paint,commit,pick,result,suggest}
+ return {view,paint,commit,pick,result,suggest,betweenRounds:()=>stage===1&&!impressions[stage]}
 }

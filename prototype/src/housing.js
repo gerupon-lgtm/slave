@@ -10,7 +10,7 @@ const residences={
 const homeIds=Object.keys(residences),homeIncome=8;
 const homeId=v=>v.residence??'studio';
 // The regional house reuses the same rooms and keeps all historical home IDs.
-const ruralHouse={...residences.house,name:'庭付き二階建て',rent:1,detail:'窓の外は田んぼ。２階からは山と庭の小鳥が見える。'};
+const ruralHouse={...residences.house,name:'庭付き二階建て',rent:1,detail:'窓の外は田んぼ。２階からは山と小鳥も。'};
 const dwelling=v=>v.budget?.companyHouse&&homeId(v)==='house'?ruralHouse:residences[homeId(v)];
 // Logical room coordinates shared by actors, scenery and pointer targets.
 const roomLayouts=Object.fromEntries(homeIds.map(id=>{

@@ -126,8 +126,8 @@ const makePhoto=(()=>{
     const attrs=review?'data-pick="'+n+'" aria-pressed="'+(selection===n)+'"':'disabled';
     return '<button type="button" '+attrs+' aria-label="'+(n+1)+'枚目"><b>'+(n+1)+'</b>'+(shot?'<canvas width="165" height="88"></canvas>':'<i></i>')+'</button>'
    }).join('');
-   return {speaker:review?'下僕':'上司',say:review?'３枚の中から、カタログに使う<br>１枚を選ぼう。':'ロゴが正面に来たらシャッター！<br>光の反射にも気をつけて。',action:review?'この写真を送る':'シャッター',ready:!review||selection>=0,
-    html:'<div class="ph"><div class="ph-head"><b>'+name+'　'+word+'</b><span>'+(review?'１枚選ぶ':shots.length+' / 3 枚')+'</span></div>'+
+   return {speaker:review?'下僕':'上司',say:review?'下の写真を１枚タップして、<br>写りを確かめよう。':'ロゴが正面に来たらシャッター！<br>光の反射にも気をつけて。',action:review?'この写真を送る':'シャッター',ready:!review||selection>=0,
+    html:'<div class="ph"><div class="ph-head"><b>'+name+'　'+word+'</b><span>'+(review?(selection<0?'１枚選ぶ':(selection+1)+'枚目を選択中'):shots.length+' / 3 枚')+'</span></div>'+
     '<div class="ph-stage"><canvas width="165" height="88"></canvas><i></i><i></i><i></i><i></i><div class="ph-dir"></div><div class="ph-gloss"></div><div class="ph-flash" hidden>撮影済み</div></div>'+
     '<div class="ph-list">'+thumbs+'</div></div>'}
   }
@@ -177,6 +177,6 @@ const makePhoto=(()=>{
     detail:(selection+1)+'枚目　'+(shot.front?'正面':Math.abs(shot.angle)>Math.PI/2?'裏向き':'斜め')+'　'+(shot.glare?'反射あり':'反射なし'),
     tip:sharp?'ロゴがくっきり見えるね。<br>光を斜めから当てるのがコツだよ。':shot.glare?'照明が映り込んだら、<br>少し角度を変えてみよう。':'正面のロゴを目印に、<br>箱の両側がそろう瞬間を狙おう。'}
   }
-  return {view,paint,pick,commit,suggest,result}
+  return {view,paint,pick,commit,suggest,result,betweenRounds:()=>shots.length===3}
  }
 })();

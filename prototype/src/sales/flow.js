@@ -24,7 +24,7 @@ const makeFlow=(()=>{
   const count=i=>sent.filter(x=>x===i).length;
   const rates=()=>base.map((v,i)=>v+count(i)*bonus);
   const output=()=>Math.min(...rates());
-  const workers=n=>n===0?(sent.length===2?'—':'＋1人'):person.repeat(n);
+  const workers=n=>n===0?(sent.length===2?'—':'＋1人'):person.repeat(n)+(sent.length<2?'＋':'');
   function view(){
    const full=sent.length===2;
    const row=(v,i)=>{
@@ -36,7 +36,7 @@ const makeFlow=(()=>{
      '<span class="fl-rate">'+v+'<small>枚</small></span><span class="fl-team">'+workers(n)+'</span></button>';
    };
    return {
-    speaker:'上司',
+    speaker:opts.manager?'後輩':'上司',
     say:full?'いちばん少ない工程が、<br>１時間の仕上がりを決めるよ。':'応援１人で、毎時＋20枚。<br>手伝ってほしい工程をタップ！',
     html:'<div class="flow"><div class="fl-top"><b>'+job+'</b><span>１時間の目標　'+goal+'枚</span></div>'+
      rates().map(row).join('')+
@@ -54,7 +54,7 @@ const makeFlow=(()=>{
    const best=a===b?labels[a]+'に２人':labels[a]+'と'+labels[b]+'に１人ずつ';
    return {score,headline:score===2?'生産目標を達成！':score?'あと少しで目標！':'配置を見直そう',
     detail:'毎時 '+start+'枚 → '+value+'枚　目標 '+goal+'枚',
-    tip:score===2?'最も遅い工程をボトルネックと呼ぶよ。そこに応援を送るのがコツ。':best+'送れば、毎時'+goal+'枚まで仕上げられるよ。'}
+    tip:score===2?'一番遅い工程がボトルネック。<br>そこに応援を送ろう。':best+'送れば、<br>毎時'+goal+'枚まで仕上げられるよ。'}
   }
   return {view,pick,commit:()=>sent.length===2,result};
  }

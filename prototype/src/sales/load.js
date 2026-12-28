@@ -35,7 +35,7 @@ const makeLoad=(()=>{
    '<path fill="#39293f" d="M0 0h20v20H0z"/><path fill="'+paint[kind]+'" d="M1 1h18v18H1z"/>'+
    '<path fill="#341325" opacity=".24" d="M1 16h18v3H1z"/><path fill="#fff6b8" d="M1 1h18v1H1zM8 2h4v5H8zM8 13h4v4H8z"/>'+
    '<path fill="#674554" d="M1 9h18v1H1z"/>'+
-   (mark?'<path fill="white" d="M6 3h8v1h2v2h1v8h-1v2h-2v1H6v-1H4v-2H3V6h1V4h2z"/><path fill="#d13039" d="M7 5h6v1h1v1h1v6h-1v1h-1v1H7v-1H6v-1H5V7h1V6h1z"/>':
+   (mark?'<circle cx="10" cy="10" r="8" stroke="white" stroke-width="4" fill="#c12634"/>':
    '<path fill="#fffbed" d="M2 11h6v4H2z"/><path fill="#594256" d="M3 12h1v2H3zm2 0h2v2H5z"/>')+'</svg>'
  }
  const cartons=paint.map((_,i)=>carton(i));
@@ -68,7 +68,7 @@ const makeLoad=(()=>{
      const step=history.length,done=step===3,stuck=!done&&!placements[ids[step]].some(fits);
      const say=done?'ぴったり！　全部載ったね。<br>あとは出発の合図だよ。':
        stuck?'次の荷物が入らないね。<br>「１つ戻す」で積み直そう。':
-       (warning||'左から順に積んでいこう。')+'<br>赤い●を置くマスをタップ！';
+       (warning?warning+'<br>':'')+'赤い印を置くマスをタップ！';
      const preview=ids.map((id,i)=>{
        const active=i===step;
        const blocks=shapes[id].map(d=>'<span style="grid-column:'+((d%4)+1)+';grid-row:'+(Math.floor(d/4)+1)+'">'+(active&&!d?carton(i,true):cartons[i])+'</span>').join('');

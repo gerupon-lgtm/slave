@@ -124,9 +124,9 @@ const makeInspect=(()=>{
    const hits=errors.filter((e,i)=>e&&stopped.has(i)).length;
    const missed=bad-hits,wrong=stopped.size-hits;
    const score=missed+wrong===0?2:hits>wrong&&missed+wrong<=2?1:0;
-   return {score,headline:score===2?'出荷前に全て発見！':score?'あと少しで完璧！':'もう一度検品しよう',
+   return {score,headline:score===2?'出荷前に全て発見！':score?'あと少しで完璧！':missed?missed+'箱を見逃した':'良品を'+wrong+'箱止めた',
     detail:'発見 '+hits+' / '+bad+'箱<br>見逃し '+missed+'箱　良品の取り除き '+wrong+'箱',
-    tip:wrong?'良品も止めたね。見本を基準に<br>箱の外側から順に見ていこう。':missed?'箱の形、ラベルの向き、品物、数。<br>いつも同じ順に見るのがコツだよ。':'出荷前のひと手間で、<br>返品や再配送を減らせたね。'}
+    tip:wrong?'良品も止めたね。次は見本と<br>箱の角やラベルを見比べよう。':missed?'次は角、ラベル、品物、数の順に。<br>毎回同じ順で見るのがコツだよ。':'出荷前のひと手間で、<br>返品や再配送を減らせたね。'}
   }
   return {duration:.45+(Math.sqrt(53*53+3.2*(379-68+gap*(count-1)))-53)/1.6,view,pick,paint,ended,result,suggest,commit:()=>false}
  }

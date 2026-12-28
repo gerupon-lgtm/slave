@@ -21,7 +21,6 @@ def bundle(src):
     tracks.update({name: encoded(src / 'music' / (name + '.mp3')) for name in ('sales', 'proof')})
     assets = {
         'tracks': tracks,
-        'room': 'data:image/png;base64,' + encoded(here / 'room.png'),
         'style': files('base ' + games, '.css'),
         'styles': {k: files(k, '.css') for k in ('trade', 'proof')},
         'shared': files('shift-clock overlay', '.css'),

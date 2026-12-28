@@ -3,24 +3,31 @@ const lines={
  sales:'店長「交渉役がもうひとり？」',proof:'校正刷りに肉球の印が……！',
  call:'電話口から「今の声は……？」',flow:'応援に来てくれたの？',
  route:'地図の上でお昼寝は困るよ。',order:'気になるのは空き箱のほう？',
- memo:'注文を忘れちゃうよ。',ink:'肉球がもう１色……！',
+ memo:'メモはこれから使うよ！',ink:'肉球がもう１色……！',
  meet:'会議にも出るつもり？',cost:'これは猫のおやつ代じゃないよ。',
  load:'その箱、使うんだけど……。',photo:'モデルさんは頼んでないよ。',
  inspect:'流れる箱が気になるの？',demo:'名刺を持って行かないで！',
- pitch:'お客様「もう一度映して！」'
+ pitch:opts.manager?'本社「もう一度映して！」':'お客様「もう一度映して！」'
 };
+// No surprise input loss. Use a natural page break, or the opening cut
+// before the first playable frame for uninterrupted tasks such as proofing.
+const visitAfterAnswer=new Set(['ink','meet','cost','call','demo','photo']);
+function visitDue(){return remote&&!visited&&workTime.active&&(opts.cameo||opts.special)}
+function syncVisitInput(){
+ for(const el of main.children)el.inert=!!visiting&&!el.matches('header,.visitor')
+}
 function startVisit(ms=0){
  const id=current.id;
  const effect=['demo','order','memo'].includes(id)?'demo':
   ['inspect','proof','flow','ink','route','load'].includes(id)?'inspect':
   ['photo','cost','sales'].includes(id)?'photo':'pitch';
  workTime.hold();visited=true;
- main.insertAdjacentHTML('beforeend','<div class="visitor">'+btn('pause','中断')+
-   '<canvas width="330" height="272"></canvas><div class="message" role="status"><b>'+
+ main.insertAdjacentHTML('beforeend','<div class="visitor">'+
+   '<canvas width="330" height="156"></canvas><div class="message" role="status"><b>'+
    escapeText(catName)+(opts.special?'が飛び入り参加！':'がやってきた')+
    '</b>'+lines[id]+'<small>時計は停止中　・　自動で再開します</small></div></div>');
  visiting={ms,last:performance.now(),cat:main.querySelector('.visitor canvas'),effect};
- redrawArt?.();workSound.fx('cat');progress()
+ syncVisitInput();redrawArt?.();workSound.fx('cat');progress()
 }
 function visitFrame(){
  const t=performance.now();
@@ -28,12 +35,12 @@ function visitFrame(){
  catClose(visiting.cat.getContext('2d'),visiting.ms/1000,visiting.effect);
  if(visiting.ms<3800)return;
  main.querySelector('.visitor')?.remove();
- visiting=null;redrawArt?.();lockUntil=t+140;workTime.resume();progress()
+ visiting=null;syncVisitInput();redrawArt?.();workTime.resume();progress()
 }
 const eased=t=>{const a=Math.min(1,Math.max(0,t));return a*a*(3-2*a)};
 function catClose(g,t,id){
  const p=eased((t-.36)/.55)*(1-eased((t-2.52)/.55));
- g.clearRect(0,0,330,272);if(!p)return;
+ g.clearRect(0,0,330,156);
  const c='#2b203a',fur=coat.fur||'#98a9bf',band=coat.stripe||'#48546a',white=coat.socks||'#fff6df',paw=coat.pad||'#ed979b';
  const rect=(x,y,w,h,k=c)=>{g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),w,h)};
  const cut=(x,y,w,h,n,k)=>{rect(x+n,y,w-2*n,h,k);rect(x,y+n,w,h-2*n,k);for(let j=1;j<n;j++)rect(x+n-j,y+j,w-2*(n-j),h-2*j,k)};
@@ -59,6 +66,25 @@ function catClose(g,t,id){
   g.drawImage(atlas,blink?5*152+20:20,54,58,50,-29,-27,58,50);g.restore()
  }
  g.save();g.imageSmoothingEnabled=false;
+ // Fill the cutaway at all times, including the first and last beats.
+ const closeup=id==='photo'||id==='pitch';
+ const bottom={photo:212,inspect:234,demo:220,pitch:150}[id];
+ if(closeup){
+  rect(0,0,330,156,'#ffe0a7');
+  for(let x=0;x<330;x+=22)rect(x,0,3,156,'#edb87f');
+  rect(0,120,330,36,'#ce7846');rect(0,119,330,4,c);
+  cut(18,17,79,86,4,c);rect(21,20,73,80,'#be794c');
+  rect(26,25,63,70,'#8cd7ed');rect(26,73,63,22,'#82b3ca');
+  rect(29,47,25,5,'#fff8db');rect(53,25,6,70,'#be794c');
+  rect(26,55,63,6,'#be794c')
+ }else{
+  rect(0,0,330,156,'#f6b56e');
+  for(let y=26;y<156;y+=46){rect(0,y,330,3,'#c57645');rect(0,y+3,330,2,'#ffda91')}
+  cut(33,19,263,167,8,c);cut(36,22,257,164,6,'#3e9194');
+  cut(41,27,247,158,5,'#276675');
+  g.drawImage(icons[current.id],48,29,54,48)
+ }
+ g.translate(0,156-bottom);
  if(id==='photo'){
   g.beginPath();g.rect(0,36,330,176);g.clip();
   head(221+8*Math.sin(t*3),292-p*165,2.25);
@@ -78,12 +104,9 @@ function catClose(g,t,id){
   }
   foot(178+swipe*.72,250-p*112+swipe,-.24,false)
  }else{
-  g.beginPath();g.rect(4,44,322,106);g.clip();
-  rect(4,44,322,106,'#35284977');
+  g.beginPath();g.rect(0,-6,330,156);g.clip();
   const x=Math.round(165+210*(1-p));
-  cut(x-85,44,170,114,4,c);rect(x-81,48,162,106,'#ffdf9e');
-  for(let n=0;n<11;n++)rect(x-79+15*n,49,3,108,'#edb37d');
-  head(x+3,98,1.7);
+  head(x+3,81,2.25);
  }
  g.restore()
 }

@@ -21,7 +21,7 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 [要件定義書・付録Ｎ](docs/要件定義書_下僕の日常.pdf#page=269)と[付録Ｏ](docs/要件定義書_下僕の日常.pdf#page=280)、[基本設計書](docs/基本設計書_下僕の日常.pdf)（[本文](基本設計サマリ.md)）を参照。勤務と査定については付録Ｐの改訂を優先。９項目は[作業表 D62〜70](docs/tasks.md)で確認。以下の旧版の説明、旧暦や旧画面は当時の記録。
 
-[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
+[猫と暮らす日々を遊ぶ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1)　／　[試し方と実装](prototype/)　／　[ねこぱんち道場 v0.10.2](https://gerupon-lgtm.github.io/sikumilab-tests/?v=0.10.2#neko-punch)
 
 **勤務画面の見直し（付録Ｌ）**　[付録Ｌ・255〜263頁](docs/要件定義書_下僕の日常.pdf#page=255)に、朝７時からの出勤と在宅勤務、オフィスの小窓、宅配、[後輩とのNYAIN](docs/要件定義書_下僕の日常.pdf#page=260)をまとめました。[v0.110.0〜v0.113.0の画面レビュー](docs/ui-review-v0.113.0.md)には、今の動作と追加の改善案を分けて載せています。
 
@@ -75,12 +75,18 @@ v0.68.0 の猫のしぐさ、移動、イベントの決まり方と、今後の
 
 **これからの確認**　[保存の新しい要件](docs/要件定義書_下僕の日常.pdf#page=248)では、残高が10億コインを超えても正確な整数で残します。本編v0.110.0で10億を超える金額の保存に対応しました。[家計の比較試遊](docs/要件定義書_下僕の日常.pdf#page=251)では、猫と暮らした経験がある人とない人を各３人募る計画です。[退職後の３場面](docs/要件定義書_下僕の日常.pdf#page=249)も試します。[試遊結果](docs/要件定義書_下僕の日常.pdf#page=254)は未確認です。
 
-## 本編 v0.115.0　下僕、営業部で働く
+## 本編 v0.115.1　営業部の仕事と猫のいる暮らし
+
+[出社の朝７時](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1&morning=office) ／ [在宅勤務の朝７時](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1&morning=home)
+
+朝７時の試遊は再読み込みでリセットされ、普段のセーブには残りません。試遊初日は必ず１件の依頼があります。勤務中の「終業まで進む」は右下に固定。依頼は開始前に戻っても引き受けられます。猫の飛び入り中は制限時間と操作が止まります。
+
+商談の利益と解説、校正の赤丸、電話の話者、業績画面の目標と戻り先、転勤時の案内も見直しました。
 
 出社・在宅のどちらでも、週に２〜４件、１日に１件まで仕事の依頼が届きます。依頼を開いて速さを選ぶと開始できます。下僕に任せることもできます。スマホの「仕事」から今期の貢献点と昇進までの日数を確認できます。
 
-- [価格交渉](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-sales) ／ [間違い探し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-proof) ／ [出荷前の検品](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-inspect)
-- [昇進の遅れ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-recovery) ／ [二階級特進の打診](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-lead) ／ [責任者の初仕事](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.0#event=job-manager)
+- [価格交渉](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-sales) ／ [間違い探し](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-proof) ／ [出荷前の検品](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-inspect)
+- [昇進の遅れ](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-recovery) ／ [二階級特進の打診](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-lead) ／ [責任者の初仕事](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.115.1#event=job-manager)
 - [全15本と査定・転勤の試し方](docs/checks-v0.115.0.md)　個別の確認では、いつものセーブは変わりません。
 
 ## 本編 v0.114.0　猫と過ごす朝、仕事と下僕観察日記

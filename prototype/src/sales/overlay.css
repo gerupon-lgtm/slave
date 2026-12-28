@@ -6,14 +6,16 @@ header .who{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #main .pop .paces button{font-size:15px;padding:4px 5px}
 #main .pop .paces button[aria-pressed=true]{background:#9ce0d4}
 #main .pop .audioToggle{min-height:42px;padding:4px 10px}
-#main .visitor{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;z-index:60;pointer-events:auto;background:#16112a49}
-#main .visitor canvas{width:330px;height:272px;image-rendering:pixelated}
+#main .visitor{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;z-index:60;pointer-events:none;background:#16112a49}
+#main .visitor canvas{width:330px;height:156px;image-rendering:pixelated;border-radius:7px;box-shadow:0 0 0 4px #35253f,0 0 0 6px #efbf7c;margin-bottom:20px}
 #main .visitor .message{width:346px;padding:12px 8px;text-align:center;display:grid;gap:6px;line-height:1.5;background:#2a2640f7;color:#fff6df;border:2px solid #ffdc85;border-radius:10px;font-size:16px}
 #main .visitor b{color:#ffdc85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main .visitor small{color:#9ce0d4;font-size:14px}
-#main.wide .visitor{left:auto;width:390px}
-#main:has(.visitor) header button{visibility:hidden}
-#main .visitor button{position:absolute;top:6px;right:10px;min-height:43px;min-width:59px;font-size:14px;background:#373557;box-shadow:inset 0 -4px #19172e;border-color:#9595ae;color:#fff}
+/* The room stays in view, but neither a live cue nor a tappable-looking
+   answer is visible under the interruption. Keep the clock still and visible. */
+#main:has(.visitor)>:not(header,.visitor,.veil,#scene){visibility:hidden}
+#main:has(#scene):not(.wide) .visitor{padding-top:230px}
+#main.wide:has(#scene) .visitor{left:auto;width:390px;padding-top:48px}
 #main:has(.visitor) .timeLeft{color:#a1e5d8}
 #main .score .loss{color:#ac3741}
 #main .report [data-action="back"]{width:100%}

@@ -100,6 +100,10 @@ function sound(pitch=450){
   tone.connect(volume).connect(gameOutput());playShort(tone,t,.18)
  }catch{}
 }
+function morningPreview(){return typeof morningTrial!=='undefined'&&!!morningTrial}
+function gameStorage(){
+ return morningPreview()?morningTrial.storage:localStorage;
+}
 // Measure compact JSON in UTF-16 units, as in localStorage. A new revision
 // or a fractional clock on resume must not push a full record over the limit.
 const saveLimit=1024*1024;
@@ -124,7 +128,7 @@ function save(verify=false,state=s){
  if(trial||!started||blocked)return;
  state.saved=Math.max(state.saved,Date.now());
  try{
-  const current=localStorage.getItem(key);
+  const current=gameStorage().getItem(key);
   if((current?JSON.parse(current).revision:0)!==state.revision){
    blocked=true;problem='別画面で更新済み・保存停止';return;
   }
@@ -132,8 +136,8 @@ function save(verify=false,state=s){
   if(!valid(next)){problem='保存できません';return}
   const raw=JSON.stringify(next);
   if(!fitsSave(next,raw)){problem='記録が保存容量の上限を超えました';return}
-  localStorage.setItem(key,raw);
-  if(verify&&localStorage.getItem(key)!==raw){problem='保存した記録を確認できません';return}
+  gameStorage().setItem(key,raw);
+  if(verify&&gameStorage().getItem(key)!==raw){problem='保存した記録を確認できません';return}
   state.revision=next.revision;problem='';return true;
  }catch{problem='端末保存不可・設定で書き出し'}
 }
@@ -149,6 +153,12 @@ function suspendGame(){
    btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
  }
  const [place]=playContext();
+ if(morningPreview()){
+  display('suspended',heading('試遊を中断しました')+
+   '<p>このタブで再開できます。閉じたり読み込み直したりすると試遊の記録は消えます。</p>'+
+   btn('continue','試遊を再開する','mint'));
+  screenLight.sync();return;
+ }
  display('suspended','<h2 class="saveComplete">保存して中断しました</h2>'+
   '<div class="resumeNote"><b>'+esc(s.name)+'と暮らす、'+s.day+'日目</b>'+esc(place)+'</div>'+
   '<p>このまま閉じて大丈夫です。</p><p>次も同じアプリかブラウザーで開いて、タイトルの「つづきから」を選んでください。</p>'+
@@ -172,7 +182,7 @@ function preview(raw){
   const songs=Array.isArray(v.unlockedSongs)?songKeys.filter(id=>v.unlockedSongs.includes(id)):[];
   delete v.unlockedSongs;
   if(!fitsSave(v))return errorPage(tooLarge);
-  const source=localStorage.getItem(key);
+  const source=gameStorage().getItem(key);
   // An unreadable record at launch may be rescued with a good file.
   // A record created in another tab since an empty launch needs a reload.
   if(started?(source?JSON.parse(source).revision:0)!==s.revision:!blocked&&source!==null)
@@ -194,21 +204,21 @@ function replace(){
   if(!valid(next))throw Error();
   const raw=JSON.stringify(next);
   if(!fitsSave(next,raw))return errorPage(tooLarge);
-  if(localStorage.getItem(key)!==source)throw Error();
-  const previous=localStorage.getItem(backup);
+  if(gameStorage().getItem(key)!==source)throw Error();
+  const previous=gameStorage().getItem(backup);
   if(source){
-   localStorage.setItem(backup,source);
-   if(localStorage.getItem(backup)!==source)throw Error();
+   gameStorage().setItem(backup,source);
+   if(gameStorage().getItem(backup)!==source)throw Error();
   }
   try{
-   if(localStorage.getItem(key)!==source)throw Error();
-   localStorage.setItem(key,raw);
-   if(localStorage.getItem(key)!==raw)throw Error();
+   if(gameStorage().getItem(key)!==source)throw Error();
+   gameStorage().setItem(key,raw);
+   if(gameStorage().getItem(key)!==raw)throw Error();
   }catch(err){
    // A failed write must also leave the previous backup available for retry.
-   if(source&&localStorage.getItem(backup)===source){
-    if(previous===null)localStorage.removeItem(backup);
-    else localStorage.setItem(backup,previous);
+   if(source&&gameStorage().getItem(backup)===source){
+    if(previous===null)gameStorage().removeItem(backup);
+    else gameStorage().setItem(backup,previous);
    }
    throw err;
   }
@@ -226,7 +236,7 @@ function updateSoundSwitch(){
 }
 function toggleMaster(){
  settings.sound=!settings.sound;
- try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+ try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
  updateSoundSwitch();
  if(!settings.sound){
   stopGoodsCue();stopEventCue();stopOpening();currentStamp=null;music.stop();stopScore();stopCrunch();
@@ -317,7 +327,7 @@ function settingsPage(){
  display('menu',heading('設定と保存')+'<div class="settingsList">'+
  '<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  btn('credits','クレジット・サウンドテスト','mint')+
- (trial?'<p>'+trialNotice+'</p>'+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る'):'')+
+ (trial?'<p>'+trialNotice+'</p>'+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?(morningPreview()?btn('suspend','試遊を中断','mint'):btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る')):'')+
  (!fromTitle?btn('help','遊び方'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
@@ -362,7 +372,7 @@ function rateSettings(key,reset=false){
   '<small id="rateStatus" role="status">変更はこの端末に自動保存します。</small>'+
   row(btn(key+'Reset','初期値に戻す'),btn('back','設定に戻る','mint')));
  function storeRates(message){
-  try{localStorage.setItem(config,JSON.stringify(settings));$('rateStatus').textContent=message}
+  try{gameStorage().setItem(config,JSON.stringify(settings));$('rateStatus').textContent=message}
   catch{$('rateStatus').textContent='保存できないため、今回はこの設定で遊べます。'}
  }
  for(const kind of kinds){
@@ -635,32 +645,32 @@ function activate(id,style=''){
  if(outcomes.includes(id)){const state=fresh(s.name,id);beginFlow(state,'dawn');return startTrial(state)}
  if(id==='raceTiming'){
   settings.raceTiming=(raceTiming()+1)%3;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage();
  }
  if(id==='catStep'){
   settings.thrillMusic=settings.thrillMusic==='step'?'classic':settings.thrillMusic==='classic'?'auto':'step';
   delete settings.catStep;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage();
  }
  if(['bgm','effects','hints'].includes(id)){
   settings[id]=settings[id]===false;
   if(id==='bgm'&&!settings.bgm)stopOpening();
   if(!effectsEnabled())stopGoodsCue();
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   return settingsPage()
  }
  if(id==='keepScreen'){
   settings.keepScreen=!settings.keepScreen;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   screenLight.sync();
   const button=popup.querySelector('[data-act="keepScreen"]');
   button.textContent=(settings.keepScreen?'✓ ':'')+'画面を消灯しない '+(settings.keepScreen?'入':'切');
   return;
  }
  if(id==='vibe'){
-  settings[id]=!settings[id];try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  settings[id]=!settings[id];try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
  }
  switch(id){
@@ -732,7 +742,7 @@ function activate(id,style=''){
  case 'tryHome':if(menu==='compare')return startTrial(sampleHome);return;
  case 'dump':return dump();
  case 'load':$('file').click();return;
- case 'backup':try{preview(localStorage.getItem(backup))}catch{errorPage('退避した記録を読めません。')}return;
+ case 'backup':try{preview(gameStorage().getItem(backup))}catch{errorPage('退避した記録を読めません。')}return;
  case 'reload':location.reload();return;
  case 'replace':return replace();
  case 'try':return startTrial(fresh(s.name,'',$('range').value,$('gaze').value));
@@ -1046,11 +1056,16 @@ function floatingLabels(room,toy,ribbon){
    const el=$(id),[label,x,y]=offers[i];
    if(!label){el.hidden=true;el.spot=null;continue}
    const words=el.querySelector('span');
-   const text=id==='bellTool'?'ピンポーン！\n'+label:label;
+   const text=id==='bellTool'?(label.split('\n')[1]||'ピンポーン！')+'\n玄関へ':label;
    if(id==='bellTool')el.classList.toggle('ringing',!!doorNotice(s));
    if(words.textContent!==text)words.textContent=text;
    el.hidden=false;
    const w=el.offsetWidth/scale,h=el.offsetHeight/scale;
+   // Keep the chime over the door, even when someone walks past it.
+   if(id==='bellTool'){
+    el.spot={x:view.x+view.w-w-2,y:view.y+12,w,h};
+    place(el,el.spot);continue;
+   }
    // On a very narrow landscape screen the tool can approach a fixture
    // more closely. Always keep both characters and other buttons clear.
    const approach=blocks.slice(0,bodyCount).concat(blocks.slice(fixturesEnd));

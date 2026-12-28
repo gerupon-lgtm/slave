@@ -1,0 +1,36 @@
+// The morning trial needs the running clock (unlike the paused event viewer).
+// Use a disposable store in this tab. Nested opaque sandbox frames cannot
+// talk to the assignment frame, even when both pages use srcdoc.
+const morningTrial=(()=>{
+ if(typeof location==='undefined'||!location.search)return null;
+ const params=new URLSearchParams(location.search),mode=params.get('morning');
+ if(mode!=='office'&&mode!=='home')return null;
+ const camera=params.get('camera'),values=new Map();
+ return {office:mode==='office',cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
+  storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
+})();
+function prepareMorning(goToOffice,count){
+  s=adoptKitten('もなか','yarn','male','female');
+  enterRoom(s);
+  if(!chooseStart(s,'2026-04-06'))throw Error('date');
+  s.work=freshWork();
+  if(goToOffice&&!workChange(s,'change'))throw Error('work');
+  s.budget={...wallet(s),coins:wallet(s).coins+count*watchGear.basic[1]};
+  for(const site of ['bed','table'].slice(0,count)){
+    if(!watchBuy(s,'basic',site))throw Error('camera');
+  }
+  // The same cat can be found on the bed in the morning and on the table
+  // at lunch. Leave the boss, timer and all other events up to the game.
+  const shift=watchShift;
+  watchShift=(v,action)=>shift(v,action,()=>3331.01/6000);
+  // Offer a job on day one. Selection and timing follow the usual rules.
+  salesInit(s).week=0b10101;
+  const now=Date.now();
+  observeDay(s,now);
+  calendarTick(s,now);
+  dailyNotice(s,true);
+  started=true;fromTitle=false;
+  if(!save(true))throw Error('temporary save');
+  document.querySelector('footer bdi').textContent=goToOffice?'試遊・出社':'試遊・在宅';
+  updateSoundSwitch();draw(s);hud();
+}

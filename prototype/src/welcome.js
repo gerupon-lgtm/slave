@@ -89,7 +89,7 @@ function title(){
 function meetingSex(id){
  if(!Number.isInteger(settings.litterIndex)||!litters[settings.litterIndex]){
   settings.litterIndex=drawLitterIndex();
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
  }
  return litters[settings.litterIndex][id];
 }

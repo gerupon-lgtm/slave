@@ -64,7 +64,7 @@ function unlockSongs(...ids){
  }
  if(!changed)return;
  settings.heard=songs;
- try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+ try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
 }
 function trackSceneSongs(v){
  if(trial||!started)return;

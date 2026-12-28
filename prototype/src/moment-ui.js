@@ -132,7 +132,7 @@ function momentAction(id){
  if(id==='round'){roundHug();return true}
  if(id==='captions'){
   settings.captions=settings.captions===false;
-  try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+  try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   settingsPage();return true;
  }
  if(popup.open||s.scene!=='room'||s.flow)return false;
@@ -194,7 +194,7 @@ function chooseGrip(key){
  if(!Object.hasOwn(gripModes,key))return;
  settings.grips={...settings.grips,[inputLayout()]:key};
  close();
- try{localStorage.setItem(config,JSON.stringify(settings))}catch{flash('今回はこの持ち方で遊べます。')}
+ try{gameStorage().setItem(config,JSON.stringify(settings))}catch{flash('今回はこの持ち方で遊べます。')}
 }
 // Shorten the offset toward a boundary. The inverse uses the same bend,
 // so even a speck at the edge can be reached without leaving the canvas.

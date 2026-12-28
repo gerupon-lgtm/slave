@@ -85,7 +85,9 @@ function calendarFrame(now){
    if(delivery){
     flash('お届けもの　'+delivery,3);fanDelivered(s);changed=true;
    }else{
-    const topic=dailyNotice(s,settings.hints!==false);
+    // Let the kitten settle in before suggesting a first post.
+    const settling=s.gameStart&&s.day===1&&s.meal!=='done'&&workClock(s)<480;
+    const topic=!settling&&dailyNotice(s,settings.hints!==false);
     if(topic==='social'){
      if(post){post.hidden=false;post.classList?.add('socialLit')}
      flash('４つのSNS、どれに投稿しようかな。',3);

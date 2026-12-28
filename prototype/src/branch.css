@@ -24,6 +24,11 @@
  #branchRoom{width:min(41dvh,290px)}
  #branchTown{width:min(31dvh,235px)}
 }
+@media(max-height:610px){
+ #popup .branch :is(.branchStory,.branchChoices){gap:5px}
+ #popup .branch .branchCard{padding:6px 7px}
+ #branchTown{width:min(27dvh,180px)}
+}
 @media(max-height:520px) and (min-width:520px){
  #popup:not(.inPhone):has(>.branch){width:min(94vw,690px);padding:7px 10px}
  #popup .branch{display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;gap:7px 14px;line-height:1.3}

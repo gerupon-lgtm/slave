@@ -69,7 +69,7 @@ const makePitch=(()=>{
    return {idx,b,stage:b.answer||(passed?'late':t>=b.at?'go':'listen')}
   };
   const count=()=>beats.filter(b=>b.answer==='yes').length;
-  const label={listen:'説明中',go:'注目している',yes:'いいタイミング！',early:'まだ説明中…',late:'待ちくたびれた…'};
+  const label={listen:'説明中',go:'注目している',yes:'いいタイミング！',early:'少し早かった',late:'少し遅かった'};
   function project(idx){
    const item=idx>=0?deck[idx]:null;
    return '<div>'+picture(item?.[5]||'default')+'</div><div><small>新型シュレッダー</small><b>'+(item?item[4]:opts.manager?'営業所の報告':'製品のご紹介')+'</b></div>'
@@ -95,7 +95,8 @@ const makePitch=(()=>{
    c.className='pt-cue '+stage;
    c.innerHTML=finished?(success?'✓　説明とぴったり！':'次は合図の言葉で送ろう'):'合図　「'+b.card[0]+'」'+(cue?'　今だ！':'');
    const s=document.querySelector('#say div');
-   if(s)s.innerHTML=waiting?b.card[1]+'…':b.card[1]+'<br><strong class="pt-key">'+b.card[2]+'</strong>'+b.card[3];
+   if(s)s.innerHTML=waiting?b.card[1]+'…':b.card[1]+'<br>'+
+     (cue||success?'<strong class="pt-key">'+b.card[2]+'</strong>':b.card[2])+b.card[3];
    const action=document.querySelector('[data-action="commit"]');if(action){action.disabled=finished;action.classList.toggle('turn-now',cue)}
   }
   function commit(t){
@@ -105,10 +106,12 @@ const makePitch=(()=>{
   }
   function result(){
    const n=count(),early=beats.filter(b=>b.answer==='early').length;
-   return {score:n===4?2:n>=2?1:0,headline:n===4?opts.manager?'本社も納得！':'商談の予約が入った！':n>=2?'興味を持ってくれた！':'もう一度リハーサル',
+   return {score:n===4?2:n>=2?1:0,headline:n===4?opts.manager?'本社も納得！':'商談の予約が入った！':n>=2?'興味を持ってくれた！':'タイミングがずれたね',
     detail:'ぴったり '+n+' / 4 回<br>早すぎ '+early+'回　遅れ '+(4-n-early)+'回',
     tip:n===4&&opts.manager?'報告と図がぴったりで、<br>営業所の様子がよく分かったよ。':n===4?'話す内容と絵がそろっていて、<br>お客様も身を乗り出していたね。':'言葉とスライドのタイミングを<br>そろえると、話が伝わりやすいよ。'}
   }
-  return {duration:start,view,paint,result,commit,ended:t=>t>=start,suggest(t){const {stage,b}=state(t);return stage==='go'&&t>=b.at+.32?'commit':null}}
+  return {duration:start,view,paint,result,commit,
+    betweenSlides:t=>current(t)>0&&state(t).stage==='listen',
+    ended:t=>t>=start,suggest(t){const {stage,b}=state(t);return stage==='go'&&t>=b.at+.32?'commit':null}}
  }
 })();

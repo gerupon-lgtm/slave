@@ -7,7 +7,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.115.0'
+version = '0.115.1'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -85,7 +85,7 @@ if args.race:
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
 edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
 sales_bundle = run_path(str(src / 'sales/bundle.py'))['bundle'](src)
-checks = read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
+checks = read('morning-checks.js')+'\n'+read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
 receive = read('receive.js').replace("'@RECEIVE_VIEW@'",json.dumps(read('receive.html'),ensure_ascii=False))
 if args.rally:
     # Share the court, mouse sprite, rules and music player without booting the home.

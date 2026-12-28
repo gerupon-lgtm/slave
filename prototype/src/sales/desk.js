@@ -3,7 +3,7 @@
 const actionGame=['photo','inspect','demo','pitch'].includes(opts.id);
 const special=opts.id==='sales'?trade:opts.id==='proof'?proofSheet:null;
 const workTime=shiftClock(start,expire,()=>pauseSales());
-let report=null,reported=false,rendered='',lastSave=0,historyLog=[];
+let report=null,reported=false,rendered='',lastSave=0,historyLog=[],replyTimer;
 function fit(){
  if(special&&phase!=='ready')return special.size();
  const W=$('shell').clientWidth,H=$('shell').clientHeight,wide=W/H>1.16;
@@ -12,19 +12,23 @@ function fit(){
  main.classList.toggle('wide',wide);
  Object.assign(main.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px',transform:'scale('+k+')'})
 }
-function who(s){return s==='上司'&&remote?'上司（通話中）':s}
+function who(s){return remote&&['上司','後輩'].includes(s)?s+'（通話中）':s}
 function frame(speaker,say,content,controls){
  const playing=phase==='active',ready=phase==='ready',done=phase==='result';
  const clock=ready?start:workTime.now();
+ const junior=speaker===who('後輩');
+ // During a customer's phone call there is no second caller on screen.
+ const showCaller=remote&&(junior||speaker===who('上司'));
+ const left=ready?'<div class="who">'+btn('cancel','‹ 戻る')+'</div>':whoTag;
  const mood=ready?'arrive':done?(report.score===2?'win':report.score===0?'bad':'normal'):'normal';
  const update=t=>drawFrame($('art'),ready?'desk':'report',t,mood);
  main.className=phase;
- main.innerHTML='<header>'+whoTag+'<b>'+(done?'仕事の結果':current.name)+'</b><div class="headR"><span class="clock">'+clockText(clock)+'</span>'+(playing?btn('pause','中断'):soundKey())+'</div></header>'+
+ main.innerHTML='<header>'+left+'<b>'+(done?'仕事の結果':current.name)+'</b><div class="headR"><span class="clock">'+clockText(clock)+'</span>'+(playing?btn('pause','中断'):soundKey())+'</div></header>'+
    '<div id="scene" class="'+(ready?'office':'table')+'"><canvas id="art" aria-label="仕事中の下僕"></canvas>'+
-   (remote?'<div class="liveFace"><div><i></i>'+(opts.manager&&ready?'後輩':'上司')+'と通話中</div><canvas id="boss" width="80" height="60"></canvas></div>':ready?'<span class="place">出社　営業部</span>':'')+
+   (showCaller?'<div class="liveFace"><div><i></i>'+(junior?'後輩':'上司')+'と通話中</div><canvas id="boss" width="80" height="60"></canvas></div>':ready?'<span class="place">出社　'+(opts.manager?'営業所':'営業部')+'</span>':'')+
    '</div><div id="say" aria-live="polite"><strong>'+speaker+'</strong><div>'+say+'</div></div>'+
    '<section><div class="panel">'+content+'</div><div id="controls">'+controls+'</div></section>';
- if(remote)drawCaller($('boss').getContext('2d'),people,opts.manager&&ready?'junior':'boss',1);
+ if(showCaller)drawCaller($('boss').getContext('2d'),people,junior?'junior':'boss',1);
  redrawArt=()=>update(playing?workTime.now():clock);fit();update(clock);if(playing)workTime.mount(update)
 }
 function prepare(){
@@ -40,7 +44,7 @@ function prepare(){
  if(saved)return launch();
  const warning=opts.warning?'<span class="warning">今期の担当０件　全件お任せで査定Ｄ</span>':'<div class="line"></div>';
  const inner='<div class="readycard'+(opts.warning?' warn':'')+'">'+icon(current.id)+'<b>'+current.name+'</b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+'</div>';
- frame(who(manager?'後輩':'上司'),Array.isArray(current.ask)?current.ask[+remote]:current.ask,inner,
+ frame(who(manager?'後輩':'上司'),game?.request||(Array.isArray(current.ask)?current.ask[+remote]:current.ask),inner,
   btn('delegate','下僕に任せる','dim')+btn('begin','仕事を始める','sun'))
 }
 function progress(){
@@ -58,7 +62,7 @@ function renderAction(){
   const t=workTime.elapsed;
   game?.paint?.(main.querySelector('.panel'),t);
   if(game?.ended?.(t))return finish();
-  if(workTime.active&&t>=3.5&&!visited&&remote&&(opts.cameo||opts.special))startVisit()
+  if(visitDue()&&current.id==='pitch'&&game.betweenSlides(t))startVisit()
  }
  if(performance.now()-lastSave>950)progress();
  frameRequest=requestAnimationFrame(renderAction)
@@ -93,6 +97,7 @@ function launch(){
   syncPanel(workTime.elapsed)
  }
  if(remote&&visited&&Number.isFinite(saved?.visitMs))startVisit(Math.max(0,Math.min(3800,saved.visitMs)));
+ else if(!saved&&visitDue()&&!visitAfterAnswer.has(current.id)&&current.id!=='pitch')startVisit();
  lockUntil=performance.now()+180;
  progress();
  if(saved||document.hidden)pauseSales();
@@ -102,6 +107,8 @@ function syncPanel(t){
  const v=game.view(t),panel=main.querySelector('.panel');
  main.querySelector('#say strong').textContent=who(v.speaker);
  main.querySelector('#say div').innerHTML=v.say;
+ const face=main.querySelector('.liveFace');
+ if(face)face.hidden=!['上司','後輩'].includes(v.speaker);
  if(rendered!==v.html){
   rendered=v.html;
   const focus=document.activeElement?.dataset.pick;
@@ -123,7 +130,10 @@ function playInput(b){
   workSound.fx(name==='シャッター'?'shutter':['名刺を切る','資料をとじる'].includes(name)?'stamp':'flip')
  }else return;
  if(historyLog.length<800)historyLog.push([t,pick??'!']);
- syncPanel(t);progress()
+ syncPanel(t);
+ if(action==='commit'&&visitDue()&&visitAfterAnswer.has(current.id)&&
+   (!game.betweenRounds||game.betweenRounds()))startVisit();
+ else progress()
 }
 function complete(score,reason,extra={}){
  if(phase!=='active')return;
@@ -146,7 +156,20 @@ function finish(timeout=false){
  complete(points,report.headline);
  const contents='<div class="report"><div class="result-title"><div><span>'+current.name+'</span><h1>'+report.headline+'</h1></div>'+icon(current.id)+'</div><p>'+report.detail+'</p><div class="score"><b>業績評価</b><strong class="'+(points<0?'loss':'')+'">'+signed(points)+'</strong></div></div>';
  workSound.fx(timeout?'end':points>0?'win':points<0?'loss':'flat');
- frame(who('上司'),report.tip,contents,btn('back','仕事に戻る','sun'))
+ const back=btn('back','仕事に戻る','sun');
+ frame(who('上司'),report.tip,contents,back);
+ if(report.reply){
+  const line=$('say'),face=main.querySelector('.liveFace');
+  if(face)face.hidden=true;
+  line.querySelector('strong').textContent=report.replyWho;
+  line.querySelector('div').textContent=report.reply;
+  replyTimer=setTimeout(()=>{
+   if(closed)return;
+   if(face)face.hidden=false;
+   line.querySelector('strong').textContent=who('上司');
+   line.querySelector('div').innerHTML=report.tip
+  },2200)
+ }
 }
 function pauseSales(partial=false){
  if(phase!=='active'||paused||closed)return;
@@ -160,14 +183,14 @@ function pauseSales(partial=false){
 }
 function resume(help){
  main.querySelector('.veil')?.remove();
- for(const el of main.children)el.inert=false;
+ syncVisitInput();
  paused=false;if(visiting)visiting.last=performance.now();else workTime.resume();
  workSound.pause(false);
  if(help){submitProof();progress()}
  renderAction()
 }
 function stopSales(){
- closed=true;cancelAnimationFrame(frameRequest);workTime.stop();workSound.destroy()
+ closed=true;clearTimeout(replyTimer);cancelAnimationFrame(frameRequest);workTime.stop();workSound.destroy()
 }
 const isPlay=b=>b&&(b.dataset.action==='commit'||b.hasAttribute('data-pick'));
 main.addEventListener('pointerdown',e=>{
@@ -187,6 +210,7 @@ main.addEventListener('click',e=>{
  if(action==='pause')return pauseSales();
  if(visiting||!workTime.tick())return;
  if(phase==='ready'){
+  if(action==='cancel')send('onBack');
   if(action==='begin')launch();
   if(action==='delegate')send('onClose');
   return
@@ -199,6 +223,10 @@ main.addEventListener('click',e=>{
  if(phase==='result'&&action==='back')return send('onClose');
  special?.act(action);progress()
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phase==='active')paused?resume():pauseSales()});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||closed)return;
+ if(phase==='ready')send('onBack');
+ else if(phase==='active')paused?resume():pauseSales()
+});
 window.addEventListener('resize',()=>{fit();redrawArt?.()});
-roomPic.decode().catch(()=>{}).then(()=>{if(!closed)prepare()});
+prepare();send('onReady');

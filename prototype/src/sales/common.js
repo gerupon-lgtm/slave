@@ -20,5 +20,6 @@ const saved=opts.saved?.id===opts.id&&opts.saved.v===1?opts.saved:null;
 let phase='ready',paused=false,closed=false,current,game,redrawArt,frameRequest=0;
 let visited=!!saved?.visited,visiting=null;
 let lockUntil=0;
-const roomPic=new Image();roomPic.src=frameElement.desk.room;
+const deskRoom=document.createElement('canvas');
+deskRoom.width=deskRoom.height=360;
 const soundKey=()=>btn('sound',workSound.enabled?'音 ON':'音 OFF','audioToggle','aria-pressed="'+workSound.enabled+'"');

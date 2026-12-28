@@ -35,6 +35,29 @@
  .work .workPay{margin:4px 0}
 }
 #workTimerLabel{color:#97ead9;display:grid;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-weight:bold}
+/* Never let a new assignment take over the spot used for ending the shift. */
+#panel[data-scene=desk]>.row:has([data-act=work-finish]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel[data-scene=desk] [data-act=work-finish]{grid-column:2}
+.workTop>div{min-width:0}
+.workTop .recoveryGoal,#popup.inPhone .workTop .recoveryGoal{font-size:15px;color:#9bf6da}
+.work .reviewGuide{margin:8px 0}
+#popup.inPhone .work :is(p,small,span,button){text-wrap:balance}
+@media(max-height:680px){
+ /* The top bar already has a close control. Keep all the work tools together. */
+ #popup.inPhone .work[data-phone-back=phone]>.row:last-child{display:none}
+ #popup.inPhone .work[data-phone-back=phone] button{margin-block:2px;min-height:41px;padding-block:5px}
+}
+@media(max-height:605px){
+ #popup.inPhone .work[data-phone-back=phone] .workWeek{margin:4px 0}
+ #popup.inPhone .work[data-phone-back=phone] .workWeek li{padding:3px 0}
+ #popup.inPhone .work[data-phone-back=phone] button{margin-block:1px;min-height:40px}
+}
+@media(max-width:380px){
+ #popup.inPhone .work .workBadge{width:48px}
+ #popup.inPhone .work .workTop{gap:6px;padding:8px}
+ #popup.inPhone .work .workTop span{font-size:13px}
+ #popup.inPhone .work .workTop b{font-size:15px}
+}
 .work .workRest{text-align:center;color:#978670;padding:7px 0}
 .workLetter{background:#fffaf0;color:#332544;border:3px double #ae7445;border-radius:6px;text-align:center;padding:16px 12px;margin-block:12px}
 .workLetter p{font-size:18px;font-weight:700;margin:18px 0}

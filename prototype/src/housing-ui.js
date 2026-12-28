@@ -89,13 +89,12 @@ function readyForBoxes(j){
 function relocationPanel(){
  const j=s.relocation,m=j.stage;
  const action=(id,label,style='')=>btn('estate-'+id,label,style);
- const retire=j.reason==='transfer'?btn('fire-schedule','退職の相談'):'';
  const cancel=j.reason==='privacy'?'':action('cancel','転居を見送る','link');
  const guide=row(action('left','← 左へ'),action('find','音の方へ','mint'),action('right','右へ →'));
  const quiet=label=>row('<button disabled>'+label+'</button>');
  if(!readyForBoxes(j))return quiet(m==='pack'?'箱を広げている…':m==='tape'?'テープを引いている…':'到着…');
- if(m==='pack'||m==='tape')return row(m==='pack'?action('pack','荷物を詰める','sun'):action('seal','テープで閉じる','sun'),cancel,retire);
- if(m==='ready')return row(action('leave','新居へ出発','sun'),cancel,retire);
+ if(m==='pack'||m==='tape')return row(m==='pack'?action('pack','荷物を詰める','sun'):action('seal','テープで閉じる','sun'),cancel);
+ if(m==='ready')return row(action('leave','新居へ出発','sun'),cancel);
  if(m==='unpack')return row(action('open','キャリーを開ける','sun'));
  if(m==='tour')return guide+row(action('home','居間に戻る'));
  if(m==='settled')return row(action('home','ここで暮らす','sun'));
@@ -122,7 +121,15 @@ function relocationCaption(v){
   if(cue==='bag')return '見覚えのあるキャリー。さっと姿を隠した。';
   if(cue==='calm')return '前にも入ったキャリー。どこからか見ている。';
  }
- if(m==='ready')return '引っ越し前日。ご近所さんが手土産を持って、猫にお別れ。';
+ if(m==='ready')return '出発前。ご近所さんが手土産を持って、猫にお別れ。';
+ if(m==='settled'&&j.reason==='transfer'&&v.budget?.companyHouse){
+  const a=v.work?.career?.appointment;
+  if(a?.day===v.day&&a.grade>a.from){
+   const promotion=a.grade-a.from===2?'二階級特進':'特進';
+   return '今日から'+workRanks[a.grade]+'。'+promotion+'！\n'+
+    (a.start>v.work.service?'次の勤務から':'')+'日給 '+(8+a.from)+' → '+(8+a.grade)+' コイン';
+  }
+ }
  if(j.reply)return reply[j.reply];
  if(m==='lure'&&v.hearty&&t%8>5.8)return 'ごはんの袋が鳴ると、耳がぴん。';
  if(m==='lure'&&t%8>3.5)return ({playful:'手を動かすと、しっぽの先がぴくぴく。',patient:'こちらの声に、片耳を向けている。',sensitive:'距離をとると、少し顔を出した。'})[v.nature];

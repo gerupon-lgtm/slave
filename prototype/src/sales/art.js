@@ -96,40 +96,20 @@ function drawFrame(canvas,scene,time,mood){
  const font=(x,y,c,str,size=12)=>{g.fillStyle=c;g.font='bold '+size+'px monospace';g.textAlign='center';g.fillText(str,x,y)};
  canvas.width=360;canvas.height=Math.round(360*canvas.parentElement.clientHeight/canvas.parentElement.clientWidth);g.imageSmoothingEnabled=false;
  if(remote){
-  const h=canvas.height,scale=Math.min(1.32,(h-8)/118),deskY=h-Math.ceil(52*scale);
-  g.drawImage(roomPic,0,0,360,112,0,0,360,112);
-  for(let y=112;y<h;y+=60){
-   g.drawImage(roomPic,0,112,360,60,0,y,360,60);
-   if(y>112)g.drawImage(roomPic,189,112,171,60,0,y,190,60);
-  }
-  // Wall clock in the room, synchronized to the work clock.
-  g.beginPath();g.arc(40,21,10,0,Math.PI*2);g.fillStyle='#ffedbc';g.fill();
-  function hand(a,n,w){for(let l=0;l<=n;l+=.35)rect(Math.round(39+Math.sin(a)*l),Math.round(20-Math.cos(a)*l),w,w)}
-  hand(time*Math.PI/360,7,3);hand(time*Math.PI/30,11,2);
-  rect(39,20,2,2,rose);
-  const Y=deskY;
-  box(15,Y,331,84,oak);rect(17,Y+2,327,4,'#ffd58a');rect(18,Y+44,323,3,'#cf7847');rect(16,h-4,327,4,tea);
-  for(let k=0;k<10;k++)rect(22+(k*97)%266,Y+9+(k*18)%32,21,1,'#e69751')
-  // The cat keeps the left side of the desk warm.
-  cut(28,Y+4,102,38,ink,5);cut(30,Y+6,98,34,'#367c81',4);cut(32,Y+8,94,29,'#65bbb4',4);
-  cut(42,Y+23,75,9,'#317377',4);
-  if(!visiting)g.drawImage(atlas,3*152,136,152,136,29,Y-48,96,86);
-
-  g.save();g.translate(183,Y);g.scale(scale,scale);g.translate(-259,-301);drawWFH(g,people,259,359,'type',.7);g.restore();
-  box(258,Y+10,33,29,'#934d4b');box(261,Y+8,30,29,ivory,tea,1);rect(265,Y+12,20,3,rose);
-  for(let j=0;j<3;j++)rect(265,Y+19+j*4,j===2?13:20,1,'#ab7052');
-
-  mug(307,Y+19,'#d55f44');
-  if(mood==='arrive'){
-    g.save();g.translate(-139,0);
-    cut(220,Y-79,66,47,ink);cut(222,Y-77,62,43,ivory);rect(224,Y-34,10,5);rect(226,Y-35,6,4,ivory);
-    mail(252,Y-56);g.restore();
-  }
+  const h=canvas.height,ctx=deskRoom.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  frameElement.desk.drawHomeDesk(ctx,time,!!visiting);
+  // Short displays frame the rug and desk. Taller ones show the entire room.
+  const w=Math.min(360,Math.max(260,h),Math.floor(h*360/190));
+  const height=Math.min(360,h),sourceHeight=height*360/w;
+  rect(0,0,360,h,'#211f37');
+  g.drawImage(deskRoom,0,360-sourceHeight,360,sourceHeight,360-w,h-height,w,height);
+  if(mood==='arrive'&&h>=135)mail(49,h-26);
   if(!desk&&['sales','proof'].includes(current.id)){
    // The speaker is in a video call, never sitting beside the cat.
    const boss=scene==='report',kind=boss?'boss':opts.manager?'junior':'customer';
-   const scale=Math.min(1,Math.max(.65,(Y-5)/84));
-   g.save();g.translate(351-86*scale,5);g.scale(scale,scale);
+   const scale=Math.min(1,Math.max(.65,(h-5)/84));
+   g.save();g.translate(8,5);g.scale(scale,scale);
    cut(0,0,86,83,ink,4);rect(6,7,5,5,'#85e49e');
    font(47,14,ivory,'通話中',12);
    g.translate(3,20);
@@ -141,9 +121,9 @@ function drawFrame(canvas,scene,time,mood){
    g.restore()
   }
   if(!desk){
-   g.drawImage(icons[current.id],235,Math.max(76,Y-17),54,48);
-   if(mood==='win'){cross(213,Y-74,5,ivory);cross(147,Y-82,5,sun)}
-   if(mood==='bad')rect(213,Y-77,3,9,'#73d6fc')
+   if(h>=152)g.drawImage(icons[current.id],18,h-56,54,48);
+   if(mood==='win'){cross(213,h-93,5,ivory);cross(315,h-114,5,sun)}
+   if(mood==='bad')rect(213,h-88,3,9,'#73d6fc')
   }
   return
  }

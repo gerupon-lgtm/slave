@@ -85,6 +85,18 @@ function openSales(){
   manager:careerManaging(w),order:j.follow?p.chain:null,warning:!!j.warning,
   cameo:j.cameo,special:j.special,saved:j.saved,speed:p.speed,
   sound:settings.sound,bgm:settings.bgm!==false,effects:settings.effects!==false,
+  onBack(){
+   if(j.status!=='offered')return;
+   releaseSales();draw(s);hud();syncMusic();
+  },
+  onError(){
+   releaseSales();draw(s);hud();syncMusic();
+   const active=j.status==='active';
+   display('work',heading('仕事を開けませんでした')+
+    '<p>依頼は残っています。もう一度お試しください。</p>'+
+    (active?btn('back','再開を試す','mint')+(trial?btn('exit','試遊を終了'):btn('saveTitle','タイトルに戻る')):
+     btn('back','勤務に戻る','mint')));
+  },
   onStart(){
    if(j.status!=='active'&&!salesBegin(s))return;
    unlockSongs(['sales','call','order','meet','cost','demo','pitch'].includes(j.id)?'sales':'proof');
@@ -96,7 +108,7 @@ function openSales(){
   },
   onSound(on){
    settings.sound=!!on;updateSoundSwitch();
-   try{localStorage.setItem(config,JSON.stringify(settings))}catch{}
+   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   },
   onResult(result){settle(result)},
   onClose(){
@@ -115,16 +127,17 @@ function salesReviews(){
  const duty=c.dutyLeft?'<p class="workHint">営業所の責任者　あと'+c.dutyLeft+'勤務日<br>'+
    (c.report?'今日は本社報告で自由時間 −60分':'週２日は本社報告で自由時間 −60分')+'</p>':'';
  const held=c.personal+c.late+c.unknown;
+ const goal=!w.nextRank||!c.personal?'':c.score>=5?'査定で延期を１日解消予定':
+  !c.handled&&c.count>=4?'１件担当で全件お任せを回避':'あと'+(5-c.score)+'点で延期を１日解消';
  const progress=w.nextRank?'<p>'+w.nextRank+'まで あと'+w.untilRank+'勤務日'+
-  (held?'<br><small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+
-  (c.personal?'<br><small>'+(c.score>=5?'このままなら延期を１日解消':!c.handled&&c.count>=4?'１件担当すると全件お任せを回避':'延期を１日取り戻すまで あと'+(5-c.score)+'点')+'</small>':'')+'</p>':'';
+  (held?'<small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+'</p>':'';
  const history=c.history.slice(-3).reverse().map((h,i)=>workButton('period-'+(c.history.length-1-i),
   h.service+'勤務日目　'+h.grade+'　'+salesPoints(h.score)+'点'+(h.recovered?'　延期解消':'')+'　›')).join('');
- workPage('営業部の業績','<div class="workTop">'+workBadge()+'<div><b>今期 '+salesPoints(c.score)+'点　仮評価 '+c.grade+'</b>'+
-  '<span>'+(c.history.length?'':'初めての')+'査定まであと '+c.untilReview+' 勤務日</span></div></div>'+duty+
+ workPage('営業部の業績','<div class="workTop">'+workBadge()+'<div>'+
+  (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
+  '<span>査定まであと '+c.untilReview+' 勤務日</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+c.grade+'</span></div></div>'+duty+
   workButton('period-'+c.history.length,'担当 '+c.handled+'件 ／ 依頼 '+c.count+'件　内訳 ›','mint')+
-  progress+'<p>賞与まで あと'+w.untilBonus+'勤務日<br><small>目安 '+(w.bonus||c.bonusEstimate)+' コイン　確定済みの査定を反映</small></p>'+
-  '<small>Ｓは８点以上、Ａは５点以上。どちらも私用による延期を１日取り戻せます。遅刻は対象外です。</small>'+
+  progress+'<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+' コイン　確定済みの査定を反映</small></p>'+
   (history?'<h3>前回までの査定</h3>'+history:''));
 }
 function salesPeriod(n){
@@ -137,7 +150,8 @@ function salesPeriod(n){
     'あと '+c.untilReview+' 勤務日で査定')+'</span></div></div>'+
    (h?'<p>上司「'+careerComment[h.grade]+'」</p>':'')+
    (detail||'<p>今期の依頼はまだありません。</p>')+
-   '<small>４件以上の依頼をすべて任せると合計 −４点。１件でも担当すれば担当分の合計です。</small>'+
-   row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):'')+
-   workButton('reviews','業績に戻る','mint'));
+   '<small>担当した仕事の合計で査定します。<br>４件以上すべてお任せだと −４点。</small>'+
+   '<small class="reviewGuide">Ａは５点から、Ｓは８点から。<br>Ａ以上で私用の延期を１日解消。<br>遅刻は対象外です。</small>'+
+   row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):''),
+   false,'reviews');
 }

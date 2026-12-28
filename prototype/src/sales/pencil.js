@@ -92,11 +92,28 @@ function paintInk(){
  const fixed=main.querySelector('[data-copy="fixed"] .ink');
  if(fixed&&mode==='recheck')fixed.innerHTML=judged.targets.map(t=>inkCircle(t,'fixed',Math.max(42,t.w+12),Math.max(35,t.h+11))).join('');
 }
-function closestMark(pt){
+// Match taps to the printed row, never to the hidden answers. A circle
+// touching the next row must not erase when that row is tapped.
+function closestMark(pt,forDrag=false){
+ const p=sheet();
+ if(!p||!marks.length)return -1;
+ const fields=p.querySelectorAll('.field');
+ const fieldAt=point=>{
+  const x=point.x-p.clientLeft,y=point.y-p.clientTop;
+  for(const f of fields){
+   if(x>=f.offsetLeft&&x<f.offsetLeft+f.offsetWidth&&y>=f.offsetTop&&y<f.offsetTop+f.offsetHeight)return f
+  }
+  return null
+ };
+ const field=fieldAt(pt);
  let index=-1,nearest=1;
  marks.forEach((m,k)=>{
-  const d=Math.hypot((m.x-pt.x)/21,(m.y-pt.y)/17);
-  if(d<nearest){nearest=d;index=k}
+  // Keep the rim for dragging, but only a tap in the centre removes a mark.
+  const d=Math.hypot((m.x-pt.x)/(forDrag?23:16),(m.y-pt.y)/(forDrag?18:12));
+  if(d>=nearest)return;
+  const markField=fieldAt(m);
+  if(field&&markField&&markField!==field)return;
+  nearest=d;index=k
  });
  return index
 }
@@ -120,7 +137,7 @@ function bindSheet(){
  p.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||paused||visiting||mode!=='check'||!workTime.tick())return;
   keyboardPoint=null;
-  const pt=toPaper(p,e.clientX,e.clientY),index=closestMark(pt);
+  const pt=toPaper(p,e.clientX,e.clientY),index=closestMark(pt,true);
   drag={id:e.pointerId,pt,index,first:marks[index],moving:false,px:e.clientX,py:e.clientY};
   p.setPointerCapture(e.pointerId);
  };
@@ -142,7 +159,7 @@ function bindSheet(){
   const d=drag;drag=null;
   if(d.moving&&d.index>=0){
     workSound.fx('tick');hint=null;last=null;paintInk();markInfo();progress()
-  }else putMark(toPaper(p,e.clientX,e.clientY),d.index)
+  }else putMark(toPaper(p,e.clientX,e.clientY))
  };
  p.onkeydown=e=>{
   if(paused||mode!=='check'||!workTime.tick())return;

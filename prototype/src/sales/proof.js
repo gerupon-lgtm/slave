@@ -64,9 +64,9 @@ function markCount(){
  return '<div class="stat"><em aria-hidden="true">'+[0,1,2].map(i=>'<b class="'+(i<marks.length?'on':'')+'"></b>').join('')+'</em>赤丸　'+marks.length+' / 3</div>'
 }
 function markInfo(){
- let line=marks.length?'赤丸はタップで消せます。ドラッグで移動。':'違う文字や絵をタップして、赤丸を３つ。';
- if(marks.length===3)line='赤丸をタップで消すか、このまま提出。';
- if(last==='full')line='赤丸は３つまで。丸をタップすると消せます。';
+ let line=marks.length?'丸の中をタップで消去。ドラッグで移動。':'違う文字や絵をタップして、赤丸を３つ。';
+ if(marks.length===3)line='丸の中をタップで消すか、このまま提出。';
+ if(last==='full')line='赤丸は３つまで。丸の中をタップで消去。';
  if(last==='undo')line='赤丸を消しました。別の場所に付けられます。';
  if(last==='top')line='赤丸は「校正刷り」に付けてください。';
  if(hint!==null)line='<span class="helper">'+jobs[job].hints[hint]+'</span>';

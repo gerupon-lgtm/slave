@@ -41,7 +41,7 @@ function guestMove(v){
  book.next=v.day+3;delete book.paper;
  // The replacement neighbor cannot greet us at the old address.
  if(book.bell?.i===5){delete book.bell;book.seen=v.day}
- note(v,'引っ越し前日、ご近所さんが立派な包みを持って猫にお別れに来た。');
+ note(v,'来客　出発前、ご近所さんが立派な包みを持って猫にお別れに来た。');
 }
 // The doorbell is stable for the game day, including after a reload.
 function atDoor(v){
