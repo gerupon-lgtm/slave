@@ -10,7 +10,8 @@ const morningTrial=(()=>{
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
-  s=adoptKitten('もなか','yarn','male','female');
+  const diagram=morningTrial.sample==='spec';
+  s=diagram?diagramHome(new URLSearchParams(location.search)):adoptKitten('もなか','yarn','male','female');
   enterRoom(s);
   if(!chooseStart(s,'2026-04-06'))throw Error('date');
   s.work=freshWork();
@@ -42,5 +43,29 @@ function prepareMorning(goToOffice,count){
   if(!save(true))throw Error('temporary save');
   document.querySelector('footer bdi').textContent=goToOffice?'試遊・出社':'試遊・在宅';
   updateSoundSwitch();draw(s);hud();
-  if(sample)book();
+  if(sample||diagram)book();
+  if(diagram){catGuide();showGuideSpec()}
+}
+
+// A separate tab-local fixture for comparing a real encounter and the current
+// coat. A white cat illustrates a change made later in the game's settings.
+function diagramHome(params){
+ const coat=knownCoat(params.get('coat'))?params.get('coat'):defaultCoat;
+ const [id,name,sex]={
+  monaka:['lace','もなか','female'],silver:['yarn','そら','male'],
+  tuxedo:['shelf','おはぎ','female'],snow:['yarn','しらたま','female']
+ }[coat];
+ const v=adoptKitten(name,id,'male',sex);
+ const age=params.get('age');
+ const day=age==='kitten'?3:age==='young'?12:36;
+ for(const morning of [youngMorning,day]){
+  if(morning>day)continue;
+  v.day=morning;
+  v.clock=((morning-1)*24+7)*3600;
+  v.diary.mornings=morning-1;
+  growOvernight(v);
+ }
+ if(coat!==v.coatId)v.adoption.chosenCoat=v.coatId=coat;
+ v.nails={cut:[0,1,2],last:day,angry:0};
+ return v;
 }

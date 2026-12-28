@@ -1,9 +1,9 @@
-/* The game's return button shares the header with the example's profile. */
+/* Reserve the left edge of the header for the return button in the game. */
 body{max-width:none;padding:0 8px 8px;height:100dvh;-webkit-text-size-adjust:100%}
 header{justify-content:flex-end;padding:4px 0;height:52px;flex:none}
 .brand{margin:auto}
 .brand img{width:36px;height:36px}
-header::before{content:"";width:130px}
+header::before{content:"";width:130px;flex:none;order:-2}
 #identity{height:44px;padding:0 10px;gap:8px}
 footer{display:none}
 main{
@@ -14,6 +14,7 @@ main{
 .plate{width:min(100cqw,100cqh);min-width:0}
 .reader{min-width:0;justify-content:center}
 #readout{min-height:0}
+#remark{min-height:3.7em}
 @media (max-width:719px), (max-height:600px), (orientation:portrait) {
  .brand small,.brand img{display:none}
  h1{font-size:15px}
@@ -51,13 +52,13 @@ main{
  #metrics{margin:5px 0}
  #metrics div{padding:4px 0}
  #metrics dd{font-size:14px}
+}
+@container (max-width:340px){
  [data-part]{font-size:12px;gap:1px}
  [data-part] span{display:none}
+ #homeView{right:50%;transform:translateX(50%);min-height:32px;background:#071d37dc;border-radius:4px}
 }
 
-@media (max-width:374px){
- .brand,header::before{display:none}
-}
 @media (max-height:546px) and (orientation:portrait){
  #profile{margin:52px auto 0;max-height:calc(100dvh - 56px)}
  .subject,.duty{padding:6px 0}
@@ -74,4 +75,60 @@ main{
  .duty{grid-column:1}
  .facts{grid-column:2;grid-row:2/4}
  .facts div{padding:5px 0}
+}
+
+#identity{min-width:0}
+#identity>*:not(#cat-name){flex:none}
+#cat-name{max-width:min(16em,28vw)}
+#subject{overflow-wrap:anywhere;letter-spacing:.03em;font-size:clamp(18px,5.9vw,24px)}
+.subject p{display:flex;align-items:center;white-space:nowrap}
+.subject img{image-rendering:pixelated;flex:none}
+.subject small{font-family:inherit;font-size:13px}
+.duty{border-top:1px solid var(--rule)}
+.duty svg{flex:none;width:36px}
+.serial,.fig{pointer-events:none;font-family:inherit;font-weight:600;font-size:clamp(11px,3.3cqw,16px);line-height:1.2;letter-spacing:.03em}
+.editions{
+ display:flex;align-items:stretch;gap:3px;border:1px solid #315e7b;
+ padding:3px;border-radius:7px;background:#071c34;height:48px
+}
+.editions button{
+ display:flex;align-items:center;justify-content:center;gap:.65em;
+ min-width:0;flex:1;white-space:nowrap;font-size:15px;font-weight:bold;
+ color:#bee1f4;border-radius:4px
+}
+.editions span{font-size:.9em;font-weight:500}
+.editions [aria-pressed="true"]{background:#8fdfef;color:#062138}
+.editions [aria-pressed="false"]{font-weight:500}
+header:has(.editions){flex-wrap:wrap;height:auto;row-gap:4px}
+.editions{flex:0 0 100%}
+@media (min-width:521px) and (orientation:landscape){
+ header:has(.editions){flex-wrap:nowrap;gap:6px}
+ header:has(.editions) .brand{display:none}
+ .editions{order:-1;flex:1;margin:auto;max-width:410px;height:44px}
+ #identity{max-width:min(28vw,265px);margin-left:auto}
+}
+@media (max-width:719px) and (orientation:landscape){
+ .editions button{font-size:14px;gap:4px}
+ .editions button:first-child{flex:.7}
+ .editions span{font-size:12px}
+}
+@media (max-width:520px){
+ .brand{display:none}
+ header::before{display:block;margin-right:auto}
+}
+@media (max-width:374px), (max-height:355px){
+ #identity{gap:5px;padding:0 7px}
+ .subject{gap:8px}
+ .subject span{margin-inline:.35em;padding-inline:.35em}
+ .facts div{grid-template-columns:4.2em 1fr}
+ .editions{height:44px}
+ .editions button{font-size:14px}
+}
+@media (max-height:560px) and (orientation:landscape){
+ .subject img{width:25%}
+ .subject p{font-size:12px}
+ #subject{font-size:17px}
+ .duty{padding:6px 0;gap:6px}
+ .duty svg{width:24px}
+ .duty b,.duty p{font-size:12px}
 }

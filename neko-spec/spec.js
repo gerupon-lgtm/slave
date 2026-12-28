@@ -100,8 +100,8 @@ parts.forEach(addMarker);
 let current, previousPart;
 function showPart(n) {
   current = (n+parts.length)%parts.length;
-  const part = parts[current];
-  if(part!==waist)previousPart=current;
+  const part = descriptions?.[current] ?? parts[current];
+  if(parts[current]!==waist)previousPart=current;
   for (const [i,{button,leader,tick}] of markers.entries()) {
     button.setAttribute('aria-pressed',i===current);
     for(const el of [leader,tick])el.classList.toggle('active',i===current);
@@ -163,8 +163,15 @@ for(const [button,step] of [[get('prev'),-1],[get('next'),1]]){
     tap=null;
   };
 }
-const cat=monakaModel();
-const view=wireView(get('model'),cat.shapes);
+// Projection, hit tests and leaders always use the same model. Changing
+// editions keeps the turntable angle and the current (possibly rear) probe.
+let cat,view,descriptions;
+function loadModel(appearance,copy){
+  cat=monakaModel(appearance);
+  view=wireView(get('model'),cat.shapes,cat.fit);
+  descriptions=copy;
+  if(current!==undefined)select(current);
+}
 const home=get('homeView'),dial=plate.querySelector('.bearing');
 const probes=new Map();
 let yaw=0,press=null,swiped=false,frame=0;
@@ -245,7 +252,7 @@ function drawView(){
   const part=parts[current].id;
   const now=performance.now();
   const action=press?.action;
-  const rig=poseFor(action,yaw>180?yaw-360:yaw,now);
+  const rig=poseFor(action,yaw>180?yaw-360:yaw,now,cat.fit);
   const moving=rig.head||rig.tail;
   plate.dataset.reaction=moving?action.kind:'none';
   view.render(yaw,part,press?.drag,rig);
@@ -300,7 +307,7 @@ function react(e){
   if(press.spent||x<0||x>800||y<0||y>800)return;
   let kind;
   if(press.roll<.25)kind='tail';
-  else if(press.roll<.75&&front&&y>=115&&y<=680)kind=y<360?'nip':'reach';
+  else if(press.roll<.75&&front&&y>=cat.brow&&y<=680)kind=y<cat.chin?'nip':'reach';
   else return;
   press.spent=true;
   const theta=yaw*Math.PI/180;
@@ -371,6 +378,8 @@ function probeAt(event){
   const i=parts.findIndex(p=>p.id===id);
   if(i!==-1)select(i);
 }
+if(typeof prepareGuideDiagram==='function')prepareGuideDiagram([...parts,waist],loadModel);
+else loadModel();
 new ResizeObserver(schedule).observe(plate);
 select(2);
 const profile = get('profile');

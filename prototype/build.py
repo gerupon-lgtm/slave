@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.119.0'
+version = '0.120.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -79,7 +79,9 @@ def guide_spec_page():
     page = re.sub(r'<link rel="stylesheet" href="spec\.css\?v=[\d.]+">', lambda _: '<style>'+css+'</style>', page)
     script = r'<script src="([\w-]+\.js)\?v=[\d.]+" defer></script>'
     scripts = ''.join('<script>'+asset(name)+'</script>' for name in re.findall(script, page))
-    return re.sub(script, '', page).replace('</body>', scripts+'</body>')
+    profile = '<script type="application/json" id="guideData">@GUIDE_DATA@</script>'
+    guide = '<script>'+read('guide-spec-parts.js')+'\n'+read('guide-spec-frame.js')+'</script>'
+    return re.sub(script, '', page).replace('</body>', profile+guide+scripts+'</body>')
 
 guide_spec = read('guide-spec.js').replace("'@GUIDE_SPEC@'", json.dumps(
     guide_spec_page(),ensure_ascii=False).replace('<',r'\u003c'))

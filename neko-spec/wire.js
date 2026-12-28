@@ -1,6 +1,6 @@
 // Orthographic turntable. Each surface supplies points in (right, down,
 // forward) and a small painted grid. Depth also drives the probes and taps.
-function wireView(canvas, surfaces) {
+function wireView(canvas, surfaces, fit) {
   const ctx=canvas.getContext('2d');
   const turn=Math.PI/180;
   let c=1,s=0,size=0,scale,frame,color,depth,ids;
@@ -8,6 +8,7 @@ function wireView(canvas, surfaces) {
   const project=(point,bone,v)=>{
     const p=point.slice();
     if(rig[bone])rig[bone](p,v);
+    if(fit)fit.scale(p,bone);
     const [x,y,z]=p;
     const d=z*c-x*s;
     return [400+(x-32)*c+z*s,y+.09*d,d];
@@ -91,9 +92,10 @@ function wireView(canvas, surfaces) {
       const {knots,cols,rows}=item;
       for(const k of knots){
         let {x,y,z}=k;
-        if(place){
+        if(place||fit){
           temp[0]=x;temp[1]=y;temp[2]=z;
-          place(temp,k.level);
+          if(place)place(temp,k.level);
+          if(fit)fit.scale(temp,item.name);
           [x,y,z]=temp;
         }
         k.Z=z*c-x*s;

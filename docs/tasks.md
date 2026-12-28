@@ -1,5 +1,13 @@
 # 作業と確認の対応　基本設計 0.6
 
+## v0.120.0　うちの子の仕様図
+
+2026年12月29日　依頼者から、手帳の固定見本を飼っている猫に合わせ、お迎え当時との比較を含める依頼。F-008・UI04に対応。
+
+- `tools/check-guide-spec.cjs` で４毛柄×３成長段階、部位別の説明、背面限定の腰、肉球、回転中の比較、個体情報、旧セーブと名前の文字、オフライン、画面復帰を検査。検証版と通常版のビルド先をこの順で渡せる。
+- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.120.0&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.120.0&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
+- 独立した試作は従来のもなかを維持。`tools/check-neko-spec.cjs` で回転・タップ・じゃれ・背面・個体情報を確認する。
+
 ## v0.119.0　手帳とスマホの入口と戻り先
 
 2026年12月29日　依頼者から v0.115.1 の棚卸しに基づく本編の導線改修の依頼。v0.116.0 で追加した本編５件を確認し、詳細画面、写真の選択、手帳への復帰を修正。検証用２件は検証室で維持。なでなで日和・読み札の試聴は独立のまま。
@@ -11,7 +19,7 @@
 | D59・66・67 | その日の写真をアルバムで開き、本人が選んだ写真でゲーム内の下書きを作る。同時刻の別の構図、日記の未確定、取消、動画条件、５件の上限と元画像の整理を確認。 | `tools/check-album-sns.cjs`、`tools/check-diary.cjs` |
 | UI04・08 | NYASAの節目だけの日を日別と種類別の両方で開く。取引や日記を追加せず、開いた日、絞り込み、追加で開いた記録の位置を維持する。 | `tools/check-connections.cjs` |
 
-[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.119.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
+[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.120.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
 
 ## 営業部の仕事と査定の対応表
 

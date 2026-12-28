@@ -212,14 +212,16 @@ function catProfile(){
   facts.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+esc(value)+'</dd></div>').join('')+
   '</dl></div></section>');
  popup.querySelector?.('[data-act="profileBack"]')?.focus({preventScroll:true});
- const canvas=popup.querySelector?.('#profileCat');
+ drawProfileCat(popup.querySelector?.('#profileCat'),s.coatId,a.stage);
+}
+function drawProfileCat(canvas,coatId,stage){
  if(!canvas)return;
  const previous=g;
  try{
   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
   r(0,0,152,136,'#ffdf9e');r(0,97,152,39,'#e69a58');
   shadow(76,121,55,7);
-  withCatStyle(s.coatId,()=>cat(76,120,0,.95,true,a.stage));
+  withCatStyle(coatId,()=>cat(76,120,0,.95,true,stage));
  }finally{g=previous}
 }
 function journalAction(id){
@@ -294,8 +296,9 @@ function catGuide(){
   (title?'<div>'+esc(insightTitle(s.name,title))+'</div>':'')+
   '<progress value="'+n+'" max="'+(next?.[0]||n)+'" aria-label="次の称号までの正解数"></progress>'+
   '<small>'+(next?(title?'次':'最初')+'の称号まであと'+(next[0]-n)+'問':'すべての称号を獲得！')+'</small></div>'+
-  btn('guideSpec','もなかの仕様図を見る','specLink')+
-  '<small class="specHint">茶トラのもなかを例にした試作です。</small>'+
+  btn('guideSpec',esc(s.name)+'の仕様図を見る','specLink')+
+  '<small class="specHint">左右に回して、気になる部位をタップ。'+
+   (s.adoption?'<br>お迎え当時の姿も見られます。':'')+'</small>'+
   '<p>クイズに正解するたびに理解度が１上がります。お世話スタンプとは別の記録です。</p>'+
   (trial?'<p class="guideTrial">イベント確認中の記録は本編に残りません。</p>':'')+
   '<h3>分かったこと　'+unlocked+' / '+entries.length+'</h3><dl>'+facts+'</dl>'+

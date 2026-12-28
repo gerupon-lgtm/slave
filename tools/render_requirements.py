@@ -202,6 +202,9 @@ if design:
         return [part.strip() for part in re.split(r'\n(?=## )', text)]
     summary = sections(root / '基本設計サマリ.md')
     screens = sections(src.parent / 'screens.md')
+    # Keep existing references stable when the navigation notes precede UI01.
+    navigation, = [page for page in screens if page.splitlines()[0].endswith('　画面の行き来と記録')]
+    screens.remove(navigation)
     model = sections(src.parent / 'data-model.md')
     api = sections(src.parent / 'api-design.md')
     task_file = src.parent / 'tasks.md'
@@ -226,6 +229,9 @@ if design:
     def find_section(parts, heading):
         block, = [part for part in parts if part.splitlines()[0] == '## ' + heading]
         return block
+    # Skip the release log preceding the mapping in tasks.md.
+    mapping = find_section(task_sections, '営業部の仕事と査定の対応表')
+    mapping = mapping.splitlines()[0] + '\n\n' + mapping[mapping.index('[付録Ｐの要件と配点]'):]
     work_pages = [
         find_section(summary, '営業部の仕事と暮らしをつなぐ'),
         find_section(screens, '営業部の依頼と仕事アプリ'),
@@ -238,7 +244,7 @@ if design:
         find_section(api, '１件の進行と割り込み'),
         find_section(api, '10勤務日の査定と20勤務日の精算'),
         find_section(api, '地方への転勤と家計のつながり'),
-        find_section(task_sections, '営業部の仕事と査定の対応表'),
+        mapping,
         find_section(task_sections, '営業部の実装順と完了条件'),
         find_section(api, '15本の仕事を採点する'),
         find_section(screens, '今の役職で行くか、責任者を引き受けるか'),
@@ -248,12 +254,14 @@ if design:
         find_section(task_sections, '採点と責任者の仕事の完了条件'),
     ]
     pages.extend(work_pages)
+    pages.append(navigation)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
     names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
              '２つの参考図', '予定とお金', '主な記録', '保存と移行', '更新のきっかけ',
              '日付別の処理', '重複と復旧', '作業と試験', '要件との対応', '９つの決定',
              '勤務地と復元', '整合条件', '勤務の確定', '手帳と復元の確定']
     names.extend(body.splitlines()[0].removeprefix('## ') for body in work_pages)
+    names.append('画面の行き来と記録')
     assert len(names) == len(pages)
     first_history_page = len(pages) + 1
     widths = {

@@ -1,7 +1,40 @@
+// Keep the feet on the same plane. Across the three ages the total height
+// is 81%, 91%, 100%, but the head grows more slowly than the legs and torso.
+// All poses and probe anchors use the adult coordinates until projection.
+function catProportions(stage) {
+  const [width,height,head]=stage==='kitten'?[.79,.71,.925]:
+    stage==='young'?[.85,.87,.955]:[1,1,1];
+  const floor=694,collar=340,neck=floor+(collar-floor)*height;
+  const headY=y=>neck+(y-collar)*head;
+  const bodyY=y=>floor+(y-floor)*height;
+  function scale(p,bone) {
+    const face=bone==='head'||bone==='ears';
+    const size=face?head:width;
+    p[0]*=size;
+    p[1]=face?headY(p[1]):bodyY(p[1]);
+    p[2]*=size;
+  }
+  return {scale,width,height,head,brow:headY(115),chin:bodyY(360)};
+}
+
 // A seated cat in millimetre-like drawing units. Each cross-section is
 // [height, half width, centre depth, half depth, lateral offset].
-function monakaModel() {
+function monakaModel(cat) {
   const {PI,sin,cos,exp,abs,sqrt}=Math, gold='#ffdb77',ice='#c3f4ff';
+  const fit=catProportions(cat?.stage);
+  // The unbound standalone diagram keeps its original cyan blueprint.
+  const blueprint=['#14395e','#1d608a','#104369','#123e68','#91e3ffa3','#85def5a1'];
+  const coat=cat?.coatId;
+  // The blue drawing carries the form. Coat identity is mostly line contrast,
+  // with a faint transparent tint on the tabby bands.
+  const whiteWire=['#193a58','#2b5777','#224764','#203f60','#d7f5fff2'];
+  const palette=({
+    monaka:['#0e2845','#1d4365','#102d4c','#102a48','#9cdeffbc','#ffc5874a'],
+    silver:['#0e2c49','#204a6b','#103555','#103250','#9bddffbd','#a7deff50'],
+    tuxedo:['#08162c','#13314e','#0b213a','#091c33','#7eb7e39e'],
+    snow:whiteWire
+  })[coat]??blueprint;
+  const stripe=palette[5];
   const shapes=[];
   function section(rows,y) {
     let i=0;
@@ -35,11 +68,12 @@ function monakaModel() {
   function both(g,fn){
     g.save();fn();g.scale(-1,1);fn();g.restore();
   }
-  // Baked cyan wire lines curve around the volumes, with a little reflected
+  // Baked wire lines curve around the volumes, with a little reflected
   // light at the sides. The back has its own tabby markings.
-  function grid(g,[l,t,r,b],step,bow=0,warm=false) {
+  function grid(g,[l,t,r,b],step,bow=0,warm=false,colors=palette) {
+    const [back,rim,side,front,wire]=colors;
     const grad=g.createLinearGradient(l,0,r,0);
-    for(const [stop,col] of [[0,'#14395e'],[.21,'#1d608a'],[.33,'#104369'],[.50,'#123e68'],[.67,'#104369'],[.79,'#1d608a'],[1,'#14395e']])
+    for(const [stop,col] of [[0,back],[.21,rim],[.33,side],[.50,front],[.67,side],[.79,rim],[1,back]])
       grad.addColorStop(stop,col);
     g.fillStyle=grad;g.fillRect(l,t,r-l,b-t);
     g.beginPath();
@@ -52,14 +86,23 @@ function monakaModel() {
         if(u===l)g.moveTo(u,v);else g.lineTo(u,v);
       }
     }
-    g.strokeStyle=warm?'#ffe3aab5':'#91e3ffa3';g.lineWidth=1.23;g.stroke();
+    g.strokeStyle=warm?'#ffe3aab5':wire;g.lineWidth=cat?1.45:1.23;g.stroke();
   }
-  const stripe='#85def5a1';
-  function bib(g,path){
-    g.save();g.clip(new Path2D(path));g.fillStyle='#99dff52e';g.fillRect(-310,0,620,700);
-    g.beginPath();
-    for(let i=-300;i<960;i+=5){g.moveTo(i,0);g.lineTo(i-470,700)}
-    g.strokeStyle='#92e5fa66';g.lineWidth=1.2;g.stroke();g.restore();
+  // Keep the mesh continuous across white markings. Only its lines brighten.
+  function bib(g,path,range,step,bow,paw=false){
+    if(coat==='snow')return;
+    g.save();g.clip(new Path2D(path));
+    if(cat){
+      const colors=whiteWire.slice();
+      if(paw)colors[4]=cat.socks;
+      grid(g,range,step,bow,false,colors);
+    }else{
+      g.fillStyle='#99dff52e';g.fillRect(-310,0,620,700);
+      g.beginPath();
+      for(let i=-300;i<960;i+=5){g.moveTo(i,0);g.lineTo(i-470,700)}
+      g.strokeStyle='#92e5fa66';g.lineWidth=1.2;g.stroke();
+    }
+    g.restore();
     line(g,path,'#b5eeff9c',1.6);
   }
   const face=loft('head',166,[
@@ -68,8 +111,8 @@ function monakaModel() {
     [294,147,91,117],[322,103,99,90],[339,52,108,54],[345,1,110,1]
   ],(g,lit,range)=>{
     grid(g,range,18,18);
-    bib(g,'M0 132C-26 171-40 223-90 238Q-134 248-215 241Q-177 311-106 341L106 341Q177 311 215 241Q134 248 90 238C40 223 26 171 0 132Z');
-    both(g,()=>{
+    bib(g,'M0 132C-26 171-40 223-90 238Q-134 248-215 241Q-177 311-106 341L106 341Q177 311 215 241Q134 248 90 238C40 223 26 171 0 132Z',range,18,18);
+    if(stripe)both(g,()=>{
       fill(g,'M16 82Q24 110 0 129L0 111L-4 82ZM61 84Q87 108 50 150Q59 122 39 84ZM117 97Q139 122 102 151Q108 124 94 91Z',stripe);
       for(let j=0;j<3;j++){
         const y=173+j*28;
@@ -79,9 +122,11 @@ function monakaModel() {
         const y=110+j*40;
         fill(g,'M525 '+y+'q-101 -9 -186 34q97 -23 186 -10Z',stripe);
       }
+    });
+    both(g,()=>{
       line(g,'M43 173Q79 146 123 177M54 232Q90 249 122 229','#a7defaad',1.8);
       const iris=g.createLinearGradient(85,173,85,234);
-      iris.addColorStop(0,'#0d5d97');iris.addColorStop(.6,'#4ac2e6');iris.addColorStop(1,'#c1ffff');
+      iris.addColorStop(0,'#0d5d97');iris.addColorStop(.6,cat?.iris??'#4ac2e6');iris.addColorStop(1,'#c1ffff');
       const eye='M40 220Q34 182 71 172Q111 162 129 197Q119 237 77 232Q53 230 40 220Z';
       fill(g,eye,iris);line(g,eye,lit==='eyes'?gold:ice,lit==='eyes'?5:3);
       for(let j=0;j<18;j++){
@@ -121,7 +166,7 @@ function monakaModel() {
       fill(g,ear,lit?'#aa741968':'#07193380');
       line(g,ear,lit?gold:ice,3.5);
       line(g,'M-52 117L-24 98L-32 119L-7 103L-13 124L15 103L11 123L42 103',lit?gold:ice,1.5);
-      both(g,()=>fill(g,'M209 54Q139 77 115 93Q164 80 209 84Z',stripe));
+      if(stripe)both(g,()=>fill(g,'M209 54Q139 77 115 93Q164 80 209 84Z',stripe));
     },{zones:['ears'],outline:true,cols:44,rows:28,form:(pt,a,y)=>{
       pt[2]+=side*13*sin(a)*Math.min(1,(y-30)/40)-20*Math.max(0,cos(a))**5*sin(PI*(y-30)/151);
     }});
@@ -132,8 +177,8 @@ function monakaModel() {
     [661,120,-57,140],[682,85,-60,104],[687,1,-55,1]
   ],(g,lit,range)=>{
     grid(g,range,20,-22);
-    bib(g,'M-112 335Q-121 390-78 430L-80 414Q-19 465-71 610L0 665L71 610Q19 465 80 414L78 430Q121 390 112 335Z');
-    both(g,()=>{
+    bib(g,'M-112 335Q-121 390-78 430L-80 414Q-19 465-71 610L0 665L71 610Q19 465 80 414L78 430Q121 390 112 335Z',range,20,-22);
+    if(stripe)both(g,()=>{
       for(let j=0;j<7;j++){
         const y=341+j*43;
         fill(g,'M468 '+y+'q-112 -10 -269 46q159 -30 269 -17Z',stripe);
@@ -146,7 +191,7 @@ function monakaModel() {
       both(g,()=>{
         g.save();g.translate(range[2],510);
         const arch='M1 -46C-42 -46 -76 -29 -76 -4Q-76 33 1 46';
-        fill(g,arch,'#ffbc45a1');line(g,arch,gold,3);
+        fill(g,arch,cat?'#ffbc4538':'#ffbc45a1');line(g,arch,gold,3);
         for(let i=0;i<4;i++){
           const y=i*17-28,w=i===3?48:65;
           line(g,'M1 '+y+'Q-30 '+y+' -'+w+' '+(y+7),gold,2);
@@ -155,7 +200,7 @@ function monakaModel() {
       });
     }else if(lit==='belly'){
       const belly='M0 448C-79 450-101 568-50 634Q0 679 50 634C101 568 79 450 0 448Z';
-      fill(g,belly,'#ffca5170');line(g,belly,gold,3);
+      fill(g,belly,cat?'#ffca5130':'#ffca5170');line(g,belly,gold,3);
       for(let i=471;i<636;i+=20)line(g,'M-54 '+i+'q54 18 108 0',gold);
     }
   },{zones:['belly','waist'],cols:84,rows:46});
@@ -167,7 +212,7 @@ function monakaModel() {
     },{outline:true,zones:['throat'],rows:6});
   loft('throat',19,[[344,7,167,4],[354,11,172,8],[359,17,175,17],[370,19,175,19],[382,14,175,14],[388,1,175,1]],
     (g,lit,range)=>{
-      grid(g,range,13,0,lit);
+      grid(g,range,13,0,lit,blueprint);
       line(g,'M-57 365H57M0 374V391',lit?gold:ice,3.5);
       oval(g,0,374,5,5,lit?gold:ice);
     },{outline:true,zones:['throat'],rows:16,cols:28});
@@ -178,7 +223,7 @@ function monakaModel() {
     (g,lit,range)=>{
       grid(g,range,19,-10);
       g.scale(side,1);
-      for(let j=0;j<3;j++){
+      if(stripe)for(let j=0;j<3;j++){
         const y=516+j*43;
         fill(g,'M202 '+y+'q-84 -14 -161 21q84 -14 161 0Z',stripe);
       }
@@ -187,6 +232,7 @@ function monakaModel() {
       [683,41,25,84,x],[691,1,31,1,x]],
     (g,lit,range)=>{
       grid(g,range,14,-5);
+      if(cat)bib(g,'M-159 640Q-59 628 0 635Q59 628 159 640V700H-159Z',range,14,-5,true);
       for(let u=-22;u<=23;u+=22)line(g,'M'+u+' 651q-6 18 2 39','#9bdbf7',1.6);
     },{rows:18,cols:40});
     loft(side===1?'pads':'claws',43,[
@@ -196,18 +242,20 @@ function monakaModel() {
       [677,47,163,61,side*68],[691,39,163,52,side*68],[694,1,163,1,side*68]
     ],(g,lit,range)=>{
       grid(g,range,15,-8);
-      bib(g,'M-139 640Q-78 650 0 635Q78 650 139 640V703H-139Z');
+      bib(g,cat?'M-139 628Q-78 638 0 623Q78 638 139 628V703H-139Z':
+        'M-139 640Q-78 650 0 635Q78 650 139 640V703H-139Z',range,15,-8,true);
       g.save();g.scale(side,1);
-      fill(g,'M-21 523Q48 536 140 506V525Q61 547 -21 523ZM-14 557Q43 562 140 541V560Q59 575 -14 557Z',stripe);
+      if(stripe)fill(g,'M-21 523Q48 536 140 506V525Q61 547 -21 523ZM-14 557Q43 562 140 541V560Q59 575 -14 557Z',stripe);
       g.restore();
       for(const a of [-24,0,24])line(g,'M'+a+' 657q-6 15 0 32',ice,1.9);
       if(lit==='pads'){
         // A planted paw shows the edge of the contact patch, not the sole.
-        fill(g,'M-136 682H136V695H-136Z','#ffbd47a8');
-        line(g,'M-136 686H136',gold,4);
+        fill(g,'M-136 682H136V695H-136Z',cat?.pad??'#ffbd47a8');
+        if(cat?.toePad)for(const a of [-36,-12,12,36])oval(g,a,686,8,6,cat.toePad);
+        line(g,'M-136 686H136',cat?.pad??gold,4);
       }
       if(lit==='claws'){
-        for(const a of [-37,-12,12,37])fill(g,'M'+a+' 673q-5 6 0 17l7-17Z',gold);
+        for(const a of [-37,-12,12,37])fill(g,'M'+a+' 673q-5 6 0 17l7-17Z',cat?ice:gold);
       }
     },{zones:['pads','claws'],cols:46,rows:52,form:(pt,a,y)=>{
       pt[2]-=2.8*exp(-((y-675)**2)/220)*Math.cos(a*11)*Math.max(0,cos(a));
@@ -230,16 +278,17 @@ function monakaModel() {
   shapes.push({name:'tail',range:[-PI*27,0,PI*27,625],point:tail,rows:88,cols:28,
     zones:['tail'],outline:true,paint:(g,lit,range)=>{
       grid(g,range,14,0,lit);
-      g.fillStyle=lit?'#ffd879aa':stripe;
+      if(!stripe)return;
+      g.fillStyle=lit?(cat?'#ffd87944':'#ffd879aa'):stripe;
       for(let v=65;v<580;v+=61)g.fillRect(-86,v,172,19);
       g.fillRect(-86,575,172,50);
     }});
-  return {shapes,face,body,tail,waist:body(PI*148,510)};
+  return {shapes,face,body,tail,waist:body(PI*148,510),fit,brow:fit.brow,chin:fit.chin};
 }
 
 // The resting mesh stays untouched. Every pose is computed afresh from the
 // current pointer, so changing direction never accumulates joint rotations.
-function poseFor(action,angle,now) {
+function poseFor(action,angle,now,fit) {
   const {cos,sin,PI,sqrt,min,max,abs}=Math;
   const bound=(n,lo,hi)=>min(hi,max(lo,n));
   const ease=n=>{const t=bound(n,0,1);return t*t*(3-2*t)};
@@ -270,7 +319,8 @@ function poseFor(action,angle,now) {
   // Rotate around the neck. The same transform carries ears, eyes, muzzle,
   // whisker roots and probes. A short nip also pushes the head forward.
   const bite=kind==='nip';
-  const dx=x-(400-32*c+237*s),dy=y-(bite?304:235);
+  const head=fit?.head??1,center=400-32*c;
+  const dx=(x-center)/head-237*s,dy=(y-(fit?.brow??115))/head-(bite?189:120);
   const strength=amount*(bite?1:.47);
   const turn=bound(dx/179,-.66,.66)*strength;
   const nod=bound(dy/166,-.34,.33)*strength;
@@ -288,8 +338,8 @@ function poseFor(action,angle,now) {
   // Aim the existing arm at the fingertip in screen space, then undo the
   // turntable yaw. A bent wrist keeps the toes pointing forward.
   const shoulder=side*71;
-  const horizontal=x-(400+(shoulder-32)*c+96*s);
-  const vertical=bound(y-482,-112,163);
+  const horizontal=(x-center)/(fit?.width??1)-shoulder*c-96*s;
+  const vertical=bound((y-(fit?.chin??360))/(fit?.height??1)-122,-112,163);
   const forward=sqrt(202*202-vertical*vertical);
   const pitch=(Math.acos(vertical/202)-.21)*amount;
   const swing=(Math.asin(bound(horizontal/forward,-.84,.84))-yaw)*amount;
