@@ -6,6 +6,23 @@ const code=files.map(id=>fs.readFileSync(__dirname+'/src/'+id+'.js','utf8')).joi
 new Function('assert',code+'\n('+function check(){
  const copy=x=>JSON.parse(JSON.stringify(x));
  const ensure=v=>assert(valid(copy(v)),JSON.stringify([v.day,v.work,v.budget]));
+ // Same score thresholds and bonus. Honors use only the immutable settled jobs.
+ const row=(kind,points,delegated=false)=>({kind,points,delegated});
+ const job=row('order',2),big=row('sales',3),partial=row('order',1);
+ const earned=(...jobs)=>({...careerTally(jobs),jobs});
+ const previous=earned(job,job,job,job);
+ assert.equal(previous.grade,'S');assert.equal(previous.adjust,3);
+ assert(!careerHonors([earned()]));
+ assert(!careerHonors([earned(row('order',-1,true))]));
+ assert.deepEqual(careerHonors([earned(job,partial)]).titles,['皆勤対応賞']);
+ assert.deepEqual(careerHonors([previous,previous]).titles,['パーフェクト賞','皆勤対応賞']);
+ const good=earned(big,big,big,big),best=earned(big,big,big,big,big);
+ assert.deepEqual(careerHonors([previous,good]).titles,['営業部優秀賞','パーフェクト賞','皆勤対応賞','自己最高記録']);
+ const saved=copy([previous,good,best]);
+ assert.equal(careerHonors(saved).souvenir,'化粧箱入りの盾');
+ assert.equal(careerHonors(saved,1).souvenir,'高級ボールペン');
+ assert.deepEqual(careerHonors(saved).titles,['営業部特別賞','パーフェクト賞','皆勤対応賞','自己最高記録']);
+ assert.deepEqual(saved,[previous,good,best]);
  const game=(grades='')=>{
   const v=fresh();v.day=78;v.diary.mornings=77;v.clock=77*86400+25200;
   v.budget={...wallet(v),coins:500};

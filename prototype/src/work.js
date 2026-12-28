@@ -170,6 +170,29 @@ function careerTally(jobs){
  const grade=score>=8?'S':score>=5?'A':score>=0?'B':score>=-3?'C':'D';
  return {count:jobs.length,handled,score,grade,adjust:careerAdjust[grade]};
 }
+// Certificates are a view of completed work. A restored ledger has the same
+// souvenirs without granting pay, grade changes or morning events again.
+function careerBest(history,end=history.length){
+ let best=0;
+ for(let i=0;i<end;i++)best=Math.max(best,history[i].score);
+ return best;
+}
+function careerHonors(history,index=history.length-1){
+ const h=history[index],titles=[];
+ if(!h?.jobs.length)return null;
+ if(h.score>=15)titles.push('営業部特別賞');
+ else if(h.score>=12)titles.push('営業部優秀賞');
+ if(h.jobs.every(j=>!j.delegated)){
+  if(h.jobs.every(j=>j.points===careerPoints[j.kind]))titles.push('パーフェクト賞');
+  titles.push('皆勤対応賞');
+ }
+ if(index>0&&h.score>careerBest(history,index))titles.push('自己最高記録');
+ if(!titles.length)return null;
+ const gift=h.score>=15?'shield':h.score>=12?'pen':'mug';
+ return {titles,gift,souvenir:{shield:'化粧箱入りの盾',pen:'高級ボールペン',mug:'社名入りマグカップ'}[gift],
+  message:h.score>=15?'来期はもっと任せられるな！':h.score>=12?'見事な成績だね。いつもありがとう！':
+   titles[0]==='パーフェクト賞'?'全件成功、お見事！':titles[0]==='皆勤対応賞'?'全部引き受けてくれて助かったよ。':'自己最高だね。おめでとう！'};
+}
 function careerGradeIndex(w){
  return Math.max(w.career?.appointment?.grade??0,workRankIndex(w.service-(w.delayed||0)));
 }
@@ -332,7 +355,7 @@ function nextWork(v){
  }
  return next;
 }
-const careerComment={S:'表彰だ。よくやったね！',A:'いい仕事だったね。',B:'引き続きよろしく。',C:'次は一緒に見直そう。',D:'一度、面談しよう。'};
+const careerComment={S:'Ｓ評価だ。よくやったね！',A:'いい仕事だったね。',B:'引き続きよろしく。',C:'次は一緒に見直そう。',D:'一度、面談しよう。'};
 function workMorning(v,info){
  delete v.editSpent;
  if(v.fire)fireMorning(v,info);
@@ -343,6 +366,11 @@ function workMorning(v,info){
   '分で −'+info.deduction+'コイン。'+(info.nextRank?'昇進は１勤務日延期。':''));
  const review=info?.closing?.review;
  if(review){
+  const honors=careerHonors(w.career.history);
+  if(honors){
+   note(v,'社内表彰　'+honors.titles.join('・')+'　記念品は'+honors.souvenir+'。上司「'+honors.message+'」');
+   if(typeof awardCatMorning==='function')awardCatMorning(v);
+  }
   if(typeof setNotice==='function'){setNotice(v,'review',false);setNotice(v,'review',true)}
   note(v,'業績評価 '+review.grade+'　上司「'+careerComment[review.grade]+'」'+
    (review.recovered?'私用による昇進の遅れを１日取り戻した。':''));

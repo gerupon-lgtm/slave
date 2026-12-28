@@ -70,3 +70,21 @@
 #popup.inPhone .workWeek li small{color:inherit}
 #popup.inPhone .workWeek li[aria-current]{color:#271d31}
 .work.phoneBody .workScene{color:#fff6da}
+#popup .work .salesCertificate{background:#fffaf0;border:4px double #bd894b;box-shadow:inset 0 0 0 4px #fff0c9;color:#302843;margin:4px 0 12px;padding:16px 6px 24px}
+#popup .salesCertificate h3{letter-spacing:.12em;font:700 25px/1.35 serif;margin:8px 0 12px}
+#popup .salesCertificate h3::before,#popup .salesCertificate h3::after{content:'✦';color:#b27224;font:16px sans-serif;margin:0 12px}
+#popup .salesCertificate strong{display:block;font-size:20px;color:#00685f;line-height:1.45}
+#popup .salesCertificate small{margin:4px 0;font-size:13px;color:#79461d}
+#popup .salesCertificate p{font-size:15px;margin:12px 0 16px}
+.salesGift{display:flex;align-items:center;justify-content:center;gap:12px;background:#26233e;color:#fff7e4;border-radius:10px;padding:6px}
+#popup.inPhone .salesGift small,#popup .work .salesGift small{color:#ffdf9b}
+#popup .salesPraise{border-left:4px solid #469a98;padding:7px 10px;margin:12px 0}
+@media(max-height:680px){
+ #popup .work .salesCertificate{padding:6px 4px 16px;margin:0 0 6px}
+ #popup .salesCertificate h3{font-size:20px;margin:4px 0}
+ #popup .salesCertificate p,#popup .salesPraise{margin:6px 0}
+}
+@media(max-height:425px){
+ #popup .work .salesCertificate{padding:4px 3px 14px;line-height:1.25}
+ #popup .salesCertificate h3{display:none}
+}

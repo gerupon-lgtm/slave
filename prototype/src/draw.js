@@ -742,6 +742,25 @@ function legGroomPose(c,t,phase){
  face(11-13*bend,-62+24*bend+4*lick,bend>.4||called&&t>3.87&&t<4.01,-.47*bend,5*lick);
  g.restore();
 }
+function awardCatPose(s){
+ const {cat:c,age:t}=s;
+ g.save();g.translate(c.x,c.y);
+ r(-47,-25,98,49,'#562d4655');
+ r(-49,-28,98,49,ink);r(-48,-27,96,47,cream);
+ r(-46,-25,92,43,'#cb842e');r(-44,-23,88,39,'#fffae4');
+ for(const dx of [-42,38])for(const dy of [-21,10])r(dx,dy,4,4,'#cb842e');
+ for(let i=0;i<3;i++)r(-36,3+i*4,55-i*6,2,'#867360');
+ r(30,1,11,11,red);r(32,3,7,7,cream);
+ r(34,4,2,6,red);r(33,6,5,2,red);
+ shadow(0,1,28*lifeSize(s),5);
+ g.translate(-scratchBowl.x,-scratchBowl.y+4);
+ bowlPose({phase:'bowlSleep',time:t,right:true},{kind:'nap',wake:t<1.8},roomCatScale/.56);
+ g.restore();
+ if(t>.6&&!s.flow){
+  if(t<1.9)bubble('すとん',c.x,c.y-65);
+  else bubble('…それ、賞状だよ',s.p.x-19,s.p.y-47,'right');
+ }
+}
 function drawRoom(s){
  const previous=roomCatScale,previousAge=roomAge;
  roomAge=ageOf(s);
@@ -783,6 +802,7 @@ function paintRoom(s){
  if(s.scene==='room'&&s.guests&&(s.guests.gone||s.guests.revealed))drawDoorstep(s);
  if(s.quiz?.phase==='clue')return drawClue(s);
  if(s.quiz?.topic&&s.quiz.phase==='act')return quizAction(s);
+ if(s.house.awardPaper&&awardCatHere(s)){awardCatPose(s);human(s);return}
  const arriving=s.adoption&&s.intro&&s.flow?.kind==='dawn';
  if(s.intro&&!arriving)floorHint(t);
  if(arriving){

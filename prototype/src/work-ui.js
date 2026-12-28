@@ -7,7 +7,7 @@ function workButton(action,label,style=''){
 }
 function workPage(title,body,home=false,back='menu',route){
  const parent=home?'phone':'work-'+back;
- const links=row(home?'':workButton(back,back==='reviews'?'業績に戻る':'仕事に戻る','link'),btn('back','スマホを閉じる','link'));
+ const links=row(home?'':workButton(back,back==='reviews'?'業績に戻る':back.startsWith('period-')?'査定に戻る':'仕事に戻る','link'),btn('back','スマホを閉じる','link'));
  display('work','<section class="work phoneBody" data-phone-back="'+parent+'">'+heading(title)+body+links+'</section>',home?workMenu:route);
 }
 function workBadge(){
@@ -116,7 +116,7 @@ function workMenu(){
   '<small>使える有休 '+w.leave+'日　予約中 '+w.booked+'日</small>';
  if(typeof salesReviews==='function'){
   const c=careerInfo(s);
-  body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　'+(w.phase==='done'&&w.closing.review?'今夜の査定':'査定まで'+c.untilReview+'勤務日')+' ›');
+  body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　'+(c.untilReview===1&&w.duty?'今夜の査定':'査定まで'+c.untilReview+'勤務日')+' ›');
   if(c.manager)body+='<small>責任者　あと'+c.dutyLeft+'勤務日'+(c.report?'　今日は本社報告 −60分':'')+'</small>';
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
@@ -152,12 +152,15 @@ function workHistory(){
   '<small>賞与は20勤務日ごと。有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
   (w.letters.length?workButton('letter-'+(w.letters.length-1),'辞令を見る'):''));
 }
+function workSeal(){
+ return '<span>印<svg viewBox="0 0 40 40" aria-label="肉球印"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2" fill="none"/>'+
+  '<ellipse cx="20" cy="25" rx="9" ry="6"/>'+[9,16,24,31].map(x=>'<ellipse cx="'+x+'" cy="'+(x===9||x===31?17:12)+'" rx="2.7" ry="4"/>').join('')+'</svg></span>';
+}
 function workLetter(i){
  const w=workInfo(s),letter=w.letters[i];
  if(!letter)return workHistory();
  workPage('辞令','<article class="workLetter"><small>'+letter.day+'日目</small><p>'+workRanks[letter.grade??i+1]+' に任命します</p>'+
-  '<p>上司　<span>印<svg viewBox="0 0 40 40" aria-label="肉球印"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2" fill="none"/>'+
-  '<ellipse cx="20" cy="25" rx="9" ry="6"/>'+[9,16,24,31].map(x=>'<ellipse cx="'+x+'" cy="'+(x===9||x===31?17:12)+'" rx="2.7" ry="4"/>').join('')+'</svg></span></p></article>'+
+  '<p>上司　'+workSeal()+'</p></article>'+
   row(i?workButton('letter-'+(i-1),'前の辞令'):'',i+1<w.letters.length?workButton('letter-'+(i+1),'次の辞令'):'')+
   workButton('history','勤務記録に戻る'));
 }
@@ -246,7 +249,7 @@ function workTask(kind){
 }
 function workAction(id){
  const action=id.slice(5),[op,a,b,c]=action.split('-');
- if(['assignment','reviews','period','delegate'].includes(op))return salesAction(op,Number(a));
+ if(['assignment','reviews','period','honors','delegate'].includes(op))return salesAction(op,Number(a));
  if(action==='menu')return workMenu();
  if(action==='more')return workMore();
  if(action==='history')return workHistory();

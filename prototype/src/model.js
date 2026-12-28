@@ -1369,6 +1369,7 @@ function eating(s,dt){
  if(d>95)s.near=false;
  if(s.action==='pet'&&['empty','done'].includes(s.meal))return;
  if(s.meal==='empty'){
+  if(s.house.awardPaper&&awardCatHere(s))return;
   if(s.intro){if(s.age<2.65)return;enterRoom(s)}
   if(s.greeting!=null)s.greeting=Math.min(20,s.greeting+dt);
   if(s.holding>0){
@@ -1755,6 +1756,7 @@ function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);
  if(s.scene!=='kitchen'||!s.kitchen.run){advanceWallTime(s,dt)}
  s.catTime+=dt;
+ if(s.house.awardPaper&&!awardCatHere(s))delete s.house.awardPaper;
  if(s.scene!=='room')delete s.house.dodge;
  if(s.scene==='kitchen')return tickKitchen(s,dt);
  if(s.jigsaw)return tickJigsaw(s,dt);

@@ -84,6 +84,86 @@ new Function('assert','Math',code+'\n('+function check(){
   assert(workEnd(order));ensure(order);assert(tomorrow(order,true));ensure(order);
  }
  assert.equal(order.work.sales.chain,null);
+ // The same customer can call about a real order, then ask for us again.
+ // The solution to a customer issue does not replace the original delivery.
+ const customer=game();
+ function office(v,random=()=>.1){
+  while(!workInfo(v).duty||v.work.slot===2)assert(tomorrow(v,true));
+  assert(workBegin(v,true));salesInit(v).week=27;
+  const j=salesPlan(v,random);
+  workAdvance(v,j.at);assert(salesOffer(v));ensure(v);
+  return j;
+ }
+ function complete(v,result){
+  if(result)assert(salesBegin(v));
+  assert(salesResolve(v,result));assert(!salesResolve(v,result));ensure(v);
+  assert(workEnd(v));assert(tomorrow(v,true));ensure(v);
+ }
+ assert.equal(office(customer).id,'sales');
+ const rejected=copy(customer);
+ complete(rejected,{score:0});assert(!rejected.work.sales.inquiry);
+ complete(customer,{score:3,shop:2,qty:2000,price:2});
+ assert.equal(office(customer).id,'proof');
+ complete(customer,{score:2});
+ // p.chain remains live, but the draw goes to the sales group.
+ const salesGroup=()=>.21;
+ const callback=office(customer,salesGroup);
+ assert.equal(callback.id,'call');assert.equal(callback.client,'麦日和');
+ assert([5,13].includes(callback.caseId));
+ const skipped=copy(customer),badReply=copy(customer);
+ complete(skipped,null);assert(!skipped.work.sales.reorder);
+ complete(badReply,{score:1});assert(!badReply.work.sales.reorder);
+ assert(salesBegin(customer));
+ callback.saved={v:1,id:'call',speed:1,elapsed:2,actions:[[1,'0']],visited:false,visitMs:null};
+ ensure(customer);
+ const resumedCall=copy(customer);
+ assert.deepEqual(salesPlan(resumedCall,()=>assert.fail('changed customer')),callback);
+ assert(salesResolve(resumedCall,{score:3}));assert(workEnd(resumedCall));
+ assert(tomorrow(resumedCall,true));ensure(resumedCall);
+ assert.equal(resumedCall.work.sales.reorder,'麦日和');
+ assert.deepEqual(resumedCall.work.sales.calls,[callback.caseId]);
+ // A routine inspection followed by an inspection for the bakery used
+ // to put the same game on two consecutive work days.
+ const pending=copy(resumedCall);
+ pending.work.sales.recent.push('inspect');
+ const originalOrder=copy(pending.work.sales.chain);
+ for(let i=0;i<5;i++){
+  const other=office(pending);
+  assert.notEqual(other.id,'inspect');
+  complete(pending,null);
+  assert.deepEqual(pending.work.sales.chain,originalOrder);
+ }
+ assert.equal(office(pending).id,'inspect');
+ assert(pending.work.sales.job.follow);
+ assert.equal(office(resumedCall).id,'inspect');complete(resumedCall,{score:2});
+ const stillShipping=copy(resumedCall);
+ const memo=office(stillShipping,salesGroup);assert.equal(memo.id,'memo');
+ assert.equal(memo.reorder,'麦日和');complete(stillShipping,null);
+ assert(!stillShipping.work.sales.reorder);assert.equal(stillShipping.work.sales.chain.step,2);
+ assert.equal(office(resumedCall).id,'route');complete(resumedCall,{score:2});
+ assert(!resumedCall.work.sales.chain);
+ // Wait until the first negotiation leaves the last five requests.
+ assert.notEqual(office(resumedCall,()=>.55).id,'sales');complete(resumedCall,null);
+ const returning=office(resumedCall,()=>.1);
+ assert.equal(returning.id,'sales');assert.equal(returning.reorder,'麦日和');
+ complete(resumedCall,{score:3,qty:1500,price:3,shop:2});
+ assert.equal(resumedCall.work.sales.chain.shop,2);assert(!resumedCall.work.sales.reorder);
+ // Even when the original puzzle seed repeats, the last three cases do not.
+ const rotating=game(),seen=[];
+ for(let i=0;i<8;i++){
+  while(!workInfo(rotating).duty||rotating.work.slot===2)assert(tomorrow(rotating,true));
+  assert(workBegin(rotating,true));
+  const p=salesInit(rotating);p.week=27;
+  const next=salesPlan(rotating,()=>.53);next.id='call';next.seed=75;
+  workAdvance(rotating,next.at);assert(salesOffer(rotating));
+  assert(!seen.slice(-3).includes(next.caseId));seen.push(next.caseId);
+  complete(rotating,{score:1});
+  assert.deepEqual(rotating.work.sales.calls,seen.slice(-3));
+ }
+ for(const invalid of [{calls:[1,1]},{calls:[15]},{calls:[0,1,2,3]},{inquiry:3},{reorder:'<bad>'}]){
+  const x=copy(rotating);Object.assign(x.work.sales,invalid);assert(!valid(x));
+ }
+ console.log('PASS named repeat order, active call resume, last three cases, client validation');
  const warn=game();warn.day=36;warn.clock=35*86400+7*3600;warn.diary.mornings=35;
  careerFixture(warn,'',true);
  assert(workBegin(warn,true));salesInit(warn).week=27;
@@ -136,6 +216,7 @@ new Function('assert','Math',code+'\n('+function check(){
   while(!workInfo(practice).duty||practice.work.slot===2)assert(tomorrow(practice,true));
   assert(workBegin(practice,true));
   const p=salesInit(practice);p.week=27;
+  p.recent=[]; // Practice fixture skips intervening unrelated jobs.
   p.chain={qty:2000,price:2,day:practice.day,step:0};
   const j=salesPlan(practice,()=>.1);
   assert.equal(j.id,'proof');assert.equal(j.level,level);
@@ -180,6 +261,7 @@ new Function('assert','Math',code+'\n('+function check(){
    if(workInfo(sample).duty){
     assert(workBegin(sample,true));
     const j=salesPlan(sample);
+    if(j)assert(!sample.work.sales.recent.includes(j.id));
     if(j){
      workAdvance(sample,j.at);assert(salesOffer(sample));
      const outcome=outcomes(count++);

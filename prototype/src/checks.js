@@ -798,6 +798,9 @@ function registerChecks(){
  addEconomyChecks(add);
  group='営業部の仕事・査定・転勤';
  if(typeof addSalesChecks==='function')addSalesChecks(add);
+ add('award-cat',endings.awardCat,'表彰の翌朝。賞状をそっと床に置いてみると……。',v=>{
+  v.p={...desk};awardCatMorning(v);
+ },'','awardCat');
 }
 registerChecks();
 

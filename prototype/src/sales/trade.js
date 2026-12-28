@@ -8,15 +8,18 @@ const briefs=[
  [0,16,15,3],[1,23,20,2],[2,27,20,3],[0,21,20,2]
 ];
 const prior=saved?.special;
+const bakeries=['小麦堂','麦の家','麦日和'];
+const briefCount=[5,8,12][opts.level]||5;
+const repeatDeals=briefs.map((_,i)=>i).filter(i=>i<briefCount&&bakeries[briefs[i][0]]===opts.reorder);
 const deal=Number.isInteger(prior?.deal)&&briefs[prior.deal]?prior.deal:
- opts.legacy||prior?0:(opts.seed>>>0)%([5,8,12][opts.level]||5);
-const [shop,fixed,max,cap]=briefs[deal],store=['小麦堂','麦の家','麦日和'][shop],base=shop===2?15:10;
+ opts.legacy||prior?0:repeatDeals.length?repeatDeals[(opts.seed>>>0)%repeatDeals.length]:(opts.seed>>>0)%briefCount;
+const [shop,fixed,max,cap]=briefs[deal],store=bakeries[shop],base=shop===2?15:10;
 const unit=1,standard=3,limit=n=>n===base?cap:2,allowed=n=>n>=base&&n<=max;
 const count=n=>(n*100).toLocaleString('ja-JP'),cash=n=>n+' コイン',signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
 const best=Math.max(base*(cap-unit),max*(2-unit))-fixed;
 let price=2,qty=base,attempts=0,tally=base,screen='start',from='request',heard=false;
 const profit=()=>qty*(price-unit)-fixed,score=n=>n>0?3:n<0?-2:1;
-const brief=store+'から注文の相談です。<br>開店チラシ、'+count(base)+'枚。';
+const brief=opts.reorder?store+'からご指名です。<br>またチラシを頼みたいそうです。':store+'から注文の相談です。<br>開店チラシ、'+count(base)+'枚。';
 const btn=(id,title,cls='',attr='')=>'<button type="button" data-action="'+id+'" class="'+cls+'" '+attr+'>'+title+'</button>';
 const row=(...x)=>'<div class="row">'+x.join('')+'</div>',cta=(...x)=>'<div class="ctas">'+x.join('')+'</div>';
 const card=(t,mark,x,klass='')=>'<div class="paper '+klass+'"><div class="top"><span>'+t+'</span><span class="pill">'+mark+'</span></div>'+x+'</div>';
@@ -56,7 +59,7 @@ function show(id){
  const finished=()=>cta(btn('back','仕事に戻る','sun'));
  if(id==='request'||id==='plea'){
   const first=id==='request';
-  if(first)msg(opts.manager?'承認の相談':'商談開始',person,'駅前店で配りたいんです。<br>100枚２コインでどうでしょう？');
+  if(first)msg(opts.manager?'承認の相談':'商談開始',person,opts.reorder?'先日は助かりました！<br>100枚２コインでどうです？':'駅前店で配りたいんです。<br>100枚２コインでどうでしょう？');
   else{mood='plea';msg('店長のお願い',person,'長いお付き合いじゃないですか。<br>次の注文でお返ししますから…！')}
   const total='<div class="totalSub"><span>'+units+'　100枚'+price+'コイン</span><small>標準 ３コイン</small></div>';
   content=card(first?'開店チラシ':'今回のご注文','駅前店',total+figures(first?'希望額':'見積額')+marginLine(),'finalBill')+

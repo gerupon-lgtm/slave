@@ -28,6 +28,11 @@ async function run(browser,width,height){
   await page.goto('http://localhost/');
   await page.waitForFunction(()=>menu==='title'&&popup.open);
   const edition=await page.evaluate(()=>testEdition);
+  assert.deepEqual(await page.evaluate(()=>{
+   const goal=(score,id,phase='shift',days=1)=>salesGoal({score,untilReview:days,history:[]},
+    {phase,duty:true,engaged:true,sales:{job:id?{id,status:phase==='done'?'done':'planned'}:null}});
+   return [goal(5,'sales'),goal(5,'memo'),goal(5,'sales','done'),goal(5,null),goal(8,'memo','shift',3),goal(12,'call')];
+  }),['最後の依頼でＳのチャンス！','今期最後の依頼　最大＋2点','今期の依頼はすべて終了','今期の依頼はすべて終了','営業部優秀賞まであと4点','最後の依頼で特別賞のチャンス！']);
   await page.evaluate(()=>{
    s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
    started=true;fromTitle=false;settings.sound=false;
@@ -81,6 +86,15 @@ async function run(browser,width,height){
      assert(await page.evaluate(()=>careerInfo(s).count===1&&valid(s)));
     }else{
      if(id==='recovery')assert(await page.evaluate(()=>workInfo(s).untilRank===8&&careerInfo(s).untilReview===7&&workInfo(s).untilBonus===17));
+     if(id==='review'){
+      const before=await page.evaluate(()=>JSON.stringify(s.work.career));
+      await tap('work-period-1');await tap('work-honors-1');await snap('award');
+      assert(await page.evaluate(()=>popup.textContent.includes('パーフェクト賞')&&
+        popup.textContent.includes('皆勤対応賞')&&popup.textContent.includes('自己最高記録')&&
+        popup.textContent.includes('社名入りマグカップ')&&valid(s)));
+      await tap('work-period-1');
+      assert.equal(await page.evaluate(()=>JSON.stringify(s.work.career)),before);
+     }
      if(id==='lead'){
       await tap('estate-branch-conditions');await snap('conditions');
       await tap('estate-branch-select-lead');await tap('estate-branch-view-house');

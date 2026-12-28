@@ -6,7 +6,12 @@ function noticeLinks(v){
 function noticeText(key){
  if(key==='review'){
   const h=s.work?.career?.history.at(-1);
-  if(h)return '営業部の査定 '+h.grade+'　'+(h.recovered?'昇進の遅れを１日解消':'賞与 '+salesPoints(h.adjust)+'コイン');
+  if(h){
+   const promoted=s.work.letters.at(-1)?.day===s.notices?.list.find(x=>x.key==='review')?.day;
+   const bonus=h.adjust?'賞与に'+salesPoints(h.adjust):'賞与の増減なし';
+   return '査定 '+h.grade+'　'+(h.recovered?'延期１日解消':bonus)+
+    (promoted&&s.work.letters.length?'　'+workRanks[careerGradeIndex(s.work)]+'に昇進':'');
+  }
  }
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
  return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
@@ -28,7 +33,9 @@ function noticeAction(id){
  const i=s.notices?.list.findIndex(item=>item.key===id.slice(12)),x=s.notices?.list[i];
  if(!x)return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
+ const awards=x.key==='review'&&s.work?.career&&careerHonors(s.work.career.history);
  display('notice',heading('お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
+  (awards?btn('work-honors-'+(s.work.career.history.length-1),'賞状を見る　'+awards.titles[0]+'　›'):'')+
   (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+

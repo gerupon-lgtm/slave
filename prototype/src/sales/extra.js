@@ -37,6 +37,13 @@ function makeMemo(){
  let answer;
  do{answer=[0,1,2].map(()=>Math.floor(drawRandom()*3))}while(answer.join('')===makeMemo.last);
  makeMemo.last=answer.join('');
+ if(opts.reorder){
+  const customer=escapeText(opts.reorder);
+  const other=groups[0].filter(name=>name!==customer).slice(0,2);
+  other.splice(answer[0],0,customer);
+  groups[0]=other;
+  labels[0]='取引先';
+ }
  const selected=[-1,-1,-1],values=answer.map((v,i)=>groups[i][v]);
  // Each message fits a line. Corrections are part of the call, not extra fields on the memo.
  const oldCount=groups[2][(answer[2]+chooseOne([1,2]))%3];
@@ -48,9 +55,10 @@ function makeMemo(){
  ];
  let write=false;
  return {
+  request:opts.reorder?'前の対応が好評だったよ。<br>'+escapeText(opts.reorder)+'から、また注文だ。':undefined,
   view(){
    const who='下僕';
-   const note=write?'さっきの注文をメモしよう。<br>３つの欄を１つずつ選んでね。':'お客様から注文の電話だ。<br>最後の内容を覚えよう。';
+   const note=write?'さっきの注文をメモしよう。<br>３つの欄を１つずつ選んでね。':opts.reorder?'「先日は助かりました！」<br>また注文をくれるそうだ。':'お客様から注文の電話だ。<br>最後の内容を覚えよう。';
    const rows=!write?lines.map(line=>'<div class="memoSpeech">'+line+'</div>').join(''):labels.map((name,i)=>'<div class="memoRow"><div class="memoLabel"><b>'+name+'</b><span>'+(selected[i]!==-1?'✓':'')+'</span></div>'+
      '<div class="memoChoice">'+groups[i].map((s,j)=>'<button data-pick="'+'abc'[i]+j+'" aria-pressed="'+(selected[i]===j)+'">'+s+'</button>').join('')+'</div></div>').join('');
    return {speaker:who,say:note,action:write?'上司にメモを渡す':'メモを書く',ready:!write||!selected.includes(-1),

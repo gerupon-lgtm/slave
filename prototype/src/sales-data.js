@@ -13,6 +13,11 @@ const salesGroups=[
  [20,['route','order','cost','load']],[10,['flow','meet']],[20,['photo','demo','pitch']]
 ];
 const salesChains=['proof','inspect','route'];
+const salesBakeries=['小麦堂','麦の家','麦日和'];
+// Stable cases, shared with makeCall. Never take free-form customer names from saves.
+const salesCallers=['青空文具','小麦堂','港町珈琲','みなと企画','若葉教室','駅前書店','はな工房','朝日商会',
+ '桃山商店','虹色雑貨','西口薬局','緑川青果','北町百貨店','風見食堂','おひさま堂'];
+const printCalls=[1,5,8,11,13];
 function salesWeek(random=Math.random,previous=31){
  const roll=random(),count=roll<.2?2:roll<.8?3:4;
  const choices=[];
@@ -48,7 +53,7 @@ function salesReplan(w,p,manager,random){
  }
  p.manager=manager;p.week=mask;
 }
-function salesPick(recent,random){
+function salesPick(recent,random,preferred){
  const last=recent.at(-1);
  const groups=salesGroups.map(([weight,kinds])=>({
   weight,same:kinds.includes(last),choices:kinds.filter(id=>!recent.includes(id))
@@ -56,7 +61,9 @@ function salesPick(recent,random){
  const options=groups.some(g=>!g.same)?groups.filter(g=>!g.same):groups;
  let pick=random()*options.reduce((sum,g)=>sum+g.weight,0);
  const kinds=(options.find(g=>(pick-=g.weight)<0)||options.at(-1)).choices;
- return kinds[Math.floor(random()*kinds.length)];
+ const choice=kinds[Math.floor(random()*kinds.length)];
+ // Do not add slots or bypass category and recent-job exclusions.
+ return kinds.includes(preferred)?preferred:choice;
 }
 function salesPlan(v,random=Math.random){
  const w=v.work;
@@ -72,14 +79,29 @@ function salesPlan(v,random=Math.random){
  }
  salesReplan(w,p,careerManaging(w),random);
  if(!(p.week&(1<<w.slot)))return null;
- const follow=!!p.chain&&random()<.2;
- const id=follow?salesChains[p.chain.step]:salesPick(p.recent,random);
+ // Postpone the next print stage if the same puzzle just came up as a
+ // routine assignment. Keep the order, without taking another work slot.
+ const follow=!!p.chain&&random()<.2&&!p.recent.includes(salesChains[p.chain.step]);
+ // A repeat phone order leaves an ongoing printing job intact. A returning
+ // bakery can negotiate a new deal when the previous delivery is complete.
+ const repeat=p.reorder&&(salesBakeries.includes(p.reorder)&&!p.chain?'sales':'memo');
+ const id=follow?salesChains[p.chain.step]:salesPick(p.recent,random,repeat||(p.inquiry?'call':null));
  const at=(random()<.5?570:810)+15*Math.floor(random()*7);
  const home=!w.desk.office;
  const special=p.special;
  const level=p.practice?.[id]?.level??0;
- return p.job={id,at,level,seed:1+Math.floor(random()*2147483646),follow,special,
+ const j=p.job={id,at,level,seed:1+Math.floor(random()*2147483646),follow,special,
   cameo:home&&(special||random()<.3),status:'planned',start:0,saved:null};
+ if(id===repeat)j.reorder=p.reorder;
+ return j;
+}
+function salesCall(p,j){
+ // A caller cannot have received damaged or misprinted goods before delivery.
+ const available=ids=>ids.filter(id=>!p.calls?.includes(id));
+ const linked=p.inquiry&&available(p.chain?[5,13]:printCalls);
+ const pool=linked?.length?linked:available(salesCallers.map((_,i)=>i));
+ j.caseId=pool[j.seed%pool.length];
+ if(linked?.length)j.client=p.inquiry;
 }
 function salesAttention(v){
  const c=careerInfo(v);
@@ -88,6 +110,7 @@ function salesAttention(v){
 function salesOffer(v){
  const job=v.work?.sales?.job;
  if(job?.status!=='planned')return false;
+ if(job.id==='call')salesCall(v.work.sales,job);
  job.status='offered';
  if(salesAttention(v)){v.work.sales.warned=true;job.warning=true}
  return true;
@@ -137,12 +160,21 @@ function salesResolve(v,result=null){
   const {qty,price}=result;
   if([1000,1500,2000].includes(qty)&&[2,3].includes(price)){
    p.chain={qty,price,step:0,day:v.day,shop:result?.shop??0};
+   p.inquiry=salesBakeries[p.chain.shop];
   }
  }
+ if(j.id==='call'&&j.caseId!==undefined){
+  p.calls=[...(p.calls||[]).slice(-2),j.caseId];
+  if(j.client)delete p.inquiry;
+  if(outcome==='win'&&points===careerPoints.call)p.reorder=j.client||salesCallers[j.caseId];
+ }
+ if(j.reorder)delete p.reorder;
  p.recent=[...p.recent.slice(-4),j.id];
  j.status='done';j.saved=null;
  const label={win:'成功',partial:'部分正解',neutral:'見送り',timeout:'時間切れ',loss:'失敗',delegate:'お任せ'}[outcome];
- note(v,'営業部　'+salesTitles[j.id]+'　'+label+' '+(points>0?'＋':'')+points+'点');
+ const client=j.reorder?j.reorder+'から再注文　':j.client?j.client+'のチラシ　':
+  j.caseId!==undefined?salesCallers[j.caseId]+'　':'';
+ note(v,'営業部　'+client+salesTitles[j.id]+'　'+label+' '+(points>0?'＋':'')+points+'点');
  return true;
 }
 function validSales(v){
@@ -158,6 +190,11 @@ function validSales(v){
  if(p.practice!==undefined&&(!plain(p.practice)||!Object.entries(p.practice).every(([id,r])=>
    kind(id)&&plain(r)&&range(r.level,0,2)&&range(r.streak,0,v.day)&&
    Array.isArray(r.best)&&r.best.length===3&&r.best.every(t=>range(t,0,600)))))return false;
+ const isCase=n=>range(n,0,salesCallers.length-1);
+ const known=name=>salesCallers.includes(name)||salesBakeries.includes(name);
+ if(p.calls!==undefined&&(!Array.isArray(p.calls)||p.calls.length>3||!p.calls.every(isCase)||
+   new Set(p.calls).size!==p.calls.length))return false;
+ if(p.inquiry!==undefined&&!salesBakeries.includes(p.inquiry)||p.reorder!==undefined&&!known(p.reorder))return false;
  const c=p.chain,j=p.job;
  if(c!==null&&(!plain(c)||!range(c.shop??0,0,2)||!range(c.step,0,2)||!range(c.day,1,v.day)||
    ![1000,1500,2000].includes(c.qty)||![2,3].includes(c.price)))return false;
@@ -166,7 +203,12 @@ function validSales(v){
   !range(j.at,540,1049)||!range(j.seed,1,2147483647)||
   ![j.special,j.cameo,j.follow,j.warning??false].every(bool)||
   !['planned','offered','active','done'].includes(j.status)||!range(j.start,0,1079))return false;
+ if(j.caseId!==undefined&&(j.id!=='call'||!isCase(j.caseId)))return false;
+ if(j.client!==undefined&&(!salesBakeries.includes(j.client)||!printCalls.includes(j.caseId)))return false;
+ if(j.reorder!==undefined&&!(j.id==='memo'&&known(j.reorder)||j.id==='sales'&&salesBakeries.includes(j.reorder)))return false;
  if(j.status==='done')return j.saved===null&&w.career?.jobs?.at(-1)?.day===v.day;
+ if(j.caseId!==undefined&&p.calls?.includes(j.caseId)||j.client!==undefined&&j.client!==p.inquiry||
+   j.reorder!==undefined&&j.reorder!==p.reorder)return false;
  if(j.follow&&(!c||salesChains[c.step]!==j.id))return false;
  if(j.status==='active'&&(!['shift','reply'].includes(w.phase)||j.start<540||w.desk.watching))return false;
  if(j.saved===null)return true;

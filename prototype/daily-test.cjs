@@ -2828,6 +2828,17 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // let the same model, HUD and draw functions as normal play run the scene.
  assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);
  assert.deepEqual([...new Set(checks.map(c=>c.entry).filter(Boolean))].sort(),Object.keys(endings).sort());
+ {
+  const v=fresh('もなか','called');awardCatMorning(v);
+  assert(valid(v));tick(v,.04);
+  const entry=v.diary.album.find(e=>e.id==='awardCat');
+  assert(entry.frames.length>1&&entry.frames.every(f=>awardCatHere(frameState(f,v.day))));
+  const restored=copy(v);assert(valid(restored));
+  for(let i=0;i<150;i++)tick(restored,.04);
+  assert(!restored.house.awardPaper&&valid(restored));
+  assert.equal(restored.log.filter(m=>m.includes('賞状を置いたら')).length,1);
+  assert.deepEqual(restored.diary.album,[entry]);
+ }
  // Keep explicit breaks at phrase boundaries even with two notifications.
  const captions=new Set();
  function checkCaption(){
