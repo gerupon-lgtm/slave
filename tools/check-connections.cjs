@@ -1,5 +1,5 @@
-// Exercise journal and SNS paths on a disposable save. External destinations
-// are checked as links only, and no network or personal photos are used.
+// Exercise journal and SNS paths on a disposable save. No network or
+// personal photos are used.
 const {chromium}=require('playwright');
 const path=require('node:path'),assert=require('node:assert/strict');
 const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
@@ -11,7 +11,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
   page.setDefaultTimeout(5000);
-  await page.route('**/*',r=>r.request().url()==='http://localhost/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
+  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
   await page.goto('http://localhost/');await page.waitForFunction(()=>menu==='title'&&popup.open);
   const click=async id=>{
    const button=page.locator('#popup [data-act="'+id+'"]').first();
@@ -25,7 +25,9 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    if(errors.length)throw Error(errors[0]);
   };
   const snap=async name=>{
-   if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,name+'.png')});
+   if(!process.env.CAT_SNAPSHOTS)return;
+   await page.waitForTimeout(200);
+   await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,name+'.png')});
   };
   await page.evaluate(()=>{
    s=adoptKitten('もなか','yarn','female','male');enterRoom(s);
@@ -80,11 +82,59 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await click('journal-mark-1');await click('journal-return');
   assert.equal(await page.inputValue('#journalFilter'),'company');
   await click('catGuide');await snap('spec');
-  const spec=page.locator('#popup .specLink');
-  assert.equal(await spec.getAttribute('target'),'_blank');
-  assert.match(await spec.getAttribute('href'),/sikumilab-tests\/neko-spec\//);
+  // The iframe itself is tested with offline mode in check-guide-spec.cjs.
+  assert.equal(await page.locator('.catGuide .specLink').getAttribute('data-act'),'guideSpec');
   assert.equal(await page.locator('#popup a[href*="purr-touch"],#popup a[href*="karuta/listen"]').count(),0);
+  await click('book');
+  assert.equal(await page.inputValue('#journalFilter'),'company');
   assert.equal(await page.evaluate(()=>valid(s)&&save(true)),true);
+  // A day with no other notes still has an entry in both views. It
+  // must be possible to read it without recording a second transaction.
+  const before=await page.evaluate(()=>{
+   close();s.log=[];s.diary.photos=[];
+   book();return JSON.stringify(s);
+  });
+  await page.selectOption('#journalFilter','company');
+  await click('journal-mark-1');
+  assert.equal((await page.locator('#popup').textContent()).match(/初めての積立/g).length,1);
+  await click('journal-return');
+  await click('journal-topics');
+  await page.selectOption('#journalFilter','1');
+  await click('journal-mark-1');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>menu==='book');
+  assert.equal(await page.inputValue('#journalFilter'),'1');
+  assert.equal(await page.evaluate(()=>JSON.stringify(s)),before);
+  // Navigate past the first batch, expand a day, and open the manual.
+  await page.evaluate(()=>{
+   close();s.nyasa=null;s.day=35;
+   s.log=Array.from({length:35},(_,i)=>(i+1)+'日目　仕事　お客様にご挨拶。');
+   book();
+  });
+  await click('journal-days-16');
+  const past=page.locator('#journalList details').nth(22);
+  await past.locator('summary').tap();
+  const scroll=await page.locator('#journalList').evaluate(el=>el.scrollTop);
+  assert(scroll>0);
+  for(const [enter,leave] of [['catGuide','book'],['catProfile','profileBack'],['album','book'],['journal-memory-list','journal-memory-book']]){
+   await click(enter);await click(leave);
+   assert(await past.evaluate(el=>el.open));
+   assert.equal(await page.locator('#journalList').evaluate(el=>el.scrollTop),scroll);
+  }
+  const original=await page.evaluate(()=>localStorage.getItem(key));
+  await page.goto('http://localhost/?morning=home&sample=journal');
+  await page.waitForFunction(()=>menu==='book'&&popup.open);
+  assert.deepEqual(await page.evaluate(()=>[!!valid(s),s.observations.current.shots.length,s.nyasa.count,s.closet.items[0].state]),[true,1,1,'stored']);
+  assert.equal(await page.evaluate(()=>localStorage.getItem(key)),original);
+  await snap('journal-sample');
+  await click('goods-history');await click('goods-item-1');await click('phoneReturn');await click('goods-book');
+  assert.equal(await page.evaluate(()=>menu),'book');
+  await page.evaluate(()=>{close();companyRecord(s,'care');book()});
+  await click('office-menu');
+  await page.locator('.phoneTop button:first-child').tap();
+  assert.equal(await page.evaluate(()=>menu),'book');
+  await click('journal-mark-1');await click('journal-return');
+  assert.equal(await page.evaluate(()=>localStorage.getItem(key)),original);
   assert.deepEqual(errors,[]);
   console.log('PASS private photos, SNS selection and retention, office favourite, NYASA journal return, guide and care links');
  }finally{await browser.close()}

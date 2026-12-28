@@ -1,0 +1,11 @@
+#popup:has(.guideSpec){
+ width:min(100vw,1120px);height:min(100dvh,920px);max-width:none;max-height:none;overflow:hidden;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ background:#041326;border:0;border-radius:0
+}
+.guideSpec{position:relative;height:100%}
+.guideSpec button{
+ position:absolute;z-index:1;top:4px;left:8px;margin:0;padding:0;width:130px;height:44px;min-height:44px;
+ color:#def9ff;border:1px solid #3c7291;background:#0f3453;border-radius:5px;box-shadow:none;font-size:14px
+}
+#guideSpecFrame{display:block;border:0;width:100%;height:100%}

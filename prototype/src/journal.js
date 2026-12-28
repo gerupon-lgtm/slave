@@ -33,6 +33,20 @@ function indexJournal(v){
   if(!days.has(day))days.set(day,[]);
   days.get(day).push({day,text,kind:topicFor(text)});
  }
+ // Milestones and pasted photos can be the only record for that game day.
+ // Index them without writing synthetic notes into the player's save.
+ for(const [day,,bits] of v.nyasa?.marks||[]){
+  if(day>v.day)continue;
+  if(!days.has(day))days.set(day,[]);
+  const rows=days.get(day);
+  const mark=rows.find(item=>item.nyasa);
+  if(mark)mark.nyasa|=bits;
+  else rows.unshift({day,kind:'company',nyasa:bits});
+ }
+ for(const photo of v.diary?.photos||[]){
+  const day=photo.day;
+  if(day<=v.day&&!days.get(day)?.length)days.set(day,[{day,kind:'other',text:'今日の一枚を手帳に貼った。'}]);
+ }
  // Keep the original order within each day, even for a collection imported
  // out of order. A type view reads from the newest day back.
  const ordered=[...days.keys()].sort((a,b)=>b-a);
@@ -58,6 +72,37 @@ function journalGroups(index,byKind,filter){
 }
 const journalBatch=16;
 let journalView=null;
+// Keep the actual expanded entries, including any older batches the reader
+// requested. Never restore the previous game's DOM or a transaction form.
+const journalPages=['nyBook','catProfile','catGuide','observation','album','card','goodsStore','work'];
+function rememberJournal(destination){
+ if(!journalView||!journalPages.includes(destination))return;
+ const page=popup.querySelector?.('.notebook');
+ if(!page)return;
+ const focus=page.contains(document.activeElement)?document.activeElement:null;
+ journalView.bookmark={page,owner:s,scroll:$('journalList').scrollTop,focus};
+}
+function restoreJournal(){
+ const bookmark=journalView?.bookmark;
+ if(!bookmark||bookmark.owner!==s||!journalPages.includes(menu))return false;
+ const {page,scroll,focus}=bookmark;
+ delete journalView.bookmark;
+ // Reading a photo diary or an office message may have changed unread badges.
+ if(menu==='observation'){
+  const entry=page.querySelector('.diaryEntrance');
+  if(entry)entry.outerHTML=diaryEntrance(s);
+ }
+ if(menu==='work'){
+  const office=page.querySelector('[data-act="office-menu"]');
+  if(office)office.outerHTML=companyLinks(s);
+ }
+ display('book','');
+ popup.append(page);
+ $('journalList').scrollTop=scroll;
+ if(focus?.isConnected)focus.focus({preventScroll:true});
+ revealPage(page);
+ return true;
+}
 // Keep short phrases together. A longer phrase still wraps within the
 // available width, without inserting line breaks into the saved text.
 function journalSentence(text){
@@ -72,8 +117,13 @@ function journalRows(i,start=0){
  }
  let html='';
  for(let n=start;n<stop;n++){
-  const {day,kind,text}=rows[n];
+  const {day,kind,text,nyasa}=rows[n];
   if(byKind&&(n===0||rows[n-1].day!==day))html+='<h3>'+dayLabel(day)+'</h3>';
+  if(nyasa){
+   const labels=nyMarkLabels.filter((label,i)=>nyasa&(1<<i));
+   html+=btn('journal-mark-'+day,'NYASA　'+labels[0]+(labels.length>1?' ほか'+(labels.length-1)+'件':'')+'　›','journalMark');
+   continue;
+  }
   html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+journalSentence(text)+'</span></p>';
  }
  if(stop<rows.length)html+=btn('journal-more-'+i+'-'+stop,'続きを読む（残り'+(rows.length-stop)+'件）','journalMore');
@@ -94,14 +144,14 @@ function journalList(start=0){
  let html='';
  for(let i=start;i<stop;i++){
   const {label,rows}=groups[i];
-  const counter='<small>'+rows.length+'件</small>';
+  const hasMark=!byKind&&rows.some(r=>r.nyasa);
+  const counter='<small>'+(hasMark?'<span class="nyTag">NYASA</span>':'')+rows.length+'件</small>';
   if(!rows.length){
    html+='<div class="blankDay">'+label+counter+'</div>';
    continue;
   }
   html+='<details name="journal"'+(i===first?' open':'')+'><summary>'+label+counter+'</summary>'+
    (!byKind?journalPhoto(rows[0].day):'')+
-   (!byKind&&s.nyasa?.marks?.some(m=>m[0]===rows[0].day)?btn('journal-mark-'+rows[0].day,'この日のNYASAの思い出'):'')+
    '<div class="journalRows">'+journalRows(i)+'</div></details>';
  }
  if(stop<groups.length)html+=btn('journal-days-'+stop,'もっと前の日を見る（残り'+(groups.length-stop)+'日）','journalMore');
@@ -113,7 +163,11 @@ function carrierNotes(v){
  return rows.length?'<details name="journal"><summary>キャリーに入ったときの記録</summary>'+rows.join('')+'</details>':'';
 }
 function book(byKind=false,filter=''){
- const previous=menu==='book'||menu==='catProfile'||menu==='observation'?journalView:null;
+ if(restoreJournal())return;
+ const previous=menu==='book'||journalPages.includes(menu)?journalView:null;
+ if(previous&&menu!=='book'){
+  byKind=previous.byKind;filter=previous.filter;
+ }
  const index=previous?.index??indexJournal(s);
  const groups=journalGroups(index,byKind,filter);
  const fromDay=menu==='day'||previous?.fromDay;
@@ -129,12 +183,14 @@ function book(byKind=false,filter=''){
  const total=groups.reduce((n,g)=>n+g.rows.length,0);
  const stage=growth[s.previewAge??s.adoption?.stage]?.label;
  const sex=catSexLabel(s.adoption?.catSex);
+ const links=((!filter||!byKind&&filter==='company')&&(s.nyasa?.broker||s.nyasa?.marks?.length)?btn('journal-nyasa','NYASAの思い出'):'')+
+  (filter?'':companyLinks(s)+(s.closet?btn('goods-history','グッズの思い出'):''));
  const html='<section class="notebook"><div class="bookTitle">'+heading(esc(s.name)+'の手帳')+
   (s.adoption?btn('catProfile','個体情報','mint'):'')+
   btn('back','閉じる')+'</div>'+(typeof diaryEntrance==='function'&&!trial?diaryEntrance(s):'')+tools+
   '<div class="bookCount" role="status">'+(stage?stage+'　':'')+(sex?sex+'　':'')+'日記　'+(filter?'該当 ':'全 ')+total+' 件</div>'+
-  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+((!filter||!byKind&&filter==='company')&&(s.nyasa?.broker||s.nyasa?.marks?.length)?btn('journal-nyasa','NYASAの思い出'):'')+
-  (!filter?companyLinks(s)+(typeof socialStampMark==='function'?socialStampMark(s):'')+(s.closet?btn('goods-history','グッズの思い出'):'')+carrierNotes(s):'')+journalList()+'</div>'+
+  '<div id="journalList" tabindex="0" aria-label="日記の記録">'+(links?'<nav class="journalLinks">'+links+'</nav>':'')+
+  (!filter?(typeof socialStampMark==='function'?socialStampMark(s):'')+carrierNotes(s):'')+journalList()+'</div>'+
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='catProfile'?'catProfile':menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);
@@ -168,17 +224,9 @@ function catProfile(){
 }
 function journalAction(id){
  if(id.startsWith('journal-memory-')&&typeof diaryAction==='function')return diaryAction(id.slice(15));
- if(id==='journal-return'&&menu==='nyBook'&&journalView?.page){
-  const {page,scroll,focus}=journalView;
-  display('book','');popup.append(page);
-  $('journalList').scrollTop=scroll;
-  focus?.focus({preventScroll:true});
-  delete journalView.page;delete journalView.focus;
-  return;
- }
+ if(id==='journal-return'&&menu==='nyBook')return book();
  if(menu!=='book'||!journalView)return;
  if((id==='journal-nyasa'||id.startsWith('journal-mark-'))&&s.nyasa){
-  Object.assign(journalView,{page:popup.querySelector('.notebook'),scroll:$('journalList').scrollTop,focus:popup.querySelector('[data-act="'+id+'"]')});
   return nyDiary(true,Number(id.split('-')[2])||0);
  }
  if(id.startsWith('journal-desk-')){
@@ -243,10 +291,11 @@ function catGuide(){
  display('catGuide','<section class="notebook catGuide"><div class="bookTitle">'+heading('うちの子取扱説明書')+
   btn('book','手帳へ')+'</div><div class="guideScroll" tabindex="0">'+
   '<div class="guideScore"><b>'+esc(s.name)+'</b><span>愛猫理解度 <strong>'+n+'</strong></span>'+
-  '<div>'+(title?esc(insightTitle(s.name,title)):'最初の称号まであと１問')+'</div>'+
+  (title?'<div>'+esc(insightTitle(s.name,title))+'</div>':'')+
   '<progress value="'+n+'" max="'+(next?.[0]||n)+'" aria-label="次の称号までの正解数"></progress>'+
-  '<small>'+(next?'次の称号まであと'+(next[0]-n)+'問':'すべての称号を獲得！')+'</small></div>'+
-  '<a class="specLink" href="https://gerupon-lgtm.github.io/sikumilab-tests/neko-spec/?v=0.4.1" target="_blank" rel="noopener noreferrer">もなかの仕様図を見る ↗<small>別タブで開く試作です。セーブは共有しません。</small></a>'+
+  '<small>'+(next?(title?'次':'最初')+'の称号まであと'+(next[0]-n)+'問':'すべての称号を獲得！')+'</small></div>'+
+  btn('guideSpec','もなかの仕様図を見る','specLink')+
+  '<small class="specHint">茶トラのもなかを例にした試作です。</small>'+
   '<p>クイズに正解するたびに理解度が１上がります。お世話スタンプとは別の記録です。</p>'+
   (trial?'<p class="guideTrial">イベント確認中の記録は本編に残りません。</p>':'')+
   '<h3>分かったこと　'+unlocked+' / '+entries.length+'</h3><dl>'+facts+'</dl>'+

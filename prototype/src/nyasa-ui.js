@@ -254,13 +254,16 @@ function nyHistory(page){
 function nyDiary(inBook=false,markDay=0){
  const a=s.nyasa,lines=['「今日は、ここから」しおりの隅に、小さな足跡。','あのころと同じ箱。今は前足だけ入る。','桁を数える指を、猫の目が追っている。','「ひと月働いた分か……」キーボードの上でひと休み。','この部屋で過ごした１年を振り返った。','「そろそろ、仕事辞めてもいいかなぁ」猫はひとつあくび。'];
  const first=a.trades.find(x=>x[2]==='auto');
- let html=first&&(!markDay||first[0]===markDay)?'<p>初めての積立　'+first[0]+'日目　'+nyFunds[first[1]].short+' '+first[7]+' コイン</p>':'';
+ const firstDetail=first?nyFunds[first[1]].short+'　'+first[7]+' コイン':'';
+ let html='';
+ if(first&&!a.marks.some(m=>m[2]&1)&&(!markDay||first[0]===markDay))html='<p>初めての積立　'+first[0]+'日目　'+firstDetail+'</p>';
  for(const [day,name,bits] of a.marks){
   if(markDay&&day!==markDay)continue;
-  html+='<article><h3>'+day+'日目　'+esc(name)+'と</h3>'+nyMarkLabels.map((label,i)=>bits&(1<<i)?'<p><b>'+label+'</b><br>'+lines[i]+'</p>':'').join('')+'</article>';
+  html+='<article><h3>'+day+'日目　'+esc(name)+'と</h3>'+nyMarkLabels.map((label,i)=>bits&(1<<i)?'<p><b>'+label+'</b>'+
+   (!i&&first?'<small>'+firstDetail+'</small>':'<br>')+lines[i]+'</p>':'').join('')+'</article>';
  }
- const memories=(a.broker?nyGiftLine(a.broker):'')+(html||'<p>暮らしの中で迎えた節目を、ここに残します。</p>');
- if(inBook)return display('nyBook','<section class="notebook"><div class="bookTitle">'+heading('NYASAの思い出')+btn('journal-return','手帳へ')+
+ const memories=(!markDay&&a.broker?nyGiftLine(a.broker):'')+(html||'<p>暮らしの中で迎えた節目を、ここに残します。</p>');
+ if(inBook)return display('nyBook','<section class="notebook nyBook"><div class="bookTitle">'+heading('NYASAの思い出')+btn('journal-return','手帳へ')+
   '</div><div class="nyasa guideScroll" tabindex="0">'+memories+'</div></section>');
  nyShow('NYASAの思い出',memories+
   '<small>値下がりや大きな買い物で見通しは変わります。売却や退職の手続きは行いません。</small>'+nyBtn('assets','資産に戻る'),'assets');

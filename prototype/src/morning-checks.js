@@ -6,7 +6,7 @@ const morningTrial=(()=>{
  const params=new URLSearchParams(location.search),mode=params.get('morning');
  if(mode!=='office'&&mode!=='home')return null;
  const camera=params.get('camera'),values=new Map();
- return {office:mode==='office',cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
+ return {office:mode==='office',sample:mode==='home'?params.get('sample'):null,cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
@@ -30,7 +30,17 @@ function prepareMorning(goToOffice,count){
   calendarTick(s,now);
   dailyNotice(s,true);
   started=true;fromTitle=false;
+  // The navigation sample uses this tab's temporary home, never a real save.
+  const sample=morningTrial.sample==='journal';
+  if(sample){
+   installGoods(s,'mat','welcome',Math.random,0,'stored');
+   nyChooseBroker(s,1);
+   nyBuy(s,0,1n,true,gameDate(s));
+   nyMilestones(s,gameDate(s));
+   diaryCapture(s,stage);
+  }
   if(!save(true))throw Error('temporary save');
   document.querySelector('footer bdi').textContent=goToOffice?'試遊・出社':'試遊・在宅';
   updateSoundSwitch();draw(s);hud();
+  if(sample)book();
 }

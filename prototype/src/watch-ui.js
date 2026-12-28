@@ -248,10 +248,10 @@ function watchLinks(v){
  if(!watchCameras(v).length)return '<small>見守りは帰宅後「機材と見守り」で準備できます。</small>';
  return '<h3>見守りカメラ</h3>'+watchCoverage(v);
 }
-function watchPage(title,body,back=true){
+function watchPage(title,body,back=true,route){
  const links=watchOffice(s)?row(btn('work-menu','仕事に戻る'),btn('work-finish','勤務終了まで進める','sun')):
   (back?watchBtn('menu','機材と見守りへ','link'):'')+row(btn('estate-menu','住まいと家計へ','link'),btn('back','部屋に戻る','link'));
- display('watch','<section class="watch">'+heading(title)+body+links+'</section>');
+ display('watch','<section class="watch">'+heading(title)+body+links+'</section>',route);
 }
 function watchSpace(){
  const used=Math.floor(watchStorageSize(s)*100/watchLimit);
@@ -276,7 +276,7 @@ function watchMenu(){
   row(watchBtn('home-hand','家で撮る'),watchBtn('album','写真と動画'))+
   '<h3>出社する前に</h3><p>見守りカメラを置くと、会社の「仕事」から家をのぞけます。自動録画は上位機と定点カメラで。</p>'+
   btn('work-menu','勤務予定を見る')+btn('living-menu','暮らしの道具で給餌器を準備')+
-  '<small>ゲーム内の猫と部屋だけを記録します。端末のカメラやマイクは使いません。機材で自由時間は増えません。</small>',false);
+  '<small>ゲーム内の猫と部屋だけを記録します。端末のカメラやマイクは使いません。機材で自由時間は増えません。</small>',false,watchMenu);
 }
 function watchShelf(shop,message=''){
  const items=watchItems(s);
@@ -296,7 +296,7 @@ function watchShelf(shop,message=''){
    '<small>支払い '+x.paid+' コイン'+(x.lock?'　保護中':'')+(x.fault?'　'+watchFaults[x.fault]:'')+'</small>','watchItem')).join('')+
    watchBtn('shop','機材を買う','mint');
  }
- watchPage(shop?'機材を買う':'設置とお手入れ',body);
+ watchPage(shop?'機材を買う':'設置とお手入れ',body,true,()=>watchShelf(shop));
 }
 function watchPlaceButtons(type,selected,cmd,id=0,tail='',trade=0){
  const opts=watchCamera(type)?[...watchSiteOrder,'store']:['on','store'];
@@ -336,7 +336,7 @@ function watchOffer(type,trade=0,site,pocket=0){
   '<br>次の家賃 '+dwelling(s).rent+' コイン'+(after>=0n&&rentAfter<BigInt(dwelling(s).rent)?'　<b>家賃１日分を下回ります。</b>':'')+'</div>'+
   (after<0n?'':watchBtn('buy-'+type+'-'+trade+'-'+site+tail,payment+' コインで買う','sun'))+
   watchBtn('shop','買わずに戻る');
- watchPage(name,body);
+ watchPage(name,body,true,{keepPage:true});
 }
 function watchUnitPage(id){
  const x=watchUnit(s,id),[name,,details]=watchGear[x.type];
@@ -346,7 +346,7 @@ function watchUnitPage(id){
   '<h3>'+(x.site==='box'?'開封して使う':watchCamera(x.type)?'設置場所':'使用と保管')+'</h3>'+
   watchPlaceButtons(x.type,x.site,'change-'+id+'-',id)+
   watchBtn('change-'+id+'-lock',x.lock?'保護を外す':'下取りから保護する')+
-  watchBtn('units','機材の一覧へ'));
+  watchBtn('units','機材の一覧へ'),true,{key:'unit-'+id,keepPage:true});
 }
 function watchLivePage(id,message=''){
  const camera=watchUnit(s,id),m=watchLive(s,camera),q=s.watch.shift;
@@ -393,12 +393,13 @@ function watchRecordPage(mode,id=0,message=''){
   body+=watchBtn('home-fixed-'+c.id,watchSites[c.site]+'の定点',c.id===id?'mint':'');
  body+='</div>'+watchSpace()+watchBtn('album','写真と動画を見る');
  if(typeof socialAction==='function')body+=btn('social-menu','SNSへ');
- watchPage('家で撮る　'+watchModes[mode],body);
+ watchPage('家で撮る　'+watchModes[mode],body,true,{key:'capture',redraw:true,render:()=>watchRecordPage(mode,id)});
  watchPreview(m,'watchFeed',mode==='end',mode==='end'?1:0);
 }
 function watchAlbum(page=0,compare=0){
  const all=(s.watch?.media??[]).slice().reverse(),found=s.watch?.found??[];
  const clips=compare?all.filter(x=>x.id!==compare&&(x.video||x.auto)):all;
+ page=Math.max(0,Math.min(page,Math.ceil(clips.length/8)-1));
  let body=watchSpace()+'<small>自動録画は家全体で直近10本。保護・手動撮影・使用中の素材は残ります。</small>';
  if(!clips.length)body+='<p>まだ記録はありません。</p>';
  for(const m of clips.slice(page*8,page*8+8)){
@@ -412,7 +413,8 @@ function watchAlbum(page=0,compare=0){
  if(compare)body+=watchBtn('play-'+compare,'比較をやめる');
  else if(found.length)body+='<details><summary>見守りで見た姿　'+found.length+'種類</summary><ul>'+
   found.map(id=>'<li>'+watchEvents[id][1]+'</li>').join('')+'</ul></details>';
- watchPage(compare?'並べて見る動画を選ぶ':'写真と動画',body);
+ watchPage(compare?'並べて見る動画を選ぶ':'写真と動画',body,true,
+  {render:()=>watchAlbum(page,watchClip(s,compare)?compare:0)});
 }
 function watchPlay(id,confirm=false,photo=false){
  const m=watchClip(s,id),movie=m.video||m.auto;
@@ -430,7 +432,8 @@ function watchPlay(id,confirm=false,photo=false){
   row(watchBtn('play-'+id,'残す','mint'),watchBtn('delete-'+id,'削除する'));
  body+=watchBtn('album','写真と動画に戻る');
  if(!watchOffice(s)&&typeof socialAction==='function')body+=btn('social-menu','SNSへ');
- watchPage(m.day+'日目の記録',body);
+ watchPage(m.day+'日目の記録',body,true,confirm?{key:'delete-'+id}:
+  {key:'clip-'+id,redraw:true,render:()=>watchClip(s,id)?watchPlay(id,false,photo):watchAlbum()});
  watchPreview(m,'watchFeed',photo||!movie,m.mode==='live'?.28:photo||!movie?1:0);
 }
 function watchPair(a,b){

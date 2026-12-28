@@ -59,3 +59,7 @@
 @media(max-width:360px){
  #popup.inPhone:has(.nyPress) .phoneTop strong{font-size:14px}
 }
+
+#popup .notebook.nyBook{height:auto;max-height:min(82dvh,650px)}
+.nyBook .bookTitle{flex:none}
+.nyBook .guideScroll{padding-bottom:0}

@@ -7,6 +7,7 @@
 - 日時・タイムゾーンは要件15.1を優先。実時刻はUTC、実日付境界は端末の現地、地域はIANA名、不明時はAsia/Tokyo。CIはTZ=Asia/TokyoとUTCで日付切替を再現。基本設計0.6は付録Ｎ・Ｏ・Ｐと docs/api-design.md を参照。ゲーム暦で暮らしと収支を進め、端末の日付は手帳に使う。日付だけで旧精算を走らせない。
 - 前提の根拠は要件０章・10章・付録Ｇ。本人の操作なしに外部送信しない。復元失敗で暮らしを消さない。留守で猫と別れない。検証版のクエスト選択を通常版に出さない。
 - 検証用PWAの振動例は特定の端末の観察。道場の単体版と本編は記録を分ける。どちらも本編の実機合格とは扱わない。試験結果と設計案を分けて残す。
+- v0.119.0 の手帳とスマホは [作業表](docs/tasks.md) を参照。ビルド後に `node tools/check-phone-return.cjs`、`node tools/check-connections.cjs`、`node tools/check-guide-spec.cjs`、`node tools/check-album-sns.cjs` を実行する。
 - v0.118.0 の営業部は [作業表 D71～85](docs/tasks.md) を参照。15本の仕事と勤務の接続は prototype 内で `node sales-test.cjs`、`node sales-games-test.cjs`、クレーム対応の15種と３段階は `node call-test.cjs`、査定と転勤は `node career-test.cjs`、`node branch-test.cjs`。ビルド後に本編ルートで `node tools/check-sales.cjs`。実機では出社と在宅の両方で、１画面の操作、猫の飛び入り、音、中断・再開、終業後の暮らしを確認する。
 
 ## 変更禁止事項（根拠つき）

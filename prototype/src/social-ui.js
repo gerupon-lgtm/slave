@@ -102,6 +102,7 @@ function socialPaint(d,parts){
    if(!popup.open||$(id)!==canvas)return;
    const f=frames[k],v=frameState(f,x.day),old=g;
    Object.assign(v,{coatId:coat,previewAge:x.stage,previewGender:ownerGender(s)});
+   if(x.m.kind==='snapshot')v.clock=x.m.clock;
    try{
     g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
     withCatStyle(coat,()=>f[0]==='hug'?drawHug(v):drawRoom(v));
@@ -143,6 +144,28 @@ function socialEditor(id,message=''){
 }
 function albumChoices(channel){
  return socialSources(s,channel,true).filter(x=>x.m.kind==='snapshot');
+}
+function canDraftPhoto(shot){
+ if(!shot||!started||trial||blocked||fromTitle||!s.gameStart||journalView?.fromDay||
+    !ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||s.visit||s.chore||s.match)return false;
+ if(shot.watch){
+  const media=watchClip(s,shot.watch);
+  return !!media?.photo&&!socialUnseen(s,media);
+ }
+ return !!shot.frame;
+}
+function socialFromDiary(shot,index){
+ if(!canDraftPhoto(shot))return;
+ const ref=shot.watch?'w'+shot.watch:socialPhotoKey(socialSnapshots(s).get(shot));
+ const full=s.social?.drafts.length>=5;
+ const choices=[0,1,3].map(i=>socialButton('startphoto-'+i+'-'+ref,
+  '<b>'+socialSite(i)+'</b><small>'+['写真１枚','写真２〜４枚','','動画も必要'][i]+'</small>')).join('');
+ const back='journal-memory-reopen';
+ display('social','<section class="social diaryDraft">'+heading('この写真で下書き')+
+  '<div class="draftPhoto">'+diaryPrint(albumPages(s)[index],shot)+'</div>'+
+  (full?'<p>下書きは５本までです。</p>'+socialButton('drafts','下書きを見る','mint'):
+   '<small>ゲーム内の投稿です。まだ公開されません。</small>'+choices)+
+  btn(back,'写真に戻る','link')+'</section>',{back,render:()=>diaryPage('own',index)});
 }
 function socialAlbum(id,index,page){
  // id 0 starts a new draft with the explicitly selected album photograph.
@@ -273,7 +296,7 @@ function socialAction(id){
   if(!s.social&&!socialCommit(()=>true))return;
   return socialMenu();
  }
- if(!popup.open||menu!=='social'||!s.social||
+ if(!popup.open||menu!=='social'||!s.social&&!id.startsWith('social-startphoto-')||
     !Array.from(popup.querySelectorAll('button[data-act]')).some(el=>el.dataset.act===id&&!el.disabled))return;
  const [,command,key,arg,extra,source]=id.split('-'),n=Number(key),k=Number(arg);
  const edit=()=>socialEditor(n),article=()=>socialArticle(n);

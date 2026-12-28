@@ -15,6 +15,9 @@
 #popup .watchPair small {margin:6px auto}
 #popup .watch summary {padding:12px 6px;color:#9eead6;cursor:pointer}
 #popup .watch li {font-size:14px}
+#popup.inPhone .watch .watchNote{background:#fffbf0;color:#302840;border-color:#118076}
+#popup.inPhone .watch :is(.watchNote b,summary){color:#00695d}
+#popup.inPhone .watch button:not(.mint) small{color:#5c5260}
 @media(max-width:360px),(max-height:680px){
  #popup:has(>.watch){padding:11px}
  #popup .watch button,#popup .watchGrid button {font-size:13px;padding-inline:3px;margin-block:2px}

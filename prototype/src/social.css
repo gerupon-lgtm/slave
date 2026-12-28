@@ -13,6 +13,15 @@
 .social .socialChoice{display:grid;grid-template-columns:1fr auto;gap:3px 8px;text-align:left;padding:10px 12px}
 .social .socialChoice small{grid-column:1/-1}
 .social .socialChoice span{color:#ffdb85}
+#popup.inPhone .diaryDraft{display:flex;flex-direction:column;gap:8px;height:100%;text-align:center}
+#popup.inPhone .diaryDraft .draftPhoto{flex:1;min-height:0}
+#popup.inPhone .diaryDraft button{display:flex;justify-content:space-evenly;align-items:center;margin:0}
+#popup.inPhone .diaryDraft small{text-align:center;font-size:13px}
+@media(orientation:landscape) and (max-height:520px){
+ #popup.inPhone .diaryDraft{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,1.3fr);grid-template-rows:auto repeat(4,1fr);gap:3px 9px}
+ #popup.inPhone .diaryDraft .draftPhoto{grid-row:1/-1}
+ #popup.inPhone .diaryDraft button{padding:3px;min-height:35px}
+}
 .social .socialStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 #popup .albumPick img{display:block;margin:auto;width:100%;max-width:min(114px,16dvh);image-rendering:pixelated;border-radius:4px}
 #popup .albumPick button{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px;margin:0}

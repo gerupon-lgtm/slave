@@ -4,10 +4,11 @@ import base64
 import argparse
 import shutil
 import json
+import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.118.0'
+version = '0.119.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -65,6 +66,23 @@ def karuta_page(home=False):
             .replace('@KARUTA_RESULTS@',json.dumps(results))
             .replace('@KARUTA_VER@',version if home else karuta_version))
 
+# Inline the standalone diagram to keep both builds offline and self-contained.
+# Deferred scripts must follow the DOM when embedded as inline scripts.
+def guide_spec_page():
+    folder = root.parent / 'neko-spec'
+    def asset(name):
+        return (folder / name).read_text(encoding='utf-8')
+    page = asset('index.html').replace(' autofocus>', '>')
+    icon = base64.b64encode((folder / 'icon.svg').read_bytes()).decode()
+    page = re.sub(r'icon\.svg\?v=[\d.]+', 'data:image/svg+xml;base64,' + icon, page)
+    css = asset('spec.css')+'\n'+read('guide-spec-frame.css')
+    page = re.sub(r'<link rel="stylesheet" href="spec\.css\?v=[\d.]+">', lambda _: '<style>'+css+'</style>', page)
+    script = r'<script src="([\w-]+\.js)\?v=[\d.]+" defer></script>'
+    scripts = ''.join('<script>'+asset(name)+'</script>' for name in re.findall(script, page))
+    return re.sub(script, '', page).replace('</body>', scripts+'</body>')
+
+guide_spec = read('guide-spec.js').replace("'@GUIDE_SPEC@'", json.dumps(
+    guide_spec_page(),ensure_ascii=False).replace('<',r'\u003c'))
 karuta = read('karuta-home.js').replace("'@KARUTA_PAGE@'", json.dumps(
     karuta_page(True), ensure_ascii=False).replace('<', r'\u003c'))
 if args.karuta:
@@ -97,9 +115,9 @@ if args.rally:
         shutil.copyfile(src / 'music' / track, music / track)
     page = read('rally.html').replace('@GAME@','\n'.join([*scripts, receive])).replace('@VER@',version)
     (args.rally / 'index.html').write_text(page, encoding='utf-8')
-html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('review.css')+'\n'+read('finance.css')+'\n'+read('watch.css')+'\n'+read('social.css')+'\n'+read('offer.css')+'\n'+read('fan.css')+'\n'+read('nyasa.css')+'\n'+read('fire.css')+'\n'+read('clinic.css')+'\n'+read('work.css')+'\n'+read('branch.css')+'\n'+read('living.css')+'\n'+read('goods-storage.css')+'\n'+read('phone.css')+'\n'+read('diary.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
+html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('guide-spec.css')+'\n'+read('review.css')+'\n'+read('finance.css')+'\n'+read('watch.css')+'\n'+read('social.css')+'\n'+read('offer.css')+'\n'+read('fan.css')+'\n'+read('nyasa.css')+'\n'+read('fire.css')+'\n'+read('clinic.css')+'\n'+read('work.css')+'\n'+read('branch.css')+'\n'+read('living.css')+'\n'+read('goods-storage.css')+'\n'+read('phone.css')+'\n'+read('diary.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('claw-ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('branch-ui.js')+'\n'+read('finance-ui.js')+'\n'+read('company-ui.js')+'\n'+read('watch-ui.js')+'\n'+read('calendar-ui.js')+'\n'+read('social-ui.js')+'\n'+read('offer-ui.js')+'\n'+read('fan-ui.js')+'\n'+read('privacy-ui.js')+'\n'+read('nyasa-ui.js')+'\n'+read('fire-ui.js')+'\n'+read('clinic-ui.js')+'\n'+read('work-ui.js')+'\n'+read('sales-ui.js')+'\n'+read('work-art.js')+'\n'+read('living-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('diary-art.js')+'\n'+read('diary-ui.js')+'\n'+read('phone.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('jigsaw-ui.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+karuta+'\n'+sales_bundle+'\n'+read('events.js')))
+        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('claw-ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('branch-ui.js')+'\n'+read('finance-ui.js')+'\n'+read('company-ui.js')+'\n'+read('watch-ui.js')+'\n'+read('calendar-ui.js')+'\n'+read('social-ui.js')+'\n'+read('offer-ui.js')+'\n'+read('fan-ui.js')+'\n'+read('privacy-ui.js')+'\n'+read('nyasa-ui.js')+'\n'+read('fire-ui.js')+'\n'+read('clinic-ui.js')+'\n'+read('work-ui.js')+'\n'+read('sales-ui.js')+'\n'+read('work-art.js')+'\n'+read('living-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('diary-art.js')+'\n'+read('diary-ui.js')+'\n'+read('phone.js')+'\n'+read('journal.js')+'\n'+guide_spec+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('jigsaw-ui.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+karuta+'\n'+sales_bundle+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
 if args.normal:

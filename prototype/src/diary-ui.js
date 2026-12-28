@@ -72,13 +72,16 @@ function diaryRead(p){
 }
 let diaryView;
 function diaryPage(mode,i,choice=-1){
- const pages=s.observations?.pages??[],p=pages[i],previous=diaryView;
+ const pages=albumPages(s),p=pages[i],previous=diaryView;
+ const current=!!p&&p===s.observations.current;
+ if(current&&(mode==='read'||mode==='pair'))mode='own';
  const d=diaryView={mode,i,choice,from:previous?.from||'book',prior:previous?.mode||'list'};
  const b=diaryButtons;
  let title='写真アルバム',body='',nav='',foot='',back='book',left='',right='';
  if(!p){
   title=mode==='read'?'下僕観察日記':title;
-  body='<div class="ddEmpty"><strong>まだ、まっさら。</strong><br>遊んだ日のことを、次に会う日に<br>'+esc(s.name)+'が書いてくれます。</div>';
+  body='<div class="ddEmpty"><strong>まだ、まっさら。</strong><br>'+(mode==='read'?
+   '遊んだ日のことを、次に会う日に<br>'+esc(s.name)+'が書いてくれます。':'「撮影」で撮った写真を<br>ここで見返せます。')+'</div>';
   mode='empty';foot=b('book','手帳に戻る','mint');
  }else if(mode==='list'){
   const groups=diaryGroups(pages),at=groups.findIndex(g=>g.items.includes(i)),group=groups[at];
@@ -88,17 +91,18 @@ function diaryPage(mode,i,choice=-1){
   nav=diaryNav(y+'年 '+Number(m)+'月',left,right);
   body='<div class="ddCards">'+group.items.map(index=>{
    const item=pages[index],shot=item.shots[item.selected];
-   return b('open-'+index,diaryPrint(item,shot)+'<span>'+(item.read?'':'<em>新着</em>')+diaryDate(item.date)+
-    '<small>'+esc(item.author.name)+'　'+diaryTopics[item.author.kind]+'</small></span><span>›</span>');
+   const detail=item.author?esc(item.author.name)+'　'+diaryTopics[item.author.kind]:'撮った写真　'+item.shots.length+'枚';
+   return b('open-'+index,diaryPrint(item,shot)+'<span>'+(item.author&&!item.read?'<em>新着</em>':'')+diaryDate(item.date)+
+    '<small>'+detail+'</small></span><span>›</span>');
   }).join('')+'</div>';
   foot=b('book','手帳に戻る','mint');
  }else{
-  const shot=p.shots[p.selected],who=socialRoles[p.author.role],name=esc(p.author.name);
+  const shot=p.shots[p.selected],who=socialRoles[p.author?.role??socialRole(s)],name=esc(p.author?.name??s.name);
   const catTitle=name+'の目線',ownTitle=who+'の一枚';
   const reading=mode==='read',own=mode==='own',pair=mode==='pair';
   const image=(m,x)=>b('zoom-'+m,diaryPrint(p,x)+'<i aria-hidden="true">＋</i>','ddEnlarge');
   if(own||reading||pair){
-   left=i>0?'prev':'';right=i<pages.length-1?'next':'';
+   left=i>0?'prev':'';right=pages[i+1]&&(own||pages[i+1].author)?'next':'';
    nav=diaryNav(diaryDate(p.date),left,right);
    back=d.from;
    if(reading&&!p.read){
@@ -112,7 +116,8 @@ function diaryPage(mode,i,choice=-1){
     foot=b('own','写真を見る')+b('read','日記を読む','mint');
    }else{
     if(reading)title='下僕観察日記';
-    if(shot)nav='<div class="ddTabs">'+b('own',ownTitle,own?'ddActive':'')+b('read',name+'の日記',reading?'ddActive':'')+'</div>'+nav;
+    if(current)title=ownTitle;
+    else if(shot)nav='<div class="ddTabs">'+b('own',ownTitle,own?'ddActive':'')+b('read',name+'の日記',reading?'ddActive':'')+'</div>'+nav;
     body=image(own?'own':'cat',own?shot:null);
     if(reading)body+=diaryRead(p);
     else{
@@ -120,7 +125,9 @@ function diaryPage(mode,i,choice=-1){
      body+='<div class="ddMeta">ゲーム内　'+(date?diaryDate(date)+' ':'')+shot.day+'日目　'+clockMark(shot.at)+
       (p.shots.length>1?b('pick','写真を選び直す','ddLink'):'')+'</div>';
     }
-    foot=b('list','アルバムへ')+(shot?b('pair','２枚を並べる','mint'):'');
+    const sns=own&&canDraftPhoto(shot);
+    foot=b('list','アルバムへ')+(shot&&!current?b('pair','２枚を並べる','mint'):'')+
+     (sns?b('sns','SNSで使う',current?'mint':''):'');
    }
   }else if(mode==='pick'){
    title='写真を選ぶ';back='own';
@@ -142,7 +149,7 @@ function diaryPage(mode,i,choice=-1){
    title=choice==='cat'?catTitle:ownTitle;
    back=d.prior=previous.mode==='zoom'?previous.prior:previous.mode;
    body=diaryPrint(p,choice==='cat'?null:shot);
-   foot=b(back,'戻る')+(shot?b('zoom-'+(choice==='cat'?'own':'cat'),choice==='cat'?ownTitle+'へ':catTitle+'へ','mint'):'');
+   foot=b(back,'戻る')+(shot&&!current?b('zoom-'+(choice==='cat'?'own':'cat'),choice==='cat'?ownTitle+'へ':catTitle+'へ','mint'):'');
   }
  }
  const header='<div class="ddTop"><button aria-label="戻る" data-act="journal-memory-'+back+'">‹</button>'+
@@ -167,18 +174,21 @@ function diaryPage(mode,i,choice=-1){
  });
 }
 function diaryAction(action){
- const pages=s.observations?.pages??[],d=diaryView;
+ const pages=albumPages(s),d=diaryView;
  if(menu==='book'){
   if(!['latest','list'].includes(action))return;
   diaryView={from:'book',mode:'book'};
   const unread=action==='latest'&&pendingDiary(s);
-  return diaryPage(action==='latest'?'read':'list',unread?pages.indexOf(unread):pages.length-1);
+  const index=action==='latest'?(s.observations?.pages.length??0)-1:pages.length-1;
+  return diaryPage(action==='latest'?'read':'list',unread?pages.indexOf(unread):index);
  }
+ if(menu==='social'&&action==='reopen'&&d?.mode==='own')return diaryPage('own',d.i);
  if(menu!=='observation'||!d)return;
  const [op,arg]=action.split('-'),num=Number(arg);
  if(op==='book')return book(journalView?.byKind,journalView?.filter);
  const p=pages[d.i];
  if(!p)return;
+ if(op==='sns'&&d.mode==='own')return socialFromDiary(p.shots[p.selected],d.i);
  if(op==='list'){
   diaryView.from='list';
   return diaryPage('list',arg&&pages[num]?num:d.i);
@@ -199,6 +209,6 @@ function diaryAction(action){
   if(financeCommit(v=>discardDiaryCandidate(v,d.i,d.choice)))diaryPage('own',d.i);
  }
  else if(op==='apply'&&d.mode==='pick'){
-  if(financeCommit(v=>diarySelect(v,v.observations.pages[d.i],d.choice)))diaryPage('own',d.i);
+  if(financeCommit(v=>diarySelect(v,albumPages(v)[d.i],d.choice)))diaryPage('own',d.i);
  }
 }

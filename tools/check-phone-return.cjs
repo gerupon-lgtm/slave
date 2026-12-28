@@ -29,6 +29,20 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.equal(await title(),label);
  };
  const balance=()=>page.evaluate(()=>Number(wallet(s).coins));
+ const fits=async()=>{
+  await page.waitForFunction(()=>phoneSheet?.pages?.length);
+  const overflow=await page.evaluate(()=>{
+   const {wrap,page,pages}=phoneSheet;
+   const bad=[];
+   for(let i=0;i<pages.length;i++){
+    turnPhone(i-phoneSheet.page);
+    if(wrap.scrollHeight>wrap.clientHeight+2||wrap.scrollWidth>wrap.clientWidth+2)bad.push([phoneSheet.key,i]);
+   }
+   turnPhone(page-phoneSheet.page);
+   return bad;
+  });
+  assert.deepEqual(overflow,[]);
+ };
  try{
   await page.goto('http://localhost/?morning=office');
   await page.waitForFunction(()=>started&&!popup.open);
@@ -120,8 +134,50 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    }
    assert(await page.evaluate(()=>!s.work.desk.watching&&valid(s)));
   }
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('http://localhost/?morning=home');
+  await page.waitForFunction(()=>started&&!popup.open);
+  const start=await balance();
+  await tap('phone');await tap('phoneShop');await tap('phoneStore');await fits();
+  await tap('goods-view-small');await tap('goods-shelve');await fits();
+  await tap('goods-sort-old');await tap('goods-item-1');await fits();
+  await tap('goods-lock');await back('押し入れ');
+  assert(await page.locator('[data-act="goods-sort-old"].mint').count());
+  assert.match(await page.locator('[data-act="goods-item-1"]').textContent(),/保護中/);
+  await back('猫グッズ');await tap('goods-group-bed');await tap('goods-view-basket');
+  await fits();await back('猫グッズ');
+  assert(await button('goods-view-basket').isVisible());
+  assert.equal(await balance(),start);
+  await tap('goods-view-basket');await tap('goods-commit');await back('猫グッズ');
+  assert.equal(await balance(),start-8);
+  assert.match(await page.locator('[data-act="goods-item-2"]').textContent(),/配達予定/);
+  await back('買い物');await tap('goods-closet');await tap('goods-item-2');
+  await back('押し入れ');await back('買い物');
+  assert.equal(await balance(),start-8);
+  await tap('watch-menu');await tap('watch-shop');await fits();
+  await turn('watch-offer-speaker');const shelf=await page.evaluate(()=>phoneSheet.page);
+  assert(shelf>0);
+  await tap('watch-offer-speaker');await tap('watch-buy-speaker-0-on');
+  await back('機材を買う');await fits();
+  assert.equal(await page.evaluate(()=>phoneSheet.page),shelf);
+  await back('機材と見守り');assert.equal(await balance(),start-13);
+  await tap('watch-home-hand');await tap('watch-shoot-hand-0-video');
+  await tap('watch-album');await tap('watch-play-2');await tap('watch-confirm-2');
+  await back('1日目の記録');await back('写真と動画');await back('家で撮る　初期スマホ');
+  assert(await page.locator('#watchFeed').count());
+  assert.deepEqual(await page.evaluate(()=>[s.watch.media.length,s.closet.items.length,valid(s)]),[1,2,true]);
+  await tap('phoneClose');assert(await page.evaluate(()=>!popup.open&&!phoneSheet&&!phoneTrail.length));
+  await tap('phone');await tap('phoneGuests');await tap('guest-list');await tap('guest-edit0');
+  await page.fill('#guestInput','未確定');await back('来客の手帳');
+  assert(await button('guest-edit0').isVisible());
+  await tap('guest-edit0');assert.equal(await page.inputValue('#guestInput'),'');
+  await page.fill('#guestInput','おともだち');await tap('guest-save0');
+  assert.equal(await page.evaluate(()=>guestName(s,0)),'おともだち');
+  await back('来客と配達');await back('下僕のスマホ');await tap('phoneClose');
+  await tap('visit-menu');await tap('guest-list');await tap('guest-care');
+  assert.equal(await page.evaluate(()=>menu),'careMenu');
   assert.deepEqual(errors,[]);
-  console.log('PASS phone navigation, closet, schedule pagination, wallet, NYASA, notices, transfers, desk camera');
+  console.log('PASS phone navigation, closet, orders, gear, recordings, schedule pagination, wallet, NYASA, notices, transfers, desk camera');
  }catch(e){
   console.error(errors,await page.evaluate(()=>[menu,popup.innerText.slice(0,500)]));
   throw e;

@@ -19,6 +19,13 @@
 #popup .purchaseWallet>div{margin-top:5px;padding:8px;background:#1d1a34;border-radius:8px}
 #popup .purchaseWallet button{white-space:normal;line-height:1.45;text-align:left;margin-block:3px}
 #popup .purchaseWallet .stockWarn{padding:9px;border-left:4px solid #ffa775;background:#4b2734;color:#ffe7bc}
+#popup.inPhone :is(.stockGroup,.purchaseWallet>div){background:#ffecc0;color:#302840}
+#popup.inPhone .stock button:not(.mint) small{color:#5c5260}
+#popup.inPhone .stock .product strong{color:#00695d}
+#popup.inPhone .stock .stockWarn{background:#ffe5d2;color:#832b26}
+#popup.inPhone .stock .row button{font-size:14px;min-height:43px;padding-inline:2px}
+#popup.inPhone .stock .product{margin-block:4px;gap:8px}
+#popup.inPhone .stock .product canvas{max-width:20%}
 @media(max-width:360px),(max-height:680px){
  #popup:has(>.stock){padding:11px}
  #popup .stock .product canvas,#popup .stockGroup canvas{width:48px}

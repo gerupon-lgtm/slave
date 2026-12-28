@@ -50,6 +50,7 @@ function dismissResume(){
  resumeHold=null;last=0;
 }
 function display(k,html,phoneRoute){
+ if(menu==='book'&&k!=='book')rememberJournal(k);
  if(k!=='restore')pendingRestore=null;
  if(menu==='songs'&&k!=='songs')stopSong();
  dismissResume();
@@ -709,7 +710,8 @@ function activate(id,style=''){
  case 'continue':if(!trial){fromTitle=false;resume(s,Date.now())}resumeBoard();break;
  case 'profileBack':
  case 'back':
-  if(menu==='catProfile')return book(journalView.byKind,journalView.filter);
+  if(menu==='guideSpec')return hideGuideSpec();
+  if(['catProfile','catGuide','nyBook'].includes(menu))return book();
   if(menu==='book'&&journalView?.fromDay)return reflection();
   if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
@@ -725,6 +727,8 @@ function activate(id,style=''){
   }
   return;
  case 'catGuide':return catGuide();
+ case 'guideSpec':return showGuideSpec();
+ case 'guideSpecBack':return hideGuideSpec();
  case 'catProfile':return catProfile();
  case 'skip':learn(skipHints);break;
  case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}

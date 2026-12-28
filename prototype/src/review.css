@@ -65,8 +65,14 @@
  .soundTest .songs{grid-column:2;grid-row:1/-1;align-self:stretch;margin:0}
  .soundTest button{font-size:13px;padding-inline:4px}
 }
-.catGuide .specLink{display:block;margin:8px 0;padding:8px;border:1px solid #77d5cb;border-radius:8px;text-align:center;color:#a3f1e7}
-.catGuide .specLink small{display:block;color:#f6ebd2}
+#popup .catGuide .specLink{display:block;margin:9px 0 4px;border:1px solid #77d5cb;border-radius:8px;text-align:center;color:#a3f1e7}
+.catGuide .specHint{display:block;text-align:center;color:#f6ebd2}
+.journalLinks{display:flex;gap:5px;margin:0 0 6px}
+#popup .journalLinks button{flex:1;min-width:0;line-height:1.35;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(12px,3.6vw,14px)}
+#popup .journalLinks button:first-child:last-child{font-size:14px}
+#popup .notebook .journalMark{margin:6px auto;line-height:1.45;background:#35304e;border:1px solid #77d5cb;color:#a3f1e7}
+#journalList details[open] .nyTag{display:none}
+.nyTag{color:#a3f1e7;font-size:12px;margin-right:7px}
 .dayShot{margin:6px auto;text-align:center;color:#ffdf94}
 .dayShot img{display:block;margin:auto;width:100%;max-width:min(220px,32dvh);image-rendering:pixelated}
 /* Only the picture shrinks when there is more to report at bedtime. */

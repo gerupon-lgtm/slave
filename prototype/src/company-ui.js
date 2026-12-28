@@ -9,7 +9,8 @@ function companyLinks(v){
 function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
   officeButton('menu','会社の手帳に戻る','link');
- display('work','<section class="work office">'+heading(title)+body+links+btn('back','部屋に戻る','link')+'</section>',root?companyMenu:render);
+ const parent=root&&typeof journalView!=='undefined'&&(menu==='book'||journalView?.bookmark?.owner===s)?' data-phone-back="book"':'';
+ display('work','<section class="work office"'+parent+'>'+heading(title)+body+links+btn('back','部屋に戻る','link')+'</section>',root?companyMenu:render);
 }
 const companyNotes={
  ear:['画面の端から','同僚「片耳だけのご参加、ありがとうございました。次はお顔もぜひ」','次は画面の端にも席を用意する。'],

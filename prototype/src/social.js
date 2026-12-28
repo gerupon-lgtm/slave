@@ -41,20 +41,42 @@ const socialAvailable=v=>v.social?.posts.at(-1)?.day!==v.day;
 const socialDraft=(v,id)=>Array.isArray(v.social?.drafts)?v.social.drafts.find(d=>d?.id===id):undefined;
 const socialPost=(v,id)=>Array.isArray(v.social?.posts)?v.social.posts.find(p=>p?.id===id):undefined;
 const socialPublic=(v,i)=>v.social.posts.filter(p=>p.channel===i&&p.status==='public');
-const socialPhotoKey=m=>'p'+m.day+'_'+Object.keys(photoLabels).indexOf(m.kind)+'_'+m.clock;
+const socialPhotoKey=m=>'p'+m.day+'_'+Object.keys(photoLabels).indexOf(m.kind)+'_'+m.clock+(m.take?'_'+m.take:'');
 // Only reproducible room/hug poses qualify. Never import outside pictures,
 // caption edits, raster screenshots or undiscovered watch recordings.
-function socialPhotos(v){
- const photos=[...v.social?.photos??[],...v.diary?.photos??[],...v.house?.moments??[]];
+function socialSnapshots(v){
+ const photos=new Map(),times=new Map();
+ // Several poses can share a clock tick. Retain old keys and reserve each
+ // saved take even if the player has since removed the original candidate.
+ function take(m,stored=false){
+  const time=m.day+'_'+m.clock;
+  if(!times.has(time))times.set(time,{next:0,used:new Set(),poses:new Map()});
+  const bucket=times.get(time),pose=JSON.stringify([m.cat??1,m.coat,m.stage,m.frame]);
+  if(!bucket.poses.has(pose)){
+   while(bucket.used.has(bucket.next))bucket.next++;
+   const n=stored?m.take??0:bucket.next;
+   bucket.poses.set(pose,n);bucket.used.add(n);
+  }
+  return bucket.poses.get(pose);
+ }
+ for(const m of v.social?.photos??[])if(m.kind==='snapshot')take(m,true);
  const o=v.observations;
  if(o&&Array.isArray(o.pages))for(const page of [...o.pages,o.current]){
   if(!Array.isArray(page?.shots))continue;
   for(const x of page.shots){
    if(!['room','hug'].includes(x?.frame?.[0]))continue;
    const {day,coat,stage,frame,cat,trust,house}=x;
-   photos.push({day,clock:x.at,coat,stage,frame,kind:'snapshot',cat,trust,house});
+   const photo={day,clock:x.at,coat,stage,frame,kind:'snapshot',cat,trust,house};
+   const n=take(photo);
+   if(n)photo.take=n;
+   photos.set(x,photo);
   }
  }
+ return photos;
+}
+function socialPhotos(v,includeAlbum=true){
+ const photos=[...v.social?.photos??[],...v.diary?.photos??[],...v.house?.moments??[]];
+ if(includeAlbum)for(const m of socialSnapshots(v).values())photos.push(m);
  return photos;
 }
 const socialReferences=a=>[...a.drafts,...a.posts].flatMap(x=>x.refs);
@@ -64,10 +86,13 @@ const socialReferences=a=>[...a.drafts,...a.posts].flatMap(x=>x.refs);
 function socialKeepPhotos(v){
  const a=v.social;
  if(!a)return;
- const refs=new Set(socialReferences(a));
+ const refs=new Set(socialReferences(a).filter(r=>r[0]==='p'));
+ for(const m of a.photos)refs.delete(socialPhotoKey(m));
+ // Most calls are from ordinary play or the bedtime summary. Do not walk
+ // the private album again when every referenced photograph is protected.
+ if(!refs.size)return;
  for(const m of socialPhotos(v)){
-  const key=socialPhotoKey(m);
-  if(refs.has(key)&&!a.photos.some(p=>socialPhotoKey(p)===key)){
+  if(refs.delete(socialPhotoKey(m))){
    const {favorite,...photo}=m;
    a.photos.push(photo);
   }
@@ -75,8 +100,10 @@ function socialKeepPhotos(v){
 }
 function socialLocks(v){
  const a=v.social,refs=new Set(socialReferences(a));
- a.photos=a.photos.filter(m=>refs.has(socialPhotoKey(m)));
+ // A replacement may share a timestamp with a discarded original. Preserve
+ // the new frame before freeing the preceding take's reserved number.
  socialKeepPhotos(v);
+ a.photos=a.photos.filter(m=>refs.has(socialPhotoKey(m)));
  const draft=new Set(a.drafts.flatMap(d=>d.refs)),post=new Set(a.posts.flatMap(p=>p.refs));
  const shield=new Set(a.channels.flatMap(c=>c.awards.flatMap(g=>socialPost(v,g.source)?.refs??[])));
  for(const m of v.watch?.media??[]){
@@ -123,11 +150,12 @@ function socialSources(v,i,album=false){
  // or quietly inserting it into an unrelated draft or magazine interview.
  const known=(v.watch?.media??[]).filter(m=>!socialUnseen(v,m));
  const photos=new Map();
- for(const m of socialPhotos(v)){
-  if(!album&&m.kind==='snapshot')continue;
+ for(const m of socialPhotos(v,false)){
+  if(m.kind==='snapshot')continue;
   const key=socialPhotoKey(m);
   if(!photos.has(key))photos.set(key,m);
  }
+ if(album&&i!==2)for(const m of socialSnapshots(v).values())photos.set(socialPhotoKey(m),m);
  const ids=[...(typeof fanSources==='function'?fanSources(v):[]),...known.map(x=>'w'+x.id),...(v.diary?.album??[]).map((x,k)=>'a'+(k+1)),...photos.keys()];
  return [...new Set(ids)].reverse().map(ref=>socialSource(v,ref,photos)).filter(x=>x&&(i!==2||x.video))
   .sort((a,b)=>b.day-a.day||Number(b.video)-Number(a.video));
@@ -146,11 +174,15 @@ function socialDuplicate(v,d){
 function socialCreate(v,channel,chosen){
  const media=socialMedia[channel],a=v.social;
  if(!a||!media||a.drafts.length>=5)return false;
- const choices=socialSources(v,channel);
+ const choices=chosen?[]:socialSources(v,channel);
  if(chosen){
   const selected=socialSource(v,chosen);
-  if(!selected||selected.m.kind!=='snapshot'||channel===2)return false;
-  choices.unshift(selected);
+  if(!selected||channel===2)return false;
+  if(chosen[0]==='w'){
+   if(!selected.m.photo||socialUnseen(v,selected.m))return false;
+  }else if(selected.m.kind!=='snapshot')return false;
+  // Starting from the album never attaches an unrelated suggested scene.
+  choices.push(selected);
  }
  if(!choices.length)return false;
  const selected=[];
@@ -446,7 +478,8 @@ function validSocial(v){
   a.report!==null&&(!report(a.report)||a.report.date>=a.date))return false;
  const photoKeys=new Set();
  for(const p of a.photos){
-  if(!p||!fields(p,['day','clock','coat','stage','kind','frame',...['trust','cat','house'].filter(k=>Object.hasOwn(p,k))])||
+  if(!p||!fields(p,['day','clock','coat','stage','kind','frame',...['trust','cat','house','take'].filter(k=>Object.hasOwn(p,k))])||
+   p.take!==undefined&&(p.kind!=='snapshot'||!nat(p.take,1,99999999))||
    !nat(p.day,1,v.day)||!nat(p.clock)||!knownCoat(p.coat)||typeof p.kind!=='string'||!Object.hasOwn(photoLabels,p.kind)||
    typeof p.stage!=='string'||!Object.hasOwn(growth,p.stage)||!['room','hug'].includes(p.frame?.[0])||
    !validRoomFrames([p.frame])||p.trust!==undefined&&!(Number.isFinite(p.trust)&&p.trust>=0&&p.trust<=1)||

@@ -97,8 +97,11 @@ function paintGuestBadges(){
   else ctx.drawImage(peopleSheet,guestColumn(s,i,s.guests.people[i].count%4)*80+15,6,50,50,0,0,32,32);
  }
 }
-function guestBook(){
+function guestBook(changed=false){
+ const first=!s.guests;
  const b=ensureGuests(s);
+ // Record a new visitor list or a name before the phone takes its snapshot.
+ if(first||changed)save();
  const entries=b.people.map((p,j)=>{
   const last=p.history.at(-1),label=esc(guestName(s,j));
   let title='<span class="visitorName">'+guestBadge(j)+label+'</span>';
@@ -110,12 +113,12 @@ function guestBook(){
   }
   return row(title,j<3?btn('guest-edit'+j,'呼び名'):'')+(last?'<p>'+last.day+'日目　'+guestOutcomes[last.result]+'（計'+p.count+'回）</p>':'');
  });
- display('guestBook',heading('来客と配達')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
+ display('guestBook','<section data-phone-back="guest-care">'+heading('来客の手帳')+(doorPrompt(s)?btn('guest-door','ピンポーン！　玄関へ','sun'):'')+
   heading('注文する')+(b.bell?'<p>玄関の応対が終わると注文できます。</p>':'')+entries.slice(10).join('')+
   heading('実家からの荷物')+entries[9]+
   heading('訪ねてくる人たち')+'<p>２日目から、ときどき遊びに来ます。呼び名はあとから変えられます。</p>'+entries.slice(0,9).join('')+
-  b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link'));
- paintGuestBadges();paintNyamazon(popup);save();
+  b.past.map(h=>'<p>'+residences[h.home].name+'のご近所さん　'+h.person.count+'回訪問　'+h.day+'日目にお別れ</p>').join('')+btn('guest-close','部屋に戻る','link')+'</section>',guestBook);
+ paintGuestBadges();paintNyamazon(popup);
 }
 // The on-screen keyboard can shrink and pan the visible area without
 // resizing the page (or its dvh units). Follow it only for guest names.
@@ -126,15 +129,17 @@ function fitGuestName(){
  if(!height)return;
  popup.style.setProperty('--guest-top',(view?.offsetTop??0)+'px');
  popup.style.setProperty('--guest-height',height+'px');
- const panel=$('guestNamingPanel');
- panel.classList.toggle('compact',height<370);
- panel.classList.toggle('short',height<200);
+ const panel=$('guestNamingPanel'),inPhone=popup.classList.contains('inPhone');
+ panel.classList.toggle('compact',height<(inPhone?425:370));
+ panel.classList.toggle('short',height<(inPhone?280:200));
+ panel.classList.toggle('narrow',inPhone&&height<170);
 }
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,fitGuestName);
 function guestNaming(i){
  const p=s.guests.people[i],left=s.visit?.phase==='name';
- display('guestName','<div id="guestNamingPanel">'+heading(guestBadge(i)+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
-  '<label for="guestInput">名前（12文字まで）</label><input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"><p id="guestError" role="alert"></p>'+
+ const inPhone=menu==='guestBook'&&popup.classList?.contains('inPhone');
+ display('guestName','<div id="guestNamingPanel">'+heading((inPhone?'':guestBadge(i))+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
+  '<label for="guestInput">'+(inPhone?guestBadge(i):'')+'名前（12文字まで）</label><input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"><p id="guestError" role="alert"></p>'+
   btn('guest-save'+i,'決定','sun')+(p.name?btn('guest-reset'+i,'「'+guestNames[i]+'」に戻す'):'')+btn('guest-cancel',left?'いまは決めない':'戻る','link')+'</div>');
  fitGuestName();
  paintGuestBadges();
@@ -142,6 +147,7 @@ function guestNaming(i){
 function guestControl(id){
  const a=s.visit;
  if(id==='list'&&canVisit(s))return guestBook();
+ if(id==='care'&&menu==='guestBook'&&canVisit(s))return visitMenu();
  if(id==='close'&&menu==='guestBook'){close();return}
  if(['doorstep','door'].includes(id)&&(!popup.open||['careMenu','guestBook'].includes(menu))){
   const q=s.guests?.bell;
@@ -159,7 +165,7 @@ function guestControl(id){
     $('guestError').textContent='名前を入力してください。山かっこは使えません。';return;
    }
   }
-  if(!a)return guestBook();
+  if(!a)return guestBook(id!=='cancel');
   close();if(a.phase==='name')endGuest(s);
  }else if(a?.kind==='guest'&&!popup.open){
   if(a.entering||a.phase==='arrive'&&a.self)return;

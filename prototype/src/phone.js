@@ -85,7 +85,8 @@ function phoneAction(id){
  const time=$('time').textContent.split(' ').at(-1);
  display('phoneHome',heading('下僕のスマホ')+'<div class="handsetTimes"><b>ゲーム内　'+gameLabel(gameDate(s))+'　'+time+'</b><small>'+s.day+'日目　／　'+esc(wallLabel?'現実 '+wallLabel:financeDate())+'</small></div><div class="appGrid">'+apps+'</div>');
 }
-const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy','goodsStore','living','estate','guestBook']);
+const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy',
+ 'goods','goodsConfirm','goodsStore','goodsItem','watch','living','estate','guestBook']);
 // Keep the previous view, never the button that opened it. After a save only
 // explicit read-only renderers can be used, never an old confirmation or form.
 let phoneSheet=null;
@@ -101,7 +102,9 @@ function returnPhone(){
  if(phoneSheet.owner!==s)return close();
  while(phoneTrail.length){
   const previous=phoneTrail.pop();
-  if(currentPhoneSheet(previous)){
+  // An animated preview stops while its canvas is off screen. Redraw it
+  // from the stored scene, never by replaying the capture button.
+  if(currentPhoneSheet(previous)&&!previous.route?.redraw){
    menu=previous.menu;
    phoneSheet=previous;
    previous.route?.resume?.();
@@ -122,7 +125,8 @@ function returnPhone(){
 function formatPhone(k,route){
  if(!popup.classList?.toggle||!popup.ownerDocument)return;
  const deskExample=trial&&currentCheck?.id.startsWith('job-');
- const on=phoneScreens.has(k)&&(deskExample||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
+ const eligible=phoneScreens.has(k)||k==='guestName'&&phoneSheet?.menu==='guestBook';
+ const on=eligible&&(deskExample||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
  popup.classList.toggle('inPhone',!!on);
  if(!on||!popup.open||s.relocation||k==='phoneHome'||phoneSheet&&phoneSheet.owner!==s)resetPhone();
  if(!on)return;
@@ -131,7 +135,7 @@ function formatPhone(k,route){
  while(popup.firstChild)wrap.appendChild(popup.firstChild);
  const title=wrap.querySelector('h2');
  const key=k+'|'+(route?.key||title?.textContent);
- let page=0;
+ let page=route?.keepPage&&phoneSheet?.key===key?phoneSheet.page:0;
  if(phoneSheet&&phoneSheet.menu!=='phoneHome'&&phoneSheet.key!==key){
   const parent=phoneTrail.findIndex(sheet=>sheet.key===key);
   if(parent>=0)page=phoneTrail.splice(parent)[0].page;
@@ -165,19 +169,37 @@ function layoutPhone(){
  if(!phoneSheet||!popup.open||menu==='phoneHome')return;
  const {wrap,nav}=phoneSheet;
  const container=wrap.children.length===1&&wrap.firstElementChild.matches('section')?wrap.firstElementChild:wrap;
- for(const list of [...container.children])if(list.matches('.cashEntries'))list.style.display='contents';
- const nodes=[...container.children].flatMap(n=>n.matches('.cashEntries')?[...n.children]:[n]);
+ const nodes=[...container.children].flatMap(n=>{
+  if(!n.matches('.cashEntries,.purchaseWallet,.tradeOptions'))return [n];
+  n.style.display='contents';
+  return [...n.children];
+ });
  nodes.forEach(n=>{if(n.dataset.fold){n.hidden=false;delete n.dataset.fold}});
  nav.hidden=true;wrap.style.overflow='hidden';wrap.scrollTop=0;
  const pages=[[]];
  if(wrap.scrollHeight>wrap.clientHeight+2){
   nav.hidden=false;
-  const room=wrap.clientHeight-8;
+  // Each page starts inside the same padding. Allow for the first and
+  // last item's margins even when the neighbouring page is hidden.
+  const style=getComputedStyle(wrap),padding=parseFloat(style.paddingTop);
+  const room=wrap.clientHeight-parseFloat(style.paddingBottom)+1;
   let start=wrap.getBoundingClientRect().top;
   for(const item of nodes){
    if(item.hidden||!item.offsetHeight)continue;
-   const bounds=item.getBoundingClientRect();
-   if(bounds.bottom-start>room&&pages.at(-1).length){pages.push([]);start=bounds.top}
+   const bounds=item.getBoundingClientRect(),margins=getComputedStyle(item);
+   if(bounds.bottom+parseFloat(margins.marginBottom)-start>room&&pages.at(-1).length){
+    const previous=pages.at(-1),heading=previous.at(-1);
+    // A heading belongs on the page with its first option.
+    const next=[];
+    start=bounds.top-padding-parseFloat(margins.marginTop);
+    if(previous.length>1&&heading.matches('h2,h3')){
+     const top=heading.getBoundingClientRect().top-padding-parseFloat(getComputedStyle(heading).marginTop);
+     if(bounds.bottom+parseFloat(margins.marginBottom)-top<=room){
+      next.push(previous.pop());start=top;
+     }
+    }
+    pages.push(next);
+   }
    pages.at(-1).push(item);
   }
  }else pages[0]=nodes;

@@ -60,7 +60,10 @@ function closetStatus(v,r){
 }
 function shop(group='tower',grant=''){
  if(grant&&!pendingBonuses(s).includes(grant))return housingMenu();
- shopGroup=group;shopGrant=grant;shopItem='';shopTrade=0;shopSource=null;closetBook=false;
+ const resume=()=>{
+  shopGroup=group;shopGrant=grant;shopItem='';shopTrade=0;shopSource=null;closetBook=false;closetHistory=false;
+ };
+ resume();
  const ids=grant?bonusCatalog[grant].choices:Object.keys(goodsCatalog).filter(id=>goodsSlot(id)===group);
  const c=goodsCloset(s);
  const list=ids.map(id=>{
@@ -78,7 +81,8 @@ function shop(group='tower',grant=''){
    '<div class="ledger">ふだんの財布 <b>'+coinDisplay(wallet(s).coins)+' コイン</b></div>'+
    row(btn('goods-closet','押し入れ','mint'),btn('goods-history','グッズの思い出'))+bonusLinks()+row(...tabs))+
   list+'<small>部屋には種類ごとに１つ。前の品は押し入れへ。何度でも無料で入れ替えられます。</small>'+
-  btn('estate-menu','住まいと家計へ','link')+btn('back',grant?'あとで選ぶ':'部屋に戻る')+'</section>');
+  btn('estate-menu','住まいと家計へ','link')+btn('back',grant?'あとで選ぶ':'部屋に戻る')+'</section>',
+  {resume,render:grant?null:()=>shop(group)});
  for(const id of ids)shopArt(id);
 }
 function purchaseOptions(v,cost,q,prefix){
@@ -138,7 +142,7 @@ function showProduct(id,trade=0,source=null){
  display('goodsConfirm','<section class="estate stock">'+heading(use?'お祝いを選ぶ':'購入の確認')+
   goodsCard(id,use?'無料':cost+' コイン')+keep+price+reminder+
   (id==='small'?'<small>小さなタワーは初めて置くときに組み立てます。</small>':'')+
-  choices+btn('goods-cancel','選び直す','link')+'</section>');
+  choices+btn('goods-cancel','選び直す','link')+'</section>',{keepPage:true});
  shopArt(id);
 }
 function goodsUse(r){
@@ -156,14 +160,15 @@ function closetList(history=closetHistory,sort=closetSort){
   groups.get(item.r.id).push(item);
  }
  const rows=[...groups].map(([id,group])=>{
-  const choices=group.map(({r,key})=>{
+  const choices=group.map(({r,key},index)=>{
    const u=goodsUse(r);
    const signs=[closetStatus(s,r),r.lock?'保護中':'',c.box===key?'箱を設置中':''].filter(Boolean).join('　');
    const when=r.day?r.day+'日目に入手':'旧版から';
-   return btn('goods-item-'+key,'<b>'+signs+'</b><small>'+when+(r.gift?'・お祝い':'')+(u?'　'+u.count+'回使用':'')+'</small>','stockItem');
-  }).join('');
+   return btn('goods-item-'+key,'<b>'+(index?goodsCatalog[id][1]+'　':'')+signs+'</b><small>'+when+(r.gift?'・お祝い':'')+(u?'　'+u.count+'回使用':'')+'</small>','stockItem');
+  });
+  // Even a long history of the same item must turn a page between receipts.
   return '<div class="stockGroup"><canvas width="78" height="98" id="sample-'+id+'" aria-hidden="true"></canvas><div>'+
-   '<h3>'+goodsCatalog[id][1]+(group.length>1?'　'+group.length+'点':'')+'</h3>'+choices+'</div></div>';
+   '<h3>'+goodsCatalog[id][1]+(group.length>1?'　'+group.length+'点':'')+'</h3>'+choices[0]+'</div></div>'+choices.slice(1).join('');
  }).join('');
  const bookView=closetBook;
  const sorts=Object.entries(closetSorts).map(([k,name])=>btn('goods-sort-'+k,name,k===sort?'mint':''));
@@ -176,6 +181,7 @@ function closetList(history=closetHistory,sort=closetSort){
   (closetBook?btn('goods-book','手帳へ戻る','mint'):row(btn('goods-shop','売り場へ'),btn('goods-'+(history?'closet':'history'),history?'押し入れ':'思い出')))+
   btn('back','閉じる','link')+'</section>',{
    back:bookView?'goods-book':'',
+   render(){closetBook=bookView;closetList(history,sort)},
    resume(){closetBook=bookView;closetHistory=history;closetSort=sort;closetKey=0}
   });
  for(const id of groups.keys())shopArt(id);
@@ -196,6 +202,7 @@ function closetItem(key){
  if(!r||!Number.isSafeInteger(key)||r.state==='gone'&&!closetHistory)return;
  if(!closetHistory&&r.ship&&r.ship!=='opened'&&(r.ship!=='in'||workDesk(s)))return orderList(key);
  closetKey=key;
+ const history=closetHistory,bookView=closetBook;
  const slot=goodsSlot(r.id),busy=goodsBusy(s,slot),current=goodsInRoom(c,slot);
  const when=r.day?r.day+'日目　'+(r.gift?(bonusCatalog[r.gift]?.name||'贈り物'):'支払い '+r.paid+' コイン'):'旧版から引き継ぎ　入手日・支払額不明';
  let buttons='';
@@ -219,7 +226,10 @@ function closetItem(key){
  display('goodsItem','<section class="estate stock">'+heading(closetHistory?'思い出を読む':'グッズを確認')+
   goodsCard(r.id,labels)+'<div class="ledger">'+when+'</div>'+buttons+
   goodsMemory(r)+btn('goods-list',closetHistory?'思い出の一覧へ':'押し入れへ')+
-  (closetHistory?'':btn('goods-shop','売り場へ','link'))+'</section>');
+  (closetHistory?'':btn('goods-shop','売り場へ','link'))+'</section>',{
+   keepPage:true,
+   resume(){closetKey=key;closetHistory=history;closetBook=bookView}
+  });
  shopArt(r.id);
 }
 function goodsCommit(change){
@@ -249,7 +259,7 @@ function orderList(key=0){
   index+1<orders.length?btn('goods-parcel-'+orders[index+1].key,'次の荷物'):'');
  display('goodsStore','<section class="estate stock">'+heading('注文したもの　'+(index+1)+' / '+orders.length)+
   goodsCard(r.id,(r.ship==='opened'?'開封済み　':'')+closetStatus(s,r))+'<p>'+r.day+'日目に注文　'+r.paid+' コイン</p>'+actions+page+
-  (r.ship==='in'&&!desk?btn('back','あとで開ける','link'):back)+'</section>');
+  (r.ship==='in'&&!desk?btn('back','あとで開ける','link'):back)+'</section>',{key:'orders',render:()=>orderList(entry.key)});
  shopArt(r.id);
 }
 function goodsAction(id){

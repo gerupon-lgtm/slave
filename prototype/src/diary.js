@@ -103,8 +103,14 @@ function diarySelect(v,page,index){
  if(shot.watch)watchUse(v,shot.watch,'journal',true);
  return true;
 }
+function albumPages(v){
+ const o=v.observations;
+ // Today's photos are available immediately. Only a finished date can have
+ // a cat's diary entry, a second picture, or an unread mark.
+ return o?.current?.shots.length?[...o.pages,o.current]:o?.pages??[];
+}
 function discardDiaryCandidate(v,pageIndex,index){
- const p=v.observations?.pages[pageIndex];
+ const p=albumPages(v)[pageIndex];
  if(!p?.shots[index]||index===p.selected)return false;
  // Detach only. Shared camera media and all bound memories stay protected.
  p.shots.splice(index,1);
