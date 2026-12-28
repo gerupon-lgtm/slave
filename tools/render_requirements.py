@@ -77,6 +77,12 @@ names += ['付録Ｏ　' + item for item in (
     '有休の変更', '同時の用事と復元', '勤務と暦の確認', '日記と復元の確認',
 )]
 
+# 付録Ｐはページ先頭にある短い見出しを、そのまましおりに使う。
+for section in pages[len(names):]:
+    heading = section.strip().splitlines()[0]
+    assert heading.startswith('## 付録Ｐ　'), heading
+    names.append(heading.removeprefix('## '))
+
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
 front, chapter = pages[0].split('## 1. 文書情報と改訂履歴\n\n', 1)
 notes, meta = chapter.split('**正式名称', 1)
@@ -100,6 +106,10 @@ for part, start in enumerate(range(0, len(older), entries_per_page), 1):
 
 assert len(names) == len(pages)
 widths = {
+    '週の様子':[20,23,32,25], '仕事の分野':[26,12,62], '依頼の場面':[20,28,52],
+    '希望単価で受注':[25,17,25,33], '仕事':[20,57,23], '判定対象':[22,23,30,25],
+    '猫との出来事':[21,24,12,43], '営業部の仕事':[34,18,16,16,16],
+    '期の貢献点':[20,11,23,46], '主任の前半・後半':[33,26,41], '暮らしの例':[25,26,49],
     '当日の役職':[22,18,20,20,20], 'ゲームの年':[22,39,39], '語り手の候補':[22,40,38],
     '確定後に起きたこと':[26,33,41], '優先順':[30,70],
     'ゲーム日数':[19,22,19,24,16], '基準':[21,41,38], '予定を立てる場面':[23,35,42],
@@ -193,7 +203,9 @@ if design:
     screens = sections(src.parent / 'screens.md')
     model = sections(src.parent / 'data-model.md')
     api = sections(src.parent / 'api-design.md')
-    tasks = (src.parent / 'tasks.md').read_text(encoding='utf-8')
+    task_file = src.parent / 'tasks.md'
+    tasks = task_file.read_text(encoding='utf-8')
+    task_sections = sections(task_file)
     version = re.search(r'基本設計 ([0-9.]+)', summary[0])[1]
     summary[0] = summary[0].replace('（PDF・参考図付き）', '')
     details, recovery = model[1].split('### 保存が重なるとき')
@@ -209,26 +221,51 @@ if design:
         screens[4], model[2], api[6], api[7],
     ]
     assert screens[5].startswith('## 参考図') and '復元' in pages[-1]
+    # 既存の１～18頁を維持し、営業部の設計を各文書から見出しで引く。
+    def find_section(parts, heading):
+        block, = [part for part in parts if part.splitlines()[0] == '## ' + heading]
+        return block
+    work_pages = [
+        find_section(summary, '営業部の仕事と暮らしをつなぐ'),
+        find_section(screens, '営業部の依頼と仕事アプリ'),
+        find_section(screens, '参考図　小麦堂の商談と校正'),
+        find_section(screens, '参考図　人の配置と荷物の配置'),
+        find_section(screens, '参考図　オンライン実演と、もなかの飛び入り'),
+        find_section(model, '仕事を途中から続けるための記録'),
+        find_section(model, '査定と勤務先を引き継ぐ記録'),
+        find_section(api, '依頼の抽選と取引の続き'),
+        find_section(api, '１件の進行と割り込み'),
+        find_section(api, '10勤務日の査定と20勤務日の精算'),
+        find_section(api, '地方への転勤と家計のつながり'),
+        find_section(task_sections, '営業部の仕事と査定の対応表'),
+        find_section(task_sections, '営業部の実装順と完了条件'),
+    ]
+    pages.extend(work_pages)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
     names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
              '２つの参考図', '予定とお金', '主な記録', '保存と移行', '更新のきっかけ',
              '日付別の処理', '重複と復旧', '作業と試験', '要件との対応', '９つの決定',
              '勤務地と復元', '整合条件', '勤務の確定', '手帳と復元の確定']
+    names.extend(body.splitlines()[0].removeprefix('## ') for body in work_pages)
     assert len(names) == len(pages)
     first_history_page = len(pages) + 1
     widths = {
+        '読みたいこと':[48,32,20], '画面番号':[20,40,40],
+        '判定順':[19,40,41], '状態':[19,28,53], '転勤の段階':[21,40,39],
+        '作業・要件':[23,34,24,19], '確認する作業':[18,40,42],
         '例':[22,38,40], '入り口':[20,38,42], '場面':[21,40,39],
         '記録':[22,37,41], '入力':[23,40,37], '作業':[10,19,20,51],
         '要件と入口':[28,30,42], '決定':[24,54,22], '入口と条件':[24,38,38],
     }
 
 fontdir = Path(os.environ.get('NOTO_DIR', '/usr/share/fonts/opentype/noto'))
+credits = '発案者　ぴちょんくん　　 構成・開発　シクミラボ'
 fonts, buffers = [], []
 for weight in ('Regular','Bold'):
     face=TTFont(fontdir / f'NotoSansCJK-{weight}.ttc',fontNumber=0)
     assert 'JP' in face['name'].getDebugName(1)
     subset=Subsetter(options=Options(retain_gids=True,layout_features=[]))
-    subset.populate(text=''.join(pages+names)+title+'　第版／.0123456789 /')
+    subset.populate(text=''.join(pages+names)+title+credits+'　第版／.0123456789 /')
     subset.subset(face)
     out=BytesIO()
     face.save(out)
@@ -283,7 +320,7 @@ def table(t,y,base):
     py=base*(.05 if num==1 and not design else .25 if num in ((6,7,12) if design else (5,6,25,41,48,49,50,51,55,56)) else .004 if num==62 else .18 if num>=first_history_page else .40)
     leading=size*(1.20 if num==1 and not design else 1.18 if num==62 else 1.4)
     for j,row in enumerate(rows):
-        assert len(row)==len(w)
+        assert len(row)==len(w), (num, rows[0], row)
         cells=[wrap(c,size,w[k]-2*px,k==0 or j==0) for k,c in enumerate(row)]
         h=max(map(len,cells))*leading+2*py
         if j==0 or j%2:
@@ -379,9 +416,10 @@ for path in (src.parent.parent / 'references/mockups').glob('*.png'):
     info=pdf.Pixmap(str(path))
     images[path.stem]=info.height/info.width
 if design:
-    for path in (src.parent / 'diary-reference').glob('*.png'):
-        info = pdf.Pixmap(str(path))
-        images[path.stem] = info.height / info.width
+    for folder in ('diary-reference', 'work-reference'):
+        for path in (src.parent / folder).glob('*.png'):
+            info = pdf.Pixmap(str(path))
+            images[path.stem] = info.height / info.width
 links=[]
 for num,body in enumerate(pages,1):
     page=doc.new_page(width=595,height=842)
@@ -402,7 +440,7 @@ for num,body in enumerate(pages,1):
     rect(left,43,width,.8,rule)
     end=layout(body,base)
     rect(left,796,width,.8,rule)
-    label(left,805,'発案者　ぴちょんくん　　 構成・開発　シクミラボ',9,True)
+    label(left,805,credits,9,True)
     folio=f'{num:02} / {len(pages):02}'
     label(right-measure(folio,True)*10,804,folio,10,True,teal)
     print(num,base,round(end))
