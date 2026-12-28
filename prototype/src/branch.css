@@ -1,0 +1,37 @@
+#popup .branch{display:flex;flex-direction:column;gap:14px;text-align:center;line-height:1.5}
+#popup.inPhone .branch{height:100%}
+#popup .branchStory,#popup .branchChoices{display:grid;align-content:center;gap:10px}
+#popup .branchStory{flex:auto}
+#popup .branch :is(.row,button,h2,.workLetter){margin:0}
+#popup .branch button{padding:9px 4px;min-height:45px}
+#popup .branch .row{gap:6px}
+#popup .branch :is(button,span){font-size:clamp(13px,3.6vw,16px)}
+#popup .branch .branchHome{display:grid;gap:4px}
+#popup .branch :is(.branchSay,.branchCard){color:#2f2541;border:1px solid #be905e;border-radius:12px;background:#fffcf5;padding:14px 10px}
+#popup .branch .branchCard{display:grid;gap:6px}
+#popup .branch .branchCard b{color:#12695e}
+#popup .branch .branchSay{position:relative;text-align:left;padding:14px 16px}
+.branchSay:before{content:"";position:absolute;top:-7px;left:calc(50% - 6px);width:11px;height:11px;background:#fffcf5;transform:rotate(45deg);border-top:1px solid #be905e;border-left:1px solid #be905e}
+#popup .branch canvas{display:block;aspect-ratio:auto;height:auto;justify-self:center;max-width:100%;border:2px solid #30243b;border-radius:10px;image-rendering:pixelated}
+#branchBoss{width:min(29dvh,212px)}
+#branchTown{width:min(36dvh,315px)}
+#branchRoom{width:min(44dvh,330px)}
+@media(max-height:680px){
+ #popup .branch,#popup .branchStory,#popup .branchChoices{gap:7px;font-size:14px}
+ #popup .branch :is(.branchSay,.branchCard){padding:9px 7px;gap:2px}
+ #popup .branch button{min-height:41px;padding:5px 3px;font-size:14px}
+ #popup .branch :is(.branchCard span,.row button){font-size:13px}
+ #branchRoom{width:min(41dvh,290px)}
+ #branchTown{width:min(31dvh,235px)}
+}
+@media(max-height:520px) and (min-width:520px){
+ #popup:not(.inPhone):has(>.branch){width:min(94vw,690px);padding:7px 10px}
+ #popup .branch{display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;gap:7px 14px;line-height:1.3}
+ #popup .branch h2{grid-column:1/-1}
+ #popup .branch .workLetter{padding:8px}
+ #popup .branch .workLetter p{margin:9px 0;font-size:15px}
+ #popup .branch .branchSay{padding:5px}
+ #popup .branch #branchTown{display:none}
+ #branchBoss{width:min(28dvh,112px)}
+ #branchRoom{width:min(41dvh,210px)}
+}

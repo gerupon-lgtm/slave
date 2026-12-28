@@ -568,7 +568,7 @@ function workDraw(v){
     }
    }else{
     drawRoomInterior(v);
-    const lap=d.watching||time>=570&&time<660;
+    const lap=d.watching||w.sales?.lap&&time>=570&&time<660;
     drawWFH(g,peopleSheet,259,359,d.watching?'pet':lap?'lap':'type',t);
     if(lap){
      cat(258,295,Math.sin(t*1.2)>.5?31:0,.52*lifeSize(v),false,ageOf(v));

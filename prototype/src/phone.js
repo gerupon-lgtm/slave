@@ -88,7 +88,8 @@ const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office
 let phoneSheet=null;
 function formatPhone(k){
  if(!popup.classList?.toggle||!popup.ownerDocument)return;
- const on=phoneScreens.has(k)&&!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle;
+ const deskExample=trial&&currentCheck?.id.startsWith('job-');
+ const on=phoneScreens.has(k)&&(deskExample||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
  popup.classList.toggle('inPhone',!!on);
  phoneSheet=null;
  if(!on)return;

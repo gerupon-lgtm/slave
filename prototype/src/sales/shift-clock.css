@@ -1,0 +1,22 @@
+.timeLeft{width:108px;line-height:1.15;font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums}
+.timeLeft span{display:flex;align-items:baseline;gap:5px}
+.timeLeft strong{font-size:21px}
+.timeLeft>div{background:#514b66;height:6px;border-radius:3px;width:94px;margin-top:5px;overflow:hidden}
+.timeLeft i{display:block;background:currentColor;width:100%;height:100%;transform-origin:left}
+.timeLeft.urgent{color:#ff9988}
+.paces{display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:6px;white-space:nowrap}
+.paces span{font-size:14px;color:#fff1d0;padding-right:3px}
+#main .paces button{padding:4px 1px 6px;line-height:1.24;min-height:48px;font-size:14px}
+.paces button[aria-pressed=true]{color:#183433;background:#a1e5d8;box-shadow:inset 0 -4px #539d99,0 1px #090922;border-color:#dbfff9}
+.paces small{display:block;font-weight:700;color:inherit;font-size:14px}
+.pop:has(.paces){padding:14px;max-width:360px;gap:10px}
+.pop .paces{gap:5px}
+.pauseTime{font-size:17px;color:var(--aqua)}
+.pop .paces span{font-size:13px}
+#main.desk:has(.paces) section{gap:8px}
+#main .pop .paces small{color:inherit}
+#main .pop .paces button[aria-pressed=true]{color:#133534}
+#main .pop:has(.paces)>small{font-size:12px}
+#main .pop:has(.paces) b{font-size:19px}
+#main .expired{color:#993526;background:#ffe1bd;border:1px solid #e4ae7e;border-radius:6px;padding:6px 4px;text-align:center;font-size:15px}
+.paces>span{line-height:1.28;text-align:center}.paces>span small,#main .pop .paces>span small{font-size:13px;color:#d7d4e8}

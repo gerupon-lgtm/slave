@@ -1,0 +1,13 @@
+.ik{display:grid;grid-template-rows:37px 191px 36px;gap:4px}
+.ik-title{display:flex;align-items:center;justify-content:space-between;font-size:17px}
+.ik-title span{padding:4px 13px;background:#ffdf99;border-radius:6px;color:#6b402b;font-size:15px}
+.ik-grid{display:grid;grid-template-columns:168px 156px;justify-content:space-between;align-items:center}
+.ik-sheet{width:168px;height:168px;display:block;background:#fffeff;border:1px solid #a66547;box-shadow:2px 3px 0 #f0d2a3;border-radius:3px;isolation:isolate}
+.ik-dpad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:3px}
+.ik-dpad button{display:grid;place-items:center;border-color:#95645f;background:#fff9ee;padding:0 0 3px}
+.ik-dpad button span{display:block;width:24px;height:24px;background:#973453;clip-path:polygon(50% 0%,100% 50%,69% 50%,69% 100%,31% 100%,31% 50%,0% 50%)}
+.ik-up{grid-area:1/2}.ik-left{grid-area:2/1}.ik-right{grid-area:2/3}.ik-down{grid-area:3/2}
+.ik-left span{transform:rotate(-90deg)}.ik-right span{transform:rotate(90deg)}.ik-down span{transform:rotate(180deg)}
+.ik-dpad i{grid-area:2/2;align-self:center;justify-self:center;width:23px;height:23px;border-radius:0 100% 100% 100%;transform:rotate(45deg);background:#ec4478;border:2px solid #992246;box-shadow:inset 4px 1px #ffb3c2}
+.ik-dpad button:disabled{opacity:.46}
+.ik-guide{border-radius:6px;color:#17625d;background:#d9f0df;text-align:center;font-size:15px;display:grid;place-items:center}

@@ -217,6 +217,7 @@ function reserveMove(v,n,sources){
  const f=editLedger(v),r=f.reserve??={amount:0,social:0,sources:[]};
  r.amount+=n;r.social+=social;f.unused=coinDifference(free,social);
  v.budget={...b,offer:0};
+ delete v.budget.branch;
  for(const {id,amount} of sources){
   const p=id?pockets.find(x=>x.id===id):v.budget;
   p.coins=coinDifference(p.coins,amount);

@@ -172,7 +172,7 @@ function validCalendar(v){
  }
  if(n===undefined)return true;
  return !!n&&Array.isArray(n.list)&&n.list.length<=64&&n.list.filter(x=>!x?.active).length<=30&&
-  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|offer|nyain|income|parcel|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
+  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|offer|nyain|income|review|parcel|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
    [x.active,x.read,x.fresh].every(b=>typeof b==='boolean')&&(!x.fresh||x.active&&!x.read))&&
   new Set(n.list.map(x=>x.key)).size===n.list.length&&Array.isArray(n.shown)&&n.shown.every(k=>['social','leave','fire','return'].includes(k))&&
   new Set(n.shown).size===n.shown.length&&(n.last===''||companyDate(n.last));

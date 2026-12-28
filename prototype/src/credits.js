@@ -42,6 +42,11 @@ const songGroups=[
   ['win','勝ってしまった…','下僕の勝利'],
   ['lose','負けてこそ下僕','下僕の敗北'],
   ['promotion','遠慮が下がる','昇格']
+ ]],
+ ['下僕の仕事',[
+  ['office','営業部の一日','出社・在宅勤務'],
+  ['sales','商談中です','価格交渉とプレゼン'],
+  ['proof','校了まであと少し','校正と検品']
  ]]
 ];
 const songbook=songGroups.flatMap(([,tracks])=>tracks);

@@ -739,7 +739,7 @@ function living(s,dt){
  if(!l||!['empty','done'].includes(s.meal)||s.holding>0||s.action)return false;
  const empty=s.meal==='empty';
  if(empty&&((s.day>=2&&s.age<8)||(s.day===1&&s.greeting<2.5)))return false;
- if(l.birdIn>0)l.birdIn=Math.max(0,l.birdIn-dt);
+ if(l.birdIn>0)l.birdIn=Math.max(0,l.birdIn-dt*(s.budget?.rural?1.5:1));
  l.time+=dt;l.cooldown=Math.max(0,l.cooldown-dt);
  const m=l.phase,t=l.time;
  const go=(goal,speed)=>{

@@ -5,7 +5,7 @@ function noticeLinks(v){
 }
 function noticeText(key){
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
- return {nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
+ return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
   parcel:'シロネコ急便から荷物が届きました。',offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
@@ -25,7 +25,7 @@ function noticeAction(id){
  if(!x)return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
  display('notice',heading('お知らせ')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
-  (x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
+  (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
   (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+

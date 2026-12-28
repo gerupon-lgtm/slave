@@ -1,0 +1,11 @@
+.cost{display:grid;grid-template-rows:30px 20px 20px repeat(3,59px);gap:5px;height:272px}
+.cost-job{display:flex;align-items:center;justify-content:space-between}
+.cost-job b{font-size:19px}
+.cost-job span{background:#ffdf98;padding:2px 12px;border-radius:6px;color:#683e20;font-size:14px}
+.cost-units{font-size:13px;color:#695052;line-height:20px;text-align:right}
+.cost-columns,.cost button{display:grid;grid-template-columns:132px 94px 1fr;text-align:center;align-items:center}
+.cost-columns{border-inline:1.5px solid transparent;padding-inline:5px;font-size:14px;color:#6d4536}
+.cost button{padding:3px 5px 6px}
+.cost button span{display:flex;align-items:center;gap:8px;font-size:16px;padding-left:4px}
+.cost button b{font-size:20px;border-left:1px dashed #cbad8d}
+.cost button[aria-pressed=true] b{border-color:#8bd3bf}

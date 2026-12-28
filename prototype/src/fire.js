@@ -26,7 +26,10 @@ function fireChoice(v,action,expected=0){
   v.work.leave+=v.work.plans?.length||0;
   v.work.plans=[];
   v.fire={mode:'request',since:v.day,returns:v.fire?.returns??0,help:0,choice:0};
-  if(wallet(v).offer)v.budget={...wallet(v),offer:0};
+  if(wallet(v).offer){
+   v.budget={...wallet(v),offer:0};
+   delete v.budget.branch;
+  }
   return true;
  }
  if(v.fire?.mode!=='off'||v.relocation)return false;

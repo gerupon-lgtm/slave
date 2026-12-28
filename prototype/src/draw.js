@@ -281,7 +281,7 @@ function throughWindow(id,night,draw){
  }
  g.restore();
 }
-function windowSky(id,i){
+function windowSky(id,i,rural=false){
  throughWindow(id,i===3,({left,right,top,sill})=>{
  if(id==='garden'&&i<3){
   if(i===2){g.globalAlpha=.4;r(left,top,right-left,sill-top,'#f68f46')}
@@ -305,6 +305,7 @@ function windowSky(id,i){
   let x=[134,199,220][i],y=[35,11,43][i];oval(x,y,10,10,c,c)
   for(let [cx,cy] of [[122,18],[196,24],[143,37]]){r(cx,cy,32,3,c);r(cx+7,cy-3,17,3,c);r(cx+11,cy-5,7,2,c)}
  }
+ if(rural&&id==='house')return countryView(i);
  for(let n=0;n<20;n++){
   let x=96+n*9,y=46+(n*13%9)+Math.round(Math.sin(n*1.7)*4);
   r(x,y,11,63-y,d);r(x+2,y-3,6,4,d);r(x,y+4,11,62-y,e);
@@ -318,7 +319,7 @@ function roomBase(residence='studio',rug=0,v=s){
  else {studioRoom(rug);if(annex)homeTrim(residence,tower)}
  const clock=v?.clock,hour=clock/3600%24;
  const period=hour<6||hour>=18?3:hour<11?0:hour<16?1:2;
- if(Number.isFinite(clock)||annex||residence==='garden')windowSky(residence,Number.isFinite(clock)?period:0);
+ if(Number.isFinite(clock)||annex||residence==='garden')windowSky(residence,Number.isFinite(clock)?period:0,v?.budget?.rural);
  // Bed at the bottom left, with a folded blanket.
  block(3,302,114,65,'#9d5036');block(7,306,106,57,'#f4a362');block(10,307,100,49,cream);
  block(16,312,40,22,'#fff7df','#af6951');block(12,331,96,30,'#28ad9c');

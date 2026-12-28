@@ -136,6 +136,115 @@ function workEnd(v,early=false){
 function workRankIndex(days){
  return workMilestones.filter(n=>days>=n).length;
 }
+// Sales work: only a closed, worked shift advances the review clock. The
+// original "delayed" total remains readable in pre-review saves. Any part
+// without a known cause stays non-recoverable instead of guessing its cause.
+const careerPoints={
+ sales:3,proof:2,call:3,flow:2,route:2,order:1,memo:1,ink:1,meet:1,cost:2,
+ load:2,photo:2,inspect:2,demo:3,pitch:3
+};
+const careerAdjust={S:3,A:2,B:0,C:0,D:-2};
+function careerState(w){
+ return w.career??{jobs:[],history:[],personal:0,late:0,declined:null,appointment:null};
+}
+function careerJobOK(kind,points,delegated){
+ if(typeof kind!=='string'||!Object.hasOwn(careerPoints,kind)||typeof delegated!=='boolean')return false;
+ const win=careerPoints[kind];
+ return points===0||!delegated&&(points===win||points===(win===3?-2:-1));
+}
+function careerRecord(v,kind,points,delegated=false){
+ const w=v.work;
+ if(!w?.engaged||!careerJobOK(kind,points,delegated)||!workInfo(v).credit)return false;
+ const c=careerState(w);
+ if(c.jobs.at(-1)?.day===v.day)return false;
+ c.jobs.push({day:v.day,kind,points,delegated});
+ w.career=c;
+ return true;
+}
+function careerTally(jobs){
+ const handled=jobs.filter(j=>!j.delegated).length;
+ const score=jobs.length>=4&&!handled?-4:jobs.reduce((n,j)=>n+j.points,0);
+ const grade=score>=8?'S':score>=5?'A':score>=0?'B':score>=-3?'C':'D';
+ return {count:jobs.length,handled,score,grade,adjust:careerAdjust[grade]};
+}
+function careerGradeIndex(w){
+ return Math.max(w.career?.appointment?.grade??0,workRankIndex(w.service-(w.delayed||0)));
+}
+function careerDutyLeft(w){
+ const a=w.career?.appointment;
+ return a?Math.max(0,20-Math.max(0,w.service-a.start)):0;
+}
+function careerManaging(w){
+ return careerDutyLeft(w)>0&&w.service>=w.career.appointment.start;
+}
+function careerReport(w){
+ return (w.slot===1||w.slot===4)&&careerManaging(w);
+}
+// Bonus projections use only already closed periods in this particular
+// twenty-day window. The second half is added when its final shift closes.
+function careerFirstHalf(w){
+ const last=w.career?.history?.at(-1);
+ return w.service%20>=10&&last?.service===w.service-w.service%10?last.adjust:0;
+}
+function careerInfo(v){
+ const w=v.work??freshWork();
+ const {jobs,history,personal,late}=careerState(w);
+ const duty=w.slot<5&&!w.reason&&!['leave','off','return'].includes(v.fire?.mode);
+ return {jobs,history,personal,late,unknown:(w.delayed||0)-personal-late,
+  ...careerTally(jobs),untilReview:10-w.service%10,
+  bonusEstimate:2*(8+careerGradeIndex(w))+careerFirstHalf(w),
+  manager:careerManaging(w),report:duty&&careerReport(w),dutyLeft:careerDutyLeft(w)};
+}
+function careerRecommendation(v){
+ const w=v.work;
+ if(!w?.career)return '';
+ const c=w.career,a=c.history.at(-2),b=c.history.at(-1);
+ if(!a||a.service+10!==b.service||b.service!==w.service-w.service%10)return '';
+ if(a.grade==='D'&&b.grade==='D')return 'poor';
+ if(c.declined!==null&&w.service-c.declined<40)return '';
+ if(a.adjust<=0||b.adjust<=0)return '';
+ return a.grade==='S'&&b.grade==='S'?'lead':'support';
+}
+function careerDecline(v){
+ const w=v.work;
+ if(!w)return false;
+ const c=careerState(w);
+ c.declined=w.service;w.career=c;
+ return true;
+}
+function careerAppoint(v,target){
+ const w=v.work;
+ if(!w||careerDutyLeft(w)>0||!Number.isInteger(target)||target<2||target>4)return false;
+ const c=careerState(w),from=careerGradeIndex(w),grade=Math.max(from,target);
+ if(grade>from+2)return false;
+ // An arrival after work must neither reprice an earned wage nor use
+ // the first day of the twenty-shift term. Never add a second jump.
+ // "engaged" is also set by caring for a cat before the shift starts.
+ const completed=w.engaged&&w.phase!=='ready';
+ c.appointment={day:v.day,start:w.service+Number(completed),from,grade};
+ if(!completed&&!w.reason&&careerReport({slot:w.slot,service:w.service,career:c})){
+  const spent=w.minutes+w.study+(v.editSpent||0);
+  if(spent>120+(v.freeBonus||0))c.appointment.spent=spent;
+ }
+ if(grade>from)w.letters.push({day:v.day,cat:'',grade});
+ w.career=c;
+ return true;
+}
+function careerClosing(w,credit,deduction,grade){
+ const c=careerState(w),service=w.service+Number(credit);
+ const held=credit&&deduction>0&&grade<4;
+ // Lateness wins if both occurred. The same day is never charged twice.
+ const late=c.late+Number(held&&!!w.desk.late);
+ const personal=c.personal+Number(held&&!w.desk.late);
+ let review=null;
+ if(credit&&service%10===0){
+  const {score,grade,adjust}=careerTally(c.jobs);
+  const recovered=Number(adjust>0&&personal>0);
+  review={service,score,grade,adjust,recovered,jobs:c.jobs};
+ }
+ const recovery=review?.recovered??0;
+ return {personal:personal-recovery,late,review,delayed:(w.delayed||0)+Number(held)-recovery};
+}
 function workCatTitle(w,name){
  return name+['','さん','検品主任','議事録係長','議事録係長','部長'][w.seen];
 }
@@ -145,7 +254,7 @@ function workPlace(w){
  return w.switched?(planned==='在宅'?'出社':'在宅'):planned;
 }
 function workAvailable(v,duty){
- const base=['off','return'].includes(v.fire?.mode)?480-60*v.fire.help:duty?180:360;
+ const base=['off','return'].includes(v.fire?.mode)?480-60*v.fire.help:duty?(v.work&&careerReport(v.work)?120:180):360;
  return base+(v.freeBonus??0);
 }
 function workInfo(v){
@@ -153,19 +262,22 @@ function workInfo(v){
  const mode=v.fire?.mode,retired=mode==='off'||mode==='return',automatic=mode==='leave'&&slot<5;
  const place=retired?'退職中':automatic?'有休':workPlace(w);
  const duty=!retired&&!automatic&&slot<5&&!reason,credit=duty&&w.engaged;
- const eligible=service-(w.delayed||0),grade=workRankIndex(eligible),base=retired?0:8+grade;
+ const eligible=service-(w.delayed||0),grade=careerGradeIndex(w),a=w.career?.appointment;
+ const base=retired?0:8+(a&&a.start>service?a.from:grade);
  const deduction=workDeduction(base,w.desk),salary=base-deduction;
  const booked=w.plans?.length||0;
- const extra=Math.floor(minutes/60),bonus=credit&&(service+1)%20===0?base*2:0;
- const promotion=credit&&!deduction&&eligible+1===workMilestones[grade]?workRanks[grade+1]:'';
+ const closing=careerClosing(w,credit,deduction,grade);
+ const extra=Math.floor(minutes/60),bonus=credit&&(service+1)%20===0?
+  base*2+careerFirstHalf(w)+closing.review.adjust:0;
+ const promotion=credit&&service+1-closing.delayed>=workMilestones[grade]?workRanks[grade+1]:'';
  const grant=credit&&accrued===9&&leave+booked<3?1:0;
  const available=workAvailable(v,duty),editSpent=v.editSpent??0;
  const relief=retired&&!fireNeedsHelp(v)?fireShort(v):0;
  const tomorrow=mode==='return'?'在宅':retired?'退職中':mode==='request'||mode==='leave'?
   leave+grant<=Number(automatic)?'退職中':(slot+1)%7>=5?'休日':'有休':workBooking(w,v.day+1)?'有休':workWeek[(slot+1)%7];
- return {...w,place,duty,credit,available,editSpent,remaining:available-minutes-study-editSpent,
+ return {...w,place,duty,credit,available,editSpent,remaining:Math.max(0,available-minutes-study-editSpent),
   relief,rentHelp:mode==='off'?relief*60:0,retired,automatic,
-  base,deduction,booked,salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
+  gradeIndex:grade,closing,base,deduction,booked,salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
   untilLeave:retired?10:10-accrued,untilBonus:20-service%20,
   nextRank:workRanks[grade+1]||'',untilRank:(workMilestones[grade]??eligible)-eligible,
   tomorrow};
@@ -194,21 +306,62 @@ function workEngaged(v){
 function nextWork(v){
  const w=workInfo(v),letters=w.letters.map(x=>({...x}));
  const plans=w.plans||[],booked=workBooking(w,v.day+1);
- if(w.promotion)letters.push({day:v.day+1,cat:''});
- return {...freshWork(),slot:w.retired?0:(w.slot+1)%7,service:w.service+Number(w.credit),
-  delayed:(w.delayed||0)+Number(w.credit&&w.deduction>0&&!!w.nextRank),
+ if(w.promotion){
+  const letter={day:v.day+1,cat:''};
+  if(w.gradeIndex!==letters.length)letter.grade=w.gradeIndex+1;
+  letters.push(letter);
+ }
+ const next={...freshWork(),slot:w.retired?0:(w.slot+1)%7,service:w.service+Number(w.credit),
+  delayed:w.closing.delayed,
   reason:booked?.reason||'',plans:plans.filter(p=>p.day>v.day+1).map(x=>({...x})),
   leave:w.leave+w.grant-Number(w.automatic),accrued:w.retired?0:(w.accrued+Number(w.credit))%10,seen:w.seen,letters};
+ if(w.credit||w.career){
+  const c=careerState(w),{personal,late,review}=w.closing;
+  next.career={...c,personal,late,jobs:review?[]:c.jobs.slice(),
+   history:review?[...c.history,review]:c.history};
+ }
+ if(typeof nextSales==='function'){
+  const sales=nextSales(v);
+  if(sales)next.sales=sales;
+ }
+ return next;
 }
+const careerComment={S:'表彰だ。よくやったね！',A:'いい仕事だったね。',B:'引き続きよろしく。',C:'次は一緒に見直そう。',D:'一度、面談しよう。'};
 function workMorning(v,info){
  delete v.editSpent;
  if(v.fire)fireMorning(v,info);
  if(typeof setNotice==='function')setNotice(v,'leave',v.work.leave>0);
  const w=v.work,last=w?.letters.at(-1);
- if(last?.day===v.day)note(v,'辞令　今日から'+workRanks[w.letters.length]+'に任命。上司の印に肉球がひとつ。');
+ if(last?.day===v.day)note(v,'辞令　今日から'+workRanks[careerGradeIndex(w)]+'に任命。上司の印に肉球がひとつ。');
  if(info?.deduction)note(v,'給与　遅刻 '+info.desk.late/60+'分、勤務中の私用 '+info.desk.caught/60+
   '分で −'+info.deduction+'コイン。'+(info.nextRank?'昇進は１勤務日延期。':''));
+ const review=info?.closing?.review;
+ if(review){
+  if(typeof setNotice==='function'){setNotice(v,'review',false);setNotice(v,'review',true)}
+  note(v,'業績評価 '+review.grade+'　上司「'+careerComment[review.grade]+'」'+
+   (review.recovered?'私用による昇進の遅れを１日取り戻した。':''));
+ }
+ if(info?.credit&&careerReport(info))note(v,'昨日は本社への報告に１時間を使った。');
+ if(info?.credit&&careerManaging(info)&&careerDutyLeft(info)===1)note(v,'営業所の立て直しが一段落。役職と基本給はそのまま、いつもの勤務へ。');
  if(typeof companyMorning==='function')companyMorning(v,last?.day===v.day);
+}
+
+// A work meeting and a sales call can share the same home shift. Use the
+// meeting roll itself as the day key, including weeks closed on an old save.
+function workWitnessed(v){
+ return v.company?.week?.day===v.day||v.company?.minutes?.at(-1)?.day===v.day;
+}
+function salesCameo(v,witnessed){
+ const w=v.work,id=w?.sales?.job?.id;
+ if(!w?.engaged||w.phase!=='shift'||workPlace(w)!=='在宅'||workWitnessed(v)||
+    typeof companyRecord!=='function')return false;
+ // Only ordinary price negotiations connect directly to the store owner.
+ // The other screens show a supervisor or junior colleague on the call.
+ witnessed??=Object.hasOwn(careerPoints,id)&&(id!=='sales'||careerManaging(w));
+ if(!witnessed)return false;
+ w.seen=Math.min(5,w.seen+1);
+ companyRecord(v,'key');
+ return true;
 }
 
 // Actions apply to a draft. Confirmation and durable storage belong to the UI.
@@ -233,7 +386,7 @@ function workChange(v,action){
   w.phase='shift';w.engaged=true;
  }else if(action==='scene'&&w.phase==='shift'){
   w.phase='reply';
-  if(info.place==='在宅')w.seen=Math.min(5,w.seen+1);
+  if(info.place==='在宅'&&!workWitnessed(v))w.seen=Math.min(5,w.seen+1);
  }else if(['seat-box','seat-lap','seat-bed'].includes(action)&&
   w.phase==='shift'&&info.place==='在宅'&&w.seen===5){
   w.phase='reply';
@@ -257,9 +410,11 @@ function workChange(v,action){
   }
  }
  v.work=w;
+ if(action==='start'&&typeof checkTransfer==='function'&&typeof branchCheck==='function'&&
+    careerRecommendation(v))checkTransfer(v);
  if(action.startsWith('approve-')&&typeof setNotice==='function')setNotice(v,'leave',w.leave>0);
  const finish=w.phase==='done'&&info.phase!=='done';
- if(typeof companyShift==='function'&&(action==='start'||action==='scene'||action.startsWith('seat-')||
+ if(typeof companyShift==='function'&&(action==='start'||(action==='scene'||action.startsWith('seat-'))&&!workWitnessed(v)||
   finish&&info.phase==='ready'))companyShift(v,action);
  if(typeof watchShift==='function'&&info.place==='出社'&&(action==='start'||finish)){
   watchShift(v,finish?'finish':'start');
@@ -271,12 +426,70 @@ function workTimeFields(v){
  return (v.freeBonus===undefined||[0,10,20,30].includes(v.freeBonus))&&
   (v.editSpent===undefined||Number.isSafeInteger(v.editSpent)&&v.editSpent>=0&&v.editSpent<=510&&v.editSpent%10===0);
 }
+function validCareer(v){
+ const w=v.work,c=w.career;
+ if(c===undefined)return true;
+ const nat=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+ const shape=(x,n)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===n;
+ if(!shape(c,6)||!nat(c.personal,w.service)||!nat(c.late,w.service)||
+   c.personal+c.late>(w.delayed||0)||c.declined!==null&&!nat(c.declined,w.service)||
+   !Array.isArray(c.history)||c.history.length>Math.floor(w.service/10))return false;
+ const a=c.appointment;
+ if(a!==null&&(!shape(a,a?.spent===undefined?4:5)||!nat(a.day,v.day)||!a.day||
+   a.spent!==undefined&&(!nat(a.spent,210)||a.spent%10||a.spent<=120)||
+   !nat(a.start,Math.min(a.day,w.service+Number(w.engaged)))||
+   !nat(a.grade,4)||a.grade<2||!nat(a.from,a.grade)||a.grade>a.from+2||
+   a.start>w.service&&(a.day!==v.day||w.phase==='ready')))return false;
+ let day=0;
+ function jobsOK(jobs,limit){
+  if(!Array.isArray(jobs)||jobs.length>limit)return false;
+  for(const j of jobs){
+   if(!shape(j,4)||!nat(j.day,v.day)||j.day<=day||!careerJobOK(j.kind,j.points,j.delegated))return false;
+   day=j.day;
+  }
+  return true;
+ }
+ let service=w.service-w.service%10-10*c.history.length;
+ for(const entry of c.history){
+  service+=10;
+  if(!shape(entry,6)||entry.service!==service||!jobsOK(entry.jobs,10)||!nat(entry.recovered,1))return false;
+  const t=careerTally(entry.jobs);
+  if(entry.score!==t.score||entry.grade!==t.grade||entry.adjust!==t.adjust||entry.recovered&&t.adjust<=0)return false;
+ }
+ if(day>=v.day||!jobsOK(c.jobs,w.service%10+Number(w.engaged)))return false;
+ return day<v.day||w.engaged;
+}
+function validWorkLetters(v){
+ const w=v.work,a=w.career?.appointment;
+ if(!Array.isArray(w.letters)||w.letters.length>4)return false;
+ let rank=0,last=0,appointed=false;
+ for(const x of w.letters){
+  if(!x||!Number.isSafeInteger(x.day)||x.day<=0||x.day>v.day||x.day<last||
+     typeof x.cat!=='string'||x.cat.length>21||x.cat&&!w.seen)return false;
+  // Earlier appointments can also skip a grade. Keep their letters when
+  // returning to the city and later accepting a second leadership role.
+  if(x.grade!==undefined){
+   if(!a||!Number.isInteger(x.grade)||x.grade<2||x.grade>4||x.grade<=rank||
+      x.grade>rank+2||Object.keys(x).length!==3)return false;
+   if(x.day===a.day&&rank===a.from){
+    if(x.grade!==a.grade)return false;
+    appointed=true;
+   }else if(x.day>a.day&&(x.day===last||x.grade!==rank+1||x.day<=workMilestones[rank]))return false;
+   rank=x.grade;
+  }else{
+   if(x.day===last||x.day<=workMilestones[rank]||Object.keys(x).length!==2)return false;
+   rank++;
+  }
+  last=x.day;
+ }
+ return rank===careerGradeIndex(w)&&(!a||a.grade===a.from||appointed);
+}
 function validWork(v){
  const w=v.work;
  if(!workTimeFields(v)||v.fire!==undefined&&(typeof validFire!=='function'||!validFire(v)))return false;
- if(w===undefined)return v.company===undefined&&workInfo(v).remaining>=0;
+ if(w===undefined)return v.company===undefined&&(v.editSpent??0)<=workAvailable(v,true);
  if(!w||typeof w!=='object'||Array.isArray(w)||!Number.isSafeInteger(v.day))return false;
- const keys=Object.keys(freshWork()).concat(['delayed','plans','desk'].filter(k=>Object.hasOwn(w,k)));
+ const keys=Object.keys(freshWork()).concat(['delayed','plans','desk','career','sales'].filter(k=>Object.hasOwn(w,k)));
  if(Object.keys(w).length!==keys.length||!keys.every(key=>Object.hasOwn(w,key)))return false;
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
  if(!whole(w.slot,6)||!whole(w.service,v.day-1)||!whole(w.accrued,9)||w.accrued>w.service||
@@ -286,6 +499,8 @@ function validWork(v){
   !['','home','overtime'].includes(w.job)||!whole(w.minutes,workJobs[w.job]??0)||w.minutes%10||
   typeof w.reason!=='string'||w.reason!==''&&!Object.hasOwn(workReasons,w.reason))return false;
  if(w.delayed!==undefined&&!whole(w.delayed,w.service))return false;
+ if(!validCareer(v)||!validWorkLetters(v))return false;
+ if(w.sales!==undefined&&(typeof validSales!=='function'||!validSales(v)))return false;
  if(w.plans!==undefined&&(!Array.isArray(w.plans)||w.plans.length+w.leave>3||
     w.plans.length>0&&v.fire&&v.fire.mode!=='on'||
     !w.plans.every((p,i)=>p&&Object.keys(p).length===2&&Number.isSafeInteger(p.day)&&
@@ -303,15 +518,17 @@ function validWork(v){
      d.watching&&!['shift','reply'].includes(w.phase))return false;
  }
  const duty=w.slot<5&&!w.reason&&!['leave','off','return'].includes(v.fire?.mode);
+ const spent=w.minutes+w.study+(v.editSpent??0),appointment=w.career?.appointment;
+ // If a pre-work appointment changes today's allocation after the player
+ // already edited a video, keep the draft and clamp available time at zero.
+ const beforeReport=duty&&careerReport(w)&&appointment.day===v.day&&
+  spent===appointment.spent&&spent<=180+(v.freeBonus||0);
  if(!duty&&(w.engaged||w.switched||w.phase!=='ready'||w.job)||
   w.reason&&(w.slot>=5||w.leave>=3)||w.leave+(w.plans?.length||0)+Number(!!w.reason)>Math.floor(w.service/10)||
   w.seen>w.service+Number(w.engaged)||workPlace(w)==='在宅'&&w.phase==='reply'&&!w.seen||
   w.phase!=='ready'&&!w.engaged||
   Boolean(w.job)!==Boolean(w.minutes)||w.job&&w.phase!=='done'||
   w.stopped&&(!w.job||w.minutes>=workJobs[w.job])||
-  w.minutes+w.study+(v.editSpent??0)>workAvailable(v,duty))return false;
- if(!Array.isArray(w.letters)||w.letters.length!==workRankIndex(w.service-(w.delayed||0)))return false;
- return (v.company===undefined||typeof validCompany==='function'&&validCompany(v))&&w.letters.every((x,i)=>x&&Object.keys(x).length===2&&
-  whole(x.day,v.day)&&x.day>workMilestones[i]&&(!i||x.day>w.letters[i-1].day)&&
-  typeof x.cat==='string'&&x.cat.length<=21&&(!x.cat||!!w.seen));
+  spent>workAvailable(v,duty)&&!beforeReport)return false;
+ return v.company===undefined||typeof validCompany==='function'&&validCompany(v);
 }

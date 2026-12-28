@@ -1,0 +1,107 @@
+// Drive the real parent desk, storage and hash entries. The iframe games also
+// have dedicated answer, interruption and geometry tests in prototype/.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
+async function run(browser,width,height){
+ const page=await browser.newPage({locale:'ja-JP',timezoneId:'Asia/Tokyo',viewport:{width,height},
+  serviceWorkers:'block',hasTouch:true,isMobile:true});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.stack));
+ page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text())});
+ page.setDefaultTimeout(6000);
+ await page.route('**/*',r=>{
+  const id=new URL(r.request().url()).pathname;
+  if(id==='/')return r.fulfill({path:path.join(dir,'index.html')});
+  if(/^\/music\/[\w-]+\.mp3$/.test(id))return r.fulfill({path:path.join(dir,id)});
+  return r.abort()
+ });
+ const frame=page.frameLocator('#salesGames');
+ const pick=id=>frame.locator('[data-action="'+id+'"]').first().click();
+ const tap=id=>page.locator('[data-act="'+id+'"]:visible').first().click();
+ async function snap(tag){
+  if(process.env.CAT_SNAPSHOTS)await page.waitForTimeout(230);
+  if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,'desk-'+tag+'-'+width+'.png')});
+  assert.deepEqual(errors,[]);
+ }
+ try{
+  await page.goto('http://localhost/');
+  await page.waitForFunction(()=>menu==='title'&&popup.open);
+  const edition=await page.evaluate(()=>testEdition);
+  await page.evaluate(()=>{
+   s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
+   started=true;fromTitle=false;settings.sound=false;
+   if(!chooseStart(s,'2026-04-17'))throw Error('日付');
+   if(!workChange(s,'change')||!workBegin(s,true))throw Error('始業');
+   salesInit(s).week=27;
+   Object.assign(salesPlan(s),{at:570,id:'memo'});
+   workAdvance(s,570);close();workFrame(0);hud();
+   if(!valid(s)||!save(true))throw Error(problem||'保存');
+  });
+  await page.waitForTimeout(360);await snap('arrival');
+  await tap('work-assignment');
+  await frame.locator('[data-action=begin]').waitFor();
+  await snap('ready');
+  await pick('pace-0');await pick('begin');await page.waitForTimeout(500);
+  await pick('commit');await frame.locator('[data-pick="a0"]').click();
+  await pick('pause');
+  const saved=await page.evaluate(()=>[s.clock,s.work.sales.job.saved,problem,valid(s)]);
+  assert.equal(saved[2],'');assert(saved[3]);assert.equal(saved[1].actions.length,2);
+  await page.waitForTimeout(260);assert.equal(await page.evaluate(()=>s.clock),saved[0]);
+  await page.reload();await page.waitForFunction(()=>popup.open);
+  await tap('continue');
+  await frame.locator('[data-action=resume]').waitFor({timeout:10000});
+  assert.equal(await page.evaluate(()=>s.work.sales.job.saved.actions.length),2);
+  await pick('resume');await page.waitForTimeout(330);
+  await frame.locator('[data-pick="b1"]').click();await frame.locator('[data-pick="c1"]').click();await pick('commit');
+  await frame.locator('[data-action=back]').waitFor();await snap('result');
+  const record=await page.evaluate(()=>[careerInfo(s).count,careerInfo(s).handled,valid(s),problem,workClock(s)-s.work.sales.job.start]);
+  assert.deepEqual(record.slice(0,4),[1,1,true,'']);assert(record[4]>=0&&record[4]<=30);
+  await page.waitForTimeout(380);await pick('back');await page.waitForTimeout(220);
+  await tap('work-finish');
+  assert(await page.evaluate(()=>s.work.phase==='done'&&valid(s)&&careerInfo(s).count===1));
+  await page.evaluate(()=>{
+   if(!tomorrow(s,true))throw Error('翌朝');
+   workBegin(s,true);salesPlan(s);workReturnToBoard()
+  });
+  await tap('work-finish');await snap('skip');
+  await tap('work-delegate');
+  assert(await page.evaluate(()=>valid(s)&&s.work.phase==='done'&&careerInfo(s).count===2&&careerInfo(s).handled===1));
+  await page.evaluate(()=>workMenu());await tap('work-reviews');await snap('review');
+  await tap('work-period-0');await snap('detail');
+  if(edition){
+   const prior=await page.evaluate(()=>localStorage.getItem(key));
+   for(const id of ['sales','proof','photo','manager','warning','review','recovery','lead','support','poor']){
+    await page.goto('http://localhost/?case='+id+'#event=job-'+id);
+    await tap('jump-job-'+id);
+    if(['sales','proof','photo','manager'].includes(id)){
+     if(id==='manager')assert(await page.evaluate(()=>careerInfo(s).report&&workInfo(s).remaining===120&&workInfo(s).rank==='課長'));
+     await frame.locator('[data-action=begin]').waitFor();await snap(id);
+     await pick('delegate');await page.locator('#salesGames').waitFor({state:'detached'});
+     assert(await page.evaluate(()=>careerInfo(s).count===1&&valid(s)));
+    }else{
+     if(id==='recovery')assert(await page.evaluate(()=>workInfo(s).untilRank===8&&careerInfo(s).untilReview===7&&workInfo(s).untilBonus===17));
+     if(id==='lead'){
+      await tap('estate-branch-conditions');await snap('conditions');
+      await tap('estate-branch-select-lead');await tap('estate-branch-view-house');
+      await tap('estate-branch-confirm');await tap('estate-branch-accept');
+      assert(await page.evaluate(()=>wallet(s).branch.step==='letter'&&valid(s)));
+     }
+     await snap(id);
+     assert(await page.evaluate(()=>popup.open&&['estate','work'].includes(menu)&&valid(s)&&!!trial));
+    }
+    assert.equal(await page.evaluate(()=>localStorage.getItem(key)),prior);
+   }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS',width,height,edition?'validation':'normal','assignment, cold resume, single score, delegation, phone, isolated trials');
+ }catch(e){
+  console.error(errors,await page.evaluate(()=>[menu,problem,popup.innerText.slice(0,240),s.work?.sales?.job?.status]).catch(()=>null));
+  throw e
+ }finally{await page.close()}
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+ try{for(const [w,h] of [[360,640],[390,844],[320,568]])await run(browser,w,h)}
+ finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

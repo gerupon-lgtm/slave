@@ -129,6 +129,12 @@ async function exercise(path,baseline=false){
  const sim=run('('+function(){
   settings.sound=false;settings.vibe=false;
   Math.random=()=>.42;
+  // This VM renders the underlying workday canvas for every coat.
+  // The separate iframe is exercised with its real DOM in sales-games-test.
+  if(typeof openSales==='function')openSales=()=>{
+   if(!salesAvailable(s))throw Error('Missing assignment for '+currentCheck.id);
+   draw(s);
+  };
   const ids=checks.map(c=>c.id);
   function begin(id,coat){
    const c=checks.find(x=>x.id===id);

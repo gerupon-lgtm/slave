@@ -1,0 +1,117 @@
+// One call has three replies. The first item in each source row is the best
+// reply. Shuffle once per call so selecting or repainting never moves a button.
+function makeCall() {
+  const cases = [
+    {
+      who: '青空文具の店長',
+      rows: [
+        ['コピー用紙が足りません！<br>午後は印刷があるのに…。', '注文書', 'コピー用紙　５箱',
+         'ご不便をおかけしました', '出荷票では５箱ですよ', '配送中になくしたのでしょう'],
+        ['５箱頼んだのに、<br>これでは足りません。', '確認メモ', '注文は５箱　不足数は不明',
+         '何箱届きましたか？', '印刷機の型番は何ですか？', '次のご注文はいつですか？'],
+        ['届いたのは２箱です。<br>残りは今日の15時までに。', '配送係', '５箱の注文　最短で14時着',
+         '14時に残り３箱を届けます', '13時に残り３箱を届けます', '14時に残り２箱を届けます']
+      ],
+      tips: ['原因の確認より先に、印刷に困っている相手を気遣おう。', '届いた箱数を聞くと、不足分がわかるよ。', '５箱のうち２箱が到着。残り３箱を14時に届けよう。']
+    },
+    {
+      who: '小麦堂の店長',
+      rows: [
+        ['開店チラシが濡れてます！<br>今日配る分なのに…。', '注文書', '開店チラシ　500枚',
+         '大切な日に申し訳ありません', '雨だから仕方ないですね', '乾かせば配れそうですよ'],
+        ['全部ではないんです。<br>一部はそのまま使えます。', '確認メモ', '濡れた分だけ刷り直し',
+         '使えないのは何枚ですか？', '何時から雨でしたか？', '次のフェアはいつですか？'],
+        ['100枚です。配り始める<br>12時までに届きますか？', '印刷所', '100枚なら11時半にお届け',
+         '11時半に100枚届けます', '11時に100枚届けます', '11時半に50枚届けます']
+      ],
+      tips: ['まずは今日配る予定だったことに配慮しよう。', '刷り直しに必要なのは使えない枚数だね。', '印刷所が約束できるのは11時半に100枚だよ。']
+    },
+    {
+      who: '港町珈琲の店長',
+      rows: [
+        ['ポスターの営業時間が違う！<br>すでに店に貼っています。', '注文書', '店頭ポスター　２枚',
+         'ご迷惑をおかけしました', 'そのままでも読めますよ', 'お店の指示どおりでしょう'],
+        ['今のポスターには<br>朝９時開店とあります。', '原稿', '校了した原稿と照合中',
+         '正しい開店時刻は何時ですか？', '何日前に貼りましたか？', '印刷の色味はいかがですか？'],
+        ['朝７時です。明日の開店に<br>間に合わせたいんです。', '印刷所', '配達は本日18時か明日９時',
+         '本日18時に２枚届けます', '本日16時に２枚届けます', '明日の９時に２枚届けます']
+      ],
+      tips: ['掲示中のミスはお客さんにも響く。まずはおわびを。', '訂正前には、正しい時刻を先方にも確認しよう。', '明日は朝７時開店。今日18時の便で届けよう。']
+    },
+    {
+      who: 'みなと企画',
+      rows: [
+        ['同じ請求書が２通も！<br>二重に請求されていますか？', '経理', '請求の重複は未確認',
+         'ご心配をおかけしました', '２通ともお支払いください', '１通は捨てて大丈夫です'],
+        ['同じ金額なので、<br>見分けがつきません。', '経理', '請求ごとに固有の番号を発行',
+         '両方の請求番号を伺えますか？', '封筒は何色でしたか？', 'お支払いは現金ですか？'],
+        ['どちらも第38号です。<br>２回振り込むのですか？', '経理', '第38号は１件　同じ書類を再送',
+         'お支払いは１回だけです', '２回のお振り込みが必要です', '今回はお支払い不要です']
+      ],
+      tips: ['請求の不安に寄り添ってから、経理に確認しよう。', '金額が同じでも、請求番号が違えば別の請求かもしれない。', '同じ請求書の再送だね。お支払いは１回だけだよ。']
+    },
+    {
+      who: '若葉教室の先生',
+      rows: [
+        ['届いたノートが違います。<br>今日の授業で使うんです！', '注文書', '方眼ノート　30冊',
+         '授業前に申し訳ありません', '今回はそれを使ってください', '注文を間違えたのでは？'],
+        ['30冊とも横罫です。<br>方眼に交換できますか？', '倉庫', '方眼30冊あり　配達便を確認中',
+         '何時までに必要ですか？', '教室は何年目ですか？', '横罫は何行ですか？'],
+        ['授業は14時から。<br>その前に受け取りたいです。', '配達便', '到着は13時半か14時半',
+         '13時半に30冊交換します', '13時に30冊交換します', '14時半に30冊交換します']
+      ],
+      tips: ['授業が迫っているね。まずは迷惑をかけたおわびを。', '在庫があったら、次は必要な時刻を確かめよう。', '14時の授業に間に合う便は13時半着だね。']
+    }
+  ];
+  const last = makeCall.last;
+  const pool = cases.map((_, i) => i).filter(i => i !== last);
+  const n = pool[Math.floor(drawRandom() * pool.length)];
+  makeCall.last = n;
+  const item = cases[n];
+  const order = item.rows.map(() => {
+    const a = [0, 1, 2];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(drawRandom() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  });
+  const replies = [];
+  let picked = -1;
+  const phone = '<svg width="23" height="23" viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges"><path fill="#0d694f" d="M2 1h5v3h1v3H6v3h2v2h2v2h3v-2h3v1h3v5h-2v1h-5v-1H9v-2H6v-2H4v-3H2V8H1V3h1z"/><path fill="#bd6738" d="M11 1h4v1h2v2h2v5h-2V5h-2V4h-1V3h-3zm0 5h3v1h1v3h-2V8h-2z"/></svg>';
+  return {
+    view() {
+      const round = Math.min(replies.length, 2);
+      const [say, note, facts, ...options] = item.rows[round];
+      const title = ['最初のひと言は？', '何を確認する？', 'どう対応する？'][round];
+      const buttons = order[round].map((i, k) =>
+        '<button type="button" data-pick="' + k + '" aria-pressed="' + (picked === k) + '">' +
+        '<i aria-hidden="true">' + (picked === k ? '✓' : 'ABC'[k]) + '</i><span>' + options[i] + '</span></button>'
+      ).join('');
+      const html = '<div class="call"><div class="call-title">' + phone + '<strong>' + title +
+        '</strong><small>' + (round+1) + ' / 3</small></div><div class="call-note"><b>' +
+        note + '</b><span>' + facts + '</span></div>' + buttons + '</div>';
+      return {speaker:item.who, say, html, action:'この返事をする', ready:picked >= 0 && replies.length < 3};
+    },
+    pick(id) {
+      if (replies.length < 3 && /^[012]$/.test(id)) picked = Number(id);
+    },
+    commit() {
+      if (picked >= 0 && replies.length < 3) {
+        replies.push(order[replies.length][picked] === 0);
+        picked = -1;
+      }
+      return replies.length === 3;
+    },
+    result() {
+      const count = replies.filter(Boolean).length;
+      const missed = item.rows.findIndex((_, k) => !replies[k]);
+      return {
+        score:Math.max(0,count-1),
+        headline:replies.length < 3 ? '上司に引き継ぎ' : count === 3 ? 'お客さまもひと安心' : count === 2 ? '惜しい、あと一歩！' : '応対を振り返ろう',
+        detail:'適切な返答　' + count + ' / 3',
+        tip:missed < 0 ? 'おわび、事実確認、できることの提案。いい流れだね。' : item.tips[missed]
+      };
+    }
+  };
+}

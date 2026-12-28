@@ -1,0 +1,17 @@
+.ld-wrap{display:grid;grid-template-rows:60px 204px;gap:8px}
+.ld-row{display:grid;grid-template-columns:repeat(3,76px) 84px;gap:6px}
+.ld-row button{font-size:15px;align-self:center;height:54px;padding:0}
+.ld-shape{display:grid;grid-template-columns:16px 1fr;align-items:center;padding:2px;border-radius:7px;background:#f6e8c7;border:2px solid #dbc293}
+.ld-shape b{font-size:14px;text-align:center}
+.ld-shape>div{display:grid;grid-auto-columns:16px;grid-auto-rows:16px;justify-content:center}
+.ld-shape svg,.ld-bed svg{display:block;width:100%;height:100%;pointer-events:none}
+.ld-shape.ld-now{background:#d8f4e7;border-color:#106457;color:#155c50}
+.ld-shape.ld-ok{color:#12675a}
+.ld-shape.ld-ok>div{opacity:.5}
+.ld-road{position:relative;border-radius:8px;overflow:hidden}
+.ld-truck{display:block;width:330px;height:204px}
+.ld-bed{position:absolute;top:20px;left:12px;display:grid;grid-template-columns:repeat(4,55px);grid-template-rows:repeat(3,52px);gap:2px;padding:2px;background:#5e5a68}
+.ld-bed button{position:relative;border:none;padding:0;border-radius:2px;background:#fffbec;box-shadow:inset 0 -3px #dfcaa7}
+.ld-bed button:enabled::before,.ld-bed button:enabled::after{position:absolute;content:"";width:14px;height:2px;left:calc(50% - 7px);top:calc(50% - 1px);background:#bdab93}
+.ld-bed button:enabled::after{transform:rotate(90deg)}
+.ld-bed button:disabled{box-shadow:none;border:none;background:#413947}

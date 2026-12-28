@@ -1,0 +1,24 @@
+'use strict';
+const {options:opts,send,people,atlas,coat,drawEmployee,drawVisitor,drawOffice,drawWFH,drawCaller,tracks}=frameElement.desk;
+const main=document.getElementById('main'),$=id=>document.getElementById(id);
+const btn=(action,title,cls='',attr='')=>'<button type="button" data-action="'+action+'" class="'+cls+'" '+attr+'>'+title+'</button>';
+const orderQty=[1000,1500,2000].includes(opts.order?.qty)?opts.order.qty:0;
+const bakery=orderQty>1000?'小麦堂　本店・駅前店':'小麦堂　駅前店';
+const remote=!!opts.home;
+const catName=String(opts.name||'ねこ');
+const escapeText=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const whoTag='<div class="who">'+escapeText(catName)+'<small>'+Number(opts.day)+'日目</small></div>';
+const signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
+const start=Math.floor(opts.start);
+// All decisions are local to this request. Reloading or changing pace never rerolls it.
+let randomState=opts.seed>>>0;
+function drawRandom(){
+ randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;
+ return randomState/4294967296
+}
+const saved=opts.saved?.id===opts.id&&opts.saved.v===1?opts.saved:null;
+let phase='ready',paused=false,closed=false,current,game,redrawArt,frameRequest=0;
+let visited=!!saved?.visited,visiting=null;
+let lockUntil=0;
+const roomPic=new Image();roomPic.src=frameElement.desk.room;
+const soundKey=()=>btn('sound',workSound.enabled?'音 ON':'音 OFF','audioToggle','aria-pressed="'+workSound.enabled+'"');

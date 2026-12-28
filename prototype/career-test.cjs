@@ -1,0 +1,208 @@
+// Exercise the same work quotes, payee, JSON validator and overnight transition
+// as the single-file game. No clock, real save or network required.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const files=['company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','work','career-fixture','living','cat-appearance','jigsaw','claws','match','housing','branch','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
+const code=files.map(id=>fs.readFileSync(__dirname+'/src/'+id+'.js','utf8')).join('\n');
+new Function('assert',code+'\n('+function check(){
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ const ensure=v=>assert(valid(copy(v)),JSON.stringify([v.day,v.work,v.budget]));
+ const game=(grades='')=>{
+  const v=fresh();v.day=78;v.diary.mornings=77;v.clock=77*86400+25200;
+  v.budget={...wallet(v),coins:500};
+  careerFixture(v,grades);ensure(v);return v;
+ };
+ function close(v){
+  const before=copy(v),w=workInfo(v),a=nextWork(v);
+  assert.deepEqual(nextWork(v),a);
+  assert.deepEqual(before,v,'preview is read-only');
+  assert(tomorrow(v,true));ensure(v);
+  assert.deepEqual(v.work,a);
+  return w;
+ }
+ function duty(v){while(!workInfo(v).duty)close(v)}
+ function day(v,job=null,delay=''){
+  duty(v);workEngaged(v);
+  if(job)assert(careerRecord(v,...job));
+  if(delay.includes('p'))workLog(v.work).caught=300;
+  if(delay.includes('l'))workLog(v.work).late=180;
+  ensure(v);
+  return close(v);
+ }
+ function days(v,n=1){while(n-->0)day(v)}
+ function period(v,items){
+  assert.equal(v.work.service%10,0);
+  let result;
+  for(let i=0;i<10;i++)result=day(v,items[i]);
+  return result;
+ }
+ const S=[['pitch',3],['flow',2],['demo',3]];
+ const A=[['call',3],['load',2]];
+ const D=[['call',-2],['demo',-2]];
+ // A home cameo and the regular meeting share one row in the minutes,
+ // regardless of order. A client on their own cannot promote the cat.
+ for(const first of ['meeting','cameo']){
+  const v=game();assert(workChange(v,'start'));
+  assert.equal(salesCameo(v,false),false);
+  assert.equal(v.work.seen,0);assert.equal(v.company.week,null);
+  if(first==='meeting')assert(workChange(v,'scene'));
+  assert.equal(salesCameo(v,true),first==='cameo');ensure(v);
+  if(first==='cameo')assert(workChange(v,'scene'));
+  assert.equal(salesCameo(v,true),false);
+  assert.equal(v.work.seen,1);assert.equal(v.company.week.count,1);
+  assert.equal(v.company.topic.kind,first==='meeting'?'ear':'key');
+  ensure(v);
+ }
+ {
+  const v=game('SS');assert(workChange(v,'change'));assert(workChange(v,'start'));
+  assert.equal(v.budget.branch.kind,'lead');
+  assert.equal(salesCameo(v,true),false);assert.equal(v.work.seen,0);ensure(v);
+ }
+ // T539–541. A neutral submission counts as actual participation.
+ for(const n of [0,3,4,8]){
+  const jobs=Array.from({length:n},()=>['memo',0,true]);
+  const v=game();period(v,jobs);
+  const review=careerInfo(v).history[0];
+  assert.equal(review.score,n<4?0:-4);
+  if(n===4){
+   for(const points of [-1,0]){
+    const a=game();period(a,[...jobs.slice(0,3),['memo',points,false]]);
+    assert.equal(careerInfo(a).history[0].score,points);
+   }
+  }
+ }
+ for(const [n,grade] of [[-4,'D'],[-3,'C'],[-1,'C'],[0,'B'],[4,'B'],[5,'A'],[7,'A'],[8,'S']]){
+  const job=['memo',Math.sign(n)],v=game();period(v,Array(Math.abs(n)).fill(job));
+  assert.equal(careerInfo(v).history[0].grade,grade);
+ }
+ for(const [id,win] of Object.entries(careerPoints)){
+  for(const n of [-2,-1,0,1,2,3]){
+   const v=game();
+   assert(!careerRecord(v,id,n));
+   workEngaged(v);
+   assert.equal(careerRecord(v,id,n),n===win||n===0||n===(win===3?-2:-1));
+   ensure(v);
+   if(n===0){
+    assert(!careerRecord(v,id,win));
+    assert(!careerRecord(v,'memo',0,true));
+    assert.equal(careerInfo(v).handled,1);
+   }
+  }
+ }
+ // T542–544. Only a proven personal absence is recoverable.
+ for(const reason of ['p','l','lp','']){
+  const v=game();const first=day(v,A[0],reason);
+  assert.equal(first.salary,reason?7:8);
+  day(v,A[1]);days(v,8);
+  const info=careerInfo(v);
+  assert.equal(info.history[0].recovered,Number(reason==='p'));
+  assert.equal(info.late,Number(reason.includes('l')));
+  assert.equal(v.work.service,10);assert.equal(v.work.leave,1);
+  assert.equal(workInfo(v).rank,reason.includes('l')?'平社員':'主任');
+ }
+ {
+  const v=game();day(v,A[0],'p');day(v,A[1],'p');days(v,8);
+  assert.equal(careerInfo(v).personal,1);
+  period(v,[]);days(v,2);day(v,A[0]);
+  assert.equal(workInfo(v).untilRank,8);
+  assert.equal(workInfo(v).untilBonus,17);assert.equal(careerInfo(v).untilReview,7);
+  assert.equal(careerInfo(v).score,3);
+  day(v,A[1]);days(v,6);assert.equal(workInfo(v).rank,'係長');
+  assert.equal(v.work.delayed,0);
+ }
+ // T545–548, T562. All 25 pairs, previous salary and no payout replay.
+ const choices={S,A,B:[],C:[['memo',-1]],D};
+ for(const a of Object.keys(choices))for(const b of Object.keys(choices)){
+  const v=game();assert.equal(period(v,choices[a]).bonus,0);
+  assert.equal(careerRecommendation(v),'');
+  assert.equal(careerInfo(v).bonusEstimate,18+careerAdjust[a]);
+  const result=period(v,choices[b]),total=18+careerAdjust[a]+careerAdjust[b];
+  assert.equal(result.bonus,total);
+  assert.equal(careerInfo(v).bonusEstimate,18);
+  assert.equal(careerRecommendation(v),a+b==='SS'?'lead':a+b==='DD'?'poor':
+   'SA'.includes(a)&&'SA'.includes(b)?'support':'');
+  assert.deepEqual(v.finance.rows.filter(r=>r[3]==='bonus').map(r=>r[4]),[total]);
+  assert.equal(careerInfo(v).history.length,2);
+  for(const key of ['score','grade','adjust','service','recovered']){
+   const bad=copy(v);bad.work.career.history[1][key]=99;assert(!validWork(bad));
+  }
+ }
+ {
+  const v=game('BBBBB');assert.equal(v.work.service,50);
+  const pay=period(v,A);assert.equal(pay.base,10);assert.equal(pay.bonus,22);
+  assert.equal(workInfo(v).rank,'課長');assert.equal(workInfo(v).base,11);
+ }
+ {
+  const v=game('BSA');assert.equal(careerRecommendation(v),'support');
+  const d=game('DBDD');assert.equal(careerRecommendation(d),'poor');
+ }
+ // T547. A v0.114 save has no retroactive scores, bonus or recovery.
+ {
+  const v=game('B');days(v,7);delete v.work.career;v.work.delayed=1;ensure(v);
+  day(v,A[0]);day(v,A[1]);const q=day(v);assert.equal(q.bonus,20);
+  const c=careerInfo(v);assert.equal(c.unknown,1);assert.equal(c.history.length,1);
+  assert.equal(c.history[0].recovered,0);assert.equal(careerRecommendation(v),'');
+ }
+ // T564–565. Forty worked shifts, not game or real calendar days.
+ {
+  const v=game('SS');careerDecline(v);
+  period(v,D);period(v,D);assert.equal(careerRecommendation(v),'poor');
+  period(v,A);day(v,A[0]);day(v,A[1]);days(v,7);assert.equal(careerRecommendation(v),'');
+  day(v);assert.equal(careerRecommendation(v),'support');
+ }
+ // T567–570. Protection against demotion, retroactive pay and double jumps.
+ for(const [n,grade] of [[0,2],[20,3],[30,4],[60,4],[100,4]]){
+  const v=game();days(v,n);duty(v);const before=workInfo(v);
+  assert(careerAppoint(v,grade));assert(!careerAppoint(v,grade));ensure(v);
+  assert.equal(workInfo(v).base,8+grade);assert.equal(v.work.accrued,before.accrued);
+  assert.equal(v.work.service,n);assert.equal(careerInfo(v).dutyLeft,20);
+  days(v,20);assert.equal(careerInfo(v).dutyLeft,0);
+  assert.equal(workInfo(v).gradeIndex,grade);
+  if(n===20){
+   assert.equal(workInfo(v).untilRank,60);
+   days(v,60);assert.equal(workInfo(v).rank,'部長');
+  }
+ }
+ {
+  const v=game('SS');assert(workChange(v,'start'));assert(workChange(v,'finish'));
+  assert(careerAppoint(v,3));assert.equal(workInfo(v).salary,9);ensure(v);
+  close(v);assert.equal(careerInfo(v).dutyLeft,20);assert.equal(workInfo(v).salary,11);
+ }
+ // A second posting after returning from the countryside keeps the first
+ // appointment's record, even when both transfers skip grades.
+ {
+  const v=game('SS');assert(careerAppoint(v,3));days(v,20);duty(v);
+  assert(careerAppoint(v,4));assert.equal(careerInfo(v).dutyLeft,20);
+  ensure(v);assert.equal(workInfo(v).gradeIndex,4);
+  assert.equal(v.work.letters.length,3);
+ }
+ // A cat interaction before leaving the house does not make the shift
+ // complete. A report day may shorten remaining time, never undo edits.
+ {
+  const v=game('SS');day(v);assert(workSpend(v,170));workEngaged(v);
+  assert(careerAppoint(v,3));assert(careerInfo(v).report);
+  assert.equal(workInfo(v).remaining,0);assert(!workSpend(v,10));ensure(v);
+  assert.equal(workInfo(v).salary,11);close(v);assert.equal(careerInfo(v).dutyLeft,19);
+ }
+ // T571–575. The duty-day budget survives save/load, leave and retirement.
+ {
+  const v=game('SS');careerAppoint(v,3);
+  const week=[];
+  for(let i=0;i<5;i++)week.push(day(v).available);
+  assert.deepEqual(week,[180,120,180,180,120]);assert.equal(careerInfo(v).dutyLeft,15);
+  duty(v);assert(planLeave(v,v.day+1,'cat'));day(v);assert.equal(workInfo(v).place,'有休');
+  assert(!careerInfo(v).report);close(v);assert.equal(careerInfo(v).dutyLeft,14);
+  days(v,3);duty(v);day(v);v.freeBonus=10;
+  assert(careerInfo(v).report);assert.equal(workInfo(v).available,130);
+  assert(workSpend(v,120));assert(!workSpend(v,20));ensure(v);
+  assert.equal(workInfo(copy(v)).remaining,10);
+  const left=careerInfo(v).dutyLeft;
+  assert(fireChoice(v,'apply'));close(v);
+  while(v.fire.mode!=='off')close(v);
+  assert.equal(careerInfo(v).dutyLeft,left);assert.equal(workInfo(v).rank,'課長');
+  assert(fireChoice(v,'return'));close(v);assert.equal(workInfo(v).base,11);
+  days(v,left-1);assert.equal(careerInfo(v).dutyLeft,1);day(v);
+  assert.equal(careerInfo(v).manager,false);assert.equal(workInfo(v).base,11);
+  duty(v);assert.equal(workInfo(v).available,180);
+ }
+ console.log('営業部　15本・判定の境界・査定25組・賞与・昇進回復・推薦・二階級特進・立て直し・旧記録と復職 OK');
+}.toString()+')()')(assert);

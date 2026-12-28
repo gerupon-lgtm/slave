@@ -669,6 +669,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   assert(['guest','claws','assembly','complete','rampage','quiz-start','quiz-clock','quiz-correct'].every(canListen));
   assert(!canListen('failure')&&!canListen('quiz-incorrect'));
   settings.heard=['opening'];
+  unlockSongs('office','sales','proof');
   const guest=(i,phase)=>trackSceneSongs({...v,scene:'care',visit:{kind:'guest',i,phase}});
   guest(0,'arrive');guest(9,'delivery');assert(!canListen('guest'));
   guest(0,'meet');assert(canListen('guest'));

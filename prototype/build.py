@@ -1,4 +1,5 @@
 from pathlib import Path
+from runpy import run_path
 import base64
 import argparse
 import shutil
@@ -6,7 +7,7 @@ import json
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.114.0'
+version = '0.115.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -52,7 +53,7 @@ tracks = sorted((src / 'music').glob('*.mp3')) + karuta_tracks
 (dest / 'music').mkdir(exist_ok=True)
 for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
-model = read('diary.js')+'\n'+read('company.js')+'\n'+read('watch.js')+'\n'+read('calendar.js')+'\n'+read('social.js')+'\n'+read('offer.js')+'\n'+read('fan-mail.js')+'\n'+read('privacy.js')+'\n'+read('nyasa.js')+'\n'+read('fire.js')+'\n'+read('clinic.js')+'\n'+read('finance.js')+'\n'+read('work.js')+'\n'+read('living.js')+'\n'+read('cat-appearance.js')+'\n'+read('jigsaw.js')+'\n'+read('claws.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
+model = read('diary.js')+'\n'+read('company.js')+'\n'+read('watch.js')+'\n'+read('calendar.js')+'\n'+read('social.js')+'\n'+read('offer.js')+'\n'+read('fan-mail.js')+'\n'+read('privacy.js')+'\n'+read('nyasa.js')+'\n'+read('fire.js')+'\n'+read('clinic.js')+'\n'+read('finance.js')+'\n'+read('work.js')+'\n'+read('sales-data.js')+'\n'+read('living.js')+'\n'+read('cat-appearance.js')+'\n'+read('jigsaw.js')+'\n'+read('claws.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('branch.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
 drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('scratch-art.js')+'\n'+read('moment-art.js')+'\n'+read('guest-art.js')+'\n'+read('jigsaw-art.js')+'\n'+read('claw-art.js')+'\n'+read('plane-art.js')+'\n'+read('box-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
 def karuta_page(home=False):
     # The main game supplies its own coat atlas, music and result sounds.
@@ -83,7 +84,8 @@ if args.race:
             .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
 edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
-checks = read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
+sales_bundle = run_path(str(src / 'sales/bundle.py'))['bundle'](src)
+checks = read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
 receive = read('receive.js').replace("'@RECEIVE_VIEW@'",json.dumps(read('receive.html'),ensure_ascii=False))
 if args.rally:
     # Share the court, mouse sprite, rules and music player without booting the home.
@@ -95,9 +97,9 @@ if args.rally:
         shutil.copyfile(src / 'music' / track, music / track)
     page = read('rally.html').replace('@GAME@','\n'.join([*scripts, receive])).replace('@VER@',version)
     (args.rally / 'index.html').write_text(page, encoding='utf-8')
-html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('review.css')+'\n'+read('finance.css')+'\n'+read('watch.css')+'\n'+read('social.css')+'\n'+read('offer.css')+'\n'+read('fan.css')+'\n'+read('nyasa.css')+'\n'+read('fire.css')+'\n'+read('clinic.css')+'\n'+read('work.css')+'\n'+read('living.css')+'\n'+read('goods-storage.css')+'\n'+read('phone.css')+'\n'+read('diary.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
+html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIALOG_STYLE@',read('dialog.css')+'\n'+read('review.css')+'\n'+read('finance.css')+'\n'+read('watch.css')+'\n'+read('social.css')+'\n'+read('offer.css')+'\n'+read('fan.css')+'\n'+read('nyasa.css')+'\n'+read('fire.css')+'\n'+read('clinic.css')+'\n'+read('work.css')+'\n'+read('branch.css')+'\n'+read('living.css')+'\n'+read('goods-storage.css')+'\n'+read('phone.css')+'\n'+read('diary.css')).replace('@MODEL@',model).replace('@DRAW@',drawing)
         .replace('@REACTIONS@',data('race-reactions.png')).replace('@CAT@',data('monaka.png')).replace('@HOME@',data('home.png')).replace('@HAND@',data('hand.png'))
-        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('claw-ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('finance-ui.js')+'\n'+read('company-ui.js')+'\n'+read('watch-ui.js')+'\n'+read('calendar-ui.js')+'\n'+read('social-ui.js')+'\n'+read('offer-ui.js')+'\n'+read('fan-ui.js')+'\n'+read('privacy-ui.js')+'\n'+read('nyasa-ui.js')+'\n'+read('fire-ui.js')+'\n'+read('clinic-ui.js')+'\n'+read('work-ui.js')+'\n'+read('work-art.js')+'\n'+read('living-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('diary-art.js')+'\n'+read('diary-ui.js')+'\n'+read('phone.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('jigsaw-ui.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+karuta+'\n'+read('events.js')))
+        .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('claw-ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('branch-ui.js')+'\n'+read('finance-ui.js')+'\n'+read('company-ui.js')+'\n'+read('watch-ui.js')+'\n'+read('calendar-ui.js')+'\n'+read('social-ui.js')+'\n'+read('offer-ui.js')+'\n'+read('fan-ui.js')+'\n'+read('privacy-ui.js')+'\n'+read('nyasa-ui.js')+'\n'+read('fire-ui.js')+'\n'+read('clinic-ui.js')+'\n'+read('work-ui.js')+'\n'+read('sales-ui.js')+'\n'+read('work-art.js')+'\n'+read('living-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('diary-art.js')+'\n'+read('diary-ui.js')+'\n'+read('phone.js')+'\n'+read('journal.js')+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('jigsaw-ui.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+karuta+'\n'+sales_bundle+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
 if args.normal:

@@ -9,7 +9,9 @@ const residences={
 };
 const homeIds=Object.keys(residences),homeIncome=8;
 const homeId=v=>v.residence??'studio';
-const dwelling=v=>residences[homeId(v)];
+// The regional house reuses the same rooms and keeps all historical home IDs.
+const ruralHouse={...residences.house,name:'庭付き二階建て',rent:1,detail:'窓の外は田んぼ。２階からは山と庭の小鳥が見える。'};
+const dwelling=v=>v.budget?.companyHouse&&homeId(v)==='house'?ruralHouse:residences[homeId(v)];
 // Logical room coordinates shared by actors, scenery and pointer targets.
 const roomLayouts=Object.fromEntries(homeIds.map(id=>{
  const garden=id==='garden',annex=['loft','house'].includes(id);
@@ -88,16 +90,18 @@ function movingPrice(to,reason){
  return reason==='transfer'?fee-Math.floor(fee/2):fee;
 }
 function deferOffer(v){
- if(wallet(v).offer===v.day)v.budget={...wallet(v),offer:0,nextOffer:v.day+1};
+ if(wallet(v).offer===v.day&&!v.budget.branch)v.budget={...wallet(v),offer:0,nextOffer:v.day+1};
 }
 function checkTransfer(v){
  if(privacyRequired(v)||!fireEmployed(v))return;
+ if(typeof branchCheck==='function')return branchCheck(v);
  const b=wallet(v);
  if(!b.offer&&v.day>=(b.nextOffer??3)&&workInfo(v).duty)v.budget={...b,offer:v.day};
 }
 function properties(v,transfer){
  const ids=homeIds.filter(id=>id!==homeId(v));
  if(!transfer)return ids;
+ if(wallet(v).branch&&branchLocal(wallet(v)))return ['house'];
  const b=wallet(v),first=(Math.floor(b.offer/5)+b.count)%ids.length;
  return [ids[first],ids[(first+2)%ids.length]];
 }
@@ -125,12 +129,16 @@ function housingBlock(v){
 }
 function declineTransfer(v){
  if(!wallet(v).offer||v.relocation)return false;
- v.budget={...wallet(v),offer:0,nextOffer:v.day+10};note(v,moveLines.decline);return true;
+ if(['support','lead'].includes(v.budget.branch?.kind))careerDecline(v);
+ v.budget={...wallet(v),offer:0,nextOffer:v.day+10};
+ delete v.budget.branch;
+ note(v,moveLines.decline);return true;
 }
 function beginRelocation(v,to,reason){
  if(housingBlock(v)||!['own','transfer','tour','privacy'].includes(reason))return false;
  const tour=reason==='tour',transfer=reason==='transfer',b=wallet(v);
  if(tour&&to!==homeId(v))return false;
+ if(transfer&&b.branch&&(b.branch.step!=='confirm'||b.branch.to!==to||branchBlock(v)))return false;
  if(reason==='privacy'){
   if(!privacyDue(v)||!homeIds.includes(to)||moveReserve(v)!==movingPrice(to,reason))return false;
  }else if(!tour&&(privacyRequired(v)||!properties(v,transfer).includes(to)||(transfer&&!b.offer)||b.coins<movingPrice(to,reason)))return false;
@@ -151,6 +159,7 @@ function arriveHome(s){
  if(j.reason==='privacy'){
   if(!payReservedMove(s,movingPrice(j.to,j.reason)))return;
  }else if(!payCoins(s,movingPrice(j.to,j.reason),j.reason==='transfer'?'転勤の自己負担':'引っ越し','move'))return;
+ if(typeof branchArrive==='function')branchArrive(s,j);
  s.budget={...s.budget,count:b.count+1,offer:0,nextOffer:s.day+10};
  livingMove(s);watchMove(s);
  guestMove(s);s.residence=j.to;fanMove(s);privacyMove(s);
@@ -164,6 +173,7 @@ function arriveHome(s){
  j.owner={...s.p};j.target={...s.p};j.cat={...s.cat};
  j.hide=j.to==='two'?1+Math.floor(Math.random()*2):dwelling(s).rooms.length-1;
  relocatePhase(j,'unpack');note(s,arrivalLine(j.to));
+ if(s.budget.companyHouse)note(s,'猫ヶ岳　庭に小鳥が来た。'+s.name+'はさっそく２階の窓へ。');
 }
 const roomIndex=p=>Math.floor(p.x/360);
 const roomLimit=s=>dwelling(s).rooms.length*360;
@@ -191,6 +201,12 @@ function housingChoice(s,id){
  if(m==='lure'&&Object.hasOwn(carrierTools,id))return tryCarrier(s,id);
  if(m==='lure'&&id==='switch'){j.other=!j.other;return true}
  if(j.reason!=='privacy'&&id==='cancel'&&['pack','tape','hide','lure','ready'].includes(m)){
+  if(j.reason==='transfer'&&s.budget.branch?.step==='letter'){
+   // Cancellation before departure does not incur the recommendation refusal cooldown.
+   delete s.budget.branch;
+   s.budget.offer=0;s.budget.nextOffer=s.day+10;
+   j.cancelled=true;
+  }
   relocatePhase(j,'return');return true;
  }
  if(id==='pack'&&m==='pack'&&j.t>=1){
@@ -252,7 +268,10 @@ function tickHousing(s,dt){
    j.cat={x:j.owner.x-33,y:j.owner.y-28};j.right=true;
    if(dist(j.owner,j.target)<1)finishCarrierAttempt(s);
   }else if(walkHome(j,{x:184,y:238},j.attempt.id==='wand'?190:146,dt))finishCarrierAttempt(s);
- }else if(m==='depart'&&t>=1.4)arriveHome(s);
+ }else if(m==='depart'&&t>=1.4){
+  if(j.reason==='transfer'&&typeof branchCommitArrival==='function')branchCommitArrival(s);
+  else arriveHome(s);
+ }
  else if(m==='search'){
   if(walkHome(j,spot,197,dt)&&dist(j.owner,j.cat)<98)relocatePhase(j,'shy');
  }else if(m==='explore'){
@@ -266,7 +285,7 @@ function tickHousing(s,dt){
   walkHome(j,goal,184,dt);
   j.hide=roomIndex(j.cat);
  }else if(m==='return'&&t>=.65){
-  const home=j.reason!=='tour'&&homeId(s)===j.to;
+  const home=!j.cancelled&&j.reason!=='tour'&&homeId(s)===j.to;
   delete s.relocation;
   if(home){
    s.cat={x:147,y:223};s.p={x:223,y:245};
@@ -290,6 +309,7 @@ function validHousing(s){
  }
  const int=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
  if(b!==undefined&&(!b||!isCoins(b.coins)||(b.nextOffer!==undefined&&!int(b.nextOffer,1e7+10))||!int(b.count,1e8)||!int(b.lastRent,6)||!int(b.offer,s.day)))return false;
+ if(typeof validBranch==='function'&&!validBranch(s))return false;
  if(j===undefined)return true;
  if(!j||!homeIds.includes(j.from)||!homeIds.includes(j.to)||!relocationSteps.includes(j.stage)||
   !['own','transfer','tour','privacy'].includes(j.reason)||s.scene!=='room'||s.flow||s.thrill||s.chore||s.action||s.target||
@@ -302,7 +322,11 @@ function validHousing(s){
  const tour=j.reason==='tour',old=oldSteps.includes(j.stage);
  const privacy=j.reason==='privacy';
  if(privacy&&(old?!privacyDue(s)||moveReserve(s)!==movingPrice(j.to,j.reason):s.privacy?.stage!=='moved'))return false;
- if(!privacy&&tour!==(j.from===j.to)||tour&&!['tour','return'].includes(j.stage)||!tour&&j.stage==='tour')return false;
+ // A city house and the company house have the same floor plan, at different addresses.
+ const samePlan=j.reason==='transfer'&&j.from==='house'&&j.to==='house'&&
+  (old?b?.branch&&branchLocal(b):b?.rural||j.cancelled);
+ if(j.cancelled!==undefined&&(j.cancelled!==true||j.stage!=='return'||j.reason!=='transfer'))return false;
+ if(!privacy&&!samePlan&&tour!==(j.from===j.to)||tour&&!['tour','return'].includes(j.stage)||!tour&&j.stage==='tour')return false;
  if(j.stage==='return'?![j.from,j.to].includes(homeId(s)):homeId(s)!==(old?j.from:j.to))return false;
  if(!tour&&!old&&j.stage!=='return'&&(!b||b.count===0||b.offer))return false;
  if(!privacy&&old&&(wallet(s).coins<movingPrice(j.to,j.reason)||j.reason==='transfer'&&(!wallet(s).offer||!properties(s,true).includes(j.to))))return false;

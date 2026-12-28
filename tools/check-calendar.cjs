@@ -31,6 +31,8 @@ async function run(browser,width){
   await click('work-start');
   await page.locator('#panel [data-act="work-scene"]').click();
   await page.locator('#panel [data-act="work-finish"]').click();
+  if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
+  assert.equal(await page.evaluate(()=>s.work.phase),'done');
   await page.evaluate(()=>workMenu());await click('work-more');
   await click('office-menu');await snapshot('company');
   await page.evaluate(()=>{
@@ -46,6 +48,8 @@ async function run(browser,width){
   await page.locator('#panel [data-act="work-watch"]').click();await snapshot('watch');
   await page.locator('#panel [data-act="work-back"]').click();
   await page.locator('#panel [data-act="work-finish"]').click();
+  if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
+  assert.equal(await page.evaluate(()=>s.work.phase),'done');
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
   await page.evaluate(()=>{
    s.company.peer.stage='friends';

@@ -356,6 +356,7 @@ document.addEventListener('click',e=>{
  signalDown=null;activate(id,style);hud();
 });
 document.addEventListener('keydown',e=>{
+ if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(receiveView&&!popup.open)return;
  if(!popup.open&&(e.key.startsWith('Arrow')||e.key===' '||e.key==='Enter'))dismissResume();
  screenLight.retry();
@@ -428,6 +429,7 @@ $('file').onchange=async e=>{
  try{preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(typeof salesPlaying!=='undefined'&&salesPlaying){SalesGames.pause();save();return}
  if(receiveView&&!popup.open){receiveView.freeze();save();return}
  if(handSource!=null)handUp(handSource,true);
  stopGoodsCue();
@@ -550,6 +552,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}
  if(!trial&&started&&!fromTitle&&!document.hidden&&!blocked)calendarFrame(now);
  if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}
  if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
@@ -566,7 +569,10 @@ function loop(now){
    }
    resumeHold=null;dt=0;
   }
-  if(!trial&&started&&typeof workFrame==='function'&&workFrame(dt)){
+  if((!trial&&started||trial&&currentCheck?.id.startsWith('job-'))&&typeof workFrame==='function'&&workFrame(dt)){
+   if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}
+   if(workDesk(s)&&!workLunch(s))unlockSongs('office');
+   syncMusic();
    if(now-savedAt>2500){save();savedAt=now}
    drawLive(now);hud();requestAnimationFrame(loop);return;
   }

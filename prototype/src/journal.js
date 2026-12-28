@@ -16,7 +16,7 @@ for(const job of Object.values(offerTypes))for(const result of Object.values(off
 for(const [gift,,line] of Object.values(fanGifts))topicByText.set(gift+'　'+line,'media');
 function topicFor(text){
  if(text.startsWith('通院　'))return 'clinic';
- if(/^(月収　|辞令　|復職　|退職　|今朝は管理会社|朝寝坊３日目。|家で過ごす朝が30日。)/.test(text)||text.endsWith('と朝のひなたを分け合うのも、今日で10日目。'))return 'company';
+ if(/^(営業部　|仕事　|給与　|業績評価 |昨日は本社への報告|営業所の立て直し|月収　|辞令　|復職　|退職　|今朝は管理会社|朝寝坊３日目。|家で過ごす朝が30日。)/.test(text)||text.endsWith('と朝のひなたを分け合うのも、今日で10日目。'))return 'company';
  if(/^(見守りで初めて見た姿　|ただいま。)/.test(text))return 'room';
  if(/^(事務所経由で、|管理会社から|問い合わせが収まった。|家族と荷物は新居へ。|「発売に間に合わないため、|掲載された雑誌が届いた。|テレビの向こうにも、)/.test(text))return 'media';
  if(text.startsWith('来客　')||text.startsWith('引っ越し前日、ご近所さん'))return 'guests';

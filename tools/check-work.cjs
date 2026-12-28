@@ -44,6 +44,8 @@ async function run(browser,width){
   assert.equal(await page.evaluate(()=>s.work.desk.caught),300);
   await wait();await snapshot('caught');
   await desk('finish');
+  if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
+  assert.equal(await page.evaluate(()=>s.work.phase),'done');
   await page.evaluate(()=>{if(!tomorrow(s,true)||!save(true))throw Error(problem);close();s.clock=510*60;workFrame(0);workFrame(20)});
   await wait();await snapshot('desk');
   assert(await page.evaluate(()=>workDesk(s)&&s.work.desk.office));

@@ -99,7 +99,7 @@ function fireSchedulePage(){
 function fireReturnPage(){
  if(s.fire?.mode!=='off')return fireMenu();
  const w=workInfo(s),short=fireShort(s);
- firePage('復職するには','<div class="fireCard">'+workBadge()+'<div><b>'+w.rank+'に復職</b><small>基本給 '+(8+workRankIndex(w.service-(w.delayed||0)))+' コイン／日</small></div></div>'+
+ firePage('復職するには','<div class="fireCard">'+workBadge()+'<div><b>'+w.rank+'に復職</b><small>基本給 '+(8+w.gradeIndex)+' コイン／日</small></div></div>'+
   '<p>勤務実績 '+w.service+'日'+(w.nextRank?'　'+w.nextRank+'まであと '+w.untilRank+'勤務日':'')+
   '<br>有休０日　次の付与まで10勤務日</p>'+
   '<p>明日は在宅勤務の予定。始業前なら出社に変更できます。初めの給料は復職した日の翌朝です。</p>'+

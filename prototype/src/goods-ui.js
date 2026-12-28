@@ -52,7 +52,7 @@ function goodsCard(id,text,act=''){
  return act?btn(act,body,'product'):'<div class="product">'+body+'</div>';
 }
 function closetStatus(v,r){
- if(r.ship&&r.ship!=='opened')return {road:(r.day+1)+'日目に配達予定',bell:'配達員が玄関にいます',out:'置き配・ドアの外',in:'玄関の中・未開封'}[r.ship];
+ if(r.ship&&r.ship!=='opened')return {road:parcelDay(v,r)+'日目に配達予定',bell:'配達員が玄関にいます',out:'置き配・ドアの外',in:'玄関の中・未開封'}[r.ship];
  if(r.state==='gone')return '下取り済み';
  if(r.state==='packed')return '未開封';
  if(r.state==='stored')return '押し入れ';
@@ -129,11 +129,11 @@ function showProduct(id,trade=0,source=null){
   purchaseOptions(s,paid,q,'goods-fund-');
  const word=use?'無料で受け取る':'購入する';
  const ordered=!use&&s.gameStart&&!trial;
- const choices=left<0n?'':ordered?btn('goods-commit','注文する　明日配達','sun'):(reason?'<p>'+reason+'　今は保管できます。</p>':
+ const choices=left<0n?'':ordered?btn('goods-commit','注文する　'+(parcelDelay(s)?(1+parcelDelay(s))+'日後':'明日')+'配達','sun'):(reason?'<p>'+reason+'　今は保管できます。</p>':
   btn('goods-commit',use?'無料で受け取って設置':'購入して今すぐ置く','sun'))+
   row(btn('goods-shelve',word+'<small>開封して保管</small>'),btn('goods-pack',word+'<small>開封はあとで</small>'));
  const prev=goodsInRoom(c,slot);
- const reminder=ordered?'<p>配達予定　'+(s.day+1)+'日目　シロネコ急便</p>':prev&&old!==prev?'<small>今すぐ置くと、前の「'+goodsCatalog[prev.id][1]+'」は'+
+ const reminder=ordered?'<p>配達予定　'+parcelDay(s)+'日目　シロネコ急便</p>':prev&&old!==prev?'<small>今すぐ置くと、前の「'+goodsCatalog[prev.id][1]+'」は'+
   (goodsUnopened(s,prev)?'未開封のまま':'')+'押し入れに残ります。</small>':'';
  display('goodsConfirm','<section class="estate stock">'+heading(use?'お祝いを選ぶ':'購入の確認')+
   goodsCard(id,use?'無料':cost+' コイン')+keep+price+reminder+
@@ -328,7 +328,7 @@ function goodsAction(id){
  if(ordered){
   const receipt=s.closet.items.at(-1);
   display('goodsStore','<section class="estate stock">'+heading('注文しました')+
-   goodsCard(item,'シロネコ急便　'+(s.day+1)+'日目に配達予定')+
+   goodsCard(item,'シロネコ急便　'+parcelDay(s)+'日目に配達予定')+
    '<div class="ledger">支払い '+receipt.paid+' コイン<br>ふだんの財布 '+coinDisplay(wallet(s).coins)+' コイン'+
     (pocket?'<br>'+esc(pocket.name)+' '+coinDisplay(pocket.coins)+' コイン':'')+'</div>'+
    btn('back','スマホをしまう','mint')+btn('goods-orders','注文したものを見る','link')+'</section>');

@@ -55,6 +55,8 @@ function scheduledVisitor(v){
  const options=[0,0,1,1,1,1,2,2,3,3,4,4,5,5,5,5,6,7,8,9,9];
  if(b.next===v.day)return 5;
  const i=options[(b.seed+v.day*11)%28]??-1;
+ // In the mountains, fewer drop-ins. Keep promised visits and deliveries.
+ if(v.budget?.rural&&i<9&&(v.day+b.seed)%3===0)return -1;
  return i===5&&b.next>v.day?-1:i;
 }
 // v0.107.0 also allowed a manually requested courier. A pending order from

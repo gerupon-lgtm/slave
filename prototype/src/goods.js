@@ -170,11 +170,12 @@ function validCloset(v){
  if(!object(c,['items','box'])||!Array.isArray(c.items)||!c.items.length)return false;
  const room=new Set(),paid=new Set(),gifts=new Set(),traded=new Set();
  for(const [i,r] of c.items.entries()){
-  if(!object(r,['id','day','paid','gift','via','state','lock','reaction','uses','again','kit','ship'])||
+  if(!object(r,['id','day','paid','gift','via','state','lock','reaction','uses','again','kit','ship','delay'])||
      typeof r.id!=='string'||!Object.hasOwn(goodsCatalog,r.id)||
      !['room','stored','packed','gone'].includes(r.state)||
+     r.delay!==undefined&&(!r.ship||![1,2].includes(r.delay))||
      r.ship!==undefined&&(!r.day||r.gift!==undefined||!['road','bell','out','in','opened'].includes(r.ship)||
-       r.ship!=='road'&&r.day>=v.day||r.ship!=='opened'&&r.state!=='packed')||
+       r.ship!=='road'&&parcelDay(v,r)>v.day||r.ship!=='opened'&&r.state!=='packed')||
      r.lock!==undefined&&(r.lock!==true||r.state==='gone')||
      (r.state==='packed'?typeof r.reaction!=='boolean':r.reaction!==undefined)||
      r.kit!==undefined&&(r.kit!==true||r.id!=='small'||r.state!=='stored'&&r.state!=='gone'))return false;
@@ -353,7 +354,7 @@ function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',sour
  }
  const r={id,day:v.day,paid,state:where==='stored'?'stored':'packed'};
  if(grant)r.gift=grant;
- if(ordered)r.ship='road';
+ if(ordered){r.ship='road';routeParcel(v,r)}
  if(old)r.via=trade;
  if(r.state==='packed')r.reaction=random()<(v.nature==='sensitive'?.42:.28);
  else if(id==='small')r.kit=true;
@@ -367,6 +368,17 @@ function installGoods(v,id,grant='',random=Math.random,trade=0,where='room',sour
 }
 // The receipt is the parcel. Reading a notice never collects or opens it.
 // Gifts and legacy unopened inventory have no shipping leg.
+// Dispatch the following morning. Only same-day orders may still be rerouted.
+function parcelDelay(v){return v.budget?.rural?1+v.day%2:0}
+function parcelDay(v,order){
+ return order?order.day+1+(order.delay??0):v.day+1+parcelDelay(v);
+}
+function routeParcel(v,order){
+ if(order.ship!=='road'||order.day!==v.day)return;
+ const delay=parcelDelay(v);
+ if(delay)order.delay=delay;
+ else delete order.delay;
+}
 function hasPackage(v,stage){return v.closet?.items.some(r=>r.ship===stage)??false}
 function parcelNotice(v){
  setNotice(v,'parcel',hasPackage(v,'bell')||hasPackage(v,'out')||hasPackage(v,'in'));
@@ -376,9 +388,11 @@ function advanceOrders(v,end=''){
  const office=end==='office'||workDesk(v)&&v.work.desk.office;
  let message='';
  for(const r of v.closet.items){
-  if(r.day>=v.day)continue;
-  if(r.ship==='road'||r.ship==='bell'&&(end||r.day+1<v.day)){
-   r.ship=office||end||r.day+1<v.day?'out':'bell';
+  if(!r.ship)continue;
+  const due=parcelDay(v,r);
+  if(due>v.day)continue;
+  if(r.ship==='road'||r.ship==='bell'&&(end||due<v.day)){
+   r.ship=office||end||due<v.day?'out':'bell';
    message=r.ship==='out'?'シロネコ急便　玄関先に置き配が届きました。':'ピンポーン！　シロネコ急便です。';
   }
   if(end==='office'&&r.ship==='out'){

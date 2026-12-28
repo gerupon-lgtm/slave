@@ -68,6 +68,26 @@ function homeTrim(id,furnished){
  }
 }
 const stepY=n=>210-12*n;
+// Local coordinates within the 151 × 63 window shared with windowSky.
+function countryView(period){
+ const [far,near,field,water]=[
+  ['#70a6a3','#46876c','#bbcb54','#c4e3cf'],['#66a2b9','#38867b','#abd444','#82d8e4'],
+  ['#a16375','#754e71','#dd9e45','#ffca82'],['#403a65','#262640','#364958','#586183']
+ ][period];
+ for(let x=106;x<257;x+=3){
+  const crest=Math.floor(Math.min(Math.abs(x-141)*.58+19,Math.abs(x-185)*.49+30,Math.abs(x-235)*.5+16));
+  r(x,crest,4,52-crest,far);
+  const y=Math.floor(37+7*Math.cos(x*.066));
+  r(x,y,4,52-y,near);
+ }
+ r(106,49,151,14,field);r(106,53,151,2,water);r(106,59,151,3,water);
+ for(let x=114;x<254;x+=26){r(x,51,3,6,field);r(x-3,58,5,5,field)}
+ if(period!==3){
+  for(const [x,y] of [[156,12],[167,18],[171,9]]){
+   r(x,y,3,2,ink);r(x+5,y,3,2,ink);r(x+3,y+2,2,2,ink);
+  }
+ }else for(const x of [125,163,176,203,229])r(x,49+x%9,2,2,'#fff39f');
+}
 function drawHomeSection(id,index,v=s){
  const h=residences[id],name=h.rooms[index];
  if(index===0){roomBase(id,0,v);hallway({door:'shut'});return}
@@ -80,7 +100,11 @@ function drawHomeSection(id,index,v=s){
   studioRoom();r(0,0,360,146,h.wall);r(0,137,360,9,ink);
   for(let x=0;x<360;x+=19)r(x,0,3,136,'#ffffff22');
   block(123,19,114,92,cream);block(130,26,100,76,'#79c5db');
-  r(131,77,98,24,'#77ae75');r(180,26,4,76,cream);r(130,62,100,4,cream);
+  r(131,77,98,24,'#77ae75');
+  if(id==='house'&&v?.budget?.rural){
+   g.save();g.translate(131,27);g.scale(98/151,74/63);g.translate(-106,0);countryView(1);g.restore();
+  }
+  r(180,26,4,76,cream);r(130,62,100,4,cream);
   if(name.includes('寝室')){
    block(33,116,152,79,'#a65143');block(34,126,151,61,cream);
    block(38,131,44,46,'#ffdc9c');block(86,125,100,63,'#c85164');r(91,130,12,52,'#ed8993');
@@ -188,7 +212,7 @@ function drawHidingCat(v,spot,lift,listening){
 function drawHousing(v){
  const j=v.relocation,m=j.stage,t=j.t,id=homeId(v),h=dwelling(v),left=cameraLeft(v);
  if(m==='return'&&t>=.35){
-  const arrived=j.reason!=='tour'&&homeId(v)===j.to;
+  const arrived=!j.cancelled&&j.reason!=='tour'&&homeId(v)===j.to;
   const room={...v,relocation:null};
   if(arrived){room.cat={x:147,y:223};room.p={x:223,y:245}}
   paintRoom(room);g.save();g.globalAlpha=1-smooth(t,.35,.65);r(0,0,360,360,ink);g.restore();return;
@@ -259,4 +283,41 @@ function drawHousing(v){
  const shade=m==='depart'?smooth(t,.25,1.4):m==='unpack'?1-smooth(t,0,.9):m==='return'?smooth(t,0,.35):0;
  if(shade){g.globalAlpha=shade;r(0,0,360,360,ink)}
  g.restore();
+}
+
+// Souvenir view for the offer, using the hills and paddies seen from upstairs.
+function drawBranchTown(canvas){
+ const previous=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  r(0,0,151,63,'#8edcff');
+  for(const [x,y] of [[12,9],[79,12],[115,6]]){
+   r(x,y,19,3,cream);r(x+4,y-3,9,3,cream);
+  }
+  g.save();g.translate(-106,0);countryView(1);g.restore();
+  // Slate roof and an open veranda overlooking the fields.
+  const edge='#422a39',wood='#975244',paper='#ffdfa4',tile='#395075',shine='#657fa6';
+  r(0,53,57,9,'#71903e');r(0,60,79,3,'#a7794f');
+  for(const [x,y,w] of [[17,22,24],[10,35,41]]){
+   r(x,y,w,19,edge);r(x+1,y+1,w-2,17,paper);
+   for(let i=0;i<7;i++){
+    r(x-i,y+i,w+i*2,2,edge);
+    r(x-i+2,y+i+1,w+i*2-4,1,i%3===0?shine:tile);
+   }
+   for(let n=x+4;n<x+w-5;n+=9){
+    r(n,y+9,8,9,wood);r(n+1,y+10,6,7,'#7cc5d6');r(n+1,y+10,6,2,'#def4df');
+   }
+  }
+  r(10,54,43,3,wood);r(12,57,40,1,edge);r(35,44,8,11,wood);r(40,50,1,1,cream);
+  for(const [x,y] of [[5,46],[59,43],[138,46],[147,52]]){
+   r(x,y,3,11,wood);
+   for(let n=0;n<5;n++){
+    r(x-n-1,y-12+3*n,5+2*n,4,'#2b6756');
+    r(x-n,y-12+3*n,2+n,2,'#8db64a');
+   }
+  }
+  // A neighbourhood cat at the garden gate.
+  r(71,54,7,7,edge);r(71,52,2,2,edge);r(76,52,2,2,edge);
+  r(72,56,1,1,cream);r(76,56,1,1,cream);r(78,60,4,1,edge);r(81,57,1,3,edge);
+ }finally{g=previous}
 }

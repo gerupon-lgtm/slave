@@ -3009,6 +3009,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  const runGroups=new Set(checks.map(c=>c.group));
  const scroll=325;
  $('checkList').scrollTop=scroll;
+ // The VM has no iframe. Verify each trial handoff here, then run the
+ // actual controls and callbacks in sales-games-test and check-sales.
+ $('say').classList??={remove(){},toggle(){}};
+ const launchDesk=openSales;
+ openSales=()=>{assert(salesAvailable(s)&&valid(s))};
  for(const c of checks){
   activate('info-'+c.id);assert.equal(menu,'checkInfo');
   activate('jump-'+c.id);assert.equal(currentCheck?.id,c.id,c.id);
@@ -3037,6 +3042,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(JSON.stringify(s),diaryBefore);activate('back');
   }
   if(c.id==='card'){assert.equal(menu,'card');assert.match(popup.innerHTML,/19 \/ 20/);activate('back')}
+  if(c.id.startsWith('job-')&&popup.open){
+   assert(['work','estate'].includes(menu),c.id);
+   close();
+  }
   if(/^(clinic|eco)-/.test(c.id)){
    assert(popup.open&&menu!=='checkInfo'&&menu!=='checks',c.id);
    assert.match(popup.innerHTML,/data-act="check-result"/,c.id);
@@ -3207,6 +3216,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
   assert.equal(localStorage.getItem(key),homeSave);
  }
+ openSales=launchDesk;
  activate('jump-promotion');prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
  hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 0\/20/);
  assert.match($('say').textContent,/次は何なりと。/);assert(!$('say').textContent.includes('一人前'));checkCaption();

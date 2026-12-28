@@ -1,5 +1,5 @@
 const music=makePlayer({'my-tsurugi':2116800,mole:1764000,welcome:1128960,dojo:2171077,room:2257920,search:2321053,pet:2565818,toy:2565816,otetsuki:2540160,
- guest:1128960,claws:705600,assembly:1323000,'quiz-clock':441000},'@VER@',@EMBED@);
+ office:1764000,sales:1411200,proof:1568000,guest:1128960,claws:705600,assembly:1323000,'quiz-clock':441000},'@VER@',@EMBED@);
 let lastCare='',handoffUntil=0;
 function effectsEnabled(){return settings.sound&&settings.effects!==false}
 // Scene selection is shared with the song book, even when the sound is off.
@@ -251,11 +251,13 @@ function welcoming(page){
  return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
 }
 function careSong(v){
+ if(typeof workDesk==='function'&&workDesk(v)&&!workLunch(v))return 'office';
  return ['sniff','hug'].includes(v.scene)?'pet':v.scene==='toy'||v.scene==='pet'?v.scene:
   (v.scene==='search'||(v.life&&isHidden(v))||(trial&&v.searchMusic&&v.scene==='room'))?'search':'room';
 }
 const matchSong=a=>a.receive?'my-tsurugi':a.mole?'mole':'dojo';
 function syncMusic(){
+ if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(goodsCues.length){nextGoodsCue();if(goodsCues.length)return}
  if(popup.open&&welcoming(menu)){
   if(!settings.sound||settings.bgm===false||document.hidden||!audio)music.stop(false);
@@ -295,7 +297,7 @@ function syncMusic(){
   // Allow a quick return via the room without a stray bar of the room music.
   id=lastCare;
  }else lastCare='';
- let level={room:.42,search:.54,toy:.39,pet:.42}[id];
+ let level={office:.35,room:.42,search:.54,toy:.39,pet:.42}[id];
  if(s.diary?.stamp?.up&&effectsEnabled()&&canStamp(s)){
   const relative=s.diary.stamp.t-rankBeat(s.diary);
   if(relative>=-.24&&relative<2.85){music.stop(true,.16);return}

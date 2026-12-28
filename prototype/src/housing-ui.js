@@ -28,8 +28,7 @@ function housingMenu(){
  const ledger='<div class="ledger"><b>'+h.name+'　ふだん</b><strong>'+coinDisplay(b.coins)+' コイン</strong></div>'+
   '<p>翌朝の収入 ＋'+w.paid+'　家賃 −'+h.rent+'　差引 '+housingDifference(h)+'</p>'+
   '<small>引っ越し '+b.count+' 回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent:'')+'　食事とお世話は無料です。</small>';
- const letter=b.offer?'<section class="letter"><b>転勤の打診が届いています</b><p>勤務地の近くに２件、空きがあります。断っても不利益はありません。</p>'+
-  row(btn('estate-transfer','候補を見る','sun'),btn('estate-decline','今回は断る'))+'</section>':'';
+ const letter=b.offer?btn('estate-transfer',b.branch?'転勤の相談を続ける':'上司から転勤の相談','sun'):'';
  display('estate','<section class="estate">'+heading('住まいと家計')+ledger+
   row(btn('work-menu','仕事　'+w.place,'mint'),btn('cash-book','家計簿と財布','sun'))+
   btn('living-menu','猫の暮らし　ごちそう・家電・修繕','mint')+btn('watch-menu','機材と見守り','mint')+letter+
@@ -39,25 +38,24 @@ function housingMenu(){
   '<small>猫が走れる広さや、隠れ場所を見比べられます。内見は無料です。</small>'+btn('back','部屋に戻る','link')+'</section>');
 }
 function listHomes(reason){
- if(reason==='transfer'&&!wallet(s).offer)return housingMenu();
- const cards=properties(s,reason==='transfer').map(id=>{
+ const cards=properties(s,false).map(id=>{
   const h=residences[id];
   return btn('estate-view-'+reason+'-'+id,'<b>'+h.name+'</b><span>家賃 '+h.rent+'　差引 '+housingDifference(h)+'　自己負担 '+movingPrice(id,reason)+'</span><small>'+h.detail+'</small>','property');
  }).join('');
- display('estate','<section class="estate">'+heading(reason==='transfer'?'転勤先の候補':'引っ越し先を探す')+
+ display('estate','<section class="estate">'+heading('引っ越し先を探す')+
   '<p>手持ち '+coinDisplay(wallet(s).coins)+' コイン　物件を選んで内見</p>'+cards+btn('estate-menu','住まいと家計へ','link')+'</section>');
 }
 function viewHome(reason,id,index=0){
  const h=residences[id],b=wallet(s);
  if(!h)return;
  const cost=movingPrice(id,reason),left=coinDifference(b.coins,cost);
- if(!h||!h.rooms[index]||!properties(s,reason==='transfer').includes(id))return;
+ if(!h||!h.rooms[index]||!properties(s,false).includes(id))return;
  const why=housingBlock(s)||(left<0?'あと '+(-left)+' コイン必要です。':'');
  const tabs=h.rooms.map((label,n)=>btn('estate-view-'+reason+'-'+id+'-'+n,label,index===n?'mint':''));
  display('estate','<section class="estate">'+heading(h.name+' の内見')+
   '<canvas id="estateArt" width="360" height="246"></canvas>'+row(...tabs)+
   '<p>'+h.detail+'</p><div class="ledger"><span>家賃 '+h.rent+'／日</span><b>翌朝 '+housingDifference(h)+'</b></div>'+
-  '<p>転居費 '+h.fee+' コイン'+(reason==='transfer'?'　会社負担 '+(h.fee-cost)+'　自己負担 '+cost:'')+
+  '<p>転居費 '+h.fee+' コイン'+
   (left>=0?'　到着後の残高 '+coinDisplay(left)+(left<h.rent?'　次の家賃は '+h.rent+' コインです。':''):'')+'</p>'+
   (why?'<p>'+why+'</p>':btn('estate-start-'+reason+'-'+id,'この家に決めて荷造りへ','sun'))+
   '<small>出発までは無料で取り消せます。日記と持ち物は引き継ぎ、旧居の傷や汚れは残していきます。</small>'+
@@ -71,13 +69,10 @@ function viewHome(reason,id,index=0){
 function estateAction(id){
  const [,verb,reason,destination,index]=id.split('-');
  if(verb==='menu')return housingMenu();
- if(verb==='own'||verb==='transfer')return listHomes(verb);
- if(verb==='view')return viewHome(reason,destination,Number(index||0));
- if(verb==='decline'){
-  if(!financeCommit(declineTransfer))return;
-  return housingMenu();
- }
- if(verb==='start'||verb==='tour'){
+ if(verb==='transfer'||verb==='branch')return branchAction(verb==='transfer'?'open':reason,destination);
+ if(verb==='own')return listHomes(verb);
+ if(verb==='view'&&reason==='own')return viewHome(reason,destination,Number(index||0));
+ if(verb==='start'&&reason==='own'||verb==='tour'){
   const ok=verb==='tour'?beginRelocation(s,homeId(s),'tour'):beginRelocation(s,destination,reason);
   if(!ok)return housingMenu();
   keys.clear();close();save();draw(s);hud();return;

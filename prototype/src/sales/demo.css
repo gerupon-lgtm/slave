@@ -1,0 +1,15 @@
+.dx,.dx-retry{display:grid;width:330px;height:272px;gap:7px;grid-template-rows:33px 180px 45px}
+.dx-top{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.dx-top>div{display:flex;gap:5px}
+.dx-light{display:grid;place-items:center;font-size:15px;background:#fedf98;color:#623a30;width:29px;height:28px;border-radius:6px}
+.dx-good{background:#147669;color:white}
+.dx-miss{background:#994337;color:white}
+.dx canvas.dx-table{display:block;width:330px;height:180px;image-rendering:pixelated;object-fit:contain;border-radius:7px}
+.dx-meter{position:relative;border-radius:7px;background:#f4e1b9;padding:0 15px}
+.dx-meter>div{position:absolute;left:15px;top:21px;width:300px;height:16px;border-radius:4px;background:#c89868;box-shadow:inset 0 2px #97664f;display:flex;justify-content:center}
+.dx-meter b{height:100%;background:repeating-linear-gradient(120deg,#117165,#117165 6px,#228c74 6px,#228c74 10px);border-inline:2px solid #1b443d}
+.dx-meter i{position:absolute;top:3px;height:10px;width:2px;background:#fff3ce}
+.dx-meter span{position:absolute;top:4px;left:5px;width:20px;height:17px;background:#322339;clip-path:polygon(0 0,100% 0,50% 100%)}
+.dx-meter span.dx-match{background:#00695b}
+.dx-retry{grid-template-rows:33px repeat(3,71px)}
+.dx-retry button{font-size:16px}

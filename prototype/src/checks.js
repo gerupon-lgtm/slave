@@ -796,6 +796,8 @@ function registerChecks(){
  ])add('clinic-'+id,label,hint,v=>{if(!clinicTrial(v,id))throw Error(id)});
  group='家計・仕事・SNS・NYASA';
  addEconomyChecks(add);
+ group='営業部の仕事・査定・転勤';
+ if(typeof addSalesChecks==='function')addSalesChecks(add);
 }
 registerChecks();
 
@@ -886,6 +888,7 @@ async function copyCheck(c){
  catch{input.focus();input.select();out.textContent='上のリンクを選択しました。コピーしてください。'}
 }
 function openCheckLink(){
+ if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(recording||popup.open&&!['title','checks','checkInfo'].includes(menu))return;
  const h=location.hash||'';
  if(h!=='#events'&&!h.startsWith('#event='))return;

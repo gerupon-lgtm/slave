@@ -1,0 +1,19 @@
+.order,.memo{height:100%;display:grid}
+.order{grid-template-rows:38px 92px 50px 59px;gap:11px}
+.order-head,.memoTitle,.order-tools,.memoLabel{display:flex;align-items:center;justify-content:space-between}
+.order-head b{font-size:18px}.order-head span,.memoLabel{color:var(--green)}
+.order-head span{font-size:15px;padding:4px 8px;border-radius:5px;background:#dfefe2}
+.boxgrid,.memoChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.parcel{display:grid;align-content:center;justify-items:center;line-height:1.25;border:2px dashed #c8935f;background:#f8edd1;border-radius:8px;color:#885a36}
+.parcel.filled{border:2px solid #ab6741;background:#ffdf9f;color:var(--ink)}
+.parcel img{width:60px;height:52px}
+.parcel span{font-size:21px}
+.order-tools button{width:104px;height:46px;font-size:14px}
+.order-tools span{font-size:15px}
+.memo{grid-template-rows:38px repeat(3,74px);row-gap:4px}
+.memoTitle{justify-content:start;gap:9px;font-size:17px}
+.memoTitle img{width:36px;height:32px}
+.memoLabel{font-size:14px;height:22px}
+.memoRow{display:grid;grid-template-rows:22px 49px;gap:2px}
+.memoValue{border-bottom:1px dashed #ba9264;color:var(--ink);text-align:center;font-size:21px;line-height:45px;background:#fffaf0}
+.memoChoice button{font-size:16px}

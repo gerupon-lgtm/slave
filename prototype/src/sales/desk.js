@@ -1,0 +1,204 @@
+// Keep the workday and real-time controls separate. Only the parent settles an
+// assignment. Replaying the bounded input log restores a game without rewards.
+const actionGame=['photo','inspect','demo','pitch'].includes(opts.id);
+const special=opts.id==='sales'?trade:opts.id==='proof'?proofSheet:null;
+const workTime=shiftClock(start,expire,()=>pauseSales());
+let report=null,reported=false,rendered='',lastSave=0,historyLog=[];
+function fit(){
+ if(special&&phase!=='ready')return special.size();
+ const W=$('shell').clientWidth,H=$('shell').clientHeight,wide=W/H>1.16;
+ const w=wide?780:390,h=wide?432:Math.max(680,Math.min(818,H*390/W));
+ const k=Math.min(W/w,H/h,wide?1.36:1.2);
+ main.classList.toggle('wide',wide);
+ Object.assign(main.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px',transform:'scale('+k+')'})
+}
+function who(s){return s==='上司'&&remote?'上司（通話中）':s}
+function frame(speaker,say,content,controls){
+ const playing=phase==='active',ready=phase==='ready',done=phase==='result';
+ const clock=ready?start:workTime.now();
+ const mood=ready?'arrive':done?(report.score===2?'win':report.score===0?'bad':'normal'):'normal';
+ const update=t=>drawFrame($('art'),ready?'desk':'report',t,mood);
+ main.className=phase;
+ main.innerHTML='<header>'+whoTag+'<b>'+(done?'仕事の結果':current.name)+'</b><div class="headR"><span class="clock">'+clockText(clock)+'</span>'+(playing?btn('pause','中断'):soundKey())+'</div></header>'+
+   '<div id="scene" class="'+(ready?'office':'table')+'"><canvas id="art" aria-label="仕事中の下僕"></canvas>'+
+   (remote?'<div class="liveFace"><div><i></i>'+(opts.manager&&ready?'後輩':'上司')+'と通話中</div><canvas id="boss" width="80" height="60"></canvas></div>':ready?'<span class="place">出社　営業部</span>':'')+
+   '</div><div id="say" aria-live="polite"><strong>'+speaker+'</strong><div>'+say+'</div></div>'+
+   '<section><div class="panel">'+content+'</div><div id="controls">'+controls+'</div></section>';
+ if(remote)drawCaller($('boss').getContext('2d'),people,opts.manager&&ready?'junior':'boss',1);
+ redrawArt=()=>update(playing?workTime.now():clock);fit();update(clock);if(playing)workTime.mount(update)
+}
+function prepare(){
+ current={...catalog.find(item=>item.id===opts.id)};
+ const manager=opts.manager&&managerTasks[current.id];
+ if(manager)[current.name,current.ask]=manager;
+ if(orderQty&&['proof','inspect','route'].includes(current.id)){
+  const next={proof:'印刷前の確認をお願い。',inspect:'箱のチラシの束を確認しよう。',route:'ほかの荷物も一緒に届けよう。'};
+  current.ask=bakery+'　'+orderQty.toLocaleString('ja-JP')+'枚<br>'+next[current.id]
+ }
+ game=current.factory?.(remote);workTime.plan(game?.duration);
+ workSound.toggle(!!opts.sound);
+ if(saved)return launch();
+ const warning=opts.warning?'<span class="warning">今期の担当０件　全件お任せで査定Ｄ</span>':'<div class="line"></div>';
+ const inner='<div class="readycard'+(opts.warning?' warn':'')+'">'+icon(current.id)+'<b>'+current.name+'</b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+'</div>';
+ frame(who(manager?'後輩':'上司'),Array.isArray(current.ask)?current.ask[+remote]:current.ask,inner,
+  btn('delegate','下僕に任せる','dim')+btn('begin','仕事を始める','sun'))
+}
+function progress(){
+ if(closed||reported||phase!=='active')return;
+ lastSave=performance.now();
+ const data={v:1,id:opts.id,speed:workTime.speed,elapsed:workTime.elapsed,visited,
+  visitMs:visiting?.ms??null,actions:historyLog,special:special?.save()};
+ send('onProgress',JSON.parse(JSON.stringify(data)))
+}
+function renderAction(){
+ if(phase!=='active'||paused||closed)return;
+ if(visiting)visitFrame();
+ else{
+  if(!workTime.tick())return;
+  const t=workTime.elapsed;
+  game?.paint?.(main.querySelector('.panel'),t);
+  if(game?.ended?.(t))return finish();
+  if(workTime.active&&t>=3.5&&!visited&&remote&&(opts.cameo||opts.special))startVisit()
+ }
+ if(performance.now()-lastSave>950)progress();
+ frameRequest=requestAnimationFrame(renderAction)
+}
+function launch(){
+ phase='active';workTime.begin(saved?.elapsed);workSound.scene(current.tune);
+ if(!saved)send('onStart');
+ if(special){
+  redrawArt=null;
+  $('base').textContent=frameElement.desk.styles[opts.id==='sales'?'trade':'proof'];
+  special.open(saved?.special)
+ }else{
+  const v=game.view(0);
+  frame(who(v.speaker),v.say,v.html,current.id==='inspect'?'<div class="action-note"><b>検品記録</b><div class="qc-trace">'+('<i></i>'.repeat(12))+'</div></div>':btn('commit',v.action,'sun',v.ready?'':'disabled'));
+  rendered=v.html;
+  if(Array.isArray(saved?.actions)){
+   for(const event of saved.actions.slice(0,800)){
+    if(!Array.isArray(event))continue;
+    const [t,pick]=event;
+    if(!Number.isFinite(t)||t<0||t>workTime.elapsed||typeof pick!=='string')continue;
+    if(pick==='!'){
+     if(!game.view(t).ready)continue;
+     if(game.commit(t))return finish()
+    }else{
+     const valid=[...main.querySelectorAll('[data-pick]')].some(b=>!b.disabled&&b.dataset.pick===pick);
+     if(!valid)continue;
+     game.pick?.(pick,t)
+    }
+    historyLog.push([t,pick]);syncPanel(t)
+   }
+  }
+  syncPanel(workTime.elapsed)
+ }
+ if(remote&&visited&&Number.isFinite(saved?.visitMs))startVisit(Math.max(0,Math.min(3800,saved.visitMs)));
+ lockUntil=performance.now()+180;
+ progress();
+ if(saved||document.hidden)pauseSales();
+ else renderAction()
+}
+function syncPanel(t){
+ const v=game.view(t),panel=main.querySelector('.panel');
+ main.querySelector('#say strong').textContent=who(v.speaker);
+ main.querySelector('#say div').innerHTML=v.say;
+ if(rendered!==v.html){
+  rendered=v.html;
+  const focus=document.activeElement?.dataset.pick;
+  panel.innerHTML=v.html;
+  if(focus!=null)panel.querySelector('[data-pick="'+focus+'"]')?.focus({preventScroll:true})
+ }
+ const button=main.querySelector('[data-action="commit"]');
+ if(button){button.textContent=v.action;button.disabled=!v.ready}
+ game.paint?.(panel,t)
+}
+function playInput(b){
+ if(paused||visiting||phase!=='active'||b.disabled||performance.now()<lockUntil||!workTime.tick())return;
+ const t=workTime.elapsed;
+ const {pick,action}=b.dataset;
+ if(pick!==undefined){const fx=game.pick?.(pick,t);workSound.fx(fx||'tick')}
+ else if(action==='commit'&&game.view(t).ready){
+  const name=b.textContent;
+  if(game.commit(t))return finish();
+  workSound.fx(name==='シャッター'?'shutter':['名刺を切る','資料をとじる'].includes(name)?'stamp':'flip')
+ }else return;
+ if(historyLog.length<800)historyLog.push([t,pick??'!']);
+ syncPanel(t);progress()
+}
+function complete(score,reason,extra={}){
+ if(phase!=='active')return;
+ cancelAnimationFrame(frameRequest);workTime.stop();phase='result';lockUntil=performance.now()+320;
+ workSound.scene('quiet');
+ if(reported)return;
+ reported=true;
+ send('onResult',{score,reason,minutes:Math.min(30,workTime.now()-start),speed:workTime.speed,cameo:visited,...extra})
+}
+function expire(){
+ if(special)return special.expire();
+ finish(!['inspect','pitch','route','load'].includes(current.id))
+}
+function finish(timeout=false){
+ if(phase!=='active')return;
+ report=game.result();
+ if(timeout)report={score:1,headline:'時間切れ',detail:'残りの作業は上司が担当',tip:'時間だね。ここからは私が引き受けるよ。'};
+ const kind=['call','demo','pitch'].includes(current.id)?[-2,0,3]:['order','memo','ink','meet'].includes(current.id)?[-1,0,1]:[-1,0,2];
+ const points=kind[report.score];
+ complete(points,report.headline);
+ const contents='<div class="report"><div class="result-title"><div><span>'+current.name+'</span><h1>'+report.headline+'</h1></div>'+icon(current.id)+'</div><p>'+report.detail+'</p><div class="score"><b>業績評価</b><strong class="'+(points<0?'loss':'')+'">'+signed(points)+'</strong></div></div>';
+ workSound.fx(timeout?'end':points>0?'win':points<0?'loss':'flat');
+ frame(who('上司'),report.tip,contents,btn('back','仕事に戻る','sun'))
+}
+function pauseSales(partial=false){
+ if(phase!=='active'||paused||closed)return;
+ cancelAnimationFrame(frameRequest);paused=true;drag=null;
+ workTime.hold();workSound.pause(true);progress();
+ const text=partial?'<b>赤丸は '+marks.length+' / 3 個です</b><p>このまま提出しますか？<br>残りは上司が確認します。</p>'+btn('resume','もう少し探す','mint')+btn('help','このまま提出する'):
+  '<div class="popTop"><b>中断中</b>'+soundKey()+'</div>'+workTime.options()+btn('resume','つづきから','sun');
+ main.insertAdjacentHTML('beforeend','<div class="veil"><div class="pop" role="dialog" aria-modal="true" aria-label="中断中">'+text+'</div></div>');
+ for(const el of main.children)if(!el.classList.contains('veil'))el.inert=true;
+ main.querySelector('[data-action="resume"]').focus({preventScroll:true})
+}
+function resume(help){
+ main.querySelector('.veil')?.remove();
+ for(const el of main.children)el.inert=false;
+ paused=false;if(visiting)visiting.last=performance.now();else workTime.resume();
+ workSound.pause(false);
+ if(help){submitProof();progress()}
+ renderAction()
+}
+function stopSales(){
+ closed=true;cancelAnimationFrame(frameRequest);workTime.stop();workSound.destroy()
+}
+const isPlay=b=>b&&(b.dataset.action==='commit'||b.hasAttribute('data-pick'));
+main.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button');
+ if(e.button===0&&e.isPrimary&&isPlay(b)&&actionGame){e.preventDefault();playInput(b)}
+});
+let lastAction=null;
+main.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled||closed)return;
+ if(isPlay(b)){if(!actionGame||!e.detail)playInput(b);return}
+ const {action}=b.dataset,now=performance.now();
+ if(!action)return;
+ if(action==='sound'){workSound.toggle(!workSound.enabled);send('onSound',workSound.enabled);return}
+ if(action.startsWith('pace-')){workTime.select(+action.slice(-1));progress();return}
+ if(paused){if(action==='resume'||action==='help')resume(action==='help');return}
+ if(action==='pause')return pauseSales();
+ if(visiting||!workTime.tick())return;
+ if(phase==='ready'){
+  if(action==='begin')launch();
+  if(action==='delegate')send('onClose');
+  return
+ }
+ if(e.detail&&now<lockUntil)return;
+ if(e.detail&&lastAction&&now-lastAction.at<280&&lastAction.action!==action&&
+   Math.hypot(e.clientX-lastAction.x,e.clientY-lastAction.y)<30&&
+   ['result','back','skip','acceptloss','other'].includes(action))return;
+ lastAction={action,x:e.clientX,y:e.clientY,at:now};
+ if(phase==='result'&&action==='back')return send('onClose');
+ special?.act(action);progress()
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phase==='active')paused?resume():pauseSales()});
+window.addEventListener('resize',()=>{fit();redrawArt?.()});
+roomPic.decode().catch(()=>{}).then(()=>{if(!closed)prepare()});

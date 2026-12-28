@@ -393,6 +393,7 @@ function lab(){
  row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
 function switchTrial(){
+ if(typeof releaseSales==='function')releaseSales();
  stopGoodsCue();
  keys.clear();releasePointer();pendingTap=tapSeries=signalDown=signalLast=riseIntent=null;
  lastCare=roomCue=lastEvent='';music.stop(false);stopBuzz();
@@ -439,6 +440,7 @@ function startTrial(state,showCard=false,check=null){
  if(showCard)card();
  else if(check?.id==='diary')book();
  else if(check?.id.startsWith('clinic-'))clinicMenu();
+ else if(check?.id.startsWith('job-'))openSalesCheck(check.id);
  else if(check?.id.startsWith('eco-'))openEconomyCheck(check.id);
 }
 function canSkipMeal(){
@@ -474,6 +476,7 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(menu==='gameDate'&&id!=='dump')return dateAction(id);
  if(id.startsWith('phone')&&typeof phoneAction==='function')return phoneAction(id);
  if(testEdition&&trial&&currentCheck)checkControl(id);
