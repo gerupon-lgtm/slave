@@ -106,6 +106,7 @@ for part, start in enumerate(range(0, len(older), entries_per_page), 1):
 
 assert len(names) == len(pages)
 widths = {
+    '前期と今期':[21,34,45], '今の役職・日給':[29,34,37], '勤務の違い':[28,29,43], '仕事の例':[24,31,45],
     '週の様子':[20,23,32,25], '仕事の分野':[26,12,62], '依頼の場面':[20,28,52],
     '希望単価で受注':[25,17,25,33], '仕事':[20,57,23], '判定対象':[22,23,30,25],
     '猫との出来事':[21,24,12,43], '営業部の仕事':[34,18,16,16,16],
@@ -239,6 +240,12 @@ if design:
         find_section(api, '地方への転勤と家計のつながり'),
         find_section(task_sections, '営業部の仕事と査定の対応表'),
         find_section(task_sections, '営業部の実装順と完了条件'),
+        find_section(api, '15本の仕事を採点する'),
+        find_section(screens, '今の役職で行くか、責任者を引き受けるか'),
+        find_section(model, '打診から着任後の20勤務日までの記録'),
+        find_section(api, '推薦、特進と通常の昇進'),
+        find_section(api, '責任者の勤務表と本社への報告'),
+        find_section(task_sections, '採点と責任者の仕事の完了条件'),
     ]
     pages.extend(work_pages)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
@@ -250,6 +257,8 @@ if design:
     assert len(names) == len(pages)
     first_history_page = len(pages) + 1
     widths = {
+        '担当した仕事':[20,18,28,22,12], '相談の場面':[22,37,41],
+        '確認する値':[24,40,36], '確認の順番':[21,38,41], '１週間の例':[23,22,25,30],
         '読みたいこと':[48,32,20], '画面番号':[20,40,40],
         '判定順':[19,40,41], '状態':[19,28,53], '転勤の段階':[21,40,39],
         '作業・要件':[23,34,24,19], '確認する作業':[18,40,42],
