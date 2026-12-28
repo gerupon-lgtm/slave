@@ -8,6 +8,34 @@ new Function('assert','Math',code+'\n('+function check(){
  const game=()=>{
   const v=fresh();v.work=freshWork();v.budget={...wallet(v),coins:400};return v;
  };
+ // A desk holds one item. Moving the last copy clears its previous spot.
+ const cabinet=game();
+ assert(!careerPlace(cabinet,'home','mug'));
+ cabinet.day=36;cabinet.clock=35*86400+7*3600;cabinet.diary.mornings=35;
+ careerFixture(cabinet,'AS');
+ const awards=cabinet.work.career.history;
+ delete awards[0].awardVersion; // previously earned a mug and now also a shield
+ const payroll=JSON.stringify(awards);
+ assert.deepEqual(careerCollection(cabinet),{mug:1,shield:2,pen:0});
+ assert(careerPlace(cabinet,'home','mug'));
+ assert(careerPlace(cabinet,'office','mug'));
+ assert.equal(careerDisplay(cabinet,'home'),null);
+ assert(!careerPlace(cabinet,'home','pen'));
+ assert(!careerPlace(cabinet,'porch','mug'));
+ const bad=copy(cabinet);
+ for(const desks of [{home:'mug',office:'mug'},{home:'pen'},{office:'fake'},null,[],{bad:'mug'}]){
+  bad.awardDesks=desks;assert(!valid(bad));
+ }
+ assert(careerPlace(cabinet,'home','shield'));
+ assert(careerPlace(cabinet,'office','shield'));
+ assert.deepEqual(cabinet.awardDesks,{home:'shield',office:'shield'});
+ ensure(cabinet);
+ assert(tomorrow(cabinet,true));ensure(cabinet);
+ const restored=copy(cabinet);
+ assert.deepEqual(restored.awardDesks,{home:'shield',office:'shield'});
+ assert(careerPlace(restored,'home','shield'));assert(careerPlace(restored,'office','shield'));
+ assert(!Object.hasOwn(restored,'awardDesks'));ensure(restored);
+ assert.equal(JSON.stringify(restored.work.career.history),payroll);
  let state=31;
  const roll=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
  const masks=new Set(),counts=[0,0,0,0,0];

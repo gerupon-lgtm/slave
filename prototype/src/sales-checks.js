@@ -20,6 +20,30 @@ function addSalesChecks(add){
    salesOffer(v);
   });
  }
+ // Repeat the three observed ten-point periods with their actual workloads.
+ for(const office of [false,true]){
+  add(office?'job-office-gifts':'job-gifts',office?'会社の机に記念品':'自宅の机に記念品',
+   '記念品を選び、スマホを閉じて机を確認。仕事の「業績」からも飾り直せます。',v=>{
+   v.day=43;v.clock=(42*24+7)*3600;v.diary.mornings=42;v.catId=1;
+   careerFixture(v,'SSS');
+   const periods=[
+    [['sales',0],['proof',2],['route',2],['photo',2],['call',3],['cost',2],['inspect',-1]],
+    [['order',2],['memo',2],['ink',-1,true],['sales',3],['route',2],['proof',2]],
+    [['order',2],['proof',2],['call',3],['inspect',1],['inspect',2]]
+   ];
+   const days=[[1,2,4,5,8,9,11],[15,16,18,22,23,25],[29,31,36,39,40]];
+   for(const [i,entries] of periods.entries()){
+    const jobs=entries.map(([kind,points,delegated=false],j)=>({day:days[i][j],kind,points,delegated}));
+    Object.assign(v.work.career.history[i],{jobs,score:careerTally(jobs).score});
+   }
+   careerPlace(v,'home','mug');careerPlace(v,'office','shield');
+   if(office){
+    v.work.switched=true;
+    workBegin(v,true);workAdvance(v,550);
+    salesInit(v).week=10;
+   }
+  });
+ }
  add('job-recovery','昇進の遅れを取り戻す','勤務実績23日、今期３点。私用で１日遅れた昇進と次の賞与を確認できます。',v=>{
   home(v);careerFixture(v,'AS');
   v.work.service=23;v.work.slot=3;v.work.accrued=3;
@@ -35,13 +59,14 @@ function addSalesChecks(add){
  });
  for(const [id,label,grades] of [['review','業績と査定の内訳','AS'],['lead','二階級特進の打診','SS'],
   ['support','地方営業所の応援','AA'],['poor','へき地への転勤','DD']]){
-  add('job-'+id,label,id==='review'?'査定を開いて、担当と賞与の内訳を確認できます。':'上司の打診から条件を見て、物件を内見できます。',v=>{
+  add('job-'+id,label,id==='review'?'20勤務日目の査定から賞状を開けます。８点満点でＳと特別賞です。':'上司の打診から条件を見て、物件を内見できます。',v=>{
    home(v);careerFixture(v,grades);
    if(id!=='review')branchTrial(v,id);
   });
  }
 }
 function openSalesCheck(key){
+ if(key==='job-gifts'||key==='job-office-gifts')return salesGifts();
  if(key==='job-review'||key==='job-recovery')return salesReviews();
  if(['job-lead','job-support','job-poor'].includes(key))return estateAction('estate-transfer');
  if(key==='job-warning')return salesShortcut(s.work.sales.job);

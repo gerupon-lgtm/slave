@@ -219,3 +219,40 @@ function validSales(v){
   b.actions.every(a=>Array.isArray(a)&&Number.isFinite(a[0])&&a[0]>=0&&a[0]<=b.elapsed&&typeof a[1]==='string'&&a[1].length<=96)&&
   JSON.stringify(b).length<=40960;
 }
+
+// Awards belong to the settled history. Only the two desk choices need saving.
+function careerCollection(v){
+ const count={mug:0,pen:0,shield:0},history=v.work?.career?.history||[];
+ let best=0;
+ for(const [i,h] of history.entries()){
+  const award=careerHonors(history,i,best);
+  if(award)for(const gift of award.gifts)count[gift]++;
+  best=Math.max(best,h.score);
+ }
+ return count;
+}
+function careerDisplay(v,place){
+ return v.awardDesks?.[place]||null;
+}
+function validAwardDesks(v){
+ const desks=v.awardDesks;
+ if(!desks||typeof desks!=='object'||Array.isArray(desks))return false;
+ const left=careerCollection(v);
+ for(const [place,gift] of Object.entries(desks)){
+  if(!['home','office'].includes(place)||typeof gift!=='string'||!Object.hasOwn(left,gift)||--left[gift]<0)return false;
+ }
+ return true;
+}
+function careerPlace(v,place,gift){
+ if(!['home','office'].includes(place)||!Object.hasOwn(careerSouvenirs,gift))return false;
+ const count=careerCollection(v)[gift];
+ if(!count)return false;
+ const desks=v.awardDesks??={},other=place==='home'?'office':'home';
+ if(desks[place]===gift)delete desks[place];
+ else{
+  if(count===1&&desks[other]===gift)delete desks[other];
+  desks[place]=gift;
+ }
+ if(!Object.keys(desks).length)delete v.awardDesks;
+ return true;
+}

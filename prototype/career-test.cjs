@@ -9,20 +9,63 @@ new Function('assert',code+'\n('+function check(){
  // Same score thresholds and bonus. Honors use only the immutable settled jobs.
  const row=(kind,points,delegated=false)=>({kind,points,delegated});
  const job=row('order',2),big=row('sales',3),partial=row('order',1);
- const earned=(...jobs)=>({...careerTally(jobs),jobs});
+ const earned=(...jobs)=>({...careerTally(jobs),jobs,awardVersion:2});
+ const legacy=({awardVersion,...rest})=>rest;
  const previous=earned(job,job,job,job);
  assert.equal(previous.grade,'S');assert.equal(previous.adjust,3);
  assert(!careerHonors([earned()]));
+ assert.deepEqual(careerAchievement([]),{max:0,score:0,percent:0,excellent:0,special:0});
+ assert.deepEqual(careerAchievement([row('call',-1,true)]),{max:3,score:-1,percent:-33,excellent:3,special:3});
+ assert.deepEqual(careerAchievement(previous.jobs,'call'),{max:11,score:8,percent:73,excellent:9,special:10});
+ assert.deepEqual(careerAchievement([],'memo'),{max:2,score:0,percent:0,excellent:2,special:2});
+ const almost=earned(big,big,big,big,big,job,row('order',0));
+ assert.deepEqual(careerAchievement(almost.jobs),{max:19,score:17,percent:89,excellent:15,special:18});
+ assert.equal(careerHonors([almost]).gift,'pen');
  assert(!careerHonors([earned(row('order',-1,true))]));
- assert.deepEqual(careerHonors([earned(job,partial)]).titles,['皆勤対応賞']);
- assert.deepEqual(careerHonors([previous,previous]).titles,['パーフェクト賞','皆勤対応賞']);
- const good=earned(big,big,big,big),best=earned(big,big,big,big,big);
- assert.deepEqual(careerHonors([previous,good]).titles,['営業部優秀賞','パーフェクト賞','皆勤対応賞','自己最高記録']);
+ assert.deepEqual(careerHonors([earned(partial,partial)]).titles,['皆勤対応賞']);
+ assert.deepEqual(careerHonors([earned(job,partial)]).titles,['営業部優秀賞','皆勤対応賞']);
+ assert.deepEqual(careerHonors([previous,previous]).titles,['営業部特別賞','パーフェクト賞','皆勤対応賞']);
+ const good=earned(big,big,big,big,partial,partial),best=earned(big,big,big,big,big);
+ assert.deepEqual(careerHonors([previous,good]).titles,['営業部優秀賞','皆勤対応賞','自己最高記録']);
  const saved=copy([previous,good,best]);
  assert.equal(careerHonors(saved).souvenir,'化粧箱入りの盾');
  assert.equal(careerHonors(saved,1).souvenir,'高級ボールペン');
  assert.deepEqual(careerHonors(saved).titles,['営業部特別賞','パーフェクト賞','皆勤対応賞','自己最高記録']);
  assert.deepEqual(saved,[previous,good,best]);
+ // Relative awards are independent of S. 6/8, 8/10 and 9/10 are all
+ // possible without changing appraisal thresholds or payroll.
+ const six=earned(job,job,partial,partial);
+ assert.equal(six.grade,'A');assert.equal(six.adjust,2);
+ assert.equal(careerHonors([six]).gift,'pen');
+ assert.equal(careerHonors([earned(job,job,job,partial,partial)]).gift,'pen');
+ assert.equal(careerHonors([earned(job,job,job,job,partial)]).gift,'shield');
+ const played=[
+  earned(row('sales',0),row('proof',2),row('route',2),row('photo',2),row('call',3),row('cost',2),row('inspect',-1)),
+  earned(job,row('memo',2),row('ink',-1,true),big,row('route',2),row('proof',2)),
+  earned(job,row('proof',2),row('call',3),row('inspect',1),row('inspect',2))
+ ];
+ const honors=played.map((h,i)=>careerHonors(played,i));
+ assert.deepEqual(honors.map(a=>a.achievement),[
+  {max:16,score:10,percent:63,excellent:12,special:15},
+  {max:13,score:10,percent:77,excellent:10,special:12},
+  {max:11,score:10,percent:91,excellent:9,special:10}
+ ]);
+ assert.deepEqual(honors.map(a=>a.titles),[['皆勤対応賞'],['営業部優秀賞'],['営業部特別賞','皆勤対応賞']]);
+ assert.deepEqual(honors.map(a=>a.gifts),[['mug'],['pen'],['shield']]);
+ const playedOld=played.map(legacy);
+ assert.deepEqual(playedOld.map((h,i)=>careerHonors(playedOld,i).gifts),[['mug'],['pen'],['shield','mug']]);
+ const upgraded=careerHonors([legacy(earned(big,big,big,big))]);
+ assert.deepEqual(upgraded.gifts,['shield','pen']);
+ assert.equal(upgraded.previousTitle,'営業部優秀賞');
+ // More demanding periods can retain the earlier fixed-threshold awards,
+ // but only when the review actually predates the rate-based rules.
+ const twelve=earned(big,big,big,big,row('sales',0),row('call',0));
+ const fifteen=earned(big,big,big,big,big,row('call',0));
+ assert.deepEqual(careerHonors([twelve]).gifts,['mug']);
+ assert.deepEqual(careerHonors([legacy(twelve)]).gifts,['pen']);
+ assert.deepEqual(careerHonors([fifteen]).gifts,['pen']);
+ assert.deepEqual(careerHonors([legacy(fifteen)]).gifts,['shield']);
+ assert.deepEqual(careerHonors(played,2,10),careerHonors(played,2));
  const game=(grades='')=>{
   const v=fresh();v.day=78;v.diary.mornings=77;v.clock=77*86400+25200;
   v.budget={...wallet(v),coins:500};
@@ -55,6 +98,20 @@ new Function('assert',code+'\n('+function check(){
  const S=[['pitch',3],['flow',2],['demo',3]];
  const A=[['call',3],['load',2]];
  const D=[['call',-2],['demo',-2]];
+ {
+  const v=game('S'),h=v.work.career.history[0];
+  assert.equal(h.awardVersion,2);
+  h.awardVersion=3;
+  assert(!valid(copy(v)));
+  delete h.awardVersion;
+  ensure(v);
+  const original=copy(h);
+  assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield','mug']);
+  period(v,S);
+  assert.deepEqual(v.work.career.history[0],original);
+  assert.equal(v.work.career.history[1].awardVersion,2);
+  assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield']);
+ }
  // A home cameo and the regular meeting share one row in the minutes,
  // regardless of order. A client on their own cannot promote the cat.
  for(const first of ['meeting','cameo']){

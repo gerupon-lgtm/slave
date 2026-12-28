@@ -801,6 +801,9 @@ function registerChecks(){
  add('award-cat',endings.awardCat,'表彰の翌朝。賞状をそっと床に置いてみると……。',v=>{
   v.p={...desk};awardCatMorning(v);
  },'','awardCat');
+ add('award-box',endings.awardBox,'営業部特別賞の盾をもらったよ。箱を開けたら……。',v=>{
+  v.p={...desk};awardCatMorning(v,'shield');
+ },'','awardBox');
 }
 registerChecks();
 

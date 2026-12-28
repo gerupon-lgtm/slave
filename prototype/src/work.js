@@ -170,27 +170,46 @@ function careerTally(jobs){
  const grade=score>=8?'S':score>=5?'A':score>=0?'B':score>=-3?'C':'D';
  return {count:jobs.length,handled,score,grade,adjust:careerAdjust[grade]};
 }
+// Include delegated tasks in both the score and the points available. Compare
+// whole points, never a rounded percentage, to decide a certificate.
+function careerAchievement(jobs,pendingKind){
+ const pending=Object.hasOwn(careerPoints,pendingKind)?careerPoints[pendingKind]:0;
+ const max=jobs.reduce((sum,j)=>sum+careerPoints[j.kind],pending);
+ const {score}=careerTally(jobs);
+ return {max,score,percent:max?Math.round(100*score/max):0,
+  excellent:Math.ceil(75*max/100),special:Math.ceil(90*max/100)};
+}
+const careerSouvenirs={shield:'化粧箱入りの盾',pen:'高級ボールペン',mug:'社名入りマグカップ'};
 // Certificates are a view of completed work. A restored ledger has the same
 // souvenirs without granting pay, grade changes or morning events again.
 function careerBest(history,end=history.length){
  let best=0;
- for(let i=0;i<end;i++)best=Math.max(best,history[i].score);
+ for(let i=0;i<end&&i<history.length;i++)best=Math.max(best,history[i].score);
  return best;
 }
-function careerHonors(history,index=history.length-1){
+function careerHonors(history,index=history.length-1,previousBest=careerBest(history,index)){
  const h=history[index],titles=[];
  if(!h?.jobs.length)return null;
- if(h.score>=15)titles.push('営業部特別賞');
- else if(h.score>=12)titles.push('営業部優秀賞');
+ const achievement=careerAchievement(h.jobs);
+ const legacy=h.awardVersion===undefined;
+ const special=h.score>=achievement.special||legacy&&h.score>=15;
+ const excellent=h.score>=achievement.excellent||legacy&&h.score>=12;
  if(h.jobs.every(j=>!j.delegated)){
   if(h.jobs.every(j=>j.points===careerPoints[j.kind]))titles.push('パーフェクト賞');
   titles.push('皆勤対応賞');
  }
- if(index>0&&h.score>careerBest(history,index))titles.push('自己最高記録');
+ if(index>0&&h.score>previousBest)titles.push('自己最高記録');
+ // Prior to v0.118, the best award used fixed thresholds. Keep its item
+ // when an unmarked, already settled review gains a higher award.
+ const oldGift=legacy&&(h.score>=15?'shield':h.score>=12?'pen':titles.length?'mug':null);
+ if(special)titles.unshift('営業部特別賞');
+ else if(excellent)titles.unshift('営業部優秀賞');
  if(!titles.length)return null;
- const gift=h.score>=15?'shield':h.score>=12?'pen':'mug';
- return {titles,gift,souvenir:{shield:'化粧箱入りの盾',pen:'高級ボールペン',mug:'社名入りマグカップ'}[gift],
-  message:h.score>=15?'来期はもっと任せられるな！':h.score>=12?'見事な成績だね。いつもありがとう！':
+ const gift=special?'shield':excellent?'pen':'mug';
+ const gifts=oldGift&&oldGift!==gift?[gift,oldGift]:[gift];
+ return {titles,achievement,gift,gifts,souvenir:careerSouvenirs[gift],
+  ...(oldGift==='pen'&&gift==='shield'?{previousTitle:'営業部優秀賞'}:{}),
+  message:special?'来期はもっと任せられるな！':excellent?'見事な成績だね。いつもありがとう！':
    titles[0]==='パーフェクト賞'?'全件成功、お見事！':titles[0]==='皆勤対応賞'?'全部引き受けてくれて助かったよ。':'自己最高だね。おめでとう！'};
 }
 function careerGradeIndex(w){
@@ -266,7 +285,7 @@ function careerClosing(w,credit,deduction,grade){
  if(credit&&service%10===0){
   const {score,grade,adjust}=careerTally(c.jobs);
   const recovered=Number(adjust>0&&personal>0);
-  review={service,score,grade,adjust,recovered,jobs:c.jobs};
+  review={service,score,grade,adjust,recovered,jobs:c.jobs,awardVersion:2};
  }
  const recovery=review?.recovered??0;
  return {personal:personal-recovery,late,review,delayed:(w.delayed||0)+Number(held)-recovery};
@@ -369,7 +388,7 @@ function workMorning(v,info){
   const honors=careerHonors(w.career.history);
   if(honors){
    note(v,'社内表彰　'+honors.titles.join('・')+'　記念品は'+honors.souvenir+'。上司「'+honors.message+'」');
-   if(typeof awardCatMorning==='function')awardCatMorning(v);
+   if(typeof awardCatMorning==='function')awardCatMorning(v,honors.gift);
   }
   if(typeof setNotice==='function'){setNotice(v,'review',false);setNotice(v,'review',true)}
   note(v,'業績評価 '+review.grade+'　上司「'+careerComment[review.grade]+'」'+
@@ -486,7 +505,8 @@ function validCareer(v){
  let service=w.service-w.service%10-10*c.history.length;
  for(const entry of c.history){
   service+=10;
-  if(!shape(entry,6)||entry.service!==service||!jobsOK(entry.jobs,10)||!nat(entry.recovered,1))return false;
+  if(!shape(entry,entry?.awardVersion===2?7:6)||entry.service!==service||
+     !jobsOK(entry.jobs,10)||!nat(entry.recovered,1))return false;
   const t=careerTally(entry.jobs);
   if(entry.score!==t.score||entry.grade!==t.grade||entry.adjust!==t.adjust||entry.recovered&&t.adjust<=0)return false;
  }

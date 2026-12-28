@@ -332,7 +332,11 @@ function roomBase(residence='studio',rug=0,v=s){
  block(228,326,71,19,'#999ba7');
  for(let y of [329,334])for(let x=233;x<293;x+=7)r(x,y,5,3,'#413750');
  r(256,339,16,3,'#dddaca');
- block(306,313,13,17,cream);r(308,316,9,4,'#763e30');block(324,313,23,30,red);r(327,316,16,6,cream);
+ const display=v&&typeof careerDisplay==='function'&&careerDisplay(v,'home');
+ const book=display?329:324;
+ block(book,313,23,30,red);r(book+3,316,16,6,cream);
+ if(display)drawDeskSouvenir(g,display,313,335);
+ else{block(306,313,13,17,cream);r(308,316,9,4,'#763e30')}
  // A low bookcase in the opposite corner
  if(!annex){
  g.save();
@@ -742,7 +746,34 @@ function legGroomPose(c,t,phase){
  face(11-13*bend,-62+24*bend+4*lick,bend>.4||called&&t>3.87&&t<4.01,-.47*bend,5*lick);
  g.restore();
 }
+function awardBoxPose(s){
+ const {cat:c,age:t}=s;
+ g.save();g.translate(c.x,c.y);
+ // The shield stands just outside the velvet case, leaving the lining for the cat.
+ r(-71,6,31,4,'#562d4655');r(-73,-27,31,35,ink);r(-71,-25,27,31,'#a74736');
+ r(-69,-23,23,25,'#782c36');r(-66,-21,17,13,'#ffcb5d');
+ for(let i=0;i<4;i++)r(-65+i*2,-8+i*2,15-4*i,2,'#ffcb5d');
+ r(-63,-18,11,8,'#146661');r(-60,-10,5,3,'#146661');
+ r(-59,-16,3,4,cream);r(-61,-15,7,2,cream);
+ r(-72,5,29,2,'#61283d');r(-67,2,19,3,'#ffe195');
+ // Raised lid, gold trim, shadow and inner well.
+ r(-34,10,74,7,'#562d4670');r(-36,-48,72,52,ink);r(-34,-46,68,48,'#713148');
+ r(-32,-44,64,44,'#f5be64');r(-30,-42,60,41,'#a13c54');r(-27,-39,54,36,'#8c3148');
+ r(-38,-16,76,27,ink);r(-36,-14,72,24,'#ffcd75');r(-34,-12,68,21,'#551f38');
+ shadow(0,1,27*lifeSize(s),5);
+ g.save();g.translate(-scratchBowl.x,-scratchBowl.y+4);
+ bowlPose({phase:'bowlSleep',time:t,right:true},{kind:'nap',wake:t<1.8},roomCatScale/.56);
+ g.restore();
+ r(-38,0,76,15,ink);r(-36,2,72,11,'#9f3c52');r(-36,2,72,2,'#ffce76');
+ r(-36,10,72,3,'#782a41');r(-6,1,12,8,ink);r(-5,2,10,6,'#ffce76');r(-2,4,4,2,'#9b5028');
+ g.restore();
+ if(t>.6&&!s.flow){
+  if(t<1.9)bubble('すっぽり',c.x,c.y-66);
+  else bubble('……そっちか。',s.p.x-19,s.p.y-47,'right');
+ }
+}
 function awardCatPose(s){
+ if(s.house.awardBox)return awardBoxPose(s);
  const {cat:c,age:t}=s;
  g.save();g.translate(c.x,c.y);
  r(-47,-25,98,49,'#562d4655');
@@ -802,7 +833,7 @@ function paintRoom(s){
  if(s.scene==='room'&&s.guests&&(s.guests.gone||s.guests.revealed))drawDoorstep(s);
  if(s.quiz?.phase==='clue')return drawClue(s);
  if(s.quiz?.topic&&s.quiz.phase==='act')return quizAction(s);
- if(s.house.awardPaper&&awardCatHere(s)){awardCatPose(s);human(s);return}
+ if((s.house.awardPaper||s.house.awardBox)&&awardCatHere(s)){awardCatPose(s);human(s);return}
  const arriving=s.adoption&&s.intro&&s.flow?.kind==='dawn';
  if(s.intro&&!arriving)floorHint(t);
  if(arriving){

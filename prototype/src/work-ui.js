@@ -7,7 +7,7 @@ function workButton(action,label,style=''){
 }
 function workPage(title,body,home=false,back='menu',route){
  const parent=home?'phone':'work-'+back;
- const links=row(home?'':workButton(back,back==='reviews'?'業績に戻る':back.startsWith('period-')?'査定に戻る':'仕事に戻る','link'),btn('back','スマホを閉じる','link'));
+ const links=row(home?'':workButton(back,back==='reviews'?'業績に戻る':back.startsWith('honors-')?'賞状に戻る':back.startsWith('period-')?'査定に戻る':'仕事に戻る','link'),btn('back','スマホを閉じる','link'));
  display('work','<section class="work phoneBody" data-phone-back="'+parent+'">'+heading(title)+body+links+'</section>',home?workMenu:route);
 }
 function workBadge(){
@@ -249,6 +249,14 @@ function workTask(kind){
 }
 function workAction(id){
  const action=id.slice(5),[op,a,b,c]=action.split('-');
+ if(op==='gifts')return salesGifts(Number(a));
+ if(op==='placeGift'){
+  if(financeCommit(v=>careerPlace(v,a,b))){
+   draw(s);
+   salesGifts(Number(c));
+  }
+  return;
+ }
  if(['assignment','reviews','period','honors','delegate'].includes(op))return salesAction(op,Number(a));
  if(action==='menu')return workMenu();
  if(action==='more')return workMore();

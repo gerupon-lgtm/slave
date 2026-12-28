@@ -91,8 +91,45 @@ function drawEmployee(g,img,x,feetY,pose,flip=false){
  g.restore();
 }
 
+// Same souvenir in the room, during a shift and inside a sales assignment.
+// Anchor at the centre of its base so the pen and plaque clear the keyboard.
+function drawDeskSouvenir(g,kind,x,y){
+ const ink='#251e37',ivory='#fffae2',gold='#ffda67',bronze='#d78336';
+ const r=(a,b,w,h,c=ink)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h)};
+ g.save();
+ r(-10,-2,22,4,'#903f4166');r(-7,2,16,1,'#903f4144');
+ if(kind==='mug'){
+  // A glazed company mug with a hollow handle and a paw above the wordmark.
+  r(6,-17,6,5);r(6,-9,6,5);r(10,-15,4,9);
+  r(6,-15,6,2,'#69c7c5');r(10,-13,2,5,'#69c7c5');r(6,-8,6,2,'#69c7c5');
+  r(-12,-20,20,18);r(-10,-22,16,22);
+  r(-10,-18,16,14,'#338b96');r(-8,-18,12,16,'#338b96');r(-10,-18,13,14,'#6ac6c9');
+  r(-10,-20,16,4,ivory);r(-8,-19,12,2,'#763e30');r(-9,-15,2,9,'#bef1dc');
+  for(const [dx,dy] of [[-5,-12],[-2,-14],[1,-12]])r(dx,dy,2,2,ivory);
+  r(-3,-10,4,3,ivory);r(-4,-9,6,2,ivory);r(-5,-6,8,1,'#155467');
+ }else if(kind==='pen'){
+  // Navy enamel pen with a gold clip, tilted into a wooden desk stand.
+  for(let i=0;i<10;i++)r(4-i,-31+i*2,7,5);
+  for(let i=0;i<10;i++){
+   r(6-i,-29+i*2,3,2,i===0||i===5?gold:'#424369');
+   if(i>0&&i<5)r(8-i,-29+i*2,1,2,ivory);
+  }
+  r(-7,-12,9,8);r(-5,-10,5,5,bronze);r(-5,-10,3,5,gold);
+  r(-12,-6,24,6);r(-10,-8,20,8);r(-10,-6,20,4,'#8e4f39');r(-10,-6,20,1,'#d98b51');
+  r(-5,-5,10,3,gold);r(-4,-5,4,1,ivory);
+ }else if(kind==='shield'){
+  r(-12,-30,24,26);r(-10,-28,20,22,'#a9393e');r(-10,-28,20,2,'#e16c51');
+  r(-8,-26,16,12,gold);r(-6,-14,12,2,gold);r(-4,-12,8,2,gold);r(-2,-10,4,2,gold);
+  r(-6,-24,12,8,'#176c62');r(-4,-16,8,2,'#176c62');r(-2,-14,4,2,'#176c62');
+  r(-1,-23,2,2,ivory);r(-5,-21,10,2,gold);r(-3,-19,6,2,gold);
+  r(-4,-17,3,2,gold);r(1,-17,3,2,gold);r(-4,-26,6,1,ivory);
+  r(-13,-6,26,6);r(-11,-4,22,2,'#92504a');r(-5,-4,10,2,gold);
+ }
+ g.restore();
+}
+
 // 360px work-floor scene. The desk is layered in front of the room-size sprite.
-function drawOffice(g,mins,working,renderPerson){
+function drawOffice(g,mins,working,renderPerson,v=s){
  g.save();g.imageSmoothingEnabled=false;
  const ink='#2a2139', plum='#4a3245', teak='#a6543d',rust='#bd623c',
    oak='#df9155', sand='#f6b96e',blond='#ffdc92', vanilla='#fff4ce',ivory='#fffcec',
@@ -233,8 +270,12 @@ function drawOffice(g,mins,working,renderPerson){
  r(119,211,19,2,teak);r(119,216,24,1,steel);r(119,219,17,1,steel);r(119,222,17,1,steel);
  r(143,217,3,15,ink);r(144,219,1,10,red);
  penpot(241,206);keyboard(156,186);monitor(186,191,59,35,working);
- oval(150,228,10,3,'#89463166');box(153,214,10,10,blond);box(141,211,16,18,red);
- r(143,214,11,11,rose);r(143,214,2,11,vanilla);r(142,212,14,4,ivory);r(144,213,10,2,teak);
+ const display=v&&typeof careerDisplay==='function'&&careerDisplay(v,'office');
+ if(display)drawDeskSouvenir(g,display,166,231);
+ else{
+  oval(150,228,10,3,'#89463166');box(153,214,10,10,blond);box(141,211,16,18,red);
+  r(143,214,11,11,rose);r(143,214,2,11,vanilla);r(142,212,14,4,ivory);r(144,213,10,2,teak);
+ }
  frame(110,184,22,22,ivory);r(113,187,16,14,sky);r(113,197,16,4,'#8ecc71');
  r(116,189,3,6,ink);r(123,189,3,6,ink);blob(115,192,12,9,ink);r(117,192,8,7,steel);
  r(118,195,2,2,ink);r(123,195,2,2,ink);r(120,197,3,2,ivory);
@@ -551,7 +592,7 @@ function workDraw(v){
  try{
   withCatStyle(v.coatId,()=>{
    if(d.office){
-    drawOffice(g,time,w.phase!=='ready',(x,y)=>d.watching?drawPhoneUser(g,peopleSheet,x,y):drawEmployee(g,peopleSheet,x,y,'desk'));
+    drawOffice(g,time,w.phase!=='ready',(x,y)=>d.watching?drawPhoneUser(g,peopleSheet,x,y):drawEmployee(g,peopleSheet,x,y,'desk'),v);
     const who=workShowVisitor(d,v);
     if(who)drawVisitor(g,peopleSheet,80,211,who);
     const cam=deskCamera(v),view=cam&&watchLive(v,cam);

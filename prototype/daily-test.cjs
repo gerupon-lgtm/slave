@@ -2828,15 +2828,19 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // let the same model, HUD and draw functions as normal play run the scene.
  assert.equal(new Set(checks.map(c=>c.id)).size,checks.length);
  assert.deepEqual([...new Set(checks.map(c=>c.entry).filter(Boolean))].sort(),Object.keys(endings).sort());
- {
-  const v=fresh('もなか','called');awardCatMorning(v);
+ for(const [gift,id,prop,log] of [[undefined,'awardCat','awardPaper','賞状を置いたら'],['shield','awardBox','awardBox','化粧箱にすっぽり']]){
+  const v=fresh('もなか','called');awardCatMorning(v,gift);
   assert(valid(v));tick(v,.04);
-  const entry=v.diary.album.find(e=>e.id==='awardCat');
-  assert(entry.frames.length>1&&entry.frames.every(f=>awardCatHere(frameState(f,v.day))));
+  const entry=v.diary.album.find(e=>e.id===id);
+  assert(entry.frames.length>1&&entry.frames.every(f=>{
+   const replay=frameState(f,v.day);
+   return awardCatHere(replay)&&replay.house[prop];
+  }));
   const restored=copy(v);assert(valid(restored));
+  assert(!valid({...restored,house:{...restored.house,awardPaper:true,awardBox:true}}));
   for(let i=0;i<150;i++)tick(restored,.04);
-  assert(!restored.house.awardPaper&&valid(restored));
-  assert.equal(restored.log.filter(m=>m.includes('賞状を置いたら')).length,1);
+  assert(!restored.house.awardPaper&&!restored.house.awardBox&&valid(restored));
+  assert.equal(restored.log.filter(m=>m.includes(log)).length,1);
   assert.deepEqual(restored.diary.album,[entry]);
  }
  // Keep explicit breaks at phrase boundaries even with two notifications.
