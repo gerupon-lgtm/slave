@@ -645,21 +645,37 @@ function witness(s,id){
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
-// Credit jobs immediately, but let the cat finish using the litter box first.
+// The compact paw flight can share the screen with the cat inspecting
+// fresh litter. Keep the large certificate out of the way until it leaves.
 function canStamp(s){
- return ownerRoom(s)&&!s.relocation&&!s.chore&&!traySequence(s);
+ return ownerRoom(s)&&!s.relocation&&!s.chore&&(!traySequence(s)||
+  s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
 function canAnnounce(s){
  // Pause the discovery card while it would cover the door button or a guest.
  if(s.visit?.kind==='guest'||s.scene==='room'&&s.guests?.bell)return false;
  return !s.relocation&&!s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
+// Only the animation queue is transient. A shift may interrupt an
+// ordinary stamp, but never dismiss a zero result, full card or promotion.
+// Preserve the queue boundary when one of those precedes a small award.
+function settleStamps(d,through){
+ while(d.stamp&&stampIndex(d)<=through){
+  const i=stampIndex(d);
+  if(!faceValue(d,i)||fullStamp(d)){
+   d.stamp.beforeWork=through;
+   break;
+  }
+  d.stamp=i+1<d.jobs.length?stampFor(d,i+1):null;
+ }
+}
 function watchDiary(s,dt,obscured=false){
  const d=s.diary;
  if(s.flow)return;
  if(d.stamp&&canStamp(s)&&!obscured&&(d.stamp.t+=dt)>stampDuration(d)){
-  const next=stampIndex(d)+1;
+  const next=stampIndex(d)+1,through=d.stamp.beforeWork;
   d.stamp=next<d.jobs.length?stampFor(d,next):null;
+  if(through!==undefined)settleStamps(d,through);
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);
@@ -806,6 +822,8 @@ function validDiary(s){
  if(d.stamp&&((d.stamp.fast!==undefined&&typeof d.stamp.fast!=='boolean')||
   (d.stamp.cross!==undefined&&(!Number.isInteger(d.stamp.cross)||d.stamp.cross<1||d.stamp.cross>20))))return false;
  if(d.stamp!==null&&!(d.stamp&&(d.stamp.index===undefined||Number.isInteger(d.stamp.index)&&num(d.stamp.index,d.jobs.length-1))&&num(d.stamp.t,20)&&(d.stamp.roll===undefined||typeof d.stamp.roll==='boolean')&&(d.stamp.small===undefined||typeof d.stamp.small==='boolean')&&typeof d.stamp.up==='boolean'&&Object.hasOwn(chores,d.stamp.kind)&&d.jobs[stampIndex(d)]===s.day+d.stamp.kind))return false;
+ if(d.stamp?.beforeWork!==undefined&&(!Number.isInteger(d.stamp.beforeWork)||
+  d.stamp.beforeWork<stampIndex(d)||d.stamp.beforeWork>=d.jobs.length))return false;
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||

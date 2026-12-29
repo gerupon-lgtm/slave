@@ -31,8 +31,9 @@ function test(){
  // No camera: every clue comes from today's shift, including after reload.
  const clues=new Set();
  for(let seed=0;seed<18;seed++){
-  const v=freshOffice();start(v,seed);assert(workChange(v,'finish'));
+  const v=freshOffice();start(v,seed);assert(!homeTrace(v));assert(workChange(v,'finish'));
   const clue=watchHomeClue(copy(v));
+  assert.equal(watchEvents[homeTrace(copy(v))][2],clue);
   assert(watchPlan(seed).some(id=>watchEvents[id][2]===clue));
   assert.equal(v.log.at(-1),'1日目　ただいま。'+clue);
   assert(watchLinks(v).includes(clue));
@@ -40,7 +41,9 @@ function test(){
   if(seed===0){
    v.log[v.log.length-1]='1日目　ただいま。'+watchEvents.roll[2];
    assert(watchLinks(copy(v)).includes(watchEvents.roll[2]));
+   assert.equal(homeTrace(copy(v)),'roll');
   }
+  assert(tomorrow(v,true));assert.equal(homeTrace(v),'');
  }
  assert.equal(clues.size,6);
  // T164–167. Same result with no camera and after changing cameras or

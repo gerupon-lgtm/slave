@@ -129,3 +129,43 @@
  #popup.inPhone .socialReceipt .socialSummary{grid-area:3/1}
  #popup.inPhone .socialReceipt .socialFinish{grid-area:2/2/4/3}
 }
+
+/* Keep a single next action in the same place while browsing the draft. */
+#popup.inPhone .socialDraft{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+#popup.inPhone .socialDraft .phonePages{overflow:hidden}
+#popup.inPhone .socialDraft button{margin:3px 0}
+#popup.inPhone .socialDraft h3{margin:8px 0 4px}
+#popup.inPhone .socialDraft .socialScene{padding:4px 0;border:0}
+#popup.inPhone .socialDraft .draftTitles h3{margin-top:0}
+#popup.inPhone .socialDraft .draftText input{margin:0}
+#popup .socialNext{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+#popup.inPhone .socialNext button{margin:0;font-size:clamp(13px,4.1vw,15px);padding-inline:4px}
+#popup.inPhone .socialNext small{font-size:13px;line-height:1.35}
+#popup.inPhone .draftText label{margin:8px 0 4px;font-size:15px}
+#popup .draftText small{display:inline;font-size:13px}
+#popup .socialTimes{display:grid;gap:8px;margin:12px 0}
+#popup .socialTimes button{margin:0}
+@media(max-height:660px){
+ #popup.inPhone .socialDraft .socialMake .single canvas,#popup.inPhone .socialDraft .socialMake .single .socialCrop{max-width:25dvh}
+ #popup.inPhone .socialDraft .draftTitles button{margin:2px 0}
+ #popup.inPhone .draftText label{margin:4px 0}
+}
+@media(min-height:735px) and (orientation:portrait){
+ #popup.inPhone .socialDraft .socialMake .single canvas,#popup.inPhone .socialDraft .socialMake .single .socialCrop{max-width:min(100%,36dvh,318px)}
+ #popup.inPhone .socialDraft .draftTitles button{margin:5px 0;min-height:48px}
+ #popup.inPhone .draftText label{margin-top:18px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #popup.inPhone .socialDraft{gap:3px}
+ #popup.inPhone .socialDraft button{min-height:36px;margin:1px 0;padding-block:3px}
+ #popup.inPhone .socialDraft .socialMake{grid-template-columns:1fr 1fr}
+ #popup.inPhone .socialDraft .socialMake .socialStrip{grid-area:1/1;margin:0}
+ #popup.inPhone .socialDraft .draftTitles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;align-items:center}
+ #popup.inPhone .socialDraft .draftTitles h3{text-align:center}
+ #popup.inPhone .socialDraft .draftTitles button{font-size:14px;margin:0}
+ #popup.inPhone .socialDraft .draftText label{margin:0}
+ #popup.inPhone .socialNext{grid-template-columns:1fr 1.4fr}
+ #popup .socialTime p{margin:3px 0}
+ #popup .socialTimes{grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
+ #popup .socialTimes button{min-height:36px;padding:3px}
+}

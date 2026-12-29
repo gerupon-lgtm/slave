@@ -1391,14 +1391,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   stage.onpointermove({clientX:299,clientY:179,pointerId:6});
   assert(!s.chore);assert(s.house.tray);assert.equal(progress(s.diary).points,2);
   drawLive(120);assert.equal(lastView,'tray');assert.equal(s.diary.stamp.t,0);
-  step(1.2);assert(cleanTrayView(s));assert.match($('say').textContent,/ならした/);
+  step(1.2);assert(cleanTrayView(s));assert.match($('say').textContent,/砂をならした。.*肉球 ＋2/);
+  assert.equal($('badge').dataset.rankLabel,'飼い主 2/20');
+  assert.match($('badge').getAttribute('aria-label'),/20個中2個/);
   stage.onpointerdown({clientX:55,clientY:179,pointerId:7,preventDefault(){}});assert(!press);
   step(.16);drawLive(1480);assert.equal(lastView,'room');assert.equal(blend.start,1480);
   drawLive(2100);assert(blend);drawLive(2350);assert(!blend);
-  assert.equal(s.diary.stamp.t,0);assert.equal(progress(s.diary).points,2);
+  assert(s.diary.stamp.t>=1.3);assert.equal(progress(s.diary).points,2);
   prepareUntil(s,()=>s.life.phase==='relief');step(3);resumeCopy();
   assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
-  prepareUntil(s,()=>s.life.phase==='digging');assert.equal(s.diary.stamp.t,0);step(2.6);
+  prepareUntil(s,()=>s.life.phase==='digging');assert(!s.diary.stamp);step(2.6);
   assert.equal(s.house.sand.length,0);assert(!offerVacuum());resumeCopy();step(1.7);
   assert.equal(s.house.sand.length,id==='trayMess'?spray.filter(q=>q.land<=s.life.time).length:0);
   assert.equal(offerVacuum(),id==='trayMess');
@@ -2525,6 +2527,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
   const v=fresh();seedPrints(v,99);complete(v,'toy',0);
   assert(fullStamp(v.diary)&&!v.diary.stamp.up);
+ }
+ // Opening a card during the flight must show the same committed count.
+ {
+  const v=fresh();seedPrints(v,3);complete(v,'clean',0);
+  startTrial(v);homeSave=localStorage.getItem(key);step(.2);
+  const badge=$('badge');
+  assert.equal(badge.dataset.rankLabel,'飼い主 5/20');
+  assert.match(badge.getAttribute('aria-label'),/20個中5個/);
+  activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
+  activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }
  // Stamp times and the queue use the same ledger.
  {

@@ -191,17 +191,20 @@ function guideWand(pt,placing=false){
  const mode=wandMode(),h=mode==='classic'?pt:gripFor(wandPoint(pt,mode,true));
  moveGrip(s,h.x,h.y,placing);
 }
+function cleaningGripLabel(){
+ return inputLayout()==='mouse'?'持つ位置':'指の位置';
+}
 function gripButton(){
  const mode=gripMode();
- if(s.chore==='scoop')return btn('gripMenu',(inputLayout()==='mouse'?'持つ位置':'指の位置')+'　'+(gripModes[mode]||'標準'));
- return btn('gripMenu','持ち方　'+(gripModes[mode]||'自動'));
+ if(s.scene==='toy')return btn('gripMenu','持ち方　'+(gripModes[mode]||'自動'));
+ return btn('gripMenu',cleaningGripLabel()+'　'+(gripModes[mode]||'標準'));
 }
 function gripMenu(){
  const layout=inputLayout(),current=settings.grips?.[layout]||'auto';
  const scoop=s.chore==='scoop';
  const select=key=>btn('grip-'+key,(current===key?'✓ ':'')+(scoop&&key==='direct'?'砂を直接さわる':gripModes[key]),current===key?'mint':'');
- display('gripMenu',heading(scoop?'スコップの持ち方':'道具の持ち方')+'<p>'+({mouse:'マウス・ペン',tall:'タッチ・縦画面',wide:'タッチ・横画面'})[layout]+
-  (scoop?'の設定です。黄色い柄の位置を選ぶか、砂を直接さわれます。':'の設定です。指やマウスを置く側を選びます。「直接」は触れた位置で掃除します。')+'</p>'+
+ display('gripMenu',heading(s.scene==='toy'?'猫じゃらしの持ち方':(scoop?'スコップ':'掃除道具')+'　'+cleaningGripLabel())+'<p>'+({mouse:'マウス・ペン',tall:'タッチ・縦画面',wide:'タッチ・横画面'})[layout]+
+  (scoop?'の設定です。黄色い柄の位置を選ぶか、砂を直接さわれます。':s.scene==='toy'?'の設定です。「直接」なら羽を動かせます。':'の設定です。柄の位置を選べます。「直接」は触れた位置で掃除します。')+'</p>'+
   row(select('auto'),select('direct'))+row(select('left'),select('right'),select('side'))+
   row(select('bottom'),select('top'))+'<small>自動では縦画面は下、横画面は左右、マウスは道具ごとの標準位置です。</small>'+btn('back','戻る','link'));
 }

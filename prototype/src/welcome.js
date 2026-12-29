@@ -19,6 +19,7 @@ function drawTitleRoom(v,time,occupied){
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 // Use the same destination on the title, after an interruption and in the guide.
 function playContext(){
+ if(s.jigsaw)return [jigTitle(s.jigsaw),jigCaption(s.jigsaw)||'作業の続きから再開します。'];
  if(s.clinic&&clinicAway(s))return ['動物病院','診察の続きから再開します。'];
  if(s.visit?.kind==='guest')return [s.visit.phase==='arrive'?'玄関':guestName(s,s.visit.i),guestCaption(s,s.visit)];
  if(s.visit)return [careVisits[s.visit.kind].title,visitCaption(s.visit)];

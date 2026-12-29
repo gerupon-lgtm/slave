@@ -22,6 +22,30 @@ vm.runInNewContext(src+'\n('+function verify(){
  assert(appealGrade(s,'1toy',0));assert(!appealGrade(s,'1toy',0));
  assert.equal(progress(s.diary).points,1);assert.equal(progress(s.diary).available,1);
  s.diary.grades['1toy'].value=300;assert(!valid(s));
+ // A shift only clears everyday presentations. Even a paused, saved
+ // appeal must resume once, without replaying the morning's tray award.
+ {
+  const v=fresh();
+  v.house.water=v.house.tray=true;
+  complete(v,'water',0);complete(v,'toy',-1);complete(v,'tray',2);
+  v.diary.grades['1toy'].appeal='open';
+  assert(workBegin(v,true));assert.equal(progress(v.diary).points,5);
+  assert.equal(v.diary.stamp.kind,'toy');assert.equal(v.diary.stamp.beforeWork,2);
+  const saved=JSON.parse(JSON.stringify(v));
+  assert(valid(saved));assert(workEnd(saved));
+  complete(saved,'food',0);
+  watchDiary(saved,stampDuration(saved.diary)+.01);
+  assert.equal(saved.diary.stamp.kind,'food');assert(appealGrade(saved,'1toy',0));
+  assert(!appealGrade(saved,'1toy',0));
+ }
+ {
+  const v=fresh();v.day=20;v.diary.mornings=19;
+  v.diary.jobs=d.jobs.slice(0,19);complete(v,'food',0);complete(v,'tray',0);
+  assert(workBegin(v,true));assert(workEnd(v));
+  assert(v.diary.stamp.up);assert.equal(v.diary.stamp.kind,'food');
+  watchDiary(v,stampDuration(v.diary)+.01);
+  assert.equal(v.diary.stamp,null);assert.equal(progress(v.diary).points,22);
+ }
  for(const first of [true,false]){
   const v=fresh();standardTrials.add(v);
   dojoCredit(v,first);dojoCredit(v,false);dojoCredit(v,true);dojoCredit(v,true);

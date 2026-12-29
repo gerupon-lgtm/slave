@@ -23,6 +23,12 @@ function workBadge(){
   '<path fill="#7468a1" d="M4 20h15v6H4z"/><path fill="#ffeabd" d="M10 22h3v2h-3z"/>'+
   '<path fill="#82ddc8" d="M34 5h2v2h2v2h-2v2h-2V9h-2V7h2z"/></svg>';
 }
+// Isolated event previews can still lack an adoption date. Use today as
+// their current day without starting or settling the household calendar.
+function workDisplayDate(v,day){
+ if(typeof gameDate!=='function')return '';
+ return v.gameStart?gameDate(v,day):socialDatePlus(gameDate(v),day-v.day);
+}
 function workWeekBar(w){
  let leave=w.leave+w.grant-Number(w.automatic);
  return '<ol class="workWeek" aria-label="今日から７日間の予定">'+workWeek.map((_,i)=>{
@@ -33,7 +39,7 @@ function workWeekBar(w){
    else if(place!=='休日'){place='有休';leave--}
   }
   if(place==='退職中')place='退職';
-  const date=i&&typeof gameDate==='function'&&gameDate(s,s.day+i);
+  const date=i&&workDisplayDate(s,s.day+i);
   return '<li'+(!i?' aria-current="date"':'')+'><small>'+(date?Number(date.slice(-2))+'日':i?s.day+i:'今日')+'</small>'+place+'</li>';
  }).join('')+'</ol>';
 }
@@ -78,8 +84,7 @@ function workReply(reason){
   personal:'「了解です。ゆっくり休んでください」'}[reason];
 }
 function workShortDate(v,day){
- if(typeof gameDate!=='function')return day+'日目';
- const date=gameDate(v,day);
+ const date=workDisplayDate(v,day);
  if(!date)return day+'日目';
  const weekday='日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()];
  return date.slice(5).replace('-','/')+'（'+weekday+'）';
@@ -449,15 +454,19 @@ function workFrame(dt){
  return true;
 }
 function showShiftEnd(){
- const office=s.work.desk.office;
- const clue=office&&s.watch?.shift&&!s.watch.shift.active&&watchHomeClue(s);
+ const w=s.work,office=w.desk.office,trace=office&&homeTrace(s);
+ const clue=trace&&watchEvents[trace][2];
+ const quiet=quietShift(s);
+ const aside='今日は'+(careerManaging(w)?'営業所':'営業部')+'からの依頼、なかったなぁ。';
  const delivery=typeof hasPackage==='function'&&(hasPackage(s,'out')?'終業しました。玄関の外に置き配があります。':
   hasPackage(s,'in')?'お疲れさま！　玄関の中に荷物があります。':'');
+ if(trace==='wait')touchSound('meow');
  if(delivery){
   flash(delivery,3.4);
-  if(clue)announceRoom(clue,3.5);
- }else if(clue)flash('ただいま！\n'+clue,4);
- else flash(office?'ただいま！':'終業報告を送りました。',3.4);
+  if(clue)announceRoom(clue,4);
+ }else if(clue)announceRoom('ただいま！\n'+clue,4);
+ else flash((office?'ただいま！':'終業報告を送りました。')+(quiet?'\n'+aside:''),3.4);
+ if(quiet&&(clue||delivery))announceRoom(aside,3);
 }
 function deskMessage(w,d,lunch){
  if(typeof readingResume==='function'&&readingResume(s))return '保存した勤務の続きから再開します。';

@@ -20,12 +20,15 @@ const makeInk=(()=>{
   });
   let idx=0;
   const cur=()=>rounds[idx];
+  const aligned=r=>r.x===0&&r.y===0;
+  const quality=r=>aligned(r)?'ぴったり':'ずれあり';
   function view(){
-   const {which,x,y,touched}=cur(),[name,mark]=logos[which],ok=x===0&&y===0;
+   const {which,x,y,touched}=cur(),[name,mark]=logos[which],ok=aligned(cur());
    const layer=(colour,x,y)=>'<g transform="translate('+x+' '+y+')" style="color:'+colour+';mix-blend-mode:multiply" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="M1 5h8M5 1v8m34-4h8m-4-4v8M1 43h8m-4-4v8m34-4h8m-4-4v8" stroke-width="1.2"/><g transform="translate(5 5)">'+mark+'</g></g>';
    const paper='<svg class="ik-sheet" viewBox="-4 -4 56 56" role="img" aria-label="ピンクの版のずれ　横 '+x+'　縦 '+y+'">'+layer('#118fca',0,0)+layer('#ff3970',x*2.15,y*2.15)+'</svg>';
    const controls=Object.entries(arrows).map(([id,[a,b,t]])=>'<button aria-label="ピンクを'+t+'に動かす" class="ik-'+id+'" data-pick="'+id+'" '+(Math.abs(x+a)>2||Math.abs(y+b)>2?'disabled':'')+'><span></span></button>').join('');
-   return {speaker:'上司',say:'ピンクの版を動かして、<br>青い絵にぴったり重ねよう。',action:idx?'２枚目を仕上げる':'１枚目を仕上げる',ready:touched,
+   const say=idx?'１枚目は'+quality(rounds[0])+'。<br>２枚目もピンクを青に重ねよう。':'ピンクの版を動かして、<br>青い絵にぴったり重ねよう。';
+   return {speaker:'上司',say,action:idx?'２枚目を仕上げる':'１枚目を仕上げる',ready:touched,
     html:'<div class="ik"><div class="ik-title"><b>'+name+'のロゴ</b><span>'+(idx+1)+' / 2</span></div><div class="ik-grid">'+paper+'<div class="ik-dpad">'+controls+'<i aria-hidden="true"></i></div></div><div class="ik-guide">'+(ok?'✓　ぴったり！':'四隅の十字も合わせよう')+'</div></div>'}
   }
   function pick(id){
@@ -37,8 +40,8 @@ const makeInk=(()=>{
    const {x,y}=cur();return [...Array(Math.abs(x)).fill(x>0?'left':'right'),...Array(Math.abs(y)).fill(y>0?'up':'down')]
   }
   function result(){
-   const hits=rounds.map(r=>!r.x&&!r.y),score=hits.filter(Boolean).length;
-   return {score,headline:score===2?'くっきり印刷できた！':score?'１枚は色ずれが残った':'２枚とも色ずれが残った',detail:hits.map((ok,i)=>(i+1)+'枚目　'+(ok?'ぴったり':'ずれあり')).join('　／　'),
+   const score=rounds.filter(aligned).length;
+   return {score,headline:score===2?'くっきり印刷できた！':score?'１枚は色ずれが残った':'２枚とも色ずれが残った',detail:rounds.map((r,i)=>(i+1)+'枚目　'+quality(r)).join('　／　'),
     tip:score===2?'色の位置合わせに使う印を<br>「トンボ」と呼ぶんだよ。':'絵より先に、端の十字を重ねると<br>ずれが見つけやすいよ。'}
   }
   return {view,pick,solution,result,commit(){if(!cur().touched)return false;if(idx)return true;idx=1;return false}}

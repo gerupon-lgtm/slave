@@ -317,7 +317,67 @@ function windowSky(id,i,rural=false){
  }
  });
 }
-function roomBase(residence='studio',rug=0,v=s){
+// Draw under the room light and behind the occupants. A crease breaks the
+// existing blanket pattern; fur follows the coat of the resident cat.
+function drawHomeTrace(id,v){
+ if(!id||id==='wait')return;
+ const coat=coatFor(v.coatId),fur=coat.fur;
+ if(id==='roll'){
+  // The raised edge and tucked corner share the plaid of the bed.
+  const folds=[0,3,8,10,9,7,5,4,6,11,14,14,10,5,2,0];
+  for(let i=0;i<folds.length;i++){
+   const x=39+4*i,h=folds[i],y=331-h;
+   const rising=i&&h>folds[i-1];
+   r(x,y,4,h+27,rising?'#228e87':'#30bda2');
+   r(x,y,4,2,ink);r(x,y+2,4,2,rising?'#228e87':'#9aecd2');
+   r(x,y+8,4,3,'#95e5c7');r(x,351-Math.round(h*.6),4,3,'#91dbc2');
+   if(i%4===3)r(x,y+3,2,355-y,'#91dbc2');
+  }
+  for(const [x,y,w] of [[65,318,4],[68,317,5],[72,315,3],[74,312,2]]){
+   r(x,y+1,w,1,coat.stripe);r(x,y,w,1,fur);
+  }
+ }else if(id==='pillow'){
+  // Slightly squashed sides and two seams pulled towards the hollow.
+  block(14,309,44,23,'#ffdfad','#a66445');
+  r(17,311,38,14,'#fff9df');r(20,324,32,4,'#ffedc8');
+  r(22,315,28,8,'#e9b982');r(26,314,20,11,'#e9b982');
+  r(27,317,19,8,'#f7d6a9');r(31,324,11,2,'#fff7d9');
+  for(const x of [18,48]){
+   r(x,314,6,2,'#daa27c');r(x,323,6,2,'#e2b283');
+  }
+  r(34,318,6,1,coat.shade);r(39,317,3,1,fur);
+ }else if(id==='hide'){
+  // A shirt that was folded flat this morning.
+  r(53,339,49,3,'#205265');
+  block(55,316,44,24,'#5177b7');block(61,309,32,24,'#698fd6');
+  r(64,311,26,14,'#8ab7ef');r(70,311,14,4,'#284574');r(73,315,8,2,'#eaf7ff');
+  r(57,319,4,10,'#6897e6');r(93,319,4,10,'#6897e6');
+  r(63,323,28,3,'#fff7e2');r(57,326,5,3,'#e8e4eb');r(92,326,5,3,'#e8e4eb');
+  r(65,330,24,6,'#4463a4');r(70,332,14,6,ink);r(73,330,8,2,ink);
+ }else if(id==='nap'){
+  // The little ring of hairs sits on the bare wood beside the laptop.
+  const hairs=[[216,312,6,1],[223,312,3,2],[227,314,3,2],[212,315,3,2],
+   [210,318,2,4],[210,324,1,5],[212,331,2,4],[215,335,5,2],[221,336,5,1],
+   [224,333,3,2],[226,328,2,3],[228,320,1,4],[217,316,3,1],[215,328,2,3],
+   [218,332,4,1],[224,316,3,1],[219,329,4,1],[222,328,2,1]];
+  for(const [x,y,w,h] of hairs){
+   r(x+1,y+1,w,h,coat.stripe);r(x,y,w,h,(x+y)%3?fur:coat.bib);
+  }
+ }else if(id==='dash'){
+  g.save();g.translate(294,134);g.rotate(-.19);
+  r(-33,-11,70,28,'#632e3877');
+  for(let y=-10;y<13;y+=4)r(-38,y,76,2,'#ffe7ad');
+  block(-34,-14,68,28,'#b75146','#673447');
+  r(-31,-11,62,2,cream);r(-31,9,62,2,cream);
+  for(const x of [-26,24])r(x,-9,2,18,'#ffad65');
+  for(const x of [-13,0,13]){
+   r(x-2,-4,4,8,'#ffc568');r(x-4,-2,8,4,'#ffc568');
+  }
+  for(let i=0;i<6;i++)r(21+2*i,-12,2,12-2*i,'#ffbe87');
+  g.restore();
+ }
+}
+function roomBase(residence='studio',rug=0,v=s,trace=''){
  const annex=residence==='loft'||residence==='house';
  const tower=!!(v&&displayedGoods(v).tower);
  if(residence==='garden')gardenRoom();
@@ -342,6 +402,7 @@ function roomBase(residence='studio',rug=0,v=s){
  block(book,313,23,30,red);r(book+3,316,16,6,cream);
  if(display)drawDeskSouvenir(g,display,313,335);
  else{block(306,313,13,17,cream);r(308,316,9,4,'#763e30')}
+ drawHomeTrace(trace,v);
  // A low bookcase in the opposite corner
  if(!annex){
  g.save();
@@ -813,7 +874,7 @@ function drawRoom(s){
 function drawRoomInterior(s){
  const {meal:m,catTime:t}=s;
  const skid=s.life.phase==='rug-skid'?21*(smooth(s.life.time,.65,1.12)-smooth(s.life.time,2.3,3)):0;
- roomBase(s.residence,skid,s);hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);sofaAndPillow(s);storyRoom(s);drawGoods(s);
+ roomBase(s.residence,skid,s,homeTrace(s));hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);sofaAndPillow(s);storyRoom(s);drawGoods(s);
  if(typeof drawLivingDevices==='function')drawLivingDevices(s);
  if(typeof drawSocialAwards==='function')drawSocialAwards(s);
  if(s.house.tatamiMarks)for(let i=0;i<3;i++){

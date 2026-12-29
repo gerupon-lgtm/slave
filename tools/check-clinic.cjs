@@ -7,6 +7,7 @@ async function run(browser,width){
   serviceWorkers:'block',hasTouch:width<500,isMobile:width<500});
  const errors=[];
  page.setDefaultTimeout(5000);
+ page.setDefaultNavigationTimeout(30000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());

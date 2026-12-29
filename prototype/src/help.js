@@ -16,14 +16,14 @@ function movingHelp(j){
  })[j.stage]||'猫と下僕の動きを見届けてから、次の操作に進みます。';
 }
 const raceHelp='皿は落ちている間に「皿を受ける」。花瓶は棚にあるうちに「花瓶をよける」、粉はこぼれる前に「袋をしまう」を押します。';
-const toolHelp='「持ち方」で柄の向きを選べます。「直接」なら汚れを指でなぞれます。';
+const toolHelp=()=>'「'+cleaningGripLabel()+'」で柄の向きを選べます。「直接」なら汚れをそのままなぞれます。';
 function cookingHelp(k){
  if(k.pausedRun)return s.meal==='pause'? '食事の途中です。部屋に戻って視線を変えてみましょう。食後に運動会を再開できます。':kitchenSummary(k);
  if(k.run)return raceTrials.has(k.run)?'この見本では猫と下僕の動きを見届けましょう。':raceHelp;
  if(k.wiping)return '前足を拭き終わるまで少し待ちましょう。';
- if(k.mode==='dry')return 'タオルで水滴をなぞって拭きます。「風を当てる」も試せます。'+toolHelp;
- if(k.mode==='sweep')return 'モップで床の粉と足跡を拭きます。'+toolHelp+' 「あとで続ける」で道具を置きます。';
- if(k.mode!=='room')return kitchenSummary(k)+' '+toolHelp+' 「あとで続ける」で道具を置きます。';
+ if(k.mode==='dry')return 'タオルで水滴をなぞって拭きます。「風を当てる」も試せます。'+toolHelp();
+ if(k.mode==='sweep')return 'モップで床の粉と足跡を拭きます。'+toolHelp()+' 「あとで続ける」で道具を置きます。';
+ if(k.mode!=='room')return kitchenSummary(k)+' '+toolHelp()+' 「あとで続ける」で道具を置きます。';
  if(k.alone&&s.meal==='pause')return kitchenHint(k);
  if(finishedKitchen(k))return '片付けは終わりました。「部屋に戻る」でお世話を続けられます。';
  if(debris(k))return '落ちた物を１つずつタップ。「目印」で残りの場所を確認できます。';
@@ -80,9 +80,9 @@ function currentHelp(){
  }
  if(cleanTrayView(s))return 'お掃除完了。砂をならしたあと、自動で部屋に戻ります。';
  if(s.chore==='scoop')return (s.house.bits?'スコップの赤い先を重ねるか、固まりをタップ。':'スコップを左右に動かして砂をならします。')+
-  '「'+(inputLayout()==='mouse'?'持つ位置':'指の位置')+'」で「砂を直接さわる」も選べます。「あとで続ける」で中断したら、「お世話」から再開できます。';
- if(s.chore==='vacuum')return '掃除機の先を床の砂に重ねて吸います。「掃除機をしまう」で中断できます。'+toolHelp;
- if(s.chore==='mop')return 'モップで白い足跡をなぞります。「床拭きをやめる」で中断できます。'+toolHelp;
+  '「'+cleaningGripLabel()+'」で「砂を直接さわる」も選べます。「あとで続ける」で中断したら、「お世話」から再開できます。';
+ if(s.chore==='vacuum')return '掃除機の先を床の砂に重ねて吸います。「掃除機をしまう」で中断できます。'+toolHelp();
+ if(s.chore==='mop')return 'モップで白い足跡をなぞります。「床拭きをやめる」で中断できます。'+toolHelp();
  if(inLap(s))return '膝の上に猫がいます。「立ち上がる」か床をタップして、立つかどうか選びます。';
  if(s.life.phase==='wormTrap')return '手が離せません。猫が放してくれるまで少し待ちます。';
  if(outside(s.life.phase)||s.life.phase==='inHall')return '廊下の様子を見守りましょう。扉のボタンが出たら開閉できます。';
@@ -131,7 +131,7 @@ function help(){
    '違う種類のお世話を２つすると１回増えます。スタンプカードでも進み具合を確認できます。',sniffGuide(rank),'「猫吸い０回」の「増やし方」からも確認できます。')+
   topic('掃除と片付け',
    '水色の器で水替え、右下の砂の入った箱でトイレ掃除。どちらも１日１回です。スコップで固まりをすくい、左右に動かして砂をならします。「あとで続ける」で途中でも戻れます。',
-   '砂が散ったら「掃除機」かトイレをタップ。部屋の白い足跡は跡をタップしてモップで拭きます。'+toolHelp)+
+   '砂が散ったら「掃除機」かトイレをタップ。部屋の白い足跡は跡をタップしてモップで拭きます。'+toolHelp())+
   topic('台所とお風呂',
    '下中央の赤いお鍋をタップ。「ホットケーキを焼く」かフライパンをタップし、袋が開いたら「袋をしまう」。前足だけなら「前足を拭く」、全身に粉が付いたら「お風呂」でシャワーブラシを動かし、タオルで水滴を拭きます。',
    '扉を閉めると猫が行き来できません。向こう側にいたら「扉を開ける」でお手入れできます。「床を拭く」で粉や足跡を拭き、落ちた物は１つずつタップ。「目印」で残りを確認できます。道具は「あとで続ける」で置けます。',

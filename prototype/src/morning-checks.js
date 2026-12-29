@@ -5,8 +5,9 @@ const morningTrial=(()=>{
  if(typeof location==='undefined'||!location.search)return null;
  const params=new URLSearchParams(location.search),mode=params.get('morning');
  if(mode!=='office'&&mode!=='home')return null;
- const camera=params.get('camera'),values=new Map();
- return {office:mode==='office',sample:mode==='home'?params.get('sample'):null,cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
+ const camera=params.get('camera'),values=new Map(),trace=params.get('trace');
+ const scene=mode==='office'&&['pillow','roll','nap','hide','dash','wait'].includes(trace)?trace:'';
+ return {office:mode==='office',scene,sample:mode==='home'?params.get('sample'):null,cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
@@ -28,10 +29,17 @@ function prepareMorning(goToOffice,count){
   }
   // The same cat can be found on the bed in the morning and on the table
   // at lunch. Leave the boss, timer and all other events up to the game.
-  const shift=watchShift;
-  watchShift=(v,action)=>shift(v,action,()=>3331.01/6000);
-  // Offer a job on day one. Selection and timing follow the usual rules.
-  salesInit(s).week=0b10101;
+  const shift=watchShift,scene=morningTrial.scene;
+  const seed=scene?[3330,3331,3332,3333,3334,3335].find(n=>watchPlan(n)[0]===scene):3331;
+  watchShift=(v,action)=>shift(v,action,()=>(seed+.01)/6000);
+  // A dedicated return sample starts just before closing on a quiet day.
+  // Ordinary 7am links still have an assignment on day one.
+  salesInit(s).week=scene?0b01010:0b10101;
+  if(scene){
+   if(!workBegin(s,true))throw Error('office');
+   salesPlan(s);
+   workAdvance(s,17*60+15);
+  }
   const now=Date.now();
   observeDay(s,now);
   calendarTick(s,now);

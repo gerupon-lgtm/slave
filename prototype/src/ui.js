@@ -617,6 +617,7 @@ function leaveScene(){
 }
 function activate(id,style=''){
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
+ if(menu==='social'&&typeof flushDraftLine==='function'&&!flushDraftLine())return;
  if(menu==='gameDate'&&id!=='dump')return dateAction(id);
  if(id.startsWith('phone')&&typeof phoneAction==='function')return phoneAction(id);
  if(testEdition&&trial&&currentCheck)checkControl(id);
@@ -815,7 +816,9 @@ function activate(id,style=''){
   }
   const home=adoptKitten(draftName,choiceId,playerGender,meetingSex(choiceId));
   const gift=$('welcomeGift')?.value;
-  if(!started&&!trialMeeting&&!chooseStart(home,$('startDate')?.value??financeDate())){
+  // A trial has no date field. Give only its new home a calendar.
+  const start=trialMeeting||started?financeDate():$('startDate')?.value??financeDate();
+  if(!chooseStart(home,start)){
    $('nameError').textContent='お迎え日をカレンダーで選んでください。';return;
   }
   const received=gift&&installGoods(home,gift,'welcome');
@@ -861,7 +864,11 @@ function activate(id,style=''){
  case 'guideSpecBack':return hideGuideSpec();
  case 'catProfile':return catProfile();
  case 'skip':learn(skipHints);break;
- case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
+ case 'replay':{
+  const state=firstMorning(s.name);
+  chooseStart(state,s.gameStart||financeDate());
+  beginFlow(state,'dawn');return startTrial(state)
+ }
  case 'help':return help();
  case 'saveTitle':
   if(menu!=='menu'||trial||fromTitle||!started)return;
@@ -1297,17 +1304,12 @@ function fitCaption(say){
  say.classList?.remove('dense');
  if(say.scrollHeight>say.clientHeight)say.classList?.add('dense');
 }
-function hud(){
- if(s.match?.receive)return;
- const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
- const bubbleFrame=canvasBubbles.get(g);
- const spoken=bubbleFrame?.owner===s?bubbleFrame.text:'';
- const rank=progress(s.diary);
+function stampCaption(kind,count){
+ const [,base,line]=chores[kind];
+ return line.replace(/！$/,'。')+(count>base?' 気まぐれで':'　')+'肉球 ＋'+count;
+}
+function updateStampBadge(shown,zero=false){
  const badge=$('badge');
- const pending=room&&s.diary.stamp?stampFrame(s.diary,rank):null;
- const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
- const shown=pending?(pending.finished?pending.rank:pending):rank;
- const zero=frame?.n===0;
  const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/'+cardSize;
  if(badge.dataset?.rankLabel!==label){
   badge.innerHTML=padPrint+label;
@@ -1316,6 +1318,21 @@ function hud(){
  }
  const reading=(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+cardSize+'個中'+shown.filled+'個';
  if(badge.getAttribute?.('aria-label')!==reading)badge.setAttribute('aria-label',reading);
+ return badge;
+}
+function hud(){
+ if(s.match?.receive)return;
+ const room=s.scene==='room',empty=s.meal==='empty',end=s.meal==='done',a=s.toy;
+ const bubbleFrame=canvasBubbles.get(g);
+ const spoken=bubbleFrame?.owner===s?bubbleFrame.text:'';
+ const rank=progress(s.diary);
+ const pending=room&&s.diary.stamp&&!workDesk(s)&&menu!=='card'?stampFrame(s.diary,rank):null;
+ const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
+ // Ordinary awards already belong to the player. Keep the count in sync
+ // with the card as the paws fly. Only the full sheet shows 20/20 first.
+ const shown=pending&&pending.landed===undefined?(pending.finished?pending.rank:pending):rank;
+ const zero=frame?.n===0;
+ const badge=updateStampBadge(shown,zero);
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
  const noticeTime=performance.now();
@@ -1412,16 +1429,20 @@ function hud(){
  const taskLabel=s.visit?msg:s.quiz?s.name+'クイズ　'+quizCaption(s):s.chore||cleanTrayView(s)||s.scene==='kitchen'?msg:'';
  const stamp=s.diary.stamp;
  const announce=stamp?.up&&frame?.finished;
- const actionLine=frame&&!zero&&!spoken&&s.life.phase!=='rest'&&msg?.split('\n')[0];
+ const actionLine=frame&&!zero&&!spoken&&!cleanTrayView(s)&&s.life.phase!=='rest'&&msg?.split('\n')[0];
  updateAlbumToast();
  if(announce)msg=frame.rank.level===2?'「しぐさ」に「ゆっくりまばたき」が増えた。':'「'+s.name+'、次は何なりと。」'+(frame.rank.filled?'\n次のカードに '+frame.rank.filled+' 個、繰り越した。':'');
  else if(frame){
   const grade=s.diary.grades?.[s.diary.jobs[stampIndex(s.diary)]];
-  const bonus=frame.n-chores[stamp.kind][1];
-  msg=frame.n?chores[stamp.kind][2].replace(/！$/,'。')+(bonus>0?' 気まぐれで':'　')+'肉球 ＋'+frame.n:
+  msg=frame.n?stampCaption(stamp.kind,frame.n):
    '「'+chores[stamp.kind][0]+'」完了。\n'+skippedStampLine(s.name)+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
-  if(frame.n&&frame.rank.points===frame.n&&!trial&&s.gameStart&&settings.hints!==false)
+  if(frame.n&&stamp.kind!=='tray'&&frame.rank.points===frame.n&&!trial&&s.gameStart&&settings.hints!==false)
    msg='お世話のスタンプ　肉球 ＋'+frame.n+'\n20個で１枚。カードを集めて昇格！';
+ }
+ // A full card or another queued award must not hide the immediate receipt.
+ if(cleanTrayView(s)&&(!frame||stamp.kind!=='tray')){
+  const count=s.diary.grades?.[s.day+'tray']?.value;
+  msg=count?stampCaption('tray',count):'砂をきれいにならした。';
  }
  // Keep the award and the current action within the three reserved lines.
  if(actionLine&&actionLine.length<=20&&msg.length<=40&&!msg.includes('\n'))msg+='\n'+actionLine;
@@ -1442,7 +1463,7 @@ function hud(){
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
  if(s.jigsaw)msg=jigCaption(s.jigsaw);
  const message=s.clip?clawCaption():s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
-  s.flow?flowCaption(s.flow):noticeTime<until?banner:notice||playTip||detail||instruction||msg;
+  s.flow?flowCaption(s.flow):cleanTrayView(s)?msg:noticeTime<until?banner:notice||playTip||detail||instruction||msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;

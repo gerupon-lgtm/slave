@@ -72,6 +72,7 @@ new Function('assert','Math',code+'\n('+function check(){
   if(!w.duty)assert(!salesPlan(v,roll));
   else{
    assert(workBegin(v,true));const j=salesPlan(v,roll);
+   assert(!quietShift(v));
    assert.deepEqual(j,salesPlan(copy(v),roll));ensure(v);
    if(j){
     workAdvance(v,j.at);
@@ -89,6 +90,7 @@ new Function('assert','Math',code+'\n('+function check(){
     assert.equal(salesPlan(v,roll).status,'done');
    }
    assert(workEnd(v));ensure(v);
+   assert.equal(quietShift(v),!j);
   }
   assert(tomorrow(v,true));ensure(v);
  }

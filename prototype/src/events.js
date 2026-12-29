@@ -213,6 +213,12 @@ stage.onpointerdown=e=>{
   if(ownerRoom(s)&&s.kitchen?.prints?.some(q=>dist(press,q)<16)&&!catHit(press)){
    press=null;beginMop(s);save();return;
   }
+  const line=homeTraceAt(s,press);
+  if(line&&!catHit(press)&&!hitsWand(s,press)&&!dojoOffer(s)&&
+    !(press.x>=269&&press.x<=337&&press.y<=153&&hasPackage(s,'in'))){
+   pendingTap=tapSeries=press=null;
+   flash(line,3);hud();return;
+  }
   const obj=fixtureAt(press);
   if(obj&&!hitsWand(s,press)&&!catHit(press)){
    press=null;activate(obj);return;

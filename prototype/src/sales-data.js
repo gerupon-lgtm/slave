@@ -95,6 +95,13 @@ function salesPlan(v,random=Math.random){
  if(id===repeat)j.reorder=p.reorder;
  return j;
 }
+function quietShift(v){
+ const w=v.work,p=w?.sales;
+ // Delegated and completed requests still count. Don't guess on old saves
+ // which never generated a plan for this day.
+ return w?.phase==='done'&&p?.plannedDay===v.day&&!p.job&&!(p.week&(1<<w.slot))&&
+  w.career?.jobs.at(-1)?.day!==v.day;
+}
 function salesCall(p,j){
  // A caller cannot have received damaged or misprinted goods before delivery.
  const available=ids=>ids.filter(id=>!p.calls?.includes(id));

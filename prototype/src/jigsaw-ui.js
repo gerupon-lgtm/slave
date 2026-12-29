@@ -1,3 +1,6 @@
+function jigTitle(a){
+ return a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
+}
 function jigPanel(a){
  const help=btn('jig-help','遊び方','mint');
  if(a.picture==='carton'&&['inspect','won'].includes(a.phase))return row(btn('leave','部屋に置く','sun'));
@@ -72,7 +75,7 @@ function jigCaption(a){
  }
  if(a.picture==='tower'){
   const next=towerKit[a.done.length]?.name;
-  if(a.phase==='ready')return 'タワーを順番に組み立てよう。\nまずは台座を金色の場所へ。';
+  if(a.phase==='ready')return '「組み立てる」を押すと始まります。';
   if(a.phase==='won')return '下僕「もう乗ってる……！」';
   if(a.phase==='inspect')return '完成！　強度を検品中……';
   if(a.phase==='lost')return '時間切れ。おまかせでもタワーはもらえます。';
@@ -220,7 +223,7 @@ function showJigIntro(){
  const bit=jigIntroBit(s.jigsaw,lessons());
  if(!bit)return;
  if(bit===catSafety){jigWarnings(s.jigsaw);return}
- jigDiagram(s.jigsaw,true);
+ jigDiagram(s.jigsaw);
  learn(bit);save();
 }
 function jigWarningArt(a,i){
@@ -261,6 +264,11 @@ function jigWarningArt(a,i){
  }
 }
 function jigReturnLabel(a){return a.phase==='ready'?'準備画面へ':'作業に戻る'}
+function jigGuideLinks(a,other,style){
+ // Before the first move the tower diagram itself is the choice screen.
+ if(a.picture==='tower'&&a.phase==='ready')return row(btn('demo-order','組み立て順に戻る',style));
+ return row(jigKit(a)?btn('demo-order','組み立て順'):other,btn('jig-back',jigReturnLabel(a),style));
+}
 function jigWarnings(a){
  const item=jigKit(a)?'部品':'ピース';
  const rows=[
@@ -274,7 +282,7 @@ function jigWarnings(a){
  display('jigHelp',heading('猫の危険性')+
   '<p style="margin:0 0 10px;color:#ffedc6">猫に悪意はありません。<br>ただ、好奇心が強いだけです。</p>'+
   '<canvas id="jigWarnings" role="img" aria-label="'+rows.map(([title,...lines])=>title+' '+lines.join('')).join('　')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,39dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
-  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',jigReturnLabel(a),'mint')));
+  jigGuideLinks(a,btn('demo-open','動きで見る'),'mint'));
  const prior=g;
  try{
   g=$('jigWarnings').getContext('2d');g.scale(2,2);
@@ -289,12 +297,12 @@ function jigWarnings(a){
  if(!(lessons()&catSafety)){learn(catSafety);save()}
 }
 // All five steps stay visible together. Use the actual parts and attachment points.
-function jigDiagram(a,first=false){
+function jigDiagram(a){
  const kit=jigKit(a),box=kit===cartonKit;
  const part=box?(i,x,y,z)=>cartonPart(i,x,y,z,false,s.name):towerPart;
  const title=kit===planeKit?'飛行機':box?'段ボールハウス':'キャットタワー';
  const tips=row(btn('demo-warnings','猫が来たら？'),btn('demo-open','動きで見る ▶'));
- const options=kit===towerKit&&first?
+ const options=kit===towerKit&&a.phase==='ready'?
   row(btn('leave','おまかせ設置'),btn('jig-go','組み立てる 30秒','sun')):
   btn('jig-back',jigReturnLabel(a),'sun');
  display('jigHelp',heading(title+'の組み立て順')+
@@ -326,12 +334,11 @@ function jigDiagram(a,first=false){
 }
 function jigGuide(round){
  const a={...round,risk:0,notice:0},steps=jigGuideSteps(a);
- const title=a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
  let index=0,playing=!reduceMotion(),elapsed=playing?0:1,previous=0;
- display('jigHelp',heading(title+'のお手本')+
+ display('jigHelp',heading(jigTitle(a)+'のお手本')+
   '<canvas id="jigDemo" width="360" height="360" role="img" style="display:block;width:min(100%,52dvh);touch-action:pan-y;cursor:default;margin:auto;image-rendering:pixelated"></canvas>'+
   row(btn('demo-first','最初から'),btn('demo-prev','◀ 前'),btn('demo-play',playing?'一時停止':'再生','mint'),btn('demo-next','次 ▶'))+
-  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-warnings','⚠ 猫の危険性'),btn('jig-back',jigReturnLabel(round),'sun')));
+  jigGuideLinks(round,btn('demo-warnings','⚠ 猫の危険性'),'sun'));
  const canvas=$('jigDemo'),control=popup.querySelector('[data-act="demo-play"]');
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
  function paint(){

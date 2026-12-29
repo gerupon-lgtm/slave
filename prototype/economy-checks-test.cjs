@@ -65,7 +65,7 @@ function verify(){
     assert(s.watch.media.every(m=>m.video&&m.frames.length>1));
    }
    if(key==='video'){
-    const id=s.social.drafts[0].id;socialAction('social-spend-'+id+'-120-120');
+    const id=s.social.drafts[0].id;socialAction('social-time-'+id);socialAction('social-spend-'+id+'-120-120');
     assert.equal(s.social.drafts[0].left,0);assert.equal(workInfo(s).remaining,60);
    }
    if(key==='awards'){

@@ -40,7 +40,7 @@ function socialMenu(message=''){
  const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
   (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
  const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
- if(!trial&&s.gameStart){
+ if(!trial&&s.gameStart||typeof phoneSheet!=='undefined'&&phoneSheet?.owner===s){
   const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
    socialCounter(s)+socialNotice(message)+
@@ -136,31 +136,89 @@ function socialTextField(d){
   '<input type="text" id="socialLine" autocomplete="off" value="'+esc(d.text)+'">'+
   socialButton('text-'+d.id,'ひと言を保存');
 }
-function socialEditor(id,message=''){
+// Only a draft is autosaved. Corrections to published text still require
+// the explicit save above. Flush before actions, even if a tap skips blur.
+function flushDraftLine(){
+ if(menu!=='social'||!popup.open)return true;
+ const el=$('socialLine');
+ if(!el?.dataset?.draftId)return true;
+ const id=Number(el.dataset.draftId),d=socialDraft(s,id);
+ if(!d)return false;
+ const value=el.value;
+ if(socialLength(value)>40){
+  // A rotation can move the field to another page while the keyboard is open.
+  if(phoneSheet?.pages){
+   const target=phoneSheet.pages.findIndex(nodes=>nodes.some(node=>node.contains(el)));
+   if(target>=0)turnPhone(target-phoneSheet.page);
+  }
+  el.setCustomValidity('ひと言は40文字までです。短くしてから進んでください。');
+  el.reportValidity();return false;
+ }
+ if(d.text===value)return true;
+ return socialCommit(v=>!!socialDraft(v,id)&&socialText(v,id,value));
+}
+function watchDraftLine(){
+ const el=$('socialLine');
+ if(!el)return;
+ let delay;
+ const saveLine=()=>{
+  if(el===$('socialLine')&&socialLength(el.value)<=40)flushDraftLine();
+ };
+ el.oncompositionstart=()=>clearTimeout(delay);
+ el.oninput=el.oncompositionend=e=>{
+  clearTimeout(delay);el.setCustomValidity('');
+  if(e.isComposing)return;
+  const long=socialLength(el.value)>40;
+  $('draftLimit').textContent=long?'40文字までにしてください':'任意・40文字まで・自動保存';
+  if(!long)delay=setTimeout(saveLine,400);
+ };
+}
+globalThis.addEventListener?.('pagehide',flushDraftLine);
+globalThis.document?.addEventListener?.('visibilitychange',()=>{
+ if(document.hidden)flushDraftLine();
+});
+function socialTimeSteps(d){
+ const max=Math.floor(Math.min(d.left,workInfo(s).remaining)/10)*10;
+ return [...new Set([10,30,60,max])].filter(n=>n>0&&n<=max);
+}
+function socialTimeChoice(id){
+ const d=socialDraft(s,id);
+ if(!d||!socialReady(s,d)||socialDuplicate(s,d)||d.left<=10||!socialTimeSteps(d).length)return socialEditor(id);
+ const choices=socialTimeSteps(d).map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,
+  n===d.left?n+'分使って投稿確認へ':n+'分だけ編集',n===d.left?'sun':'')).join('');
+ display('social','<section class="estate social socialTime">'+heading('編集時間を選ぶ')+
+  socialCounter(s)+'<p>'+socialSite(d.channel)+'　完成まで <b>あと'+d.left+'分</b></p>'+
+  '<div class="socialTimes">'+choices+'</div><small>使った分だけ自由時間が減ります。<br>続きは明日でも大丈夫。</small>'+
+  socialButton('edit-'+id,'下書きに戻る','link')+'</section>',{back:'social-edit-'+id});
+}
+function socialEditor(id){
  const d=socialDraft(s,id);
  if(!d)return socialMenu();
  const m=socialMedia[d.channel],parts=socialParts(s,d),ready=socialReady(s,d),duplicate=ready&&socialDuplicate(s,d);
- const controls=parts.map((x,k)=>'<div class="socialScene"><strong>'+(k+1)+'　'+esc(x.label)+'</strong>'+
-  row(x.ref[0]==='o'?'<small>PRの素材</small>':socialButton('pick-'+id+'-'+k+'-0','差し替え'),k?socialButton('up-'+id+'-'+k,'↑ 前へ'):'',
+ const controls=parts.map((x,k)=>'<div class="socialScene">'+(parts.length>1?'<strong>'+(k+1)+'　'+esc(x.label)+'</strong>':'')+
+  row(x.ref[0]==='o'?'<small>PRの素材</small>':socialButton('pick-'+id+'-'+k+'-0',parts.length===1?'素材を差し替える':'差し替え'),k?socialButton('up-'+id+'-'+k,'↑ 前へ'):'',
    parts.length>1&&x.ref[0]!=='o'?socialButton('cut-'+id+'-'+k,'外す'):'')+'</div>').join('');
  const titles=socialTitles(s,d).map((t,k)=>socialButton('title-'+id+'-'+k,(k===d.headline?'✓ ':'')+esc(t),k===d.headline?'mint':'')).join('');
  const focus=d.channel<2?'':'<h3>動画の見せ場</h3>'+row(...['冒頭','途中','結末'].map((x,k)=>
   socialButton('focus-'+id+'-'+k,(k===d.focus?'✓ ':'')+x,k===d.focus?'mint':'')));
- const max=Math.floor(Math.min(d.left,workInfo(s).remaining)/10)*10;
- const steps=[...new Set([10,30,60,max])].filter(n=>n>0&&n<=max&&n<=d.left).sort((a,b)=>a-b);
- const next=!ready?'<p>素材を追加してください。'+m.format+'で作れます。</p>':
-  duplicate?'<p>同じ素材の作品は投稿済みです。新しい場面を加えてみましょう。</p>':
-  d.left?steps.length?row(...steps.map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,
-   n===d.left?n+'分で完成':n+'分編集',n===max?'sun':''))):
-   '<p>続きは明日。下書きはこのまま残ります。</p>':socialButton('preview-'+id,'仕上がりを確認','sun');
- socialPage(m.name+'の下書き',socialCounter(s)+
+ const next=!ready?'<small>'+m.format+'が必要です。</small>':
+  duplicate?'<small>同じ素材で投稿済みです。素材を変えてみましょう。</small>':
+  !d.left?socialButton('preview-'+id,'投稿確認へ','sun'):
+  !socialTimeSteps(d).length?'<small>自由時間が足りません。続きは明日。</small>':
+  d.left===10?socialButton('spend-'+id+'-10-10','10分使って投稿確認へ','sun'):
+  socialButton('time-'+id,'編集時間を選ぶ','sun');
+ display('social','<section class="estate social socialDraft">'+heading(m.name+'の下書き')+
+  '<div class="phonePages">'+socialCounter(s)+
   '<div class="socialMake"><p>'+(d.left?'自由時間で編集　残り <b>'+d.left+'分</b>':m.format+'　制作完了')+'</p>'+
-  socialStrip(d,parts)+next+'</div>'+controls+
+  socialStrip(d,parts)+'</div>'+controls+
   (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
-  '<h3>見出し</h3>'+titles+focus+socialTextField(d)+
-  '<small role="status">'+(message?esc(message):'場面と見出しは自動保存します。')+'</small>'+
-  socialButton('menu','下書きを置いて戻る','mint')+socialButton('erase-'+id,'下書きを消す','link'),
-  false,{key:'draft-'+id,keepPage:true});
+  '<div class="draftTitles"><h3>見出し</h3>'+titles+'</div>'+focus+
+  '<div class="draftText"><label for="socialLine">ひと言 <small id="draftLimit" role="status">任意・40文字まで・自動保存</small></label>'+
+  '<input type="text" id="socialLine" data-draft-id="'+id+'" autocomplete="off" value="'+esc(d.text)+'">'+
+  socialButton('erase-'+id,'下書きを消す','link')+'</div></div>'+
+  '<div class="socialNext">'+socialButton('menu','置いて戻る','link')+next+'</div></section>',
+  {key:'draft-'+id,keepPage:true,render:()=>socialEditor(id)});
+ watchDraftLine();
  socialPaint(d,parts);
 }
 function albumChoices(channel){
@@ -232,6 +290,12 @@ function socialPreview(id){
     privacyLinks(s,d,parts):'<p>今日は投稿済みです。明日、下書きから投稿できます。</p>')+
   '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+socialBack()+'</div>'+
   btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
+ // On a short phone, the next tap at the same spot can hit Publish.
+ const publish=popup.querySelector?.('[data-act^="social-publish-"]');
+ if(publish){
+  publish.disabled=true;
+  setTimeout(()=>{publish.disabled=false},300);
+ }
  socialPaint(d,parts);
 }
 function socialPosts(page=0,message=''){
@@ -370,16 +434,11 @@ function socialAction(id){
  if(command==='choose')return change(v=>socialChangeSource(v,n,extra,k),edit);
  if(command==='cut'||command==='up')return change(v=>socialCut(v,n,k,command==='cut'),edit);
  if(command==='title'||command==='focus'){
-  // A headline or clip choice must not discard an unfinished caption.
-  const line=$('socialLine')?.value;
   return change(v=>{
    const d=socialDraft(v,n);
    if(!d)return false;
    d[command==='title'?'headline':'focus']=k;return true;
-  },()=>{
-   edit();
-   if(line!==undefined)$('socialLine').value=line;
-  });
+  },edit);
  }
  if(command==='text'){
   const el=$('socialLine');
@@ -387,8 +446,9 @@ function socialAction(id){
    el.setCustomValidity('ひと言は40文字までです。41文字目からは保存できません。');el.reportValidity();
    el.oninput=()=>el.setCustomValidity('');return;
   }
-  return change(v=>socialText(v,n,el.value),()=>socialDraft(s,n)?socialEditor(n,'ひと言を保存しました。'):socialArticle(n,'訂正しました。'));
+  return change(v=>socialText(v,n,el.value),()=>socialArticle(n,'訂正しました。'));
  }
+ if(command==='time')return socialTimeChoice(n);
  if(command==='spend')return change(v=>socialSpend(v,n,k,Number(extra)),
   ()=>socialDraft(s,n).left?edit():socialPreview(n));
  if(command==='preview')return socialPreview(n);

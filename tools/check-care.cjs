@@ -56,8 +56,17 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
     if(check(popup)||check(popup.querySelector('.playOptions')))issues.push('play');
     const text=popup.querySelector('.playHint').textContent;
     if(!text.includes('猫じゃらし')||!text.includes('誘われて遊ぶ'))issues.push('play hint');
-    s.chore='scoop';gripMenu();
-    if(check(popup)||!popup.querySelector('[data-act=grip-direct]').textContent.includes('砂を直接'))issues.push('grip');
+    const originalPointer=lastPointer;
+    for(const [pointer,label] of [['touch','指の位置'],['mouse','持つ位置']]){
+     lastPointer=pointer;
+     for(const chore of ['scoop','vacuum','mop']){
+      s.chore=chore;gripMenu();
+      if(check(popup)||![gripButton(),currentHelp(),popup.textContent].every(t=>t.includes(label)))
+       issues.push([chore,pointer,'grip']);
+      if(chore==='scoop'&&!popup.querySelector('[data-act=grip-direct]').textContent.includes('砂を直接'))issues.push('grip');
+     }
+    }
+    lastPointer=originalPointer;
     return issues;
    });
    if(overflow.length)issues.push([width,height,overflow]);

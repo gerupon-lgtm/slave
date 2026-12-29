@@ -321,7 +321,7 @@ function pawJourney(s,frame,end,reduced){
  }
  if(landed){
   g.globalAlpha=1-smooth(t-pawArrival(landed-1),.21,.38);
-  printLabel('+'+landed,end.x+23,end.y-21,16,'#8e4419',54,2);
+  if(landed===n)printLabel('+'+n,end.x+23,end.y-21,16,'#8e4419',54,2);
   spark(end.x-4,end.y-19,4);
  }
 }

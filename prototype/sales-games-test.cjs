@@ -240,6 +240,21 @@ async function run(){
   assert.equal(expired.special.timeUp,true);
   await open('proof',{home:false,saved:expired});
   assert.equal(await page.evaluate(()=>testState.saved.special.timeUp),true);
+  // One move is still enough to submit a misaligned sheet. Keep its outcome
+  // visible as the second sheet is adjusted, without changing partial credit.
+  const partialInk=await open('ink',{home:false});
+  await partialInk.evaluate(()=>{
+   main.querySelector('[data-action=begin]').click();lockUntil=0;
+   const move=key=>main.querySelector('[data-pick="'+key+'"]').click();
+   const commit=()=>main.querySelector('[data-action=commit]').click();
+   move(game.solution()[0]);commit();
+   for(const key of game.solution()){
+    if(!$('say').textContent.includes('１枚目はずれあり'))throw Error('first sheet feedback');
+    move(key)
+   }
+   commit();
+  });
+  assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>r.score)),[1]);
   const ink=await open('ink');
   await ink.evaluate(()=>{
    main.querySelector('[data-action=begin]').click();
@@ -258,6 +273,7 @@ async function run(){
    main.querySelector('[data-action=resume]').click();
    if(!workTime.holding||!main.querySelector('section').inert)throw Error('restored game exposed');
    visiting.ms=3800;visitFrame();lockUntil=0;
+   if(!$('say').textContent.includes('１枚目はぴったり'))throw Error('restored first sheet feedback');
    for(const key of game.solution())main.querySelector('[data-pick="'+key+'"]').click();
    main.querySelector('[data-action=commit]').click()
   },inkSave.elapsed);

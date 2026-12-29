@@ -204,13 +204,38 @@ function watchAdvance(v){
  watchEvent(v);
  return true;
 }
-function watchHomeClue(v){
+function watchHomeEvent(v){
  const {seed}=v.watch.shift;
- const clues=watchPlan(seed).map(id=>watchEvents[id][2]);
+ const events=watchPlan(seed);
  // Keep a clue already written by an older version. For new shifts, all
  // three moments can leave a trace without rerolling the camera timeline.
- return clues.find(text=>v.log.includes(v.day+'日目　ただいま。'+text))||
-  clues[Math.floor(seed/6)%clues.length];
+ return events.find(id=>v.log.includes(v.day+'日目　ただいま。'+watchEvents[id][2]))||
+  events[Math.floor(seed/6)%events.length];
+}
+function watchHomeClue(v){return watchEvents[watchHomeEvent(v)][2]}
+// The completed shift is discarded at bedtime. Cache only the lookup, so
+// painting the room never scans years of journal entries on every frame.
+const homeEvents=new WeakMap();
+function homeTrace(v){
+ const q=v.watch?.shift;
+ if(!q||q.active||v.work?.phase!=='done')return '';
+ if(!homeEvents.has(q))homeEvents.set(q,watchHomeEvent(v));
+ return homeEvents.get(q);
+}
+// Only the changed part of a fixture is interactive. The rest of the bed,
+// the computer and the door keep their usual actions.
+const homeTraces={
+ roll:[72,335,32,24,'……朝、ちゃんと整えたよな？'],
+ pillow:[36,321,26,21,'枕の使い方、わかってるなぁ。'],
+ hide:[76,323,29,23,'たたみ直す前に、もう一度もぐる？'],
+ nap:[221,326,20,24,'ここで、まるくなって寝てたのか。'],
+ dash:[294,134,40,21,'……どれだけ助走をつけたの？']
+};
+function homeTraceAt(v,pt){
+ const zone=homeTraces[homeTrace(v)];
+ if(!zone)return '';
+ const [x,y,w,h,line]=zone;
+ return Math.abs(pt.x-x)<=w&&Math.abs(pt.y-y)<=h?line:'';
 }
 function watchShift(v,action,random=Math.random){
  if(action==='start'){

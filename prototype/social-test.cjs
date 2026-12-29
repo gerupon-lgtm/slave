@@ -184,9 +184,11 @@ function verify(){
  // preview, and going back to it must not consume another editing block.
  {
   s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-3');
+  assert.match(popup.html,/編集時間を選ぶ/);socialAction('social-time-1');
   socialAction('social-spend-1-60-180');
   assert.match(popup.html,/残り <b>120分/);assert.doesNotMatch(popup.html,/投稿確認/);
   assert(tomorrow(s,true));socialAction('social-menu');socialAction('social-edit-1');
+  socialAction('social-time-1');
   socialAction('social-spend-1-120-120');assert.match(popup.html,/投稿確認/);
   socialAction('social-edit-1');socialAction('social-preview-1');
   assert.equal(workInfo(s).remaining,60);assert.equal(s.social.posts.length,0);check(s);

@@ -13,14 +13,15 @@ async function run(browser,width){
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());
  await page.goto('http://localhost/');
  await page.waitForFunction(()=>menu==='title'&&popup.open);
- await page.evaluate(()=>{
+ await page.evaluate(quiet=>{
   s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
   started=true;fromTitle=false;
   if(!chooseStart(s,'2026-04-17'))throw Error('日付設定');
   if(!workChange(s,'change'))throw Error('勤務変更');
+  salesInit(s).week=quiet?0b01010:0b10101;
   s.clock=510*60;close();workFrame(0);
   if(!save(true))throw Error(problem);
- });
+ },width===390);
  const click=async id=>{
   await page.locator('#popup [data-act="'+id+'"]').first().click();
   assert(await page.evaluate(()=>popup.scrollWidth<=popup.clientWidth+1),'overflow: '+id);
@@ -44,9 +45,14 @@ async function run(browser,width){
   await page.evaluate(()=>{workFrame(10);if(!save(true)||!valid(s))throw Error(problem||'保存')});
   assert.equal(await page.evaluate(()=>s.work.desk.caught),300);
   await wait();await snapshot('caught');
+  assert.doesNotMatch(await page.locator('#say').innerText(),/なかったなぁ/);
   await desk('finish');
   if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
+  await wait();await snapshot('home-end');
+  const end=await page.locator('#say').innerText();
+  if(width===390)assert.match(end,/終業報告を送りました。\s*今日は営業部からの依頼、なかったなぁ。/);
+  else assert.doesNotMatch(end,/なかったなぁ/);
   if(width===320)assert(await page.evaluate(()=>installGoods(s,'basket','',()=>.9,0,'packed',null,true)));
   await page.evaluate(()=>{if(!tomorrow(s,true)||!save(true))throw Error(problem);close();s.clock=510*60;workFrame(0);workFrame(20)});
   await wait();await snapshot('desk');

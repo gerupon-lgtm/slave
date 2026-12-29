@@ -2,7 +2,7 @@
 // Both pages run on isolated origins with no access to an existing save.
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const testDir=path.join(__dirname,'../prototype/dist');
+const testDir=process.argv[3]||path.join(__dirname,'../prototype/dist');
 const normalDir=process.argv[2];
 if(!normalDir)throw Error('node tools/check-lab-menu.cjs <normal build directory>');
 const oldScenes=`try early called stayed selfReturn jump-stamp-zero stampFood stampBox trialMatch trialBored
@@ -30,8 +30,23 @@ const oldScenes=`try early called stayed selfReturn jump-stamp-zero stampFood st
     await snap('menu');
     await tap('lab-start');
     assert.equal(await p.locator('[data-act=replay]').count(),0);
-    await tap('lab-meet');await tap('choose-yarn');await tap('begin');
-    assert(await p.evaluate(()=>!!trial&&!started&&localStorage.getItem(key)===null));
+    await tap('lab-meet');await tap('choose-yarn');
+    await p.selectOption('#welcomeGift','small');await tap('begin');
+    assert(await p.evaluate(()=>!!trial&&!started&&!!s.gameStart&&localStorage.getItem(key)===null));
+    for(const id of ['demo-open','demo-warnings']){
+     await tap(id);
+     assert.equal(await p.locator('#popup [data-act=demo-order]').innerText(),'組み立て順に戻る');
+     await tap('demo-order');
+     assert.deepEqual(await p.evaluate(()=>[s.jigsaw.phase,s.jigsaw.left,playContext()[0],
+      ...[...popup.querySelectorAll('button')].slice(-2).map(b=>b.textContent)]),
+      ['ready',30,'キャットタワー','おまかせ設置','組み立てる 30秒']);
+    }
+    await tap('jig-go');
+    await p.waitForFunction(()=>s.jigsaw?.left<30);
+    await p.locator('#panel [data-act=jig-help]').tap();await tap('demo-open');
+    assert.equal(await p.locator('#popup [data-act=jig-back]').innerText(),'作業に戻る');
+    await tap('jig-back');
+    assert(await p.evaluate(()=>!popup.open&&s.jigsaw.left<30&&playContext()[0]==='キャットタワー'));
     await p.evaluate(()=>endTrial());
    }
    const ordinary=await p.evaluate(()=>{
@@ -122,7 +137,16 @@ const oldScenes=`try early called stayed selfReturn jump-stamp-zero stampFood st
    for(const id of oldScenes)assert(found.includes(id),id);
    await tap('back');await tap('back');
    await tap('lab-start');await tap('replay');
-   assert(await p.evaluate(()=>!!trial&&s.day===1));await p.evaluate(()=>endTrial());
+   assert(await p.evaluate(()=>!!trial&&s.day===1&&s.gameStart==='2026-04-06'));
+   await p.evaluate(()=>endTrial());
+   await tap('lab');await tap('lab-start');await tap('lab-meet');await tap('choose-yarn');
+   await p.clock.setFixedTime(new Date('2026-12-29T01:00:00Z'));
+   await tap('begin');
+   assert.deepEqual(await p.evaluate(()=>{
+    const ol=document.createElement('div');ol.innerHTML=workWeekBar(workInfo(s));
+    return [s.gameStart,workShortDate(s,4),...[...ol.querySelectorAll('small')].map(el=>el.textContent)];
+   }),['2026-12-29','01/01（金）','今日','30日','31日','1日','2日','3日','4日']);
+   await p.evaluate(()=>endTrial());assert.equal(await record(),saved);
    await tap('lab');await tap('lab-sound');await tap('searchMusic');
    assert(await p.evaluate(()=>!!trial&&s.searchMusic));await p.evaluate(()=>endTrial());
    await tap('lab');

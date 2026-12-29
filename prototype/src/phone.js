@@ -242,7 +242,8 @@ function formatPhone(k,route){
 // Paginate actual DOM nodes. Inputs, listeners and focus survive a page turn.
 function layoutPhone(){
  if(!phoneSheet||!popup.open||menu==='phoneHome')return;
- const {wrap,nav}=phoneSheet;
+ // A pinned footer (the draft action) stays outside the page turns.
+ const {nav}=phoneSheet,wrap=phoneSheet.wrap.querySelector('.phonePages')||phoneSheet.wrap;
  const container=wrap.children.length===1&&wrap.firstElementChild.matches('section')?wrap.firstElementChild:wrap;
  const nodes=[...container.children].flatMap(n=>{
   if(!n.matches('.cashEntries,.purchaseWallet,.tradeOptions'))return [n];
@@ -283,7 +284,7 @@ function layoutPhone(){
 }
 function turnPhone(delta){
  if(!phoneSheet?.pages)return;
- const {pages,wrap,nav}=phoneSheet;
+ const {pages,nav}=phoneSheet,wrap=phoneSheet.wrap.querySelector('.phonePages')||phoneSheet.wrap;
  const index=phoneSheet.page=Math.max(0,Math.min(pages.length-1,phoneSheet.page+delta));
  pages.forEach((page,n)=>page.forEach(item=>{
   if(n!==index){item.hidden=true;item.dataset.fold='1'}

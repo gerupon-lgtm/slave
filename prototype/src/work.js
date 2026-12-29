@@ -109,6 +109,10 @@ function workAdoptSchedule(v){
 function workBegin(v,skip=false){
  const w=v.work??=freshWork(),d=workLog(w);
  if(!workInfo(v).duty||w.phase!=='ready')return false;
+ // Close the clean-tray close-up before leaving. The cat's visit and
+ // any sand it scatters still play out when the room is visible again.
+ if(v.life?.phase==='toTray')v.life.time=Math.max(v.life.time,trayHold);
+ if(v.diary?.stamp)settleStamps(v.diary,v.diary.jobs.length-1);
  // Leaving for work ends a pending invitation, even during the commute.
  delete v.quizInvite;
  if(v.scene==='room'&&typeof dojoOffer==='function'&&dojoOffer(v)){
@@ -128,6 +132,8 @@ function workBegin(v,skip=false){
 function workEnd(v,early=false){
  const w=v.work,office=workPlace(w)==='出社';
  if(!workChange(v,'finish'))return false;
+ // A save from before the shift transition was added can resume at the desk.
+ if(v.diary?.stamp)settleStamps(v.diary,v.diary.jobs.length-1);
  const d=workLog(w);
  d.watching=false;
  workAdvance(v,1080+(office?30:0));

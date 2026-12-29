@@ -28,7 +28,8 @@ async function check(browser,crop){
    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{layoutPhone();done()}))));
    const result=await page.evaluate(()=>{
     const {page,pages,wrap}=phoneSheet;
-    return [page,pages.length,wrap.scrollWidth-wrap.clientWidth,wrap.scrollHeight-wrap.clientHeight];
+    const box=wrap.querySelector('.phonePages')||wrap;
+    return [page,pages.length,box.scrollWidth-box.clientWidth,box.scrollHeight-box.clientHeight];
    });
    const label=width+'×'+height+' '+id;
    assert.equal(result[0],0,label);assert(result[2]<=1&&result[3]<=2,label+' overflow');
@@ -44,13 +45,17 @@ async function check(browser,crop){
  await tap('social-menu');await fits('social-new-0');await snap('channels');
  await tap('social-new-0');await fits('social-spend-1-10-10');await snap('make');
  if(!crop){
-  // The first-day draft splits in two or three according to screen height.
-  // A title edit is local to the current page and spends no free time.
+  // The same next action stays visible on the headline page. Changing
+  // a title or leaving the draft must neither discard text nor cost time.
   for(const [width,height] of [[320,568],[360,640],[412,784]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-   assert.equal(await action('social-spend-1-10-10').textContent(),'10分で完成');
+   const next=action('social-spend-1-10-10');
+   assert.equal(await next.textContent(),'10分使って投稿確認へ');
+   const at=await next.boundingBox();
    await page.locator('#popup [data-act="phoneNext"]').tap();
+   assert.deepEqual(await next.boundingBox(),at);
+   assert.equal(await page.locator('#popup [data-act="social-menu"]').count(),1);
    const title=page.locator('#popup [data-act^="social-title-"]:visible:not(.mint)').last();
    const selected=await title.getAttribute('data-act');
    if(width===412)await page.locator('#socialLine').fill('おいしい？');
@@ -58,12 +63,27 @@ async function check(browser,crop){
    await page.waitForFunction(()=>!!phoneSheet?.pages?.length);
    assert.equal(await page.evaluate(()=>phoneSheet.page),1);
    assert.match(await action(selected).textContent(),/✓/);
-   if(width===412)assert.equal(await page.locator('#socialLine').inputValue(),'おいしい？');
+   if(width===412){
+    assert.equal(await page.locator('#socialLine').inputValue(),'おいしい？');
+    assert.equal(await page.evaluate(()=>s.social.drafts[0].text),'おいしい？');
+    await page.locator('#socialLine').fill('おいしい？🐾');
+    break;
+   }
    await page.locator('#popup [data-act="phonePrev"]').tap();
   }
-  assert.deepEqual(await page.evaluate(()=>[s.clock,workInfo(s).remaining,s.social.drafts[0].text]),[start,180,'']);
+  await snap('headline');
+  await tap('social-menu');await tap('social-drafts');await tap('social-edit-1');
+  await page.locator('#popup [data-act="phoneNext"]').tap();
+  assert.deepEqual(await page.evaluate(()=>[s.clock,workInfo(s).remaining,s.social.drafts[0].text]),[start,180,'おいしい？🐾']);
+  await page.locator('#socialLine').fill('おいしい？🐾🐾');
  }
  await tap('social-spend-1-10-10');
+ if(!crop){
+  assert.equal(await page.locator('.socialSummary p').textContent(),'おいしい？🐾🐾');
+  await tap('social-edit-1');
+  assert.equal(await action('social-preview-1').textContent(),'投稿確認へ');
+  await tap('social-preview-1');
+ }
  assert.equal(await action('social-original-1').getAttribute('aria-pressed'),'true');
  if(crop)await tap('social-crop-1');
  await fits('social-publish-1',true);await snap('preview');

@@ -117,6 +117,7 @@ function paintCareCard(p){
 let careView='front',carePage=0,careFromAlbum=false;
 function card(page,view,index=0){
  const d=s.diary,p=progress(d),current=Math.floor(p.points/cardSize);
+ updateStampBadge(p);
  if(!view){
   if(menu==='card'&&Number.isInteger(page)){view=careView;index=carePage}
   else view=Number.isInteger(page)?'archive':'front';
