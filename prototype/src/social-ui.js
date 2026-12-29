@@ -79,10 +79,18 @@ function socialProfile(){
   cards+'<p>同じ媒体でフォロワー１万人以上と、１万ビュー以上の公開作３本がそろうと認定されます。</p>'+
   socialButton('gifts','記念品を見る')+socialButton('posts-0','投稿と反響'));
 }
+// A lap, a hug and a close-up of a caught hand need their supporting limbs.
+// A product shot or an empty camera view may not even include a cat.
+function socialCropLabel(d,parts){
+ const solo=f=>f?.[0]==='room'&&!sitting.includes(f[8])&&
+  !['lapDown','bedMole','wormTrap'].includes(f[8])&&!Array.isArray(f[37]);
+ return parts.every(x=>x.video&&d.channel>=2?x.frames.length&&x.frames.every(solo):solo(x.frames.at(-1)))?
+  '猫だけ':'丸く切り抜く';
+}
 // The stored room frames use the cat's feet as the anchor. Translate the
 // picture inside a fixed window so the cat fills the centre, even near a wall.
 function socialCropStyle(x,f){
- if(f?.[0]!=='room'||['fixed','stand','reflex'].includes(x.m.mode))return '';
+ if(f?.[0]!=='room'||['fixed','stand','reflex'].includes(x.m.mode)||f[8]==='wormTrap'&&f[9]/100>=trapGrab)return '';
  const shift=value=>Math.round(100*clamp(.5-value/360,-.30,.30))+'%';
  return '--zoom:2.5;--dx:'+shift(f[2])+';--dy:'+shift(f[3]-24);
 }
@@ -100,6 +108,7 @@ function socialPaint(d,parts){
  for(const [i,x] of parts.entries()){
   const id='socialFrame'+i,canvas=$(id);
   if(!canvas)continue;
+  mediaFraming.set(canvas,d.hidden?'crop':'full');
   const video=d.channel>=2&&x.video;
   const offset=video?[0,.5,.86][d.focus]:1;
   if(x.ref[0]==='o'){offerPaint(x.m,id,x.video,video,offset);continue}
@@ -217,7 +226,7 @@ function socialPreview(id){
   '<div class="socialSummary"><b>'+esc(socialTitles(s,d)[d.headline])+'</b>'+
   (d.text?'<p>'+esc(d.text)+'</p>':'')+'<small>'+esc(socialName(s))+'</small></div>'+
   '<div class="socialFinish">'+
-  (available?'<div class="row">'+choice(true,'猫だけ')+choice(false,'背景を残す')+'</div>'+
+  (available?'<div class="row">'+choice(true,socialCropLabel(d,parts))+choice(false,'背景を残す')+'</div>'+
     privacyLinks(s,d,parts):'<p>今日は投稿済みです。明日、下書きから投稿できます。</p>')+
   '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+socialBack()+'</div>'+
   btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
@@ -241,12 +250,14 @@ function socialPosts(page=0,message=''){
 }
 // A short receipt stays on one screen. Statistics and privacy controls
 // remain available in the same article that the posts list opens.
-function socialPublished(id,message='ゲーム内に投稿しました。'){
+function socialPublished(id,message=''){
  const p=socialPost(s,id);
  if(!p||p.status==='deleted')return socialPosts();
  const parts=socialParts(s,p);
+ const brag=['うちの子、優勝！','何度見てもかわいい。','やっぱり天才だ。'];
  display('social','<section class="estate social socialFinal socialReceipt">'+heading(socialSite(p.channel))+
-  socialNotice(message)+'<div class="socialArtwork">'+socialStrip(p,parts)+'</div>'+
+  socialNotice(message||'投稿完了！'+brag[(s.social.posts.length-1)%brag.length])+
+  '<div class="socialArtwork">'+socialStrip(p,parts)+'</div>'+
   '<div class="socialSummary"><b>'+esc(socialTitles(s,p)[p.headline])+'</b>'+
   (p.text?'<p>'+esc(p.text)+'</p>':'')+'<small>'+esc(p.signature)+'</small></div>'+
   '<div class="socialFinish">'+socialButton('post-'+id,'反響・訂正を見る')+
@@ -369,14 +380,8 @@ function socialAction(id){
   }
   return change(v=>socialText(v,n,el.value),()=>socialDraft(s,n)?socialEditor(n,'ひと言を保存しました。'):socialArticle(n,'訂正しました。'));
  }
- if(command==='spend')return change(v=>{
-  if(!socialSpend(v,n,k,Number(extra)))return false;
-  const d=socialDraft(v,n);
-  // The final edit and safe initial framing share one save. Nothing is
-  // published until the player confirms on the next screen.
-  if(!d.left&&privacyPreview(v,d).kind!=='safe')d.hidden=true;
-  return true;
- },()=>socialDraft(s,n).left?edit():socialPreview(n));
+ if(command==='spend')return change(v=>socialSpend(v,n,k,Number(extra)),
+  ()=>socialDraft(s,n).left?edit():socialPreview(n));
  if(command==='preview')return socialPreview(n);
  if(command==='publish')return change(v=>socialPublish(v,n),()=>socialPublished(n));
  if(command==='posts')return socialPosts(n);

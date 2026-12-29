@@ -1,4 +1,9 @@
 #phoneTool,#bookTool{position:relative}
+#playfield[data-cue=food]~#panel [data-act=food]:enabled{outline:2px solid #fff9d9;outline-offset:-4px}
+@media(prefers-reduced-motion:no-preference){
+ #playfield[data-cue=food]~#panel [data-act=food]:enabled{animation:rememberMeal .95s ease-in-out 2}
+ @keyframes rememberMeal{0%,100%{outline-color:transparent}50%{background:#fff1ae;outline-color:#fff}}
+}
 #playfield[data-cue=water]::after{content:"";position:absolute;left:45.56%;top:37.78%;width:12%;height:8%;transform:translate(-50%,-50%);border:3px solid #ffdf75;border-radius:50%;box-shadow:0 0 0 1.5px #744029,0 0 8px #fff6a4;pointer-events:none}
 #top:has(~ #playfield[data-cue=phone]) #phoneTool{background:#ffdd85;color:#301c35;border-color:#fff4ba;box-shadow:0 3px #ad6936}
 #top button[data-fresh=yes]::after,.appTile.dot::after{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border:1px solid #fff7d8;border-radius:50%;background:#eb6450}

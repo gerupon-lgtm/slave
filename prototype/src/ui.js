@@ -94,14 +94,15 @@ const roomFeeds=new WeakMap();
 function roomFeed(){
  let feed=roomFeeds.get(s);
  if(!feed||feed.day!==s.day){
-  feed={day:s.day,queue:[],shownAt:null};
+  feed={day:s.day,queue:[],shownAt:null,
+   guide:{active:'',food:0,door:0,water:8000,phone:8000}};
   roomFeeds.set(s,feed);
  }
  return feed;
 }
 function pauseRoomNotice(){
  const feed=roomFeeds.get(s);
- if(feed)feed.shownAt=null;
+ if(feed){feed.shownAt=null;feed.guide.active=''}
 }
 function announceRoom(text,seconds=3,stillRelevant){
  roomFeed().queue.push({text,left:1000*Math.max(3,seconds),stillRelevant});
@@ -169,14 +170,46 @@ function saveFileLimit(){
  return saveLimit+householdLimit+observationLimit+watchLimit/2+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
 }
 const tooLarge='記録が大きすぎて復元できません。今の記録はそのままです。';
+// A different tab can keep playing while this one is asleep. Neither an
+// autosave nor a transaction may replace its record with a stale snapshot.
+function sameRevision(raw,state){
+ if((raw?JSON.parse(raw).revision:0)===state.revision)return true;
+ blocked=true;problem=raw?'端末の記録が更新されました':'端末の記録が見つかりません';
+ return false;
+}
+function interruptedSave(){
+ return blocked&&started&&!trial&&!morningPreview();
+}
+function checkOtherScreen(){
+ if(started&&!blocked&&!trial&&!morningPreview()){
+  try{sameRevision(gameStorage().getItem(key),s)}catch{} // Storage errors are handled by save().
+ }
+ return interruptedSave();
+}
+function conflictRecord(){
+ try{
+  const v=JSON.parse(gameStorage().getItem(key));
+  if(v&&valid(v))return v;
+ }catch{}
+ return null;
+}
+function showSaveConflict(){
+ const latest=conflictRecord();
+ const label=v=>esc(v.name)+'　'+v.day+'日目 '+workAt(workClock(v));
+ display('saveError','<div class="saveConflict">'+heading('この画面の保存を停止しました')+
+  (latest?'<p>端末の記録が更新されました。別の画面で遊んでいる場合は、そちらで続けてください。</p>'+
+   '<p>この画面　'+label(s)+'<br>端末の保存　'+label(latest)+'</p>':
+   '<p>端末の記録を確認できません。画面を閉じる前に、今の記録を書き出してください。</p>')+
+  btn('dump','この画面の記録を書き出す','mint')+
+  (latest?'<small>読み直すと、この画面の未保存分は失われます。</small>'+btn('reloadLatest','端末の記録を読み直す'):'')+
+  btn('menu','設定と保存へ','link')+'</div>');
+}
 function save(verify=false,state=s){
  if(trial||!started||blocked)return;
  state.saved=Math.max(state.saved,Date.now());
  try{
   const current=gameStorage().getItem(key);
-  if((current?JSON.parse(current).revision:0)!==state.revision){
-   blocked=true;problem='別画面で更新済み・保存停止';return;
-  }
+  if(!sameRevision(current,state))return;
   const next={...state,revision:state.revision+1};
   if(!valid(next)){problem='保存できません';return}
   const raw=JSON.stringify(next);
@@ -192,6 +225,7 @@ function suspendGame(){
  // Settle held controls before taking the same snapshot used for a cold launch.
  keys.clear();pendingTap=null;releasePointer();pauseHand(s.match);
  if(!save(true)){
+  if(interruptedSave())return showSaveConflict();
   return display('saveError',heading('中断できませんでした')+
    '<p>'+esc(problem)+'</p><p>まだ画面を閉じずに、今の記録を書き出してください。</p>'+
    (blocked?'':btn('suspend','もう一度保存する','mint'))+
@@ -537,6 +571,7 @@ function activate(id,style=''){
  }
  if(!popup.open)dismissResume();
  if(menu==='resume'&&id==='back')id='continue';
+ if((id==='continue'||menu==='suspended'&&id==='back')&&checkOtherScreen())return showSaveConflict();
  if(id==='back'&&(!fromTitle||trial)&&clinicAway(s)&&menu!=='suspended')return clinicMenu();
  if(id==='suspend')return suspendGame();
  if(id==='camera'&&!popup.open&&typeof workDesk==='function'&&workDesk(s))return workAction('work-camera');
@@ -768,6 +803,7 @@ function activate(id,style=''){
  case 'saveTitle':
   if(menu!=='menu'||trial||fromTitle||!started)return;
   if(save())return title();
+  if(interruptedSave())return showSaveConflict();
   return display('saveError',heading('タイトルに戻れませんでした')+
    '<p>'+esc(problem)+'</p><p>今の暮らしは画面に残っています。閉じる前に記録を書き出してください。</p>'+
    btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
@@ -778,7 +814,11 @@ function activate(id,style=''){
  case 'dump':return dump();
  case 'load':$('file').click();return;
  case 'backup':try{preview(gameStorage().getItem(backup))}catch{errorPage('退避した記録を読めません。')}return;
- case 'reload':location.reload();return;
+ case 'reloadLatest':
+  if(menu!=='saveError'||!interruptedSave())return;
+  if(!conflictRecord())return showSaveConflict();
+  location.reload();return;
+ case 'reload':if(interruptedSave())return showSaveConflict();location.reload();return;
  case 'replace':return replace();
  case 'try':return startTrial(fresh(s.name,'',$('range').value,$('gaze').value));
  case 'roomTouch':case 'protest':case 'ankle':{
@@ -861,7 +901,8 @@ function canTopUp(){
  return s.meal==='done'||s.meal!=='empty'&&!s.target&&dist(s.p,bowl)<73;
 }
 function offerVacuum(){
- return !!s.house.sand.length&&ownerRoom(s)&&!s.chore&&!s.intro&&!inLap(s)&&s.life.phase!=='digging';
+ // The tray and the care menu already accept a tap from the first landing.
+ return !!s.house.sand.length&&ownerRoom(s)&&!workDesk(s)&&!s.chore&&!s.intro&&!inLap(s)&&!outside(s.life.phase);
 }
 // A player who goes straight to petting can skip the earlier prompts.
 const learnedWalk=1,learnedTouch=2,skipHints=4,readBookHint=8,learnedStroke=16;
@@ -883,19 +924,38 @@ function walkHint(){
  return done&(skipHints|learnedStroke)?'':done&learnedTouch?'猫を２回続けてタップすると、なでられます。':
   done&learnedWalk?'猫を１回タップして、反応を見よう。':'床をタップすると、青い服の下僕が歩きます。';
 }
-// Brief, optional cues. The canvas remains the only touch target for the bowl.
-const openingCues=new WeakMap();
+// Observe interruptions, never reserve time in the cat's schedule. The budget
+// belongs to the room for this game day, and only visible frames spend it.
 function openingCue(now,available){
- if(!available||s.day!==1||!s.gameStart||trial||fromTitle||popup.open||settings.hints===false||
-    lessons()&skipHints||s.meal!=='eat'&&s.meal!=='done'||s.clock>=9*3600||s.action||s.target||
-    s.quizInvite||s.clip||$('firstPost')?.hidden===false||canWarn(s)||clawOffer()||s.life.phase!=='rest')return '';
- const cue=!s.house.water?'water':!settlingIn(s)&&!s.social?.posts?.length&&
-  !s.notices?.list.some(x=>x.key==='social'&&x.read)?'phone':'';
- if(!cue)return '';
- let shown=openingCues.get(s);
- if(!shown)openingCues.set(s,shown={});
- if(shown[cue]===undefined)shown[cue]=now;
- return now-shown[cue]<8000?cue:'';
+ const guide=roomFeed().guide,prev=guide.active;
+ if(prev)guide[prev]-=clamp(now-guide.at,0,100);
+ guide.active='';
+ if(!s.gameStart||trial||fromTitle||settings.hints===false||lessons()&skipHints)return '';
+ const phase=s.life.phase,early=workClock(s)<9*60;
+ const atDoor=doorPhases.includes(phase);
+ if(early&&s.meal==='empty'&&!guide.interrupted&&
+    (atDoor||s.visit||s.guests?.bell||dojoOffer(s)||s.quizInvite||s.quiz||inLap(s))){
+  guide.interrupted=true;
+  guide.food=1900;
+ }
+ // Only the first actual excursion (or change of mind) needs a closing tip.
+ if(!guide.triedDoor&&['inHall','turnAway','hallAgain'].includes(phase)){
+  guide.triedDoor=true;
+  if(s.diary.jobs.find(job=>jobKind(job)==='door')===s.day+'door')guide.door=3100;
+ }
+ if(s.house.door==='shut')guide.door=0;
+ if(!available||popup.open||document.hidden||s.action||s.target||s.quizInvite||s.clip||
+    s.guests?.bell||hasPackage(s,'bell')||$('firstPost')?.hidden===false||
+    canWarn(s)||clawOffer()||phase!=='rest')return '';
+ if(early&&s.meal==='empty'&&guide.food>0)guide.active='food';
+ else if(guide.door>0&&['pass','through'].includes(s.house.door)&&!hasPackage(s,'out')&&!visibleDiscovery)guide.active='door';
+ else if(early&&s.day===1&&(s.meal==='eat'||s.meal==='done')){
+  if(!s.house.water&&guide.water>0)guide.active='water';
+  else if(s.house.water&&guide.phone>0&&!settlingIn(s)&&!s.social?.posts?.length&&
+          !s.notices?.list.some(x=>x.key==='social'&&x.read))guide.active='phone';
+ }
+ guide.at=now;
+ return guide.active;
 }
 function showOpeningCue(cue){
  const field=$('playfield');
@@ -1193,6 +1253,7 @@ function hud(){
  $('status').textContent=currentCheck&&holdingStampResult()?'結果を表示中\nタップで再開':
   trial?(s.searchMusic&&s.scene==='room'?'BGM試聴中':'お試し中')+'\n終了で元に戻ります':problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
  if(typeof updateHomeClock==='function')updateHomeClock(time);
+ syncCareWalk();
  if(typeof workHud==='function'&&workHud()){showOpeningCue('');pauseRoomNotice();return}
  let msg=empty?restingCaption():end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。\n距離や視線を変えてみよう。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;
@@ -1296,10 +1357,11 @@ function hud(){
  const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+(s.playHint===playTitles.karuta?karutaTitle(s):s.playHint)+'」へ。':'';
  const firstCue=openingCue(noticeTime,quiet&&!notice&&!playTip&&!detail&&!s.house.reply&&!press&&!pendingTap);
  showOpeningCue(firstCue);
- const instruction=firstCue==='water'?'水色の器をタップすると、水を替えられます。':
-  firstCue==='phone'?'スマホから、お迎えをSNSで報告できます。':quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
+ const instruction=firstCue==='door'?'開けたままでも大丈夫。閉めるときは扉をタップ。':
+  firstCue==='water'?'水色の器をタップすると、水を替えられます。':
+  firstCue==='phone'?'スマホから、お迎えをSNSで報告できます。':!firstCue&&quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();
- $('skipGuide').hidden=!instruction;
+ $('skipGuide').hidden=!instruction||firstCue==='door';
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
  if(s.jigsaw)msg=jigCaption(s.jigsaw);
  const message=s.clip?clawCaption():s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):

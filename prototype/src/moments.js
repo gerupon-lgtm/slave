@@ -346,6 +346,9 @@ function cleanAt(s,pt,old){
 }
 function beginVacuum(s){
  if(!s.house.sand.length||!ownerRoom(s))return;
+ // Switching tools ends the animation. Settle the rest of this spill first,
+ // without putting back grains the robot already picked up.
+ if(s.life.phase==='digging')digTick(s,digEnd,digEnd-s.life.time);
  s.target=null;s.action='';s.holding=0;stopActivity(s);
  s.chore='vacuum';s.house.head={x:185,y:279};
  if(mealInProgress(s))mealReply(s,'vacuum');else roomPhase(s.life,'scoot');

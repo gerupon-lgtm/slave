@@ -38,10 +38,20 @@ async function run(){
   assert.equal(await intro.locator('.liveFace').innerText(),'上司と通話中');
   await intro.locator('[data-action=cancel]').click();
   assert.deepEqual(await page.evaluate(()=>testState),{starts:0,closed:0,results:[],back:true});
-  for(const id of games){
-   const frame=await open(id);
-   const over=await frame.evaluate(()=>{
+  // The first pass covers ordinary mixed outcomes and home interruptions.
+  // The second completes every fixed puzzle at the fastest pace.
+  for(const fast of [false,true])for(const id of games){
+   const frame=await open(id,{home:!fast});
+   const over=await frame.evaluate(fast=>{
     const issues=[];
+    function checkMark(expected){
+     const marks=main.querySelectorAll('.speedMark');
+     if(marks.length!==Number(expected))throw Error(current.id+' speed mark');
+     if(!expected)return;
+     const badge=marks[0],rect=badge.getBoundingClientRect(),scene=$('scene').getBoundingClientRect();
+     if(badge.textContent!=='★ スピードクリア！'||rect.top<scene.top||rect.bottom>scene.bottom||
+        rect.left<scene.left||rect.right>scene.right)throw Error(current.id+' speed mark bounds');
+    }
     function layout(){
      const nodes=main.querySelectorAll('.panel,#controls,.report,#say,section,.readycard,header');
      for(const el of nodes){
@@ -76,21 +86,21 @@ async function run(){
     // begin and pause must not consume the 100 ms margin in the visit check.
     let simulated=performance.now();
     performance.now=()=>simulated;
-    const advance=t=>{simulated+=t*1000;workTime.tick()};
+    const advance=t=>{simulated+=t*(fast?500:1000);workTime.tick()};
     const name=main.querySelector('.readycard>b');
     if(!name.textContent.includes('最大＋'+opts.max+'点'))throw Error('missing score');
     const note=main.querySelector('.readycard>small');
     if(!note.textContent.includes('「ふつう」換算'))throw Error('missing pace rule');
     const rows=Array.from(main.querySelector('.readycard').children,el=>el.getBoundingClientRect());
     if(rows.some((r,i)=>i&&rows[i-1].bottom>r.top+1))throw Error(current.id+' overlapping introduction');
-    layout();click('pace-0');click('begin');layout();click('pause');
+    layout();click(fast?'pace-2':'pace-0');click('begin');layout();click('pause');
     const curtain=getComputedStyle(main.querySelector('.veil'));
     if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');
-    click('pace-1');click('resume');
+    click(fast?'pace-2':'pace-1');click('resume');
     advance(.5);
     const id=current.id;
     if(visited||visitDue())throw Error(id+' interrupted on launch');
-    if(!actionGame){
+    if(!fast&&!actionGame){
      if(visitAt<5||visitAt>15)throw Error('visit time');
      advance(visitAt-.6);if(visitDue())throw Error('early visit');
      advance(.2);cancelAnimationFrame(frameRequest);renderAction();finishVisit()
@@ -101,7 +111,9 @@ async function run(){
        main.querySelector('.sale').textContent.includes('＋5'))throw Error('preselected quote');
      click('q-20');
      if(!main.querySelector('[data-action=send]').disabled)throw Error('missing price');
-     for(const key of ['p-2','send','result','learn','compare','result']){click(key);layout()}
+     for(const key of ['p-2','send','result','learn','compare','result']){
+      click(key);layout();checkMark(fast&&key==='result')
+     }
     }else if(id==='proof'){
      // Two close taps on opposite sides of a line break must make two circles.
      const title=sheet().querySelector('.f1'),date=sheet().querySelector('.f2');
@@ -113,18 +125,20 @@ async function run(){
      if(marks.length!==0)throw Error('tap centre to erase');
      for(const target of targets())putMark({x:target.x,y:target.y});
      for(const key of ['submit','recheck','stamp','result']){click(key);layout()}
+     checkMark(fast);
      advance(.5);click('other');click('submit');click('help');click('recheck');click('stamp');click('result');
      if(main.querySelector('.record'))throw Error('first proof record shown on practice sheet');
     }else if(id==='call'){
-     for(let i=0;i<3;i++){pick(0);click('commit')}
-    }else if(id==='flow'){pick(0);pick(1);click('commit')}
-    else if(id==='order'){pick(2);pick(0);pick(2);click('commit')}
+     for(const key of fast?[1,2,2]:[0,0,0]){pick(key);click('commit')}
+    }else if(id==='flow'){pick(0);pick(fast?2:1);click('commit')}
+    else if(id==='order'){pick(fast?0:2);pick(0);pick(2);click('commit')}
     else if(id==='memo'){
+     if(fast){advance(3);syncPanel(workTime.elapsed)}
      click('commit');
      if(main.querySelector('.memoSpeech'))throw Error('phone transcript still visible');
      for(const key of game.solution())pick(key);
      click('commit')
-    }else if(id==='route'){pick(1);pick(2);expire()}
+    }else if(id==='route'&&!fast){pick(1);pick(2);expire()}
     else if(game.solution){
      for(let r=0;r<2&&phase==='active';r++){
       for(const v of game.solution())pick(v);click('commit')
@@ -156,22 +170,24 @@ async function run(){
       throw Error('missing two-line pitch decoys');
     }
     layout();
-    if(!visited&&(!actionGame||id==='pitch'||id==='inspect'))throw Error(id+' missing cat');
+    checkMark(fast&&id!=='proof'); // On the second proof the player is only practising.
+    if(!fast&&!visited&&(!actionGame||id==='pitch'||id==='inspect'))throw Error(id+' missing cat');
     if(id==='meet'&&main.querySelector('.report p').textContent.split('〜').length!==3)throw Error('meeting ends');
     if(!main.querySelector('[data-action="back"]'))throw Error(id+' missing return');
     return issues
-   });
+   },fast);
    const {starts,results}=await page.evaluate(()=>testState);
    assert.equal(starts,1,id);assert.equal(results.length,1,id);
    const expected={sales:3,proof:2,route:1,memo:2,ink:2,meet:2,cost:2,load:2,photo:2,inspect:2,demo:3,pitch:3};
-   if(Object.hasOwn(expected,id))assert.equal(results[0].score,expected[id],id);
+   if(fast)assert.equal(results[0].score,await page.evaluate(id=>careerPoints[id],id),id);
+   else if(Object.hasOwn(expected,id))assert.equal(results[0].score,expected[id],id);
    if(id==='sales')assert.equal(results[0].qty,2000);
    assert.deepEqual(over,[],id+' overflow');
-   console.log(id,results[0].score)
+   console.log(id,results[0].score,fast?'speed clear':'standard')
   }
   // No input, one answer and a normal timed performance are distinct.
   for(const [id,action,expected] of [['pitch','none',-1],['pitch','early',-2],['meet','one',1],['cost','none',-1],['memo','none',-1],['order','none',-1]]){
-   const task=await open(id,{level:2,home:false,warning:false});
+   const task=await open(id,{level:2,home:false,warning:false,speed:2});
    await task.evaluate(action=>{
     main.querySelector('[data-action=begin]').click();lockUntil=0;
     if(action==='one')for(const v of game.solution())main.querySelector('[data-pick="'+v+'"]').click();
@@ -179,6 +195,7 @@ async function run(){
     const end=performance.now()+121000;performance.now=()=>end;workTime.tick();
    },action);
    assert.deepEqual(await page.evaluate(()=>testState.results.map(x=>x.score)),[expected],id+' deadline');
+   assert.equal(await task.locator('.speedMark').count(),0);
   }
   // Normalized time and the previous best belong to the current level.
   // A last-second tap must not dismiss the result, even on a long press.
@@ -281,7 +298,8 @@ async function run(){
    click('send');click('pass');
    ms+=90000;click('cancel');
    if(!workTime.holding||main.dataset.step!=='agree')throw Error('quotation not restored');
-   click('result')
+   click('pause');click('pace-2');click('resume');click('result');
+   if(main.querySelector('.speedMark'))throw Error('last-second change earned a speed mark')
   });
   assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.score,r.qty,r.price,r.tenths,r.minutes])),[[3,2000,2,428,28]]);
   const noDeal=await open('sales',{...brief,speed:0});
@@ -292,10 +310,11 @@ async function run(){
    ms+=90000;workTime.tick()
   });
   assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.score,r.outcome,r.minutes])),[[-1,'timeout',30]]);
-  const direct=await open('sales',{...brief,seed:1});
+  const direct=await open('sales',{...brief,seed:1,speed:2});
   await direct.evaluate(()=>{
    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
-   click('begin');click('offer');click('q-20');click('p-2');
+   let now=0;performance.now=()=>now;
+   click('begin');now+=500;click('offer');click('q-20');click('p-2');
    if(!main.querySelector('#say').textContent.includes('ほかのお店'))throw Error('unconfirmed second store');
    click('send');
    if(!main.querySelector('#say').textContent.includes('1,500枚')||!main.querySelector('[data-action=q-20]').disabled)
@@ -304,6 +323,7 @@ async function run(){
   });
   const checked=await page.evaluate(()=>testState.saved);
   assert.equal(checked.special.attempts,0);
+  assert.deepEqual([checked.speed,checked.played,checked.elapsed],[2,.5,1]);
   const revised=await open('sales',{...brief,saved:checked});
   await revised.evaluate(()=>{
    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
@@ -312,6 +332,7 @@ async function run(){
    click('q-15');click('send');click('result')
   });
   assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.qty,r.price,r.score])),[[1500,2,3]]);
+  assert.equal(await revised.locator('.speedMark').count(),1,'speed mark after resume');
   for(const [seed,volume,price,shop,profit] of [[1,15,2,1,3],[2,20,2,2,3],[3,10,3,1,3],[5,15,3,2,6],[11,20,2,0,-1]]){
    const trade=await open('sales',{...brief,seed,level:2});
    await trade.evaluate(({seed,volume,price,shop,profit})=>{

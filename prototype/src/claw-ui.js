@@ -2,7 +2,10 @@ function clawOffer(){
  return canWarn(s)&&['scratch','sofa-tease'].includes(s.life.phase)&&canVisit(s);
 }
 function clawEntry(){
- return s.nails?.angry===s.day?'今日はもうイヤ！':clawCount(s)===18?'爪切り済み':'爪を切る　'+clawCount(s)+'/18';
+ const cut=clawCount(s);
+ if(cut===18)return '✓ 爪切り済み';
+ if(s.nails?.angry===s.day)return '爪切りはまた明日';
+ return cut?'爪切り　あと'+(18-cut)+'本':'爪を切る';
 }
 function clawPanel(){
  const a=s.clip,p=a.phase;

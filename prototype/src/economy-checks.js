@@ -154,10 +154,10 @@ function addEconomyChecks(add){
   requireStep(workChange(v,'start')&&workChange(v,'finish'));
   requireStep(offerSchedule(v,'accept')&&offerTry(v,'prepare','mat')&&offerTry(v,'film',30,()=>.1));
  });
- sample('warning','写真の背景から、住まいの相談','家計簿の「住まいの相談」で管理会社の連絡を読み、２作品の背景を無料で隠せます。',(v,date,now)=>{
+ sample('warning','うちの子、どこに住んでるの？','２つの投稿が大ヒット。管理会社から、猫について思いがけない連絡が届きました。',(v,date,now)=>{
   recognized(v,now,true);
  });
- sample('move','背景を残す前に転居費を確認','SNSの完成見本から費用を確認。SNS収益３、補填１の例です。背景を無料で隠すこともできます。',(v,date,now)=>{
+ sample('move','この一枚で、お引っ越し？','管理会社と相談中。投稿確認で構図を変えてみよう。背景を残して公開すると翌朝に転居する展開です。',(v,date,now)=>{
   recognized(v,now,true);requireStep(privacyRead(v));
   requireStep(creditSocial(v,3,'SNSビュー報酬',date,1));
   draft(v,'chatter');

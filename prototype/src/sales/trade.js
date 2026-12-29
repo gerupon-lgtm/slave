@@ -153,6 +153,7 @@ function show(id){
  main.innerHTML='<header>'+whoTag+'<b>'+title+'</b><div class="headR"><span class="clock">'+clock+'</span>'+(workTime.active?btn('pause','中断','pause'):soundKey())+'</div></header>'+
  '<div id="scene"><canvas id="art" aria-label="'+(scene==='report'?'上司と下僕が結果を確認':manager?'後輩と下僕が見積もりを確認':store+'の店長と下僕が商談中')+'"></canvas>'+
  (remote?'':'<span class="tag">'+(scene==='report'?'上司':opts.manager?'後輩':store+'　店長')+'</span><span class="tag me">下僕</span>')+
+ (id==='result'||id==='skipped'?speedMark:'')+
  '</div><div id="say" aria-live="polite"><strong class="'+(person==='上司'?'boss':'')+'">'+(id==='result'&&!manager?'商談後　':'')+person+'</strong><div>'+quote+'</div></div>'+
  '<section>'+content+'</section>';
  const redraw=t=>drawFrame($('art'),scene,t,mood);

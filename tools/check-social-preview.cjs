@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
-async function check(browser){
+async function check(browser,crop){
  const page=await browser.newPage({viewport:{width:412,height:784},isMobile:true,hasTouch:true,locale:'ja-JP',
   reducedMotion:'reduce',serviceWorkers:'block'});
  const errors=[];
@@ -11,13 +11,15 @@ async function check(browser){
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());
  await page.goto('http://localhost/');
  await page.waitForFunction(()=>menu==='title'&&popup.open);
- await page.evaluate(()=>{
+ await page.evaluate(crop=>{
   close();s=adoptKitten('すず','yarn','female','female');enterRoom(s);started=true;fromTitle=false;
   chooseStart(s,'2026-12-29');calendarTick(s,Date.now());
-  s.meal='eat';s.remaining=6;s.clock=7*3600+36*60;s.cat={x:74,y:169};collectMoment(s);
+  s.meal='eat';s.remaining=6;s.clock=7*3600+36*60;s.cat={x:74,y:169};s.p={x:121,y:173};
+  if(!crop)collectMoment(s);
   s.meal='done';s.remaining=0;s.outcome='stayed';setNotice(s,'social',true);hud();
+  if(crop&&!watchRecord(s,watchHome(s,'hand'),'photo'))throw Error('Missing after-meal photo');
   if(!valid(s)||!save(true))throw Error('Invalid first-day photo');
- });
+ },crop);
  const action=id=>page.locator('#popup .phoneContent [data-act="'+id+'"]:visible').first();
  const tap=async id=>(id==='phone'?page.locator('#phoneTool'):action(id)).tap();
  const fits=async(id,preview=false)=>{
@@ -35,32 +37,56 @@ async function check(browser){
   }
  };
  const snap=async name=>{
-  if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,'post-'+name+'.png')});
+  if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,(crop?'crop-':'post-')+name+'.png')});
  };
  await tap('phone');await snap('phone');
  const start=await page.evaluate(()=>s.clock);
  await tap('social-menu');await fits('social-new-0');await snap('channels');
  await tap('social-new-0');await fits('social-spend-1-10-10');await snap('make');
- await tap('social-spend-1-10-10');await fits('social-publish-1',true);await snap('preview');
- assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts[0].hidden,s.clock,workInfo(s).remaining]),[0,true,start,170]);
- assert(await page.evaluate(()=>{
+ await tap('social-spend-1-10-10');
+ assert.equal(await action('social-original-1').getAttribute('aria-pressed'),'true');
+ if(crop)await tap('social-crop-1');
+ await fits('social-publish-1',true);await snap('preview');
+ assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts[0].hidden,s.clock,workInfo(s).remaining]),[0,crop,start,170]);
+ if(crop)assert(await page.evaluate(()=>{
   const clip=popup.querySelector('.socialCrop'),frame=socialParts(s,s.social.drafts[0])[0].frames[0];
   const a=clip.getBoundingClientRect(),b=clip.querySelector('canvas').getBoundingClientRect();
   const catX=b.left+b.width*frame[2]/360;
   return b.width>=2*a.width&&Math.abs(catX-a.left-a.width/2)<5;
  }));
+ // Compare actual pixels with the ordinary replay of this exact frame.
+ // The original must still have its bubble. Only a crop removes the owner.
+ const diff=await page.evaluate(()=>{
+  const source=$('socialFrame0'),ctx=source.getContext('2d'),raw=document.createElement('canvas');
+  raw.width=raw.height=360;
+  const x=socialParts(s,s.social.drafts[0])[0],v=frameState(x.frames.at(-1),x.day),old=g;
+  Object.assign(v,{previewAge:x.stage,previewGender:ownerGender(s)});
+  const ref=raw.getContext('2d');ref.imageSmoothingEnabled=false;
+  try{g=ref;withCatStyle(x.m.coat,()=>drawRoom(v))}finally{g=old}
+  const changed=(x,y,w,h)=>{
+   const a=ctx.getImageData(x,y,w,h).data,b=ref.getImageData(x,y,w,h).data;
+   return a.some((c,i)=>c!==b[i]);
+  };
+  return [changed(55,85,40,16),changed(112,133,18,28),changed(66,149,15,20)];
+ });
+ assert.deepEqual(diff,[true,crop,false],'bubble, owner, cat');
+ const frame=()=>page.evaluate(()=>$('socialFrame0').toDataURL());
+ const preview=await frame();
  await tap('social-publish-1');
- assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts.length,s.social.posts[0].hidden,s.clock,workInfo(s).remaining]),[1,0,true,start,170]);
+ assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts.length,s.social.posts[0].hidden,s.clock,workInfo(s).remaining]),[1,0,crop,start,170]);
+ assert.equal(await frame(),preview,'receipt');
  await fits('social-post-1',true);
  assert(await page.locator('.socialNote').isVisible());await snap('done');
  assert(await action('social-menu').isVisible()&&await action('phoneClose').isVisible());
  await tap('social-post-1');
+ assert.equal(await frame(),preview,'article');
  assert.equal(await page.locator('details[name=socialEdit]').count(),1);
  assert.equal(await page.evaluate(()=>s.social.posts.length),1);
  assert.deepEqual(errors,[]);
- console.log('PASS 5 taps, private framing, visible publish action, 5 phone dimensions, 10 minutes charged once');
+ await page.close();
+ console.log('PASS',crop?'cropped after-meal photo':'5 taps, full photo','no bubbles, matching receipt and article, 5 phone dimensions');
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
- try{await check(browser)}finally{await browser.close()}
+ try{await check(browser,false);await check(browser,true)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

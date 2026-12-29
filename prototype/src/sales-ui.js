@@ -76,6 +76,7 @@ function releaseSales(){
  if(board)board.inert=false;
 }
 function openSales(){
+ if(checkOtherScreen())return showSaveConflict();
  const w=s.work,p=w?.sales,j=p?.job;
  if(salesPlaying||!(j?.status==='active'||salesAvailable(s)))return;
  close();dismissResume();keys.clear();pendingTap=null;music.stop();stopBuzz();

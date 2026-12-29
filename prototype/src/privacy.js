@@ -21,7 +21,7 @@ const privacyDue=v=>v.privacy?.stage==='due';
 function privacyNotice(v){
  const a=v.privacy;
  if(!a)return '';
- if(a.stage==='read')return '背景を隠して、あと'+(a.day+3-v.day)+'回の朝を待とう。';
+ if(a.stage==='read')return '管理会社と相談中　'+(a.day+3)+'日目の朝まで';
  return {quiet:'',unread:'管理会社から住まいのご相談です。',reserved:'明日の朝、転居の案内が届きます。',
   due:'新居と引っ越し代を確認してください。',calm:'管理会社から、問い合わせが収まったとの連絡です。',moved:''}[a.stage];
 }

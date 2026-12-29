@@ -25,7 +25,11 @@ const fullView={top:0,scale:1};
 // The live canvas and diary films may be painted in the same frame.
 // Let each canvas report the actual speech bubble to its caption layer.
 const canvasBubbles=new WeakMap();
+// Social pictures replay the original poses on their own canvases. Never
+// suppress speech in the room or diary while a movie is playing in the phone.
+const mediaFraming=new WeakMap();
 function bubble(text,x,y,tail='bottom'){
+ if(mediaFraming.has(g.canvas))return;
  const frame=canvasBubbles.get(g);
  if(frame)frame.text=text;
  g.font='bold 14px sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -159,6 +163,7 @@ function ownerShoe(x,y){
  block(x,y,14,9,cream);r(x+2,y+4,10,2,'#d79051');
 }
 function human(s){
+ if(mediaFraming.get(g.canvas)==='crop')return;
  if(s.chore==='vacuum'||s.chore==='mop')return cleaningOwner(s,s.house.head);
  if(typeof ownerMealArt==='function'&&ownerMealArt(s))return;
  if(s.house?.seated)return seatedOwner(s.p.x,s.p.y,s.devoted??(progress(s.diary).level===titles.length),ownerGender(s));
@@ -429,6 +434,7 @@ function chatting(m,t){
  return m==='chatter'?t%1.5<.85:t<.84||t>=1.16&&t<1.57||t>=2&&t<2.17;
 }
 function roomHand(s){
+ if(mediaFraming.get(g.canvas)==='crop')return;
  const {life:l,p}=s,t=l.time,bite=l.phase==='roomNip',rub=l.phase==='headRub';
  const reach=smooth(t,0,.27)*(1-smooth(t,bite?.49:1.72,bite?.79:2.1));
  const stroke=rub||bite?0:Math.sin(t*6.4)*5;
@@ -842,7 +848,7 @@ function paintRoom(s){
   shadow(x,c.y,26*lifeSize(s),5);cat(x,c.y,u<1?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
   return;
  }
- if(s.target&&!press?.stick){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
+ if(s.target&&!press?.stick&&!mediaFraming.has(g.canvas)){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
  if(l.phase==='wormTrap'){human(s);wormPose(s);return}
  if(l.phase==='lapDown'){
   seatedOwner(p.x,p.y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),ownerGender(s));

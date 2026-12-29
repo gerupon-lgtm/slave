@@ -1396,8 +1396,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   prepareUntil(s,()=>s.life.phase==='relief');step(3);resumeCopy();
   assert.equal(s.house.highSeat,id==='trayMess');assert.equal(s.house.sand.length,0);
   prepareUntil(s,()=>s.life.phase==='digging');assert.equal(s.diary.stamp.t,0);step(2.6);
-  assert.equal(s.house.sand.length,0);resumeCopy();step(1.7);
+  assert.equal(s.house.sand.length,0);assert(!offerVacuum());resumeCopy();step(1.7);
   assert.equal(s.house.sand.length,id==='trayMess'?spray.filter(q=>q.land<=s.life.time).length:0);
+  assert.equal(offerVacuum(),id==='trayMess');
+  if(id==='trayMess'){
+   const early=copy(s);
+   assert(early.house.sand.length>0&&early.house.sand.length<spray.length);
+   assert(goToFixture(early,'tray'));assert.equal(early.chore,'vacuum');
+   assert.equal(early.house.sand.length,spray.length);assert(valid(copy(early)));
+   const work=s.work;
+   s.work={phase:'shift',desk:{office:false}};assert(!offerVacuum());
+   s.work.desk.office=true;assert(!offerVacuum());s.work=work;
+  }
   resumeCopy();
   step(3.3);assert(seen('dashOut'));assert.equal(s.house.sand.length,id==='trayMess'?30:0);
   if(id==='trayMess'){
@@ -1543,8 +1553,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(s.house.door,'shut');s.house.doorPlan=plan;
    assert.equal(doorControl(s),'扉を開ける');
    point(338,59);step(12);assert.equal(s.house.door,plan);
+   assert.equal(doorControl(s),'','No lingering button after '+plan);
    const count=s.diary.jobs.length;
-   activate('door');step(2);resumeCopy();assert.equal(s.house.door,'shut');assert.equal(doorControl(s),'');
+   point(338,59);step(2);resumeCopy();assert.equal(s.house.door,'shut');assert.equal(doorControl(s),'');
    activate('door');step(2);assert.equal(s.house.door,'open');
    assert.equal(s.diary.jobs.length,count);done();
   }
@@ -1555,7 +1566,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const jobs=copy(s.diary.jobs);point(338,59);assert.equal(s.life.phase,'hallClosed');
   step(.65);resumeCopy();assert.equal(storyControl(s),'扉を開け直す');
   point(338,59);step(1);assert.equal(s.life.phase,'hallAgain');assert(s.cat.y<100);
-  step(3);assert(s.cat.y>120);assert.deepEqual(s.diary.jobs,jobs);assert(seen('through'));done();
+  step(3);assert(s.cat.y>120);assert.equal(doorControl(s),'');assert.deepEqual(s.diary.jobs,jobs);assert(seen('through'));done();
   check('door-return');activate('door');
   prepareUntil(s,()=>s.life.phase==='inHall');activate('story-action');resumeCopy();
   step(.8);assert.equal(s.life.phase,'hallClosed');step(.5);
@@ -1742,6 +1753,37 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(floorHandle(q).x,q.y-96);
  assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,5);done();
+ {
+  const previous=settings.grips,pointer=lastPointer;
+  lastPointer='touch';
+  const touch=p=>({clientX:p.x+10,clientY:p.y-3,pointerId:72,preventDefault(){}});
+  for(const mode of ['bottom','side','top','right','left']){
+   settings.grips={tall:mode};
+   open('vacuumTest');s.cat={x:50,y:145};
+   let lastX=0;
+   for(let x=23;x<=337;x++){
+    const p={x,y:281},h=floorHandle(p);
+    assert(h.x>lastX&&h.x<=306&&dist(litterGrip(h,mode,true),p)<.001,mode+' vacuum');
+    lastX=h.x;
+   }
+   // Drag off-centre to the last grain. Another grain 20px from the
+   // stroke must stay put: the 18px cleaning radius has not grown.
+   s.house.sand=[{x:346,y:281},{x:257,y:261}];s.house.head={x:224,y:281};
+   stage.onpointerdown(touch(floorHandle(s.house.head)));
+   stage.onpointerup(touch(floorHandle({x:337,y:281})));
+   assert.deepEqual(s.house.sand,[{x:257,y:261}]);assert.equal(s.chore,'vacuum');
+   done();
+   open('trayClean');step(1.6);
+   const at=p=>touch(scoopHandle(p));
+   stage.onpointerdown(at(scoopRest));assert(press.grip);
+   for(const p of clumps)stage.onpointermove(at(p));
+   assert.equal(s.house.bits,0);
+   stage.onpointermove(at({x:60,y:179}));
+   const far=at({x:315,y:179});assert(far.clientX<=316);
+   stage.onpointerup(far);assert(s.house.tray&&!s.chore);done();
+  }
+  settings.grips=previous;lastPointer=pointer;
+ }
  console.log('Water, scoop, interrupted rake, dash, clean wall, scattered sand, stepping, vacuum and no re-credit OK');
  open('quiet');activate('dojo');assert.equal(s.scene,'match');activate('speed-0');assert.equal(s.match.speed,0);
  activate('beginMatch');step(3.22);assert.equal(s.match.phase,'invite');

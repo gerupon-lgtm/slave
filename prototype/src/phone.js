@@ -62,7 +62,7 @@ const phoneApps=[
 ];
 function phoneAction(id){
  if(!started&&!trial||fromTitle&&!trial)return;
- if(id==='phone'&&s.day===1&&openingCues.has(s))openingCues.get(s).phone=-Infinity;
+ if(id==='phone'&&s.day===1&&!settlingIn(s))roomFeed().guide.phone=0;
  if(id==='phoneClose')return close();
  if(id==='phoneReturn')return returnPhone();
  if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);

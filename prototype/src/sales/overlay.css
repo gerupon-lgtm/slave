@@ -2,6 +2,11 @@ header .who{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 header:has(.record){position:relative}
 header .who.record,header .record+b,header .record~.headR .clock{padding-bottom:18px}
 header .record small{position:absolute;left:10px;bottom:5px;line-height:1.25;font-size:12px}
+#scene .speedMark{position:absolute;right:8px;top:7px;padding:4px 7px;border:1px solid #ffdc85;border-radius:6px;background:#251f3bf5;color:#ffdc85;font-size:14px;font-weight:700;line-height:1.3;white-space:nowrap;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #scene .speedMark{animation:showSpeedMark .24s ease-out}
+}
+@keyframes showSpeedMark{from{opacity:0;transform:translateY(-3px)}}
 #main .veil{position:absolute;inset:0;background:#151428;display:grid;place-items:center;z-index:90}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
  #main .veil{background:#121124c9;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}

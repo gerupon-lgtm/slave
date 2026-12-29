@@ -156,6 +156,7 @@ function draw(next){
  main.className=next==='result'?'report proofResult':'report';
  main.innerHTML=head(title,when)+'<div id="scene"><canvas id="art" aria-label="印刷見本を確認する上司と下僕"></canvas>'+
  (remote?'':'<span class="tag">上司</span><span class="tag me">下僕</span>')+
+ (next==='result'&&!job?speedMark:'')+
  '</div><div id="say"><strong class="'+(speaker==='上司'?'boss':'')+'">'+speaker+'</strong><div>'+line+'</div></div><section>'+contents+'</section>';
  size();redrawArt=()=>drawFrame($('art'),'report',workTime.now(),mood);redrawArt()
 }

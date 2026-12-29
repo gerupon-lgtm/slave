@@ -225,8 +225,8 @@ function canCloseHall(l){
 function doorControl(s){
  const m=s.life.phase;
  if(m==='hallClosed')return s.life.time>=.45?'扉を開け直す':'';
- if(s.house.door!=='shut')return '扉を閉める';
- return m==='doorWait'?'扉を開ける':'';
+ if(m==='inHall'||m==='hallAgain')return '扉を閉める';
+ return m==='doorWait'&&s.house.door==='shut'?'扉を開ける':'';
 }
 function storyControl(s){
  const {phase:m,time:t}=s.life;

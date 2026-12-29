@@ -58,7 +58,14 @@ function shiftClock(start,expire,onHide){
  function away(){if(active)onHide()}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});
  window.addEventListener('pagehide',away);
+ // Both counters survive a pause and a reload. At maximum pace every second
+ // played advances the work clock by exactly twice as much. Any slower play
+ // leaves a gap that cannot be made up by switching just before submission.
+ function fastThroughout(){
+  return pace===2&&played>0&&Math.abs(spent-played*speeds[2][1])<1e-7;
+ }
  return {get speed(){return pace},get period(){return period},begin,stop,hold,resume,settings,select,tick,mount,now,plan,
+  fastThroughout,
   get active(){return active},get holding(){return held||reviewing},get elapsed(){return spent},get played(){return played},get remaining(){return seconds()},
   options:()=>active?'<div class="pauseTime">残り '+seconds()+'秒</div>'+settings()+'<small>速さを変えても、進んだ時間はそのままです。</small>':''}
 }

@@ -3,13 +3,12 @@ const privacyButton=(act,label,style='')=>btn('privacy-'+act,label,style);
 // background may lead to an address warning or a separate moving quote.
 function privacyLinks(v,d,parts){
  const {kind}=privacyPreview(v,d,parts);
- if(kind==='read')return '<small>家の周りが写っています。管理会社から連絡が届いています。</small>'+
+ if(kind==='read')return '<small>この家について管理会社から連絡が届いています。</small>'+
   privacyButton('menu-'+d.id,'管理会社の連絡を確認','sun');
  if(kind==='confirm')return '<small>背景を残すと明朝、自己負担で転居します。家賃は通常どおりです。</small>'+
   privacyButton('cost-'+d.id,'転居費用を確認する','sun');
- const warning=kind==='crop';
- return '<small>'+(warning?'家の周りが写っています。':'')+'ゲーム内限定・今日の１枠を使います。</small>'+
-  (warning?privacyButton('publish-'+d.id,'背景を残して投稿する','sun'):socialButton('publish-'+d.id,'ゲーム内に投稿','sun'));
+ return '<small>ゲーム内限定・今日の１枠を使います。</small>'+
+  socialButton('publish-'+d.id,'ゲーム内に投稿','sun');
 }
 function privacyPage(title,html,id=0){
  display('privacy','<section class="estate fan">'+heading(title)+html+
@@ -25,15 +24,15 @@ function privacyMenu(id=0,message=''){
  if(stage==='unread')body+='<p>連絡を読むまでは保留できます。読むと３回目の朝までが相談期間です。</p>'+
   privacyButton('read-'+id,'連絡を読む　無料','mint');
  if(stage==='read'){
-  body+='<p>「こちらの２作をご確認ください。住まいについての問い合わせが続いています」</p>';
+  body+='<p>「ここ、'+esc(s.name)+'ちゃんのおうちですか？」と、この２作を見た方から問い合わせが続いています。</p>';
   for(const key of a.pair){
    const p=socialPost(s,key);
    const status=p.status==='deleted'?'削除済み':p.status==='private'?'非公開':p.hidden?'背景を切り取り済み':'公開中';
    body+='<div class="fanNote"><b>'+p.day+'日目　'+socialMedia[p.channel].name+'</b><br>'+p.views.toLocaleString('ja-JP')+'ビュー　'+status+
     (p.status==='public'?row(p.hidden?'':privacyButton('crop-'+key+'-'+id,'背景を隠す'),privacyButton('private-'+key+'-'+id,'非公開にする')):'')+'</div>';
   }
-  body+='<p>新しい投稿では背景を隠すか、発信を休むと収まります。何度家をのぞいても、眠るまで日数は進みません。</p>'+
-   '<small>期間中の新作で背景を残すと、転居が必要です。公開前に費用を確認できます。</small>';
+  body+='<p>相談中に今の家がわかる新作を出すと、翌朝に引っ越します。投稿の前に費用を確認できます。</p>'+
+   '<small>今の家がわかる新作を出さずに期限を迎えると、問い合わせは収まります。</small>';
  }
  if(stage==='calm')body+='<p>今の家で暮らしを続けられます。これまでの２作はもう数えません。</p>'+privacyButton('read-'+id,'確認しました');
  if(stage==='reserved')body+='<small>確保した４コインは到着時まで使いません。投稿を消しても転居の予定は残ります。</small>';
@@ -94,7 +93,7 @@ function privacyFunding(id,home='',sources){
  if(total<amount)body+='<p>あと '+(amount-total)+' コイン。入金を待つこともできます。</p>';
  else if(blocked)body+='<p>'+esc(blocked)+'</p>';
  else body+=privacyButton('commit',home?(amount?'追加 '+amount+' を確保して':'')+'荷造りへ':'４コインを確保して公開','sun');
- body+=home?privacyButton('menu','ほかの物件を見る'):row(privacyButton('hide-'+id,'猫だけに寄せる','mint'),privacyButton('edit-'+id,'下書きに戻る'));
+ body+=home?privacyButton('menu','ほかの物件を見る'):row(privacyButton('hide-'+id,'背景を隠す','mint'),privacyButton('edit-'+id,'下書きに戻る'));
  privacyPage(home?'転居費を確認':'最後の確認',body,id);
 }
 function privacyCommit(){
@@ -122,10 +121,6 @@ function privacyAction(id){
  }
  if(['private','crop'].includes(act)){
   if(socialCommit(v=>socialVisibility(v,n,act)))privacyMenu(Number(other)||0);
-  return;
- }
- if(act==='publish'){
-  if(socialCommit(v=>socialPublish(v,n,Math.random,'full')))socialPublished(n);
   return;
  }
  if(act==='home')return privacyHome(key,Number(other)||0);

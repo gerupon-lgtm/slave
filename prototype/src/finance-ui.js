@@ -3,6 +3,7 @@ function financeCommit(change,errorMenu='financeError'){
  const draft=JSON.parse(JSON.stringify(s));
  if(change(draft)===false)return false;
  if(!valid(draft)||(!trial&&!save(true,draft))){
+  if(typeof interruptedSave==='function'&&interruptedSave()){showSaveConflict();return false}
   display(errorMenu,heading('変更を保存できませんでした')+
    '<p>'+esc(problem||'記録の内容を確認してください。')+'</p><p>変更前の財布と持ち物を保っています。</p>'+
    btn('menu','設定と保存へ','mint')+btn('back','部屋に戻る'));

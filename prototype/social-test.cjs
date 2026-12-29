@@ -168,6 +168,18 @@ function verify(){
   socialAction('social-menu');assert.match(popup.html,/未確認の録画/);assert.doesNotMatch(popup.html,/watch-home-hand/);
   assert(workChange(s,'finish'));watchDiscover(s,clip);assert(socialCreate(s,2));check(s);
  }
+ // A crop can promise a solo portrait only if every displayed frame allows it.
+ {
+  const room=pose(fresh()),lap=room.slice(),hug=['hug',220,'cuddle'];
+  lap[8]='onLap';
+  const label=(frames,channel=0)=>socialCropLabel({channel},[{video:true,frames}]);
+  assert.equal(label([room]),'猫だけ');
+  assert.equal(label([lap]),'丸く切り抜く');
+  assert.equal(label([hug]),'丸く切り抜く');
+  assert.equal(label([]),'丸く切り抜く');
+  assert.equal(label([hug,room],3),'丸く切り抜く');
+  assert.equal(label([hug,room],0),'猫だけ');
+ }
  // Partial work remains a draft. Only the last editing step opens the
  // preview, and going back to it must not consume another editing block.
  {
@@ -183,9 +195,11 @@ function verify(){
  {
   s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-0');
   assert.match(popup.html,/残り/);socialAction('social-spend-1-10-10');
-  assert.match(popup.html,/投稿確認/);assert.equal(s.social.posts.length,0);assert(s.social.drafts[0].hidden);
+  assert.match(popup.html,/投稿確認/);assert.equal(s.social.posts.length,0);assert(!s.social.drafts[0].hidden);
+  assert.match(popup.html,/✓ 背景を残す/);assert.doesNotMatch(popup.html,/家の周りが写っています/);
+  socialAction('social-crop-1');socialAction('social-edit-1');socialAction('social-preview-1');
+  assert.match(popup.html,/✓ 猫だけ/);assert(s.social.drafts[0].hidden);
   socialAction('social-original-1');assert(!s.social.drafts[0].hidden);
-  assert.match(popup.html,/privacy-publish-1/);assert.doesNotMatch(popup.html,/social-publish-1/);
   socialAction('social-crop-1');assert.match(popup.html,/ゲーム内に投稿/);const before=copy(s);
   failSave=true;socialAction('social-publish-1');assert.equal(menu,'financeError');assert.deepEqual(s,before);
   failSave=false;socialAction('social-menu');socialAction('social-edit-1');socialAction('social-preview-1');

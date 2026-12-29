@@ -407,10 +407,12 @@ function workFrame(dt){
    leaveScene();
   }
   if(s.scene!=='room'||press||inLap(s)||mealInProgress(s))return false;
+  const paused=s.action==='water'?'水替え':s.action==='tray'?'トイレ掃除':'';
   s.target=null;s.action='';keys.clear();pendingTap=null;press=null;
   if(!workBegin(s))return false;
   save();
-  flash(s.work.phase==='ready'?'会社に到着。９時から業務開始です。':'おはようございます。業務を開始しました。');
+  const greeting=s.work.phase==='ready'?'会社に到着。９時から業務開始です。':'おはようございます。業務を開始しました。';
+  flash(greeting+(paused?'\n'+paused+'はあとで。':''),paused?3:1.65);
   return true;
  }
  const d=w.desk,waiting=w.phase==='ready',lunch=workLunch(s);

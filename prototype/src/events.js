@@ -449,6 +449,9 @@ document.addEventListener('visibilitychange',()=>{
  else playOpening();
 });
 window.addEventListener('pagehide',pause);
+window.addEventListener('storage',e=>{
+ if(e.key===key||e.key===null)checkOtherScreen();
+});
 // Play only the current syllable, so closing the room cannot queue a whole call.
 let roomCue='';
 function roomSounds(s){
@@ -552,6 +555,12 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ // Resolve a conflict before another shift, task or resumed negotiation can
+ // run. Opening the dialog does not write or merge either copy.
+ if(!document.hidden&&!popup.open&&interruptedSave()){
+  if(typeof salesPlaying!=='undefined'&&salesPlaying)releaseSales();
+  showSaveConflict();last=0;requestAnimationFrame(loop);return;
+ }
  if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}
  if(!trial&&started&&!fromTitle&&!document.hidden&&!blocked)calendarFrame(now);
  if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}

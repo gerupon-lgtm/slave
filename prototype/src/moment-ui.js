@@ -33,6 +33,8 @@ function extraTrial(id){
 }
 function momentCaption(msg){
  const m=s.life.phase,h=s.house;
+ if(m==='rest'&&s.action==='water')return '水を替えに向かっています。';
+ if(m==='rest'&&s.action==='tray')return 'トイレ掃除に向かっています。';
  if(s.life.napReply){
   const {kind,t}=s.life.napReply;
   if(t<.65)return s.name+'……？';
@@ -120,6 +122,21 @@ function answerRise(yes){
  if(intent&&typeof intent==='object')move(s,intent.x,intent.y);
  save();
 }
+// A tap only starts the walk. Keep feedback in the day's UI, separate from
+// the actual water/tray credits, and drop a stale notice as soon as we retry.
+function syncCareWalk(){
+ const feed=roomFeed(),before=feed.careWalk;
+ const next=s.action==='water'||s.action==='tray'?s.action:undefined;
+ if(before===next)return;
+ feed.careWalk=next;
+ if(next&&feed.carePaused)delete feed.carePaused[next];
+ if(!before||s.house[before]||before==='tray'&&s.chore==='scoop')return;
+ const paused=feed.carePaused??={};
+ const interruption=paused[before]={};
+ if(workDesk(s))return; // The start-of-shift greeting already mentions it.
+ const name=before==='water'?'水替え':'トイレ掃除';
+ announceRoom(name+'はまだです。\n「お世話」から再開できます。',3,()=>paused[before]===interruption&&!s.house[before]);
+}
 function momentAction(id){
  if(Object.hasOwn(extraTrials,id)){extraTrial(id);return true}
  if(id==='riseYes'||id==='riseNo'){answerRise(id==='riseYes');return true}
@@ -140,7 +157,7 @@ function momentAction(id){
  }
  if(Object.hasOwn(fixtures,id)){
   if(!goToFixture(s,id))flash(id==='tray'&&s.house.tray&&!s.house.sand.length?'砂はきれいになった。':id==='water'?'お水は替えたばかり。':'砂はきれいになった。');
-  else{until=0;save()}
+  else{until=0;syncCareWalk();save()}
   return true;
  }
  return false;
@@ -207,15 +224,26 @@ function gripPoint(p,mode=gripMode(),inverse=false){
  return {x,y};
 }
 function shiftedGrip(){return !['classic','direct'].includes(gripMode())}
-function guideGrip(pt,head){
+// The rightmost grain lands at x=346. Bend the handle back towards the
+// player so the head can reach its limit (337) with a thumb still 54px in.
+// Use the same line for drawing and dragging, including a re-grab off centre.
+function litterGrip(p,mode=gripMode(),inverse=false){
+ const point=gripPoint(p,mode,inverse);
+ const bend=232,end=306;
+ if(mode==='left'||(inverse?p.x:point.x)<=bend)return point;
+ const start=gripPoint({x:bend,y:0},mode,true).x,scale=(337-start)/(end-bend);
+ point.x=inverse?start+(p.x-bend)*scale:bend+(p.x-start)/scale;
+ return point;
+}
+function guideGrip(pt,head,project=gripPoint){
  const mode=press.mode??=gripMode();
  if(mode==='direct')return pt;
- const handle=gripPoint(head,mode);
+ const handle=project(head,mode);
  if(!press.grip){
   const grab=dist(pt,handle)<20;
   press.grip=grab?{x:handle.x-pt.x,y:handle.y-pt.y}:{x:0,y:0};
  }
- const p=gripPoint({x:pt.x+press.grip.x,y:pt.y+press.grip.y},mode,true);
+ const p=project({x:pt.x+press.grip.x,y:pt.y+press.grip.y},mode,true);
  return {x:clamp(p.x,0,360),y:clamp(p.y,0,360)};
 }
 // A continuous change of angle across the centre keeps the tool head
@@ -231,11 +259,12 @@ function toolX(grip,reach){
  const fromEdge=180-(Math.min(x,360-x)-11.2)*5;
  return 180+Math.sign(x-180)*Math.max(fromCentre,fromEdge);
 }
-const floorHandle=p=>shiftedGrip()?gripPoint(p):({x:handleX(p.x,29),y:p.y-96});
+const floorGrip=(p,mode,inverse)=>s.chore==='vacuum'?litterGrip(p,mode,inverse):gripPoint(p,mode,inverse);
+const floorHandle=p=>shiftedGrip()?floorGrip(p):({x:handleX(p.x,29),y:p.y-96});
 function guideTool(pt,head){
  press.lastFloor=pt;
  if(gripMode()!=='classic'){
-  const p=guideGrip(pt,head);
+  const p=guideGrip(pt,head,floorGrip);
   return {x:clamp(p.x,23,337),y:clamp(p.y,14,348)};
  }
  if(!press.grip){
@@ -245,13 +274,13 @@ function guideTool(pt,head){
  return {x:clamp(toolX(pt.x+press.grip.x,29),25,337),y:clamp(pt.y+press.grip.y+96,108,348)};
 }
 const scoopHeads=new WeakMap(),scoopRest={x:57,y:222};
-const scoopHandle=head=>shiftedGrip()?gripPoint(head):({x:handleX(head.x,35),y:head.y+81});
+const scoopHandle=head=>shiftedGrip()?litterGrip(head):({x:handleX(head.x,35),y:head.y+81});
 function guideScoop(pt){
  const head=scoopHeads.get(s.house)??scoopRest;
  if(gripMode()==='direct'){scoopHeads.set(s.house,pt);return pt}
  if(shiftedGrip()){
   if(!press.tool&&!press.grip&&dist(pt,scoopHandle(head))>25)press.direct=true;
-  const p=press.direct?pt:guideGrip(pt,head);
+  const p=press.direct?pt:guideGrip(pt,head,litterGrip);
   const next={x:clamp(p.x,40,315),y:clamp(p.y,70,258)};
   scoopHeads.set(s.house,next);
   if(!press.tool&&!press.direct){press.tool=next;return null}
@@ -304,17 +333,21 @@ function visitCaption(a){
  return {eat:'ぱくっ。手のひらまで、ぺろり。',refuse:'ぷいっ。今日は食べないみたい。\nおやつは残っています。',roll:'ころん、くねくね。',sniff:'ひと嗅ぎで満足したみたい。',pass:'すたすた……。素通りです。',sleep:'すやすや……。布団を半分とられた。',again:'あれ？　もう出ちゃうの？'}[a.result];
 }
 function visitMenu(){
+ syncCareWalk();
  const used=s.diary.jobs.includes(s.day+'snack');
  const ready=canVisit(s),bell=doorPrompt(s),privacy=privacyNotice(s),shortcuts=trial||!s.gameStart;
  const h=s.house,sand=!!h.sand.length,offer=wallet(s).offer,cost=clawCost(s);
  const choice=(id,label,enabled=ready,style='')=>enabled?btn(id,label,style):'<button disabled>'+label+'</button>';
- const tray=sand?'散った砂を掃除':h.tray?'トイレ掃除済み':h.bits!==undefined?'トイレの続き':'トイレ掃除';
+ const {careWalk,carePaused}=roomFeed();
+ const water=h.water?'✓ 水替え済み':careWalk==='water'?'水替えに移動中':carePaused?.water?'水替えを再開':'水を替える';
+ const tray=sand?'散った砂を掃除':h.tray?'✓ トイレ掃除済み':careWalk==='tray'?'トイレへ移動中':
+  h.bits!==undefined?'トイレの続き':carePaused?.tray?'トイレ掃除を再開':'トイレ掃除';
  display('careMenu','<section class="homeCare"><div class="careHeading">'+heading('お世話')+
   (bell?btn('guest-doorstep','ピンポーン！　玄関へ','sun'):'')+
   '</div><div class="careGrid">'+
-  choice('water',h.water?'水替え済み':'水を替える',!h.water,'mint')+
-  choice('tray',tray,sand||!h.tray,'mint')+
-  choice('visit-snack',used?'おやつ済み':'おやつをあげる',ready&&!used)+
+  choice('water',water,!h.water&&careWalk!=='water','mint')+
+  choice('tray',tray,sand||!h.tray&&careWalk!=='tray','mint')+
+  choice('visit-snack',used?'✓ おやつ済み':'おやつをあげる',ready&&!used)+
   choice('clip-open',clawEntry(),ready&&!clawBlocked(s))+
   choice('visit-vine','またたび')+choice('visit-quilt','布団をめくる')+
   clinicLink(s)+choice('guest-list','来客と配達')+'</div>'+

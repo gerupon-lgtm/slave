@@ -30,13 +30,42 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await say('床をタップ');await shot('start');
   await sceneTap(112,252);await say('猫を１回');
   await shot('touch');
-  await page.evaluate(()=>{stopActivity(s);restCat(s,50);s.cat={x:173,y:209};hud()});
+  await page.evaluate(()=>{stopActivity(s);s.target=null;s.action='';restCat(s,50);s.life.birdIn=-1;s.cat={x:173,y:209};draw(s);hud()});
   await sceneTap(173,192);await say('猫を２回');
   await shot('pet');
   await tap('menu');await shot('settings');await tap('prefs-display');await tap('hints');await tap('back');await tap('back');
   assert(await page.evaluate(()=>!walkHint()&&$('skipGuide').hidden));
   await tap('menu');await tap('prefs-display');await tap('hints');await tap('back');await tap('back');
   assert(await page.evaluate(()=>walkHint().includes('２回')));
+  // Let an invitation interrupt a hungry kitten. The prompt never occupies
+  // another row or changes the layout when we return from the invitation.
+  const meal=page.locator('#panel [data-act=food]');
+  await page.evaluate(()=>{
+   learn(learnedStroke);s.greeting=20;s.life.birdIn=-1;restCat(s,60);hud();
+  });
+  const initial=await meal.boundingBox();
+  await page.evaluate(()=>{inviteDuel(s,'rollBall');hud()});
+  await tap('passDuel');
+  await page.waitForFunction(()=>$('playfield').dataset.cue==='food');
+  assert.deepEqual(await meal.boundingBox(),initial);
+  await shot('reminder');
+  await page.waitForFunction(()=>$('playfield').dataset.cue!=='food');
+  await page.evaluate(()=>{inviteDuel(s,'rollBall');hud()});
+  await tap('passDuel');
+  assert(await page.evaluate(()=>$('playfield').dataset.cue!=='food'));
+  // A different day can have a visitor before breakfast. Never offer a
+  // reminder behind a chime, in the middle of a chain, or if hints are off.
+  await page.evaluate(()=>{
+   const old=s;
+   try{
+    s=structuredClone(s);s.day=2;s.clock=(24+7)*3600+240;restCat(s,90);
+    s.guests.bell={i:0};if(openingCue(100,true))throw Error('cue over bell');
+    delete s.guests.bell;s.visit={};openingCue(200,false);delete s.visit;
+    if(openingCue(300,false)||openingCue(400,true)!=='food')throw Error('missing reminder');
+    s.meal='done';if(openingCue(500,true))throw Error('meal already served');
+    s.meal='empty';learn(skipHints);if(openingCue(600,true))throw Error('skipped guidance');
+   }finally{s=old}
+  });
   await page.evaluate(()=>{
    // Create a quiet meal with a deterministic, positive stamp count.
    const revision=s.revision;
@@ -50,6 +79,14 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   });
   await say('20個で１枚');await shot('stamp');
   await page.waitForFunction(()=>$('playfield').dataset.cue==='water');
+  // An event can last longer than all eight seconds of the optional cue.
+  const paused=await page.evaluate(()=>{
+   const now=performance.now();
+   const during=openingCue(now,false),after=openingCue(now+10000,true);
+   pauseRoomNotice();
+   return [during,after];
+  });
+  assert.deepEqual(paused,['','water']);
   await shot('water');
   assert(await page.locator('[data-act=food]:visible').isDisabled());
   await sceneTap(164,136);await page.waitForFunction(()=>s.house.water);
@@ -63,6 +100,18 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.match(await page.locator('[data-act=food]:visible').innerText(),/おかわり/);
   await tap('phone');await tap('phoneClose');
   assert(await page.evaluate(()=>$('playfield').dataset.cue!=='phone'));
+  // The tips use the fixed caption. After changing its mind the cat still
+  // leaves the door open, and the picture itself remains tappable.
+  await page.evaluate(()=>{s.house.doorPlan='pass';s.cat=doorStand(s);roomPhase(s.life,'doorWait');hud()});
+  await tap('door');
+  await page.waitForFunction(()=>s.house.door==='pass');
+  // Let the discovery banner finish without a second random excursion.
+  await page.evaluate(()=>{restCat(s,90);s.life.birdIn=-1;hud()});
+  await page.waitForFunction(()=>$('playfield').dataset.cue==='door',null,{timeout:26000});
+  assert(await page.locator('#doorTool').isHidden());
+  await say('開けたまま');await shot('door');
+  await sceneTap(338,59);
+  await page.waitForFunction(()=>s.house.door==='shut');
   for(const [width,height] of [[320,568],[360,640],[390,844],[412,784],[568,320],[844,390]]){
    await page.setViewportSize({width,height});
    const bad=await page.evaluate(()=>{

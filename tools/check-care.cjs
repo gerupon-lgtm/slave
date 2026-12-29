@@ -15,6 +15,8 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.goto('http://localhost/');
   await page.waitForFunction(()=>menu==='title'&&popup.open);
   const setup=async()=>page.evaluate(()=>{
+   // Each case starts a new household in this disposable profile.
+   localStorage.removeItem(key);
    s=adoptKitten('すず','yarn','female','female');enterRoom(s);started=true;fromTitle=false;
    chooseStart(s,'2026-04-06');calendarTick(s,Date.now());s.life.pause=30;
    close();draw(s);hud();
@@ -27,7 +29,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    await setup();await tap('visit-menu');
    for(const extra of [false,true]){
     if(extra)await page.evaluate(()=>{
-     delete s.gameStart;s.house.tears=6;
+     delete s.gameStart;s.house.tears=6;s.nails={cut:[0],last:s.day,angry:0};
      s.budget={...wallet(s),offer:1};s.privacy={stage:'due'};
      ensureGuests(s).bell={day:s.day,i:10,left:15};
      visitMenu();
@@ -36,6 +38,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
      const all=[...popup.querySelectorAll('button')],box=popup.getBoundingClientRect();
      const first=popup.querySelector('.careGrid')?.children;
      if(first?.[0]?.dataset.act!=='water'||first?.[1]?.dataset.act!=='tray')return 'missing chores';
+     if(first[3].textContent!==(s.nails?.cut.length?'爪切り　あと17本':'爪を切る'))return 'claw count';
      if(!['desk','guest-list','clinic-menu','clip-open','visit-back'].every(id=>all.some(b=>b.dataset.act===id)))return 'missing route';
      if(popup.scrollHeight>popup.clientHeight+1||popup.scrollWidth>popup.clientWidth+1)return [popup.scrollHeight,popup.clientHeight];
      return all.filter(b=>{
@@ -49,6 +52,31 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   }
   if(issues.length)console.error(issues);
   await page.setViewportSize({width:412,height:784});
+  await setup();
+  // Check the actual floating button at the very first landing. Tapping
+  // while the cat is still digging must not erase the rest of the spill.
+  const landed=await page.evaluate(()=>{
+   s.house.tray=true;s.house.scatter=true;complete(s,'tray',0);
+   s.cat={x:320,y:242};roomPhase(s.life,'digging');
+   const t=Math.min(...spray.map(q=>q.land));
+   s.life.time=t;digTick(s,t,t);draw(s);hud();
+   return [s.house.sand.length,$('cleanTool').hidden,$('roomTools').hidden];
+  });
+  assert.deepEqual(landed,[1,false,false]);
+  await snap('vacuum-first');
+  await page.locator('#cleanTool').tap();
+  await page.waitForFunction(()=>s.chore==='vacuum'&&s.house.sand.length===spray.length);
+  await setup();
+  await page.evaluate(()=>{
+   s.cat={x:50,y:145};s.house.tray=true;complete(s,'tray',0);
+   s.house.sand=[{x:346,y:281},{x:257,y:261}];
+   activate('tray');draw(s);hud();
+  });
+  const stageBox=await page.locator('#stage').boundingBox();
+  // Default portrait grip, 15% inside the canvas. Only the far grain goes.
+  await page.touchscreen.tap(stageBox.x+.85*stageBox.width,stageBox.y+327*stageBox.height/360);
+  assert.deepEqual(await page.evaluate(()=>s.house.sand),[{x:257,y:261}]);
+  await snap('vacuum-edge');
   for(const direct of [false,true]){
    await setup();
    for(const [id,x,y] of [['water',164,136],['tray',327,242]]){
@@ -60,9 +88,15 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
     else await page.waitForFunction(()=>s.chore==='scoop');
    }
    await tap('putAway');await tap('visit-menu');
-   assert(await page.locator('#popup').getByText('水替え済み').isDisabled());
+   assert(await page.locator('#popup').getByText('✓ 水替え済み',{exact:true}).isDisabled());
    assert.equal(await page.locator('#popup [data-act=tray]').innerText(),'トイレの続き');
    await tap('tray');await page.waitForFunction(()=>s.chore==='scoop');
+   await page.evaluate(()=>{
+    for(const pt of clumps)cleanAt(s,pt);
+    cleanAt(s,{x:267,y:179},{x:93,y:179});
+    visitMenu();
+   });
+   assert(await page.locator('#popup').getByText('✓ トイレ掃除済み',{exact:true}).isDisabled());
   }
   await setup();
   await page.evaluate(()=>{
@@ -70,7 +104,50 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   });
   assert(await page.locator('#popup [data-act=water]').isEnabled());
   await tap('water');await page.waitForFunction(()=>s.house.water);
+  // Check the walk and the interruption in a single frame, even on a slow device.
+  await setup();
+  const walk=await page.evaluate(()=>{
+   activate('water');hud();
+   const message=$('say').textContent;
+   visitMenu();
+   const moving=popup.querySelector('.careGrid button:disabled')?.textContent;
+   close();activate('door');hud();
+   const paused=$('say').textContent;
+   visitMenu();
+   const retry=popup.querySelector('[data-act=water]')?.textContent;
+   activate('water');hud();
+   return [message,moving,paused,retry,roomFeed().queue.some(x=>x.text.includes('水替えはまだ')&&x.stillRelevant())];
+  });
+  assert.match(walk[0],/水を替えに/);
+  assert.equal(walk[1],'水替えに移動中');
+  assert.match(walk[2],/水替えはまだです/);
+  assert.equal(walk[3],'水替えを再開');
+  assert.equal(walk[4],false);
+  await page.waitForFunction(()=>s.house.water);
+  await page.evaluate(()=>{
+   s.clock=9*3600;workFrame(.03);workEnd(s);
+   s.nails={cut:Array.from({length:18},(_,i)=>i),last:s.day,angry:s.day};
+   visitMenu();
+  });
+  assert(await page.locator('#popup').getByText('✓ 水替え済み',{exact:true}).isDisabled());
+  assert(await page.locator('#popup').getByText('✓ 爪切り済み',{exact:true}).isDisabled());
+  for(const [id,label] of [['water','水替え'],['tray','トイレ掃除']]){
+   await setup();
+   const [during,after,credit]=await page.evaluate(id=>{
+    const office=id==='tray';
+    if(office&&!workChange(s,'change'))throw Error('office setup');
+    activate(id);s.clock=(office?510:540)*60;workFrame(.03);hud();
+    const during=$('say').textContent;
+    if(office){s.clock=540*60;workFrame(.03)}
+    workEnd(s);visitMenu();
+    return [during,popup.querySelector('[data-act='+id+']')?.textContent,s.diary.jobs.includes(s.day+id)];
+   },id);
+   assert(during.includes(label+'はあとで。'),during);
+   assert.equal(after,label+'を再開');
+   assert.equal(credit,false);
+  }
   const result=await page.evaluate(()=>{
+   localStorage.removeItem(key);
    s=fresh('すず','stayed');s.age=12;
    const b=ensureGuests(s);
    for(let n=0;n<28;n++){b.seed=n;if(atDoor(s)===1)break}
@@ -96,6 +173,6 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.equal(result,true);
   assert.deepEqual(issues,[]);
   assert.deepEqual(errors,[]);
-  console.log('PASS care menu, 8 viewports, direct room taps, meal, resume, guest delay and hidden cat');
+  console.log('PASS care menu, 8 viewports, taps, meal, task and work interruptions, claw counts, guest delay and hidden cat');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

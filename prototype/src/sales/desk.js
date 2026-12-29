@@ -4,7 +4,7 @@ const actionGame=['photo','inspect','demo','pitch'].includes(opts.id);
 const special=opts.id==='sales'?trade:opts.id==='proof'?proofSheet:null;
 const workTime=shiftClock(start,expire,()=>pauseSales());
 let report=null,reported=false,rendered='',lastSave=0,historyLog=[],replyTimer;
-let pressAt=-Infinity;
+let pressAt=-Infinity,speedMark='';
 function fit(){
  if(special&&phase!=='ready')return special.size();
  const W=$('shell').clientWidth,H=$('shell').clientHeight,wide=W/H>1.16;
@@ -27,7 +27,7 @@ function frame(speaker,say,content,controls){
  main.innerHTML='<header>'+left+'<b>'+(done?'仕事の結果':current.name)+'</b><div class="headR"><span class="clock">'+clockText(clock)+'</span>'+(playing?btn('pause','中断'):soundKey())+'</div></header>'+
    '<div id="scene" class="'+(ready?'office':'table')+'"><canvas id="art" aria-label="仕事中の下僕"></canvas>'+
    (showCaller?'<div class="liveFace"><div><i></i>'+(junior?'後輩':'上司')+'と通話中</div><canvas id="boss" width="80" height="60"></canvas></div>':ready?'<span class="place">出社　'+(opts.manager?'営業所':'営業部')+'</span>':'')+
-   '</div><div id="say" aria-live="polite"><strong>'+speaker+'</strong><div>'+say+'</div></div>'+
+  (done?speedMark:'')+'</div><div id="say" aria-live="polite"><strong>'+speaker+'</strong><div>'+say+'</div></div>'+
    '<section><div class="panel">'+content+'</div><div id="controls">'+controls+'</div></section>';
  if(showCaller)drawCaller($('boss').getContext('2d'),people,junior?'junior':'boss',1);
  redrawArt=()=>update(playing?workTime.now():clock);fit();update(clock);if(playing)workTime.mount(update)
@@ -150,6 +150,7 @@ function complete(score,reason,extra={}){
  // Normalize records to standard speed so changing pace never improves a time.
  const tenths=Math.max(1,Math.ceil(workTime.elapsed*10));
  if(extra.outcome==='win'){
+  if(workTime.fastThroughout())speedMark='<span class="speedMark" role="status">★ スピードクリア！</span>';
   const level=opts.level||0,best=Math.min(opts.record?.best[level]||tenths,tenths);
   const streak=(opts.record?.streak||0)+1;
   whoTag='<div class="who record">'+(streak===1?'成功！':streak+'回連続成功')+
