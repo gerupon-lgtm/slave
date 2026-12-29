@@ -49,6 +49,28 @@ async function checkRoomNotices(page){
    if(say.textContent.includes('ピンポーン'))throw Error('answered bell');
    if(blocked||problem)throw Error(problem);
    if($('bonusToast').hidden)throw Error('missing deferred gift');
+   // A new chore ends an idle hint, but the unread notice remains in the
+   // phone. The next morning's balance must not return after serving food.
+   const advanceTo=ready=>{
+    for(let i=0;i<1000&&!ready();i++)tick(s,.02);
+    if(!ready())throw Error('care transition stalled: '+s.scene);
+    hud();
+   };
+   standardTrials.add(s);
+   activate('cash-book');close();calendarFrame(now);hud();see('退職後の家計');
+   activate('visit-menu');activate('water');hud();
+   if(say.textContent.includes('退職後の家計'))throw Error('ledger tip covered water');
+   advanceTo(()=>s.house.water);see('水を替えた');
+   advanceTo(()=>!s.diary.stamp);
+   if(say.textContent.includes('退職後の家計')||!phoneNotices(s).some(x=>x.key==='fire'&&!x.read))
+    throw Error('stale hint or missing bell item');
+   if(!tomorrow(s,true))throw Error('third morning');
+   calendarFrame(now);hud();see('手持ち');
+   activate('food');hud();advanceTo(()=>s.scene==='food'&&!s.flow);
+   activate('serve');advanceTo(()=>s.scene==='room'&&!s.flow&&!s.diary.stamp);
+   if(say.textContent.includes('お金の履歴')||roomFeed().queue.some(x=>x.text.includes('お金の履歴')))
+    throw Error('balance replayed after breakfast');
+   if(blocked||problem)throw Error(problem);
    announceRoom('昨日の通知');s.day++;hud();
    if(say.textContent.includes('昨日の通知'))throw Error('day boundary');
   }finally{delete performance.now}

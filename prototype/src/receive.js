@@ -97,9 +97,13 @@ function room(){
  c=cv.getContext('2d')
 }
 room();
+// Native court pixels, like the paws. Mirror the silhouette but keep
+// the coloured rim and catchlight on the same side of both eyes.
+const profile=[8,14,17,19,21,23,25,26,27,28,29,30,31,32,32,33,33,34,34,34,35,35,35,35,35,35,35,35,35,35,34,34,34,33,33,32,31,30,29,27,26,24,21,19,17,14,11,7];
+const irisWidths=[3,5,6,7,7,8,8,8,8,8,7,7,6,5,3];
 function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0,pride=0){
  c.save();c.translate(round(x),round(y));
- let a=round(tilt*3);
+ const a=round(tilt*3),muzzle=coat.atlasMuzzle,bar=coat.atlasStripe,outline='#271c32';
  const chin=round(3*pride);
  for(let s of [-1,1]){
  c.save();c.scale(s,1);
@@ -108,20 +112,29 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0,pride=0){
  poly([22,-18,37,-16,29,-10],'#ffaf9f',dark);
  c.restore();continue
  }
- let top=-39+round(focus*8)+a*s;
- poly([13,-17,28,top,31,top+1,34,-3],orange,ink,2);
- poly([20,-16,28,top+6,30,-9],'#ffae94',dark);
- path([27,top+8,23,-17,27,-19],'#b9584d',2);
+
+ let top=-37+round(focus*7)+a*s;
+ poly([12,-21,24,top,27,top,31,-8],orange,outline,2);
+ poly([17,-22,24,top+5,26,-14],coat.ear,bar,2);
  c.restore()}
- poly([-31,-8,-26,-17,-16,-23,0,-25,16,-23,26,-17,31,-7,33,3,36,8,32,9,33,13,21,21,10,24,-10,24,-21,21,-33,13,-32,9,-36,8,-33,3],orange,ink,2);
+ for(let j=0;j<profile.length;j++){
+  const w=profile[j],y=j-24;
+  r(-w,y,2*w,1,outline);
+  if(j>1&&j<profile.length-2){
+   const z=min(w-2,profile[j-2],profile[j+2]);
+   r(-z,y,z*2,1,orange);
+  }
+ }
  for(let s of [-1,1]){
  c.save();c.scale(s,1);
- poly([1,-24,7,-23,3,-13],dark);poly([10,-22,16,-21,10,-14,7,-12],dark);
- poly([31,-6,32,-1,21,-3],dark);poly([32,2,34,6,23,4],dark);
- poly([0,-10,4,-3,7,5,13,9,20,10,31,8,29,11,32,12,21,19,10,22,0,23],cream);
- path([5,22,13,21,22,18,28,14],'#ebccad',2);
+
+ r(0,-22,4,11,bar);r(0,-11,3,3,bar);
+ poly([12,-19,18,-18,16,-10,11,-10],bar);
+ r(29,-10,1,3,bar);r(25,-9,5,2,bar);r(20,-8,11,2,bar);
+ r(30,-2,1,3,bar);r(26,-1,5,2,bar);r(20,0,11,2,bar);
+ poly([0,-12,5,-6,8,2,15,6,25,8,30,9,28,12,23,16,18,19,11,21,0,21],muzzle);
  c.translate(0,-chin);
- let px=14+round(look*s*3),py=-1+round(focus*2);
+ let px=13+round(look*s*3),py=-1+round(focus*2);
  if(angry){
  oval(15,0,7,5,ink);oval(15,0,5,4,coat.iris);oval(14,0,1,4,ink);
  poly([7,-7,23,-7,7,0],orange);line(8,0,22,-6,ink,3);
@@ -134,21 +147,28 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0,pride=0){
  // A level half-lid for a win, a slanted squint for a lost point.
  if(lid||pride){
   c.save();c.beginPath();
-  for(let dx=-5;dx<=5;dx++){
+  for(let dx=-8;dx<=8;dx++){
    const top=-6+round(pride?5*pride:lid*(3.5-.3*dx));
    c.rect(px+dx,py+top,1,7-top);
   }
   c.clip()
  }
- oval(px,py,5,6,ink);r(px-3,py+3,6,2,coat.iris);r(px-2,py+2,4,2,ink);
- const gleam=max(lid,pride)>.4?2:3;
- r(px-2*s-1,py-4+round(3*lid+4*pride),gleam,gleam,'#fff');r(px+2*s,py,1,1,'#fff');
- if(lid||pride)c.restore();
- if(focus>.45){poly([px-6,py-7,px+7,py-7,px-6,py-2],orange);line(px-5,py-2,px+5,py-6,ink,2)}
+
+ const glint=3+round(3*lid+4*pride);
+ for(let z=0;z<irisWidths.length;z++){
+  const w=irisWidths[z],row=py-7+z;
+  r(px-w,row,2*w,1,outline);
+  if(z===0||z===irisWidths.length-1)continue;
+  const rim=z>4&&z<10?3:2;
+  r(px+(s===1?w-1-rim:1-w),row,rim,1,coat.iris);
+  if(z>=glint&&z<glint+3)r(px+(s===1?-4:1),row,3,1,'#fffdf2');
  }
- r(18,7,5,2,'#ec9466');
- line(24,10,40,8,ink);line(24,12,38,16,ink);
- if(!angry)path([0,10,3,13,6,13,8+round(pride),11-round(2*pride)],ink,2);
+ if(lid||pride)c.restore();
+ if(focus>.45){poly([px-8,py-8,px+8,py-8,px-8,py-2],orange);line(px-7,py-2,px+6,py-6,ink,2)}
+ }
+ r(17,7,14,1,outline);r(31,6,8,1,outline);
+ r(17,11,11,1,outline);r(28,12,10,1,outline);
+ if(!angry){r(1,11,1,2,outline);r(2,13,4,1,outline);r(6,11-round(pride),1,2+round(pride),outline)}
  c.restore()}
  if(angry){
  poly([-9,13,-5,10,5,10,9,13,6,19,3,20,-3,20,-6,19],'#cb485c','#783248');
@@ -160,7 +180,7 @@ function head(x,y,look,focus,blink,tilt,angry,tempted,lid=0,pride=0){
  }
  }
  c.translate(0,-chin);
- poly([-4,7,4,7,1,10,-1,10],'#db7768',ink);r(-1,8,2,1,'#ffb9af');
+ r(-4,7,8,1,outline);r(-3,8,6,1,outline);r(-2,9,4,1,outline);r(-1,10,2,2,outline);
  c.restore()
 }
 function tube(x,y,X,Y,w,col){

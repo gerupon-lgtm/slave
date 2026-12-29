@@ -92,11 +92,7 @@ function phoneIcon(key){
  return '<svg aria-hidden="true" viewBox="0 0 24 24" style="background:'+color+'"><path d="'+path+'"/></svg>';
 }
 function phoneWorkToday(){
- const w=workInfo(s);
- if(!w.duty)return w.place;
- if(w.phase==='done')return '勤務終了';
- if(w.phase==='ready')return w.place+(workClock(s)>540?'　始業前':'　9:00 始業');
- return w.place+(workLunch(s)?'　昼休み':'　勤務中');
+ return workToday(s).label;
 }
 function phoneCaption(){
  const arrow='<i class="phoneChevron"></i>';

@@ -1332,9 +1332,11 @@ function hud(){
  const pending=room&&s.diary.stamp&&!workDesk(s)&&menu!=='card'?stampFrame(s.diary,rank):null;
  const noticeTime=performance.now();
  const frame=pending&&canStamp(s)&&!readingResume(s)&&!stampCaptionBusy(noticeTime)?pending:null;
- // Ordinary awards already belong to the player. Keep the count in sync
- // with the card as the paws fly. Only the full sheet shows 20/20 first.
- const shown=pending&&pending.landed===undefined?(pending.finished?pending.rank:pending):rank;
+ // Follow the 20/20 animation only while it is the latest sheet. A queued
+ // award already appears on the card and in close-ups. Never roll it back
+ // to the subtotal on the old certificate when the room reappears.
+ const latestSheet=pending&&pending.landed===undefined&&!pending.finished&&stampIndex(s.diary)===s.diary.jobs.length-1;
+ const shown=latestSheet?pending:rank;
  const zero=frame?.n===0;
  const badge=updateStampBadge(shown,zero);
  badge.disabled=!!s.flow;

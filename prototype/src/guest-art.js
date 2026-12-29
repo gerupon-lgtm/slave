@@ -399,6 +399,31 @@ function arrivalBell(a){
  }
  printLabel(key?'カチャッ':a.self&&a.i===4?'ピンポン連打！':'ピンポーン！',(x+270)/2+(key?0:15),y+18,19,ink,120);
 }
+// The three visible greetings all start at the bell pose and end at
+// the same spot. The visitor's hands, gift and the next action stay put.
+function guestWelcomeCat(v,a,step){
+ const {t,greeting}=a;
+ let x=260-81*step,y=233+5*step,right=step===0||step===1;
+ let frame=step>0&&step<1?8+Math.floor(t*10)%4:0;
+ if(greeting==='welcome'){
+  const greet=smooth(t,.08,.46),back=smooth(t,.53,1.3);
+  x=260+16*greet-97*back;y=233-46*greet+51*back;
+  right=back===0||back===1;
+  frame=greet>0&&greet<1||back>0&&back<1?8+Math.floor(t*12)%4:0;
+ }else if(greeting==='sniff'){
+  const back=smooth(t,1,1.34);
+  x=260-33*step-48*back;y=233-47*smooth(t,.1,.56)+52*step;
+  right=back===0||back===1;
+  frame=t>.56&&t<1?17+Math.floor(t*8)%4:t>.1&&back<1?8+Math.floor(t*10)%4:0;
+ }else if(greeting==='ignore'){
+  const away=smooth(t,.25,.96);
+  x=260-81*away;y=233+5*away;
+  right=t<.2;
+  frame=away>0&&away<1?8+Math.floor(t*10)%4:t>.96?5:0;
+ }
+ shadow(x,y,23,4);
+ cat(x,y,frame,.54*lifeSize(v),right,ageOf(v));
+}
 function drawGuest(v){
  const a=v.visit,{phase:m,i,t}=a,p=visitPerson(v,a),type=p.type;
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
@@ -427,10 +452,7 @@ function drawGuest(v){
  if(entering){
   guestSprite(v,313+(x-313)*step,137+(y-137)*step-3*Math.abs(Math.sin(t*11))*step,'');
   if(hiding)guestSearchCat(v,a,smooth(t,.14,1.19),260,233);
-  else{
-   const cx=260-81*step,cy=233+5*step;
-   shadow(cx,cy,23,4);cat(cx,cy,step>0&&step<1?8+Math.floor(t*10)%4:0,.54*lifeSize(v),step===0||step===1,ageOf(v));
-  }
+  else guestWelcomeCat(v,a,step);
  }else if(!a.absent&&m!=='name')guestSprite(v,x,y,pose);
  if(hiding&&!entering){
   guestClue(v,a);

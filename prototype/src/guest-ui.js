@@ -31,7 +31,7 @@ function guestNear(p,a){
   last?.result==='slip'?'前は腕を抜けたのに、今日はそばに。':
   last?.result==='hug'?'前に抱っこしてくれた人のそばへ。':
   last?.approached||last?.result==='near'?(odd?'気づけば、いつものふたり。':'今日も自分から寄っていった！'):
-  last?.result==='apart'?'前は遠くから。今日はすぐそば。':'自分から寄っていった！';
+  last?.result==='apart'?(last.greeting==='welcome'||last.greeting==='sniff'?'前は玄関まで。今日はすぐそば。':'前は遠くから。今日はすぐそば。'):'自分から寄っていった！';
  const line=a.colleague?(odd?'「写真、先輩にも送りますね」':'「動画より近い……！」'):[
   odd?'……私の膝も空いてますよ？':'その顔、私にも見せてよ。','「動かない。今、絶対動かない」',
   '並んで窓の外を見ている。','話を続けながら、そっとなでてる。','「あ、膝……動けない……」',
@@ -79,7 +79,9 @@ function guestCaption(v,a){
  if(a.entering){
   const comment=fanComment(v,a);
   if(comment)return intro?intro+'\n'+comment:comment;
-  return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':arrival;
+  if(i===5&&p.count===1&&v.guests.past.length)return '「はじめまして、ご近所の者です」';
+  const reaction={welcome:'玄関までお出迎え。',sniff:'足元をくんくん。',ignore:'目が合ったのに、ぷいっ。'}[a.greeting];
+  return a.t>=.2&&reaction?arrival+'\n'+reaction:arrival;
  }
  if(sniffDelivery(a)&&a.t<3.35)return a.t<.53?'下僕「検品が終わるまで使えません。」':'';
  if(i===9){

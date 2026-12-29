@@ -2553,6 +2553,35 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.match(caption(),/猫じゃらし/);assert.equal($('badge').dataset.zero,'yes');
   assert.equal(progress(s.diary).points,2);done();
  }
+ // Meals leave the caption to the cat after the opening line. No stale
+ // time range, and a player action can interrupt the meal at any point.
+ {
+  const v=fresh(),at=18*3600;
+  v.clock=at;v.house.remembered=true;
+  const plan=mealPlan(v);plan.supper=at;plan.lunch=null;
+  const old=trial;trial=null;
+  try{
+   trackClock(v);
+   assert.match(roomNotice(v),/^晩ごはんはおにぎり。$/);
+   for(const minute of [1,2,3,4]){
+    v.clock=at+minute*60;trackClock(v);
+    assert.equal(roomNotice(v),'');assert(clockViewState.get(v).meal);
+   }
+   v.clock=at+300;trackClock(v);assert.equal(roomNotice(v),'ごちそうさま。');
+   v.clock+=61;trackClock(v);assert.equal(roomNotice(v),'');
+   assert.equal(v.log.filter(line=>line.includes('晩ごはん')).length,1);
+  }finally{trial=old}
+ }
+ {
+  startTrial(fresh());homeSave=localStorage.getItem(key);
+  for(const phase of ['bowlSleep','pillow-nap']){
+   roomPhase(s.life,phase);
+   for(const [hour,word] of [[5,'ひと眠り中'],[6,'お昼寝中'],[17.99,'お昼寝中'],[18,'ひと眠り中'],[21.5,'ひと眠り中']]){
+    s.clock=hour*3600;assert(resumeCaption('すぅ……。').includes(word));
+   }
+  }
+  done();
+ }
  // A shift notice holds the receipt, not the reward, the clock or future discoveries.
  {
   startTrial(fresh());homeSave=localStorage.getItem(key);
@@ -2595,6 +2624,30 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
   activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }
+ // A snack earned after the promotion appeared must not rewind the count
+ // or restart the promotion on return. An unseen promotion still plays.
+ for(const seen of [true,false]){
+  const v=fresh();seedPrints(v,16);v.house.tray=true;complete(v,'tray',2);
+  if(seen)v.diary.stamp.t=rankBeat(v.diary)+1;
+  startTrial(v);homeSave=localStorage.getItem(key);
+  activate('visit-menu');activate('visit-snack');s.visit.result='eat';
+  activate('visit-offer');step(2.5);
+  const badge=$('badge'),label=badge.dataset.rankLabel;
+  assert.equal(label,progress(s.diary).title+' 1/20');
+  activate('visit-leave');step(.1);resumeCopy();
+  assert.equal(badge.dataset.rankLabel,label);
+  assert.match(badge.getAttribute('aria-label'),/20個中1個/);
+  if(!seen){
+   assert(s.diary.stamp.up);step(rankBeat(s.diary));
+   assert.match($('say').textContent,/ゆっくりまばたき/);
+   assert.equal(badge.dataset.rankLabel,label);
+   step(stampDuration(s.diary)-s.diary.stamp.t+.1);
+  }
+  assert.equal(s.diary.stamp.kind,'snack');
+  assert.match($('say').textContent,/手からおやつを食べた。.*肉球 ＋1/);
+  assert.equal(badge.dataset.rankLabel,label);
+  step(2);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,21);done();
+ }
  // Stamp times and the queue use the same ledger.
  {
   const pair=fresh();complete(pair,'sand',0);complete(pair,'clean',0);
@@ -2605,9 +2658,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const v=fresh();seedPrints(v,119);complete(v,'food');complete(v,'toy');
   startTrial(v);homeSave=localStorage.getItem(key);
   assert.equal(v.diary.stamp.kind,'food');step(2.65);
-  assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
-  resumeCopy();step(2.2);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
-  step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
+  assert.equal(stampFrame(s.diary,progress(s.diary)).filled,20);
+  assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
+  resumeCopy();step(2.2);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
+  step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
   step(1.45);assert(!fullStamp(s.diary));assert.equal(s.diary.stamp.kind,'toy');
   assert.equal($('say').textContent,'ひと遊びした。　肉球 ＋1');
   assert(!$('albumToast').innerHTML);
@@ -3641,6 +3695,49 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(guestStep(v,['act','wait','2'][i]));
   assert(!guestCaption(v,a).includes(intro));
   assert(guestStep(v,'bye'));assert.equal(guestCaption(v,a),guestNames[i]+'の呼び名は？');
+ }
+
+ // The entrance is drawn once, independent of the later cuddle. Check
+ // each reaction without relying on random assignments in a fresh save.
+ {
+  const base=fresh();base.nature='patient';
+  const book=ensureGuests(base),i=book.people.findIndex(p=>p.type===1);
+  assert(startGuest(base,i,()=>.56));
+  const weights=v=>{
+   const result={hide:0,welcome:0,sniff:0,ignore:0};
+   for(let j=0;j<1000;j++){
+    const key=guestGreeting(v,{...v.visit,arrivalRoll:(j+.5)/1000});
+    result[key]++;
+   }
+   return result;
+  };
+  const original=weights(base);
+  assert(original.hide<700&&original.hide>500);
+  for(const [key,line] of Object.entries({hide:'',welcome:'お出迎え',sniff:'くんくん',ignore:'ぷいっ'})){
+   const v=copy(base),a=v.visit;
+   let j=0;
+   while(j<100&&guestGreeting(v,a)!==key)a.arrivalRoll=++j/100;
+   assert(guestStep(v,'open'));assert.equal(a.greeting,key);
+   assert.equal(a.phase==='hide',key==='hide');
+   tickVisit(v,.8);draw(v);assert(guestCaption(v,a).includes(line));
+   const w=copy(v);resume(w,w.saved||1);assert(valid(w));
+   assert.equal(w.visit.greeting,key);assert.equal(w.visit.approach,base.visit.approach);
+   tickVisit(w,.65);assert(!w.visit.entering);assert(guestStep(w,'bye'));
+   assert.equal(w.guests.people[i].history.at(-1).greeting,key);
+   assert.equal(w.guests.lastGreeting,key);
+   const repeat=copy(base);repeat.guests.lastGreeting=key;
+   const adjacent=weights(repeat)[key];
+   assert(adjacent>0&&adjacent<original[key]);
+   delete repeat.guests.lastGreeting;
+   repeat.guests.people[i].history=w.guests.people[i].history;
+   const samePerson=weights(repeat)[key];
+   assert(samePerson>0&&samePerson<original[key]);
+   repeat.guests.lastGreeting='invalid';assert(!valid(repeat));
+  }
+  const v=fresh();ensureGuests(v).lastGreeting='hide';
+  assert(startGuest(v,9,()=>.01));assert(guestStep(v,'open'));
+  assert.equal(v.visit.greeting,undefined);assert(guestStep(v,'receive')&&guestStep(v,'bye'));
+  assert.equal(v.guests.lastGreeting,'hide');assert(valid(v));
  }
 
  // The first six roles draw distinct personalities. A different visitor's

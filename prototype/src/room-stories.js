@@ -47,8 +47,11 @@ function storyFits(s,m){
  const garden=s.residence==='garden';
  return garden?!studioStories.includes(m):!gardenStories.includes(m);
 }
+function roomDaylight(hour){
+ return hour>=6&&hour<18;
+}
 function idleStory(s){
- const h=s.house,hour=(s.clock/3600)%24,day=hour>=6&&hour<18;
+ const h=s.house,hour=s.clock/3600%24,day=roomDaylight(hour);
  const pool=['rain-drop','window-cat',day?'sun-patch':'night-glass'];
  if(s.residence==='garden'){
   pool.push(h.paper?'shoji-head':'shoji-poke','tatami-edge','fusuma','kotatsu');

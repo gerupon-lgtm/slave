@@ -57,13 +57,14 @@ function resumeCaption(current){
  if(s.house.flehmen){where='匂いをかいでいるところ';detail=flehmenCaption(s.house.flehmen)}
  else if(s.scene==='room'&&!s.flow&&!s.quiz&&!s.thrill&&!s.relocation&&!s.chore&&!dojoOffer(s)){
   const story=roomStories[phase];
+  const nap=roomDaylight(s.clock/3600%24)?'お昼寝中':'ひと眠り中';
   const action={floorRun:'フローリングを疾走中',floorSlide:'スライディング中',
    tatamiScratch:'畳で爪とぎ中',doorWait:'扉の前でお願い中',toDoor:'扉へ移動中',
    toTray:'トイレへ移動中',digging:'砂かけ中',relief:'トイレの途中',
-   boxWait:'空き箱を調査中',inBox:'箱の中でひと休み',bowlSleep:'お昼寝中',
+   boxWait:'空き箱を調査中',inBox:'箱の中でひと休み',bowlSleep:nap,
    fetch:'猫じゃらしを取りに行くところ',carry:'猫じゃらしを運んでいるところ',
    wash:'毛づくろい中',scratch:'ソファで爪とぎ中'}[phase];
-  where=story?.[0]||action||(mealInProgress(s)?'ごはんの途中':place);
+  where=phase==='pillow-nap'?'クッションで'+nap:story?.[0]||action||(mealInProgress(s)?'ごはんの途中':place);
   if(phase!=='rest'||mealInProgress(s)||s.target)detail=current||hint;
   if(story&&detail===where)detail=story[1];
  }

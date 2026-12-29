@@ -92,6 +92,19 @@ function workShortDate(v,day){
 function workRankLabel(w){
  return w.promotion&&w.phase==='done'?'明朝、'+w.promotion+'へ':w.nextRank+'まで あと'+w.untilRank+'勤務日';
 }
+// Passing the 9:00 change deadline does not finish a shift. The room can
+// still be waiting for a meal or another activity before workFrame takes over.
+function workToday(v,w=workInfo(v)){
+ if(!w.duty)return {label:w.place};
+ if(w.phase==='done')return {label:'勤務終了',hint:'本日の勤務は終了しました。'};
+ if(w.phase!=='ready')return {label:w.place+(workLunch(v)?'　昼休み':'　勤務中')};
+ const now=workClock(v);
+ if(now<540)return {label:w.place+'　9:00 始業'};
+ if(now>=1080)return {label:'勤務時間外',hint:'勤務時間外です。'};
+ const after=typeof mealInProgress==='function'&&mealInProgress(v)?'猫の食事後に':'用事が済んだら';
+ const action=w.place==='出社'&&!w.desk?.office?'出発':'始業';
+ return {label:w.place+'　始業待ち',hint:'<b>始業待ち</b><br>'+after+'自動で'+action+'します。'};
+}
 function workMenu(){
  const w=workInfo(s),before=!!workScheduleChange(s),shift=['shift','reply'].includes(w.phase);
  const employed=!s.fire||s.fire.mode==='on';
@@ -113,7 +126,7 @@ function workMenu(){
   body+=row(w.phase==='shift'?workButton('scene',w.place==='在宅'?'会議で猫を紹介':'仕事に集中'):'',
    workButton('finish','終業まで進む'));
  }
- else if(w.duty)body+='<p class="workHint">本日の勤務は終了しました。</p>';
+ else if(w.duty)body+='<p class="workHint">'+workToday(s,w).hint+'</p>';
  else if(w.automatic)body+='<p>退職前の有休消化中です。</p>';
  else if(w.reason)body+='<p>上司'+workReply(w.reason)+'</p>';
  if(employed)body+=workButton('plans','勤務予定・有休の申請　›')+

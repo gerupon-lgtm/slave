@@ -138,6 +138,12 @@ function workEnd(v,early=false){
  const d=workLog(w);
  d.watching=false;
  workAdvance(v,1080+(office?30:0));
+ // Arrive at the door instead of resuming the morning's pose at the bowl.
+ if(office&&v.scene==='room'&&v.p){
+  delete v.house.seated;
+  v.p={...doorAt};
+  if(Math.hypot(v.cat.x-v.p.x,v.cat.y-v.p.y)<42)v.p.x-=48;
+ }
  if(typeof missFamilyParcel==='function')missFamilyParcel(v);
  if(typeof advanceOrders==='function')advanceOrders(v,office?'office':'home');
  if(d.extra==='yes'&&!early){

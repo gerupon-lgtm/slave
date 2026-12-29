@@ -209,6 +209,9 @@ function complete(s,kind,grade){
  const value=bonus<0?0:chores[kind][1]+bonus;
  (d.grades??={})[id]={value,appeal:!value&&Math.random()<.2?'open':''};
  d.jobs.push(id);
+ // If another activity interrupted a fully visible promotion and earned
+ // its own receipt, return to that receipt. Never skip an unseen title.
+ if(d.stamp?.up&&d.stamp.t>=rankBeat(d)+rankFade&&!canStamp(s))advanceStamp(d);
  d.stamp??=stampFor(d,d.jobs.length-1);
  if(['tray','sand'].includes(kind)&&d.jobs.includes(s.day+'tray')&&d.jobs.includes(s.day+'sand'))complete(s,'clean');
  if(['toy','champ','dojo','improve'].includes(kind)&&d.jobs.includes(s.day+'toy')&&
@@ -677,13 +680,16 @@ function settleStamps(d,through){
 function finishShownStamp(d){
  if(d.stamp?.t>0&&faceValue(d,stampIndex(d))&&!fullStamp(d))settleStamps(d,stampIndex(d));
 }
+function advanceStamp(d){
+ const next=stampIndex(d)+1,through=d.stamp.beforeWork;
+ d.stamp=next<d.jobs.length?stampFor(d,next):null;
+ if(through!==undefined)settleStamps(d,through);
+}
 function watchDiary(s,dt,obscured=false,captionBusy=false){
  const d=s.diary;
  if(s.flow)return;
  if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy&&(d.stamp.t+=dt)>stampDuration(d)){
-  const next=stampIndex(d)+1,through=d.stamp.beforeWork;
-  d.stamp=next<d.jobs.length?stampFor(d,next):null;
-  if(through!==undefined)settleStamps(d,through);
+  advanceStamp(d);
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);
@@ -709,7 +715,7 @@ function watchDiary(s,dt,obscured=false,captionBusy=false){
  if(l.phase==='afterPetWash'&&l.time>2.42)witness(s,'wash');
  if(['ankle','protest'].includes(l.phase)&&l.time>1.04)witness(s,l.phase);
 }
-const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱のほうが好きみたい',bowlSleep:'まあるくなって、お昼寝',
+const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱のほうが好きみたい',bowlSleep:'まあるくなって、すやすや',
  onLap:'ひざの上でひと休み',bellyUp:'おなかを見せてごろん',wash:'せっせと毛づくろい',slowBlink:'ゆっくり、まばたき',
  'dish-ask':'器の前でおねだり','sun-patch':'ひなたぼっこ',scratch:'爪とぎに夢中',fetch:'遊びに行こう',
  'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',

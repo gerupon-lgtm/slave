@@ -40,6 +40,11 @@ async function run(browser,width){
   assert.deepEqual(await page.evaluate(()=>[menu,clinicCurrent(s).step,clinicPatient(s).visits]),['clinic','shot',1]);
   await click('clinic-comfort');await click('clinic-return');
   assert.deepEqual(await page.evaluate(()=>[clinicPatient(s).shots,clinicPatient(s).visits,wallet(s).coins,valid(s)]),[1,1,16,true]);
+  assert.equal(await page.locator('.clinicStory').evaluate(el=>{
+   const range=document.createRange();range.selectNodeContents(el);
+   return range.getClientRects().length;
+  }),1,'予防接種の帰宅コメントは１行に収まる '+width);
+  await snapshot('clinic-reply');
   await click('clinic-leave');
   await page.waitForFunction(()=>$('say').textContent.includes('予防接種を終えて帰宅'));
   await snapshot('clinic-home');

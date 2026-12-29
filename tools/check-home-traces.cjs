@@ -34,7 +34,8 @@ async function test(browser,id,pt){
   assert.equal(await page.evaluate(()=>homeTrace(s)),id);
   assert(await page.evaluate(()=>{
    const clue=watchHomeClue(s),say=$('say');
-   return valid(s)&&s.log.includes(s.day+'日目　ただいま。'+clue)&&watchLinks(s).includes(clue)&&
+   return valid(s)&&s.p.y===doorAt.y&&Math.abs(s.p.x-doorAt.x)<=48&&!s.house.seated&&
+     s.log.includes(s.day+'日目　ただいま。'+clue)&&watchLinks(s).includes(clue)&&
      say.innerText.includes(clue)&&say.scrollHeight<=say.clientHeight+1;
   }));
   for(let k=0;k<44;k++)await page.clock.fastForward(98);

@@ -59,6 +59,14 @@ function welcomeColleague(){
  if(financeCommit(v=>startGuest(v,0,Math.random,{colleague:true,self:false}))){close();hud()}
 }
 let calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
+// A balance or suggestion belongs to the idle moment when it was offered.
+// Leave it in the ledger or bell instead of replaying it after a new task.
+function idleRoomTip(text,topic){
+ const jobs=s.diary.jobs.length;
+ announceRoom(text,4,()=>s.scene==='room'&&!s.flow&&!s.action&&!s.visit&&!s.chore&&
+  !mealInProgress(s)&&!s.diary.stamp&&s.diary.jobs.length===jobs&&
+  (!topic||settings.hints!==false&&s.notices?.list.some(x=>x.key===topic&&x.active&&!x.read)));
+}
 function calendarFrame(now){
  if(!s.gameStart||readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
  let changed=false;
@@ -87,8 +95,10 @@ function calendarFrame(now){
     const review=s.notices?.list.some(x=>x.key==='review'&&x.day===s.day&&x.active&&!x.read)&&
      dailyNotice(s,settings.hints!==false)==='review';
     if(changed||review)save();
-    const first=anniversary(s)?'今日はお迎え記念日。いつもありがとう！':balance;
-    announceRoom(first+(review?'\n'+noticeText('review'):anniversary(s)?'':'\n家計簿の「お金の履歴」に記録しました。'),4);
+    const special=anniversary(s);
+    const first=special?'今日はお迎え記念日。いつもありがとう！':balance;
+    if(review||special)announceRoom(first+(review?'\n'+noticeText('review'):''),4);
+    else idleRoomTip(first+'\n家計簿の「お金の履歴」に記録しました。');
     return;
    }
   }
@@ -122,7 +132,8 @@ function calendarFrame(now){
      if(post&&s.meal!=='empty'&&!(lessons()&skipHints)){post.hidden=false;post.classList?.add('socialLit')}
      announceRoom('４つのSNS、どれに投稿しようかな。',3);
      firstLine=now+6400;secondLine=now+3100;
-    }else if(topic)announceRoom(noticeText(topic),4);
+    }else if(topic==='review')announceRoom(noticeText(topic),4);
+    else if(topic)idleRoomTip(noticeText(topic),topic);
     if(topic)changed=true;
    }
   }

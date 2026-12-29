@@ -255,12 +255,22 @@ function startGuest(v,i,random=Math.random,arrival=null){
  if(!colleague)fanGuest(v);
  return true;
 }
-// Decide whether the cat retreats at the door. Once found, the cat stays in view.
+// One saved draw at the door. Remember only indoor visits, including
+// people we saw off without looking for the cat. Never change the later
+// approach or cuddle rolls to make an entrance come true.
+const guestGreetings=['hide','welcome','sniff','ignore'];
 function guestGreeting(v,a){
- const type=visitPerson(v,a).type;
+ const p=visitPerson(v,a),type=p.type;
+ const last=v.guests.lastGreeting,previous=p.history.findLast(h=>h.greeting)?.greeting;
+ const repeat=kind=>kind===last ? .4 : kind===previous ? .65 : 1;
  const shy=[.13,.74,.16,.35,.2,.72,.18,.46,.24][type];
- const chance=shy+(v.nature==='sensitive'?.15:0)-Math.min(.22,a.trust*.045);
- return !a.door&&a.arrivalRoll<chance?'hide':guestIndoor(a);
+ const chance=Math.max(.04,Math.min(.66,shy+(v.nature==='sensitive'?.15:0)-Math.min(.22,a.trust*.045)))*repeat('hide');
+ if(a.arrivalRoll<chance)return 'hide';
+ const welcome=([4,1,4,2,4,1,3,2,3][type]+Math.min(3,a.trust)*.5)*repeat('welcome');
+ const sniff=(v.nature==='playful'?5:3)*repeat('sniff');
+ const ignore=(type===1||type===5?4:2)*repeat('ignore');
+ const roll=(a.arrivalRoll-chance)/(1-chance)*(welcome+sniff+ignore);
+ return roll<welcome?'welcome':roll<welcome+sniff?'sniff':'ignore';
 }
 function guestIndoor(a){
  if(a.i>=9)return 'delivery';
@@ -294,6 +304,10 @@ function guestPhase(a,phase){a.phase=phase;a.t=0}
 function recordGuest(v){
  const a=v.visit,p=visitPerson(v,a);
  const entry={day:v.day,result:a.result,approached:!!a.approached,held:Math.round(a.held*10)/10};
+ if(a.greeting){
+  entry.greeting=a.greeting;
+  v.guests.lastGreeting=a.greeting;
+ }
  p.history.push(entry);
  if(p.history.length>24)p.history.shift();
  p.bond=Math.min(10,p.bond+(a.result==='flee'?0:1));
@@ -322,7 +336,8 @@ function guestStep(v,id){
   recordGuest(v);
   if(!a.colleague&&i<3&&!p.name)go('name');else endGuest(v);
  }else if(m==='arrive'&&id==='open'){
-  go(guestGreeting(v,a));
+  if(i<9&&!a.door&&a.arrivalRoll!==undefined)a.greeting=guestGreeting(v,a);
+  go(a.greeting==='hide'?'hide':guestIndoor(a));
   if(!a.door)a.entering=1.35;
  }else if(m==='delivery'&&id==='receive'){
   if(i===9&&a.missed)a.result='slipNote';
@@ -388,10 +403,11 @@ function validGuests(v){
  const b=v.guests,a=v.visit?.kind==='guest'?v.visit:null;
  if(b===undefined)return !a;
  const int=n=>Number.isSafeInteger(n)&&n>=0;
+ const greeting=g=>g===undefined||guestGreetings.includes(g);
  const person=(p,i)=>p&&guestNameOK(p.name)&&(i<3||!p.name)&&int(p.type)&&(i<6?p.type<6:p.type===i)&&
   typeof p.gifts==='boolean'&&int(p.count)&&int(p.bond)&&p.bond<=10&&Array.isArray(p.history)&&p.history.length<=24&&
-  p.history.every(h=>h&&int(h.day)&&Object.hasOwn(guestOutcomes,h.result)&&Number.isFinite(h.held)&&h.held>=0&&h.held<=60);
- if(!b||!int(b.next)||!int(b.seed)||!int(b.seen)||!Array.isArray(b.people)||b.people.length!==12||
+  p.history.every(h=>h&&int(h.day)&&greeting(h.greeting)&&Object.hasOwn(guestOutcomes,h.result)&&Number.isFinite(h.held)&&h.held>=0&&h.held<=60);
+ if(!b||!greeting(b.lastGreeting)||!int(b.next)||!int(b.seed)||!int(b.seen)||!Array.isArray(b.people)||b.people.length!==12||
   !b.people.every(person)||new Set(b.people.map(p=>p.type)).size!==12||!Array.isArray(b.past)||
   !b.past.every(h=>h&&int(h.day)&&homeIds.includes(h.home)&&person(h.person,5)))return false;
  if(![b.specialMeal,b.paper].every(n=>n===undefined||int(n)))return false;
@@ -413,7 +429,8 @@ function validGuests(v){
  if(a.result==='slipNote'&&(!a.missed||a.i!==9||a.phase!=='delivered'))return false;
  if(a.entering!==undefined&&(!Number.isFinite(a.entering)||a.entering<=0||a.entering>1.35||a.door||!['hide','meet','special'].includes(a.phase)))return false;
  if(a.approached!==undefined&&a.approached!==true)return false;
- return int(a.i)&&a.i<12&&guestPhases.includes(a.phase)&&
+ return int(a.i)&&a.i<12&&guestPhases.includes(a.phase)&&greeting(a.greeting)&&
+  (a.greeting===undefined||!a.door&&a.i<9&&a.phase!=='arrive')&&
   (a.i>=9?['arrive','delivery','delivered'].includes(a.phase):!['delivery','delivered'].includes(a.phase))&&
   (a.phase!=='photo'||a.i===8)&&(a.phase!=='name'||a.i<3)&&
   (a.arrivalRoll===undefined||Number.isFinite(a.arrivalRoll)&&a.arrivalRoll>=0&&a.arrivalRoll<=1)&&

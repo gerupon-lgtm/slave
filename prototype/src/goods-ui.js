@@ -1,7 +1,7 @@
 function welcomeGift(){
  return '<label>お迎え祝い<select id="welcomeGift" aria-label="お迎えのお祝い">'+
   '<option value="">あとで選ぶ</option>'+bonusCatalog.welcome.choices.map(id=>'<option value="'+id+'">'+goodsCatalog[id][1]+'</option>').join('')+
-  '</select></label><small>タワー（小）は自分で組み立てられます。１つ無料。あとから「住まい」でも選べます。</small>';
+  '</select></label><small>タワー（小）は自分で組み立てられます。<wbr>１つ無料。<wbr>あとから「住まい」でも選べます。</small>';
 }
 // Presentation state is deliberately separate from the receipts in the save.
 // Dismissal silences a grant for this launch only. The inbox remains available.
@@ -25,7 +25,7 @@ function bonusToast(now){
   if(id){
    shown.add(id);shownBonuses.set(s,shown);
    activeBonus={id,home:s,until:now+12000};
-   el.innerHTML='<div><b>'+bonusCatalog[id].name+'</b><small>１つ無料。あとから「住まい」でも選べます。</small></div>'+
+   el.innerHTML='<div><b>'+bonusCatalog[id].name+'</b><small>１つ無料。あとから「住まい」で選べます。</small></div>'+
     btn('bonus-open','選んで置く','sun')+btn('bonus-later','あとで');
   }
  }

@@ -45,9 +45,10 @@ em{color:#88ebd3;font-style:normal}
 .row button{flex:1;min-width:0;height:12.3cqw;padding:0 1cqw;font-size:4.4cqw}
 #start{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
 #start.long{font-size:3.7cqw;white-space:normal;overflow-wrap:anywhere;line-height:1.12}
-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:1.7cqw;height:9.7cqw}
-nav small{grid-column:2;font-size:3.35cqw;color:#b8b8dd}
-nav button{font-size:3.7cqw;height:9.7cqw;padding:0 2.8cqw}
+nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1cqw;margin-top:1.7cqw;height:9.7cqw}
+nav small{grid-column:2;font-size:3.35cqw;color:#b8b8dd;white-space:nowrap}
+nav small:has(#trial:not([hidden])){font-size:3.05cqw}
+nav button{font-size:3.7cqw;height:9.7cqw;padding:0 2cqw;white-space:nowrap;min-width:20cqw}
 #help{justify-self:end}
 #pause,#home{justify-self:start}
 #home{background:none;box-shadow:none;border:none;color:#93e4d9;padding-left:1cqw}

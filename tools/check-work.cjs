@@ -76,6 +76,31 @@ async function run(browser,width){
    if(!say.textContent.includes(clue)||say.scrollHeight>say.clientHeight+1)throw Error('missing clue '+say.textContent);
   },width===320);
   if(width===320)await snapshot('clue');
+  // The phone pauses the meal at the change deadline. Neither screen may
+  // treat the lost change button as a completed day, or start work early.
+  for(const place of ['在宅','出社']){
+   const label=await page.evaluate(place=>{
+    close();s=adoptKitten('すず','yarn','female','female');enterRoom(s);
+    chooseStart(s,'2026-12-30');
+    if(place==='出社'&&!workChange(s,'change'))throw Error('勤務変更');
+    s.meal='eat';s.remaining=8;s.clock=540*60;
+    workFrame(0);hud();phoneHome(false);
+    return popup.querySelector('[data-act="work-menu"] small').textContent;
+   },place);
+   assert.equal(label,place+'　始業待ち');
+   await page.evaluate(()=>{s.clock=541*60;phoneHome(false)});
+   assert.equal(await page.locator('#popup [data-act="work-menu"] small').textContent(),label);
+   await click('work-menu');await wait();await snapshot('waiting-'+place);
+   const text=await page.locator('#popup').innerText();
+   assert.match(text,place==='在宅'?/始業待ち\s*猫の食事後に自動で始業/:/始業待ち\s*猫の食事後に自動で出発/);
+   assert.doesNotMatch(text,/勤務は終了|に変更|急な休み/);
+   const started=await page.evaluate(()=>{
+    if(workInfo(s).phase!=='ready'||!mealInProgress(s))throw Error('勤務開始前の食事');
+    close();s.meal='done';s.remaining=0;s.outcome='stayed';workFrame(0);
+    return [phoneWorkToday(),s.work.phase,s.work.desk.late];
+   });
+   assert.deepEqual(started,[place+'　勤務中','shift',place==='在宅'?60:1260]);
+  }
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS',width,'auto commute, change at 08:55, private time, lunch, return');
  }catch(e){

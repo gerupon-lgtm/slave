@@ -16,14 +16,34 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.goto('http://localhost/');
   await p.waitForFunction(()=>popup.open);
   const shadow=p.locator('#receiveHost'),tap=id=>shadow.locator('#'+id).tap();
-  // Track the pink nose highlight on the 360px court, allowing for breathing.
+  // The raised dark nose is an 8/6/4 pixel triangle above the neutral nose.
   const chinRaised=()=>shadow.locator('canvas').evaluate(el=>{
-   const data=el.getContext('2d').getImageData(168,90,20,3).data;
-   for(let i=0;i<data.length;i+=4){
-    if(data[i]===255&&data[i+1]===185&&data[i+2]===175)return true;
+   const data=el.getContext('2d').getImageData(168,90,20,7).data;
+   const ink=(x,y)=>{
+    const i=(20*y+x)*4;
+    return data[i]===39&&data[i+1]===28&&data[i+2]===50;
+   };
+   for(let y=0;y<5;y++)for(let x=4;x<=16;x++){
+    if([4,3,2].every((half,row)=>{
+     for(let j=-half;j<half;j++)if(!ink(x+j,y+row))return false;
+     return !ink(x-half-1,y+row)&&!ink(x+half,y+row);
+    }))return true;
    }
    return false;
   });
+  const checkBar=async()=>{
+   const fits=await shadow.locator('nav').evaluate(nav=>{
+    const items=[...nav.children].filter(item=>item.offsetWidth);
+    return items.length===3&&items.every((item,i)=>{
+     const text=document.createRange();text.selectNodeContents(item);
+     const box=item.getBoundingClientRect();
+     return item.scrollWidth<=item.clientWidth+1&&
+      text.getBoundingClientRect().height<parseFloat(getComputedStyle(item).fontSize)*2&&
+      (!i||items[i-1].getBoundingClientRect().right<=box.left);
+    })&&nav.scrollWidth<=nav.clientWidth+1;
+   });
+   assert(fits,'Pause, music and rules must fit on one line');
+  };
   const shot=async name=>{if(process.env.COURT_SHOTS)await p.screenshot({path:path.join(process.env.COURT_SHOTS,name+'.png')})};
   // Keep 16 straight returns reproducible, with one mouse chance and no random cards.
   await p.addInitScript(()=>{Math.random=()=>.5});
@@ -46,6 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(()=>s.match.receive.stage==='hold');
   await p.waitForFunction(()=>music.track==='my-tsurugi'&&settings.heard?.includes('my-tsurugi'));
   assert(await run("s.match.receive.mode==='mix'&&s.match.receive.nextMouse===6"));
+  await checkBar();
   await tap('treat');await p.waitForFunction(()=>s.match.receive.treat==='shown');await shot('nyaru');
   await tap('pause');
   assert(await run("!music.track&&(()=>{let v=structuredClone(s);let b=v.match.receive;b.lives=3;for(const k of ['catPoints','skill','drill','mouseOn','mouseWins','shot','drillHigh','footBeat','tailSide','lastTravel'])delete b[k];if(!valid(v))return false;delete b.points;delete b.nextMouse;return valid(v)})()"));
@@ -193,7 +214,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await tap('pause');await tap('home');await shadow.waitFor({state:'detached'});
    await run("endTrial();runCheck(checks.find(c=>c.id==='ball-play'))");
    const before=await run("localStorage.getItem(key)");
-   await shot('trial');await tap('help');await tap('show');await p.waitForTimeout(1550);await shot('penalty');
+   await shot('trial');await tap('start');
+   for(const [width,height] of [[320,568],[412,784],[1280,937],[375,740]]){
+    await p.setViewportSize({width,height});await checkBar();
+   }
+   await tap('pause');await tap('back');await tap('help');await tap('show');await p.waitForTimeout(1550);await shot('penalty');
    await tap('leave');await tap('home');await shadow.waitFor({state:'detached'});
    // Compare before the first live frame can perform its next autosave.
    assert.equal(await run("endTrial();localStorage.getItem(key)"),before);

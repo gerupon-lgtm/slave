@@ -1,5 +1,16 @@
 # 作業と確認の対応　基本設計 0.6
 
+## v0.129.1　遊んでいるときも、いつもの顔
+
+- F-069・071　カルタとラリーの対戦中の猫は、本編のおやつ画面に合わせた顔にする。体と同じドットで描き、札を取る向き、送球、まばたき、勝敗時の動きと当たり判定は維持する。
+- 勤務　９時以降の開始待ちをスマホと仕事で共通表示。猫の食事中なら、食後に自動で始業または出発することを案内する。勤務変更の締切や遅刻判定は維持する。
+- 通知　お世話に入ったら朝の収支や提案の一時表示を終了する。ベルと履歴には残す。昇格のあと次の肉球を得たら、カードと読み上げは最新の数にそろえる。まだ見ていない昇格演出は残す。
+- F-019　入室時はお出迎え、足元のにおいをかぐ、知らん顔、隠れるの４通り。猫の気質、相手の接し方とこれまでの関係に加え、直近の屋内訪問と同じ人の前回の反応を考慮する。玄関先の応対と配達は対象外。
+- 出社後の帰宅位置は玄関。猫と重なる場合は脇に立つ。下僕の食事は献立を一度伝え、毎分の時刻表示をやめる。窓の外が夜になる18時から翌６時前まで、再開時の昼寝の表現を切り替える。
+- ラリーの試遊中も「ひと休み」と曲名を一行に収める。お迎え祝いと予防接種後の説明は文のまとまりで折り返す。
+
+確認には prototype の daily-test.cjs、work-test.cjs、stamp-test.cjs と、tools の check-receive.cjs、check-home-karuta.cjs、check-work.cjs、check-calendar.cjs、check-home-traces.cjs を使う。
+
 ## v0.129.0　お届けものと肉球の理由
 
 - 実家からの荷物の予定日は従来どおり。保存済みの種とゲーム日で９〜12時、14〜16時、16〜18時のいずれかに到着。ベルの予告では中身を伏せ、外出や時間のスキップ時は不在票へ。在宅勤務では「玄関へ」「今は出ない」を表示し、受け取り中は勤務の時計を止める。ニャマゾンの注文と別に管理する。
@@ -114,7 +125,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 
 ## v0.123.0　タイトルから開く検証メニュー
 
-[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
+[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
 
 - 検証版ではタイトル下の「検証メニュー」から、イベント、最初から試す、見比べる、音を試す、検証条件、確認ポイントの６つを選べます。部屋にいるときは「設定 → 保存してタイトルへ戻る」で移動します。
 - 通常のお迎え、手帳の仕様図、サウンドテスト、毛柄の変更、保存・復元は従来の場所に残ります。試遊用の出現率と制限時間は普段の暮らしに影響しません。
@@ -138,10 +149,10 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 
 | 対象 | 遊び方と確認すること | 自動確認 |
 |---|---|---|
-| M2　部屋 | 初日に歩いて案内が消える。２日目の朝にスマホを開閉しても手持ちの変化を読める。昨日のお世話に反応する猫の様子と[チャイム](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0#event=doorbell)が重なっても、「玄関へ」が押せる。お祝いは応対後、チャイムは応対で消える。 | tools/check-calendar.cjs |
-| M3　商談 | [商談](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0#event=job-sales)の見送り確認で待ち、中断して再開。交渉に戻ると同じ残り秒数から。見積書に戻れば停止したまま。 | prototype/sales-games-test.cjs |
-| M5　来客 | [親友](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0#event=guest-best)を迎え、最初の操作前に関係がわかる。見送り後も同じ呼び方で尋ねる。 | prototype/daily-test.cjs |
-| M5　業績 | [業績](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0#event=job-review)で今期１点／４点なら「今の依頼数なら」「Ａまであと1点　Ｓまであと2点」。期初や最終日と区別する。 | tools/check-sales.cjs |
+| M2　部屋 | 初日に歩いて案内が消える。２日目の朝にスマホを開閉しても手持ちの変化を読める。昨日のお世話に反応する猫の様子と[チャイム](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1#event=doorbell)が重なっても、「玄関へ」が押せる。お祝いは応対後、チャイムは応対で消える。 | tools/check-calendar.cjs |
+| M3　商談 | [商談](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1#event=job-sales)の見送り確認で待ち、中断して再開。交渉に戻ると同じ残り秒数から。見積書に戻れば停止したまま。 | prototype/sales-games-test.cjs |
+| M5　来客 | [親友](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1#event=guest-best)を迎え、最初の操作前に関係がわかる。見送り後も同じ呼び方で尋ねる。 | prototype/daily-test.cjs |
+| M5　業績 | [業績](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1#event=job-review)で今期１点／４点なら「今の依頼数なら」「Ａまであと1点　Ｓまであと2点」。期初や最終日と区別する。 | tools/check-sales.cjs |
 
 初日の情報量と拡大画面の空は別途検討。校正の赤丸の指摘は再現条件を確認してから判断。
 
@@ -174,7 +185,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 2026年12月29日　依頼者から、手帳の固定見本を飼っている猫に合わせ、お迎え当時との比較を含める依頼。F-008・UI04に対応。
 
 - `tools/check-guide-spec.cjs` で４毛柄×３成長段階、部位別の説明、背面限定の腰、肉球、回転中の比較、個体情報、旧セーブと名前の文字、オフライン、画面復帰を検査。検証版と通常版のビルド先をこの順で渡せる。
-- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
+- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
 - 独立した試作は従来のもなかを維持。`tools/check-neko-spec.cjs` で回転・タップ・じゃれ・背面・個体情報を確認する。
 
 ## v0.119.0　手帳とスマホの入口と戻り先
@@ -188,7 +199,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 | D59・66・67 | その日の写真をアルバムで開き、本人が選んだ写真でゲーム内の下書きを作る。同時刻の別の構図、日記の未確定、取消、動画条件、５件の上限と元画像の整理を確認。 | `tools/check-album-sns.cjs`、`tools/check-diary.cjs` |
 | UI04・08 | NYASAの節目だけの日を日別と種類別の両方で開く。取引や日記を追加せず、開いた日、絞り込み、追加で開いた記録の位置を維持する。 | `tools/check-connections.cjs` |
 
-[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
+[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.129.1&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
 
 ## 営業部の仕事と査定の対応表
 

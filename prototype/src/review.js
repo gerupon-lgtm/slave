@@ -48,9 +48,15 @@ function trackClock(v){
  const plan=mealPlan(v),slot=['lunch','supper'].find(k=>Number.isFinite(plan[k])&&n>=plan[k]&&n-plan[k]<5400);
  // Let the homecoming and delivery captions play before the owner
  // starts eating. Keep the original meal on the schedule meanwhile.
- if(slot&&v.work?.phase==='done'&&v.work.desk?.office&&(roomFeeds.get(v)?.queue.length||performance.now()<until))return;
+ if(slot&&v.work?.phase==='done'&&(roomFeeds.get(v)?.queue.length||performance.now()<until))return;
  if(!st.meal&&slot&&!press&&v.life.phase==='rest'&&!v.diary.stamp&&!v.diary.discovery){
+  // After greeting the cat, walk in before eating. A player movement
+  // supersedes this as usual and does not consume the scheduled meal.
+  if(v.work?.desk?.office&&v.p.y===doorAt.y&&v.p.x>=doorAt.x-48){
+   v.target={x:211,y:186};return;
+  }
   plan[slot]=null;
+  st.until=0;
   const gift=v.guests?.dish;
   const pancake=!v.house.ateCake&&v.log.includes(v.day+'日目　'+kitchenLines.mix);
   const food=gift?.day===v.day?gift.label:pancake?'ホットケーキ':'おにぎり';
@@ -59,7 +65,10 @@ function trackClock(v){
   st.meal={name:slot==='lunch'?'お昼ごはん':'晩ごはん',food,start:n};
   note(v,'下僕の'+st.meal.name+'。'+food+'を食べた。');
  }
- if(st.meal&&n-st.meal.start>=300){end(st.meal.name,st.meal.start);st.meal=null}
+ if(st.meal&&n-st.meal.start>=300){
+  st.meal=null;
+  if(v.life.phase==='rest'){st.summary='ごちそうさま。';st.until=n+2*wallRate}
+ }
  st.prev=n;
 }
 function ownerMealArt(v){
@@ -136,7 +145,7 @@ function roomNotice(v){
    v.prior==='early'&&v.meal==='watch'&&v.wait>3?v.name+'が昨日より少し長く待ってくれている。':'';
   if(line&&st){h.remembered=true;announceRoom(line)}
  }
- if(st?.meal)return st.meal.name+'　'+st.meal.food+'　'+clockMark(st.meal.start)+' → '+clockMark(v.clock);
+ if(st?.meal)return v.clock-st.meal.start<2*wallRate?st.meal.name+'は'+st.meal.food+'。':'';
  if(st?.until>v.clock)return st.summary;
  if(h.pace?.asking&&v.holding>0)return v.name+'が足もとを離れない。器は空っぽだ。';
  return '';

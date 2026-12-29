@@ -42,6 +42,19 @@ function testWork(){
  }
  assert.deepEqual(schedule,['在宅','在宅','出社','在宅','休日','休日','在宅']);
  assert.equal(old.work.service,1);
+ // An unstarted duty day can pass the change deadline without being over.
+ {
+  const v=legacy();
+  v.clock=539*60;assert.equal(workToday(v).label,'在宅　9:00 始業');
+  v.clock=540*60;assert.equal(workToday(v).label,'在宅　始業待ち');
+  v.clock=1080*60;assert.equal(workToday(v).label,'勤務時間外');
+  v.clock=540*60;act(v,'start');assert.equal(workToday(v).label,'在宅　勤務中');
+  v.clock=720*60;assert.equal(workToday(v).label,'在宅　昼休み');
+  v.clock=780*60;act(v,'scene');assert.equal(workToday(v).label,'在宅　勤務中');
+  act(v,'finish');assert.equal(workToday(v).label,'勤務終了');
+  while(v.work.slot!==5)night(v);
+  v.clock=541*60;assert.equal(workToday(v).label,'休日');
+ }
  for(const key of ['leave','seen']){
   const v=legacy();v.work=freshWork();v.work[key]=1;
   assert.equal(validWork(v),false,key);
@@ -183,6 +196,7 @@ function testWork(){
   assert.equal(workPlan(v,day+2),'在宅');
   assert(planLeave(v,day+3,'cancel'));assert.equal(w.leave,3);
   assert(planLeave(v,day+1,'cat'));night(v);assert.equal(v.work.reason,'cat');
+  v.clock=541*60;assert.equal(workToday(v).label,'有休');
   assert(!planLeave(v,v.day,'cancel'));assert.equal(v.work.leave,2);
   assert.equal(workInfo(v).salary,workInfo(v).base);
   night(v);v.clock=540*60;rejected(v,'approve-emergency');
