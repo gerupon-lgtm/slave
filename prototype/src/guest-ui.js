@@ -12,9 +12,9 @@ const doorstep=[
  ['「お届けです！」袋からいい匂い。','袋に鼻を寄せて、すんすん。','空いた配達バッグに入ろうとしてる！'],
  ['大きい箱。開けるまで横を離れない。','中身は小さなブラシ。猫はもう箱の中。','中身は猫用ブラシ。配達写真にも猫が！']
 ];
-function guestScene(v,a){
+function guestScene(v,a,intro=''){
  const {i,variant:k}=a,p=visitPerson(v,a),n=p.count,h=guestHomes[homeId(v)],item=guestItem(v,a);
- if(i<=2)return ['「これ、猫ちゃんにどうぞ」\n赤い袋がカサカサ。',item.label+'だ！\n'+giftLines[p.type]];
+ if(i<=2)return [intro+'赤い袋がカサカサ。\n「これ、猫ちゃんにどうぞ」',item.label+'だ！\n'+giftLines[p.type]];
  if(i===3)return ['「冷蔵庫、ちょっと借りるよ」\n大将が台所で腕まくり。',item.label+'のできあがり！\n'+(k===3?'味付け前に、猫の分も取り分けてくれた。':'残り物でこの味。洗い物まで終わってる。')];
  if(i===4)return [n>1&&n%2?'バッグから替え芯が３本！\n今日も両腕を広げて待っている。':'お茶のあと、両腕を広げた。\n「背中もお願いできます？」','「……はいはい、コロコロね。」\n'+(n%2?'背中まで念入りに。':'あ、替えが切れた。')];
  if(i===5)return [h[0]+'。\n'+(a.door?'「今日は玄関先で失礼！」':item.label==='ナス'?'「今日はちょっと違うよ」':h[1]),
@@ -23,14 +23,22 @@ function guestScene(v,a){
  if(i===7)return [(n>1?'改良版・':'')+inventions[k]+'。\n組み立て中の部品に猫が夢中。',['起動した途端、立ち去った。','すっと道を譲った。','電源を切ると穴をのぞいた。','トンネルの箱に入った。'][k]+'はかせは記録中。'];
  return ['「ふたりに、はい、お土産！」\n紫の袋を差し出された。','猫には高級猫缶、私にはお惣菜。\n'+(a.rare||k%2?'今度は写真を取り出した。':'おそろいの毛布まで！')];
 }
+function guestNameQuestion(i){return guestNames[i]+'の呼び名は？'}
 function guestCaption(v,a){
  const {i,phase:m}=a,p=visitPerson(v,a),type=p.type,name=guestName(v,i);
  if(m==='arrive'){
   if(a.self)return i===2?'カチャッ。':i===4?'ピンポン、ピンポン、ピンポーン！':'ピンポーン！';
   return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
  }
- if(a.entering&&fanComment(v,a))return fanComment(v,a);
- if(a.entering)return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':name+'が遊びに来た。';
+ // Keep the relationship in the first playable scene until the player acts.
+ // The 1.35 s entrance and the controls don't wait for the introduction.
+ const arrival=name+'が遊びに来た。';
+ const intro=i<3&&!a.colleague&&!p.name&&p.count===1&&!a.found&&a.miss<0?arrival:'';
+ if(a.entering){
+  const comment=fanComment(v,a);
+  if(comment)return intro?intro+'\n'+comment:comment;
+  return i===5&&p.count===1&&v.guests.past.length?'「はじめまして、ご近所の者です」':arrival;
+ }
  if(sniffDelivery(a)&&a.t<3.35)return a.t<.53?'下僕「検品が終わるまで使えません。」':'';
  if(i===9){
   if(a.missed)return m==='delivery'?'玄関先に不在票が置いてある。':'不在票を取った。送り主は実家だ。';
@@ -40,13 +48,13 @@ function guestCaption(v,a){
  }
  if(a.missed&&i===10)return m==='delivery'?'ユーバーイーツの袋だ。いい匂いがする。':'料理の袋を受け取った。鼻を寄せて、すんすん。';
  if(a.found&&a.t<.85&&(m==='special'||m==='meet'&&i<3&&!a.gift))return 'いたいた。そろりと出てきた。';
- if(m==='name')return 'さっきの'+guestNames[i]+'、名前なんだったっけ？';
+ if(m==='name')return guestNameQuestion(i);
  if(m==='delivery'||m==='delivered')return m==='delivery'?(a.absent?'もう誰もいない。玄関に大きな箱。':doorstep[i-10][0]):
   i===10&&p.count>1&&!a.rare?'もう食卓で待ってる。匂いでわかった？':doorstep[i-10][a.rare?2:1];
- if(m==='special'||m==='after')return guestScene(v,a)[+(m==='after')];
+ if(m==='special'||m==='after')return guestScene(v,a,intro)[+(m==='after')];
  if(m==='photo')return a.rare?'写真には立派な猫。そっちのお見合い？':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」';
  if(m==='return')return '下僕が戻ると、背筋がぴん。\nさっきの声、誰？';
- if(m==='hide')return (a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰で、耳がぴくっ。','窓辺で、耳がぴくっ。','布団の端が、もぞもぞ。'][a.spot];
+ if(m==='hide')return (intro?intro+'猫が隠れた！':a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰で、耳がぴくっ。','窓辺で、耳がぴくっ。','布団の端が、もぞもぞ。'][a.spot];
  if(m==='hold')return 'そっと抱っこ。　'+a.t.toFixed(1)+' 秒\n嫌がったら離してあげよう。';
  if(m==='happy')return '腕の中で、ふにゃり。\n抱っこ '+a.held.toFixed(1)+' 秒。';
  if(m==='watch')return '少し離れて、猫に任せてみよう。';
@@ -54,6 +62,7 @@ function guestCaption(v,a){
  if(m==='quiet')return type===5&&a.trust?'お互い、この距離がちょうどいい。':'今日はこの距離で、お見送り。';
  if(m==='near'&&type===2)return 'ふたり並んで、窓の外を見ている。';
  if(a.colleague&&m==='meet')return '「会議のときより、ずっと近いですね」';
+ if(m==='meet'&&intro&&!a.gift)return intro+'\n'+meetingLines[type][0];
  if(m==='near'&&[1,5].includes(type))return '少しずつ近づいて、足元でくんくん。';
  if(m==='near')return '自分から寄っていった！\n'+(meetingLines[type]?.[1]||'すりすり。');
  return (meetingLines[type]?.[0]||['猫にだけ、小さく手を振った。','電源を切ると、猫が戻ってきた。','「おいで。なでてもいい？」'][i-6])+
@@ -138,7 +147,7 @@ for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(e
 function guestNaming(i){
  const p=s.guests.people[i],left=s.visit?.phase==='name';
  const inPhone=menu==='guestBook'&&popup.classList?.contains('inPhone');
- display('guestName','<div id="guestNamingPanel">'+heading((inPhone?'':guestBadge(i))+(left?'さっきの'+guestNames[i]+'、名前なんだったっけ？':guestNames[i]+'の呼び名'))+
+ display('guestName','<div id="guestNamingPanel">'+heading((inPhone?'':guestBadge(i))+(left?guestNameQuestion(i):guestNames[i]+'の呼び名'))+
   '<label for="guestInput">'+(inPhone?guestBadge(i):'')+'名前（12文字まで）</label><input id="guestInput" maxlength="12" autocomplete="off" value="'+esc(p.name)+'"><p id="guestError" role="alert"></p>'+
   btn('guest-save'+i,'決定','sun')+(p.name?btn('guest-reset'+i,'「'+guestNames[i]+'」に戻す'):'')+btn('guest-cancel',left?'いまは決めない':'戻る','link')+'</div>');
  fitGuestName();

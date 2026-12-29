@@ -13,6 +13,11 @@ function bonusToast(now){
  const safe=started&&!trial&&!fromTitle&&!popup.open&&!blocked&&!s.intro&&ownerRoom(s)&&!s.quiz&&!s.relocation&&
   !s.thrill&&!s.chore&&!s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&!recording;
  if(activeBonus&&(activeBonus.home!==s||now>=activeBonus.until||!pendingBonuses(s).includes(activeBonus.id)))activeBonus=null;
+ // The bell sits under this card. Defer a pending gift until the door is clear.
+ if(s.guests?.bell){
+  if(activeBonus){shownBonuses.get(s).delete(activeBonus.id);activeBonus=null}
+  el.hidden=true;return;
+ }
  if(!safe){el.hidden=true;return}
  if(!activeBonus&&!press&&!s.action&&!s.target&&s.life.phase==='rest'&&now>=until){
   const shown=shownBonuses.get(s)||new Set();

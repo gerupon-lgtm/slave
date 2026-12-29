@@ -157,7 +157,7 @@ function show(id){
  '<section>'+content+'</section>';
  const redraw=t=>drawFrame($('art'),scene,t,mood);
  redrawArt=()=>redraw(workTime.now());size();redraw(mins);
- workTime.mount(redraw,id==='agree'||id==='pass'&&passFrom==='agree');
+ workTime.mount(redraw,id==='agree'||id==='pass');
 }
 let passFrom='offer';
 function act(id){

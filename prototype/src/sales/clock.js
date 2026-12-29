@@ -33,7 +33,7 @@ function shiftClock(start,expire,onHide){
  }
  function mount(draw,review=false){
   if(!active)return;
-  // The quotation can itself be paused, saved and resumed. Its clock
+  // Either confirmation can itself be paused, saved and resumed. Its clock
   // only starts again if the player returns to negotiations.
   if(reviewing&&!review)previous=performance.now();
   reviewing=review;

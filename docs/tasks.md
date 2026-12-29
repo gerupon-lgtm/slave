@@ -1,5 +1,18 @@
 # 作業と確認の対応　基本設計 0.6
 
+## v0.121.1　本編の試遊レビュー第１弾
+
+2026年12月29日　朝の固定コメント、商談の見送り、来客の紹介、業績の目安。勤務時間の換算、配点、査定条件、セーブの形式は維持。
+
+| 対象 | 遊び方と確認すること | 自動確認 |
+|---|---|---|
+| M2　部屋 | 初日に歩いて案内が消える。２日目の朝にスマホを開閉しても手持ちの変化を読める。昨日のお世話に反応する猫の様子と[チャイム](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1#event=doorbell)が重なっても、「玄関へ」が押せる。お祝いは応対後、チャイムは応対で消える。 | tools/check-calendar.cjs |
+| M3　商談 | [商談](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1#event=job-sales)の見送り確認で待ち、中断して再開。交渉に戻ると同じ残り秒数から。見積書に戻れば停止したまま。 | prototype/sales-games-test.cjs |
+| M5　来客 | [親友](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1#event=guest-best)を迎え、最初の操作前に関係がわかる。見送り後も同じ呼び方で尋ねる。 | prototype/daily-test.cjs |
+| M5　業績 | [業績](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1#event=job-review)で今期１点／４点なら「今の依頼数なら」「Ａまであと1点　Ｓまであと2点」。期初や最終日と区別する。 | tools/check-sales.cjs |
+
+初日の情報量と拡大画面の空は別途検討。校正の赤丸の指摘は再現条件を確認してから判断。
+
 ## v0.121.0　営業部の再試遊を反映
 
 2026年12月29日　v0.118.0再試遊のN1～N7、Ａ査定と最低担当件数のＢ案。実装と確認は[15本と査定の試し方](checks-v0.121.0.md)と[要件の付録Ｐ](要件定義書_下僕の日常.pdf#page=288)に対応。
@@ -29,7 +42,7 @@
 2026年12月29日　依頼者から、手帳の固定見本を飼っている猫に合わせ、お迎え当時との比較を含める依頼。F-008・UI04に対応。
 
 - `tools/check-guide-spec.cjs` で４毛柄×３成長段階、部位別の説明、背面限定の腰、肉球、回転中の比較、個体情報、旧セーブと名前の文字、オフライン、画面復帰を検査。検証版と通常版のビルド先をこの順で渡せる。
-- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.0&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.0&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
+- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
 - 独立した試作は従来のもなかを維持。`tools/check-neko-spec.cjs` で回転・タップ・じゃれ・背面・個体情報を確認する。
 
 ## v0.119.0　手帳とスマホの入口と戻り先
@@ -43,7 +56,7 @@
 | D59・66・67 | その日の写真をアルバムで開き、本人が選んだ写真でゲーム内の下書きを作る。同時刻の別の構図、日記の未確定、取消、動画条件、５件の上限と元画像の整理を確認。 | `tools/check-album-sns.cjs`、`tools/check-diary.cjs` |
 | UI04・08 | NYASAの節目だけの日を日別と種類別の両方で開く。取引や日記を追加せず、開いた日、絞り込み、追加で開いた記録の位置を維持する。 | `tools/check-connections.cjs` |
 
-[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
+[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.121.1&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
 
 ## 営業部の仕事と査定の対応表
 

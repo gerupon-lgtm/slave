@@ -36,9 +36,11 @@ async function run(browser,width,height){
    };
    const five=[2,2,1,0];
    return [goal(five,'sales'),goal(five,'memo'),goal(five,'sales','done'),goal(five,null),goal([2,2,2,2],'memo','shift',3),goal([2,2,2,2,2,2],'call'),
-    goal([2],'memo'),goal([1],'memo'),goal([2,1],null,'shift',2),goal([1,1],null,'shift',2),goal([2],null,'shift',2)];
+    goal([2],'memo'),goal([1],'memo'),goal([2,1],null,'shift',2),goal([1,1],null,'shift',2),goal([2],null,'shift',2),
+    goal([1,0],null,'shift',2),goal([1,0],'memo','shift',2)];
   }),['最後の依頼でＳのチャンス！','今期最後の依頼　最大＋2点','今期の依頼はすべて終了','今期の依頼はすべて終了','Ｓ査定の基準に到達','今期最後の依頼　最大＋3点',
-   '最後の依頼でＳのチャンス！','最後の依頼でＳのチャンス！','Ｓ査定の基準に到達','Ｓまであと1点','あと１件担当で達成率も査定に']);
+   '最後の依頼でＳのチャンス！','最後の依頼でＳのチャンス！','Ｓ査定の基準に到達','Ｓまであと1点','あと１件担当で達成率も査定に',
+   'Ａまであと1点　Ｓまであと2点','Ａまであと2点　Ｓまであと4点']);
   assert.deepEqual(await page.evaluate(()=>{
    const jobs=Array.from({length:2},()=>({kind:'memo',points:2,delegated:false}));
    const c={jobs,...careerTally(jobs),untilReview:1},w={phase:'shift',duty:true,sales:{job:{id:'call',status:'offered'}}};
@@ -113,6 +115,9 @@ async function run(browser,width,height){
     }else{
      if(id==='recovery')assert(await page.evaluate(()=>workInfo(s).untilRank===8&&careerInfo(s).untilReview===7&&workInfo(s).untilBonus===17));
      if(id==='review'){
+      assert(await page.evaluate(()=>phoneSheet.nav.hidden&&popup.textContent.includes('今の依頼数なら　仮評価 B')&&
+       popup.textContent.includes('Ａまであと1点　Ｓまであと2点')&&popup.textContent.includes('今期 1 / 4点')));
+      await snap('estimate');
       const before=await page.evaluate(()=>JSON.stringify(s.work.career));
       await tap('work-criteria');await snap('criteria');
       assert(await page.evaluate(()=>phoneSheet.nav.hidden&&popup.textContent.includes('２件以上を自分で担当')));

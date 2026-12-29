@@ -66,6 +66,9 @@
 .workLetter svg{position:absolute;left:50%;top:50%;width:41px;height:41px;transform:translate(-50%,-50%) rotate(-14deg);color:#c64a34;fill:currentColor;opacity:.86}
 .work.phoneBody .workTop{color:#fff6da}
 #popup.inPhone .workTop small{display:block;color:#ffdf99}
+@media(max-width:340px){
+ #popup.inPhone .work .salesSummary .workBadge{width:38px}
+}
 #popup.inPhone .workWeek li{color:#fff6da}
 #popup.inPhone .workWeek li small{color:inherit}
 #popup.inPhone .workWeek li[aria-current]{color:#271d31}

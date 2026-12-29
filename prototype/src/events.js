@@ -445,7 +445,7 @@ function pause(){
 }
 document.addEventListener('visibilitychange',()=>{
  resetTitleIdle();
- if(document.hidden){pause();if(openingSource)stopOpening();if(menu==='songs')creditAction('stopSong')}
+ if(document.hidden){pauseRoomNotice();pause();if(openingSource)stopOpening();if(menu==='songs')creditAction('stopSong')}
  else playOpening();
 });
 window.addEventListener('pagehide',pause);
@@ -577,7 +577,7 @@ function loop(now){
    drawLive(now);hud();requestAnimationFrame(loop);return;
   }
   if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
-     now>=until&&offerQuiz(s)){
+     now>=until&&!roomFeed().queue.length&&offerQuiz(s)){
    tapSeries=null;sound(830);save();
   }
   steer();

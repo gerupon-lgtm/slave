@@ -317,13 +317,34 @@ async function run(){
    const [r]=await page.evaluate(()=>testState.results);
    assert.deepEqual([r.qty,r.price,r.shop,r.score],[volume*100,price,shop,profit>0?3:-2])
   }
-  for(const [seed,points,outcome] of [[4,3,'win'],[1,0,'neutral']]){
+  // Declining also pauses time before a quotation is accepted. Restore each
+  // origin, back out to the live negotiation, then make the decision final.
+  for(const [from,seed,points,outcome] of [['plea',4,3,'win'],['offer',1,0,'neutral'],['no',1,0,'neutral']]){
    const declined=await open('sales',{...brief,seed});
-   await declined.evaluate(()=>{
-    for(const a of ['begin','offer','pass','skip'])main.querySelector('[data-action="'+a+'"]').click()
-   });
-   const [r]=await page.evaluate(()=>testState.results);
-   assert.deepEqual([r.score,r.outcome,r.qty],[points,outcome,undefined])
+   await declined.evaluate(from=>{
+    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+    let ms=10000;performance.now=()=>ms;
+    click('begin');click(from==='plea'?'plea':'offer');
+    if(from==='no'){click('q-10');click('p-3');click('send')}
+    ms+=42000;click('pass');
+    ms+=90000;workTime.tick();
+    if(workTime.remaining!==3||!main.querySelector('.timeLeft').textContent.includes('停止中'))throw Error('decline clock');
+    click('pause')
+   },from);
+   const decision=await page.evaluate(()=>testState.saved);
+   assert.deepEqual([decision.special.screen,decision.special.passFrom,decision.elapsed],['pass',from,42]);
+   const restored=await open('sales',{...brief,saved:decision});
+   await restored.evaluate(from=>{
+    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+    let ms=10000;performance.now=()=>ms;
+    click('resume');ms+=90000;workTime.tick();
+    if(!workTime.holding||workTime.remaining!==3)throw Error('decline clock after reload');
+    click('cancel');ms+=1500;workTime.tick();
+    if(main.dataset.step!==from||workTime.holding||workTime.elapsed!==43.5)throw Error('decline cancellation');
+    click('pass');ms+=90000;click('skip')
+   },from);
+   assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.score,r.outcome,r.qty,r.tenths,r.minutes])),
+    [[points,outcome,undefined,435,29]])
   }
   const draft=await open('sales',{...brief,seed:5,level:1});
   await draft.evaluate(()=>{

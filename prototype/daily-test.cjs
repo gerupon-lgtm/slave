@@ -3400,6 +3400,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  console.log('U6/V7 automatic visits, independent orders, timeout, discovery, once-only pickup and self-entry OK');
 }
 
+ // The relationship remains visible after the short entrance. The player
+ // can already act and still sees the correct hint for each first visit.
+ for(const [i,phase,hint] of [[0,'special','赤い袋'],[1,'meet'],[2,'hide','もぞもぞ']]){
+  const v=fresh(),intro=guestNames[i]+'が遊びに来た。';
+  assert(startGuest(v,i,()=>.99));
+  const a=v.visit;
+  a.gift=i===0;a.arrivalRoll=i===2?0:1;
+  assert(guestStep(v,'open'));assert.equal(guestCaption(v,a),intro);
+  tick(v,1.4);assert(!a.entering&&a.phase===phase);
+  assert(guestPanel(a).includes('見送る'));
+  tick(v,2);const w=copy(v),line=guestCaption(w,w.visit);
+  assert(line.startsWith(intro));
+  assert(line.includes(hint||meetingLines[v.guests.people[i].type][0]));
+  assert(guestStep(v,['act','wait','2'][i]));
+  assert(!guestCaption(v,a).includes(intro));
+  assert(guestStep(v,'bye'));assert.equal(guestCaption(v,a),guestNames[i]+'の呼び名は？');
+ }
+
  // Appendix J. Use independent homes so no trial can inherit a guest from the previous one.
  {
   const v=fresh();assert(valid(v)&&!v.guests);
@@ -3437,7 +3455,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(let i=0;i<3;i++){invite(0);act('bye');assert.equal(v.visit.phase,'name');if(i===2)assert(changeGuest(v,0,'ゆう'));act('later')}
   const original=JSON.stringify(b.people[0].history);
   assert(changeGuest(v,0,'あお'));assert.equal(JSON.stringify(b.people[0].history),original);
-  invite(0);act('bye');assert(!v.visit);changeGuest(v,0,'');invite(0);act('bye');act('later');
+  invite(0);assert.equal(guestCaption(v,v.visit),'あおが遊びに来た。');act('bye');assert(!v.visit);changeGuest(v,0,'');invite(0);act('bye');act('later');
   assert.equal(b.people[1].name,'');assert(!changeGuest(v,3,'だれ'));
   for(let i=0;i<6;i++){
    invite(i);meet();act('wait');go(2);act('bye');if(v.visit)act('later');

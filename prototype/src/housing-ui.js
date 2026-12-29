@@ -5,6 +5,10 @@ function transferToast(now){
  const el=$('transferToast'),offer=wallet(s).offer;
  if(!el)return false;
  let notice=transferNotices.get(s);
+ if(s.guests?.bell){
+  if(notice?.until>now)transferNotices.delete(s);
+  el.hidden=true;return false;
+ }
  const available=offer&&(trial||started&&!fromTitle)&&!popup.open&&!document.hidden&&
   ownerRoom(s)&&!s.intro&&!s.quiz&&!s.relocation&&!s.thrill&&!s.chore&&!cleanTrayView(s)&&
   !s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&

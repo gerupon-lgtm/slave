@@ -49,7 +49,7 @@ function welcomeColleague(){
  if(!companyInvite(s)||!canVisit(s)||s.guests?.bell)return companyMenu();
  if(financeCommit(v=>startGuest(v,0,Math.random,{colleague:true,self:false}))){close();hud()}
 }
-let morningSeen=0,calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
+let calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
 function calendarFrame(now){
  if(!s.gameStart||readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
  let changed=false;
@@ -60,7 +60,7 @@ function calendarFrame(now){
   firstLine=0;secondLine=0;
  }else if(secondLine&&now>=secondLine){
   secondLine=0;
-  if(!popup.open&&now>=until&&s.scene==='room'&&canVisit(s)&&!s.target)flash('バズったら、夢の猫御殿……。',3);
+  if(!popup.open&&now>=until&&s.scene==='room'&&canVisit(s)&&!s.target)announceRoom('バズったら、夢の猫御殿……。',3);
  }
  if(s!==calendarHome||now>=calendarCheck){
   calendarHome=s;calendarCheck=now+1000;
@@ -69,12 +69,8 @@ function calendarFrame(now){
   if(typeof observeDay==='function'&&observeDay(s,ms))changed=true;
  }
  if(!popup.open&&!(typeof workDesk==='function'&&workDesk(s))&&!readingResume(s)&&!press&&!pendingTap&&!recording&&now>=until){
-  if(!s.flow&&s.scene==='room'&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.target&&!s.thrill&&!s.quiz&&!s.relocation&&!s.guests?.bell&&typeof advanceOrders==='function'){
-   const arrival=advanceOrders(s);
-   if(arrival){save();flash(arrival,3.5);return}
-  }
-  if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.guests?.bell&&!s.reunion&&morningSeen!==s.day){
-   morningSeen=s.day;
+  if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.reunion&&!roomFeed().morning){
+   roomFeed().morning=true;
    if(s.day>1&&s.age<10){
     const last=s.finance?.closings?.at(-1);
     const change=last?coinDifference(last.after,last.before):0;
@@ -83,30 +79,41 @@ function calendarFrame(now){
      dailyNotice(s,settings.hints!==false)==='review';
     if(changed||review)save();
     const first=anniversary(s)?'今日はお迎え記念日。いつもありがとう！':balance;
-    flash(first+(review?'\n'+noticeText('review'):anniversary(s)?'':'\n家計簿の「お金の履歴」に記録しました。'),4);
+    announceRoom(first+(review?'\n'+noticeText('review'):anniversary(s)?'':'\n家計簿の「お金の履歴」に記録しました。'),4);
+    return;
+   }
+  }
+  if(roomFeed().queue.length){
+   if(changed)save();
+   return;
+  }
+  if(!s.flow&&s.scene==='room'&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.target&&!s.thrill&&!s.quiz&&!s.relocation&&!s.guests?.bell&&typeof advanceOrders==='function'){
+   const arrival=advanceOrders(s);
+   if(arrival){
+    save();announceRoom(arrival,3.5,()=>s.closet?.items.some(item=>item.ship==='bell'));
     return;
    }
   }
   if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.guests?.bell&&!s.reunion&&
       !s.thrill&&!s.quiz&&!s.action&&canVisit(s)&&typeof announceDiary==='function'){
    const message=announceDiary(s);
-   if(message){flash(message,4);save();return}
+   if(message){announceRoom(message,4);save();return}
   }
   const away=s.reunionDays,reply=greetAgain(s);
-  if(reply){flash('おかえりなさい。'+(away?away+'日ぶりですね。':'')+'\n'+reply,4);changed=true}
+  if(reply){announceRoom('おかえりなさい。'+(away?away+'日ぶりですね。':'')+'\n'+reply,4);changed=true}
   else if(!s.reunion&&s.scene==='room'&&s.life.phase==='rest'&&!s.intro&&!s.target&&!s.guests?.bell&&canVisit(s)){
    const delivery=fanDelivery(s);
    if(delivery){
-    flash('お届けもの　'+delivery,3);fanDelivered(s);changed=true;
+    announceRoom('お届けもの　'+delivery,3);fanDelivered(s);changed=true;
    }else{
     // Let the kitten settle in before suggesting a first post.
     const settling=s.gameStart&&s.day===1&&s.meal!=='done'&&workClock(s)<480;
     const topic=!settling&&dailyNotice(s,settings.hints!==false);
     if(topic==='social'){
      if(post){post.hidden=false;post.classList?.add('socialLit')}
-     flash('４つのSNS、どれに投稿しようかな。',3);
+     announceRoom('４つのSNS、どれに投稿しようかな。',3);
      firstLine=now+6400;secondLine=now+3100;
-    }else if(topic)flash(noticeText(topic),4);
+    }else if(topic)announceRoom(noticeText(topic),4);
     if(topic)changed=true;
    }
   }

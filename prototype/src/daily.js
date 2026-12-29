@@ -650,8 +650,8 @@ function canStamp(s){
  return ownerRoom(s)&&!s.relocation&&!s.chore&&!traySequence(s);
 }
 function canAnnounce(s){
- // The diary clock pauses during visits. Keep the guest's sign clear until we return.
- if(s.visit?.kind==='guest')return false;
+ // Pause the discovery card while it would cover the door button or a guest.
+ if(s.visit?.kind==='guest'||s.scene==='room'&&s.guests?.bell)return false;
  return !s.relocation&&!s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 function watchDiary(s,dt,obscured=false){

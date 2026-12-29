@@ -185,7 +185,7 @@ function salesRate(a){
  }
  const caption=!a.last?'優秀賞 75％　特別賞 90％':goals.join('　');
  return '<div class="salesRate"><div><b>'+(a.last?'':'暫定')+'達成率 '+a.percent+'％</b><span>'+
-  a.score+' / '+a.max+'点</span></div>'+
+  '今期 '+a.score+' / '+a.max+'点</span></div>'+
   '<progress value="'+Math.max(0,a.score)+'" max="'+a.max+'" aria-label="業績達成率"></progress>'+
   (caption?'<small>'+caption+'</small>':'')+'</div>';
 }
@@ -196,6 +196,7 @@ function salesReviews(){
  const held=c.personal+c.late+c.unknown;
  const finalDay=c.untilReview===1&&w.duty;
  const a=salesProgress(c,w),target=salesGoal(c,w,a);
+ const basis=!a.last&&c.handled>=2?'今の依頼数なら':'今期 '+salesPoints(c.score)+'点';
  const goal=!w.nextRank||!c.personal?'':careerAdjust[a.grade]>0?'査定で延期を１日解消予定':finalDay?'':
   !c.handled&&c.count>=4?'全件お任せでＤ　次の依頼に挑戦しよう':'Ａ以上で延期を１日解消';
  const progress=w.nextRank?'<p>'+workRankLabel(w)+
@@ -206,7 +207,7 @@ function salesReviews(){
   (h.recovered?'　延期解消':'')+(careerHonors(c.history,c.history.length-1-i)?'　表彰':'')+' ›')).join('');
  workPage('営業部の業績','<div class="workTop salesSummary">'+workBadge()+'<div>'+
   (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
-  '<span>'+salesDeadline(c,w)+'</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+a.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
+  '<span>'+salesDeadline(c,w)+'</span><span>'+basis+'　仮評価 '+a.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
   '<div class="reviewActions">'+workButton('period-'+c.history.length,'内訳　担当 '+c.handled+'／'+(c.count+Number(!!a.pending))+'件','mint')+
   workButton('criteria','査定のしくみ')+'</div>'+
   progress+(w.phase==='done'&&w.bonus?'<p>明朝の賞与 '+w.bonus+'コイン</p>':

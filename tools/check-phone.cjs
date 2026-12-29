@@ -5,6 +5,8 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
 async function run(browser,width,height){
  const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block',hasTouch:width<=430,reducedMotion:'reduce',timezoneId:'Asia/Tokyo',locale:'ja-JP'});
  page.setDefaultTimeout(4500);
+ // Four copies of the bundled game load concurrently on the same test host.
+ page.setDefaultNavigationTimeout(20000);
  const errors=[];page.on('pageerror',e=>errors.push(e.stack));
  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
  const tap=id=>page.locator('[data-act="'+id+'"]:visible').first().click();
@@ -17,7 +19,8 @@ async function run(browser,width,height){
  try{
   await page.goto('http://localhost/');await tap('meet');await tap('choose-lace');
   await page.locator('#startDate').fill('2024-02-29');await snap('start');await tap('begin');
-  await page.waitForFunction(()=>s.gameStart&&!s.flow);
+  // Dawn itself lasts 4.25 s. Allow for the initial paint and audio startup.
+  await page.waitForFunction(()=>s.gameStart&&!s.flow,undefined,{timeout:12000});
   assert.deepEqual(await page.evaluate(()=>[s.gameStart,gameDate(s),s.day,Math.floor(s.clock/3600)]),['2024-02-29','2024-02-29',1,7]);
   await snap('home');
   await tap('phone');await snap('phone');
@@ -37,7 +40,7 @@ async function run(browser,width,height){
   });
   assert.deepEqual(state,[true,true]);assert.deepEqual(errors,[]);
   console.log('PASS',width,height,'adoption, calendar, nine apps and 72h resume');
- }catch(e){console.error(width,errors,await page.evaluate(()=>[menu,problem,popup.innerText.slice(0,200)]));throw e}
+ }catch(e){console.error(width,errors,await page.evaluate(()=>[menu,problem,popup.innerText.slice(0,200)]).catch(()=>null));throw e}
  finally{await page.close()}
 }
 (async()=>{

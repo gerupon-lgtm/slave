@@ -102,9 +102,9 @@ function doorNotice(v){
  if(b?.gone)return '足音が遠ざかっていった。もう誰もいないみたい。';
  if(!q||q.day!==v.day)return '';
  const total=waitAtDoor(q.i),elapsed=total-q.left;
- if(elapsed<2.8&&q.i===9)return 'ピンポーン！　「お届けものです！」';
- if(elapsed<2.8)return q.i<9?'ピンポーン！　誰か来たみたい。':'ピンポーン！　注文したものが届いた。';
- if(elapsed>=total/2&&elapsed<total/2+2.8)return 'ピンポーン！　もう一度、チャイムが鳴った。';
+ if(elapsed<3&&q.i===9)return 'ピンポーン！　「お届けものです！」';
+ if(elapsed<3)return q.i<9?'ピンポーン！　誰か来たみたい。':'ピンポーン！　注文したものが届いた。';
+ if(elapsed>=total/2&&elapsed<total/2+3)return 'ピンポーン！　もう一度、チャイムが鳴った。';
  return '';
 }
 function tickDoorstep(v,dt,random=Math.random){

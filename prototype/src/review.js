@@ -131,9 +131,8 @@ function roomNotice(v){
    pose==='gaze'&&v.age>1?'昨日そばにいたら、今日は'+v.name+'が器の前で待っている。':
    pose==='glance'?'昨日ひとりで戻った'+v.name+'が、ちらっとこちらを見た。':
    v.prior==='early'&&v.meal==='watch'&&v.wait>3?v.name+'が昨日より少し長く待ってくれている。':'';
-  if(line&&st){h.remembered=true;st.memory=line;st.ends=v.catTime+3}
+  if(line&&st){h.remembered=true;announceRoom(line)}
  }
- if(st?.ends>v.catTime)return st.memory;
  if(st?.meal)return st.meal.name+'　'+st.meal.food+'　'+clockMark(st.meal.start)+' → '+clockMark(v.clock);
  if(st?.until>v.clock)return st.summary;
  if(h.pace?.asking&&v.holding>0)return v.name+'が足もとを離れない。器は空っぽだ。';

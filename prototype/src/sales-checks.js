@@ -60,9 +60,12 @@ function addSalesChecks(add){
  });
  for(const [id,label,grades] of [['review','業績と査定の内訳','AS'],['lead','二階級特進の打診','SS'],
   ['support','地方営業所の応援','AA'],['poor','へき地への転勤','DD']]){
-  add('job-'+id,label,id==='review'?'10勤務日目は２件担当、達成率50％でＡ。20勤務日目は８点満点でＳと特別賞です。':'上司の打診から条件を見て、物件を内見できます。',v=>{
+  add('job-'+id,label,id==='review'?'今期は２件で１点。今の依頼数での目安と、過去のＡ査定・Ｓ査定と特別賞を確認できます。':'上司の打診から条件を見て、物件を内見できます。',v=>{
    home(v);careerFixture(v,grades);
-   if(id!=='review')branchTrial(v,id);
+   if(id==='review'){
+    v.work.service=22;v.work.slot=2;v.work.accrued=2;
+    v.work.career.jobs=[{day:34,kind:'memo',points:1,delegated:false},{day:35,kind:'proof',points:0,delegated:false}];
+   }else branchTrial(v,id);
   });
  }
 }

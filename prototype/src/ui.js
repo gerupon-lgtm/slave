@@ -50,6 +50,7 @@ function dismissResume(){
  resumeHold=null;last=0;
 }
 function display(k,html,phoneRoute){
+ pauseRoomNotice();
  if(menu==='book'&&k!=='book')rememberJournal(k);
  if(k!=='restore')pendingRestore=null;
  if(menu==='songs'&&k!=='songs')stopSong();
@@ -86,6 +87,47 @@ function close(){
  if(s.flow)draw(s);
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
+// The room shares one caption. Keep announcements separate from immediate
+// button feedback, and count only the frames in which they could be read.
+const roomFeeds=new WeakMap();
+function roomFeed(){
+ let feed=roomFeeds.get(s);
+ if(!feed||feed.day!==s.day){
+  feed={day:s.day,queue:[],shownAt:null};
+  roomFeeds.set(s,feed);
+ }
+ return feed;
+}
+function pauseRoomNotice(){
+ const feed=roomFeeds.get(s);
+ if(feed)feed.shownAt=null;
+}
+function announceRoom(text,seconds=3,stillRelevant){
+ roomFeed().queue.push({text,left:1000*Math.max(3,seconds),stillRelevant});
+}
+function roomAnnouncement(visible,now){
+ const feed=roomFeed(),queue=feed.queue;
+ if(queue.length&&feed.shownAt!==null){
+  queue[0].left-=Math.min(100,now-feed.shownAt);
+  if(queue[0].left<=0)queue.shift();
+ }
+ feed.shownAt=null;
+ // The door can be answered while the previous announcement is still up.
+ // Do not replay a chime for a visitor who has already left or come inside.
+ const door=s.guests?.bell?.i??(s.guests?.gone?-1:null);
+ if(door!==feed.door){feed.door=door;feed.chime=''}
+ if(door!==null){
+  const chime=doorNotice(s);
+  if(chime&&chime!==feed.chime){
+   feed.chime=chime;
+   announceRoom(chime,3,()=>feed.door===door);
+  }
+ }
+ while(queue[0]?.stillRelevant&&!queue[0].stillRelevant())queue.shift();
+ if(!visible||!queue.length||popup.open||document.hidden)return '';
+ if(!popup.classList?.contains('leaving'))feed.shownAt=now;
+ return queue[0].text;
+}
 const shortSounds=new Set();
 function playShort(src,at,duration){
  shortSounds.add(src);
@@ -846,6 +888,7 @@ function walkTo(x,y){
  }
 }
 function walkHint(){
+ if(s.day!==1)return '';
  const done=lessons();
  return done&skipHints?'':!(done&learnedWalk)?'床をタップすると、青い服の下僕が歩きます。':
   !(done&learnedTouch)?'猫にも触れてみよう。':'';
@@ -1141,7 +1184,7 @@ function hud(){
  $('status').textContent=currentCheck&&holdingStampResult()?'結果を表示中\nタップで再開':
   trial?(s.searchMusic&&s.scene==='room'?'BGM試聴中':'お試し中')+'\n終了で元に戻ります':problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
  if(typeof updateHomeClock==='function')updateHomeClock(time);
- if(typeof workHud==='function'&&workHud())return;
+ if(typeof workHud==='function'&&workHud()){pauseRoomNotice();return}
  let msg=empty?restingCaption():end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。\n距離や視線を変えてみよう。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;
@@ -1236,17 +1279,17 @@ function hud(){
  const reaction=s.house?.flehmen;
  const challenge=dojoOffer(s);
  const roaming=room&&!s.flow&&!s.chore&&!s.thrill&&!challenge&&!s.quiz&&!s.relocation&&!s.visit&&!inLap(s)&&!cleanTrayView(s)&&s.life.phase!=='wormTrap';
- const quiet=roaming&&!reaction&&!frame&&performance.now()>=until&&!readingResume(s);
- const notice=quiet&&typeof doorNotice==='function'&&doorNotice(s);
+ const quiet=roaming&&!reaction&&!frame&&noticeTime>=until&&!readingResume(s);
+ const detail=quiet&&!s.playHint&&typeof roomNotice==='function'&&roomNotice(s);
+ const notice=roomAnnouncement(quiet&&!s.clip,noticeTime);
  const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+(s.playHint===playTitles.karuta?karutaTitle(s):s.playHint)+'」へ。':'';
- const detail=quiet&&!notice&&!playTip&&typeof roomNotice==='function'&&roomNotice(s);
  const instruction=quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();
  $('skipGuide').hidden=!instruction;
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
  if(s.jigsaw)msg=jigCaption(s.jigsaw);
  const message=s.clip?clawCaption():s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
-  s.flow?flowCaption(s.flow):performance.now()<until?banner:notice||playTip||detail||instruction||msg;
+  s.flow?flowCaption(s.flow):noticeTime<until?banner:notice||playTip||detail||instruction||msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
