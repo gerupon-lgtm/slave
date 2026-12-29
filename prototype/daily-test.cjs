@@ -23,7 +23,8 @@ vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+function verify(){
  catGrade=()=>0;
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
- settings.flehmen={finger:0,food:0,tray:0,groom:0};
+ const standardFlehmen={...flehmenDefaults};
+ Object.assign(flehmenDefaults,{finger:0,food:0,tray:0,groom:0});
  const copy=v=>JSON.parse(JSON.stringify(v));
  // A fast swipe is safe when the cat is distracted. The same movement
  // while watched starts a theft. The in-flight hand never enters a save.
@@ -115,10 +116,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   delete a.picture;a.left=55;assert(valid(copy(v)));draw(v);
   if(testEdition){
    settings.jigTimes={9:12,16:75};
+   assert.equal(jigLimit(9),30);assert.equal(jigLimit(16),60);
+   trial='model';
    jigStart(v);a=v.jigsaw;assert.equal(a.left,12);jigBegin(a);step(3);
    settings.jigTimes[9]=5;assert.equal(jigSeconds(a),12);assert(Math.abs(a.left-9)<1e-8);
    assert(valid(copy(v)));step(9);assert.equal(a.phase,'lost');
-   jigStart(v,16);a=v.jigsaw;assert.equal(a.left,75);delete settings.jigTimes;
+   jigStart(v,16);a=v.jigsaw;assert.equal(a.left,75);
+   trial=null;assert.equal(jigLimit(16),60);assert.equal(jigSeconds(a),75);delete settings.jigTimes;
    assert(valid(copy(v)));a.limit=301;assert(!valid(copy(v)));a.limit=75;
   }
   a.picture='bogus';a.left=15;assert(!valid(copy(v)));
@@ -1344,7 +1348,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   console.log('Owner actions during meals, temperament, kitchen, delayed stamps and tour OK');
  }
  {
-  settings.flehmen.tray=100;
+  flehmenDefaults.tray=100;
   const v=fresh();v.cat={...bowl};v.meal='done';v.remaining=0;v.outcome='stayed';
   arrive(v,'tray');assert.equal(v.chore,'scoop');assert(!v.house.flehmen);assert.deepEqual(v.cat,bowl);
   for(const range of ['near','far','either']){
@@ -1373,7 +1377,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   prepareUntil(slow,()=>slow.meal==='done');assert.equal(slow.chore,'scoop');assert(valid(slow));
   const near=fresh();near.intro=false;near.cat={x:308,y:230};
   arrive(near,'tray');assert.equal(near.house.flehmen.kind,'tray');
-  settings.flehmen.tray=0;
+  flehmenDefaults.tray=0;
  }
  for(const id of ['trayMess','trayClean']){
   open(id);step(1.6);assert.equal(s.chore,'scoop');point(111,135);assert.equal(s.house.bits,6);hud();assert.match(stage.getAttribute('aria-label'),/残り 2/);
@@ -2480,7 +2484,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  {
   const kitchenTrial=id=>{
    const v=fresh();v.life.birdIn=-1;
-   if(id)kitchenCheck(v,id);
+   if(id)setupCheck(v,state=>kitchenCheck(state,id));
    startTrial(v);homeSave=localStorage.getItem(key);hud();assert(valid(s));
   };
   // From the kitchen floor to the bag and back. Check both timing windows
@@ -2861,7 +2865,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  }
  const original=s;
  const priorName=s.name;
- activate('menu');assert.match(popup.innerHTML,/data-act="checks"/);
+ activate('menu');assert.doesNotMatch(popup.innerHTML,/data-act="(?:checks|lab)"/);
+ activate('lab');activate('lab-events');assert.match(popup.innerHTML,/data-act="checks"/);
  activate('checks');assert.equal(menu,'checks');
  assert.equal(checkShown.length,checks.length);
  assert.equal(normalizeCheck('探索BGM'),normalizeCheck('捜索BGM'));
@@ -2881,11 +2886,14 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(back.diary.album.find(e=>e.id==='thriller').thrill.track,track);
   }
   settings.thriller={nap:0,toy:32,race:100};
-  assert.deepEqual(Object.keys(thrillDefaults).map(thrillRate),[0,32,100]);
+  assert.deepEqual(Object.keys(thrillDefaults).map(k=>thrillRate(k)),[5,5,5]);
+  trial='model';
+  assert.deepEqual(Object.keys(thrillDefaults).map(k=>thrillRate(k)),[0,32,100]);
   assert(!tryThrill(v,'nap',()=>0));assert(!v.house.thrillTried);
   settings.thriller.nap=37;
   assert(!tryThrill(v,'nap',()=>.37));
   settings.thriller.nap=100;v.house.thrillSeen=true;assert(tryThrill(v,'nap'));
+  trial=null;
   settings.thriller={nap:0,toy:0,race:0};
   for(const c of checks.filter(c=>c.entry==='thriller')){
    runCheck(c);
@@ -2923,9 +2931,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // Normal play rolls once per opportunity. Trial overrides must never
  // change the saved rates or award additional points.
  {
-  const v=fresh(),off=settings.flehmen;
-  delete settings.flehmen;
-  assert.deepEqual(Object.keys(off).map(flehmenRate),[10,15,20,5]);
+  const v=fresh(),off={finger:0,food:0,tray:0,groom:0};
+  Object.assign(flehmenDefaults,standardFlehmen);
+  settings.flehmen=off;
+  assert.deepEqual(Object.keys(off).map(k=>flehmenRate(k)),[10,15,20,5]);
+  trial='model';
   v.diary.flehmenWait=60;
   for(const kind of Object.keys(off)){
    assert(!chooseFlehmen(v,kind));
@@ -2941,7 +2951,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(valid(copy(v))&&v.diary.flehmenWait>55);
   const frames=v.diary.album.find(e=>e.id==='flehmen').frames;
   assert.equal(frames[0][0],'room');assert.equal(frames.at(-1)[0],'flehmen');
-  assert(!v.diary.jobs.length);settings.flehmen=off;
+  assert(!v.diary.jobs.length);trial=null;delete settings.flehmen;
+  Object.assign(flehmenDefaults,off);
  }
  // Check the pause independently of the screen refresh rate. The tray has
  // an extra second of sniffing before the same motionless beat.
@@ -3027,8 +3038,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(['leave','bite'].includes(v.napTouch.pet));
  }
  const runGroups=new Set(checks.map(c=>c.group));
- const scroll=325;
- $('checkList').scrollTop=scroll;
+ activate('check-clear');
+ assert($('checkPrev').disabled);
+ assert.equal($('checkList').innerHTML.match(/class="startCheck"/g).length,5);
+ activate('check-next-page');
+ assert.equal(checkIndex,5);
+ assert($('checkList').innerHTML.includes('data-act="jump-'+checks[5].id+'"'));
+ activate('info-'+checks[5].id);activate('checks');
+ assert.equal(checkIndex,5);
+ activate('check-prev-page');assert.equal(checkIndex,0);
  // The VM has no iframe. Verify each trial handoff here, then run the
  // actual controls and callbacks in sales-games-test and check-sales.
  $('say').classList??={remove(){},toggle(){}};
@@ -3233,7 +3251,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert.equal(JSON.stringify(s),JSON.stringify(prior),c.id);
   }else assert.equal(JSON.stringify(s),initial,c.id);
   if(c.id==='card'||c.id==='diary')activate('back');
-  activate('checks');assert.equal(menu,'checks');assert.equal($('checkList').scrollTop,scroll);
+  activate('checks');assert.equal(menu,'checks');
+  assert($('checkList').innerHTML.includes('data-act="jump-'+c.id+'"'),c.id);
   assert.equal(localStorage.getItem(key),homeSave);
  }
  openSales=launchDesk;

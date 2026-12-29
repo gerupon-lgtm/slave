@@ -4,8 +4,8 @@ const jigHands=new WeakMap();
 const jigPictures={lake:'湖畔',treat:'にゃーる',bird:'小鳥',vacuum:'掃除機'};
 const jigDefaults={9:30,16:60};
 function jigValidTime(seconds){return Number.isInteger(seconds)&&seconds>=1&&seconds<=300}
-function jigLimit(count){
- const value=testEdition&&settings.jigTimes?.[count];
+function jigLimit(count,options=trialConditions()){
+ const value=options?.jigTimes?.[count];
  return jigValidTime(value)?value:jigDefaults[count];
 }
 // Freeze the clock for this round. Older saves predate the limit field.
@@ -105,7 +105,7 @@ function jigStart(v,count=9,picture='lake'){
   const k=Math.floor(Math.random()*(i+1));
   [order[i],order[k]]=[order[k],order[i]];
  }
- const limit=jigKit({picture})?30:jigLimit(count);
+ const limit=jigKit({picture})?30:jigLimit(count,trialConditions(v));
  v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
 }

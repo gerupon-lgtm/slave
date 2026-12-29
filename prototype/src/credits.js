@@ -186,7 +186,7 @@ function songsPage(preview=false){
  '<p>'+(previewSongs?'全曲の確認中です。試聴は記録されません。':'その場面を体験すると、音を消していても曲が増えます。')+'</p>'+
  '<div id="tuneStatus" role="status">♪　'+songKeys.filter(canListen).length+' / '+songbook.length+' 曲</div>'+
  row(btn('stopSong','停止'),'<button data-act="loopSong" aria-label="リピート"></button>')+
- '<div class="songs">'+groups+'</div>'+btn('credits',previewSongs?'個別検証に戻る':'クレジットに戻る','mint')+'</section>');
+ '<div class="songs">'+groups+'</div>'+btn('credits',previewSongs?'音を試すに戻る':'クレジットに戻る','mint')+'</section>');
  updateRepeatButton();
 }
 // Exclude both cyclic pads even if repeat is switched off during playback.
@@ -229,7 +229,7 @@ async function playSong(id){
 function creditAction(id){
  if(id==='credits'||menu==='songs'&&id==='back'){
   stopSong();
-  if(menu==='songs'&&previewSongs){previewSongs=false;lab()}else creditsScreen();
+  if(menu==='songs'&&previewSongs){previewSongs=false;labSound()}else creditsScreen();
   return true;
  }
  if(id==='songs'&&menu==='credits'){songsPage();return true}

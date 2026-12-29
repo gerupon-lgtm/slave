@@ -10,6 +10,12 @@ const morningTrial=(()=>{
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
+ // Morning links use tab-local storage. Import only the three validation
+ // choices, never the player's home, audio preferences or backup.
+ try{
+  const options=JSON.parse(localStorage.getItem(config));
+  for(const k of ['flehmen','thriller','jigTimes'])if(options?.[k])settings[k]=options[k];
+ }catch{} // A blocked or unreadable store leaves the default conditions.
   const diagram=morningTrial.sample==='spec';
   s=diagram?diagramHome(new URLSearchParams(location.search)):adoptKitten('もなか','yarn','male','female');
   enterRoom(s);
@@ -41,6 +47,7 @@ function prepareMorning(goToOffice,count){
    diaryCapture(s,stage);
   }
   if(!save(true))throw Error('temporary save');
+  document.querySelector('footer bdi').style.display='inline';
   document.querySelector('footer bdi').textContent=goToOffice?'試遊・出社':'試遊・在宅';
   updateSoundSwitch();draw(s);hud();
   if(sample||diagram)book();

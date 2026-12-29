@@ -161,13 +161,22 @@ const flehmenDuration=kind=>flehmenStart(kind)+flehmenBeat.end;
 // Reserve 15 lead-in poses plus the sniff, pause and final still.
 const flehmenMax=16+Math.ceil(10*(flehmenStart('tray')+flehmenBeat.capture));
 const flehmenTrials=new WeakMap();
-function flehmenRate(kind){
- const value=typeof settings==='undefined'?undefined:settings.flehmen?.[kind];
- return Number.isInteger(value)&&value>=0&&value<=100?value:flehmenDefaults[kind];
+// Validation and everyday play share the same preferences in the test build.
+// Do not apply a saved test condition to an ordinary home, even after a reload.
+function trialConditions(v){
+ if(typeof testEdition==='undefined'||!testEdition)return;
+ if((typeof trial!=='undefined'&&trial)||(typeof morningPreview==='function'&&morningPreview())||
+    (typeof preparingChecks!=='undefined'&&preparingChecks.has(v)))return settings;
+}
+function responseRate(value,fallback){
+ return Number.isInteger(value)&&value>=0&&value<=100?value:fallback;
+}
+function flehmenRate(kind,v){
+ return responseRate(trialConditions(v)?.flehmen?.[kind],flehmenDefaults[kind]);
 }
 function chooseFlehmen(s,kind){
  if(flehmenTrials.has(s))return flehmenTrials.get(s)===kind;
- const rate=flehmenRate(kind);
+ const rate=flehmenRate(kind,s);
  return rate===100||!!rate&&!s.diary.flehmenWait&&Math.random()*100<rate;
 }
 function groomTime(s){
@@ -1512,9 +1521,8 @@ const thrillDelay=kind=>kind==='race'?lidPause:thrillPause;
 const thrillEnd=kind=>thrillDuration+thrillDelay(kind)-thrillPause;
 const thrillStart=kind=>kind==='race'?0:thrillImpact;
 const thrillDefaults={nap:5,toy:5,race:5};
-function thrillRate(kind){
- const value=typeof settings==='undefined'?undefined:settings.thriller?.[kind];
- return Number.isInteger(value)&&value>=0&&value<=100?value:thrillDefaults[kind];
+function thrillRate(kind,v){
+ return responseRate(trialConditions(v)?.thriller?.[kind],thrillDefaults[kind]);
 }
 // Pick once per event, independently of the trigger. Keep this choice on resume and replay.
 function thrillTrack(mode,random=Math.random){
@@ -1529,7 +1537,7 @@ function tryThrill(s,kind,roll=Math.random,preview=false){
  if(kind==='race'&&(s.scene!=='kitchen'||!n||n.lap!==n.laps||n.t<6.4))return false;
  const bit={nap:1,toy:2,race:4}[kind];
  if(!bit)return false;
- const rate=preview?100:thrillRate(kind);
+ const rate=preview?100:thrillRate(kind,s);
  if(!rate)return false;
  if(rate<100){
   if(h.thrillSeen||h.thrillTried&bit)return false;

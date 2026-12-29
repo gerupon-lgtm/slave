@@ -331,12 +331,6 @@ function stampTrial(id){
  if(id==='stampBox')v.house.box='unpacked';
  startTrial(v,true);
 }
-function dailyLab(){
- const ids=Object.keys(dailyTrials),button=i=>btn(ids[i],dailyTrials[ids[i]]);
- return '<h3>下僕認定スタンプカード</h3>'+btn('jump-stamp-zero','スタンプ0個（猫の気分）','mint')+row(btn('stampFood','あと１個・ごはん'),btn('stampBox','２個押して繰越し'))+extraLab()+'<h3>扉・通販の箱</h3>'+row(button(0),button(1))+row(button(2),button(3))+
- '<h3>猫吸い</h3>'+row(button(4),button(5))+button(6)+
- '<h3>抱っこ</h3>'+row(button(9),button(10))+button(11)+'<h3>初めての目撃</h3>'+row(button(7),button(8));
-}
 function dailyState(id){
  const v=fresh(s.name);
  v.p={...side};v.life.birdIn=-1;v.life.pause=15;

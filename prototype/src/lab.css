@@ -1,0 +1,68 @@
+/* Verification starts below the normal title controls. Only the title gets
+   this entry. Keep the usual resume note and the room visible together. */
+#popup .titleFoot:has(button){
+ background:#19192f;border-top:1px dashed #6f6c89;
+ margin:5px -16px -14px;padding:2px 12px
+}
+#popup .titleFoot button{min-height:44px;font-size:14px}
+#popup:has(>.labPanel){width:min(95vw,398px);max-height:96dvh;padding:16px}
+#popup .labPanel{display:grid;gap:11px;line-height:1.45;text-align:center}
+#popup .labPanel :is(h2,h3,button,p,select){margin:0}
+#popup .labPanel h2{font-size:21px;color:#ffda82}
+#popup .labPanel h3{font-size:16px;color:#ffda82;margin-top:4px}
+#popup .labPanel p{font-size:15px;text-align:left}
+#popup .labPanel label{display:flex;align-items:center;justify-content:space-between}
+#popup .labPanel select{min-height:44px;padding:6px;font-size:16px}
+#popup .labPanel label select{width:60%}
+#popup .labPanel small{display:block;color:#d3d0e3;font-size:13px}
+#popup .labPanel b{color:#ffda82}
+#popup .labPanel>button:last-child{margin-top:4px}
+#popup .labPair,#popup .labGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#popup .labGrid button{min-height:74px;padding-inline:3px}
+#popup .labGrid small{color:#e5e6fa;font-size:12px;margin-top:3px}
+#popup .labSceneButtons{display:grid;gap:7px}
+#popup:has(.roomSample){max-height:97dvh}
+#popup .roomSample{width:min(100%,max(100px,96dvh - 419px))}
+#popup .roomSample+.welcomeBody label{margin:2px 0}
+#popup .roomSample+.welcomeBody small{font-size:12px;display:block}
+#popup .roomSample+.welcomeBody button{margin:2px 0}
+@media(max-height:750px) and (orientation:portrait){
+ #popup .titleFoot:has(button){margin:3px -12px -6px}
+ #popup .welcome:has(.homeView) .welcomeBody{padding:6px 12px}
+ #popup .welcome:has(.homeView) .resumeNote{margin:4px 0;padding:5px 8px;font-size:13px}
+ #popup .welcome:has(.homeView) .welcomeBody button{margin:1px 0}
+ #popup .welcome:has(.resumeNote){display:grid;grid-template-rows:minmax(0,1fr) auto;max-height:94dvh}
+ #popup .welcome:has(.resumeNote) .homeView{min-height:0;overflow:hidden}
+ #popup .welcome:has(.resumeNote) .homeView canvas{height:100%;max-height:none;object-fit:cover;object-position:center 70%}
+}
+@media(max-width:360px),(max-height:620px){
+ #popup:has(>.labPanel){padding:11px}
+ #popup .labPanel{gap:8px}
+ #popup .labGrid button{min-height:64px;font-size:15px}
+ #popup .labGrid{gap:7px}
+ #popup .labGrid small{font-size:11px}
+ #popup .labPanel p{font-size:14px}
+}
+@media(min-width:540px) and (max-height:465px){
+ #popup:has(>.labPanel){width:min(96vw,700px);padding:9px 14px}
+ #popup .labPanel{gap:5px;line-height:1.3}
+ #popup .labPanel h2{font-size:18px}
+ #popup .labPanel h3{margin:0;font-size:14px}
+ #popup .labPanel button,#popup .labPanel select{min-height:37px}
+ #popup .labGrid{grid-template-columns:repeat(3,1fr)}
+ #popup .labGrid button{min-height:57px}
+ #popup .labSceneButtons{grid-template-columns:1fr 1fr;gap:4px}
+ #popup .labPanel>button:last-child{margin-top:0}
+ #popup:has(.roomSample){width:min(96vw,730px)}
+ #popup .welcome:has(.roomSample){display:grid;grid-template-columns:42% 58%;align-items:center}
+ #popup .welcome:has(.roomSample)>h2{grid-column:1/-1;margin:4px;font-size:17px}
+ #popup .roomSample{width:min(100%,73dvh)}
+ #popup .roomSample+.welcomeBody select{min-height:35px;padding-block:3px}
+ #popup .roomSample+.welcomeBody{padding:0 9px 3px}
+ #popup .roomSample+.welcomeBody button{min-height:34px;margin:0;font-size:14px}
+ #popup .welcome:has(.homeView) .welcomeBody{padding:4px 10px}
+ #popup .welcome:has(.homeView) .welcomeBody button{min-height:34px;margin:0;font-size:14px;padding-block:4px}
+ #popup .welcome:has(.homeView) .welcomeBody p{margin:0}
+ #popup .welcome:has(.homeView) .resumeNote{margin:3px 0;padding:4px 6px;font-size:12px;line-height:1.25}
+ #popup .titleFoot:has(button){margin:2px -10px -4px;padding:0}
+}

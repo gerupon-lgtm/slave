@@ -1,0 +1,24 @@
+#popup:has(>.labOptions){padding:clamp(10px,2dvh,18px);max-height:96dvh}
+.labOptions{display:grid;gap:12px}
+#popup .labOptions :is(h2,p,input,button){margin:0}
+.labOptions p{font-size:14px;color:#8ce7d4}
+.labOptions [role=status]{min-height:1.6em;color:#8ce7d4}
+.labRates,.labSeconds{display:grid;gap:8px}
+.labRates>div{display:grid;grid-template-columns:1fr auto}
+.labRates input{grid-column:1/-1;height:44px;padding:0;accent-color:#ffda83}
+.labSeconds label{justify-content:flex-end}
+#popup .labOptions .labSeconds input{width:6em;margin-left:auto;text-align:right}
+@media(max-height:640px),(max-width:355px){
+ #popup .labOptions h2{font-size:18px}
+ #popup .labOptions button{font-size:14px;padding-inline:3px}
+ .labOptions{gap:7px}
+ .labOptions :is(.labRates,.labSeconds){gap:4px}
+}
+@media(max-height:510px) and (min-width:480px){
+ #popup:has(>.labOptions){width:min(95vw,620px);padding:8px 12px}
+ .labOptions{gap:5px;font-size:14px}
+ .labOptions :is(.labRates,.labSeconds){grid-template-columns:1fr 1fr;column-gap:20px}
+ .labRates input{height:36px}
+ .labOptions small{line-height:1.3}
+ #popup .labOptions button{min-height:38px}
+}

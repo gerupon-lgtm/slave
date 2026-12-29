@@ -1,6 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=['company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','finance','living','work'].map(name=>fs.readFileSync(__dirname+'/src/'+name+'.js','utf8')).join('\n')+'\n'+fs.readFileSync(__dirname+'/src/claws.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/jigsaw.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/cat-appearance.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/match.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/housing.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/goods.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/room-stories.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/quiz.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/guests.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/moments.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/daily.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/model.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/kitchen.js','utf8');
 vm.runInNewContext(code+'\n('+function tests(){
+ // Keep the unrelated scenarios deterministic without relying on test UI settings.
+ Object.assign(flehmenDefaults,{finger:0,food:0,tray:0,groom:0});
  // Only new discoveries today count. A miss stays a miss after a reload.
  {
   const v=fresh('すず','stayed'),d=v.diary;
@@ -845,4 +847,4 @@ vm.runInNewContext(code+'\n('+function tests(){
  resume(v,11000);resume(v,5);assert.equal(v.clock,b);
  for(let o of [{schema:0},{cat:null},{meal:'bad'},{log:['x'.repeat(300)]},{remaining:-1},{name:' '},{day:3}])assert(!valid({...v,...o}));
  console.log('9 preferences, 3 toy outcomes, save guards and clock OK')
-}.toString()+')()',{assert,console,settings:{flehmen:{finger:0,food:0,tray:0,groom:0}}});
+}.toString()+')()',{assert,console});

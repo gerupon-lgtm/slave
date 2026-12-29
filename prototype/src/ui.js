@@ -200,7 +200,7 @@ function suspendGame(){
  if(morningPreview()){
   display('suspended',heading('試遊を中断しました')+
    '<p>このタブで再開できます。閉じたり読み込み直したりすると試遊の記録は消えます。</p>'+
-   btn('continue','試遊を再開する','mint'));
+   btn('continue','試遊を再開する','mint')+btn('lab-finish','お試しを終了して戻る'));
   screenLight.sync();return;
  }
  display('suspended','<h2 class="saveComplete">保存して中断しました</h2>'+
@@ -272,7 +272,7 @@ function replace(){
 }
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
 let fromTitle=false;
-let draftName='',fromGuide='';
+let draftName='';
 function updateSoundSwitch(){
  const b=$('masterAudio');
  b.textContent=settings.sound?'音 ON':'音 OFF';
@@ -297,17 +297,6 @@ function soundAction(){return settings.sound?'音を消す':'音を出す'}
 function sceneSoundButton(){
  return btn('sceneAudio',soundAction(),'link');
 }
-function purpose(){
- fromGuide=menu;
- display('purpose',heading('テストの目的と、見てほしいところ')+
- '<p>猫のしぐさを見て、自分から接し方を変えたくなるかを試します。<b>食事中の接し方が、翌朝のしぐさにどう表れるかに注目してください。</b></p>'+
- '<div class="thread"><h3>手を止めたとき</h3><p>「今度は何をするんだろう」と、もう少し眺めていたくなった。</p><h3>１日目　「何か言いたいのかな？」</h3><p>猫がどこを見て、どう動いたか。それをきっかけに、やってみたいことが浮かんだ。</p>'+
- '<h3>お世話のあと　「あ、変わった」</h3><p>自分が動いたり、待ったりしたときの猫の反応に気づき、次の行動を自分で選べた。</p>'+
- '<h3>２日目　「昨日のこと、覚えてる？」</h3><p>手帳を開く前に、昨日の自分の行動と今朝の猫の様子が結びついた。</p></div>'+
- '<p><b>ここまで感じられたら、試作の狙いは達成です。</b>１通りで十分。伝わらなかったところは、ゲームの改善点です。</p>'+
- '<h3>猫じゃらしで遊んだら</h3><p>捕まったあと、思わず引っ張り返した？　そのあとの反応に「さっきまであんなに夢中だったのに」と笑えたら、狙いどおりです。</p>'+
- btn('guideBack','戻る','mint'))
-}
 function mealChoice(){
  display('mealChoice',heading('今日のごはんはどうする？')+
   '<p>まだごはんを出していません。見送ると、明日の朝は食事中の接し方による変化がありません。</p>'+
@@ -327,7 +316,7 @@ function reflection(){
   overnightSummary()+'</div>'+photoChooser()+'<div class="nightFooter">'+btn('book','今日の手帳を見る（'+count+'件）')+
   '<p>'+meal+(s.day+1)+'日目の朝へ。</p>'+
   row(btn('back','部屋に戻る'),btn('next','おやすみなさい','sun'))+
-  row(sceneSoundButton(),btn('purpose','テストの目的','link'))+'</div></section>');
+  row(sceneSoundButton())+'</div></section>');
 }
 function canChooseCoat(){return started&&!trial&&!blocked}
 function coatPicker(id=s.coatId??defaultCoat){
@@ -371,21 +360,16 @@ function settingsPage(){
  display('menu',heading('設定と保存')+'<div class="settingsList">'+
  '<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
  btn('credits','クレジット・サウンドテスト','mint')+
- (trial?'<p>'+trialNotice+'</p>'+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?(morningPreview()?btn('suspend','試遊を中断','mint'):btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る')):'')+
- (!fromTitle?btn('help','遊び方'):'')+
+ (trial?'<p>'+trialNotice+'</p>'+btn('retry','同じ条件で再試行')+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?(morningPreview()?btn('suspend','試遊を中断','mint')+btn('lab-finish','お試しを終了して戻る'):btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る')):'')+
+ (!fromTitle||trial?btn('help','遊び方'):'')+
  (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
  (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
- (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','mint')+
-  (testEdition?'<h3>お試しプレイ</h3><small>'+trialNotice+'</small>'+
-  (fromTitle?btn('meet','子猫との出会いから試す'):'')+
-  btn('replay','１日目の朝から試す')+'<small>今の猫の名前で１日目の朝を体験します。</small><h3>その他の設定</h3>':''):'')+
- btn('hints','ひと言の案内 '+(settings.hints===false?'切':'入'))+btn('checks','イベント確認','mint')+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+btn('lab','個別に検証する')+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
+ (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','mint'):'')+
+ btn('hints','ひと言の案内 '+(settings.hints===false?'切':'入'))+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
  row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
  '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
  btn('keepScreen','画面を消灯しない '+(settings.keepScreen?'入':'切'))+
  '<p><small id="screenStatus" role="status">'+screenLight.status()+'</small></p>'+
- (testEdition?btn('jigTimes','ジグソーパズルの制限時間'):'')+
- btn('flehmenRates','フレーメン反応の出現率')+btn('thrillerRates','猫スリラーの出現率')+
  btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
  btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
  '<p><small>おまかせは Smooth Steps 90％、従来曲 10％。図鑑では初めて聞いた曲を再生します。</small></p>'+
@@ -400,24 +384,25 @@ function settingsPage(){
  }
 }
 function rateSettings(key,reset=false){
+ if(!testEdition)return;
  const thriller=key==='thriller';
  const labels=thriller?{nap:'昼寝中のタップ',toy:'じゃらしの強い接触',race:'運動会の着地'}:{food:'満腹のときのごはん',finger:'差し出した指',groom:'毛づくろい',tray:'汚れたトイレ'};
  const kinds=Object.keys(labels);
  const controls=kinds.map(kind=>{
-  const id='rate-'+kind,rate=thriller?thrillRate(kind):flehmenRate(kind);
-  return '<div class="row"><label for="'+id+'">'+labels[kind]+'</label><b style="flex:none" id="'+id+'-value">'+rate+'％</b></div>'+
-   '<input type="range" id="'+id+'" min="0" max="100" step="1" value="'+rate+'" aria-valuetext="'+rate+'％" style="accent-color:#ffda83;height:40px;margin:0;padding:0">';
+  const id='rate-'+kind,rate=responseRate(settings[key]?.[kind],(thriller?thrillDefaults:flehmenDefaults)[kind]);
+  return '<div><label for="'+id+'">'+labels[kind]+'</label><b id="'+id+'-value">'+rate+'％</b>'+
+   '<input type="range" id="'+id+'" min="0" max="100" step="1" value="'+rate+'" aria-valuetext="'+rate+'％"></div>';
  }).join('');
- display(key+'Rates',heading(thriller?'猫スリラーの出現率':'フレーメン反応の出現率')+
-  (thriller?'<p>驚くきっかけごとに設定できます。0％でオフ、100％で条件を満たすたびに出ます。</p>'+controls+
-   '<p><small>1〜99％では各条件で１日１回抽選し、どれかが出たらその日はお休みです。100％の場面と「イベント確認」は回数制限なしです。</small></p>':
-  '<p>においを嗅いで、口を半開きにする確率です。0％でオフ、100％で毎回です。</p>'+controls+
-  '<p><small>一度出ると、次の60秒間はどの場面でもお休みです。100％の場面と「イベント確認」のフレーメン反応４件は、待たずに出ます。</small></p>')+
+ display(key+'Rates','<section class="labOptions">'+heading(thriller?'猫スリラーの出現率':'フレーメン反応の出現率')+
+  '<p>試遊のみ　0％でオフ、100％で毎回</p>'+
+  '<div class="labRates">'+controls+'</div>'+
+  '<small>'+(thriller?'1〜99％は各条件で１日１回抽選。どれかが出たらその日はお休みです。':'1〜99％は一度出ると、次の60秒間はどの場面でもお休みです。')+
+  '反応を直接試すイベントでは必ず出ます。</small>'+
   '<small id="rateStatus" role="status">変更はこの端末に自動保存します。</small>'+
-  row(btn(key+'Reset','初期値に戻す'),btn('back','設定に戻る','mint')));
+  row(btn(key+'Reset','初期値に戻す'),btn('back','検証条件に戻る','mint'))+'</section>');
  function storeRates(message){
   try{gameStorage().setItem(config,JSON.stringify(settings));$('rateStatus').textContent=message}
-  catch{$('rateStatus').textContent='保存できないため、今回はこの設定で遊べます。'}
+  catch{$('rateStatus').textContent='保存できないため、このタブでのみ有効です。'}
  }
  for(const kind of kinds){
   const input=$('rate-'+kind);
@@ -430,22 +415,6 @@ function rateSettings(key,reset=false){
   };
  }
  if(reset)storeRates('出現率を初期値に戻しました。');
-}
-function lab(){
- const pick=(id,opts)=>'<select aria-label="'+(id==='range'?'距離':'視線')+'" id="'+id+'">'+Object.entries(opts).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select>';
- display('lab',heading('個別検証')+btn('checks','イベント確認　動きから試す','mint')+'<small>'+trialNotice+'</small>'+
- (trial?row(btn('retry','同じ条件で再試行','sun'),btn('exit','お試しを終了','mint')):'')+
- (testEdition?'<a class="labMorning" href="https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-morning.html" target="_blank" rel="noopener noreferrer" style="color:#a3f1e7;display:block;padding:10px">朝７時から試す　出社・在宅 ↗</a>':'')+
- btn('allSongs','全'+songbook.length+'曲を確認する')+btn('compareHome','成長と住まいを見比べる','mint')+
- '<h3>１日目から　距離と視線</h3>'+row(pick('range',{near:'近くにいて',either:'どちらでも',far:'離れて'}),pick('gaze',{either:'どちらでも',look:'見ていて',avert:'見ないで'}))+btn('try','この条件で始める','mint')+
- '<h3>２日目から　昨日の食事</h3>'+row(btn('early','先に戻った'),btn('called','呼ばれて戻った'))+row(btn('stayed','そばにいた'),btn('selfReturn','猫だけ戻った'))+
- dailyLab()+'<h3>部屋でのしぐさ</h3>'+btn('roomTouch','猫に触ってみる')+row(btn('protest','鳥のあと・抗議'),btn('ankle','鳥のあと・がぶっ'))+
- '<h3>捜索の音楽</h3>'+btn('searchMusic','捜索BGMの試聴')+(!settings.sound||settings.bgm===false?'<small>設定で音全体とBGMを入れてください。</small>':'')+
- '<h3>猫じゃらし</h3>'+row(btn('awake','遊びたい'),btn('sleepy','眠たい'))+
- '<h3>なでる</h3>'+row(btn('more','ずっとなでて'),btn('nip','甘噛み'))+
- row(btn('boop','指に鼻ちょん'),btn('sated','満足して毛づくろい'))+
- row(btn('quiet','静かに目を細める'),btn('cross','今はやめて'))+
- row(btn('bite','ガブッ'),btn('wrestle','手を抱えてケリケリ'))+btn('sudden','催促したのに…')+btn('back','戻る'))
 }
 function switchTrial(){
  if(typeof releaseSales==='function')releaseSales();
@@ -467,7 +436,7 @@ function startTrial(state,showCard=false,check=null){
  state.previewGender=ownerGender(normal??s);
  if(check&&!check.id.startsWith('mole-'))skipMoleOffers.add(state);
  if(showCard||['promotion','rollover','water','quiet-stamp'].includes(check?.id))standardTrials.add(state);
- if(!check&&!state.adoption){
+ if(!check&&!state.adoption&&menu!=='compare'&&state.previewAge===undefined){
   state.coatId=menu==='checkInfo'?previewId():normal?.coatId??s.coatId??defaultCoat;
  }
  if(check?.id.startsWith('flehmen-'))flehmenTrials.set(state,check.id.slice(8));
@@ -536,14 +505,14 @@ function activate(id,style=''){
  if(id.startsWith('phone')&&typeof phoneAction==='function')return phoneAction(id);
  if(testEdition&&trial&&currentCheck)checkControl(id);
  if(!testEdition&&['lab','checks','purpose','retry','replay','flehmenRates','thrillerRates','tryHome','compareHome'].includes(id))return;
- if(testEdition&&menu==='lab'&&id==='allSongs')return songsPage(true);
+ if(id==='lab-finish'&&morningPreview())return labMorning();
  if((id==='credits'||menu==='songs'||menu==='credits')&&creditAction(id))return;
  if(menu==='day'&&(id.startsWith('shot-')||id==='pasteShot'))return changeMoment(id);
  if(id==='join-quiz'&&!popup.open){
   if(joinQuiz(s)){unlockScore();save();hud()}
   return;
  }
- if(s.quizInvite)delete s.quizInvite;
+ if(s.quizInvite&&(!fromTitle||trial))delete s.quizInvite;
  if(!popup.open&&s.quiz&&['ask','clue'].includes(s.quiz.phase)){
   if(id==='quiz-pass'){stopEventCue();delete s.quiz;save();hud();return}
   if(id==='quiz-again'&&s.quiz.phase==='ask'){stopEventCue();watchClue(s.quiz);save();hud();return}
@@ -601,6 +570,7 @@ function activate(id,style=''){
  }
  if(id.startsWith('goods-')||id.startsWith('bonus-'))return goodsAction(id);
  if(checkAction(id))return;
+ if(testEdition&&labAction(id))return;
  if(id.startsWith('clip-'))return clawControl(id.slice(5));
  if(id.startsWith('guest-'))return guestControl(id.slice(6));
  if(id.startsWith('visit-'))return visitControl(id.slice(6));
@@ -618,15 +588,15 @@ function activate(id,style=''){
  if(!popup.open&&id==='story-action'){storyAction(s);until=0;save();hud();return}
  if(!popup.open&&outside(s.life.phase)&&['food','pet','toy','finger','hey','call','box','seat','water','tray','desk','kitchen','nameCall','day'].includes(id))return;
  if(id.startsWith('journal-'))return journalAction(id);
- if(testEdition&&menu==='menu'&&id==='jigTimes')return jigTimeSettings();
+ if(testEdition&&menu==='lab-options'&&id==='jigTimes')return jigTimeSettings();
  if(testEdition&&menu==='jigTimes'){
-  if(id==='back')return settingsPage();
+  if(id==='back')return labOptions();
   if(id==='jig-apply'||id==='jig-reset')return jigSetTimes(id==='jig-reset');
  }
  for(const key of ['flehmen','thriller']){
   if(id===key+'Rates')return rateSettings(key);
   if(menu!==key+'Rates')continue;
-  if(id==='back')return settingsPage();
+  if(id==='back')return labOptions();
   if(id===key+'Reset'){delete settings[key];return rateSettings(key,true)}
  }
  if((s.flow||s.thrill)&&!popup.open&&id!=='masterAudio'&&!(id==='camera'&&recording))return;
@@ -646,8 +616,8 @@ function activate(id,style=''){
   if(id==='back')id='meet';
  }
  if(id==='meet'||id.startsWith('choose-')){
-  if(!fromTitle||blocked||trial)return;
-  if(id==='meet'){if(!started)unlockSongs('welcome');return meetKittens()}
+  if(!fromTitle||(blocked&&!trialMeeting)||trial)return;
+  if(id==='meet'){if(!started&&!trialMeeting)unlockSongs('welcome');return meetKittens()}
   if(menu==='meet'&&Object.hasOwn(kittens,id.slice(7)))nameKitten(id.slice(7));
   return;
  }
@@ -720,21 +690,21 @@ function activate(id,style=''){
  }
  switch(id){
  case 'begin':{
-  if(menu!=='naming'||!fromTitle||blocked||trial)return;
+  if(menu!=='naming'||!fromTitle||(blocked&&!trialMeeting)||trial)return;
   if(!draftName||draftName.length>8){
    $('nameError').textContent='名前を１〜８文字で入力してください。';$('catname').focus?.();return;
   }
   const home=adoptKitten(draftName,choiceId,playerGender,meetingSex(choiceId));
   const gift=$('welcomeGift')?.value;
-  if(!started&&!chooseStart(home,$('startDate')?.value??financeDate())){
+  if(!started&&!trialMeeting&&!chooseStart(home,$('startDate')?.value??financeDate())){
    $('nameError').textContent='お迎え日をカレンダーで選んでください。';return;
   }
   const received=gift&&installGoods(home,gift,'welcome');
   home.lessonFlags=0;
   if(received&&gift==='small')towerStart(home,true);
   else beginFlow(home,'dawn');
-  if(started){
-   startTrial(home);
+  if(started||trialMeeting){
+   trialMeeting=false;startTrial(home);
    return;
   }
   home.firstMeeting={...litters[settings.litterIndex]};
@@ -757,7 +727,6 @@ function activate(id,style=''){
   if(menu==='book'&&journalView?.fromDay)return reflection();
   if(menu==='compare')return lab();
   if(menu==='view'){viewing=null;return close()}
-  if(menu==='purpose')return activate('guideBack');
   if(!trial&&(!started||fromTitle))return title();
   if(['book','card','album','error','restore'].includes(menu))return close();
   close();break;
@@ -774,8 +743,6 @@ function activate(id,style=''){
  case 'catProfile':return catProfile();
  case 'skip':learn(skipHints);break;
  case 'replay':{const state=firstMorning(s.name);beginFlow(state,'dawn');return startTrial(state)}
- case 'purpose':return purpose();
- case 'guideBack':return fromGuide==='title'?title():fromGuide==='day'?reflection():help();
  case 'help':return help();
  case 'saveTitle':
   if(menu!=='menu'||trial||fromTitle||!started)return;
@@ -784,7 +751,6 @@ function activate(id,style=''){
    '<p>'+esc(problem)+'</p><p>今の暮らしは画面に残っています。閉じる前に記録を書き出してください。</p>'+
    btn('dump','今の記録を書き出す','sun')+btn('back','遊びに戻る'));
  case 'menu':return settingsPage();
- case 'lab':return lab();
  case 'compareHome':if(menu==='lab')return compareHome();return;
  case 'homeLogo':if(menu==='compare')toggleSampleLogo();return;
  case 'tryHome':if(menu==='compare')return startTrial(sampleHome);return;

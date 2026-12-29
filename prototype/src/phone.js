@@ -192,7 +192,10 @@ function formatPhone(k,route){
  if(!popup.classList?.toggle||!popup.ownerDocument)return;
  const deskExample=trial&&currentCheck?.id.startsWith('job-');
  const eligible=phoneScreens.has(k)||k==='guestName'&&phoneSheet?.menu==='guestBook';
- const on=eligible&&(deskExample||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
+ // The frame supplies the close button. Keep it on pages opened from the
+ // phone in a trial, while leaving directly opened event panels standalone.
+ const trialPhone=trial&&(k==='phoneHome'||phoneSheet?.owner===s);
+ const on=eligible&&(deskExample||trialPhone||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
  popup.classList.toggle('inPhone',!!on);
  if(!on||!popup.open||s.relocation||k==='phoneHome'||phoneSheet&&phoneSheet.owner!==s)resetPhone();
  if(!on)return;

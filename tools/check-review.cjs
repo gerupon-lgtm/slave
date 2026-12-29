@@ -84,7 +84,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await second.tap();
   assert.deepEqual(await openGroups(),[],'the open category can be collapsed');
   if(!normal){
-   await tap('credits');await tap('menu');await tap('lab');await tap('allSongs');
+   await tap('credits');await tap('menu');await tap('back');await tap('lab');await tap('lab-sound');await tap('allSongs');
    const heard=await run('JSON.stringify(settings.heard)');
    const stopColor=()=>p.locator('[data-act="stopSong"]').evaluate(el=>getComputedStyle(el).backgroundColor);
    const idleColor=await stopColor();
@@ -148,7 +148,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    assert.equal(await stopColor(),idleColor,'natural end');
    assert.equal(await run('JSON.stringify(settings.heard)'),heard);
   }
-  await tap('credits');if(normal)await tap('menu');await tap('back');
+  await tap('credits');if(normal)await tap('menu');else await tap('back');await tap('back');
   await tap('meet');await tap('choose-lace');await p.locator('#catname').fill('くるみ');await tap('begin');
   await p.waitForFunction(()=>!popup.open&&!s.flow);
   await p.waitForFunction(()=>settings.heard?.includes('room'));

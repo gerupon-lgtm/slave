@@ -652,7 +652,7 @@ function registerChecks(){
   installGoods(v,'small','welcome');towerStart(v,true);
  });
  group='ジグソーパズル';
- add('jigsaw','ジグソーパズル','９枚か16枚。制限時間は設定で変更できます。',v=>jigStart(v));
+ add('jigsaw','ジグソーパズル','９枚か16枚。秒数は「検証メニュー」→「検証条件」で変更できます。',v=>jigStart(v));
  add('jigsaw-carry','ピースの持ち去り','猫の胴を手前に引いて、離さずにつかまえてみよう。',v=>{
   jigStart(v);const a=v.jigsaw;a.done=[0,1,2,3,4,5];a.stolen=6;a.attacks=1;
   a.origin=jigHome(6);
@@ -825,7 +825,9 @@ function bindCoatSelector(event){
   if(event&&$('checkUrl'))$('checkUrl').value=checkUrl(event);
  };
 }
-let currentCheck=null,checkQuery='',checkGroup='',checkScroll=0,checkShown=checks;
+// Keep the selected event's index, not a page number. The page size can
+// change on rotation, and 「次へ」 traverses every match across page breaks.
+let currentCheck=null,checkQuery='',checkGroup='',checkIndex=0,checkShown=checks;
 function normalizeCheck(text){
  return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
   .replace(/毛[づず]くろい|けずくろい/g,'けづくろい').replace(/ご飯/g,'ごはん')
@@ -839,34 +841,45 @@ function matchingChecks(){
   return words.every(w=>text.includes(w));
  });
 }
-function renderCheckList(){
+function renderCheckList(turn=0){
  const list=$('checkList');
- checkShown=matchingChecks();
+ const size=Math.max(1,Math.min(5,Math.floor((list.clientHeight||350)/66)));
+ const last=Math.max(0,Math.ceil(checkShown.length/size)-1);
+ const first=size*Math.max(0,Math.min(last,Math.floor(checkIndex/size)+turn));
+ if(turn)checkIndex=first;
+ const page=checkShown.slice(first,first+size);
+ $('checkRange').textContent=page.length?(first+1)+'〜'+(first+page.length)+' / ':'';
  $('checkCount').textContent=checkShown.length+'件';
- let group='',html='';
- for(const c of checkShown){
-  if(c.group!==group){group=c.group;html+='<h3>'+group+'</h3>'}
-  html+='<div class="checkChoice">'+btn('jump-'+c.id,'<span>'+c.name+'</span>','startCheck')+
-   '<button data-act="info-'+c.id+'" aria-label="'+c.name+'の詳細とリンク">詳細</button></div>';
- }
- list.innerHTML=html||'<p>該当するイベントがありません。</p>'+btn('check-clear','絞り込みを解除');
- list.scrollTop=checkScroll;
+ $('checkPrev').disabled=!first;
+ $('checkNext').disabled=first+size>=checkShown.length;
+ list.style.gridTemplateRows='repeat('+(page.length?size:1)+',minmax(0,1fr))';
+ list.innerHTML=page.map(c=>'<div class="checkChoice">'+
+  btn('jump-'+c.id,'<span><small>'+esc(c.group)+'</small>'+esc(c.name)+'</span>','startCheck')+
+  '<button data-act="info-'+c.id+'" aria-label="'+esc(c.name)+'の詳細とリンク">詳細</button></div>').join('')||
+  '<div class="checkEmpty">該当するイベントがありません。'+btn('check-clear','絞り込みを解除')+'</div>';
 }
+window.addEventListener('resize',()=>{if(menu==='checks'&&popup.open)renderCheckList()});
 function checkMenu(message=''){
  syncCheckLink('#events');
- display('checks','<section class="checkMenu"><div class="checkHeading"><h2 tabindex="-1">イベント確認</h2><small id="checkCount" role="status"></small>'+
- btn('back',trial?'再開':'戻る')+'</div><small>'+(message||'選んだ柄はお試し用です。終了すると元の状態に戻ります。')+'</small>'+
- '<div class="checkFilter"><select id="checkGroup" aria-label="種類"><option value="">すべて</option>'+
+ display('checks','<section class="checkMenu"><div class="checkHeading"><h2 tabindex="-1">イベント確認</h2>'+
+ btn('back',trial?'再開':'戻る')+'</div>'+
+ '<div class="checkFilter"><input id="checkQuery" type="search" aria-label="イベントを検索" placeholder="名前・図鑑で検索" maxlength="64">'+
+ '<select id="checkGroup" aria-label="種類"><option value="">すべての分類</option>'+
  [...new Set(checks.map(c=>c.group))].map(g=>'<option>'+g+'</option>').join('')+
- '</select><input id="checkQuery" type="search" aria-label="イベントを検索" placeholder="名前・図鑑で検索" maxlength="64"></div>'+
- '<div id="checkList"></div><div class="checkFoot">'+coatSelector()+'<small>v@VER@</small>'+
- (trial?btn('check-exit','お試しを終了'):btn('lab','個別に検証へ'))+'</div></section>');
+ '</select></div>'+(message?'<small id="checkMessage" role="alert">'+esc(message)+'</small>':'')+
+ '<div id="checkList"></div><div class="checkPager"><button id="checkPrev" data-act="check-prev-page">‹ 前へ</button>'+
+ '<span role="status"><span id="checkRange"></span><span id="checkCount"></span></span>'+
+ '<button id="checkNext" data-act="check-next-page">次へ ›</button></div>'+
+ '<div class="checkFoot">'+coatSelector()+(trial?btn('check-exit','お試しを終了'):'<small>試遊中のみ反映</small>')+'</div></section>');
  bindCoatSelector();
  const filter=$('checkGroup'),query=$('checkQuery');
  filter.value=checkGroup;query.value=checkQuery;
  filter.onchange=query.oninput=()=>{
-  checkQuery=query.value;checkGroup=filter.value;checkScroll=0;renderCheckList();
+  $('checkMessage')?.remove?.();
+  checkQuery=query.value;checkGroup=filter.value;checkIndex=0;
+  checkShown=matchingChecks();renderCheckList();
  };
+ checkShown=matchingChecks();
  renderCheckList();
  popup.querySelector?.('h2')?.focus({preventScroll:true});
 }
@@ -875,32 +888,39 @@ function checkUrl(c){
 }
 let racePreview='',previewDelay;
 function checkInfo(c){
+ checkIndex=Math.max(0,checkShown.indexOf(c));
  syncCheckLink('#event='+c.id);
  const web=/^https?:$/.test(location.protocol);
- display('checkInfo','<h3>'+c.group+'　／　検証版 v@VER@</h3>'+heading(c.name)+'<p>'+c.hint+'</p>'+
- (c.entry?'<p><small>図鑑　「'+endings[c.entry]+'」</small></p>':'')+
+ display('checkInfo','<section class="checkDetail"><div class="checkIntro"><h3>'+c.group+'</h3>'+
+  heading(c.name)+'<p>'+c.hint+'</p>'+
+  (c.entry?'<small>図鑑　「'+endings[c.entry]+'」</small>':'')+'</div>'+
+  coatSelector()+'<div class="checkControls">'+
  (c.id==='night'?btn('check-race-track','曲　'+(racePreview||'ランダム')+'　⇄')+
   btn('check-race-delay','号砲から曲まで　'+raceLabels[previewDelay??raceTiming()]+'　⇄')+btn('check-bake','ホットケーキを焼くところから','mint'):'')+
  (currentCheck===c&&trial?btn('check-result','判定を見る','mint'):'')+
- coatSelector()+btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+
- '<p><small>確認中の記録は終了時に消えます。</small></p>'+
- (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー')+'<small role="status" id="copyReport"></small>':'')+
- btn('checks','一覧へ','mint')+btn('back',trial?'元の場面へ':'閉じる','link'));
+  btn('jump-'+c.id,'確認を始める','sun')+(c.base?btn('manual-'+c.id,'個別検証の条件から試す'):'')+'</div>'+
+  '<div class="checkShare"><small role="status" id="copyReport">試遊の記録は終了時に消えます。</small>'+
+  (web?'<input readonly id="checkUrl" aria-label="このイベントのリンク" value="'+esc(checkUrl(c))+'">'+btn('copy-'+c.id,'リンクをコピー'):'')+
+  '</div><div class="checkBack">'+btn('checks','一覧へ','mint')+btn('back',trial?'元の場面へ':'閉じる','link')+'</div></section>');
  bindCoatSelector(c);
 }
 async function copyCheck(c){
  const out=$('copyReport'),input=$('checkUrl');
  try{await navigator.clipboard.writeText(checkUrl(c));out.textContent='コピーしました。'}
- catch{input.focus();input.select();out.textContent='上のリンクを選択しました。コピーしてください。'}
+ catch{input.focus();input.select();out.textContent='選択中のリンクをコピーしてください。'}
 }
 function openCheckLink(){
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(recording||popup.open&&!['title','checks','checkInfo'].includes(menu))return;
  const h=location.hash||'';
+ if(h==='#lab'&&menu==='title'){
+  history.replaceState(null,'',location.pathname+location.search);
+  return lab();
+ }
  if(h!=='#events'&&!h.startsWith('#event='))return;
  const requested=/(?:^|[?&])coat=([a-z0-9-]+)(?:&|$)/.exec(location.search||'')?.[1];
  if(knownCoat(requested))previewCoat=requested;
- checkQuery=checkGroup='';checkScroll=0;checkShown=checks;
+ checkQuery=checkGroup='';checkIndex=0;checkShown=checks;
  const c=checks.find(c=>h==='#event='+c.id);
  if(c)checkInfo(c);
  else checkMenu(h==='#events'?'':'該当するイベントがありません。一覧から選んでください。');
@@ -933,10 +953,18 @@ function setCheck(c){
  bar.innerHTML=btn('info-'+c.id,c.name,'checkName')+btn('check-result','判定')+btn('check-retry','もう一度','mint')+
   (nextCheck()?btn('check-next','次へ'):'<button disabled>次へ</button>')+btn('checks','一覧')+btn('check-exit','終了');
 }
+// Some scenes roll reactions or start a timer before startTrial takes
+// control. Apply the same choices to this isolated state during setup.
+const preparingChecks=new WeakSet();
+function setupCheck(v,setup){
+ preparingChecks.add(v);
+ try{setup?.(v)}finally{preparingChecks.delete(v)}
+}
 function runCheck(c){
+ checkIndex=Math.max(0,checkShown.indexOf(c));
  let v;
  try{
-  v=checkState(c.base);v.coatId=previewId();c.setup?.(v);
+  v=checkState(c.base);v.coatId=previewId();setupCheck(v,c.setup);
   if(c.id==='night'){
    if(racePreview)v.kitchen.run.track=racePreview;
    v.kitchen.run.delay=previewDelay??raceTiming();
@@ -953,15 +981,17 @@ function checkAction(id){
   else previewDelay=((previewDelay??raceTiming())+1)%3;
   checkInfo(checks.find(c=>c.id==='night'));return true;
  }
- if(id==='lab'&&menu==='checks'&&!currentCheck)syncCheckLink();
  if(id==='back'&&['checks','checkInfo'].includes(menu)){
   if(currentCheck)setCheck(currentCheck);else syncCheckLink();
+  if(menu==='checks'&&fromTitle&&!trial){activate('lab-events');return true}
   return false;
  }
  if(id!=='checks'&&!/^(check-|jump-|info-|copy-|manual-)/.test(id))return false;
  if(recording){flash('録画を停止してから切り替えてください。');return true}
  unlockScore();
- if(menu==='checks')checkScroll=$('checkList').scrollTop;
+ if(menu==='checks'&&(id==='check-prev-page'||id==='check-next-page')){
+  renderCheckList(id==='check-prev-page'?-1:1);return true;
+ }
  if(id==='check-result'){decisionPage();return true}
  if(id==='check-bake'){
   const v=checkState();v.coatId=previewId();v.clock=3600;
@@ -969,7 +999,7 @@ function checkAction(id){
   return true;
  }
  if(id==='checks')checkMenu();
- else if(id==='check-clear'){checkQuery=checkGroup='';checkScroll=0;checkMenu()}
+ else if(id==='check-clear'){checkQuery=checkGroup='';checkIndex=0;checkMenu()}
  else if(id==='check-retry'&&currentCheck){
   const v=JSON.parse(trial);
   if(currentCheck.id==='night'&&v.kitchen.run){

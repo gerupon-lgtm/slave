@@ -4,12 +4,6 @@ const extraTrials={
  leftPaw:'関所・左から',rightPaw:'関所・右から',tailTest:'しっぽが見えてる',scratchTest:'バリバリ…',
  hugRound:'逃げる先へ回り込む',againTest:'延長戦',topBite:'最高位でガブッ',waterTest:'水を替える'
 };
-function extraLab(){
- const ids=Object.keys(extraTrials),choice=n=>btn(ids[n],extraTrials[ids[n]]);
- const group=(title,n)=>'<h3>'+title+'</h3>'+row(choice(n),choice(n+1))+row(choice(n+2),choice(n+3));
- return '<h3>ねこぱんち道場</h3>'+row(btn('trialMatch','３本勝負'),btn('trialBored','２本で飽きる'))+group('膝の上で眠ってしまった',0)+group('トイレと床の猫砂',4)+
-  group('足元とソファの陰',8)+group('遊びとお世話',12);
-}
 function extraState(id){
  const v=fresh(s.name),h=v.house,l=v.life;
  v.p={x:234,y:212};v.cat={x:134,y:206};

@@ -322,24 +322,9 @@ button.sun:enabled:active{background:#ffc251}
 #panel .row .sniff{padding-block:1px;font-size:14px;line-height:1.2;white-space:pre-line;color:#fff4d9;border-color:#6cc3ab}
 #panel button.holdPad{white-space:pre-line;font-size:clamp(12px,3.8vw,16px);font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-touch-callout:none}
 #camera.recording{color:#fff;background:#a42a46}
-.checkMenu{display:flex;flex-direction:column;height:min(78dvh,670px);min-height:225px}
-.checkHeading,.checkChoice,.checkFoot,.checkFilter,#checkBar:not([hidden]){display:flex;gap:6px;align-items:center}
-.checkHeading h2{font-size:19px;margin:0;outline:none}
-.checkHeading button,.checkFoot button{margin-left:auto;width:auto;min-height:38px;font-size:13px;padding:4px 12px}
-.checkHeading small{color:#80e3ce}
-.checkFilter{margin:4px 0}
-.checkFoot small{white-space:nowrap;font-size:11px}
-@media(max-width:390px){.checkFoot{gap:3px}.checkFoot button{padding-inline:5px}.checkFoot .coatPreview select{max-width:95px}}
 .coatPreview{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
 .coatPreview select{width:auto;flex:1;height:38px;padding:4px 6px;margin:2px 0}
-.checkFilter select{flex:0 0 39%}
-.checkFilter input,.checkFilter select{padding:7px 5px;height:42px}
-#checkList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 4px;border-block:1px solid #55516f}
-#checkList h3{margin:0;padding:9px 0 4px;font-size:14px}
-.checkChoice button{flex:0 0 50px;font-size:13px;margin:3px 0;border-color:#625e7d;background:#2a2845;color:#bcd5e0}
-.checkChoice button.startCheck{flex:1;text-align:left;font-size:14px;color:#fff4d9;background:#373758;border-color:#8383a2;display:flex;align-items:center;gap:7px}
-.startCheck:before{content:"";border:6px solid transparent;border-left:9px solid #86e4c9;border-right:0}
-#checkBar:not([hidden]){height:var(--tools);min-width:0;background:#131327;gap:4px;padding:4px 5px}
+#checkBar:not([hidden]){display:flex;align-items:center;height:var(--tools);min-width:0;background:#131327;gap:4px;padding:4px 5px}
 #checkBar button{font-size:13px;padding:3px 6px;min-height:0;height:100%;white-space:nowrap}
 #checkBar .checkName{flex:1;color:#ffdc90;background:none;box-shadow:none;border:none;text-align:left;white-space:normal;font-size:12px;padding:1px;line-height:1.25;text-decoration:underline dotted;text-underline-offset:3px;text-wrap:balance}
 @media(max-width:410px),(max-height:780px),(orientation:landscape) and (max-width:1100px){
@@ -410,7 +395,6 @@ button.sun:enabled:active{background:#ffc251}
  #caption{grid-area:3/2}
  #panel{grid-area:4/2}
  footer{grid-area:5/2}
- .checkMenu{height:calc(90dvh - 44px)}
 }
 @media(orientation:landscape) and (max-height:350px){
  main{--head:46px;--line:17px;--key:39px;--gap:3px;--foot:36px}
@@ -424,7 +408,9 @@ button.sun:enabled:active{background:#ffc251}
 .welcomeBody{padding:10px 16px 14px}
 .welcomeBody p{margin:3px 0 9px;text-wrap:balance}
 .welcomeBody .sun{font-size:18px;min-height:50px}
-.welcomeBody .split>button:only-child{grid-column:1/-1}
+footer bdi{display:none}
+.titleFoot{display:flex;align-items:center;justify-content:space-evenly;gap:6px}
+#popup .titleFoot button{width:auto;margin:0}
 .welcomeBody .row .link{min-height:38px}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;overflow:hidden;border-radius:9px;background:linear-gradient(110deg,#185f68 44%,#332848 44% 56%,#923f55 56%);text-align:center;color:#fff4d9}
 .versus b{font:bold italic 25px system-ui;color:#ffda83;text-shadow:2px 2px #251e37}

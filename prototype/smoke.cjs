@@ -48,7 +48,7 @@ const env=vm.createContext({drawnLenses,hooks,atob,document,window,localStorage,
 vm.runInContext(src,env);
 setImmediate(()=>vm.runInContext('('+async function check(){
  // Keep the original outcomes deterministic. Dedicated checks exercise the alternative.
- settings.flehmen={finger:0,food:0,tray:0,groom:0};
+ Object.assign(flehmenDefaults,{finger:0,food:0,tray:0,groom:0});
  assert.equal(menu,'title');assert.match(popup.innerHTML,/あなたは、この子の下僕/);
  assert.deepEqual(settings.heard,['opening']);
  assert(settings.sound);assert.match(popup.innerHTML,/音を消す/);
@@ -81,8 +81,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  voices.length=0;
  assert.equal($('masterAudio').textContent,'音 OFF');assert.match(sceneSoundButton(),/音を出す/);assert(!sceneSoundButton().includes('音あり'));
  assert.equal(JSON.parse(localStorage.getItem(config)).sound,false);
- activate('purpose');assert.match(popup.innerHTML,/食事中の接し方が、翌朝のしぐさ/);
- activate('guideBack');assert.equal(menu,'title');
+ activate('lab');activate('lab-guide');activate('purpose');assert.match(popup.innerHTML,/食事中の接し方が、翌朝のしぐさ/);
+ activate('back');assert.equal(menu,'lab-guide');activate('back');activate('back');assert.equal(menu,'title');
  const roll=Math.random;
  try{Math.random=()=>.01;activate('meet')}finally{Math.random=roll}
  assert.equal(menu,'meet');
@@ -124,7 +124,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/今の画面の操作/);assert.match(popup.innerHTML,/操作案内をとばす/);
  assert.match(popup.innerHTML,/夜中の大運動会/);assert.match(popup.innerHTML,/退避|復元する/);
  activate('lesson');assert.equal(lesson,0);assert.equal(menu,'tutorial');activate('back');assert(!popup.open);
- activate('help');activate('purpose');activate('guideBack');assert.equal(menu,'help');activate('back');
+ activate('help');assert.doesNotMatch(popup.innerHTML,/テストの目的/);assert.equal(menu,'help');activate('back');
  stage.onpointerdown({clientX:165,clientY:242,pointerId:1,preventDefault(){}});
  stage.onpointerup({pointerId:1});run(26);assert(!s.intro);assert.equal(s.p.x,165);
  assert(s.cat.y>158&&s.cat.y<221);assert.equal(s.meal,'empty');run(45);assert.equal(s.cat.y,158);
@@ -150,7 +150,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/1日目を振り返る/);assert(!popup.innerHTML.includes('昨日'));
  assert(popup.innerHTML.includes('今日の手帳を見る（'+s.log.length+'件）'));
  activate('book');activate('journal-topics');activate('back');assert.equal(menu,'day');
- activate('purpose');activate('guideBack');assert.equal(menu,'day');
+ assert.doesNotMatch(popup.innerHTML,/テストの目的/);assert.equal(menu,'day');
  activate('back');assert.equal(s.day,1);assert(!s.flow);
  activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
  run(107);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
@@ -161,11 +161,12 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert(!popup.open);assert.equal(s.day,2);assert.equal(s.meal,'empty');assert(s.visiting);
  assert(!popup.innerHTML.includes('迎えに来た'));activate('book');
  assert.match(popup.innerHTML,/迎えに来た/);assert(!popup.innerHTML.includes('data-act="replay"'));activate('back');
- activate('menu');assert(popup.innerHTML.includes('data-act="replay"'));
- assert.match(popup.innerHTML,/お試しを終了すると元の状態に戻ります/);
+ activate('menu');assert(!popup.innerHTML.includes('data-act="replay"'));
+ activate('saveTitle');activate('lab');assert.match(popup.innerHTML,/試遊の結果は、今の暮らしに残りません/);
+ activate('lab-start');assert(popup.innerHTML.includes('data-act="replay"'));
  activate('replay');assert(s.intro);hud();assert.match($('status').textContent,/終了で元に戻ります/);let oldHome=localStorage.getItem(key);
  run(88);activate('skip');run(60);assert(!s.intro);assert.equal(localStorage.getItem(key),oldHome);
- activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
+ activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');activate('continue');
  activate('lab');activate('sleepy');let data=localStorage.getItem(key);assert.equal(JSON.parse(data).prior,'called');
  const point=(x,y,id=1)=>({clientX:x,clientY:y,pointerId:id,preventDefault(){}});
  const drag=(x,y,id)=>stage.onpointermove(point(x,y,id));
@@ -215,7 +216,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   assert.equal(JSON.stringify(s.log),before);assert.equal(localStorage.getItem(key),data);
  }
  console.log('Continuous pointer, automatic exit and voluntary exit in all phases OK');
- activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');
+ activate('exit');assert.equal(s.day,2);assert.equal(s.prior,'called');activate('continue');
  activate('lab');activate('more');data=localStorage.getItem(key);run(2);
  const rub=()=>{stage.onpointerdown(point(152,205));drag(230,215);drop();run(2)};
  stage.onpointerdown(point(150,206));run(30);drop();assert.equal(s.touch.phase,'idle');
@@ -569,10 +570,10 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  }
  assert(growth.kitten.size<growth.young.size&&growth.young.size<growth.adult.size);
  assert.equal(menu,'title');assert(!popup.innerHTML.includes('data-act="meet"'));
- activate('menu');assert(popup.innerHTML.includes('data-act="meet"'));
+ activate('menu');assert(!popup.innerHTML.includes('data-act="meet"'));
  activate('coatPicker');assert.equal(menu,'coatPicker');
  activate('coat-snow');activate('menu');assert.equal(localStorage.getItem(key),beforeMeeting);
- activate('meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
+ activate('back');activate('lab');activate('lab-start');activate('lab-meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
  assert(trial);assert.equal(s.coatId,'tuxedo');assert.equal(s.name,'よる');
  activate('retry');assert.equal(s.coatId,'tuxedo');run(100);activate('menu');
  assert($('suspend').hidden);activate('suspend');assert.equal(menu,'menu');

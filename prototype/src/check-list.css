@@ -1,0 +1,103 @@
+/* A page of event shortcuts. Keep the navigation in the same place on
+   short last pages and when filtering down to a single event. */
+#popup:has(>.checkMenu){
+ --event-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px);
+ width:min(95vw,458px);height:min(var(--event-height),736px);
+ max-height:var(--event-height);padding:clamp(9px,1.8dvh,14px);overflow:hidden;
+}
+#popup .checkMenu{
+ height:100%;min-height:0;display:grid;gap:clamp(5px,1dvh,9px);
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ grid-template-areas:"title" "filter" "choices" "pages" "coat";
+}
+#popup .checkMenu:has(#checkMessage){
+ grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+ grid-template-areas:"title" "filter" "message" "choices" "pages" "coat";
+}
+#popup .checkMenu :is(button,input,select){min-height:42px;margin:0;padding:5px 7px}
+.checkMenu .checkHeading,.checkMenu .checkFoot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.checkMenu .checkHeading{grid-area:title}
+.checkMenu .checkHeading h2{margin:0;font-size:19px;outline:none}
+.checkMenu :is(.checkHeading,.checkFoot) button{min-width:58px;width:auto;font-size:14px}
+.checkMenu .checkFilter{grid-area:filter;display:grid;gap:6px;margin:0}
+.checkMenu .checkFilter input{background:#fff5d8;color:#26233c}
+#checkMessage{grid-area:message;color:#ffda83;line-height:1.35}
+.checkMenu #checkList{grid-area:choices;display:grid;gap:6px;min-height:0;padding:0;border:0;overflow:visible}
+.checkMenu .checkChoice{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:6px;align-items:stretch}
+.checkMenu .checkChoice button{background:#2c2a48;font-size:13px;color:#bcd5e0;border-color:#625e7d}
+.checkMenu .checkChoice .startCheck{
+ display:flex;align-items:center;gap:8px;text-align:left;line-height:1.3;
+ border-color:#8383a2;background:#373758;color:#fff4d9;font-size:15px;
+}
+.checkMenu .startCheck:before{content:"";border:6px solid transparent;border-left:9px solid #86e4c9;border-right:0}
+.checkMenu .startCheck small{display:block;font-size:12px;font-weight:500;color:#91e5d9;margin-bottom:2px}
+.checkEmpty{align-self:center;text-align:center;font-size:14px}
+#popup .checkEmpty button{display:block;width:80%;margin:8px auto}
+.checkPager{grid-area:pages;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;font-size:14px}
+.checkPager [role=status]{min-width:9em;font-size:13px;font-variant-numeric:tabular-nums}
+.checkMenu .checkFoot{grid-area:coat;border-top:1px solid #625e7d;padding-top:6px}
+.checkMenu .checkFoot .coatPreview{min-width:0}
+.checkMenu .checkFoot .coatPreview select{max-width:150px}
+@media(max-width:365px){
+ .checkMenu .checkChoice .startCheck{font-size:14px}
+ .checkMenu .checkFoot .coatPreview select{max-width:124px}
+}
+@media(max-height:520px){
+ .checkMenu .checkFilter{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-height:490px) and (min-width:510px){
+ #popup:has(>.checkMenu){width:min(96vw,740px)}
+ #popup .checkMenu,#popup .checkMenu:has(#checkMessage){
+  grid-template-columns:34% minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"title choices" "filter choices" "message choices" "coat pages";
+  column-gap:10px;
+ }
+ #popup .checkMenu :is(button,input,select){min-height:38px}
+ .checkMenu .checkHeading h2{font-size:15px}
+ .checkMenu .checkFilter{grid-template-columns:minmax(0,1fr)}
+ .checkMenu .checkFoot{display:grid;grid-template-columns:minmax(0,1fr)}
+ .checkMenu .checkFoot small{display:none}
+}
+
+/* Direct links can include an additional condition, the current judgement,
+   or three controls for the night race. Keep the start and return buttons
+   reachable with any of those combinations. */
+#popup:has(>.checkDetail){
+ width:min(95vw,450px);padding:clamp(10px,2dvh,16px);
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+}
+.checkDetail,.checkIntro,.checkControls,.checkShare,.checkBack{display:grid;gap:8px;align-content:center}
+.checkDetail{grid-template-columns:minmax(0,1fr);gap:14px}
+.checkIntro{gap:4px}
+#popup .checkDetail :is(input,button,select,h2,h3,p){margin:0}
+.checkDetail .coatPreview select{height:42px}
+.checkShare{grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.checkShare input{text-overflow:ellipsis;font-weight:500}
+.checkShare small{grid-column:1/-1;line-height:1.4}
+.checkShare button{font-size:14px}
+.checkBack{grid-template-columns:1fr 1fr}
+@media(max-height:670px){
+ .checkDetail,.checkControls,.checkBack{gap:6px}
+ .checkDetail h2{font-size:18px}
+ .checkDetail :is(h3,p){font-size:14px;line-height:1.4}
+ #popup .checkDetail :is(input,select,button){min-height:40px;padding:4px 6px}
+ .checkDetail button{font-size:14px}
+}
+@media(max-height:520px) and (min-width:510px){
+ #popup:has(>.checkDetail){width:min(96vw,740px)}
+ .checkDetail{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"intro controls" "coat controls" "share back";
+  grid-template-rows:auto 1fr auto;column-gap:14px;
+ }
+ .checkIntro{grid-area:intro}
+ .checkDetail .coatPreview{grid-area:coat}
+ .checkShare{grid-area:share}
+ .checkControls{grid-area:controls}
+ .checkBack{grid-area:back;align-self:end}
+}
+@media(max-height:375px){
+ .checkDetail,.checkControls{gap:4px}
+ .checkDetail button{font-size:13px}
+ #popup .checkDetail :is(input,button,select){height:38px;min-height:38px}
+}

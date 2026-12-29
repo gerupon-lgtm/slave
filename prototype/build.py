@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.122.0'
+version = '0.123.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -105,7 +105,7 @@ if args.race:
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
 edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
 sales_bundle = run_path(str(src / 'sales/bundle.py'))['bundle'](src)
-checks = read('morning-checks.js')+'\n'+read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
+checks = read('lab.js')+'\n'+read('morning-checks.js')+'\n'+read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
 receive = read('receive.js').replace("'@RECEIVE_VIEW@'",json.dumps(read('receive.html'),ensure_ascii=False))
 if args.rally:
     # Share the court, mouse sprite, rules and music player without booting the home.
@@ -122,8 +122,9 @@ html = (read('index.html').replace('@PEOPLE@',data('people.png')).replace('@DIAL
         .replace('@UI@',read('dialog.js')+'\n'+read('screen.js')+'\n'+edition+read('ui.js')+'\n'+read('claw-ui.js')+'\n'+read('help.js')+'\n'+read('goods-ui.js')+'\n'+read('housing-ui.js')+'\n'+read('branch-ui.js')+'\n'+read('finance-ui.js')+'\n'+read('company-ui.js')+'\n'+read('watch-ui.js')+'\n'+read('calendar-ui.js')+'\n'+read('social-ui.js')+'\n'+read('offer-ui.js')+'\n'+read('fan-ui.js')+'\n'+read('privacy-ui.js')+'\n'+read('nyasa-ui.js')+'\n'+read('fire-ui.js')+'\n'+read('clinic-ui.js')+'\n'+read('work-ui.js')+'\n'+read('sales-ui.js')+'\n'+read('work-art.js')+'\n'+read('living-ui.js')+'\n'+read('welcome.js')+'\n'+read('kitchen-ui.js')+'\n'+read('diary-art.js')+'\n'+read('diary-ui.js')+'\n'+read('phone.js')+'\n'+read('journal.js')+'\n'+guide_spec+'\n'+read('camera.js')+'\n'+read('moment-ui.js')+'\n'+read('guest-ui.js')+'\n'+read('match-effects.js')+'\n'+read('jigsaw-ui.js')+'\n'+read('match-ui.js')+'\n'+read('daily-ui.js').replace('@RANK@',promotion())+'\n'+read('music.js')+'\n'+read('scene-music.js')+'\n'+read('score.js').replace('@OWL@',data('owl.s16le'))+'\n'+read('purr.js')+'\n'+read('touch-sound.js').replace('@PISTOL@',data('pistol.s16le')).replace('@ESCAPE_A@',data('escape-a.s16le')).replace('@TORO_C@',data('toro-c.s16le'))+'\n'+checks+'\n'+read('credits.js')+'\n'+read('review.js')+'\n'+read('shadows.js')+'\n'+receive+'\n'+karuta+'\n'+sales_bundle+'\n'+read('events.js')))
 links = '<link rel="icon" href="./icon.svg?v=@VER@"><link rel="manifest" href="./manifest.webmanifest?v=@VER@">'
 register = read('update.js')
-if args.normal:
-    html = html.replace('</style>','footer bdi{display:none!important}</style>',1)
+if not args.normal:
+    lab_style = '\n'.join(read(name) for name in ('lab.css','lab-options.css','check-list.css'))
+    html = html.replace('</style>',lab_style+'\n</style>',1)
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
     content = read(path).replace('@MUSIC_FILES@', json.dumps(['music/'+p.name for p in tracks]))

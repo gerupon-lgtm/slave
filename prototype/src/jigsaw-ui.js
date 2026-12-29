@@ -410,21 +410,24 @@ function jigAction(id){
 }
 // Test edition only. The current round keeps its original deadline.
 function jigTimeSettings(){
- const field=count=>'<label class="row" style="align-items:center">'+count+'ピース'+
-  '<input type="number" inputmode="numeric" id="jig-time-'+count+'" min="1" max="300" step="1" required style="width:6em;flex:none" value="'+jigLimit(count)+'">秒</label>';
- display('jigTimes',heading('ジグソーパズルの制限時間')+field(9)+field(16)+
-  '<p>1〜300秒の整数で指定します。プレイ中の変更は次の挑戦から反映します。</p>'+
+ if(!testEdition)return;
+ const field=count=>'<label class="row">'+count+'ピース'+
+  '<input type="number" inputmode="numeric" id="jig-time-'+count+'" min="1" max="300" step="1" required value="'+jigLimit(count,settings)+'">秒</label>';
+ display('jigTimes','<section class="labOptions">'+heading('ジグソーパズルの制限時間')+
+  '<p>次の試遊から有効　1〜300秒</p>'+
+  '<div class="labSeconds">'+field(9)+field(16)+'</div>'+
   '<small id="jig-time-status" role="status"></small>'+
   btn('jig-reset','標準に戻す（30秒・60秒）')+
-  row(btn('back','設定に戻る'),btn('jig-apply','保存','mint')));
+  row(btn('back','検証条件に戻る'),btn('jig-apply','保存','mint'))+'</section>');
 }
 function jigSetTimes(reset){
+ if(!testEdition)return;
  const status=$('jig-time-status'),times={};
  for(const count of [9,16]){
   const field=$('jig-time-'+count);
   const seconds=reset?jigDefaults[count]:field.valueAsNumber;
   if(!jigValidTime(seconds)){
-   status.textContent=count+'ピースの秒数は1〜300の整数で入力してください。';
+   status.textContent=count+'ピースは1〜300の整数にしてください。';
    field.focus();return;
   }
   times[count]=seconds;
@@ -432,11 +435,8 @@ function jigSetTimes(reset){
  if(reset)delete settings.jigTimes;
  else settings.jigTimes=times;
  for(const count of [9,16])$('jig-time-'+count).value=times[count];
- const a=s.jigsaw;
- if(a?.phase==='ready'&&!jigKit(a)){
-  a.left=a.limit=jigLimit(a.order.length);
-  save();draw(s);
- }
+ // The currently loaded puzzle can belong to the real save behind the title.
+ // Only newly created trial puzzles inherit the changed limit.
  try{
   gameStorage().setItem(config,JSON.stringify(settings));
   status.textContent=reset?'標準に戻しました。':'保存しました。';

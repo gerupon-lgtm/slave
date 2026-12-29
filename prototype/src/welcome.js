@@ -1,4 +1,5 @@
 // The title and meeting are previews. Only the final confirmation creates a home.
+let trialMeeting=false,trialLitter=null;
 let choiceId='',playerGender='',editedName=false,welcomeAt=0,welcomeFrame=-1;
 function welcomeScreen(id,content){
  display(id,'<section class="welcome">'+content+'</section>');
@@ -75,18 +76,21 @@ function resumePanel(){
   btn('continue','つづきから','sun')+(defer?btn('deferKitchen','あとで続ける・部屋へ'):'');
 }
 function title(){
+ trialMeeting=false;trialLitter=null;
  fromTitle=true;choiceId=draftName=playerGender='';editedName=false;
  const status=started?'<p><b>'+esc(s.name)+'</b>と暮らす、'+s.day+'日目。</p><small>'+dwelling(s).name+'</small>'+resumePanel():
   blocked?'<p>記録を読み取れません。元のデータは残しています。</p>':
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
   titleMark+'<div class="demoHint" hidden><span>お手本</span><b></b></div></div>'+
-  '<div class="welcomeBody">'+status+'<div class="split">'+btn('lab','個別に検証')+btn('menu','設定・復元')+'</div>'+
-  '<div class="row">'+sceneSoundButton()+btn('purpose','テストの目的','link')+'</div><small>シクミラボ'+(testEdition?'　／　検証版 v@VER@':'')+'</small></div>');
+  '<div class="welcomeBody">'+status+btn('menu','設定・復元')+
+  '<div class="row">'+sceneSoundButton()+'</div>'+
+  '<div class="titleFoot"><small>シクミラボ</small>'+(testEdition?btn('lab','検証メニュー　›','link'):'')+'</div></div>');
 }
 // Keep the first meeting in this edition's preferences until a home exists.
 // The adopted cat carries its own sex across exports, imports and coat changes.
 function meetingSex(id){
+ if(trialMeeting){trialLitter??=litters[settings.litterIndex]??litters[drawLitterIndex()];return trialLitter[id]}
  if(!Number.isInteger(settings.litterIndex)||!litters[settings.litterIndex]){
   settings.litterIndex=drawLitterIndex();
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
@@ -101,7 +105,7 @@ function meetKittens(){
   '<div class="litter"><canvas id="welcomeArt" width="360" height="196" aria-hidden="true"></canvas>'+
   '<div class="row">'+buttons.join('')+'</div></div>'+
   '<div class="welcomeBody"><p>靴ひもにじゃれる子、毛糸を追う子。<br>棚の下からも、こちらを見てる。</p>'+
-  btn('back','タイトルに戻る','link')+'</div>');
+  btn('back',trialMeeting?'最初から試すに戻る':'タイトルに戻る','link')+'</div>');
  const art=popup.querySelector?.('#welcomeArt');
  if(art)art.onclick=e=>{
   const bounds=art.getBoundingClientRect();
@@ -118,8 +122,8 @@ function nameKitten(id){
   '<label>名前<input id="catname" maxlength="8" autocomplete="off" value="'+esc(editedName?draftName:k.suggestion[meetingSex(id)])+'"></label>'+
   '<label>下僕の性別<select id="playerGender">'+[['','決めずに進む'],['male','男性'],['female','女性']].map(([v,label])=>
    '<option value="'+v+'"'+(v===playerGender?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
-  (started?'':'<label class="startDate">お迎え記念日<input id="startDate" type="date" required min="1900-01-01" max="9900-12-31" value="'+financeDate()+'"></label>')+
-  welcomeGift()+'<div id="nameError" role="alert"></div>'+(started?'<small>'+trialNotice+'</small>':'')+btn('begin',started?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
+  (started||trialMeeting?'':'<label class="startDate">お迎え記念日<input id="startDate" type="date" required min="1900-01-01" max="9900-12-31" value="'+financeDate()+'"></label>')+
+  welcomeGift()+'<div id="nameError" role="alert"></div>'+(started||trialMeeting?'<small>試遊中の変更は保存されません。</small>':'')+btn('begin',started||trialMeeting?'お迎えを試す':'この子を迎える','sun')+btn('meet','子猫を選び直す','link')+'</div>');
  $('catname').oninput=()=>{editedName=true};
  $('playerGender').onchange=e=>{playerGender=e.target.value;welcomeFrame=-1};
 }
@@ -200,11 +204,13 @@ function compareHome(){
   '<div class="roomSample"><canvas id="welcomeArt" width="360" height="360" aria-hidden="true"></canvas>'+
   '<div id="sampleMark" hidden>'+titleMark+'</div></div>'+
   '<div class="welcomeBody">'+btn('homeLogo','タイトルで見る','link')+
+  '<label>毛柄<select id="sampleCoat">'+Object.entries(catCoats).map(([id,c])=>'<option value="'+id+'"'+(id===v.coatId?' selected':'')+'>'+c.label+'</option>').join('')+'</select></label>'+
   '<label>住まい<select id="housePick">'+homeIds.map(id=>'<option value="'+id+'">'+residences[id].name+'</option>').join('')+'</select></label>'+
   '<label>成長段階<select id="agePick">'+
   Object.entries(growth).map(([id,a])=>'<option value="'+id+'"'+(id===v.previewAge?' selected':'')+'>'+a.label+'</option>').join('')+
-  '</select></label><small>'+trialNotice+'</small>'+
-  btn('tryHome','この部屋で遊ぶ','sun')+btn('back','個別検証に戻る','link')+'</div>');
+  '</select></label><small>試遊中の変更は保存されません。</small>'+
+  btn('tryHome','この部屋で遊ぶ','sun')+btn('back','検証メニューへ','link')+'</div>');
+ $('sampleCoat').onchange=e=>{v.coatId=e.target.value;welcomeFrame=-1};
  $('housePick').onchange=e=>{v.residence=e.target.value;welcomeFrame=-1};
  $('agePick').onchange=e=>{v.previewAge=e.target.value;welcomeFrame=-1};
 }

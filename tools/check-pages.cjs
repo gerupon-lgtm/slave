@@ -207,6 +207,7 @@ async function checkRoomCues(page) {
 async function checkStampSearch(page) {
   const tap=id=>page.locator('#popup [data-act="'+id+'"]').click({timeout:8000});
   await tap('lab');
+  await tap('lab-events');
   await tap('checks');
   const search=page.locator('#checkQuery');
   const zero=page.locator('#checkList [data-act="jump-stamp-zero"]');
@@ -361,6 +362,10 @@ async function check(url) {
       await action(tab,'homeLogo');
       await tab.locator('#sampleMark .homeLogo').waitFor({timeout:10000});
       await action(tab,'tryHome');
+      await tab.locator('#phoneTool').click({timeout:10000});
+      await action(tab,'phoneAll');await action(tab,'phoneChat');
+      await tab.locator('#popup.inPhone [data-act="phoneClose"]').click({timeout:10000});
+      await tab.waitForFunction(()=>!popup.open&&!!trial);
       await tab.locator('header [data-act="menu"]').click({timeout:10000});
       await action(tab,'exit');
       await tab.locator('#popup [data-act="continue"]').waitFor({timeout:10000});
