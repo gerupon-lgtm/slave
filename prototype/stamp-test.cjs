@@ -46,6 +46,18 @@ vm.runInNewContext(src+'\n('+function verify(){
   watchDiary(v,stampDuration(v.diary)+.01);
   assert.equal(v.diary.stamp,null);assert.equal(progress(v.diary).points,22);
  }
+ // A zero already on hold must not swallow a later album receipt. A bonus
+ // that was visible before the next shift must not be replayed either.
+ {
+  const v=fresh();complete(v,'toy',-1);assert(workBegin(v,true));
+  complete(v,albumJob(5));assert(workEnd(v));
+  const saved=JSON.parse(JSON.stringify(v)),d=saved.diary;
+  assert(valid(saved));assert.equal(d.stamp.kind,'toy');
+  watchDiary(saved,stampDuration(d)+.01);assert.equal(d.stamp.kind,albumJob(5));
+  watchDiary(saved,stampDuration(d)+.01);assert(!d.stamp);assert.equal(progress(d).points,2);
+  const prior=fresh();complete(prior,albumJob(5));watchDiary(prior,.5);
+  assert(workBegin(prior,true)&&workEnd(prior));assert(!prior.diary.stamp);
+ }
  for(const first of [true,false]){
   const v=fresh();standardTrials.add(v);
   dojoCredit(v,first);dojoCredit(v,false);dojoCredit(v,true);dojoCredit(v,true);

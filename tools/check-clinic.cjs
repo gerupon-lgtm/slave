@@ -40,6 +40,9 @@ async function run(browser,width){
   assert.deepEqual(await page.evaluate(()=>[menu,clinicCurrent(s).step,clinicPatient(s).visits]),['clinic','shot',1]);
   await click('clinic-comfort');await click('clinic-return');
   assert.deepEqual(await page.evaluate(()=>[clinicPatient(s).shots,clinicPatient(s).visits,wallet(s).coins,valid(s)]),[1,1,16,true]);
+  await click('clinic-leave');
+  await page.waitForFunction(()=>$('say').textContent.includes('予防接種を終えて帰宅'));
+  await snapshot('clinic-home');
   await page.evaluate(()=>{close();save(true);title()});
   if(await page.evaluate(()=>testEdition)){
    const saved=await page.evaluate(()=>localStorage.getItem(key));

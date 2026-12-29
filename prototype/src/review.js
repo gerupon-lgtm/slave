@@ -46,6 +46,9 @@ function trackClock(v){
   st.meal=null;return;
  }
  const plan=mealPlan(v),slot=['lunch','supper'].find(k=>Number.isFinite(plan[k])&&n>=plan[k]&&n-plan[k]<5400);
+ // Let the homecoming and delivery captions play before the owner
+ // starts eating. Keep the original meal on the schedule meanwhile.
+ if(slot&&v.work?.phase==='done'&&v.work.desk?.office&&(roomFeeds.get(v)?.queue.length||performance.now()<until))return;
  if(!st.meal&&slot&&!press&&v.life.phase==='rest'&&!v.diary.stamp&&!v.diary.discovery){
   plan[slot]=null;
   const gift=v.guests?.dish;

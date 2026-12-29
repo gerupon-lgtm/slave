@@ -1397,7 +1397,7 @@ function drawGreeting(s){
   g.restore();
  }
  // Leave a visible gap while sniffing, then meet the edge of the nose.
- const tip=Math.round(-7+(90-(shy?0:10)*walkIn+34*lean)*reach);
+ const tip=Math.round(-7+22*(1-smooth(t,0,.57))+(90-(shy?0:10)*walkIn+34*lean)*reach);
  g.save();g.translate(tip,Math.round(223+7*(1-lean)+10*(1-reach)));
  block(-150,5,99,54,'#e69868');
  block(-97,-9,91,21,shirt.skin);

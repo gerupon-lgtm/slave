@@ -40,7 +40,7 @@ function camera(origin='stage'){
  const back=origin==='certificate'?btn('returnCard','カードへ'):entry?btn('album','図鑑へ'):'';
  const film=origin==='stage'&&canFilm(stage);
  const recorder=origin==='stage'?
-  '<div class="recordTools"><small>'+(film?'録画はゲームの画面と音のみ（最長30秒）':'この端末では静止画を保存できます。')+'</small>'+
+  '<div class="recordTools"><small>'+(film?'録画はゲームの画面と音のみ（最長'+clipSeconds+'秒）':'この端末では静止画を保存できます。')+'</small>'+
   row((film?btn('filmStart','● 録画を始める','mint'):'')+(movie?btn('movie','前の動画を見る'):''))+'</div>':'';
  display('photo','<section class="mediaReview">'+
   '<div class="mediaHead"><h2 tabindex="-1" autofocus>この一枚</h2>'+btn('photoFile','端末の写真を選ぶ','link')+'</div>'+
@@ -110,6 +110,15 @@ function watchMovie(){
  $('take').onerror=()=>{status.textContent='この動画を再生できません。撮影から静止画も残せます。'};
  $('take').src=clipURL;
 }
+const clipSeconds=30;
+function clipCountdown(now){
+ const r=recording;
+ if(!r||r.replay||r.stopping)return;
+ const left=clamp(Math.ceil((r.deadline-now)/1000),0,clipSeconds);
+ if(left===r.left)return;
+ r.left=left;
+ $('camera').textContent='■ 停止\n残り'+left+'秒';
+}
 function releaseTracks(r){
  clearTimeout(r.timer);
  if(r.audio)try{gameOutput().disconnect(r.audio);for(const t of r.audio.stream.getAudioTracks())t.stop?.()}catch{}
@@ -149,9 +158,14 @@ function startClip(replay){
   };
   if(!replay)close();
   r.rec.start(500);recording=r;
-  $('camera').textContent='■ 停止';$('camera').className='recording';
-  if(replay)$('filmRecord').textContent='■ 停止';
-  r.timer=setTimeout(()=>finishClip(),replay?Math.max(6500,viewing.e.frames.length*100+1500):30000);
+  $('camera').className='recording';
+  if(replay)$('camera').textContent=$('filmRecord').textContent='■ 停止';
+  else{
+   const now=performance.now();
+   r.deadline=now+clipSeconds*1000;
+   clipCountdown(now);
+  }
+  r.timer=setTimeout(()=>finishClip(),replay?Math.max(6500,viewing.e.frames.length*100+1500):clipSeconds*1000);
  }catch{
   releaseTracks(r);recording=null;
   clipNotice='録画を開始できません。静止画を保存できます。';

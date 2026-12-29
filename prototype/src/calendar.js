@@ -133,6 +133,7 @@ function calendarTick(v,ms,zone=calendarZone()){
  if(setNotice(v,'offer',!!v.offer?.current))changed=true;
  if(setNotice(v,'mail',fanUnread(v)>0))changed=true;
  if(setNotice(v,'address',!!privacyNotice(v)))changed=true;
+ if(typeof courierNotices==='function'&&courierNotices(v))changed=true;
  return changed;
 }
 function dailyNotice(v,allowed){
@@ -177,7 +178,7 @@ function validCalendar(v){
  }
  if(n===undefined)return true;
  return !!n&&Array.isArray(n.list)&&n.list.length<=64&&n.list.filter(x=>!x?.active).length<=30&&
-  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|offer|nyain|income|review|parcel|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
+  n.list.every(x=>x&&typeof x.key==='string'&&/^(social|leave|offer|nyain|income|review|parcel|courier|slip|mail|address|fire|return|nyasa-[a-zA-Z0-9-]{1,12})$/.test(x.key)&&
    [x.active,x.read,x.fresh].every(b=>typeof b==='boolean')&&(!x.fresh||x.active&&!x.read))&&
   new Set(n.list.map(x=>x.key)).size===n.list.length&&Array.isArray(n.shown)&&n.shown.every(k=>['social','leave','fire','return'].includes(k))&&
   new Set(n.shown).size===n.shown.length&&(n.last===''||companyDate(n.last));
@@ -215,6 +216,7 @@ function closeGamePosts(v,date){
 }
 function openGameMorning(v){
  const date=gameDate(v);
+ if(typeof courierNotices==='function')courierNotices(v);
  settleMonths(v,date);
  companyCalendar(v,date);
  nyasaCalendar(v,date);

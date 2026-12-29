@@ -57,6 +57,7 @@ function clawControl(id){
   return;
  }
 
+ const stopped=id==='leave'&&['ready','press'].includes(s.clip?.phase);
  if(s.clip){
   if(popup.open||!clawAction(s,id))return;
  }else{
@@ -65,7 +66,9 @@ function clawControl(id){
   if(!clawStart(s,id==='open'?'ready':'bill'))return;
   if(popup.open)close();
  }
- press=null;until=0;keys.clear();lastPanel='';save();hud();draw(s);
+ press=null;until=0;keys.clear();lastPanel='';
+ if(stopped)flash('爪切りはここまで。あと'+(18-clawCount(s))+'本。',2.4);
+ save();hud();draw(s);
 }
 function clawPointer(pt){
  const a=s.clip;

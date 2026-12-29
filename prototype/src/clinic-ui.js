@@ -62,7 +62,11 @@ function clinicAction(id){
  const op=id.slice(7);
  if(op==='menu')return clinicMenu();
  if(menu!=='clinic')return;
+ const reason=clinicCurrent(s)?.reason;
  if(!financeCommit(v=>clinicChange(v,op==='leave'?'finish':op),'clinicError'))return;
+ if(op==='leave'||op==='finish'){
+  announceRoom(reason==='watch'?'お薬、ちゃんと飲めたね。':clinicReasons[reason]+'を終えて帰宅。\n帰りは自分からキャリーへ。');
+ }
  if(op==='leave')return close();
  if(op==='offer'&&clinicCurrent(s)?.step==='floor')sound(275);
  clinicMenu(op==='finish');

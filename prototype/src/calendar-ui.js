@@ -4,13 +4,15 @@ function settlingIn(v){
 }
 function phoneNotices(v){
  const list=v.notices?.list||[];
- return settlingIn(v)?list.filter(x=>x.key!=='social'):list;
+ return list.filter(x=>(x.key!=='social'||!settlingIn(v))&&(x.active||!['courier','slip'].includes(x.key)));
 }
 function noticeLinks(v){
  const unread=phoneNotices(v).some(x=>x.fresh);
  return btn('notice-list','🔔 お知らせ'+(unread?'　・新着':''),'link');
 }
 function noticeText(key){
+ if(key==='courier')return 'シロネコ急便　'+parcelForecast(s)+'にお届け予定';
+ if(key==='slip')return 'シロネコ急便　玄関に不在票があります。';
  if(key==='review'){
   const h=s.work?.career?.history.at(-1);
   if(h){

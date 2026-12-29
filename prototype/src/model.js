@@ -652,6 +652,7 @@ function hitsWand(s,pt){
 }
 function takeWand(s){
  workEngaged(s);
+ finishShownStamp(s.diary);
  const l=s.life;
  stopTease(s,'play');
  if(l.phase==='offer'||l.phase==='carry')note(s,diaryLines.play.offer);
@@ -1744,7 +1745,7 @@ function validReview(v){
  return true;
 }
 
-function tick(s,dt,obscured=false){
+function tick(s,dt,obscured=false,captionBusy=false){
  if(s.scene==='clipping'){s.catTime+=dt;tickClaws(s,dt);return}
  if(s.scene==='boxStory'){s.catTime+=dt;tickBoxStory(s,dt);return}
  if(s.boxHome&&!obscured&&s.scene==='room'&&boxIdle(s,dt))return;
@@ -1775,7 +1776,7 @@ function tick(s,dt,obscured=false){
   if(['stayed','alone'].includes(s.outcome))complete(s,'service');
   if(['called','early'].includes(s.outcome))complete(s,'returning');
  }
- if(!prior)watchDiary(s,dt,obscured);
+ if(!prior)watchDiary(s,dt,obscured,captionBusy);
 }
 function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);

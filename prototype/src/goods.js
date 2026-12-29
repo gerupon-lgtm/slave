@@ -62,12 +62,15 @@ function parcelRoute(v,t){
  const y=cartonStand.y+(goal.y-cartonStand.y)*carry;
  return {x:x+(93-x)*leave,y:y+(218-y)*leave,carry,leave};
 }
+function parcelReadyToOpen(v){
+ return v.life.phase==='rest'&&!v.house.reply&&!v.house.dodge&&!v.intro&&['empty','done'].includes(v.meal)&&
+  !v.target&&!v.action&&!v.holding;
+}
 function advanceParcel(v,dt){
  const p=activeParcel(v);
  if(!p||p.elapsed>=unpack.ready||v.chore||v.quiz||v.relocation)return;
  if(p.watch===undefined){p.elapsed=Math.min(unpack.ready,p.elapsed+dt);return}
- if(v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.intro||!['empty','done'].includes(v.meal))return;
- if(v.target||v.action||v.holding)return;
+ if(!parcelReadyToOpen(v))return;
  const a=unboxTime,c=v.cat;
  const next=Math.min(p.assemble?a.placed:a.done,p.watch+dt*(p.watch>=a.lift?.52:1));
  const goal=parcelRoute(v,next);

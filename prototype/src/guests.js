@@ -67,9 +67,15 @@ const guestHours=[
  [[570,695],[960,1070]],           // neighbour
  [[630,705],[810,955],[990,1100]]  // other callers
 ];
+const deliveryWindows=[[540,720,'午前中（9〜12時）'],[840,960,'午後（14〜16時）'],[960,1080,'夕方（16〜18時）']];
 function guestArrivalAt(v,i){
  const key=v.guests.seed+Math.imul(v.day,7919);
  const draw=(Math.imul(key^(key>>>16),0x9e3779b1)>>>0)/4294967296;
+ // A courier keeps the same route even if the owner changes workplaces.
+ if(i===9){
+  const pick=draw*deliveryWindows.length,index=Math.floor(pick),[from,to]=deliveryWindows[index];
+  return from+Math.floor((pick-index)*(to-from));
+ }
  const w=v.work;
  if(w&&(w.phase==='done'?w.engaged:workInfo(v).duty)){
   // Let the owner get home and read the notices, even after overtime.
@@ -80,11 +86,56 @@ function guestArrivalAt(v,i){
  const pick=draw*bands.length,slot=Math.floor(pick),[from,to]=bands[slot];
  return from+Math.floor((pick-slot)*(to-from+1));
 }
+function parcelForecast(v){
+ if(scheduledVisitor(v)!==9||v.guests.bell?.i===9)return '';
+ const time=guestArrivalAt(v,9);
+ return deliveryWindows.find(([start,end])=>time>=start&&time<end)[2];
+}
+function slipAtDoor(v){
+ return v.guests?.leftAtDoor===9||!!v.guests?.queue?.includes(9);
+}
+function courierNotices(v){
+ if(!v.gameStart)return false;
+ const changed=setNotice(v,'courier',!!parcelForecast(v));
+ return setNotice(v,'slip',slipAtDoor(v))||changed;
+}
 // v0.107.0 also allowed a manually requested courier. A pending order from
 // that version can still be received without cancelling an unrelated visitor.
 function finishDoorstep(v,i){
  if(i<9||i===9&&scheduledVisitor(v)===9)v.guests.seen=v.day;
  delete v.guests.bell;
+ if(i===9)courierNotices(v);
+}
+function leaveAtDoor(b,i){
+ if(b.leftAtDoor>=9)(b.queue??=[]).push(i);
+ else b.leftAtDoor=i;
+}
+// The family parcel is signed for in person. Crossing the delivery time
+// while away leaves the existing slip, never a second bell after work.
+function missFamilyParcel(v){
+ const b=v.guests;
+ if(scheduledVisitor(v)!==9&&b?.bell?.i!==9)return false;
+ leaveAtDoor(b,9);
+ if(b.bell?.i===9)finishDoorstep(v,9);
+ else{b.seen=v.day;courierNotices(v)}
+ return true;
+}
+// Work advances the clock separately from the room. The 20 seconds at
+// the door count only when the player can answer, never during a job.
+function deskCourier(v,dt){
+ const b=v.guests,d=v.work.desk,q=b?.bell;
+ if(q?.i!==9&&(scheduledVisitor(v)!==9||workClock(v)<guestArrivalAt(v,9)))return false;
+ if(d.office){missFamilyParcel(v);return false}
+ if(v.work.sales?.job?.status==='active'||!canVisit(v)||q&&q.i!==9||hasPackage(v,'bell'))return false;
+ if(q){
+  q.left-=dt;
+  if(q.left<=0){missFamilyParcel(v);return false}
+ }else{
+  d.watching=false;
+  b.bell={day:v.day,i:9,left:waitAtDoor(9),absent:false};
+  courierNotices(v);
+ }
+ return true;
 }
 // The doorstep offer is always the same brush. The existing delivery
 // receipts also cover households saved before this purchase limit.
@@ -115,6 +166,7 @@ function pauseGuestArrival(v){
 function clearDoorstep(v){
  const b=v.guests;
  if(!b)return;
+ missFamilyParcel(v);
  delete b.bell;delete b.gone;delete b.revealed;
  if(b.leftAtDoor===-1)delete b.leftAtDoor;
 }
@@ -149,18 +201,18 @@ function tickDoorstep(v,dt,random=Math.random){
   const i=atDoor(v);
   if(i<0||v.age<=8||v.life.phase!=='rest'||v.target||v.diary.stamp)return;
   if(i<9&&(guestArrivalDelay.has(v)||workDesk(v)||workClock(v)<guestArrivalAt(v,i)))return;
+  if(i===9&&(workDesk(v)||workClock(v)<guestArrivalAt(v,i)||hasPackage(v,'bell')))return;
   if(walksIn(i,random))return startGuest(v,i,random,{self:true});
   b.bell={day:v.day,i,left:waitAtDoor(i),absent:false};
+  if(i===9)courierNotices(v);
   return;
  }
  const q=b.bell;
  q.left-=dt;
  if(q.left>1e-8)return;
  // A later caller must not replace an earlier, uncollected delivery.
- if(q.i>=9){
-  if(b.leftAtDoor>=9)(b.queue??=[]).push(q.i);
-  else b.leftAtDoor=q.i;
- }else b.leftAtDoor??=-1;
+ if(q.i>=9)leaveAtDoor(b,q.i);
+ else b.leftAtDoor??=-1;
  b.gone=4;
  finishDoorstep(v,q.i);
 }
@@ -177,6 +229,7 @@ function revealDoorstep(v){
  delete b.leftAtDoor;delete b.revealed;
  if(b.queue?.length)b.leftAtDoor=b.queue.shift();
  if(!b.queue?.length)delete b.queue;
+ if(i===9)courierNotices(v);
  guestStep(v,'open');
  return true;
 }

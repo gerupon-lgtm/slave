@@ -36,8 +36,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await shadow.locator('select,#mouse').count(),0);
   assert.equal(await shadow.locator('#speeds [aria-pressed=true]').textContent(),'ふつう');
   assert(await run("rallyMousePitch(()=>0)===6&&rallyMousePitch(()=>.34)===0&&(()=>{let r=[.3,.99];return rallyMousePitch(()=>r.shift())===10})()"));
-  assert(await run("songbook.some(t=>t[0]==='my-tsurugi'&&t[1]==='猫のMy剣'&&t[3]==='ねこのマイつるぎ')"));
+  assert(await run("songbook.some(t=>t[0]==='my-tsurugi'&&t[1]==='猫のMy剣'&&t[3]==='マイつるぎ')"));
   assert(await run("rareHiss(0,12,()=>.079)&&!rareHiss(0,12,()=>.08)&&!rareHiss(10,20,()=>0)&&!rareHiss(0,11,()=>0)"));
+  assert.equal(await shadow.locator('#caption').textContent(),'♪ 猫のMy剣（マイつるぎ）');
   await shot('court');
   await tap('sound');
   assert(await run("settings.sound&&!canListen('my-tsurugi')"));
@@ -45,12 +46,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(()=>s.match.receive.stage==='hold');
   await p.waitForFunction(()=>music.track==='my-tsurugi'&&settings.heard?.includes('my-tsurugi'));
   assert(await run("s.match.receive.mode==='mix'&&s.match.receive.nextMouse===6"));
-  await tap('treat');await p.waitForTimeout(350);await shot('nyaru');
+  await tap('treat');await p.waitForFunction(()=>s.match.receive.treat==='shown');await shot('nyaru');
   await tap('pause');
   assert(await run("!music.track&&(()=>{let v=structuredClone(s);let b=v.match.receive;b.lives=3;for(const k of ['catPoints','skill','drill','mouseOn','mouseWins','shot','drillHigh','footBeat','tailSide','lastTravel'])delete b[k];if(!valid(v))return false;delete b.points;delete b.nextMouse;return valid(v)})()"));
   assert(await run("valid(s)&&s.match.receive.stockCount===0&&s.match.receive.treat==='shown'&&experiencedGames(s).includes('ball')&&save(true)"));
   await p.reload();await p.waitForFunction(()=>popup.open);
   await run("activate('continue')");
+  // The fixture predates the game calendar. Confirm the anniversary once on resume.
+  assert.equal(await run('menu'),'gameDate');
+  await p.locator('[data-act=startConfirm]').tap();
   await shadow.waitFor();
   assert.equal(await shadow.locator("h1").textContent(),"猫と下僕とラリーと");
   assert(await run("s.match.receive.stockCount===0&&valid(s)"));

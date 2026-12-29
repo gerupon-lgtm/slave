@@ -132,7 +132,9 @@ function guestPanel(a){
   meet:b('wait','離れて待つ')+b('hold','抱いてもらう'),
   away:b('wait','離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
  }[m];
- return (main?row(main):'')+row(!a.colleague&&i<3?b('name','呼び名',''):'',b('bye',i>=9?'日常に戻る':'見送る',''));
+ const leave=i===9&&['shift','reply'].includes(s.work?.phase)?'仕事に戻る':
+  i>=9?'日常に戻る':i===3&&m==='special'?'料理は断って見送る':'見送る';
+ return (main?row(main):'')+row(!a.colleague&&i<3?b('name','呼び名',''):'',b('bye',leave,''));
 }
 // Reuse the scene artwork for visit history, orders and naming, without exposing the cat's reaction.
 function nyamazonBadge(){
@@ -202,6 +204,9 @@ function guestNaming(i){
 }
 function guestControl(id){
  const a=s.visit;
+ if(id==='absent'&&!popup.open&&workDesk(s)&&!s.work.desk.office&&s.guests?.bell?.i===9){
+  missFamilyParcel(s);flash('玄関に不在票が届いた。');save();hud();return true;
+ }
  if(id==='list'&&canVisit(s))return guestBook();
  if(id==='care'&&menu==='guestBook'&&canVisit(s))return visitMenu();
  if(id==='close'&&menu==='guestBook'){close();return}
@@ -209,6 +214,7 @@ function guestControl(id){
   const q=s.guests?.bell;
   if(!q||!doorPrompt(s)||!startGuest(s,q.i,Math.random,q))return false;
   heardAtDoor.set(s.visit,1);
+  if(s.visit.i===9&&['shift','reply'].includes(s.work?.phase))guestStep(s,'open');
   if(popup.open)close();
  }else if(id.startsWith('order')&&menu==='guestBook'){
   if(!orderDelivery(s,+id.slice(5)))return;
@@ -227,6 +233,11 @@ function guestControl(id){
   if(a.entering||a.phase==='arrive'&&a.self)return;
   if(id==='name'&&a.i<3&&!a.colleague)return guestNaming(a.i);
   if(!guestStep(s,id))return;
+  if(!s.visit&&id==='bye'&&a.i===3){
+   const dish=guestItem(s,a);
+   flash('大将を見送った。'+(dish?.open?'\n'+dish.label+'、ありがとう！':''),3);
+   save();hud();return;
+  }
   if(!s.visit&&id==='bye'&&!['hide','special'].includes(a.phase)){
    const line=a.i===7?'はかせが帰った途端、梱包紙に大興奮！':a.i===6?(['near','hug'].includes(a.result)?'忘れ物？ 戻ってきて、猫をひとなで。':'忘れ物？ 戻ってきて、猫に手を振った。'):a.i===8?'「また来るわね！」と肩をポンポン。':'';
    if(line){flash(line,3);save();hud();return}

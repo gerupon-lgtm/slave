@@ -23,7 +23,7 @@ const songGroups=[
  ['ミニゲーム',[
   ['dojo','一撃必敗','ねこぱんち道場'],
   ['mole','そこ、押さえてるにゃ！','下僕、そこ！'],
-  ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','ねこのマイつるぎ'],
+  ['my-tsurugi','猫のMy剣','猫と下僕とラリーと','マイつるぎ'],
   ['otetsuki','お手つき御免','猫あるあるカルタ']
  ]],
  ['組み立て',[
@@ -178,7 +178,7 @@ function songsPage(preview=false){
    number++;
    if(!canListen(id))return '<button disabled>'+number+'　？？？</button>';
    return btn('listen-'+id,'<small>'+number+'　'+where+'</small><br>▶　'+name+
-    (reading?' <small>（'+reading+'）</small>':''));
+    (reading?'<small>（'+reading+'）</small>':''));
   }).join('');
   return '<details name="songs"><summary><span>'+title+'</span><small>'+count+' / '+tracks.length+'</small></summary>'+buttons+'</details>';
  }).join('');
@@ -223,7 +223,8 @@ async function playSong(id){
   };
   src.start(audio.currentTime+.08);
   token.stopButton.classList.add('sun');
-  status.textContent='♪　'+songbook.find(t=>t[0]===id)[1];
+  const [,name,,reading]=songbook.find(t=>t[0]===id);
+  status.textContent='♪ '+name+(reading?'（'+reading+'）':'');
  }catch{if(listening===token){clearSong();status.textContent='再生できませんでした。もう一度お試しください。'}}
 }
 function creditAction(id){

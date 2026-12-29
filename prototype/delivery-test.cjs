@@ -64,4 +64,54 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert(tomorrow(multi,true));assert.equal(multi.house.box,'none');check(multi);
  const invalid=copy(multi);invalid.closet.items[0].ship='road';assert(!valid(invalid));
  console.log('Orders, migration, doorstep, receipt, multiple parcels, work shifts, opening, replay and saves OK');
+ // A scheduled delivery is independent of shop orders and the work location.
+ const windows=new Set();
+ function parcelDayTwo(seed,shop=false){
+  const x=fresh();assert(chooseStart(x,'2026-01-01'));ensureGuests(x).seed=seed;
+  if(shop)assert(order(x));
+  assert(tomorrow(x));x.age=12;assert.equal(scheduledVisitor(x),9);check(x);return x;
+ }
+ for(const seed of [25,26,53]){
+  const x=parcelDayTwo(seed),at=guestArrivalAt(x,9),label=parcelForecast(x);
+  windows.add(label);assert.equal(guestArrivalAt(copy(x),9),at);
+  assert(x.notices.list.some(n=>n.key==='courier'&&n.fresh));
+  assert(at>=540&&at<720||at>=840&&at<1080);
+  const remote=copy(x);assert(workChange(remote,'change'));
+  assert.equal(guestArrivalAt(remote,9),at);
+  workAdvance(x,at-1);tickDoorstep(x,.1);assert(!x.guests.bell);
+  workAdvance(x,at);tickDoorstep(x,.1);assert.equal(x.guests.bell.i,9);
+  assert(!parcelForecast(x));check(x);
+ }
+ assert.equal(windows.size,3);
+ const office=parcelDayTwo(25,true),remote=copy(office);
+ assert(workBegin(office,true));workAdvance(office,guestArrivalAt(office,9));
+ assert(!deskCourier(office,1));assert(slipAtDoor(office));assert(workEnd(office));check(office);
+ assert.equal(place(office),'in');assert(!office.guests.queue);
+ assert(revealDoorstep(office));assert(office.visit.missed);assert(!slipAtDoor(office));
+ assert(guestStep(office,'receive')&&guestStep(office,'bye'));check(office);
+ // The next inspection will be the fifth discovery. Earlier notices have ended.
+ for(const id of ['alone','stayed','early','called'])witness(remote,id);
+ remote.diary.discovery=null;
+ assert(workChange(remote,'change')&&workBegin(remote,true));
+ workAdvance(remote,guestArrivalAt(remote,9));assert(advanceOrders(remote));
+ assert(!deskCourier(remote,1));assert(receiveOrder(remote,'outside'));
+ assert(deskCourier(remote,1));assert(deskCourier(remote,6));check(remote);
+ const resumed=copy(remote),clock=resumed.clock;
+ assert.equal(resumed.guests.bell.left,14);assert(startGuest(resumed,9));assert(!workDesk(resumed));
+ assert(guestStep(resumed,'open')&&guestStep(resumed,'receive'));tickVisit(resumed,6);check(resumed);
+ assert.equal(resumed.clock,clock);assert(guestStep(resumed,'bye')&&workDesk(resumed));
+ assert.equal(resumed.diary.discovery.id,'inspection');assert.equal(progress(resumed.diary).points,2);
+ assert(workEnd(resumed));assert(!slipAtDoor(resumed));assert.equal(place(resumed),'out');check(resumed);
+ const after=copy(resumed),d=after.diary;
+ assert.equal(d.stamp.kind,albumJob(5));assert.equal(d.stamp.t,0);
+ watchDiary(after,3.4,false,true);assert.equal(d.stamp.t,0);assert.equal(d.discovery.t,0);
+ watchDiary(after,stampDuration(d)+.01);assert(!d.stamp);
+ watchDiary(after,discoverySeconds);assert(!d.discovery);
+ witness(after,'inspection');assert(!d.discovery&&!d.stamp);assert.equal(progress(d).points,2);check(after);
+ assert(!deskCourier(remote,14));assert(slipAtDoor(remote));assert(workEnd(remote));assert(!remote.guests.queue);
+ const skipped=parcelDayTwo(53);assert(tomorrow(skipped,true));
+ assert(slipAtDoor(skipped));assert(skipped.notices.list.some(n=>n.key==='slip'&&n.fresh));check(skipped);
+ const fast=parcelDayTwo(26);assert(workBegin(fast,true)&&workEnd(fast));
+ assert(slipAtDoor(fast));assert(tomorrow(fast,true));assert(!fast.guests.queue);check(fast);
+ console.log('Family parcel windows, forecast, shift changes, mixed orders, receipt, timeout and skips OK');
 }.toString()+')()')(assert);

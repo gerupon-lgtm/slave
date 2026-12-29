@@ -194,7 +194,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  // No reset after missing. Keep one continuous pointer for the tug and second pounce.
  run(43);assert.equal(s.toy.phase,'hold');
  function canLeave(){
-  assert.match($('panel').innerHTML,/data-act="leave".*片づける/);
+  assert.match($('panel').innerHTML,/data-act="leave".*遊びを終える/);
   assert.doesNotMatch($('panel').innerHTML,/もう一度|resetToy/);
  }
  canLeave();let h=shaft(s.toy).h;
@@ -614,6 +614,12 @@ setImmediate(()=>vm.runInContext('('+async function check(){
   s=fresh();s.revision=saved.revision;
   until=0;close();hud();
   assert.equal($('bonusToast').hidden,false);
+  assert.match($('bonusToast').innerHTML,/あとから「住まい」/);
+  const beforeDesk=s.work;
+  s.work={phase:'shift',desk:{office:true}};
+  bonusToast(now);assert($('bonusToast').hidden&&!activeBonus);
+  bonusToast(now+13000);assert(!shownBonuses.get(s).has('welcome'));
+  s.work=beforeDesk;hud();assert(!$('bonusToast').hidden);
   activate('bonus-later');hud();assert($('bonusToast').hidden);
   assert.deepEqual(pendingBonuses(s),['welcome']);
   s.budget={...wallet(s),offer:1};hud();assert($('transferToast').hidden);

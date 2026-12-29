@@ -192,6 +192,8 @@ function updateAlbumToast(){
  const d=s.diary,a=d.discovery;
  const next=!readingResume(s)&&a&&a.t<discoverySeconds-noticeGap&&canAnnounce(s)&&!press?.catTap?a:null;
  const el=$('albumToast');
+ // The work desk hides this element. The next room frame owns it again.
+ if(next&&el.hidden)el.hidden=false;
  if(next!==visibleDiscovery){
   visibleDiscovery=next;
   if(!next){el.innerHTML='';return}

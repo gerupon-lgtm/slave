@@ -788,7 +788,9 @@ function visitAction(s,action){
 }
 function tickVisit(s,dt){
  const a=s.visit;
- s.catTime+=dt;advanceWallTime(s,dt);
+ s.catTime+=dt;
+ // Answering a courier at home suspends timed assignments and the work clock.
+ if(a.i!==9||!['shift','reply'].includes(s.work?.phase))advanceWallTime(s,dt);
  a.t=Math.min(60,a.t+dt);
  if(a.kind==='guest')return tickGuest(s,dt);
  if(a.phase!=='act')return;

@@ -13,8 +13,8 @@ function bonusToast(now){
  const safe=started&&!trial&&!fromTitle&&!popup.open&&!blocked&&!s.intro&&ownerRoom(s)&&!s.quiz&&!s.relocation&&
   !s.thrill&&!s.chore&&!s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&!recording;
  if(activeBonus&&(activeBonus.home!==s||now>=activeBonus.until||!pendingBonuses(s).includes(activeBonus.id)))activeBonus=null;
- // The bell sits under this card. Defer a pending gift until the door is clear.
- if(s.guests?.bell){
+ // The door and the work desk have their own controls. Keep the gift for the room.
+ if(s.guests?.bell||workDesk(s)){
   if(activeBonus){shownBonuses.get(s).delete(activeBonus.id);activeBonus=null}
   el.hidden=true;return;
  }
@@ -25,7 +25,7 @@ function bonusToast(now){
   if(id){
    shown.add(id);shownBonuses.set(s,shown);
    activeBonus={id,home:s,until:now+12000};
-   el.innerHTML='<div><b>'+bonusCatalog[id].name+'</b><small>無料で１つ選べます</small></div>'+
+   el.innerHTML='<div><b>'+bonusCatalog[id].name+'</b><small>１つ無料。あとから「住まい」でも選べます。</small></div>'+
     btn('bonus-open','選んで置く','sun')+btn('bonus-later','あとで');
   }
  }
@@ -366,7 +366,15 @@ function goodsAction(id){
   return shopArt(item);
  }
  if(where!=='room')return closetList(false);
- close();draw(s);hud();
+ close();
+ // The first box can only open once the cat and owner are both free.
+ if(grant&&(workDesk(s)||!parcelReadyToOpen(s)||activeParcel(s)?.id!==item)){
+  const when=workDesk(s)?(s.work.desk.office?'帰ったら':'仕事が終わったら'):
+   !['empty','done'].includes(s.meal)?'ごはんのあとで':'落ち着いたら';
+  const label=item==='small'?'タワー':goodsCatalog[item][1];
+  flash(label+'が届いた。\n'+when+'開けよう。',3);
+ }
+ draw(s);hud();
 }
 function deliveryCaption(v,msg){
  if(!v.guests?.bell&&hasPackage(v,'bell'))return 'シロネコ急便「お届けものです！」';

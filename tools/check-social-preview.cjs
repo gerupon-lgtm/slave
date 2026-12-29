@@ -72,7 +72,9 @@ async function check(browser,crop){
    await page.locator('#popup [data-act="phonePrev"]').tap();
   }
   await snap('headline');
-  await tap('social-menu');await tap('social-drafts');await tap('social-edit-1');
+  await tap('social-menu');await page.locator('#popup .phoneTop [data-act=phone]').tap();
+  assert.match(await action('phoneDraft').textContent(),/下書きの続き/);
+  await snap('resume-draft');await tap('phoneDraft');
   await page.locator('#popup [data-act="phoneNext"]').tap();
   assert.deepEqual(await page.evaluate(()=>[s.clock,workInfo(s).remaining,s.social.drafts[0].text]),[start,180,'おいしい？🐾']);
   await page.locator('#socialLine').fill('おいしい？🐾🐾');
@@ -159,6 +161,7 @@ async function check(browser,crop){
   assert.equal(await page.locator('[data-act^="social-publish-"]').count(),0);
   await snap('tomorrow-ready');
   assert.deepEqual(await page.evaluate(()=>[workInfo(s).remaining,s.social.posts.length,s.social.drafts[0].left]),[160,1,0]);
+  assert.equal(await page.evaluate(()=>phoneCaption().includes('phoneDraft')),false);
   await page.evaluate(()=>{
    close();
    if(!tomorrow(s,true)||!valid(s)||!save(true))throw Error('Tomorrow');

@@ -44,7 +44,10 @@ setImmediate(()=>vm.runInContext('('+async function(){
  globalThis.MediaRecorder=Recorder;stage.captureStream=capture;$('film').captureStream=capture;
  const before=JSON.stringify(s);activate('camera');activate('filmStart');
  assert(recording);assert(!popup.open);assert.equal(captures.at(-1).length,2);
+ assert.match($('camera').textContent,/停止\n残り30秒/);
+ clipCountdown(recording.deadline-1200);assert.match($('camera').textContent,/残り2秒/);
  activate('camera');await Promise.resolve();assert.equal(menu,'video');assert(!recording);
+ assert.equal($('camera').textContent,'撮影');
  assert.equal(audioRouted.join(),'tap,stop');activate('saveClip');assert.match(saved[1],/\.webm$/);
  activate('back');assert(!clipURL);assert.equal(JSON.stringify(s),before);
  activate('camera');activate('filmStart');activate('book');await Promise.resolve();assert.equal(menu,'book');

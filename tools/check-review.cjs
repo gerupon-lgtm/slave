@@ -99,7 +99,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    assert.equal(await p.locator('[data-act="listen-guest"] small').textContent(),'9　来客');
    assert.equal(await p.locator('[data-act="listen-claws"] small').textContent(),'10　爪切り');
    assert.match(await p.locator('[data-act="listen-assembly"]').textContent(),/説明書は猫の下/);
-   assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣/);
+   assert.match(await p.locator('[data-act="listen-my-tsurugi"]').textContent(),/猫と下僕とラリーと.*猫のMy剣（マイつるぎ）/);
    const showSong=async id=>{
     const button=p.locator('[data-act="listen-'+id+'"]');
     const group=groups.filter({has:button});
@@ -111,6 +111,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     await showSong(id);
     await tap('listen-'+id);await p.waitForFunction(()=>listening?.source?.buffer);
     assert.notEqual(await stopColor(),idleColor,id+' playing');
+    if(id==='my-tsurugi')assert.equal(await p.locator('#tuneStatus').textContent(),'♪ 猫のMy剣（マイつるぎ）');
     assert(await p.evaluate(async id=>{
      const source=listening.source,clip=source.buffer;
      const raw=id==='promotion'?promotionSound():await music.voice(id);

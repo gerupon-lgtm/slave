@@ -10,8 +10,8 @@ const chores={
 const extras={
  karuta:['猫あるあるカルタ・完走',1,'９枚取り終えた！'],
  ball:['猫と下僕とラリーと・完走',1,'最後まで遊んだ！'],mole:['ネズミ争奪戦・完走',1,'最後まで遊んだ！'],
- snack:['おやつ',1,'手から食べた！'],vine:['またたび',1,'またたびを置いた！'],quilt:['布団',1,'すきまを作った！'],
- service:['完璧な給仕',2,'最後まで付き添った！'],returning:['食事の付き添い',1,'食卓に戻った！'],
+ snack:['おやつ',1,'手からおやつを食べた！'],vine:['またたび',1,'またたびを置いた！'],quilt:['布団',1,'すきまを作った！'],
+ service:['完璧な給仕',2,'ごはんを最後まで見守った！'],returning:['食事の付き添い',1,'食卓に戻った！'],
  pet:['なでて満足',1,'満足そうに目を閉じた！'],laprest:['膝を貸す',1,'動かずに耐えた！'],hold:['抱っこ',1,'腕に身を預けた！'],
  sleep:['安眠死守',2,'起こさずに済んだ！'],sand:['猫砂掃除',1,'砂を片づけた！'],prints:['足跡掃除',1,'床を拭いた！'],clean:['トイレの神様',2,'トイレも床もきれい！'],
  safe:['事故予防',2,'小麦粉を守った！'],rescue:['白猫救出作戦',3,'洗って乾かした！'],
@@ -652,27 +652,35 @@ function canStamp(s){
   s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
 function canAnnounce(s){
- // Pause the discovery card while it would cover the door button or a guest.
- if(s.visit?.kind==='guest'||s.scene==='room'&&s.guests?.bell)return false;
+ // Scenes with their own progress display or clock must not show a frozen card.
+ if(s.clip||s.visit||s.quiz||s.jigsaw||s.scene==='boxStory'||s.scene==='room'&&s.guests?.bell)return false;
  return !s.relocation&&!s.thrill&&!s.flow&&!s.match&&!s.chore&&!traySequence(s)&&!s.house?.flehmen&&!(s.scene==='room'&&s.diary.stamp)&&!(s.scene==='kitchen'&&(s.kitchen.mode!=='room'||s.kitchen.run));
 }
 // Only the animation queue is transient. A shift may interrupt an
 // ordinary stamp, but never dismiss a zero result, full card or promotion.
+// Inspecting a parcel during a shift can earn an album bonus before the
+// room can show it. Keep that receipt, even behind an earlier zero result.
 // Preserve the queue boundary when one of those precedes a small award.
 function settleStamps(d,through){
  while(d.stamp&&stampIndex(d)<=through){
   const i=stampIndex(d);
-  if(!faceValue(d,i)||fullStamp(d)){
+  const unseenAlbum=d.stamp.t===0&&(d.stamp.kind.startsWith('album')||d.stamp.kind==='collection');
+  if(unseenAlbum||!faceValue(d,i)||fullStamp(d)){
    d.stamp.beforeWork=through;
    break;
   }
   d.stamp=i+1<d.jobs.length?stampFor(d,i+1):null;
  }
 }
-function watchDiary(s,dt,obscured=false){
+// A new activity ends only the ordinary receipt that was already on screen.
+// Unseen awards, zero results and full cards keep their place in the queue.
+function finishShownStamp(d){
+ if(d.stamp?.t>0&&faceValue(d,stampIndex(d))&&!fullStamp(d))settleStamps(d,stampIndex(d));
+}
+function watchDiary(s,dt,obscured=false,captionBusy=false){
  const d=s.diary;
  if(s.flow)return;
- if(d.stamp&&canStamp(s)&&!obscured&&(d.stamp.t+=dt)>stampDuration(d)){
+ if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy&&(d.stamp.t+=dt)>stampDuration(d)){
   const next=stampIndex(d)+1,through=d.stamp.beforeWork;
   d.stamp=next<d.jobs.length?stampFor(d,next):null;
   if(through!==undefined)settleStamps(d,through);

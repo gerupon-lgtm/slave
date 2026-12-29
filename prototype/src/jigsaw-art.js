@@ -454,7 +454,8 @@ function kitBoard(a,h,m,name){
  const tall=box&&a.stolen>=0&&[1,2].includes(a.order[a.stolen])&&
   (p==='carry'||p==='lunge'||p==='return'&&t<.32||p==='rage'&&t<.58);
  if(tall)drawJigCargo(a,h,m,name);
- if(!box||next<3)jigCat(a,h,m);
+ // Keep the tail in the preparation frame. Gameplay uses the original grip coordinates.
+ if(!box||next<3)jigCat(a,h,box&&p==='ready'?{...m,x:m.x+12}:m);
  if(!tall)drawJigCargo(a,h,m,name);
  if(moving>=0){
   const q=kit[moving];

@@ -8,7 +8,7 @@
 .work button.link{margin:0}
 .work .row{gap:6px;align-items:stretch}
 .work .row button{font-size:14px}
-.workTop{display:flex;gap:10px;align-items:center;background:#17162e;border-radius:10px;padding:7px 10px}
+.workTop{display:flex;gap:10px;align-items:center;background:#17162e;color:#fff6da;border-radius:10px;padding:7px 10px}
 .workBadge{width:68px;flex:none}
 .workTop b,.workTop span{display:block}
 .workTop b,.work .workPay b{color:#ffda83;font-size:17px}
@@ -75,7 +75,6 @@
 .workLetter small{color:#714f43}
 .workLetter span{position:relative;color:#ac9075}
 .workLetter svg{position:absolute;left:50%;top:50%;width:41px;height:41px;transform:translate(-50%,-50%) rotate(-14deg);color:#c64a34;fill:currentColor;opacity:.86}
-.work.phoneBody .workTop{color:#fff6da}
 #popup.inPhone .workExit{display:grid;gap:6px;text-align:center}
 #popup.inPhone .workExit .workTop{text-align:left}
 #popup.inPhone .workExit small{margin-top:10px}

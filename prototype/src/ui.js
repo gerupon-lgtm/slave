@@ -405,7 +405,7 @@ function mealChoice(){
 function reflection(){
  const today=s.day+'日目';
  const count=s.log.filter(line=>line.startsWith(today+'　')).length;
- const prompt=s.day===1?'初めて一緒に過ごした今日、どんなしぐさが心に残った？':
+ const prompt=s.day===1?'今日、心に残ったしぐさは？':
   s.prior?'今朝の様子は昨日とどう違ったかな？　今日、いちばん印象に残ったしぐさは？':
   '昨日は食事を見送ったね。今日はどんなしぐさが心に残った？';
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
@@ -1306,6 +1306,11 @@ function stampCaption(kind,count){
  const [,base,line]=chores[kind];
  return line.replace(/！$/,'。')+(count>base?' 気まぐれで':'　')+'肉球 ＋'+count;
 }
+// A direct response (e.g. end of shift) owns the comment area. Hold the
+// small receipt, not the room clock. A full card has its own canvas.
+function stampCaptionBusy(now){
+ return now<until&&!cleanTrayView(s)&&!(s.diary.stamp&&fullStamp(s.diary));
+}
 function updateStampBadge(shown,zero=false){
  const badge=$('badge');
  const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/'+cardSize;
@@ -1325,7 +1330,8 @@ function hud(){
  const spoken=bubbleFrame?.owner===s?bubbleFrame.text:'';
  const rank=progress(s.diary);
  const pending=room&&s.diary.stamp&&!workDesk(s)&&menu!=='card'?stampFrame(s.diary,rank):null;
- const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
+ const noticeTime=performance.now();
+ const frame=pending&&canStamp(s)&&!readingResume(s)&&!stampCaptionBusy(noticeTime)?pending:null;
  // Ordinary awards already belong to the player. Keep the count in sync
  // with the card as the paws fly. Only the full sheet shows 20/20 first.
  const shown=pending&&pending.landed===undefined?(pending.finished?pending.rank:pending):rank;
@@ -1333,12 +1339,12 @@ function hud(){
  const badge=updateStampBadge(shown,zero);
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
- const noticeTime=performance.now();
  if(!transferToast(noticeTime))bonusToast(noticeTime);
  else $('bonusToast').hidden=true;
  $('name').disabled=!!s.quiz||!room||!!s.flow||!!s.relocation;
  $('name').textContent=(trial?'検証・':'')+s.name;
- const time=s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
+ const time=s.flow?.kind==='dusk'?'その日の夜':
+  s.day+'日目 '+(s.scene==='kitchen'&&s.kitchen.night&&!trial?'深夜':[Math.floor(s.clock/3600)%24,Math.floor(s.clock/60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
  if((!s.gameStart||trial||typeof updateHomeClock!=='function')&&$('time').textContent!==time)$('time').title=$('time').textContent=time;
  $('suspend').hidden=!!trial||!started;
  $('status').textContent=currentCheck&&holdingStampResult()?'結果を表示中\nタップで再開':
@@ -1525,7 +1531,7 @@ function hud(){
  s.scent?scentPanel(s.scent):s.scene==='sniff'?sniffPanel():
  s.napTouch?row(btn('leave','そっと離れる','mint'),['bite','leave'].includes(s.napTouch.pet)?'':canSniff?btn('sniff','猫吸い　あと '+rank.available+' 回','sniff'):sniffHelp):
  s.scene==='food'?row(btn('leave','戻る'),btn('serve',empty?'器に出す':'器に足す',empty?'sun':'mint')):
- s.scene==='toy'?row(gripButton(),btn('leave','片づける')):
+ s.scene==='toy'?row(gripButton(),btn('leave','遊びを終える')):
  s.touch.phase==='content'?row(btn('leave','そっと手を引く','mint')):
  row(btn('leave','部屋に戻る'),petLocked(s.touch)?'':btn('finger',s.finger?'指を引く':'指をさしだす','mint'),!s.finger&&!petLocked(s.touch)?btn('scent','匂いをかぐ','mint'):'')+(canHug?row(btn('hug','抱っこ','mint'),canSniff?btn('sniff','猫吸い\nあと '+rank.available+' 回','sniff mint'):sniffHelp):''))+mealNote;
  if(s.scene==='boxStory'&&s.boxHome.phase==='ask')paintNyamazon($('panel'));

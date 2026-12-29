@@ -65,6 +65,10 @@ function phoneAction(id){
  if(id==='phone'&&s.day===1&&!settlingIn(s))roomFeed().guide.phone=0;
  if(id==='phoneClose')return close();
  if(id==='phoneReturn')return returnPhone();
+ if(id==='phoneDraft'&&menu==='phoneHome'&&s.social?.drafts.length&&socialAvailable(s)){
+  const drafts=s.social.drafts;
+  return drafts.length===1?socialEditor(drafts[0].id):socialDrafts();
+ }
  if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);
  if(id==='phoneChat'){
   if(s.company?.peer?.spoken)return companyInbox();
@@ -97,15 +101,21 @@ function phoneWorkToday(){
 function phoneCaption(){
  const arrow='<i class="phoneChevron"></i>';
  const offer=(id,key,text)=>btn(id,phoneIcon(key)+'<span>'+text+'</span>'+arrow,'phoneOffer');
- const social=s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
-  !s.notices?.list.some(x=>x.key==='social'&&x.read);
- if(social&&settings.hints!==false)return offer('social-menu','social-menu','SNSでお迎えを報告する');
  // The amount shown is the posted salary, not today's estimate or the net change.
  const last=s.finance?.closings?.at(-1);
  if(s.day===2&&last?.day===1){
   const salary=ledgerInfo(s).rows.find(r=>r[0]>last.from&&r[0]<=last.to&&r[3]==='salary')?.[4];
   if(salary>0)return offer('cash-mornings-1','cash-book','家計簿　初給料 ＋'+shortCoins(salary)+'コイン');
  }
+ // Use the keepsake slot only. A draft never spends free time on opening.
+ if(settings.hints!==false&&s.social?.drafts.length&&socialAvailable(s)){
+  const drafts=s.social.drafts;
+  const text=drafts.length>1?'SNSの下書きを選ぶ':drafts[0].left?'下書きの続きを作る':'完成した下書きを見る';
+  return offer('phoneDraft','social-menu',text);
+ }
+ const social=s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
+  !s.notices?.list.some(x=>x.key==='social'&&x.read);
+ if(social&&settings.hints!==false)return offer('social-menu','social-menu','SNSでお迎えを報告する');
  const note=s.day===1?'を迎えた日':anniversary(s)?'のお迎え記念日':'と暮らして'+s.day+'日目';
  return '<div class="phoneKeepsake">'+padPrint+'<span>'+esc(s.name)+note+'</span>'+padPrint+'</div>';
 }

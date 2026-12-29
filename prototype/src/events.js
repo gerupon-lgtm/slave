@@ -550,7 +550,9 @@ function drawLive(now){
  const view=cameraView(s);
  if(viewOwner!==s||s.flow)blend=null;
  else if(lastView&&view!==lastView&&!reduceMotion()){
-  const duration=lastView==='tray'?trayFade*1000:view==='tray'?650:560;
+  // Finger and pet are the same close-up. Keep hand motion in step with its button.
+  const hand=view==='finger'&&lastView==='pet'||lastView==='finger'&&view==='pet';
+  const duration=hand?75:lastView==='tray'?trayFade*1000:view==='tray'?650:560;
   blend={image:pictureOf(stage),start:now,duration};
  }
  viewOwner=s;lastView=s.flow?'':view;
@@ -561,6 +563,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(recording)clipCountdown(now);
  // Resolve a conflict before another shift, task or resumed negotiation can
  // run. Opening the dialog does not write or merge either copy.
  if(!document.hidden&&!popup.open&&interruptedSave()){
@@ -627,7 +630,8 @@ function loop(now){
   const priorClip=s.clip?.phase,priorClipTime=s.clip?.t;
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
-  while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap);dt-=step}
+  const captionBusy=stampCaptionBusy(now);
+  while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap,captionBusy);dt-=step}
   if(s.clip){
    const a=s.clip;
    if(a.phase!==priorClip){

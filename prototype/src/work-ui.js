@@ -429,6 +429,10 @@ function workFrame(dt){
   if(!d.office)d.watching=false; // Answering the door is not private phone use.
   flash(arrival,3.5);save();
  }
+ if(typeof deskCourier==='function'&&deskCourier(s,dt)){
+  doorstepSounds(s);
+  return true;
+ }
  if(!waiting&&!lunch&&typeof salesFrame==='function'&&salesFrame(s))return true;
  // Split at the hour so neither lunch nor the end-of-shift boundary
  // contributes a fraction of an extra minute to the private-use timer.
@@ -473,6 +477,7 @@ function showShiftEnd(){
 }
 function deskMessage(w,d,lunch){
  if(typeof readingResume==='function'&&readingResume(s))return '保存した勤務の続きから再開します。';
+ if(!d.office&&s.guests?.bell?.i===9)return 'シロネコ急便「お届けものです！」　あと'+Math.ceil(s.guests.bell.left)+'秒';
  if(performance.now()<until)return banner;
  if(typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell'))return 'シロネコ急便「お届けものです！」';
  if(w.phase==='ready')return '会社に到着。９時から業務開始です。';
@@ -514,15 +519,17 @@ function workHud(){
  $('camera').disabled=d.office&&!d.watching;
  panel.inert=false;panel.style.opacity='1';
  const delivery=typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell');
+ const courier=!d.office&&s.guests?.bell?.i===9;
  const job=typeof salesAvailable==='function'&&salesAvailable(s);
  const plan=w.sales?.job;
- const key=['desk',job?.id,plan?.status,plan?.at,delivery,w.phase,w.seen,d.watching,d.office,cam?.id,lunch,workOvertime(s),s.watch?.shift?.toy].join();
+ const key=['desk',job?.id,plan?.status,plan?.at,delivery,courier,w.phase,w.seen,d.watching,d.office,cam?.id,lunch,workOvertime(s),s.watch?.shift?.toy].join();
  if(lastPanel!==key){
   lastPanel=key;
   panel.setAttribute('data-scene','desk');
   stage.setAttribute('aria-label',d.office?'会社の机と見守りの小窓':'自宅の机でWeb会議中');
   let buttons='';
   if(delivery)buttons=row(btn('goods-receive','受け取る','sun'),btn('goods-outside','置き配を頼む'));
+  else if(courier)buttons=row(btn('guest-doorstep','玄関へ','sun'),btn('guest-absent','今は出ない'));
   else if(waiting)buttons=row(workButton('start','９時まで進める','sun'),workButton('menu','仕事の予定'));
   else if(d.watching){
    if(d.office){
@@ -555,7 +562,7 @@ if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('po
  if(!workDesk(s)||popup.open)return;
  e.preventDefault();e.stopImmediatePropagation();
  const pt=coord(e);
- if(s.work.phase==='ready'||!s.work.desk.office&&typeof hasPackage==='function'&&hasPackage(s,'bell'))return;
+ if(s.work.phase==='ready'||!s.work.desk.office&&(s.guests?.bell?.i===9||typeof hasPackage==='function'&&hasPackage(s,'bell')))return;
  if(s.work.desk.watching)workAction('work-back');
  else if(s.work.desk.office&&pt.x>=215&&pt.y>=250&&deskCamera(s)||!s.work.desk.office&&pt.y>177)workAction('work-watch');
 },true);

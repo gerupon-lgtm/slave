@@ -79,6 +79,8 @@
 #popup .socialFinal .socialFinish{display:grid;gap:8px}
 #popup .socialFinish .draftReady{text-align:center;margin:0;font-weight:700}
 #popup .socialFinal .socialFinish button{margin:0}
+/* The publish button is locked briefly to prevent an accidental second tap. */
+#popup.inPhone .socialFinal button.sun:disabled{background:#e6cf9b;color:#51415a}
 #popup .socialFinal .socialFinish [aria-pressed=true]{background:#116c63;color:white}
 #popup .socialFinal .socialFinish small{text-align:center;line-height:1.35;font-size:13px}
 #popup .socialSummary p{font-size:14px;margin:5px 0;line-height:1.35}

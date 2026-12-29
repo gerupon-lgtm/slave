@@ -63,6 +63,7 @@ function workLog(w){
 }
 function workDesk(v){
  const w=v?.work;
+ if(v?.visit?.kind==='guest'&&v.visit.i===9)return false;
  return !!(w?.desk&&(w.phase==='ready'&&w.desk.office||w.phase==='shift'||w.phase==='reply'));
 }
 function workLunch(v){return workClock(v)>=720&&workClock(v)<780}
@@ -137,6 +138,7 @@ function workEnd(v,early=false){
  const d=workLog(w);
  d.watching=false;
  workAdvance(v,1080+(office?30:0));
+ if(typeof missFamilyParcel==='function')missFamilyParcel(v);
  if(typeof advanceOrders==='function')advanceOrders(v,office?'office':'home');
  if(d.extra==='yes'&&!early){
   const additional=Math.min(120,Math.floor(workInfo(v).remaining/60)*60);

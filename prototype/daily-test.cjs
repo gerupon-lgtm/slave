@@ -2534,6 +2534,39 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   done();delete say.animate;delete globalThis.matchMedia;performance.now=oldNow;lastLight=-Infinity;
   console.log('Caption pulse, quiet pause, rollover, promotion and reduced motion OK');
  }
+ // A separate activity must not inherit the previous caption or cover the claw count.
+ {
+  const caption=()=>$('say').textContent;
+  startTrial(fresh());homeSave=localStorage.getItem(key);
+  assert(startVisit(s,'snack',0));assert(visitAction(s,'offer'));step(2.5);
+  assert(visitAction(s,'leave'));step(.4);assert.match(caption(),/おやつ.*肉球 ＋1/);
+  witness(s,'selfReturn');assert(clawStart(s,'ready',.99));step(20);
+  assert(!$('albumToast').innerHTML);assert.equal(s.diary.discovery.t,0);
+  activate('clip-toe0');activate('clip-cut');step(1.6);activate('clip-leave');
+  assert.match(caption(),/爪切り.*あと17本/);assert.equal(progress(s.diary).points,1);
+  assert($('albumToast').innerHTML.includes(endings.selfReturn));
+  until=0;step(.2);assert.doesNotMatch(caption(),/おやつ/);assert(!s.diary.stamp);
+  step(discoverySeconds);assert(!s.diary.discovery);done();
+  startTrial(fresh());homeSave=localStorage.getItem(key);
+  complete(s,'service',0);step(.4);assert.match(caption(),/ごはん.*肉球 ＋2/);
+  activate('toy');complete(s,'toy',-1);activate('leave');hud();
+  assert.match(caption(),/猫じゃらし/);assert.equal($('badge').dataset.zero,'yes');
+  assert.equal(progress(s.diary).points,2);done();
+ }
+ // A shift notice holds the receipt, not the reward, the clock or future discoveries.
+ {
+  startTrial(fresh());homeSave=localStorage.getItem(key);
+  assert(workBegin(s,true));$('albumToast').hidden=true;
+  assert(workEnd(s));showShiftEnd();
+  for(const id of ['alone','stayed','early','called','selfReturn'])witness(s,id);
+  const time=s.clock;
+  for(let i=0;i<80;i++)tick(s,.04,false,stampCaptionBusy(performance.now()));
+  hud();assert.match($('say').textContent,/終業報告/);
+  assert(s.clock>time);assert.equal(s.diary.stamp.t,0);assert.equal(progress(s.diary).points,2);
+  until=0;step(.2);assert.match($('say').textContent,/図鑑が5件.*肉球 ＋2/);
+  step(2);assert(!s.diary.stamp);assert.equal(progress(s.diary).points,2);
+  assert(!$('albumToast').hidden&&$('albumToast').innerHTML.includes(endings.alone));done();
+ }
  // A normal award uses the overlay even if an older save requested paper.
  {
   for(const [grade,n] of [[-1,0],[0,1],[1,2],[5,6]]){
@@ -3512,7 +3545,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }else{
    for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
    assert.equal(atDoor(v),i);
-   if(i<9)workAdvance(v,guestArrivalAt(v,i));
+   workAdvance(v,guestArrivalAt(v,i));
    tickDoorstep(v,.01,()=>roll);
   }
   assert(valid(v));return v;

@@ -35,6 +35,7 @@ function clawMorning(v){
 }
 function clawStart(v,phase='ready',roll=Math.random()){
  if(!canVisit(v)||phase==='ready'&&clawBlocked(v))return false;
+ finishShownStamp(v.diary);
  stopActivity(v);v.target=null;v.holding=0;v.greeting=20;delete v.house.dodge;
  const n=v.nails??={cut:[],last:v.day,angry:0};
  const next=Array.from({length:18},(_,i)=>i).find(i=>!n.cut.includes(i));
