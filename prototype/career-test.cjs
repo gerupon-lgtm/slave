@@ -6,10 +6,10 @@ const code=files.map(id=>fs.readFileSync(__dirname+'/src/'+id+'.js','utf8')).joi
 new Function('assert',code+'\n('+function check(){
  const copy=x=>JSON.parse(JSON.stringify(x));
  const ensure=v=>assert(valid(copy(v)),JSON.stringify([v.day,v.work,v.budget]));
- // Same score thresholds and bonus. Honors use only the immutable settled jobs.
+ // A single assignment can still earn a prize, but cannot activate rate grading.
  const row=(kind,points,delegated=false)=>({kind,points,delegated});
  const job=row('order',2),big=row('sales',3),partial=row('order',1);
- const earned=(...jobs)=>({...careerTally(jobs),jobs,awardVersion:2});
+ const earned=(...jobs)=>({...careerTally(jobs),jobs,awardVersion:3});
  const legacy=({awardVersion,...rest})=>rest;
  const previous=earned(job,job,job,job);
  assert.equal(previous.grade,'S');assert.equal(previous.adjust,3);
@@ -32,10 +32,23 @@ new Function('assert',code+'\n('+function check(){
  assert.equal(careerHonors(saved,1).souvenir,'高級ボールペン');
  assert.deepEqual(careerHonors(saved).titles,['営業部特別賞','パーフェクト賞','皆勤対応賞','自己最高記録']);
  assert.deepEqual(saved,[previous,good,best]);
- // Relative awards are independent of S. 6/8, 8/10 and 9/10 are all
- // possible without changing appraisal thresholds or payroll.
+ assert.equal(earned().grade,'B');
+ assert.equal(earned(big).grade,'B');
+ assert.equal(careerHonors([earned(big)]).gift,'shield');
+ assert.equal(earned(big,row('order',0,true)).grade,'B');
+ assert.equal(earned(big,row('order',0)).grade,'A');
+ assert.equal(earned(job,partial).grade,'S');
+ assert.equal(earned(partial,partial).grade,'A');
+ assert.equal(earned(partial,row('sales',1)).grade,'B');
+ assert.equal(earned(job,job,row('order',-1,true)).grade,'A');
+ assert.equal(earned(job,job,row('call',-1,true)).grade,'B');
+ assert.equal(earned(job,job,row('order',-1),row('memo',0)).grade,'B');
+ assert.equal(earned(job,big,row('order',0)).grade,'A');
+ assert.equal(earned(job,job,job,row('sales',0)).grade,'A');
+ assert.equal(earned(job,job,big,row('sales',0)).grade,'A');
  const six=earned(job,job,partial,partial);
- assert.equal(six.grade,'A');assert.equal(six.adjust,2);
+ assert.equal(six.grade,'S');assert.equal(six.adjust,3);
+ assert.equal(careerTally(six.jobs,false).grade,'A');
  assert.equal(careerHonors([six]).gift,'pen');
  assert.equal(careerHonors([earned(job,job,job,partial,partial)]).gift,'pen');
  assert.equal(careerHonors([earned(job,job,job,job,partial)]).gift,'shield');
@@ -96,12 +109,12 @@ new Function('assert',code+'\n('+function check(){
   return result;
  }
  const S=[['pitch',3],['flow',2],['demo',3]];
- const A=[['call',3],['load',2]];
+ const A=[['call',3],['load',0]];
  const D=[['call',-2],['demo',-2]];
  {
   const v=game('S'),h=v.work.career.history[0];
-  assert.equal(h.awardVersion,2);
-  h.awardVersion=3;
+  assert.equal(h.awardVersion,3);
+  h.awardVersion=4;
   assert(!valid(copy(v)));
   delete h.awardVersion;
   ensure(v);
@@ -109,8 +122,29 @@ new Function('assert',code+'\n('+function check(){
   assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield','mug']);
   period(v,S);
   assert.deepEqual(v.work.career.history[0],original);
-  assert.equal(v.work.career.history[1].awardVersion,2);
+  assert.equal(v.work.career.history[1].awardVersion,3);
   assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield']);
+ }
+ // Restoring a 6/8 A from either legacy format must not grant retroactive
+ // S pay or an SS promotion. Only the following period uses the new rule.
+ for(const version of [undefined,2]){
+  const v=game(),jobs=[['proof',2],['load',2],['meet',1],['memo',1]];
+  period(v,jobs);
+  const h=v.work.career.history[0];
+  assert.equal(h.grade,'S');
+  if(version)h.awardVersion=version;else delete h.awardVersion;
+  assert(!valid(copy(v)));
+  h.grade='A';h.adjust=2;ensure(v);
+  const before=copy(h),restored=copy(v),pay=period(restored,jobs);
+  assert.equal(pay.bonus,18+2+3);
+  assert.deepEqual(restored.work.career.history[0],before);
+  assert.equal(restored.work.career.history[1].grade,'S');
+  assert.equal(careerRecommendation(restored),'support');
+ }
+ {
+  const v=game(),jobs=[['proof',2],['memo',1]];
+  period(v,jobs);period(v,jobs);
+  assert.equal(careerRecommendation(v),'lead');
  }
  // A home cameo and the regular meeting share one row in the minutes,
  // regardless of order. A client on their own cannot promote the cat.
@@ -144,9 +178,11 @@ new Function('assert',code+'\n('+function check(){
    }
   }
  }
- for(const [n,grade] of [[-4,'D'],[-3,'C'],[-1,'C'],[0,'B'],[4,'B'],[5,'A'],[7,'A'],[8,'S']]){
+ for(const [n,grade] of [[-4,'D'],[-3,'C'],[-1,'C'],[0,'B'],[4,'A'],[5,'A'],[7,'A'],[8,'S']]){
   const job=['memo',Math.sign(n)],v=game();period(v,Array(Math.abs(n)).fill(job));
   assert.equal(careerInfo(v).history[0].grade,grade);
+  const byPoints=game();period(byPoints,Array(Math.abs(n)).fill(['call',Math.sign(n)]));
+  assert.equal(careerInfo(byPoints).history[0].grade,n===4?'B':grade);
  }
  for(const [id,win] of Object.entries(careerPoints)){
   for(const n of [-2,-1,0,1,2,3]){

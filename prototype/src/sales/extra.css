@@ -17,6 +17,7 @@
 .memoRow{display:grid;grid-template-rows:22px 49px;gap:2px}
 .memoSpeech{position:relative;align-self:center;border-radius:10px;line-height:1.4;margin-left:14px;padding:13px 10px;background:#e1f1e4;color:#214334}
 .memoSpeech::before{content:"";position:absolute;left:-8px;top:14px;border:7px solid transparent;border-right-color:#e1f1e4;border-top-color:#e1f1e4}
+.memo[aria-live]:not(:has(:nth-child(4)))::after{content:'・・・';align-self:center;justify-self:start;margin-left:14px;padding:6px 10px;border-radius:10px;background:#e1f1e4;color:#396752}
 .boxgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .boxgrid.four button{font-size:14px;padding-inline:1px}
 .order-head button{height:39px;padding:3px 11px 6px;font-size:15px}

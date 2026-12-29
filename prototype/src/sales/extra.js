@@ -22,7 +22,7 @@ function makeOrder(){
    '<div class="boxgrid">'+slots+'</div><div class="order-tools"><span>箱を選ぶ</span><button data-pick="undo" '+(chosen.length?'':'disabled')+'>１つ戻す</button></div><div class="boxgrid'+(packs.length===4?' four':'')+'">'+packs.map((v,i)=>'<button data-pick="'+i+'" '+(chosen.length===3?'disabled':'')+'>'+part(i)+'入り</button>').join('')+'</div></div>'}
  }
  return {request:unit[0]+target+unit[1]+'の注文だよ。<br>３箱に分けて仕入れてね。',view,pick(id){if(id==='undo')chosen.pop();else if(id==='hint'&&!taskLevel)hint=true;else if(chosen.length<3&&/^[0-3]$/.test(id)&&+id<packs.length)chosen.push(+id)},
-  catTip(){return part(solution[0])+'入りの箱にすりすり。'},
+  catTip(){return 'ヒント　'+part(solution[0])+'入りを１箱使えるよ。'},
   commit:()=>chosen.length===3,
   result(){
    const n=sum(chosen),delta=n-target,done=chosen.length===3,ok=!delta&&done;
@@ -53,20 +53,33 @@ function makeMemo(){
  ]:[
   'もしもし、'+values[0]+'です。',values[1]+'を'+oldCount+'お願いします。','やっぱり'+values[2]+'でお願いします！'
  ];
+ // Use the same elapsed time as the job. A pause, visit or reload cannot
+ // rush the caller. Older saves may already have opened the memo earlier.
+ const resumedMemo=opts.saved?.actions?.some(([,id])=>id==='!');
+ const heard=t=>resumedMemo||t>=2.8?3:t>=1.4?2:1;
+ const speech=line=>'<div class="memoSpeech">'+line+'</div>';
  let write=false;
  return {
   request:opts.reorder?'前の対応が好評だったよ。<br>'+escapeText(opts.reorder)+'から、また注文だ。':undefined,
-  view(){
+  view(t=0){
    const who='下僕';
    const note=write?'さっきの注文をメモしよう。<br>３つの欄を１つずつ選んでね。':opts.reorder?'「先日は助かりました！」<br>また注文をくれるそうだ。':'お客様から注文の電話だ。<br>最後の内容を覚えよう。';
-   const rows=!write?lines.map(line=>'<div class="memoSpeech">'+line+'</div>').join(''):labels.map((name,i)=>'<div class="memoRow"><div class="memoLabel"><b>'+name+'</b><span>'+(selected[i]!==-1?'✓':'')+'</span></div>'+
+   const rows=!write?lines.slice(0,heard(t)).map(speech).join(''):labels.map((name,i)=>'<div class="memoRow"><div class="memoLabel"><b>'+name+'</b><span>'+(selected[i]!==-1?'✓':'')+'</span></div>'+
      '<div class="memoChoice">'+groups[i].map((s,j)=>'<button data-pick="'+'abc'[i]+j+'" aria-pressed="'+(selected[i]===j)+'">'+s+'</button>').join('')+'</div></div>').join('');
-   return {speaker:who,say:note,action:write?'上司にメモを渡す':'メモを書く',ready:!write||!selected.includes(-1),
-    html:'<div class="memo"><div class="memoTitle">'+icon('memo')+(write?'受注メモ':'お客様（電話）')+'</div>'+rows+'</div>'}
+   return {speaker:who,say:note,action:write?'上司にメモを渡す':'メモを書く',ready:write?!selected.includes(-1):heard(t)===3,
+    html:'<div class="memo"'+(write?'':' aria-live="polite"')+'><div class="memoTitle">'+icon('memo')+(write?'受注メモ':'お客様（電話）')+'</div>'+rows+'</div>'}
+  },
+  paint(panel,t){
+   if(write)return;
+   const call=panel.querySelector('.memo'),count=heard(t);
+   const shown=call.childElementCount-1;
+   if(shown>=count)return;
+   call.insertAdjacentHTML('beforeend',lines.slice(shown,count).map(speech).join(''));
+   if(count===3)document.querySelector('[data-action="commit"]').disabled=false;
   },
   pick(id){if(write&&/^[abc][0-2]$/.test(id))selected['abc'.indexOf(id[0])]=+id[1]},
   solution(){return answer.map((n,i)=>'abc'[i]+n)},
-  commit(){if(!write){write=true;return false}return !selected.includes(-1)},
+  commit(t=0){if(!write){write=heard(t)===3;return false}return !selected.includes(-1)},
   result(){
    const hits=selected.filter((v,i)=>v===answer[i]).length;
    const missing=labels.filter((_,i)=>selected[i]!==answer[i]);

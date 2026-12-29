@@ -34,7 +34,8 @@ function addSalesChecks(add){
    const days=[[1,2,4,5,8,9,11],[15,16,18,22,23,25],[29,31,36,39,40]];
    for(const [i,entries] of periods.entries()){
     const jobs=entries.map(([kind,points,delegated=false],j)=>({day:days[i][j],kind,points,delegated}));
-    Object.assign(v.work.career.history[i],{jobs,score:careerTally(jobs).score});
+    const {score,grade,adjust}=careerTally(jobs);
+    Object.assign(v.work.career.history[i],{jobs,score,grade,adjust});
    }
    careerPlace(v,'home','mug');careerPlace(v,'office','shield');
    if(office){
@@ -59,7 +60,7 @@ function addSalesChecks(add){
  });
  for(const [id,label,grades] of [['review','業績と査定の内訳','AS'],['lead','二階級特進の打診','SS'],
   ['support','地方営業所の応援','AA'],['poor','へき地への転勤','DD']]){
-  add('job-'+id,label,id==='review'?'20勤務日目の査定から賞状を開けます。８点満点でＳと特別賞です。':'上司の打診から条件を見て、物件を内見できます。',v=>{
+  add('job-'+id,label,id==='review'?'10勤務日目は２件担当、達成率50％でＡ。20勤務日目は８点満点でＳと特別賞です。':'上司の打診から条件を見て、物件を内見できます。',v=>{
    home(v);careerFixture(v,grades);
    if(id!=='review')branchTrial(v,id);
   });

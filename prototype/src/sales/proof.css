@@ -345,6 +345,9 @@ main.desk:not(.wide).compact #scene{max-height:390px;background:#33263d}
 .guide{display:flex;align-items:center;justify-content:center;gap:15px;text-align:center;font-size:14px}
 .guide span{display:inline-flex;gap:5px;align-items:center}
 .guide i{box-shadow:0 0 0 1px #fff2bb65}
+.stroke.duplicate{color:#655187}
+.stroke.duplicate i,.guide .repeat i{background:#655187}
+.guide:has(.repeat){gap:7px;font-size:13px}
 #main .stat em b.on{background:#e63f51;border-color:#fcb8b8}
 #main .proofBar #message>div:last-child{font-size:14px}
 #main.graded{grid-template-rows:56px 291px 76px minmax(0,1fr)}

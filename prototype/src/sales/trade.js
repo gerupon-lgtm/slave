@@ -18,7 +18,7 @@ const unit=1,standard=3,limit=n=>n===base?cap:2,allowed=n=>n>=base&&n<=max;
 const count=n=>(n*100).toLocaleString('ja-JP'),cash=n=>n+' コイン',signed=n=>n>0?'＋'+n:n<0?'−'+(-n):'±０';
 const best=Math.max(base*(cap-unit),max*(2-unit))-fixed;
 let price=2,qty=base,attempts=0,tally=base,screen='start',from='request',heard=false;
-const profit=()=>qty*(price-unit)-fixed,score=n=>n>0?3:n<0?-2:1;
+const profit=(rate=price)=>qty*(rate-unit)-fixed,score=n=>n>0?3:n<0?-2:1;
 const brief=opts.reorder?store+'からご指名です。<br>またチラシを頼みたいそうです。':store+'から注文の相談です。<br>開店チラシ、'+count(base)+'枚。';
 const btn=(id,title,cls='',attr='')=>'<button type="button" data-action="'+id+'" class="'+cls+'" '+attr+'>'+title+'</button>';
 const row=(...x)=>'<div class="row">'+x.join('')+'</div>',cta=(...x)=>'<div class="ctas">'+x.join('')+'</div>';
@@ -117,11 +117,11 @@ function show(id){
      tri('利益',signed(same),signed(same),(same<0?'loss':'hi')+' divider'),'compareSheet')+
    cta(btn('result','結果に戻る','sun'),btn('learn','レクチャーに戻る','plain'));
  }else if(id==='no'){
-  mood='no';const last=attempts>=3;
+  mood='no';const last=attempts>=3,rate=limit(qty),revised=profit(rate);
   msg(last?ending:'再交渉',person,last?'今回は予算が合いませんね。<br>またの機会にお願いします。':(qty>base?'本店の分も一緒なら、':'駅前店だけなら、')+'<br>100枚'+limit(qty)+'コインが上限です。');
   content=last?card('今回は不成立','提案３回',line('注文数',units)+line('最終提案',cash(cmp.quote))+line('業績評価','±０','hi','divider'))+finished():
-    card('単価の相談','残り '+(3-attempts)+' 回',line('注文数',units)+line('こちらの提案','100枚 '+price+'コイン')+line('店長の希望','100枚 '+limit(qty)+'コイン','hi','divider profit'))+
-    cta(btn('counter','希望額で見積もり直す','sun'),row(btn('offer','条件を変える'),btn('pass','見送る')));
+    card('単価の相談','残り '+(3-attempts)+' 回',line('注文数',units)+line('こちらの提案','100枚 '+price+'コイン')+line('希望額での利益',signed(revised)+' コイン',revised<0?'loss':'hi','divider profit'))+
+    cta(btn('counter','100枚'+rate+'コインで再提案','sun'),row(btn('offer','条件を変える'),btn('pass','見送る')));
  }else if(id==='skipped'){
   scene='report';mood=best<0?'win':'';
   msg(ending,'上司',best<0?'この予算では何枚でも赤字だ。<br>見送って正解だね。':'次は予算と枚数を聞いてみよう。');
@@ -156,7 +156,8 @@ function show(id){
  '</div><div id="say" aria-live="polite"><strong class="'+(person==='上司'?'boss':'')+'">'+(id==='result'&&!manager?'商談後　':'')+person+'</strong><div>'+quote+'</div></div>'+
  '<section>'+content+'</section>';
  const redraw=t=>drawFrame($('art'),scene,t,mood);
- redrawArt=()=>redraw(workTime.now());size();redraw(mins);workTime.mount(redraw);
+ redrawArt=()=>redraw(workTime.now());size();redraw(mins);
+ workTime.mount(redraw,id==='agree'||id==='pass'&&passFrom==='agree');
 }
 let passFrom='offer';
 function act(id){
@@ -164,7 +165,7 @@ function act(id){
  const [mode,val]=id.split('-');
  if(id==='listen'){heard=true;workSound.fx('idea')}
  if(id==='plea')workSound.fx('plea');
- if(['offer','joint','both','single','counter','change'].includes(id))workSound.fx('flip');
+ if(['offer','joint','both','single','change'].includes(id))workSound.fx('flip');
  if(['q','p','t'].includes(mode)){
   if(mode==='q')qty=+val;if(mode==='p')price=+val;if(mode==='t')tally=+val;
   workSound.fx('tick');show(screen);document.querySelector('[data-action="'+id+'"]')?.focus({preventScroll:true});return;
@@ -174,7 +175,7 @@ function act(id){
   from=id;qty=price=0;
   return show('offer')
  }
- if(id==='counter'){price=limit(qty);return show('offer')}
+ if(id==='counter'){price=limit(qty);id='send'}
  if(id==='send'){
   // A quantity check is not a rejected price proposal.
   if(qty>base&&!heard){

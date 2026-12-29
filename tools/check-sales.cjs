@@ -29,13 +29,25 @@ async function run(browser,width,height){
   await page.waitForFunction(()=>menu==='title'&&popup.open);
   const edition=await page.evaluate(()=>testEdition);
   assert.deepEqual(await page.evaluate(()=>{
-   const goal=(score,id,phase='shift',days=1)=>salesGoal({score,untilReview:days,history:[],jobs:[]},
-    {phase,duty:true,engaged:true,sales:{job:id?{id,status:phase==='done'?'done':'planned'}:null}});
-   return [goal(5,'sales'),goal(5,'memo'),goal(5,'sales','done'),goal(5,null),goal(8,'memo','shift',3),goal(12,'call')];
-  }),['最後の依頼でＳのチャンス！','今期最後の依頼　最大＋2点','今期の依頼はすべて終了','今期の依頼はすべて終了','Ｓ査定の基準に到達','今期最後の依頼　最大＋3点']);
+   const goal=(values,id,phase='shift',days=1)=>{
+    const jobs=values.map(points=>({kind:'memo',points,delegated:false}));
+    return salesGoal({...careerTally(jobs),untilReview:days,history:[],jobs},
+     {phase,duty:true,engaged:true,sales:{job:id?{id,status:phase==='done'?'done':'planned'}:null}});
+   };
+   const five=[2,2,1,0];
+   return [goal(five,'sales'),goal(five,'memo'),goal(five,'sales','done'),goal(five,null),goal([2,2,2,2],'memo','shift',3),goal([2,2,2,2,2,2],'call'),
+    goal([2],'memo'),goal([1],'memo'),goal([2,1],null,'shift',2),goal([1,1],null,'shift',2),goal([2],null,'shift',2)];
+  }),['最後の依頼でＳのチャンス！','今期最後の依頼　最大＋2点','今期の依頼はすべて終了','今期の依頼はすべて終了','Ｓ査定の基準に到達','今期最後の依頼　最大＋3点',
+   '最後の依頼でＳのチャンス！','最後の依頼でＳのチャンス！','Ｓ査定の基準に到達','Ｓまであと1点','あと１件担当で達成率も査定に']);
+  assert.deepEqual(await page.evaluate(()=>{
+   const jobs=Array.from({length:2},()=>({kind:'memo',points:2,delegated:false}));
+   const c={jobs,...careerTally(jobs),untilReview:1},w={phase:'shift',duty:true,sales:{job:{id:'call',status:'offered'}}};
+   const a=salesProgress(c,w);
+   return [c.grade,a.grade,a.max,a.percent];
+  }),['S','A',7,57]);
   assert.deepEqual(await page.evaluate(()=>{
    const jobs=Array.from({length:4},()=>({kind:'order',points:2,delegated:false}));
-   const c={jobs,score:8,untilReview:1,history:[]},w={phase:'shift',duty:true,engaged:true,sales:{job:{id:'call',status:'offered'}}};
+   const c={jobs,...careerTally(jobs),untilReview:1,history:[]},w={phase:'shift',duty:true,engaged:true,sales:{job:{id:'call',status:'offered'}}};
    const last=salesRate(salesProgress(c,w));
    w.sales.job.status='done';
    const finished=salesRate(salesProgress(c,w));
@@ -57,7 +69,12 @@ async function run(browser,width,height){
   await frame.locator('[data-action=begin]').waitFor();
   await snap('ready');
   await pick('pace-0');await pick('begin');await page.waitForTimeout(500);
+  assert.equal(await frame.locator('.memoSpeech').count(),1);
+  assert(await frame.locator('[data-action=commit]').isDisabled());
+  await frame.locator('.memoSpeech').nth(2).waitFor({timeout:10000});
+  assert.equal(await frame.locator('.memoSpeech').count(),3);
   await pick('commit');await frame.locator('[data-pick="a0"]').click();
+  assert.equal(await frame.locator('.memoSpeech').count(),0);
   await pick('pause');
   const saved=await page.evaluate(()=>[s.clock,s.work.sales.job.saved,problem,valid(s)]);
   assert.equal(saved[2],'');assert(saved[3]);assert.equal(saved[1].actions.length,2);
@@ -97,7 +114,14 @@ async function run(browser,width,height){
      if(id==='recovery')assert(await page.evaluate(()=>workInfo(s).untilRank===8&&careerInfo(s).untilReview===7&&workInfo(s).untilBonus===17));
      if(id==='review'){
       const before=await page.evaluate(()=>JSON.stringify(s.work.career));
+      await tap('work-criteria');await snap('criteria');
+      assert(await page.evaluate(()=>phoneSheet.nav.hidden&&popup.textContent.includes('２件以上を自分で担当')));
+      await page.locator('.phoneTop button').first().click();
+      await tap('work-period-0');await snap('first');
+      assert(await page.evaluate(()=>popup.textContent.includes('査定 A')&&popup.textContent.includes('達成率 50％')));
+      await page.locator('.phoneTop button').first().click();
       await tap('work-period-1');await tap('work-honors-1');await snap('award');
+      assert(await page.locator('.salesPeek .workBadge').isVisible());
       assert(await page.evaluate(()=>popup.textContent.includes('パーフェクト賞')&&
         popup.textContent.includes('皆勤対応賞')&&popup.textContent.includes('自己最高記録')&&
         popup.textContent.includes('化粧箱入りの盾')&&popup.textContent.includes('営業部特別賞')&&valid(s)));
@@ -111,6 +135,9 @@ async function run(browser,width,height){
       assert(await page.evaluate(()=>phoneSheet.nav.hidden&&valid(s)));
       await tap('work-placeGift-home-pen');
       await snap(id+'-placed');
+      const card=page.locator('.giftChoice').filter({hasText:'高級ボールペン'});
+      assert.equal(await card.locator('.displayed').textContent(),'自宅に飾っています');
+      assert.equal(await card.locator('[data-act="work-placeGift-home-pen"]').textContent(),'自宅から外す');
       assert.deepEqual(await page.evaluate(()=>s.awardDesks),{home:'pen',office:'shield'});
       await tap('work-placeGift-home-shield');
       assert.deepEqual(await page.evaluate(()=>s.awardDesks),{home:'shield'});

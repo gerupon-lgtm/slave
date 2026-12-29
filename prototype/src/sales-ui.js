@@ -36,7 +36,7 @@ function salesFrame(v){
 }
 function salesShortcut(j){
  const c=careerInfo(s),warn=!c.handled&&c.count>=3;
- const after=careerTally([...c.jobs,{points:-1,delegated:true}]);
+ const after=careerTally([...c.jobs,{kind:j.id,points:-1,delegated:true}]);
  const planned=j.status==='planned';
  display('work','<section class="work phoneBody">'+heading(planned?'次の依頼':'勤務を終える前に')+'<div class="workTop">'+workBadge()+'<div><b>'+salesTitle(s,j)+'</b>'+
   '<span>'+(planned?workAt(j.at)+'ごろ':'届いています')+'</span></div></div>'+
@@ -49,6 +49,7 @@ function salesShortcut(j){
 function salesAction(op,n){
  if(op==='honors')return salesCertificate(n);
  if(op==='reviews')return salesReviews();
+ if(op==='criteria')return salesCriteria();
  if(op==='period')return salesPeriod(n);
  if(op==='delegate')return workDeskAction('delegate');
  const j=salesPlan(s);
@@ -141,7 +142,9 @@ function salesProgress(c,w){
  const job=w.sales?.job;
  const pending=job&&job.status!=='done'&&w.phase!=='done'&&w.duty?careerPoints[job.id]:0;
  const last=c.untilReview===1&&w.duty;
- return {...careerAchievement(c.jobs,pending?job.id:undefined),pending,last};
+ const a=careerAchievement(c.jobs,pending?job.id:undefined);
+ // Pending work contributes to the maximum, never to handled assignments.
+ return {...a,pending,last,grade:careerGrade(a.score,a.max,c.handled)};
 }
 function salesGoal(c,w,a=salesProgress(c,w)){
  if(a.last){
@@ -149,13 +152,26 @@ function salesGoal(c,w,a=salesProgress(c,w)){
    return c.history.length&&c.score>careerBest(c.history)?'自己最高記録を更新！':'今期の依頼はすべて終了';
   }
   if(!a.pending)return '今夜の査定で確定';
-  for(const [limit,label] of [[8,'Ｓ'],[5,'Ａ']]){
-   if(c.score<limit&&c.score+a.pending>=limit)return '最後の依頼で'+label+'のチャンス！';
-  }
+  const {A,S}=careerTargets(a.max,c.handled+1);
+  if(a.grade!=='S'&&c.score+a.pending>=S)return '最後の依頼でＳのチャンス！';
+  if(!['S','A'].includes(a.grade)&&c.score+a.pending>=A)return '最後の依頼でＡのチャンス！';
   return '今期最後の依頼　最大＋'+a.pending+'点';
  }
- if(c.score<8)return (c.score<5?'Ａまであと'+(5-c.score)+'点　':'')+'Ｓまであと'+(8-c.score)+'点';
+ if(c.handled<2)return (c.handled?'あと１件':'２件')+'担当で達成率も査定に';
+ const {A,S}=careerTargets(a.max,c.handled);
+ if(c.score<S)return (c.score<A?'Ａまであと'+(A-c.score)+'点　':'')+'Ｓまであと'+(S-c.score)+'点';
  return 'Ｓ査定の基準に到達';
+}
+function salesCriteria(){
+ const c=careerInfo(s),a=salesProgress(c,workInfo(s));
+ const remaining=c.handled>=2&&a.grade!=='S'?'<small class="salesToS">Ｓまで　８点へあと'+(8-c.score)+'点／75％へあと'+(a.excellent-c.score)+'点</small>':'';
+ workPage('査定のしくみ','<div class="workTop">'+workBadge()+
+  '<div><b>10勤務日ごとに査定</b><span>２件以上を自分で担当すると<br>達成率でもＡ・Ｓを狙えます。</span></div></div>'+remaining+
+  '<div class="salesRules"><b>Ｓ　８点 または 達成率75％以上</b><b>Ａ　５点 または 達成率50％以上</b>'+
+  '<small>Ｂ　０～４点　 Ｃ　−１～−３点<br>Ｄ　−４点以下</small></div>'+
+  '<p>点数と達成率の高いほうで判定。<br>達成率 ＝ 今期の点数 ÷ 全依頼の満点</p>'+
+  '<small>お任せも満点に含み、１件につき−１点。依頼が増えると必要な点数も変わります。</small>'+
+  '<p>Ａ以上で、私用による昇進の遅れを１日取り戻せます。遅刻は対象外です。</p>',false,'reviews',salesCriteria);
 }
 function salesRate(a){
  if(!a.max)return '';
@@ -179,19 +195,20 @@ function salesReviews(){
    (c.report?'今日は本社報告で自由時間 −60分':'週２日は本社報告で自由時間 −60分')+'</p>':'';
  const held=c.personal+c.late+c.unknown;
  const finalDay=c.untilReview===1&&w.duty;
- const goal=!w.nextRank||!c.personal?'':c.score>=5?'査定で延期を１日解消予定':finalDay?'':
-  !c.handled&&c.count>=4?'全件お任せでＤ　次の依頼に挑戦しよう':'あと'+(5-c.score)+'点で延期を１日解消';
+ const a=salesProgress(c,w),target=salesGoal(c,w,a);
+ const goal=!w.nextRank||!c.personal?'':careerAdjust[a.grade]>0?'査定で延期を１日解消予定':finalDay?'':
+  !c.handled&&c.count>=4?'全件お任せでＤ　次の依頼に挑戦しよう':'Ａ以上で延期を１日解消';
  const progress=w.nextRank?'<p>'+workRankLabel(w)+
   (held?'<small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+'</p>':'';
- const a=salesProgress(c,w),target=salesGoal(c,w,a);
  const showGifts=Object.values(careerCollection(s)).some(Boolean);
  const history=c.history.slice(-3).reverse().map((h,i)=>workButton('period-'+(c.history.length-1-i),
   '<span>'+h.service+'勤務日目</span><span>'+h.grade+'　'+salesPoints(h.score)+'点</span>'+
   (h.recovered?'　延期解消':'')+(careerHonors(c.history,c.history.length-1-i)?'　表彰':'')+' ›')).join('');
  workPage('営業部の業績','<div class="workTop salesSummary">'+workBadge()+'<div>'+
   (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
-  '<span>'+salesDeadline(c,w)+'</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+c.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
-  workButton('period-'+c.history.length,'担当 '+c.handled+'件 ／ 依頼 '+c.count+'件　内訳 ›','mint')+
+  '<span>'+salesDeadline(c,w)+'</span><span>今期 '+salesPoints(c.score)+'点　仮評価 '+a.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
+  '<div class="reviewActions">'+workButton('period-'+c.history.length,'内訳　担当 '+c.handled+'／'+(c.count+Number(!!a.pending))+'件','mint')+
+  workButton('criteria','査定のしくみ')+'</div>'+
   progress+(w.phase==='done'&&w.bonus?'<p>明朝の賞与 '+w.bonus+'コイン</p>':
    '<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+' コイン　確定済みの査定を反映</small></p>')+
   (history?'<h3>前回までの査定</h3><div class="salesHistory">'+history+'</div>':'')+
@@ -204,15 +221,17 @@ function salesPeriod(n){
  const a=h?careerAchievement(jobs):salesProgress(c,workInfo(s));
  const detail=jobs.map(j=>'<p class="salesDetail">'+j.day+'日目　'+salesTitles[j.kind]+'　'+
   (j.delegated?'お任せ ':'')+salesPoints(j.points)+'点'+'</p>').join('');
- workPage(title,'<div class="workTop salesPeriod">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||c).grade+
+ workPage(title,'<div class="workTop salesPeriod">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||a).grade+
    '　'+salesPoints((h||c).score)+'点</b><span>'+(h?'賞与 '+salesPoints(h.adjust)+' コイン'+(h.recovered?'　延期１日解消':''):
     salesDeadline(c,workInfo(s)))+'</span>'+
    (a.max?'<small>'+(h?'':'暫定')+'達成率 '+a.percent+'％　'+a.score+' / '+a.max+'点</small>':'')+'</div></div>'+
    (honors?workButton('honors-'+n,'賞状を見る　'+honors.titles[0]+'　›','mint'):'')+
    (h?'<p>上司「'+careerComment[h.grade]+'」</p>':'')+
-   (detail||'<p>今期の依頼はまだありません。</p>')+
+   (detail||(!a.pending?'<p>今期の依頼はまだありません。</p>':''))+
+   (a.pending?'<p class="salesDetail">未対応　'+salesTitles[s.work.sales.job.id]+'　最大＋'+a.pending+'点</p>':'')+
    (h?'':'<small>部分正解 ＋１点、成果なしの時間切れ・お任せ −１点。'+(c.handled?'':'<br>４件以上すべてお任せならＤです。')+'</small>')+
-   '<small class="reviewGuide">Ａは５点から、Ｓは８点から。<br>Ａ以上で私用の延期を１日解消。<br>遅刻は対象外です。</small>'+
+   '<small class="reviewGuide">'+(h&&h.awardVersion!==3?'当時の査定は点数のみ。Ａ５点、Ｓ８点から。':
+    'Ａ５点・Ｓ８点から。自分で２件以上担当すると、達成率50％でＡ、75％でＳも対象。')+'</small>'+
    row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):''),
    false,'reviews',()=>salesPeriod(n));
 }
@@ -230,11 +249,12 @@ function salesCertificate(n){
  if(!a)return salesReviews();
  const [main,...other]=a.titles;
  const result=h.jobs.filter(j=>!j.delegated).length+'件担当　'+h.score+' / '+a.achievement.max+'点　'+a.achievement.percent+'％';
- workPage('営業部の表彰', '<article class="workLetter salesCertificate">'+
+ workPage('営業部の表彰','<div class="salesCeremony"><div aria-hidden="true" class="salesPeek">'+workBadge()+'</div>'+
+  '<article class="workLetter salesCertificate">'+
   '<small>'+h.service+'勤務日目　査定 '+h.grade+'</small><h3>表 彰 状</h3>'+
   '<strong>'+main+'</strong>'+(other.length?'<small>'+other.map(t=>'<span>'+t+'</span>').join(' ・ ')+'</small>':'')+
   (a.previousTitle?'<small>旧基準の受賞　'+a.previousTitle+'</small>':'')+
-  '<p>'+result+'</p>上司　'+workSeal()+'</article>'+
+  '<p>'+result+'</p>上司　'+workSeal()+'</article></div>'+
   '<div class="salesGift">'+salesSouvenir(a.gift)+'<div><small>記念品</small><b>'+a.souvenir+'</b></div></div>'+
   '<p class="salesPraise">上司「'+a.message+'」</p>'+
   workButton('gifts-'+n,'記念品を飾る　›','mint'),false,'period-'+n,()=>salesCertificate(n));
@@ -249,9 +269,12 @@ function salesGifts(period){
    const here=careerDisplay(s,where)===gift;
    const moving=!here&&count[gift]===1&&careerDisplay(s,where==='home'?'office':'home')===gift;
    const action='placeGift-'+where+'-'+gift+(fromAward?'-'+period:'');
-   return workButton(action,here?'✓ '+label+'から外す':label+(moving?'に移す':'に飾る'),here?'mint':'');
+   return workButton(action,label+(here?'から外す':moving?'に移す':'に飾る'));
   }
-  return '<div class="giftChoice"><div>'+salesSouvenir(gift)+'<b>'+careerSouvenirs[gift]+'</b><span>×'+count[gift]+'</span></div>'+
+  const desks=[careerDisplay(s,'home')===gift?'自宅':'',careerDisplay(s,'office')===gift?'会社':''].filter(Boolean);
+  const status=desks.length?desks.join('と')+'に飾っています':'保管中';
+  return '<div class="giftChoice"><div>'+salesSouvenir(gift)+'<div><b>'+careerSouvenirs[gift]+'</b>'+
+   '<small class="'+(desks.length?'displayed':'')+'">'+status+'</small></div><span>×'+count[gift]+'</span></div>'+
    row(place('home','自宅'),place('office','会社'))+'</div>';
  }).join('');
  if(!cards)return salesReviews();

@@ -2,7 +2,7 @@
 const lines={
  sales:'店長「交渉役がもうひとり？」',proof:'赤丸が気になるみたい。',
  call:'電話口から「今の声は……？」',flow:'応援に来てくれたの？',
- route:'地図の上でお昼寝は困るよ。',order:'気になるのは空き箱のほう？',
+ route:'地図の上でお昼寝は困るよ。',order:'空き箱にすっぽり。仕事はひと休み。',
  memo:'メモはこれから使うよ！',ink:'肉球がもう１色……！',
  meet:'会議にも出るつもり？',cost:'これは猫のおやつ代じゃないよ。',
  load:'その箱、使うんだけど……。',photo:'モデルさんは頼んでないよ。',
@@ -11,7 +11,9 @@ const lines={
 };
 // Count real seconds at the desk, excluding pauses. Never cover a timed cue.
 const visitAfterAnswer=new Set(['ink','meet','cost','call','demo','photo']);
-function visitDue(){return remote&&!visited&&workTime.active&&workTime.played>=5&&workTime.remaining>2&&(opts.cameo||opts.special)}
+// Derive the appointment separately so no random draw alters the puzzle on resume.
+const visitAt=5+(opts.seed>>>0)%10001/1000;
+function visitDue(){return remote&&!visited&&workTime.active&&!workTime.holding&&workTime.played>=visitAt&&workTime.remaining>2&&(opts.cameo||opts.special)}
 function syncVisitInput(){
  for(const el of main.children)el.inert=!!visiting&&!el.matches('header,.visitor')
 }

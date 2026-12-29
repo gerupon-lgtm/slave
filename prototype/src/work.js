@@ -162,20 +162,30 @@ function careerRecord(v,kind,points,delegated=false){
  w.career=c;
  return true;
 }
-function careerTally(jobs){
+// Count the full value of every offered assignment, including delegation.
+// Use whole-point thresholds so a rounded display percentage cannot qualify.
+function careerTargets(max,handled){
+ if(!max||handled<2)return {A:5,S:8};
+ return {A:Math.min(5,Math.ceil(max/2)),S:Math.min(8,Math.ceil(max*3/4))};
+}
+function careerGrade(score,max,handled){
+ const {A,S}=careerTargets(max,handled);
+ return score>=S?'S':score>=A?'A':score>=0?'B':score>=-3?'C':'D';
+}
+function careerTally(jobs,rateEligible=true){
  const handled=jobs.filter(j=>!j.delegated).length;
  const sum=jobs.reduce((n,j)=>n+j.points,0);
+ const max=jobs.reduce((n,j)=>n+careerPoints[j.kind],0);
  // A whole old period could have four or more zero-point delegations.
  const score=jobs.length>=4&&!handled?Math.min(-4,sum):sum;
- const grade=score>=8?'S':score>=5?'A':score>=0?'B':score>=-3?'C':'D';
- return {count:jobs.length,handled,score,grade,adjust:careerAdjust[grade]};
+ const grade=careerGrade(score,max,rateEligible?handled:0);
+ return {count:jobs.length,handled,max,score,grade,adjust:careerAdjust[grade]};
 }
 // Include delegated tasks in both the score and the points available. Compare
 // whole points, never a rounded percentage, to decide a certificate.
 function careerAchievement(jobs,pendingKind){
  const pending=Object.hasOwn(careerPoints,pendingKind)?careerPoints[pendingKind]:0;
- const max=jobs.reduce((sum,j)=>sum+careerPoints[j.kind],pending);
- const {score}=careerTally(jobs);
+ const {score,max:completed}=careerTally(jobs),max=completed+pending;
  return {max,score,percent:max?Math.round(100*score/max):0,
   excellent:Math.ceil(75*max/100),special:Math.ceil(90*max/100)};
 }
@@ -285,7 +295,7 @@ function careerClosing(w,credit,deduction,grade){
  if(credit&&service%10===0){
   const {score,grade,adjust}=careerTally(c.jobs);
   const recovered=Number(adjust>0&&personal>0);
-  review={service,score,grade,adjust,recovered,jobs:c.jobs,awardVersion:2};
+  review={service,score,grade,adjust,recovered,jobs:c.jobs,awardVersion:3};
  }
  const recovery=review?.recovered??0;
  return {personal:personal-recovery,late,review,delayed:(w.delayed||0)+Number(held)-recovery};
@@ -505,9 +515,12 @@ function validCareer(v){
  let service=w.service-w.service%10-10*c.history.length;
  for(const entry of c.history){
   service+=10;
-  if(!shape(entry,entry?.awardVersion===2?7:6)||entry.service!==service||
+  // Unmarked and v2 settlements used point-only grades. Never regrade or
+  // replay their bonus, promotion recovery or transfer on a later restore.
+  if(!shape(entry,entry?.awardVersion===undefined?6:7)||
+     ![undefined,2,3].includes(entry.awardVersion)||entry.service!==service||
      !jobsOK(entry.jobs,10)||!nat(entry.recovered,1))return false;
-  const t=careerTally(entry.jobs);
+  const t=careerTally(entry.jobs,entry.awardVersion===3);
   if(entry.score!==t.score||entry.grade!==t.grade||entry.adjust!==t.adjust||entry.recovered&&t.adjust<=0)return false;
  }
  if(day>=v.day||!jobsOK(c.jobs,w.service%10+Number(w.engaged)))return false;

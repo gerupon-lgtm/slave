@@ -71,7 +71,10 @@ async function run(){
      if(!b||b.disabled)throw Error(current.id+' missing pick '+v);
      b.click()
     }
-    layout();click('pace-0');click('begin');layout();click('pause');click('pace-1');click('resume');
+    layout();click('pace-0');click('begin');layout();click('pause');
+    const curtain=getComputedStyle(main.querySelector('.veil'));
+    if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');
+    click('pace-1');click('resume');
     // All input uses actual buttons. Advance only the isolated test clock.
     let simulated=performance.now();
     const advance=t=>{simulated+=t*1000;performance.now=()=>simulated;workTime.tick()};
@@ -79,7 +82,9 @@ async function run(){
     const id=current.id;
     if(visited||visitDue())throw Error(id+' interrupted on launch');
     if(!actionGame){
-     advance(4.7);cancelAnimationFrame(frameRequest);renderAction();finishVisit()
+     if(visitAt<5||visitAt>15)throw Error('visit time');
+     advance(visitAt-.6);if(visitDue())throw Error('early visit');
+     advance(.2);cancelAnimationFrame(frameRequest);renderAction();finishVisit()
     }
     if(id==='sales'){
      click('listen');layout();click('both');layout();
@@ -107,6 +112,7 @@ async function run(){
     else if(id==='order'){pick(2);pick(0);pick(2);click('commit')}
     else if(id==='memo'){
      click('commit');
+     if(main.querySelector('.memoSpeech'))throw Error('phone transcript still visible');
      for(const key of game.solution())pick(key);
      click('commit')
     }else if(id==='route'){pick(1);pick(2);expire()}
@@ -115,18 +121,30 @@ async function run(){
       for(const v of game.solution())pick(v);click('commit')
      }
     }else if(game.suggest){
+     const spoken=new Map();
      for(let n=0;n<1500&&phase==='active';n++){
       advance(.05);if(phase!=='active')break;
       cancelAnimationFrame(frameRequest);renderAction();
       if(visiting&&id==='pitch'&&!main.querySelector('.pt-cue.listen'))throw Error('pitch cue covered');
       finishVisit();
-      if(id==='pitch'&&Boolean(main.querySelector('#say mark'))!==Boolean(main.querySelector('.pt-cue.go')))throw Error('pitch cue timing');
+      if(id==='pitch'){
+       const cue=main.querySelector('.pt-cue'),speech=main.querySelector('#say div');
+       if(cue.matches('.listen,.go')){
+        const word=cue.textContent.match(/「(.+)」/)[1];
+        if(!/^[^<]+<br>[^<]+$/.test(speech.innerHTML)||speech.textContent.includes(word)!==cue.matches('.go'))
+         throw Error('pitch cue timing or visual hint '+speech.innerHTML);
+        if(!spoken.has(word))spoken.set(word,new Set());
+        spoken.get(word).add(speech.textContent);
+       }
+      }
       const tip=game.suggest(workTime.elapsed);
       if(tip==='commit')click(tip);
       else if(tip!=null)pick(tip);
       if(id==='inspect'&&main.querySelector('.qc-count strong')?.textContent==='0箱')throw Error('empty conveyor still running');
       if(id==='demo'&&game.result().score===2&&workTime.active)throw Error('clock running after demonstration');
      }
+     if(id==='pitch'&&(spoken.size!==4||[...spoken.values()].filter(lines=>lines.size===3).length!==2))
+      throw Error('missing two-line pitch decoys');
     }
     layout();
     if(!visited&&(!actionGame||id==='pitch'||id==='inspect'))throw Error(id+' missing cat');
@@ -193,7 +211,7 @@ async function run(){
   await ink.evaluate(()=>{
    main.querySelector('[data-action=begin]').click();
    if(visiting)throw Error('interrupted before the first alignment');
-   const late=performance.now()+5200;performance.now=()=>late;workTime.tick();
+   const late=performance.now()+(visitAt+.2)*1000;performance.now=()=>late;workTime.tick();
    lockUntil=0;
    for(const key of game.solution())main.querySelector('[data-pick="'+key+'"]').click();
    main.querySelector('[data-action=commit]').click();
@@ -221,6 +239,50 @@ async function run(){
       !main.querySelector('.apart').textContent.includes('1,000枚の利益＋5'))throw Error('lecture changed the agreed price')
   });
   const brief={manager:false,cameo:false,home:false,order:null};
+  // A counteroffer uses the next proposal, never signs the contract.
+  // Time spent reading an accepted quotation is excluded even after reload.
+  const counter=await open('sales',brief);
+  await counter.evaluate(()=>{
+   const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+   let ms=10000;performance.now=()=>ms;
+   click('begin');
+   if(workTime.remaining!==45)throw Error('negotiation time limit');
+   ms+=42000;
+   for(const a of ['offer','q-20','p-3','send'])click(a);
+   if(!main.querySelector('.profit').textContent.includes('＋5'))throw Error('counteroffer estimate');
+   click('counter');
+   if(main.dataset.step!=='agree'||!main.querySelector('.timeLeft').textContent.includes('停止中'))throw Error('confirmation');
+   ms+=100000;workTime.tick();
+   if(workTime.remaining!==3||workTime.now()!==start+28||workTime.played!==42)throw Error('clock during confirmation');
+   click('pause')
+  });
+  const accepted=await page.evaluate(()=>testState.saved);
+  assert.deepEqual([accepted.special.attempts,accepted.special.price,accepted.elapsed],[2,2,42]);
+  assert.equal(await page.evaluate(()=>testState.results.length),0);
+  const review=await open('sales',{...brief,saved:accepted});
+  await review.evaluate(()=>{
+   const click=a=>main.querySelector('[data-action="'+a+'"]').click();
+   let ms=10000;performance.now=()=>ms;
+   click('pace-0');click('resume');
+   ms+=90000;workTime.tick();
+   if(!workTime.holding||workTime.remaining!==6)throw Error('confirmation resumed clock');
+   click('change');
+   ms+=1500;workTime.tick();
+   if(workTime.holding||workTime.elapsed!==42.75)throw Error('renegotiation did not resume');
+   click('send');click('pass');
+   ms+=90000;click('cancel');
+   if(!workTime.holding||main.dataset.step!=='agree')throw Error('quotation not restored');
+   click('result')
+  });
+  assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.score,r.qty,r.price,r.tenths,r.minutes])),[[3,2000,2,428,28]]);
+  const noDeal=await open('sales',{...brief,speed:0});
+  await noDeal.evaluate(()=>{
+   let ms=10000;performance.now=()=>ms;
+   main.querySelector('[data-action=begin]').click();
+   if(workTime.remaining!==90)throw Error('slow negotiation');
+   ms+=90000;workTime.tick()
+  });
+  assert.deepEqual(await page.evaluate(()=>testState.results.map(r=>[r.score,r.outcome,r.minutes])),[[-1,'timeout',30]]);
   const direct=await open('sales',{...brief,seed:1});
   await direct.evaluate(()=>{
    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
@@ -280,6 +342,16 @@ async function run(){
   await spelling.evaluate(()=>{
    const click=a=>main.querySelector('[data-action="'+a+'"]').click();
    click('begin');
+   // An unchanged word must give the same feedback, so players cannot
+   // learn which answers are right before submitting the proof.
+   const unchanged=[1,2,3,4,5].find(i=>!wrong().includes(i));
+   const field=sheet().querySelector('.f'+unchanged+' span');
+   const token=printedWords(job,unchanged,field.textContent)[0];
+   const box=wordBox(sheet(),field,token);
+   const left={x:box.x-box.w*.4,y:box.y};
+   putMark(left);putMark({x:box.x+box.w*.4,y:box.y});
+   if(marks.length!==1||last!=='duplicate')throw Error('unchanged word leaked');
+   putMark(left);
    const word=sheet().querySelector('.f0 span');
    if(word.textContent!=='小麦館')throw Error('unexpected spelling');
    const r=word.getBoundingClientRect(),mark=x=>putMark(toPaper(sheet(),r.left+x*r.width,r.top+r.height/2));
@@ -289,8 +361,11 @@ async function run(){
     mark(x)
    }
    mark(.1);mark(.9);
-   if(grade().hits.length!==1)throw Error('duplicate credit');
-   mark(.1);mark(.9);mark(.5);
+   if(marks.length!==1||last!=='duplicate'||grade().hits.length!==1)throw Error('duplicate credit');
+   marks.push(toPaper(sheet(),r.left+.9*r.width,r.top+r.height/2));
+   if(!grade().duplicates.some(Boolean))throw Error('old duplicate has no label');
+   marks.pop();
+   mark(.1);mark(.5);
    const t=targets().find(t=>t.i!==0);putMark({x:t.x,y:t.y});
    for(const a of ['submit','help','recheck','stamp','result'])click(a)
   });
@@ -309,7 +384,14 @@ async function run(){
     lockUntil=0;
     if(opts.id==='sales')main.querySelector('[data-action=offer]').click();
     if(opts.id==='proof')putMark({x:22,y:36});
-    if(opts.id==='memo')main.querySelector('[data-action=commit]').click();
+    if(opts.id==='memo'){
+     const commit=main.querySelector('[data-action=commit]');
+     if(!commit.disabled||main.querySelectorAll('.memoSpeech').length!==1)throw Error('memo opened early');
+     const end=performance.now()+3000;performance.now=()=>end;workTime.tick();
+     game.paint(main.querySelector('.panel'),workTime.elapsed);
+     if(commit.disabled||main.querySelectorAll('.memoSpeech').length!==3)throw Error('missing correction');
+     commit.click();
+    }
     if(opts.id==='load')main.querySelector('[data-pick="'+game.solution()[0]+'"]').click();
     pauseSales()
    });

@@ -79,6 +79,28 @@
 .salesGift{display:flex;align-items:center;justify-content:center;gap:12px;background:#26233e;color:#fff7e4;border-radius:10px;padding:6px}
 #popup.inPhone .salesGift small,#popup .work .salesGift small{color:#ffdf9b}
 #popup .salesPraise{border-left:4px solid #469a98;padding:7px 10px;margin:12px 0}
+.reviewActions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#popup .work .salesToS{margin:6px 0;font-weight:700;color:#106d63}
+#popup.inPhone .reviewActions button{padding-inline:6px}
+#popup .work .salesRules{margin:10px 0;border:1px solid #bd8d5b;border-radius:8px;background:#fffbef;padding:8px 10px}
+#popup .work .salesRules b{display:block;color:#106d63;font-size:15px}
+#popup .work .salesRules small{border-top:1px solid #c3956b;margin-top:6px;padding-top:5px}
+#popup .work .giftChoice .displayed{color:#00685f;font-weight:700}
+.salesPeek{height:clamp(36px,7dvh,60px);display:flex;justify-content:center;align-items:flex-start;overflow:hidden;gap:5px}
+#popup .work .salesPeek .workBadge{width:auto;height:158%}
+.salesPeek::before,.salesPeek::after{content:"";margin-top:13px;height:9px;width:5px;background:#d16641;box-shadow:14px 11px #c49333,-12px 16px #14857e,-27px 0 #e19c33;transform:rotate(-18deg)}
+.salesPeek::after{transform:scaleX(-1) rotate(-18deg)}
+@media(prefers-reduced-motion:no-preference){
+ .salesPeek .workBadge{animation:peekAward .85s ease-out both}
+ .salesPeek::before,.salesPeek::after{animation:sparkAward .9s ease-out both}
+}
+@keyframes peekAward{0%{transform:translateY(70%)}60%{transform:translateY(0) rotate(-8deg)}100%{transform:translateY(0)}}
+@keyframes sparkAward{0%,35%{opacity:0;translate:0 10px}75%{opacity:1;translate:0 -4px}100%{translate:0 0}}
+#popup .work .salesCeremony .salesCertificate{margin-top:0}
+@media(min-height:701px) and (orientation:portrait){
+ #popup.inPhone .work:has(.salesCeremony){display:flex;flex-direction:column;min-height:100%;justify-content:space-evenly}
+ #popup.inPhone .work .salesCertificate{padding-block:clamp(12px,2.6dvh,25px) clamp(19px,3.5dvh,32px)}
+}
 @media(max-height:680px){
  #popup .work .salesCertificate{padding:6px 4px 16px;margin:0 0 6px}
  #popup .salesCertificate h3{font-size:20px;margin:4px 0}
@@ -111,16 +133,30 @@
  #popup .work .salesDetail{margin:1px 0}
 }
 .salesHistory span+span{margin-left:1em}
+/* In a busy period, keep the three certificates beside one another so
+   the gift shelf is visible even with a recovery and a manager's note. */
+#popup.inPhone .work:has(.salesRate) .salesHistory{display:flex;gap:4px;margin:2px 0}
+#popup.inPhone .work:has(.salesRate) .salesHistory button{flex:1;min-width:0;font-size:13px;line-height:1.35;padding-inline:1px}
+#popup.inPhone .work:has(.salesRate) .salesHistory span{display:block;margin:0}
 #popup .salesCertificate small span{display:inline-block;white-space:nowrap;color:inherit}
 @media(max-height:700px){
  /* The phone's back and close controls stay in the header. */
  #popup.inPhone .work:has(.salesSummary,.salesPeriod,.salesCertificate)>.row:last-child{display:none}
+ #popup.inPhone .phoneContent:has(.salesRate){padding-block:5px}
+ #popup.inPhone .work:has(.salesRate){line-height:1.32}
+ #popup.inPhone .work .salesSummary{padding-block:5px}
  #popup.inPhone .work .reviewGuide{font-size:12px;margin:3px 0}
  #popup.inPhone .work .salesPraise{font-size:14px;line-height:1.35;padding:4px 8px}
  #popup.inPhone .salesCertificate h3{margin:2px 0}
  #popup.inPhone .salesCertificate strong{font-size:18px}
 }
 @media(max-height:620px){
+ #popup.inPhone .work:has(.salesRate):has(.workHint) .salesRate{margin-block:2px;padding-block:2px}
+ #popup.inPhone .work:has(.salesRate):has(.workHint) .salesHistory button{font-size:12px;padding-block:2px}
+ #popup.inPhone .reviewActions{gap:4px}
+ #popup.inPhone .reviewActions button{font-size:13px}
+ #popup.inPhone .work:has(.salesRules) :is(p,b){font-size:14px}
+ #popup.inPhone .work:has(.salesRules)>.row:last-child{display:none}
  #popup.inPhone .work .salesHistory{display:flex;gap:4px;margin:2px 0}
  #popup.inPhone .work .salesHistory button{flex:1;min-width:0;font-size:12px;line-height:1.35}
  #popup.inPhone .salesHistory span{display:block;margin:0;white-space:nowrap}
@@ -141,9 +177,26 @@
  .giftChoice svg{width:100%;height:33px}
  #popup.inPhone .work:has(.giftChoice)>.row:last-child{display:none}
  #popup.inPhone .work:has(.salesCertificate){display:grid;grid-template-columns:1fr 1fr;gap:10px}
- #popup.inPhone .salesCertificate{grid-row:1/4}
+ #popup.inPhone .salesCeremony{grid-row:1/4}
+ #popup.inPhone .work:has(.salesRules){columns:2;column-gap:12px}
+ #popup.inPhone .work:has(.salesRules)>*{break-inside:avoid}
+ #popup.inPhone .work:has(.salesRules) .workBadge{display:none}
+ #popup.inPhone .work:has(.salesRules)>p:first-of-type{break-before:column}
  #popup.inPhone .work:has(.salesSummary){columns:2;column-gap:15px}
- #popup.inPhone .work:has(.salesSummary) h3{break-before:column}
+ #popup.inPhone .work:has(.salesSummary):not(:has(.salesRate)) h3,
+ #popup.inPhone .work:has(.salesRate) .reviewActions+p{break-before:column}
  #popup.inPhone .work:has(.salesPeriod){columns:2;column-gap:15px}
  #popup.inPhone .work:has(.salesPeriod)>*,#popup.inPhone .work:has(.salesSummary)>*{break-inside:avoid}
+}
+@media (orientation:landscape) and (max-height:365px) and (min-width:550px){
+ #popup.inPhone .work:has(.salesRate) .workBadge{display:none}
+ #popup.inPhone .work:has(.salesRate):has(.workHint) .salesSummary{line-height:1.24;padding-block:2px}
+ #popup.inPhone .work:has(.salesRate) .reviewActions button{margin-block:0}
+ #popup.inPhone .work:has(.salesRules) :is(p,b,small){font-size:13px;margin-block:2px}
+ #popup.inPhone .work .salesRules{margin:5px 0;padding:4px}
+ #popup.inPhone .work:has(.salesRules) .workTop{padding-block:3px}
+ #popup.inPhone .work .giftChoice{padding:3px;margin:0;text-align:center}
+ #popup.inPhone .giftChoice>div:first-child{gap:1px;margin:0}
+ #popup.inPhone .giftChoice svg{height:27px}
+ #popup.inPhone .giftChoice button{min-height:40px}
 }

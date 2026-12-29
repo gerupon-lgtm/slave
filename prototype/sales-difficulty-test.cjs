@@ -41,7 +41,7 @@ for(const opts of [{level:0},{level:1},{level:2},{level:2,legacy:true}]){
   const target=+html(order).match(/　(\d+)[冊個本枚]/)[1];
   const packs=[...html(order).matchAll(/>(\d+)[冊個本枚]入り/g)].map(m=>+m[1]);
   assert.equal(packs.length,level===2?4:3);
-  const first=packs.indexOf(parseInt(order.catTip()));
+  const first=packs.indexOf(+order.catTip().match(/(\d+)[冊個本枚]入り/)[1]);
   assert.ok(first>=0);
   if(!opts.legacy)assert.doesNotMatch(html(order),/あと /);
   if(level===0){order.pick('hint');assert.match(html(order),/あと /)}
@@ -50,9 +50,18 @@ for(const opts of [{level:0},{level:1},{level:2},{level:2,legacy:true}]){
   submit(order,[first,second,packs.indexOf(target-packs[first]-packs[second])]);
 
   const memo=create('memo');
-  const speech=html(memo);
+  const heard=t=>[...memo.view(t).html.matchAll(/class="memoSpeech"/g)].length;
+  assert.equal(heard(0),1);
+  assert.equal(heard(1.4),2);
+  assert.equal(memo.view(2.79).ready,false);
+  assert.equal(memo.commit(2.79),false);
+  assert.equal(heard(2.79),2);
+  assert.doesNotMatch(memo.view(2.79).html,/変更|やっぱり/);
+  assert.equal(heard(2.8),3);
+  assert.equal(memo.view(2.8).ready,true);
+  const speech=memo.view(2.8).html;
   assert.match(speech,/変更|やっぱり/);
-  assert.equal(memo.commit(),false);
+  assert.equal(memo.commit(2.8),false);
   assert.doesNotMatch(html(memo),/memoSpeech/);
   const answers=memo.solution().map(key=>html(memo).split('data-pick="'+key+'"')[1].match(/>([^<]+)</)[1]);
   assert.ok(answers.every(text=>speech.includes(text)));

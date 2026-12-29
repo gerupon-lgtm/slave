@@ -1,6 +1,6 @@
 // Each variant replaces one contiguous piece of the original copy. Keep the
 // two short excerpts for the correction slip, even when the footer is long.
-const {rollProof, correctionPair, fieldLabel}=(()=>{
+const {rollProof, correctionPair, fieldLabel, printedWords}=(()=>{
  const slot=(label,hint,...groups)=>({label,hint,groups});
  const opens=(hour,...others)=>slot('開店時刻','時計の横の数字を見比べよう。',[hour,...others]);
  const shop=(name,...others)=>slot('店名','店名を一文字ずつ見比べよう。',[name,...others]);
@@ -57,5 +57,9 @@ const {rollProof, correctionPair, fieldLabel}=(()=>{
  }
  function correctionPair(n,i){return pairs[n]?.[i]}
  function fieldLabel(n,i){return bank[n][i].label}
- return {rollProof,correctionPair,fieldLabel};
+ // Segment the visible copy identically on unchanged and changed rows.
+ function printedWords(n,i,text){
+  return bank[n][i].groups.map(group=>group.find(word=>text.includes(word))).filter(Boolean);
+ }
+ return {rollProof,correctionPair,fieldLabel,printedWords};
 })();

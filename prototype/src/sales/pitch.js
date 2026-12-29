@@ -1,30 +1,36 @@
 // The spoken cue and the response window use a single clock, including after a speed change.
 const makePitch=(()=>{
+ // Each line of speech takes the same two rows. No colour, line break or
+ // punctuation change gives away when the word we want has been spoken.
  const points=opts.manager?[
-  ['静音','一番の決め手は','静音','設計でした。','静音性が好評','quiet'],
-  ['小型','新規の受注は','小型','機が中心です。','小型機が好調','size'],
-  ['一括','新しいお客様は','一括','購入が増えました。','まとめ買い増','stack'],
-  ['逆回転','返品が減ったのは','逆回転','機能のおかげです。','返品が減少','reverse'],
-  ['細断','次の展示会では','細断','の実演をします。','展示会の予定','strip'],
-  ['窓','改良点は手前の','窓','を大きくすることです。','改良の提案','bin'],
-  ['車輪','修理の依頼は','車輪','の交換が最多です。','修理の内訳','wheel'],
-  ['節電','法人のお客様には','節電','機能が好評です。','法人の反響','power']
+  ['静音','購入の決め手は<br>この静音設計でした。','静音性が好評','quiet'],
+  ['小型','新規の受注は<br>主に小型機です。','小型機が好調','size'],
+  ['一括','新しいお客様の<br>一括購入が増えました。','まとめ買い増','stack'],
+  ['逆回転','返品が減ったのは<br>逆回転機能のおかげです。','返品が減少','reverse'],
+  ['細断','次の展示会では<br>紙の細断を実演します。','展示会の予定','strip'],
+  ['窓','手前の窓を<br>もっと大きくします。','改良の提案','bin'],
+  ['車輪','修理で多いのは<br>車輪の交換です。','修理の内訳','wheel'],
+  ['節電','節電機能は<br>法人のお客様に好評です。','法人の反響','power']
  ]:[
-  ['静か','会議中でも','静か','に細断できます。','静音設計','quiet'],
-  ['小さい','机の下にも置ける','小さい','サイズです。','省スペース','size'],
-  ['まとめて','紙を８枚まで','まとめて','入れられます。','一度に８枚','stack'],
-  ['自動','紙が詰まると','自動','で逆回転します。','紙詰まり対策','reverse'],
-  ['細かく','大切な書類も','細かく','刻めます。','細断見本','strip'],
-  ['窓','ごみの量は手前の','窓','から見えます。','中身が見える','bin'],
-  ['車輪','移動しやすいように','車輪','を付けました。','移動も簡単','wheel'],
-  ['節電','使わないときは','節電','モードに入ります。','省エネ設計','power']
+  ['静か','会議中でも<br>静かに細断できます。','静音設計','quiet'],
+  ['小さい','こんなに小さいので<br>机の下にも置けます。','省スペース','size'],
+  ['まとめて','紙を８枚まで<br>まとめて入れられます。','一度に８枚','stack'],
+  ['自動','紙が詰まると<br>刃が自動で逆回転します。','紙詰まり対策','reverse'],
+  ['細かく','大切な書類も<br>こんなに細かく刻めます。','細断見本','strip'],
+  ['窓','手前の窓から<br>ごみの量が見えます。','中身が見える','bin'],
+  ['車輪','移動しやすいように<br>底に車輪を付けました。','移動も簡単','wheel'],
+  ['節電','使わないときは<br>節電モードに入ります。','省エネ設計','power']
  ];
- // Decoys share a stem or topic with the cue. Never show a separate visual go signal.
- const decoys={
-  quiet:'会議室の静けさも大切です。',size:'小物を置く場所も確保できます。',
-  stack:'まずは要点をまとめます。',reverse:'紙の送り方も工夫しました。',
-  strip:'細かな点にも配慮しました。',bin:'窓口へのご要望を受けて、',
-  wheel:'台車を使わずに運べます。',power:'節約の工夫はほかにも。'
+ // Neither phrase contains the actual cue, even for a one-character word.
+ const lead={
+  quiet:['運転中の音も<br>気になりますね。','会議室では<br>静けさが大切です。'],
+  size:['置き場所に困るとの<br>声をいただきました。','机の上には<br>小物がいっぱいです。'],
+  stack:['書類がたまると<br>大変ですよね。','厚い束なら<br>小分けにしてください。'],
+  reverse:['次は紙詰まりへの<br>対策です。','詰まった紙を<br>手動で抜くのは危険です。'],
+  strip:['書類の処分についても<br>お話しします。','顧客名簿の処分には<br>細心の注意が必要です。'],
+  bin:['ごみ箱の中も<br>気になりますよね。','確認のたびに<br>ふたを開けるのは面倒です。'],
+  wheel:['移動についても<br>考えました。','別の部屋に運ぶ際も<br>台車はいりません。'],
+  power:['続いて電気代の<br>お話です。','電気代を抑えるには<br>毎日の節約が大切です。']
  };
  const random=a=>a[Math.floor(drawRandom()*a.length)];
  let previous='';
@@ -68,8 +74,17 @@ const makePitch=(()=>{
    const at=start+random([2.55,2.95,3.45,3.8]),until=at+1.64,end=until+1.55;
    const b={at,until,start,end,card,answer:null};start=end;return b
   });
-  // Keep the random clock sequence of old attempts independent from the new dialogue.
-  const lead=beats.map(({card},i)=>!opts.legacy&&(taskLevel||i%2===0)?decoys[card[5]]:'');
+  // Draw these after the beats so replays keep the same words and timing.
+  const slots=[0,1,2,3];
+  for(let i=0;i<(taskLevel?3:2);i++){
+   const b=beats[slots.splice(Math.floor(drawRandom()*slots.length),1)[0]];
+   b.change=b.at-Math.min((b.at-b.start)/2,random([1.25,1.5,1.7]));
+  }
+  function speech(b,t){
+   if(t>=b.at)return b.card[1];
+   const decoy=b.change!=null?t>=b.change:taskLevel===2;
+   return lead[b.card[3]][Number(decoy)];
+  }
   const current=t=>beats.findIndex(b=>t<b.end);
   const state=t=>{
    let idx=current(t);
@@ -81,7 +96,7 @@ const makePitch=(()=>{
   const label={listen:'説明中',go:'説明中',yes:'いいタイミング！',early:'少し早かった',late:'少し遅かった'};
   function project(idx){
    const item=idx>=0?deck[idx]:null;
-   return '<div>'+picture(item?.[5]||'default')+'</div><div><small>新型シュレッダー</small><b>'+(item?item[4]:opts.manager?'営業所の報告':'製品のご紹介')+'</b></div>'
+   return '<div>'+picture(item?.[3]||'default')+'</div><div><small>新型シュレッダー</small><b>'+(item?item[2]:opts.manager?'営業所の報告':'製品のご紹介')+'</b></div>'
   }
   const slides=[-1,0,1,2,3].map(project);
   const crowd=Object.fromEntries(Object.keys(label).map(m=>[m,audience(m,remote)]));
@@ -92,8 +107,8 @@ const makePitch=(()=>{
   }
   function paint(panel,t){
    const {idx,b,stage}=state(t),p=panel.querySelector('.pt');if(!p)return;
-   const intro=lead[idx]&&t<b.at-1.2;
-   const key=idx+stage+intro;
+   const line=speech(b,b.earlyAt??t);
+   const key=idx+stage+line;
    if(p.dataset.frame===key)return;
    p.dataset.frame=key;
    p.querySelector('.pt-bar span').textContent=(idx+1)+' / 4';
@@ -105,12 +120,13 @@ const makePitch=(()=>{
    c.className='pt-cue '+stage;
    c.innerHTML=finished?(success?'✓　説明とぴったり！':stage==='late'?'言葉が出たらすぐ送ろう':'合図の言葉まで待とう'):'合図　「'+b.card[0]+'」';
    const s=document.querySelector('#say div');
-   if(s)s.innerHTML=waiting?(intro?lead[idx]:b.card[1]+'…'):b.card[1]+'<br>'+(cue?'<mark>'+b.card[2]+'</mark>':b.card[2])+b.card[3];
+   if(s)s.innerHTML=line;
    const action=document.querySelector('[data-action="commit"]');if(action)action.disabled=finished;
   }
   function commit(t){
    const {b,stage}=state(t);
-   if(stage==='listen'||stage==='go')b.answer=stage==='go'?'yes':'early';
+   if(stage==='listen'){b.answer='early';b.earlyAt=t}
+   if(stage==='go')b.answer='yes';
    return false
   }
   function result(){

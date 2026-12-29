@@ -12,7 +12,7 @@ new Function('assert','Math',code+'\n('+function check(){
  const cabinet=game();
  assert(!careerPlace(cabinet,'home','mug'));
  cabinet.day=36;cabinet.clock=35*86400+7*3600;cabinet.diary.mornings=35;
- careerFixture(cabinet,'AS');
+ careerFixture(cabinet,'SS');
  const awards=cabinet.work.career.history;
  delete awards[0].awardVersion; // previously earned a mug and now also a shield
  const payroll=JSON.stringify(awards);

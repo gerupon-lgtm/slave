@@ -68,6 +68,7 @@ function markInfo(){
  let line=marks.length?'丸の中をタップで消去。ドラッグで移動。':'違う文字や絵をタップして、赤丸を３つ。';
  if(marks.length===3)line='丸の中をタップで消すか、このまま提出。';
  if(last==='full')line='赤丸は３つまで。丸の中をタップで消去。';
+ if(last==='duplicate')line='この言葉にはもう丸があります。';
  if(last==='undo')line='赤丸を消しました。別の場所に付けられます。';
  if(last==='top')line='赤丸は「校正刷り」に付けてください。';
  if(hint!==null)line='<span class="helper">'+jobs[job].hints[hint]+'</span>';
@@ -76,7 +77,8 @@ function markInfo(){
  submit.className=marks.length===3?'sun':'mint'
 }
 function guide(){
- return '<div class="guide"><span><i>✓</i>正解</span><span><i>×</i>原稿どおり</span><span><i>!</i>見落とし</span></div>'
+ const repeat=judged?.duplicates.some(Boolean)?'<span class="repeat"><i>＝</i>重複</span>':'';
+ return '<div class="guide"><span><i>✓</i>正解</span><span><i>×</i>原稿どおり</span>'+repeat+'<span><i>!</i>見落とし</span></div>'
 }
 function proof(){
  const j=jobs[job],check=mode==='check',map=mode==='look',review=mode==='recheck',done=mode==='stamped';

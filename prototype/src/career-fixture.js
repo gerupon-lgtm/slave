@@ -3,7 +3,7 @@
 function careerFixture(v,grades='SS',warn=false){
  const rows={
   S:[['sales',3],['proof',2],['pitch',3]],
-  A:[['call',3],['proof',2]],
+  A:[['memo',1],['proof',1]], // 2/4: two personal assignments, exactly 50%.
   B:[['memo',0]],C:[['memo',-1]],
   D:[['sales',-2],['demo',-2]]
  };

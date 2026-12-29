@@ -10,5 +10,4 @@
 .pt-crowd b:before{content:'';position:absolute;transform:rotate(-45deg);left:-5px;top:12px;background:#fffcf1;border:1px solid #b58670;border-width:1px 0 0 1px;width:8px;height:8px}
 .pt-cue{display:grid;place-items:center;color:#693c27;background:#ffe5b4;border-radius:6px;font-size:17px}
 .pt-cue.yes{color:#fff;background:var(--green)}
-#say mark{background:var(--gold);color:var(--ink);border-radius:3px}
 .pt-cue.late,.pt-cue.early{background:#ffdccc}

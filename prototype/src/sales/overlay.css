@@ -2,7 +2,10 @@ header .who{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 header:has(.record){position:relative}
 header .who.record,header .record+b,header .record~.headR .clock{padding-bottom:18px}
 header .record small{position:absolute;left:10px;bottom:5px;line-height:1.25;font-size:12px}
-#main .veil{position:absolute;inset:0;background:#121124ce;display:grid;place-items:center;z-index:90}
+#main .veil{position:absolute;inset:0;background:#151428;display:grid;place-items:center;z-index:90}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+ #main .veil{background:#121124c9;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+}
 #main .pop{display:grid;gap:10px;background:#2a2640;box-shadow:0 3px 0 #110d1e;border:2px solid #ffdc85;border-radius:13px;width:360px;padding:15px;text-align:center;color:#fff6df}
 #main .popTop{display:flex;align-items:center;justify-content:space-between}
 #main .pop>button{min-height:50px}

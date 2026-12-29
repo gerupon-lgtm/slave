@@ -6,11 +6,34 @@ function toPaper(p,clientX,clientY){
  const r=p.getBoundingClientRect();
  return {x:clip((clientX-r.left)*360/r.width,0,360),y:clip((clientY-r.top)*220/r.height,0,220)}
 }
+function wordBox(p,el,word){
+ const node=el.firstChild,start=node.textContent.indexOf(word);
+ const range=document.createRange();
+ range.setStart(node,start);range.setEnd(node,start+word.length);
+ const r=range.getBoundingClientRect(),box=el.getBoundingClientRect();
+ const l=toPaper(p,r.left,box.top),u=toPaper(p,r.right,box.bottom);
+ return {x:(l.x+u.x)/2,y:(l.y+u.y)/2,w:u.x-l.x,h:u.y-l.y};
+}
+// Do not consult the answer key before submission. A date and its weekday,
+// for example, are two separate printed words, even on an unchanged row.
+function repeatedWord(pt,except=-1){
+ if(!marks.length)return false;
+ const p=sheet();
+ for(const el of p.querySelectorAll('.field[data-item] span')){
+  const i=Number(el.closest('.field').dataset.item);
+  for(const word of printedWords(job,i,el.textContent)){
+   const box=wordBox(p,el,word);
+   const inside=m=>Math.abs(m.x-box.x)<=box.w/2&&Math.abs(m.y-box.y)<=box.h/2;
+   if(inside(pt)&&marks.some((m,k)=>k!==except&&inside(m)))return true;
+  }
+ }
+ return false;
+}
 // The correction slip already identifies the whole word (e.g. 小麦館).
 // Measure that word in the displayed font. Keep unrelated words in long
 // captions and the unchanged parts of the artwork outside the hit area.
 function targets(){
- const p=sheet(),j=jobs[job];
+ const p=sheet();
  if(!p)return judged?.targets||[];
  return wrong().map(i=>{
   const f=p.querySelector('.f'+i);
@@ -20,13 +43,7 @@ function targets(){
    const pt=toPaper(p,r.left+r.width*x/80,r.top+r.height*y/58);
    return {i,...pt,w:w*1.9,h:h*1.9}
   }
-  const word=correctionPair(job,i)[0],start=j.edits[i].indexOf(word);
-  const el=f.querySelector('span'),node=el.firstChild;
-  const range=document.createRange();
-  range.setStart(node,start);range.setEnd(node,start+word.length);
-  const r=range.getBoundingClientRect(), box=el.getBoundingClientRect();
-  const l=toPaper(p,r.left,box.top),u=toPaper(p,r.right,box.bottom);
-  return {i,x:(l.x+u.x)/2,y:(l.y+u.y)/2,w:u.x-l.x,h:u.y-l.y};
+  return {i,...wordBox(p,f.querySelector('span'),correctionPair(job,i)[0])};
  })
 }
 function distanceToAnswer(m,t){
@@ -58,7 +75,9 @@ function grade(){
   }
  }
  match(0,[],0);
- return {targets:current,hits:best.hits}
+ // Existing saves, artwork and taps in the tolerance margin can still overlap.
+ const duplicates=marks.map((m,k)=>!best.hits.some(h=>h.index===k)&&current.some(t=>distanceToAnswer(m,t)<=1));
+ return {targets:current,hits:best.hits,duplicates}
 }
 function submitProof(expired=false){
  if(mode!=='check'||judged)return;
@@ -68,7 +87,7 @@ function submitProof(expired=false){
  draw('list');workSound.fx(marked.length===3?'accept':'flip')
 }
 function inkCircle(pt,type,w=46,h=37){
- const symbol=({right:'✓',error:'×',missing:'!'})[type];
+ const symbol=({right:'✓',error:'×',missing:'!',duplicate:'＝'})[type];
  const x=pt.x-2,y=pt.y-2;
  return '<div class="stroke '+type+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px">'+
   '<svg viewBox="0 0 50 40" preserveAspectRatio="none"><path d="M37 3 C18 -1 1 8 2 22 S26 42 41 33 S44 1 31 3 Q25 3 21 5"/></svg>'+
@@ -82,7 +101,7 @@ function paintInk(){
    drawing=marks.map(m=>inkCircle(m,'pencil')).join('');
    if(keyboardPoint)drawing+=inkCircle(keyboardPoint,'cursor',29,29);
   }else{
-   drawing=marks.map((m,index)=>inkCircle(m,judged.hits.some(hit=>hit.index===index)?'right':'error')).join('');
+   drawing=marks.map((m,index)=>inkCircle(m,judged.duplicates[index]?'duplicate':judged.hits.some(hit=>hit.index===index)?'right':'error')).join('');
    drawing+=judged.targets.filter(t=>!marked.includes(t.i)).map(t=>inkCircle(t,'missing',Math.max(41,t.w+11),Math.max(34,t.h+9))).join('');
   }
   p.querySelector('.ink').innerHTML=drawing
@@ -119,6 +138,7 @@ function putMark(pt,index=closestMark(pt)){
  if(mode!=='check'||paused||visiting||!workTime.tick())return;
  hint=null;last=null;
  if(index!==-1){marks.splice(index,1);last='undo'}
+ else if(repeatedWord(pt))last='duplicate';
  else if(marks.length<3)marks.push({...pt});
  else last='full';
  workSound.fx('tick');
@@ -156,7 +176,9 @@ function bindSheet(){
   if(!drag||drag.id!==e.pointerId||paused||visiting||mode!=='check'||!workTime.tick())return;
   const d=drag;drag=null;
   if(d.moving&&d.index>=0){
-    workSound.fx('tick');hint=null;last=null;paintInk();markInfo();progress()
+    last=null;
+    if(repeatedWord(marks[d.index],d.index)){marks[d.index]=d.first;last='duplicate'}
+    workSound.fx('tick');hint=null;paintInk();markInfo();progress()
   }else putMark(toPaper(p,e.clientX,e.clientY))
  };
  p.onkeydown=e=>{

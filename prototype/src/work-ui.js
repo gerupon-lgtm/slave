@@ -257,7 +257,7 @@ function workAction(id){
   }
   return;
  }
- if(['assignment','reviews','period','honors','delegate'].includes(op))return salesAction(op,Number(a));
+ if(['assignment','reviews','period','honors','delegate','criteria'].includes(op))return salesAction(op,Number(a));
  if(action==='menu')return workMenu();
  if(action==='more')return workMore();
  if(action==='history')return workHistory();
