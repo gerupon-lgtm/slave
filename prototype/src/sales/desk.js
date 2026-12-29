@@ -44,10 +44,12 @@ function prepare(){
  workSound.toggle(!!opts.sound);
  if(saved)return launch();
  const level=opts.level||0;
- const warning=opts.warning?'<span class="warning">今期の担当０件　全件お任せで査定Ｄ</span>':level?'<span class="familiar">慣れ '+(level+1)+' / 3'+(opts.record?.streak?'　'+opts.record.streak+'回連続成功':'')+'</span>':'<div class="line"></div>';
- const inner='<div class="readycard'+(opts.warning||level?' warn':'')+'">'+icon(current.id)+'<b>'+current.name+'</b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+'</div>';
+ const warning=opts.warning?'<span class="warning">担当０件　全件自動対応で査定Ｄ</span>':level?'<span class="familiar">慣れ '+(level+1)+' / 3'+(opts.record?.streak?'　'+opts.record.streak+'回連続成功':'')+'</span>':'<div class="line"></div>';
+ const inner='<div class="readycard'+(opts.warning||level?' warn':'')+'">'+icon(current.id)+
+  '<b>'+current.name+' <small>最大＋'+opts.max+'点</small></b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+
+  '<small>どの速さでも配点は同じ。記録は「ふつう」換算</small></div>';
  frame(who(manager?'後輩':'上司'),game?.request||(Array.isArray(current.ask)?current.ask[+remote]:current.ask),inner,
-  btn('delegate','お任せ −1点','dim')+btn('begin','仕事を始める','sun'))
+  btn('delegate','自動対応 −1点','dim')+btn('begin','仕事を始める','sun'))
 }
 function progress(){
  if(closed||reported||phase!=='active')return;

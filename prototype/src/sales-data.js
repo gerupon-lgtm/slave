@@ -171,7 +171,7 @@ function salesResolve(v,result=null){
  if(j.reorder)delete p.reorder;
  p.recent=[...p.recent.slice(-4),j.id];
  j.status='done';j.saved=null;
- const label={win:'成功',partial:'部分正解',neutral:'見送り',timeout:'時間切れ',loss:'失敗',delegate:'お任せ'}[outcome];
+ const label={win:'成功',partial:'部分正解',neutral:'見送り',timeout:'時間切れ',loss:'失敗',delegate:'自動対応'}[outcome];
  const client=j.reorder?j.reorder+'から再注文　':j.client?j.client+'のチラシ　':
   j.caseId!==undefined?salesCallers[j.caseId]+'　':'';
  note(v,'営業部　'+client+salesTitles[j.id]+'　'+label+' '+(points>0?'＋':'')+points+'点');

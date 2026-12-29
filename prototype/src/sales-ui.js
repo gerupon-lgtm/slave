@@ -9,7 +9,7 @@ function salesAvailable(v){
  return j;
 }
 function salesMessage(v,j){
- if(j.warning)return '今期はまだ担当０件。全件お任せのままだと査定はＤです。';
+ if(j.warning)return '今期はまだ担当０件。全件自動対応のままだと査定はＤです。';
  if(j.client)return j.client+'から、先日のチラシについてご相談です。';
  if(j.reorder)return j.reorder+'から、前回のお礼と新しいご注文です。';
  if(j.follow)return '前回の注文 '+v.work.sales.chain.qty+'枚の続きです。';
@@ -38,13 +38,13 @@ function salesShortcut(j){
  const c=careerInfo(s),warn=!c.handled&&c.count>=3;
  const after=careerTally([...c.jobs,{kind:j.id,points:-1,delegated:true}]);
  const planned=j.status==='planned';
- display('work','<section class="work phoneBody">'+heading(planned?'次の依頼':'勤務を終える前に')+'<div class="workTop">'+workBadge()+'<div><b>'+salesTitle(s,j)+'</b>'+
+ display('work','<section class="work phoneBody workExit" data-phone-back="phoneClose">'+heading('勤務を終える前に')+'<div class="workTop">'+workBadge()+'<div><b>'+salesTitle(s,j)+'</b>'+
   '<span>'+(planned?workAt(j.at)+'ごろ':'届いています')+'</span></div></div>'+
-  '<p>自分で担当　最大＋'+careerPoints[j.id]+'点<br>下僕に任せる　−１点</p>'+
-  (warn?'<p class="workHint">今期の担当はまだ０件。全件お任せで査定Ｄになります。</p>':
-   '<small>任せると今期 '+salesPoints(c.score)+'点 → '+salesPoints(after.score)+'点</small>')+
-  workButton('assignment',planned?'依頼の時間まで進める':'依頼を開く','mint')+
-  workButton('delegate','下僕に任せて終業')+btn('back','勤務を続ける','link')+'</section>');
+  '<p>自分で担当すると最大＋'+careerPoints[j.id]+'点</p>'+
+  workButton('assignment',planned?workAt(j.at)+'の依頼へ':'依頼を開く','sun')+
+  (warn?'<p class="workHint">今期の担当はまだ０件。全件自動対応で査定Ｄになります。</p>':
+   '<small>自動対応なら今期 '+salesPoints(c.score)+'点 → '+salesPoints(after.score)+'点</small>')+
+  workButton('delegate','自動対応して終業　−１点')+btn('back','勤務を続ける','link')+'</section>');
 }
 function salesAction(op,n){
  if(op==='honors')return salesCertificate(n);
@@ -126,7 +126,7 @@ function openSales(){
    if(delegated&&!settle(null))return;
    releaseSales();draw(s);hud();
    const c=careerInfo(s);
-   flash('今期 '+salesPoints(c.score)+'点　'+(delegated?'お任せ −１点':salesDeadline(c,workInfo(s))),3);
+   flash('今期 '+salesPoints(c.score)+'点　'+(delegated?'自動対応 −１点':salesDeadline(c,workInfo(s))),3);
    syncMusic();
   }
  });
@@ -170,7 +170,7 @@ function salesCriteria(){
   '<div class="salesRules"><b>Ｓ　８点 または 達成率75％以上</b><b>Ａ　５点 または 達成率50％以上</b>'+
   '<small>Ｂ　０～４点　 Ｃ　−１～−３点<br>Ｄ　−４点以下</small></div>'+
   '<p>点数と達成率の高いほうで判定。<br>達成率 ＝ 今期の点数 ÷ 全依頼の満点</p>'+
-  '<small>お任せも満点に含み、１件につき−１点。依頼が増えると必要な点数も変わります。</small>'+
+  '<small>自動対応も満点に含み、１件につき−１点。依頼が増えると必要な点数も変わります。</small>'+
   '<p>Ａ以上で、私用による昇進の遅れを１日取り戻せます。遅刻は対象外です。</p>',false,'reviews',salesCriteria);
 }
 function salesRate(a){
@@ -198,7 +198,7 @@ function salesReviews(){
  const a=salesProgress(c,w),target=salesGoal(c,w,a);
  const basis=!a.last&&c.handled>=2?'今の依頼数なら':'今期 '+salesPoints(c.score)+'点';
  const goal=!w.nextRank||!c.personal?'':careerAdjust[a.grade]>0?'査定で延期を１日解消予定':finalDay?'':
-  !c.handled&&c.count>=4?'全件お任せでＤ　次の依頼に挑戦しよう':'Ａ以上で延期を１日解消';
+  !c.handled&&c.count>=4?'全件自動対応でＤ　次は挑戦しよう':'Ａ以上で延期を１日解消';
  const progress=w.nextRank?'<p>'+workRankLabel(w)+
   (held?'<small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+'</p>':'';
  const showGifts=Object.values(careerCollection(s)).some(Boolean);
@@ -221,7 +221,7 @@ function salesPeriod(n){
  const honors=h&&careerHonors(c.history,n);
  const a=h?careerAchievement(jobs):salesProgress(c,workInfo(s));
  const detail=jobs.map(j=>'<p class="salesDetail">'+j.day+'日目　'+salesTitles[j.kind]+'　'+
-  (j.delegated?'お任せ ':'')+salesPoints(j.points)+'点'+'</p>').join('');
+  (j.delegated?'自動対応 ':'')+salesPoints(j.points)+'点'+'</p>').join('');
  workPage(title,'<div class="workTop salesPeriod">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||a).grade+
    '　'+salesPoints((h||c).score)+'点</b><span>'+(h?'賞与 '+salesPoints(h.adjust)+' コイン'+(h.recovered?'　延期１日解消':''):
     salesDeadline(c,workInfo(s)))+'</span>'+
@@ -230,7 +230,7 @@ function salesPeriod(n){
    (h?'<p>上司「'+careerComment[h.grade]+'」</p>':'')+
    (detail||(!a.pending?'<p>今期の依頼はまだありません。</p>':''))+
    (a.pending?'<p class="salesDetail">未対応　'+salesTitles[s.work.sales.job.id]+'　最大＋'+a.pending+'点</p>':'')+
-   (h?'':'<small>部分正解 ＋１点、成果なしの時間切れ・お任せ −１点。'+(c.handled?'':'<br>４件以上すべてお任せならＤです。')+'</small>')+
+   (h?'':'<small>部分正解 ＋１点、成果なしの時間切れ・自動対応 −１点。'+(c.handled?'':'<br>４件以上すべて自動対応ならＤです。')+'</small>')+
    '<small class="reviewGuide">'+(h&&h.awardVersion!==3?'当時の査定は点数のみ。Ａ５点、Ｓ８点から。':
     'Ａ５点・Ｓ８点から。自分で２件以上担当すると、達成率50％でＡ、75％でＳも対象。')+'</small>'+
    row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):''),

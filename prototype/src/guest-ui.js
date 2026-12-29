@@ -27,7 +27,7 @@ function guestNameQuestion(i){return guestNames[i]+'の呼び名は？'}
 function guestCaption(v,a){
  const {i,phase:m}=a,p=visitPerson(v,a),type=p.type,name=guestName(v,i);
  if(m==='arrive'){
-  if(a.self)return i===2?'カチャッ。':i===4?'ピンポン、ピンポン、ピンポーン！':'ピンポーン！';
+  if(a.self)return name+(i===2?'「ただいまー！」':i===4?'「お邪魔しますわ！」':'「入るねー！」');
   return a.absent?'ピンポーン！　玄関は静かだ。':'ピンポーン！\nすりガラスの向こうに人影が見える。';
  }
  // Keep the relationship in the first playable scene until the player acts.
@@ -54,7 +54,10 @@ function guestCaption(v,a){
  if(m==='special'||m==='after')return guestScene(v,a,intro)[+(m==='after')];
  if(m==='photo')return a.rare?'写真には立派な猫。そっちのお見合い？':'お見合い写真に猫が座った。\n「あら！ あなたもこの子がいいの？」';
  if(m==='return')return '下僕が戻ると、背筋がぴん。\nさっきの声、誰？';
- if(m==='hide')return (intro?intro+'猫が隠れた！':a.miss>=0?'そこにはいない。':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\n'+['背もたれの陰で、耳がぴくっ。','窓辺で、耳がぴくっ。','布団の端が、もぞもぞ。'][a.spot];
+ if(m==='hide'){
+  if(a.miss>=0)return 'そこにはいない。\n'+['背もたれの陰で、耳がぴくっ。','窓辺で、耳がぴくっ。','布団の端が、もぞもぞ。'][a.spot];
+  return (intro?intro+'猫が隠れた！':a.trust&&type===1?'声だけで隠れた！':'玄関の音で隠れちゃった。')+'\nどこかで、もぞもぞ。';
+ }
  if(m==='hold')return 'そっと抱っこ。　'+a.t.toFixed(1)+' 秒\n嫌がったら離してあげよう。';
  if(m==='happy')return '腕の中で、ふにゃり。\n抱っこ '+a.held.toFixed(1)+' 秒。';
  if(m==='watch')return '少し離れて、猫に任せてみよう。';

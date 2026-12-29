@@ -46,7 +46,7 @@ function updateHomeClock(time){
  if(wall.textContent!==current)wall.textContent=current;
  const clock=$('time');
 
- const label=md+' '+time;
+ const label='ゲーム '+md+'\n'+time;
  if(clock.textContent!==label){clock.textContent=label;clock.title='ゲーム内 '+gameLabel(day)+'　'+time}
 }
 const phoneApps=[
@@ -62,6 +62,7 @@ const phoneApps=[
 ];
 function phoneAction(id){
  if(!started&&!trial||fromTitle&&!trial)return;
+ if(id==='phone'&&s.day===1&&openingCues.has(s))openingCues.get(s).phone=-Infinity;
  if(id==='phoneClose')return close();
  if(id==='phoneReturn')return returnPhone();
  if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);

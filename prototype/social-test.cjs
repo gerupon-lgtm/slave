@@ -168,10 +168,24 @@ function verify(){
   socialAction('social-menu');assert.match(popup.html,/未確認の録画/);assert.doesNotMatch(popup.html,/watch-home-hand/);
   assert(workChange(s,'finish'));watchDiscover(s,clip);assert(socialCreate(s,2));check(s);
  }
+ // Partial work remains a draft. Only the last editing step opens the
+ // preview, and going back to it must not consume another editing block.
+ {
+  s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-3');
+  socialAction('social-spend-1-60-180');
+  assert.match(popup.html,/残り <b>120分/);assert.doesNotMatch(popup.html,/投稿確認/);
+  assert(tomorrow(s,true));socialAction('social-menu');socialAction('social-edit-1');
+  socialAction('social-spend-1-120-120');assert.match(popup.html,/投稿確認/);
+  socialAction('social-edit-1');socialAction('social-preview-1');
+  assert.equal(workInfo(s).remaining,60);assert.equal(s.social.posts.length,0);check(s);
+ }
  // Real buttons and financeCommit, with a simulated failed durable write.
  {
   s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-0');
-  assert.match(popup.html,/残り/);socialAction('social-spend-1-10-10');socialAction('social-preview-1');
+  assert.match(popup.html,/残り/);socialAction('social-spend-1-10-10');
+  assert.match(popup.html,/投稿確認/);assert.equal(s.social.posts.length,0);assert(s.social.drafts[0].hidden);
+  socialAction('social-original-1');assert(!s.social.drafts[0].hidden);
+  assert.match(popup.html,/privacy-publish-1/);assert.doesNotMatch(popup.html,/social-publish-1/);
   socialAction('social-crop-1');assert.match(popup.html,/ゲーム内に投稿/);const before=copy(s);
   failSave=true;socialAction('social-publish-1');assert.equal(menu,'financeError');assert.deepEqual(s,before);
   failSave=false;socialAction('social-menu');socialAction('social-edit-1');socialAction('social-preview-1');

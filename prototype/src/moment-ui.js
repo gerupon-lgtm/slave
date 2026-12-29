@@ -127,8 +127,10 @@ function momentAction(id){
  if(id==='captions'){
   settings.captions=settings.captions===false;
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
-  settingsPage();return true;
+  settingsPage(prefSection);return true;
  }
+ // Use the same approach and once-per-day rules as a room tap.
+ if(menu==='careMenu'&&(id==='tray'||id==='water'))close();
  if(popup.open||s.scene!=='room'||s.flow)return false;
  if(['book','menu','card','help','masterAudio'].includes(id))return false;
  if(inLap(s)&&id!=='nameCall'){askToRise(id);return true}
@@ -303,19 +305,25 @@ function visitCaption(a){
 }
 function visitMenu(){
  const used=s.diary.jobs.includes(s.day+'snack');
- const ready=canVisit(s),bell=typeof doorPrompt==='function'&&doorPrompt(s);
- const choice=(id,label,enabled=ready)=>enabled?btn(id,label,'mint'):'<button disabled>'+label+'</button>';
- display('careMenu',heading('お世話')+
-  (bell?btn('guest-doorstep','ピンポーン！　玄関へ','mint discovered'):'')+
-  (trial||!s.gameStart?row(socialLinks(s),noticeLinks(s))+
-  row(btn('work-menu','仕事　'+workInfo(s).place,'mint'),btn('cash-book','家計簿','mint')):'')+
-  (privacyNotice(s)?btn('privacy-menu',esc(privacyNotice(s)),'sun'):'')+
-  (trial||!s.gameStart||wallet(s).offer?row(btn('desk','机へ','mint'),btn('estate-menu',wallet(s).offer?'住まい・転勤の話':'住まい','mint')):btn('desk','机へ','mint'))+
-  clinicLink(s)+choice('clip-open',clawEntry(),ready&&!clawBlocked(s))+
-  (clawCost(s)?choice('clip-mend','ソファの修繕　'+clawCost(s)+' コイン'):'')+
-  choice('visit-snack',used?'おやつ　今日は食べました':'おやつ　手からひと粒',ready&&!used)+
-  choice('visit-vine','またたび　反応を見守る')+choice('visit-quilt','布団　もぐるお手伝い')+
-  choice('guest-list','来客と配達')+btn('visit-back','部屋に戻る'));
+ const ready=canVisit(s),bell=doorPrompt(s),privacy=privacyNotice(s),shortcuts=trial||!s.gameStart;
+ const h=s.house,sand=!!h.sand.length,offer=wallet(s).offer,cost=clawCost(s);
+ const choice=(id,label,enabled=ready,style='')=>enabled?btn(id,label,style):'<button disabled>'+label+'</button>';
+ const tray=sand?'散った砂を掃除':h.tray?'トイレ掃除済み':h.bits!==undefined?'トイレの続き':'トイレ掃除';
+ display('careMenu','<section class="homeCare"><div class="careHeading">'+heading('お世話')+
+  (bell?btn('guest-doorstep','ピンポーン！　玄関へ','sun'):'')+
+  '</div><div class="careGrid">'+
+  choice('water',h.water?'水替え済み':'水を替える',!h.water,'mint')+
+  choice('tray',tray,sand||!h.tray,'mint')+
+  choice('visit-snack',used?'おやつ済み':'おやつをあげる',ready&&!used)+
+  choice('clip-open',clawEntry(),ready&&!clawBlocked(s))+
+  choice('visit-vine','またたび')+choice('visit-quilt','布団をめくる')+
+  clinicLink(s)+choice('guest-list','来客と配達')+'</div>'+
+  (privacy?btn('privacy-menu',esc(privacy),bell?'':'sun'):'')+
+  '<div class="careExtras">'+btn('desk','机へ','link')+
+  (shortcuts||offer?btn('estate-menu',offer?'住まい・転勤の話':'住まい',offer?'mint':'link'):'')+
+  (cost?choice('clip-mend','ソファ修繕 '+cost+'コイン',ready,'link'):'')+
+  (shortcuts?socialLinks(s)+noticeLinks(s)+btn('work-menu','仕事　'+workInfo(s).place)+btn('cash-book','家計簿'):'')+
+  '</div>'+btn('visit-back','部屋に戻る')+'</section>');
 }
 function visitPanel(a){
  if(a.kind==='guest')return guestPanel(a);

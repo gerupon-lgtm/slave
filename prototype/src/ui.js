@@ -73,6 +73,7 @@ function display(k,html,phoneRoute){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ if((menu==='book'||journalView)&&typeof pauseGuestArrival==='function')pauseGuestArrival(s);
  if(typeof resetPhone==='function')resetPhone();
  pendingRestore=null;
  if(menu==='songs'){stopSong();previewSongs=false}
@@ -200,7 +201,7 @@ function suspendGame(){
  if(morningPreview()){
   display('suspended',heading('試遊を中断しました')+
    '<p>このタブで再開できます。閉じたり読み込み直したりすると試遊の記録は消えます。</p>'+
-   btn('continue','試遊を再開する','mint')+btn('lab-finish','お試しを終了して戻る'));
+   btn('continue','試遊を再開する','mint')+btn('lab-finish','試遊を終了'));
   screenLight.sync();return;
  }
  display('suspended','<h2 class="saveComplete">保存して中断しました</h2>'+
@@ -328,7 +329,7 @@ function coatPicker(id=s.coatId??defaultCoat){
   row(...choices.slice(0,2))+row(...choices.slice(2))+
   '<small>名前・性格・成長・日記はそのままです。図鑑は当時の毛柄で再生します。</small>'+
   (id===current?'<button disabled>現在の毛柄です</button>':btn('applyCoat-'+id,'この毛柄で保存','sun'))+
-  btn('menu','変更せずに戻る'));
+  btn('prefs-display','変更せずに戻る'));
  const canvas=popup.querySelector?.('#coatSample');
  if(!canvas)return;
  const previous=g;
@@ -352,36 +353,53 @@ function saveCoat(id){
   btn('back',fromTitle?'タイトルに戻る':'遊びに戻る','mint')+btn('menu','設定に戻る'));
 }
 const trialNotice='お試しを終了すると元の状態に戻ります。お試し中の進行は保存されません。';
-function settingsPage(){
- // Toggling a setting rebuilds the buttons. Keep the same part of the list in view.
- const previous=menu==='menu'&&popup.open?popup.querySelector?.('.settingsList'):null;
- const top=previous?.scrollTop||0;
- const focused=previous?.querySelector('button:focus')?.dataset.act;
- display('menu',heading('設定と保存')+'<div class="settingsList">'+
- '<p>床をタップ、または押したまま動かして移動。PCは方向キーでも歩けます。猫を１回タップして遊び、２回続けてタップするとなでられます。</p>'+
- btn('credits','クレジット・サウンドテスト','mint')+
- (trial?'<p>'+trialNotice+'</p>'+btn('retry','同じ条件で再試行')+btn('exit','お試しを終了して戻る','mint'):started&&!fromTitle?(morningPreview()?btn('suspend','試遊を中断','mint')+btn('lab-finish','お試しを終了して戻る'):btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る')):'')+
- (!fromTitle||trial?btn('help','遊び方'):'')+
- (!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro?btn('estate-menu','住まいと家計','mint'):'')+
- (canSkipMeal()?btn('skipMeal','食事を見送って翌朝へ','link'):'')+
- (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','mint'):'')+
- btn('hints','ひと言の案内 '+(settings.hints===false?'切':'入'))+btn('captions','捜索の擬音 '+(settings.captions===false?'切':'入'))+row(btn('sound','音全体 '+(settings.sound?'入':'切')),btn('vibe','振動 '+(settings.vibe?'入':'切')))+
- row(btn('bgm','BGM '+(settings.bgm===false?'切':'入')),btn('effects','効果音・喉の音 '+(settings.effects===false?'切':'入')))+
- '<p><small>喉を鳴らすときは、研究室の「やわらか」23Hzでゴロゴロ。音と振動は別々に切り替えられます。振動は対応端末のみ。</small></p>'+
- btn('keepScreen','画面を消灯しない '+(settings.keepScreen?'入':'切'))+
- '<p><small id="screenStatus" role="status">'+screenLight.status()+'</small></p>'+
- btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
- btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
- '<p><small>おまかせは Smooth Steps 90％、従来曲 10％。図鑑では初めて聞いた曲を再生します。</small></p>'+
- (trial?'':
- '<h3>このブラウザの記録</h3><p>'+esc(problem||'自動保存。別の端末へ移る場合は書き出してください。')+'</p>'+
- (started?btn('dump','書き出す'):'')+row(btn('load','読み込む'),btn('backup','退避分を確認'))+
- (blocked?btn('reload','再読み込み'):'') )+'</div>'+btn('back','戻る'));
- const list=popup.querySelector?.('.settingsList');
- if(list){
-  list.scrollTop=top;
-  if(focused)list.querySelector('[data-act="'+focused+'"]')?.focus({preventScroll:true});
+let prefSection='';
+function settingsPage(section=''){
+ const focus=menu==='menu'&&popup.open&&prefSection===section?popup.querySelector?.('button:focus')?.dataset.act:'';
+ prefSection=section;
+ const pair=(a,b)=>'<div class="prefPair">'+a+b+'</div>';
+ const soundChoice=(id,label,on)=>btn(id,label+' '+(on?'入':'切'),on?'mint':'');
+ const link=(id,label)=>btn('prefs-'+id,label,'prefLink');
+ let title,items;
+ if(section==='audio'){
+  title='音と振動';
+  items=pair(soundChoice('sound','音全体',settings.sound),soundChoice('vibe','振動',settings.vibe))+
+   pair(soundChoice('bgm','BGM',settings.bgm!==false),soundChoice('effects','効果音・喉の音',settings.effects!==false))+
+   '<small>振動は対応端末のみ。喉を鳴らすときは23Hzでゴロゴロ。</small>'+
+   btn('raceTiming','大運動会　号砲から曲まで　'+raceLabels[raceTiming()]+'　⇄')+
+   btn('catStep','猫スリラーの曲　'+(settings.thrillMusic==='step'?'Smooth Steps 固定':settings.thrillMusic==='classic'?'従来曲 固定':'おまかせ')+'　⇄')+
+   '<small>おまかせは Smooth Steps 90％、従来曲 10％。図鑑では初めて聞いた曲が流れます。</small>';
+ }else if(section==='display'){
+  title='表示と操作';
+  items='<p>床をタップして移動。PCでは方向キーも使えます。猫を１回タップすると反応し、２回続けるとなでられます。</p>'+
+   pair(soundChoice('hints','ひと言の案内',settings.hints!==false),soundChoice('captions','捜索の擬音',settings.captions!==false))+
+   soundChoice('keepScreen','画面を消灯しない',settings.keepScreen)+
+   '<small id="screenStatus" role="status">'+screenLight.status()+'</small>'+
+   (canChooseCoat()?btn('coatPicker','今の猫の毛柄を変更','prefLink'):'');
+ }else if(section==='data'){
+  title='セーブデータ';
+  items='<p>'+esc(problem||'このブラウザに自動保存します。別の端末へ移る前に書き出してください。')+'</p>'+
+   (started?btn('dump','書き出す','mint'):'')+btn('load','読み込む')+btn('backup','退避分を確認')+
+   (blocked?btn('reload','再読み込み'):'');
+ }else{
+  title='設定と保存';
+  const data=link('data',!fromTitle?'セーブデータ':'セーブデータの復元');
+  const play=trial?pair(btn('retry','もう一度試す'),btn('exit','試遊を終了','mint')):
+   started&&!fromTitle?(morningPreview()?pair(btn('suspend','試遊を中断'),btn('lab-finish','試遊を終了','mint')):
+    btn('suspend','保存して中断','mint')+btn('saveTitle','保存してタイトルへ戻る')):'';
+  // Regular homes have housing on the phone. Older games without a phone
+  // and isolated previews must retain the original entrance.
+  const housing=(trial||!s.gameStart)&&!s.quiz&&!s.relocation&&(!fromTitle||trial)&&s.scene==='room'&&!s.intro;
+  items=play+(trial||morningPreview()?'<small>試遊中の進行は保存されません。</small>':'')+
+   (fromTitle&&!trial?data:'')+link('audio','音と振動')+link('display','表示と操作')+
+   (!fromTitle&&!trial&&!morningPreview()?data:'')+
+   (housing?btn('estate-menu','住まいと家計','prefLink'):'')+
+   (!fromTitle||trial?btn('help','遊び方','prefLink'):'')+
+   btn('credits','クレジット・サウンドテスト','prefLink');
  }
+ display('menu','<section class="prefs">'+heading(title)+'<div class="prefItems">'+items+'</div>'+
+  btn('back',section?'設定に戻る':fromTitle&&!trial?'タイトルに戻る':'遊びに戻る','link')+'</section>');
+ if(focus)popup.querySelector?.('[data-act="'+focus+'"]')?.focus({preventScroll:true});
 }
 function rateSettings(key,reset=false){
  if(!testEdition)return;
@@ -541,6 +559,11 @@ function activate(id,style=''){
   return;
  }
  pendingTap=null;
+ if(menu==='menu'&&id==='back'&&prefSection)return settingsPage();
+ if(['prefs-data','prefs-audio','prefs-display'].includes(id)&&['menu','coatPicker','coatSaved','coatError'].includes(menu)){
+  if(id==='prefs-data'&&(trial||morningPreview()))return;
+  return settingsPage(id.slice(6));
+ }
  if(id==='coatPicker'&&menu==='menu'&&canChooseCoat())return coatPicker();
  if(menu==='coatPicker'&&canChooseCoat()){
   if(id.startsWith('coat-')&&knownCoat(id.slice(5)))return coatPicker(id.slice(5));
@@ -605,7 +628,7 @@ function activate(id,style=''){
   toggleMaster();
   if(id==='masterAudio')return;
   if(settings.sound)sound(523);
-  if(id==='sound')return settingsPage();
+  if(id==='sound')return settingsPage(prefSection);
   const button=popup.querySelector?.('[data-act=sceneAudio]');
   if(button)button.textContent=soundAction();
   return;
@@ -661,32 +684,30 @@ function activate(id,style=''){
  if(id==='raceTiming'){
   settings.raceTiming=(raceTiming()+1)%3;
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
-  return settingsPage();
+  return settingsPage(prefSection);
  }
  if(id==='catStep'){
   settings.thrillMusic=settings.thrillMusic==='step'?'classic':settings.thrillMusic==='classic'?'auto':'step';
   delete settings.catStep;
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
-  return settingsPage();
+  return settingsPage(prefSection);
  }
  if(['bgm','effects','hints'].includes(id)){
   settings[id]=settings[id]===false;
   if(id==='bgm'&&!settings.bgm)stopOpening();
   if(!effectsEnabled())stopGoodsCue();
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
-  return settingsPage()
+  return settingsPage(prefSection)
  }
  if(id==='keepScreen'){
   settings.keepScreen=!settings.keepScreen;
   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
   screenLight.sync();
-  const button=popup.querySelector('[data-act="keepScreen"]');
-  button.textContent=(settings.keepScreen?'✓ ':'')+'画面を消灯しない '+(settings.keepScreen?'入':'切');
-  return;
+  return settingsPage(prefSection);
  }
  if(id==='vibe'){
   settings[id]=!settings[id];try{gameStorage().setItem(config,JSON.stringify(settings))}catch{}
-  if(settings.vibe)navigator.vibrate?.(30);return settingsPage()
+  if(settings.vibe)navigator.vibrate?.(30);return settingsPage(prefSection)
  }
  switch(id){
  case 'begin':{
@@ -732,7 +753,7 @@ function activate(id,style=''){
   close();break;
  case 'book':
   book();
-  if(!(lessons()&(skipHints|readBookHint))){
+  if(journalView.index.used.length&&settings.hints!==false&&!(lessons()&(skipHints|readBookHint))){
    $('journalList').insertAdjacentHTML?.('afterbegin','<p class="firstNote">日付を開くと今日の出来事が読めます。最初に見たしぐさは「あるある図鑑」へ。</p>');
    learn(readBookHint);save();
   }
@@ -782,7 +803,7 @@ function activate(id,style=''){
   if(!popup.open||menu!=='mealChoice'||!canSkipMeal())return;
   close();return activate('food');
  case 'skipMeal':
-  if(popup.open&&['menu','mealChoice'].includes(menu)&&canSkipMeal())reflection();
+  if(popup.open&&menu==='mealChoice'&&canSkipMeal())reflection();
   return;
  case 'sniffHelp':
   if(!popup.open&&s.scene==='pet')display('sniffHelp',heading('猫吸いを増やすには？')+
@@ -842,11 +863,14 @@ function canTopUp(){
 function offerVacuum(){
  return !!s.house.sand.length&&ownerRoom(s)&&!s.chore&&!s.intro&&!inLap(s)&&s.life.phase!=='digging';
 }
-// Each direction is retired independently. Existing households already know
-// the controls. A save from the opening walk can still learn them.
+// A player who goes straight to petting can skip the earlier prompts.
 const learnedWalk=1,learnedTouch=2,skipHints=4,readBookHint=8,learnedStroke=16;
 function lessons(){return s.lessonFlags??(s.intro?0:31)}
-function learn(bit){s.lessonFlags=lessons()|bit}
+function learn(bit){
+ if(bit&learnedStroke)bit|=learnedTouch;
+ if(bit&learnedTouch)bit|=learnedWalk;
+ s.lessonFlags=lessons()|bit;
+}
 function walkTo(x,y){
  if(!s.quiz&&s.scene==='room'&&!s.relocation&&!s.visit&&!s.flow&&!s.chore&&!inLap(s)){
   if(dist(s.p,{x:clamp(x,26,335),y:clamp(y,132,298)})>1)learn(learnedWalk);
@@ -854,10 +878,28 @@ function walkTo(x,y){
  }
 }
 function walkHint(){
- if(s.day!==1)return '';
+ if(s.day!==1||settings.hints===false||s.meal!=='empty')return '';
  const done=lessons();
- return done&skipHints?'':!(done&learnedWalk)?'床をタップすると、青い服の下僕が歩きます。':
-  !(done&learnedTouch)?'猫にも触れてみよう。':'';
+ return done&(skipHints|learnedStroke)?'':done&learnedTouch?'猫を２回続けてタップすると、なでられます。':
+  done&learnedWalk?'猫を１回タップして、反応を見よう。':'床をタップすると、青い服の下僕が歩きます。';
+}
+// Brief, optional cues. The canvas remains the only touch target for the bowl.
+const openingCues=new WeakMap();
+function openingCue(now,available){
+ if(!available||s.day!==1||!s.gameStart||trial||fromTitle||popup.open||settings.hints===false||
+    lessons()&skipHints||s.meal!=='eat'&&s.meal!=='done'||s.clock>=9*3600||s.action||s.target||
+    s.quizInvite||s.clip||$('firstPost')?.hidden===false||canWarn(s)||clawOffer()||s.life.phase!=='rest')return '';
+ const cue=!s.house.water?'water':!settlingIn(s)&&!s.social?.posts?.length&&
+  !s.notices?.list.some(x=>x.key==='social'&&x.read)?'phone':'';
+ if(!cue)return '';
+ let shown=openingCues.get(s);
+ if(!shown)openingCues.set(s,shown={});
+ if(shown[cue]===undefined)shown[cue]=now;
+ return now-shown[cue]<8000?cue:'';
+}
+function showOpeningCue(cue){
+ const field=$('playfield');
+ if(field?.dataset&&(field.dataset.cue||'')!==cue)field.dataset.cue=cue;
 }
 function restingCaption(){
  const {x,y}=s.cat;
@@ -899,14 +941,15 @@ function roomActions(){
  if(!s.guests?.bell&&!outside(s.life.phase)&&hasPackage(s,'bell'))return row(btn('goods-receive','受け取る','sun'),btn('goods-outside','置き配を頼む'));
  const locked=outside(s.life.phase)||s.life.phase==='wormTrap';
  const action=(id,label,style='mint',disabled=false)=>disabled||locked?'<button data-act="'+id+'" disabled>'+label+'</button>':btn(id,label,style);
- const meal=s.meal==='empty'?'ごはん':canTopUp()?'ごはん追加':'器のそばへ';
+ const eating=s.meal==='eat'&&canTopUp();
+ const meal=s.meal==='empty'?'ごはん':s.meal==='done'?'おかわり':eating?'食事中':canTopUp()?'器を見る':'器のそばへ';
  const desk=wallet(s).offer?'mint transferPending':'mint';
  return '<div class="row choices">'+
-  action('food',roomIcon('food')+meal,s.meal==='empty'&&!canWarn(s)?'sun':'mint',s.action==='food')+
+  action('food',roomIcon('food')+meal,s.meal==='empty'&&!canWarn(s)?'sun':'mint',s.action==='food'||eating)+
   action('pet',roomIcon('pet')+'なでる')+
   action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
-   action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
+   action('day','翌日へ'+(!eating&&mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
   (hasPackage(s,'out')&&!locked?row(btn('goods-door','ドアをあける　置き配')):'')+livingScratcherButton(s)+(clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
 }
 function flowCaption({kind,t,extra}){
@@ -1150,7 +1193,7 @@ function hud(){
  $('status').textContent=currentCheck&&holdingStampResult()?'結果を表示中\nタップで再開':
   trial?(s.searchMusic&&s.scene==='room'?'BGM試聴中':'お試し中')+'\n終了で元に戻ります':problem||(s.scene==='kitchen'?'台所':dwelling(s).name);
  if(typeof updateHomeClock==='function')updateHomeClock(time);
- if(typeof workHud==='function'&&workHud()){pauseRoomNotice();return}
+ if(typeof workHud==='function'&&workHud()){showOpeningCue('');pauseRoomNotice();return}
  let msg=empty?restingCaption():end?'器が空っぽになった。':({watch:'顔を上げた。',follow:'こっちへ歩いてくる。',call:'足元で鳴いている。',return:'器に向かっている。',solo:'ひとりで戻っていく。',pause:'器の前で、じっとしている。\n距離や視線を変えてみよう。',eat:'カリカリ、カリカリ。'})[s.meal];
  if(room&&['toy','pet','hug','sniff'].includes(previousScene))dayReadyAt=performance.now()+420;
  previousScene=s.scene;
@@ -1163,7 +1206,7 @@ function hud(){
   else if(empty&&s.day===1&&s.greeting<2.5)msg='あれ、どこへ行くのかな？';
   else if(empty)msg=restingCaption();
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
-  else if(s.meal==='eat'&&s.remaining>7)msg=s.house.water||settings.hints===false?'カリカリ……。':'カリカリ……。\n水色の器をタップして水替え。';
+  else if(s.meal==='eat'&&s.remaining>7)msg=s.house.water||settings.hints===false||s.day===1&&s.gameStart&&!trial?'カリカリ……。':'カリカリ……。\n水色の器をタップして水替え。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
   else if(end)msg=s.life.round?restingCaption():'「翌日へ」で今日を振り返れます。';
  }
@@ -1196,7 +1239,7 @@ function hud(){
   content:s.name+'は満足したようだ。',
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',
   grab:'がしっ！',handKick:'ケリケリケリッ！',free:s.touch.mood==='nip'?'……。':'下僕「'+biteThought(rank.level)+'」'
- })[s.touch.phase]||((lessons()&(skipHints|learnedStroke))?s.name+'のそばに、そっと手を伸ばした。':'頭や背中を指でそっと なでてみよう。');
+ })[s.touch.phase]||(settings.hints===false||(lessons()&(skipHints|learnedStroke))?s.name+'のそばに、そっと手を伸ばした。':'頭や背中を指でそっと なでてみよう。');
  if(currentCheck?.id==='waist'&&s.scene==='pet'&&s.touch.phase==='idle'&&!s.finger&&!s.touch.bristle)
   msg='しっぽの付け根の少し手前を、指でトントン。';
  if(s.scene==='pet'&&s.touch.phase==='pat')
@@ -1239,6 +1282,8 @@ function hud(){
   const bonus=frame.n-chores[stamp.kind][1];
   msg=frame.n?chores[stamp.kind][2].replace(/！$/,'。')+(bonus>0?' 気まぐれで':'　')+'肉球 ＋'+frame.n:
    '「'+chores[stamp.kind][0]+'」完了。\n'+skippedStampLine(s.name)+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
+  if(frame.n&&frame.rank.points===frame.n&&!trial&&s.gameStart&&settings.hints!==false)
+   msg='お世話のスタンプ　肉球 ＋'+frame.n+'\n20個で１枚。カードを集めて昇格！';
  }
  // Keep the award and the current action within the three reserved lines.
  if(actionLine&&actionLine.length<=20&&msg.length<=40&&!msg.includes('\n'))msg+='\n'+actionLine;
@@ -1249,7 +1294,10 @@ function hud(){
  const detail=quiet&&!s.playHint&&typeof roomNotice==='function'&&roomNotice(s);
  const notice=roomAnnouncement(quiet&&!s.clip,noticeTime);
  const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+(s.playHint===playTitles.karuta?karutaTitle(s):s.playHint)+'」へ。':'';
- const instruction=quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
+ const firstCue=openingCue(noticeTime,quiet&&!notice&&!playTip&&!detail&&!s.house.reply&&!press&&!pendingTap);
+ showOpeningCue(firstCue);
+ const instruction=firstCue==='water'?'水色の器をタップすると、水を替えられます。':
+  firstCue==='phone'?'スマホから、お迎えをSNSで報告できます。':quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();
  $('skipGuide').hidden=!instruction;
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
@@ -1307,7 +1355,7 @@ function hud(){
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
  const sniffHelp=btn('sniffHelp','猫吸い０回\n増やし方','sniff link');
- let panelKey=[room&&hasPackage(s,'bell'),room&&hasPackage(s,'out'),room&&livingLureReady(s),s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[room&&hasPackage(s,'bell'),room&&hasPackage(s,'out'),room&&livingLureReady(s),s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.meal==='eat',s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey){if(s.match)updateHandPad(s.match);return}
  lastPanel=panelKey;

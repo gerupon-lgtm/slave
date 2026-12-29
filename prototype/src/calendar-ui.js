@@ -117,7 +117,7 @@ function calendarFrame(now){
     const settling=settlingIn(s);
     const topic=!settling&&dailyNotice(s,settings.hints!==false);
     if(topic==='social'){
-     if(post){post.hidden=false;post.classList?.add('socialLit')}
+     if(post&&s.meal!=='empty'&&!(lessons()&skipHints)){post.hidden=false;post.classList?.add('socialLit')}
      announceRoom('４つのSNS、どれに投稿しようかな。',3);
      firstLine=now+6400;secondLine=now+3100;
     }else if(topic)announceRoom(noticeText(topic),4);

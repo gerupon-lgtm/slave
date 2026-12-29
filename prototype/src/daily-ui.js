@@ -127,7 +127,7 @@ function card(page,view,index=0){
  const lv=rankAt(p.base,cardPage,d.priorCards).level,past=cardPage<current;
  const sheetInfo={...p,level:lv,title:rankName(d,lv),next:rankName(d,lv+1),filled:past?cardSize:p.filled,left:past?0:p.left};
  const info='下僕認定スタンプカード　Lv.'+lv+' '+sheetInfo.title+'　'+sheetInfo.filled+' / 20　'+(past?'満タン':p.next?'あと '+p.left+' 個で '+p.next+' に昇格':'最高位');
- const titles={front:'今日のお世話',info:'飼い主カードの詳細',role:'昇格後の呼び名',history:esc(s.name)+'の査定記録',today:'今日のお世話',games:'遊びの記録',sniff:'猫吸い　あと'+p.available+'回'};
+ const titles={front:'今日のお世話',info:'スタンプカードの詳細',role:'昇格後の呼び名',history:esc(s.name)+'の査定記録',today:'今日のお世話',games:'遊びの記録',sniff:'猫吸い　あと'+p.available+'回'};
  const journal=typeof journalView!=='undefined'&&(menu==='book'||journalView?.bookmark?.owner===s);
  const exit=careFromAlbum?btn('album','図鑑に戻る','mint'):journal?btn('book','手帳に戻る','mint'):
   btn('back',s.scene==='room'&&!workDesk(s)?'部屋に戻る':'閉じる','cardExit');

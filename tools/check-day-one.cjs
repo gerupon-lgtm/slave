@@ -48,7 +48,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await tap('sheet-today');await see(/今日のスタンプ　5個/);
   await tap('sheet-today-1');await see(/ごはん/);await see(/異議あり/);
   await tap('card');await tap('sheet-info');await see(/猫吸い/);
-  await tap('shootCard');await tap('returnCard');await see(/飼い主カードの詳細/);
+  await tap('shootCard');await tap('returnCard');await see(/スタンプカードの詳細/);
   const clock=await page.evaluate(()=>s.clock);
   await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>s.clock),clock);
   await page.evaluate(()=>{

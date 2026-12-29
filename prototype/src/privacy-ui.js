@@ -1,39 +1,15 @@
 const privacyButton=(act,label,style='')=>btn('privacy-'+act,label,style);
-function privacyLinks(v,d){
- const a=privacyPreview(v,d);
- if(a.kind==='safe')return '';
- const art=a.refs.map((ref,k)=>{
-  const n=d.refs.indexOf(ref);
-  return '<small>'+((n+1)+'枚目の背景')+'</small><div class="socialStrip privacyPair">'+
-   ['このまま','猫だけに寄せる'].map((label,j)=>'<figure><div><canvas id="privacy'+k+'v'+j+'" width="240" height="180"></canvas></div><figcaption>'+label+'</figcaption></figure>').join('')+'</div>';
- }).join('');
- return '<div class="fanNote"><b>家の周りが写っています</b>'+art+
-  '<small>切り取りは無料。編集時間も反響の条件も変わりません。</small>'+
-  socialButton('crop-'+d.id,'猫だけに寄せる','mint')+
-  (a.kind==='read'?privacyButton('menu-'+d.id,'管理会社からの連絡を確認する'):
-   a.kind==='confirm'?'<p>このまま公開すると、明日の朝に引っ越しが必要です。転居費は全額自己負担で、家賃も通常どおりです。</p>'+
-    privacyButton('cost-'+d.id,'費用を確認する'):privacyButton('publish-'+d.id,'背景を残して投稿する'))+'</div>';
-}
-function privacyPaint(v,d,parts){
- const refs=privacyPreview(v,d,parts).refs;
- refs.forEach((ref,k)=>{
-  const i=d.refs.indexOf(ref),x=parts[i],source=$('socialFrame'+i);
-  if(!source)return;
-  const f=x.frames[Math.round((x.frames.length-1)*d.focus/2)];
-  const px=f?.[0]==='room'?f[2]/360:.5,py=f?.[0]==='room'?(f[3]-32)/360:.5;
-  for(let j=0;j<2;j++){
-   const canvas=$('privacy'+k+'v'+j);
-   if(!canvas)continue;
-   canvas.width=source.width;canvas.height=source.height;
-   const ctx=canvas.getContext('2d');
-   if(j){
-    ctx.beginPath();
-    ctx.arc(clamp(px,.26,.74)*source.width,clamp(py,.26,.74)*source.height,.26*Math.hypot(source.width,source.height)/Math.SQRT2,0,Math.PI*2);
-    ctx.clip();
-   }
-   ctx.drawImage(source,0,0);
-  }
- });
+// Both framing choices use the same full-size preview. Only the exposed
+// background may lead to an address warning or a separate moving quote.
+function privacyLinks(v,d,parts){
+ const {kind}=privacyPreview(v,d,parts);
+ if(kind==='read')return '<small>家の周りが写っています。管理会社から連絡が届いています。</small>'+
+  privacyButton('menu-'+d.id,'管理会社の連絡を確認','sun');
+ if(kind==='confirm')return '<small>背景を残すと明朝、自己負担で転居します。家賃は通常どおりです。</small>'+
+  privacyButton('cost-'+d.id,'転居費用を確認する','sun');
+ const warning=kind==='crop';
+ return '<small>'+(warning?'家の周りが写っています。':'')+'ゲーム内限定・今日の１枠を使います。</small>'+
+  (warning?privacyButton('publish-'+d.id,'背景を残して投稿する','sun'):socialButton('publish-'+d.id,'ゲーム内に投稿','sun'));
 }
 function privacyPage(title,html,id=0){
  display('privacy','<section class="estate fan">'+heading(title)+html+
@@ -127,7 +103,7 @@ function privacyCommit(){
  privacyQuote=null;
  const {id,home,amount,sns,rows}=q,sources=rows.filter(x=>x.amount);
  if(!home){
-  if(socialCommit(v=>socialPublish(v,id,Math.random,{confirm:true,sns,sources})))return socialArticle(id,'ゲーム内に投稿し、転居費４コインを確保しました。');
+  if(socialCommit(v=>socialPublish(v,id,Math.random,{confirm:true,sns,sources})))return socialPublished(id,'ゲーム内に投稿し、転居費４コインを確保しました。');
  }else if(financeCommit(v=>privacyDue(v)&&amount===residences[home].fee-moveReserve(v)&&
    sns===Math.min(amount,Number(availableSocial(v)))&&(!amount||reserveMove(v,amount,sources))&&
    beginRelocation(v,home,'privacy'))){
@@ -149,7 +125,7 @@ function privacyAction(id){
   return;
  }
  if(act==='publish'){
-  if(socialCommit(v=>socialPublish(v,n,Math.random,'full')))socialArticle(n,'ゲーム内に投稿しました。');
+  if(socialCommit(v=>socialPublish(v,n,Math.random,'full')))socialPublished(n);
   return;
  }
  if(act==='home')return privacyHome(key,Number(other)||0);

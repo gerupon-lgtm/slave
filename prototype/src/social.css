@@ -34,7 +34,14 @@
 .social .socialStrip figure{margin:0;padding:4px;background:#fff1d0;border-radius:6px;color:#26203a;text-align:center}
 .social .socialStrip canvas{display:block;margin:auto;width:100%;height:auto;max-width:280px;image-rendering:pixelated;border-radius:4px}
 .social .socialStrip figcaption{font-size:13px;line-height:1.45;margin-top:4px}
-.social .socialCrop{clip-path:circle(26% at clamp(26%,var(--x),74%) clamp(26%,var(--y),74%))}
+.social .socialCrop{
+ overflow:hidden;border-radius:50%;width:min(100%,240px);margin:auto;aspect-ratio:1;
+ isolation:isolate;
+}
+#popup .social .socialCrop canvas{
+ width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;
+ transform:scale(var(--zoom,1.15)) translate(var(--dx,0),var(--dy,0));
+}
 .social .socialScene{border-bottom:1px solid #535271;padding:10px 0;text-align:left}
 .social .socialScene strong{font-size:14px}
 .social label{display:block;margin-top:12px}
@@ -49,3 +56,68 @@
 .socialStamp{display:inline-block;animation:socialPaw 2.4s ease-in-out infinite;transform-origin:50% 80%;font-size:22px;margin:0 4px}
 @keyframes socialPaw{0%,60%,100%{transform:rotate(-9deg)}75%{transform:rotate(9deg) translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.socialStamp{animation:none}}
+
+#popup.inPhone .social p.socialNote{
+ background:#d6f3e5;border-color:#11796c;color:#153f37;border-radius:6px;
+ font-size:15px;font-weight:700;margin:0 0 8px;
+}
+#popup.inPhone .socialTimeHint{font-size:13px;text-align:left;margin:5px 0}
+#popup.inPhone .socialPosted .single figure>div{max-width:min(240px,34dvh);margin:auto}
+#popup.inPhone .socialPosted .single figcaption{display:none}
+#popup.inPhone .socialMake p{margin:5px 0;font-size:14px}
+#popup.inPhone .socialMake .socialStrip{margin:6px 0;gap:5px}
+#popup.inPhone .socialMake .socialStrip figcaption{font-size:12px;line-height:1.25}
+#popup.inPhone .socialMake .socialStrip canvas{max-width:min(100%,18dvh);max-height:none}
+#popup.inPhone .socialMake .socialStrip.single canvas{max-width:min(100%,29dvh)}
+#popup.inPhone .socialMake .socialCrop{max-width:18dvh}
+#popup.inPhone .socialMake .single .socialCrop{max-width:29dvh}
+#popup.inPhone .socialMake .socialCrop canvas{max-width:100%}
+#popup.inPhone .socialMake .row button{margin:0;font-size:14px}
+#popup .socialFinal .socialFinish{display:grid;gap:8px}
+#popup .socialFinal .socialFinish button{margin:0}
+#popup .socialFinal .socialFinish [aria-pressed=true]{background:#116c63;color:white}
+#popup .socialFinal .socialFinish small{text-align:center;line-height:1.35;font-size:13px}
+#popup .socialSummary p{font-size:14px;margin:5px 0;line-height:1.35}
+#popup .socialSummary small{text-align:center}
+#popup.inPhone .socialFinal{height:100%;display:flex;flex-direction:column;gap:10px;text-align:center}
+#popup.inPhone .socialFinish [data-act=back]{display:none}
+#popup.inPhone .socialArtwork{flex:1;min-height:0}
+#popup.inPhone .socialArtwork .socialStrip{
+ height:100%;grid-auto-rows:minmax(0,1fr);margin:0;gap:5px;
+}
+#popup.inPhone .socialArtwork figure{
+ display:grid;place-items:center;min-height:0;container-type:size;
+ background:#ffedbf;padding:0;overflow:hidden;
+}
+#popup.inPhone .socialArtwork figure>div{width:min(100cqw,100cqh);max-width:none}
+#popup.inPhone .socialArtwork figure canvas{max-width:none;max-height:none}
+#popup.inPhone .socialArtwork figcaption{display:none}
+@media(max-height:660px){
+ #popup.inPhone .socialFinal,#popup.inPhone .socialFinal .socialFinish{gap:6px}
+ #popup.inPhone .socialFinal button{min-height:40px;padding:4px;font-size:14px}
+ #popup.inPhone .socialMake .socialStrip:not(.single) canvas{max-width:12dvh}
+ #popup.inPhone .socialMake .socialStrip:not(.single) .socialCrop{max-width:12dvh}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #popup.inPhone .socialGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #popup.inPhone .socialPosted .single figure>div{max-width:27dvh}
+ #popup.inPhone .socialMake{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,1.5fr);column-gap:8px;align-items:center}
+ #popup.inPhone .socialMake .socialStrip{grid-area:1/1/3/2}
+ #popup.inPhone .socialMake .socialStrip figcaption{display:none}
+ #popup.inPhone .socialMake .row{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+ #popup.inPhone .socialMake .row button{min-height:35px;padding:4px}
+ #popup.inPhone .socialFinal{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,1.3fr);grid-template-rows:minmax(0,1fr) auto;column-gap:12px}
+ #popup.inPhone .socialFinal .socialFinish{grid-area:1/2/3/3;align-self:center}
+ #popup.inPhone .socialFinal .socialSummary p{font-size:12px;line-height:1.25;margin:2px 0}
+ #popup.inPhone .socialFinal .socialSummary small{font-size:12px}
+}
+
+#popup.inPhone .socialReceipt p.socialNote{margin:0;line-height:1.35}
+#popup.inPhone .socialReceipt .socialFinish .row button{font-size:clamp(13px,3.6vw,15px);padding-inline:2px}
+@media(max-height:520px) and (orientation:landscape){
+ #popup.inPhone .socialReceipt{grid-template-rows:minmax(0,1fr) auto auto}
+ #popup.inPhone .socialReceipt p.socialNote{grid-area:1/2;align-self:end;font-size:13px;padding-block:5px}
+ #popup.inPhone .socialReceipt .socialArtwork{grid-area:1/1/3/2}
+ #popup.inPhone .socialReceipt .socialSummary{grid-area:3/1}
+ #popup.inPhone .socialReceipt .socialFinish{grid-area:2/2/4/3}
+}

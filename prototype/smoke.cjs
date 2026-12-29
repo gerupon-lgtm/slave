@@ -489,8 +489,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  tap();assert(pendingTap);run(3);tap();assert.equal(s.action,'pet');run(64);assert.equal(s.scene,'pet');assert.equal(s.life.phase,'rest');assert(!press);noLens();assert(!panelButtonsHaveSound());
  assert.match($('panel').innerHTML,/増やし方/);activate('sniffHelp');assert.match(popup.innerHTML,/違う種類のお世話/);
  activate('back');assert.equal(s.scene,'pet');
- activate('leave');run(2);activate('day');assert(!popup.open);activate('menu');
- assert.match(popup.innerHTML,/食事を見送って翌朝へ/);activate('skipMeal');assert.equal(menu,'day');assert.match(popup.innerHTML,/今日は食事を見送って、2日目/);
+ activate('leave');run(2);activate('day');assert(!popup.open);run(10);activate('day');
+ assert.match(popup.innerHTML,/今日は食事を見送る/);activate('skipMeal');assert.equal(menu,'day');assert.match(popup.innerHTML,/今日は食事を見送って、2日目/);
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');
  activate('sceneAudio');assert(settings.sound);
  activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
@@ -571,7 +571,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert(growth.kitten.size<growth.young.size&&growth.young.size<growth.adult.size);
  assert.equal(menu,'title');assert(!popup.innerHTML.includes('data-act="meet"'));
  activate('menu');assert(!popup.innerHTML.includes('data-act="meet"'));
- activate('coatPicker');assert.equal(menu,'coatPicker');
+ activate('prefs-display');assert.match(popup.innerHTML,/今の猫の毛柄を変更/);activate('coatPicker');assert.equal(menu,'coatPicker');
  activate('coat-snow');activate('menu');assert.equal(localStorage.getItem(key),beforeMeeting);
  activate('back');activate('lab');activate('lab-start');activate('lab-meet');activate('choose-shelf');$('catname').value='よる';activate('begin');
  assert(trial);assert.equal(s.coatId,'tuxedo');assert.equal(s.name,'よる');

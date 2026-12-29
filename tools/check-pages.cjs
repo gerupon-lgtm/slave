@@ -324,6 +324,7 @@ async function check(url) {
     console.log('中断の保存完了・再読み込み・つづきから OK');
     await toTitle(page);
     await action(page,'menu');
+    await action(page,'prefs-data');
     const [download] = await Promise.all([page.waitForEvent('download',{timeout:10000}),action(page,'dump')]);
     const file = await download.path();
     const saved = JSON.parse(fs.readFileSync(file,'utf8'));
@@ -336,11 +337,13 @@ async function check(url) {
       await tab.goto(url);
       await action(tab,'menu');
       const importFile = () => tab.locator('#file').setInputFiles(file);
+      await action(tab,'prefs-data');
       await importFile();
       await action(tab,'menu'); // cancel
       await action(tab,'back');
       await tab.locator('#popup [data-act="meet"]').waitFor({timeout:10000});
       await action(tab,'menu');
+      await action(tab,'prefs-data');
       await importFile();
       await action(tab,'replace');
       await toTitle(tab);

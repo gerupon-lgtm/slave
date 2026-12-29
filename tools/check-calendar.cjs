@@ -21,8 +21,9 @@ async function checkRoomNotices(page){
   try{
    performance.now=()=>now;
    hud();see('床をタップ');
-   walkTo(130,161);s.target=null;hud();see('猫にも触れて');
-   learn(learnedTouch);hud();
+   walkTo(130,161);s.target=null;hud();see('猫を１回');
+   learn(learnedTouch);hud();see('猫を２回');
+   learn(learnedStroke);hud();
    if(!$('skipGuide').hidden||walkHint())throw Error('learned hints returned');
    if(!tomorrow(s,true))throw Error('morning');
    s.lessonFlags=0;s.prior='selfReturn';s.cat={...bowl};
@@ -58,6 +59,7 @@ async function run(browser,width){
   serviceWorkers:'block',hasTouch:width<500,isMobile:width<500});
  const errors=[];
  page.setDefaultTimeout(5000);
+ page.setDefaultNavigationTimeout(30000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());

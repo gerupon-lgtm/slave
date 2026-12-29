@@ -3374,7 +3374,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }
  }
  for(const [i,cut] of [[1,.5],[2,.7],[4,.8]]){
-  const v=ring(i,cut-.001);assert(v.visit.self&&!doorPrompt(v));tick(v,1);
+  const v=ring(i,cut-.001);assert(v.visit.self&&!doorPrompt(v));
+  assert(guestCaption(v,v.visit).includes(guestName(v,i)));
+  tick(v,1);assert.equal(v.visit.phase,'arrive');tick(v,1);
   assert(v.visit.entering);tick(v,2);assert(valid(v)&&!v.visit.entering);
   assert(doorPrompt(ring(i,cut)));
  }

@@ -12,6 +12,7 @@ async function run(){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(20000);
   await page.route('**/*',route=>route.request().resourceType()==='document'?
    route.fulfill({contentType:'text/html',body:html}):route.abort());
   await page.goto('http://localhost/');
@@ -76,6 +77,12 @@ async function run(){
     let simulated=performance.now();
     performance.now=()=>simulated;
     const advance=t=>{simulated+=t*1000;workTime.tick()};
+    const name=main.querySelector('.readycard>b');
+    if(!name.textContent.includes('最大＋'+opts.max+'点'))throw Error('missing score');
+    const note=main.querySelector('.readycard>small');
+    if(!note.textContent.includes('「ふつう」換算'))throw Error('missing pace rule');
+    const rows=Array.from(main.querySelector('.readycard').children,el=>el.getBoundingClientRect());
+    if(rows.some((r,i)=>i&&rows[i-1].bottom>r.top+1))throw Error(current.id+' overlapping introduction');
     layout();click('pace-0');click('begin');layout();click('pause');
     const curtain=getComputedStyle(main.querySelector('.veil'));
     if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');

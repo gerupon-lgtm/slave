@@ -10,6 +10,7 @@ async function run(browser,width,height){
  page.on('pageerror',e=>errors.push(e.stack));
  page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text())});
  page.setDefaultTimeout(6000);
+ page.setDefaultNavigationTimeout(20000);
  await page.route('**/*',r=>{
   const id=new URL(r.request().url()).pathname;
   if(id==='/')return r.fulfill({path:path.join(dir,'index.html')});
@@ -69,6 +70,8 @@ async function run(browser,width,height){
   await page.waitForTimeout(360);await snap('arrival');
   await tap('work-assignment');
   await frame.locator('[data-action=begin]').waitFor();
+  assert.match(await frame.locator('.readycard b').innerText(),/最大＋2点/);
+  assert.match(await frame.locator('.readycard>small').innerText(),/配点は同じ/);
   await snap('ready');
   await pick('pace-0');await pick('begin');await page.waitForTimeout(500);
   assert.equal(await frame.locator('.memoSpeech').count(),1);
@@ -98,10 +101,12 @@ async function run(browser,width,height){
    workBegin(s,true);salesPlan(s);workReturnToBoard()
   });
   await tap('work-finish');await snap('skip');
+  assert.match(await page.locator('#popup [data-act=work-delegate]').innerText(),/自動対応して終業.*−１点/);
   await tap('work-delegate');
   assert(await page.evaluate(()=>valid(s)&&s.work.phase==='done'&&careerInfo(s).count===2&&careerInfo(s).handled===1));
   await page.evaluate(()=>workMenu());await tap('work-reviews');await snap('review');
   await tap('work-period-0');await snap('detail');
+  assert.match(await page.locator('#popup').innerText(),/自動対応 −1点/);
   if(edition){
    const prior=await page.evaluate(()=>localStorage.getItem(key));
    for(const id of ['sales','proof','photo','manager','warning','review','gifts','office-gifts','recovery','lead','support','poor']){

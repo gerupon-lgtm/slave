@@ -138,7 +138,7 @@ function journalPhoto(day){
 }
 function journalList(start=0){
  const {byKind,groups}=journalView;
- if(!groups.length||!journalView.index.used.length)return '<p class="blankPage">まだ、まっさら。</p>';
+ if(!groups.length||!journalView.index.used.length)return '<p class="blankPage">まだ、まっさら。<br>ごはんや水替えをすると、ここに残ります。</p>';
  const stop=Math.min(start+journalBatch,groups.length);
  const first=byKind&&groups.length>1?-1:groups.findIndex(group=>group.rows.length);
  let html='';
@@ -177,7 +177,7 @@ function book(byKind=false,filter=''){
  const options=choices.map(k=>'<option value="'+k+'"'+(String(k)===filter?' selected':'')+'>'+
   (byKind?dayLabel(k):topics[k])+'</option>').join('');
  const filterLabel=byKind?'日':'種類';
- const tools='<div class="journalTools">'+mode('journal-daily','日別',!byKind)+mode('journal-topics','種類別',byKind)+
+ const tools=!index.used.length?'':'<div class="journalTools">'+mode('journal-daily','日別',!byKind)+mode('journal-topics','種類別',byKind)+
   '<select aria-label="'+filterLabel+'で絞り込む" id="journalFilter"'+(choices.length?'':' disabled')+'>'+
   '<option value="">すべての'+filterLabel+'</option>'+options+'</select></div>';
  const total=groups.reduce((n,g)=>n+g.rows.length,0);
@@ -194,7 +194,7 @@ function book(byKind=false,filter=''){
   row(btn('album','あるある図鑑','mint'),btn('card','スタンプカード'),btn('catGuide','取扱説明書','sun'))+'</section>';
  const restore=menu==='catProfile'?'catProfile':menu==='book'?(byKind?'journal-topics':'journal-daily'):'';
  display('book',html);
- $('journalFilter').onchange=e=>{book(byKind,e.target.value);$('journalFilter').focus?.({preventScroll:true})};
+ if($('journalFilter'))$('journalFilter').onchange=e=>{book(byKind,e.target.value);$('journalFilter').focus?.({preventScroll:true})};
  if(restore)popup.querySelector?.('[data-act="'+restore+'"]')?.focus({preventScroll:true});
 }
 function catProfile(){

@@ -1,0 +1,35 @@
+/* Keep daily chores in the first row. During a meal these remain available. */
+#popup:has(>.homeCare){
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+ padding:clamp(10px,2.5dvh,18px)
+}
+.homeCare,.homeCare .careHeading,.homeCare .careGrid,.homeCare .careExtras{display:grid;gap:10px}
+.homeCare .careHeading:has(button){grid-template-columns:auto 1fr;align-items:center}
+.homeCare .careGrid,.homeCare .careExtras{grid-template-columns:repeat(2,minmax(0,1fr))}
+#popup .homeCare h2{margin:0 0 3px;font-size:21px;color:#ffda83;text-align:center}
+#popup .homeCare button{margin:0;min-height:48px;padding:6px 3px;font-size:16px;line-height:1.3;text-wrap:balance}
+#popup .homeCare .careGrid button:nth-child(n+3){background:#363659;border-color:#9393ae;box-shadow:inset 0 -3px #17142b}
+#popup .homeCare .careGrid button:disabled{opacity:.65;box-shadow:none}
+.homeCare .careExtras{padding-top:6px;border-top:1px solid #666481;gap:6px}
+#popup .homeCare .careExtras button{min-height:44px;font-size:14px}
+#popup .homeCare .careExtras [data-act="notice-list"]{word-break:keep-all;text-wrap:wrap}
+.homeCare .careExtras button:nth-child(odd):last-child{grid-column:1/-1}
+@media(max-width:365px),(max-height:700px){
+ #popup:has(>.homeCare){padding:10px}
+ #popup .homeCare h2{margin:0;font-size:18px}
+ #popup .homeCare button{min-height:44px;font-size:14px;padding:3px}
+ #popup .homeCare .careExtras button{min-height:40px;font-size:13px}
+ .homeCare,.homeCare .careHeading,.homeCare .careGrid,.homeCare .careExtras{gap:5px}
+}
+@media(max-height:520px) and (min-width:510px){
+ #popup:has(>.homeCare){width:min(96vw,720px);padding:8px 12px}
+ .homeCare .careGrid,.homeCare .careExtras{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .homeCare{grid-template-columns:1fr 1fr;gap:4px}
+ .homeCare>*{grid-column:1/-1}
+ .homeCare>[data-act="privacy-menu"]{grid-column:1;grid-row:4}
+ .homeCare:has(>[data-act="privacy-menu"])>[data-act="visit-back"]{grid-column:2;grid-row:4}
+ #popup .homeCare button,#popup .homeCare .careExtras button{min-height:38px;padding:2px}
+ .homeCare .careExtras{padding-top:4px}
+ .homeCare .careExtras button:nth-child(odd):last-child{grid-column:span 2}
+ .homeCare .careExtras button:only-child{grid-column:2/4}
+}

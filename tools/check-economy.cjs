@@ -7,6 +7,7 @@ async function run(browser,width){
   serviceWorkers:'block',hasTouch:width<500,isMobile:width<500});
  const errors=[];
  page.setDefaultTimeout(5000);
+ page.setDefaultNavigationTimeout(30000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());
@@ -32,8 +33,8 @@ async function run(browser,width){
   await page.evaluate(()=>visitMenu());
   await click('social-menu');await snapshot('sns');
   await click('social-new-0');await click('social-spend-1-10-10');
-  await click('social-preview-1');await snapshot('preview');
-  if(await page.locator('[data-act=social-crop-1]').count())await click('social-crop-1');
+  assert.equal(await page.evaluate(()=>s.social.posts.length),0);
+  await snapshot('preview');
   await click('social-publish-1');
   assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts.length,workInfo(s).remaining]),[1,0,170]);
   await page.evaluate(()=>cashBook());

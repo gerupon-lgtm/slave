@@ -43,8 +43,11 @@ function socialMenu(message=''){
  if(!trial&&s.gameStart){
   const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
-   socialCounter(s)+socialNotice(message)+'<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
-   '<div class="socialGrid">'+items+'</div><small>１日１本。ゲーム内だけで公開。</small>'+
+   socialCounter(s)+socialNotice(message)+
+   '<div class="socialGrid">'+items+'</div>'+
+   (!a.posts.length?'<small class="socialTimeHint">自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。</small>':'')+
+   '<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
+   '<small>１日１本。ゲーム内だけで公開。</small>'+
    row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
    row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>',socialMenu);
  }
@@ -76,11 +79,17 @@ function socialProfile(){
   cards+'<p>同じ媒体でフォロワー１万人以上と、１万ビュー以上の公開作３本がそろうと認定されます。</p>'+
   socialButton('gifts','記念品を見る')+socialButton('posts-0','投稿と反響'));
 }
+// The stored room frames use the cat's feet as the anchor. Translate the
+// picture inside a fixed window so the cat fills the centre, even near a wall.
+function socialCropStyle(x,f){
+ if(f?.[0]!=='room'||['fixed','stand','reflex'].includes(x.m.mode))return '';
+ const shift=value=>Math.round(100*clamp(.5-value/360,-.30,.30))+'%';
+ return '--zoom:2.5;--dx:'+shift(f[2])+';--dy:'+shift(f[3]-24);
+}
 function socialStrip(d,parts){
  return '<div class="socialStrip'+(parts.length===1?' single':'')+'">'+parts.map((x,i)=>{
-  const clip=x.video&&d.channel>=2,f=x.frames[Math.round((x.frames.length-1)*d.focus/2)];
-  const px=f?.[0]==='room'?Math.round(f[2]/3.6):50,py=f?.[0]==='room'?Math.round((f[3]-32)/3.6):50;
-  const cover=d.hidden?' class="socialCrop" style="--x:'+px+'%;--y:'+py+'%"':'';
+  const clip=x.video&&d.channel>=2,f=clip?x.frames[Math.floor((x.frames.length-1)*[0,.5,.86][d.focus])]:x.frames.at(-1);
+  const cover=d.hidden?' class="socialCrop" style="'+socialCropStyle(x,f)+'"':'';
   const id='socialFrame'+i;
   const canvas=x.ref[0]==='w'?watchCanvas(x.m,id):x.ref[0]==='o'?offerCanvas(id):
    x.ref[0]==='f'?fanCanvas(x,id):'<canvas id="'+id+'" width="360" height="360" aria-label="'+esc(x.label)+'"></canvas>';
@@ -101,6 +110,7 @@ function socialPaint(d,parts){
   const paint=()=>{
    if(!popup.open||$(id)!==canvas)return;
    const f=frames[k],v=frameState(f,x.day),old=g;
+   if(video&&d.hidden&&canvas.parentElement)canvas.parentElement.style.cssText=socialCropStyle(x,f);
    Object.assign(v,{coatId:coat,previewAge:x.stage,previewGender:ownerGender(s)});
    if(x.m.kind==='snapshot')v.clock=x.m.clock;
    try{
@@ -132,10 +142,10 @@ function socialEditor(id,message=''){
  const next=!ready?'<p>素材を追加してください。'+m.format+'で作れます。</p>':
   duplicate?'<p>同じ素材の作品は投稿済みです。新しい場面を加えてみましょう。</p>':
   d.left?steps.length?row(...steps.map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,n+'分作る',n===max?'sun':''))):
-   '<p>続きは明日。下書きはこのまま残ります。</p>':socialButton('preview-'+id,'完成見本を見る','sun');
+   '<p>続きは明日。下書きはこのまま残ります。</p>':socialButton('preview-'+id,'仕上がりを確認','sun');
  socialPage(m.name+'の下書き',socialCounter(s)+socialNotice(message)+
-  '<p>'+m.format+'　制作 '+m.minutes+'分のうち残り <b>'+d.left+'分</b></p>'+
-  socialStrip(d,parts)+next+controls+
+  '<div class="socialMake"><p>'+m.format+'　'+(d.left?'残り <b>'+d.left+'分</b>':'制作完了')+'</p>'+
+  socialStrip(d,parts)+next+'</div>'+controls+
   (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
   '<h3>見出し</h3>'+titles+focus+socialTextField(d)+
   '<small>選んだ場面と見出しは自動保存します。ひと言は保存ボタンで確定します。</small>'+
@@ -199,18 +209,19 @@ function socialPager(prefix,count,page){
 function socialPreview(id){
  const d=socialDraft(s,id);
  if(!d||d.left||!socialReady(s,d)||socialDuplicate(s,d))return socialEditor(id);
- const parts=socialParts(s,d);
- const check=!d.hidden&&typeof privacyPreview==='function'&&typeof privacyLinks==='function'&&privacyPreview(s,d).kind!=='safe';
- socialPage('完成見本',socialCounter(s)+
-  '<p>'+socialSite(d.channel)+' ・ 制作済み '+socialMedia[d.channel].minutes+'分</p>'+
-  socialBox('<b>'+esc(socialTitles(s,d)[d.headline])+'</b><small>'+esc(socialName(s))+'</small>'+
-   socialStrip(d,parts)+'<p>'+esc(d.text)+'</p>')+
-  (d.hidden?'<small>背景を隠しました。元の素材は手元に残ります。</small>':check?'':socialButton('crop-'+id,'背景を隠す（無料）'))+
-  (socialAvailable(s)?'<p>今日の１枠を使います。実際のSNSには送信されません。</p>'+(check?privacyLinks(s,d):socialButton('publish-'+id,'ゲーム内に投稿','sun')):
-   '<p>今日は公開済みです。完成品を残して、明日またここへ。</p>')+
-  socialButton('edit-'+id,'下書きに戻る'));
+ const parts=socialParts(s,d),available=socialAvailable(s);
+ const choice=(crop,label)=>'<button data-act="social-'+(crop?'crop':'original')+'-'+id+'" aria-pressed="'+(crop===d.hidden)+'">'+
+  (crop===d.hidden?'✓ ':'')+label+'</button>';
+ display('social','<section class="estate social socialFinal">'+heading(socialSite(d.channel)+'の投稿確認')+
+  '<div class="socialArtwork">'+socialStrip(d,parts)+'</div>'+
+  '<div class="socialSummary"><b>'+esc(socialTitles(s,d)[d.headline])+'</b>'+
+  (d.text?'<p>'+esc(d.text)+'</p>':'')+'<small>'+esc(socialName(s))+'</small></div>'+
+  '<div class="socialFinish">'+
+  (available?'<div class="row">'+choice(true,'猫だけ')+choice(false,'背景を残す')+'</div>'+
+    privacyLinks(s,d,parts):'<p>今日は投稿済みです。明日、下書きから投稿できます。</p>')+
+  '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+socialBack()+'</div>'+
+  btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
  socialPaint(d,parts);
- if(check)privacyPaint(s,d,parts);
 }
 function socialPosts(page=0,message=''){
  const a=s.social,report=a.report,list=a.posts.slice().reverse();
@@ -228,6 +239,21 @@ function socialPosts(page=0,message=''){
   '<p>「翌日へ」で増えた分を精算します。</p>'+
   (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'),false,()=>socialPosts(page));
 }
+// A short receipt stays on one screen. Statistics and privacy controls
+// remain available in the same article that the posts list opens.
+function socialPublished(id,message='ゲーム内に投稿しました。'){
+ const p=socialPost(s,id);
+ if(!p||p.status==='deleted')return socialPosts();
+ const parts=socialParts(s,p);
+ display('social','<section class="estate social socialFinal socialReceipt">'+heading(socialSite(p.channel))+
+  socialNotice(message)+'<div class="socialArtwork">'+socialStrip(p,parts)+'</div>'+
+  '<div class="socialSummary"><b>'+esc(socialTitles(s,p)[p.headline])+'</b>'+
+  (p.text?'<p>'+esc(p.text)+'</p>':'')+'<small>'+esc(p.signature)+'</small></div>'+
+  '<div class="socialFinish">'+socialButton('post-'+id,'反響・訂正を見る')+
+  '<div class="row">'+socialButton('menu','SNSに戻る','mint')+btn('phoneClose','スマホをしまう')+'</div></div></section>',
+  {back:'social-menu'});
+ socialPaint(p,parts);
+}
 function socialArticle(id,message=''){
  const p=socialPost(s,id);
  if(!p||p.status==='deleted')return socialPosts();
@@ -235,8 +261,9 @@ function socialArticle(id,message=''){
  const followers=socialFollows(p.views,p.mode,p.start);
  socialPage(socialSite(p.channel),socialNotice(message)+
   '<small>'+p.day+'日目 ・ '+(live?'公開中':'非公開')+(p.revivals?' ・ 再拡散 '+p.revivals+'回':'')+'</small>'+
-  '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+socialButton('profile',esc(p.signature),'link')+
-  socialStrip(p,parts)+'<p>'+esc(p.text)+'</p>'+
+  '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+
+  '<div class="socialPosted">'+socialStrip(p,parts)+'</div>'+
+  (p.text?'<p>'+esc(p.text)+'</p>':'')+socialButton('profile',esc(p.signature),'link')+
   socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
    '<small>累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
    (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+
@@ -342,9 +369,16 @@ function socialAction(id){
   }
   return change(v=>socialText(v,n,el.value),()=>socialDraft(s,n)?socialEditor(n,'ひと言を保存しました。'):socialArticle(n,'訂正しました。'));
  }
- if(command==='spend')return change(v=>socialSpend(v,n,k,Number(extra)),edit);
+ if(command==='spend')return change(v=>{
+  if(!socialSpend(v,n,k,Number(extra)))return false;
+  const d=socialDraft(v,n);
+  // The final edit and safe initial framing share one save. Nothing is
+  // published until the player confirms on the next screen.
+  if(!d.left&&privacyPreview(v,d).kind!=='safe')d.hidden=true;
+  return true;
+ },()=>socialDraft(s,n).left?edit():socialPreview(n));
  if(command==='preview')return socialPreview(n);
- if(command==='publish')return change(v=>socialPublish(v,n),()=>socialArticle(n,'ゲーム内に投稿しました。'));
+ if(command==='publish')return change(v=>socialPublish(v,n),()=>socialPublished(n));
  if(command==='posts')return socialPosts(n);
  if(command==='post')return article();
  if(command==='recheck'){
@@ -354,7 +388,11 @@ function socialAction(id){
    socialButton('public-'+n,'同じ作品を再公開','mint')+socialButton('post-'+n,'非公開のまま戻る'));
   return socialPaint(p,parts);
  }
- if(command==='crop'&&socialDraft(s,n))return change(v=>{socialDraft(v,n).hidden=true;return true},()=>socialPreview(n));
+ if((command==='crop'||command==='original')&&socialDraft(s,n)){
+  const crop=command==='crop';
+  if(socialDraft(s,n).hidden===crop)return;
+  return change(v=>{socialDraft(v,n).hidden=crop;return true},()=>socialPreview(n));
+ }
  if(['crop','private','public'].includes(command))return change(v=>socialVisibility(v,n,command),article);
  if(command==='erase')return socialErase(n);
  if(command==='delete'){

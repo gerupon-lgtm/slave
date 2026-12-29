@@ -37,11 +37,14 @@ const oldScenes=`try early called stayed selfReturn jump-stamp-zero stampFood st
    const ordinary=await p.evaluate(()=>{
     const ids=()=>[...popup.querySelectorAll('[data-act]')].map(b=>b.dataset.act);
     const result={first:ids().filter(x=>x!=='lab')};
-    activate('menu');result.restore=ids();activate('back');
+    activate('menu');activate('prefs-data');result.restore=ids();activate('back');activate('back');
     s=adoptKitten('もなか','yarn','female','female');enterRoom(s);started=true;fromTitle=false;
     chooseStart(s,'2026-04-06');calendarTick(s,Date.now());close();draw(s);hud();
     if(!save(true))throw Error('fixture save');
     activate('menu');result.settings=ids();
+    for(const part of ['data','audio','display']){
+     activate('prefs-'+part);result.settings.push(...ids());activate('back');
+    }
     activate('credits');result.credits=ids();close();
     help();result.help=ids();close();
     reflection();result.night=ids();close();
@@ -51,6 +54,7 @@ const oldScenes=`try early called stayed selfReturn jump-stamp-zero stampFood st
    assert.equal(await p.locator('#popup [data-act=lab]').count(),normal?0:1);
    if(normal){controls=ordinary;await p.close();continue}
    assert.deepEqual(ordinary,controls);
+   for(const id of ['backup','load'])assert(ordinary.restore.includes(id),id);
    for(const id of ['dump','load','backup','saveTitle','help','credits','coatPicker','suspend'])assert(ordinary.settings.includes(id),id);
    assert(ordinary.credits.includes('songs')&&ordinary.night.includes('next'));
    await snap('title');

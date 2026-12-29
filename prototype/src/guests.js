@@ -85,6 +85,12 @@ function orderDelivery(v,i,random=Math.random){
 function waitAtDoor(i){return i===11?10:i>=9?20:30}
 const walkInChance={1:.5,2:.7,4:.8};
 function walksIn(i,random){return Object.hasOwn(walkInChance,i)&&random()<walkInChance[i]}
+// Returning from the notebook should give the player a moment in the room.
+// Never defer an existing bell, a delivery, or an invitation already accepted.
+const guestArrivalDelay=new WeakMap();
+function pauseGuestArrival(v){
+ if(v.day>=2&&!v.visit&&!v.guests?.bell)guestArrivalDelay.set(v,{day:v.day,left:3});
+}
 function clearDoorstep(v){
  const b=v.guests;
  if(!b)return;
@@ -109,6 +115,8 @@ function doorNotice(v){
 }
 function tickDoorstep(v,dt,random=Math.random){
  const b=v.guests;
+ const grace=guestArrivalDelay.get(v);
+ if(grace&&(grace.day!==v.day||(grace.left-=dt)<=0))guestArrivalDelay.delete(v);
  if(!b||!canVisit(v))return;
  if(b.revealed&&v.life.phase==='rest'&&!v.target)return revealDoorstep(v);
  if(b.gone&&!v.diary.stamp){
@@ -119,6 +127,7 @@ function tickDoorstep(v,dt,random=Math.random){
   if(b.gone)return;
   const i=atDoor(v);
   if(i<0||v.age<=8||v.life.phase!=='rest'||v.target||v.diary.stamp)return;
+  if(i<9&&guestArrivalDelay.has(v))return;
   if(walksIn(i,random))return startGuest(v,i,random,{self:true});
   b.bell={day:v.day,i,left:waitAtDoor(i),absent:false};
   return;
@@ -280,7 +289,7 @@ function tickGuest(v,dt){
  if(sniffDelivery(a)&&a.t>=2.9&&a.t-dt<2.9){
   note(v,diaryLines.room.inspect);witness(v,'inspection');
  }
- if(a.phase==='arrive'&&a.self&&a.t>=(a.i===4?.76:.42))return guestStep(v,'open');
+ if(a.phase==='arrive'&&a.self&&a.t>=1.8)return guestStep(v,'open');
  if(a.entering){
   a.entering-=dt;
   if(a.entering<=0){

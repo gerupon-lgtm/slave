@@ -21,31 +21,30 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(await p.locator((await run('popup.open')?'#popup ':'')+'[data-act=lab]').count(),normal?0:1);
   await tap('menu');if(normal)assert.doesNotMatch(await p.locator('#popup').innerText(),/検証|お試し|イベント確認/);
   const checkCredit=async()=>{
-   const list=p.locator('#popup .settingsList');
-   const back=p.locator('#popup [data-act=back]');
-   assert.equal(await list.evaluate(el=>el.scrollTop),0);
-   for(const [width,height] of [[320,568],[844,390],[390,844],[360,580]]){
-    await p.setViewportSize({width,height});
-    const fixed=await back.boundingBox();
-    assert(fixed.y>0&&fixed.y+fixed.height<=height);
-    for(const fraction of [0,.5,1]){
-     assert(await list.evaluate((el,f)=>{
-      const max=el.scrollHeight-el.clientHeight;
-      el.scrollTop=max*f;
-      const rect=el.getBoundingClientRect(),button=el.nextElementSibling.getBoundingClientRect();
-      return max>0&&Math.abs(el.scrollTop-max*f)<=1&&rect.bottom<=button.top&&
-       document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)===el.nextElementSibling&&
-       el.parentElement.scrollHeight<=el.parentElement.clientHeight+1;
-     },fraction),'settings scroll '+width+'x'+height);
-     assert.deepEqual(await back.boundingBox(),fixed);
+   const fits=async section=>{
+    for(const [width,height] of [[320,568],[844,390],[390,844],[360,580]]){
+     await p.setViewportSize({width,height});
+     const problems=await p.locator('#popup').evaluate(el=>{
+      const bad=[...el.querySelectorAll('button')].filter(b=>{
+       const r=b.getBoundingClientRect();
+       return !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))||
+        r.y<0||r.bottom>innerHeight||b.scrollWidth>b.clientWidth+1;
+      }).map(b=>b.dataset.act);
+      if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)bad.push('scroll');
+      return bad;
+     });
+     assert.deepEqual(problems,[],section+' '+width+'x'+height+' '+problems);
     }
-   }
-   await p.locator('.settingsList [data-act=bgm]').evaluate(el=>el.scrollIntoView({block:'center'}));
-   const top=await list.evaluate(el=>el.scrollTop);
-   assert(top>0);
-   for(let i=0;i<2;i++){
-    await tap('bgm');
-    assert.equal(await list.evaluate(el=>el.scrollTop),top);
+   };
+   await fits('settings');
+   for(const section of ['prefs-audio','prefs-display','prefs-data']){
+    await tap(section);await fits(section);
+    if(section==='prefs-audio'){
+     const previous=await run('settings.bgm!==false');
+     await tap('bgm');assert.equal(await run('settings.bgm!==false'),!previous);
+     await tap('bgm');assert.equal(await run('settings.bgm!==false'),previous);
+    }
+    await tap('back');
    }
    await tap('credits');
    assert.deepEqual(await p.locator('.credits dt').allInnerTexts(),['発案','構成\nゲームデザイン\n開発\nグラフィック\n音楽・効果音','猫監修\nモデル']);

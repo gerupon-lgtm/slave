@@ -1,10 +1,12 @@
 #phoneTool,#bookTool{position:relative}
+#playfield[data-cue=water]::after{content:"";position:absolute;left:45.56%;top:37.78%;width:12%;height:8%;transform:translate(-50%,-50%);border:3px solid #ffdf75;border-radius:50%;box-shadow:0 0 0 1.5px #744029,0 0 8px #fff6a4;pointer-events:none}
+#top:has(~ #playfield[data-cue=phone]) #phoneTool{background:#ffdd85;color:#301c35;border-color:#fff4ba;box-shadow:0 3px #ad6936}
 #top button[data-fresh=yes]::after,.appTile.dot::after{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border:1px solid #fff7d8;border-radius:50%;background:#eb6450}
 #footInfo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.15}
 #wallDate{font-size:clamp(10px,2.7vw,12px);white-space:nowrap}
 #top #time{width:auto;max-width:100%;line-height:1.24}
 #topControls>div:has(#time[title^="ゲーム内"]){line-height:1.05;container-type:inline-size}
-#top #time[title^="ゲーム内"]{white-space:normal;word-break:keep-all;font-size:clamp(10px,10.25cqw,14px);line-height:1.1}
+#top #time[title^="ゲーム内"]{white-space:pre;font-size:clamp(10px,10.25cqw,14px);line-height:1.1}
 /* The clock shares a row with the controls on short screens. Size them to
    the board, which can be narrower than the viewport, and let time wrap. */
 @media not all and (min-height:calc(100vw + 422px)) and (min-height:740px){

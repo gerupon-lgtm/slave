@@ -3,8 +3,8 @@ function addSalesChecks(add){
  function home(v){
   v.day=36;v.clock=(35*24+7)*3600;v.diary.mornings=35;v.catId=1;
  }
- for(const [id,label] of Object.entries({...salesTitles,warning:'全件お任せの予告'})){
-  add('job-'+id,label,id==='warning'?'今期４件目。これまでの３件はお任せで、今は−３点です。':
+ for(const [id,label] of Object.entries({...salesTitles,warning:'全件自動対応の予告'})){
+  add('job-'+id,label,id==='warning'?'今期４件目。これまでの３件は自動対応で、今は−３点です。':
    '速さを選んで始めます。結果を見たら勤務に戻り、スマホの「仕事」で業績を確認できます。',v=>{
    home(v);
    if(id==='warning'){

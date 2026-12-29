@@ -10,6 +10,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(30000);
   await page.route('**/*',r=>r.request().url()==='http://localhost/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
   await page.goto('http://localhost/');await page.waitForFunction(()=>menu==='title'&&popup.open);
   const el=id=>page.locator('#popup [data-act="'+id+'"]').first();
