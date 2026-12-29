@@ -31,7 +31,7 @@ function updateHomeClock(time){
  if(!book||!device||!wall)return;
  const mark=typeof hasNewDiary==='function'&&hasNewDiary(s);
  if(book.dataset&&book.dataset.fresh!==(mark?'yes':'no'))book.dataset.fresh=mark?'yes':'no';
- const fresh=s.notices?.list.some(x=>x.fresh)?'yes':'no';
+ const fresh=s.notices?.list.some(x=>x.fresh&&(x.key!=='social'||!settlingIn(s)))?'yes':'no';
  if(device.dataset&&device.dataset.fresh!==fresh)device.dataset.fresh=fresh;
  const locked=!!(s.relocation||s.flow||s.thrill||s.quiz||s.visit||s.chore||s.match||s.scene!=='room');
  if(device.disabled!==locked)device.disabled=locked;
@@ -76,22 +76,88 @@ function phoneAction(id){
  if(id==='phoneShop')return display('phone',heading('買い物')+btn('phoneStore','猫グッズ','mint')+
   btn('goods-orders','注文したもの')+btn('living-menu','ごちそう・家電・修繕')+btn('watch-menu','機材と見守り')+btn('goods-closet','押し入れ')+btn('phone','スマホに戻る','link'),()=>phoneAction(id));
  if(id==='phoneStore')return shop();
- if(id!=='phone'||s.flow||s.thrill||s.relocation||s.quiz||s.visit||s.match||s.scene!=='room')return;
+ if(!['phone','phoneAll','phoneSimple'].includes(id)||s.flow||s.thrill||s.relocation||s.quiz||s.visit||s.match||s.scene!=='room')return;
  if(s.intro)enterRoom(s);
- const fresh=s.notices?.list.some(x=>x.fresh);
- const apps=phoneApps.map(([key,label,color,path])=>btn(key,
-  '<svg aria-hidden="true" viewBox="0 0 24 24" style="background:'+color+'"><path d="'+path+'"/></svg><span>'+label+'</span>',
-  'appTile'+(key==='notice-list'&&fresh||key==='estate-menu'&&pendingBonuses(s).length||key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read?' dot':''))).join('');
+ const all=id==='phoneAll'||id==='phone'&&(phoneSheet?phoneFromList:settings.phoneAll===true);
+ phoneHome(all);
+}
+// The two entrances always stay put. Only the caption on the keepsake changes.
+function phoneIcon(key){
+ const [,,color,path]=phoneApps.find(a=>a[0]===key);
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" style="background:'+color+'"><path d="'+path+'"/></svg>';
+}
+function phoneWorkToday(){
+ const w=workInfo(s);
+ if(!w.duty)return w.place;
+ if(w.phase==='done')return '勤務終了';
+ if(w.phase==='ready')return w.place+(workClock(s)>540?'　始業前':'　9:00 始業');
+ return w.place+(workLunch(s)?'　昼休み':'　勤務中');
+}
+function phoneCaption(){
+ const arrow='<i class="phoneChevron"></i>';
+ const offer=(id,key,text)=>btn(id,phoneIcon(key)+'<span>'+text+'</span>'+arrow,'phoneOffer');
+ const social=s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
+  !s.notices?.list.some(x=>x.key==='social'&&x.read);
+ if(social&&settings.hints!==false)return offer('social-menu','social-menu','SNSでお迎えを報告する');
+ // The amount shown is the posted salary, not today's estimate or the net change.
+ const last=s.finance?.closings?.at(-1);
+ if(s.day===2&&last?.day===1){
+  const salary=ledgerInfo(s).rows.find(r=>r[0]>last.from&&r[0]<=last.to&&r[3]==='salary')?.[4];
+  if(salary>0)return offer('cash-mornings-1','cash-book','家計簿　初給料 ＋'+shortCoins(salary)+'コイン');
+ }
+ const note=s.day===1?'を迎えた日':anniversary(s)?'のお迎え記念日':'と暮らして'+s.day+'日目';
+ return '<div class="phoneKeepsake">'+padPrint+'<span>'+esc(s.name)+note+'</span>'+padPrint+'</div>';
+}
+function paintPhonePhoto(canvas){
+ // Reuse room art on a separate canvas. A real room can be mid-animation,
+ // in another house, or have the cat outside the small portrait.
+ const v=fresh(s.name),original=g;
+ Object.assign(v,{previewAge:ageOf(s),previewGender:ownerGender(s),coatId:s.coatId,
+  clock:s.clock,age:35,cat:{x:s.meal==='done'?115:93,y:159},p:{x:213,y:165}});
+ v.life.wand={x:292,y:209};
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.translate(-14,-6);
+  withCatStyle(v.coatId,()=>drawRoom(v));
+ }finally{g=original}
+}
+function phoneHome(all){
+ const count=phoneNotices(s).filter(x=>x.fresh).length;
+ function tile([key,label],note=''){
+  const dot=key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
+   key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read;
+  return btn(key,phoneIcon(key)+'<span>'+label+'</span>'+(note?'<small>'+note+'</small>':''),'appTile'+(dot?' dot':''));
+ }
  const time=$('time').textContent.split(' ').at(-1);
- display('phoneHome',heading('下僕のスマホ')+'<div class="handsetTimes"><b>ゲーム内　'+gameLabel(gameDate(s))+'　'+time+'</b><small>'+s.day+'日目　／　'+esc(wallLabel?'現実 '+wallLabel:financeDate())+'</small></div><div class="appGrid">'+apps+'</div>');
+ const dates='<div class="handsetTimes"><div class="gameWhen"><span>ゲーム内</span><b>'+gameLabel(gameDate(s))+'</b><strong>'+time+'</strong></div>'+
+  '<div class="realWhen"><small>'+s.day+'日目　／　現実 '+esc(wallLabel||financeDate())+'</small><span>一時停止中</span></div></div>';
+ let body;
+ if(all){
+  body='<div class="appGrid">'+phoneApps.map(app=>tile(app)).join('')+'</div>'+
+   '<label class="phonePreference"><input type="checkbox" id="preferApps"'+(settings.phoneAll===true?' checked':'')+'>次からこの一覧を開く</label>';
+ }else{
+  const grid='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">'+
+   Array.from({length:9},(_,i)=>'<rect x="'+(i%3*8+1)+'" y="'+(Math.floor(i/3)*8+1)+'" width="6" height="6" rx="1.3"/>').join('')+'</svg>';
+  body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption()+'</div>'+
+   '<div class="phonePair">'+tile(phoneApps.find(a=>a[0]==='work-menu'),phoneWorkToday())+
+    tile(phoneApps.find(a=>a[0]==='notice-list'),count?'新着 '+count+'件':'新着なし')+'</div>'+
+   btn('phoneAll',grid+'すべてのアプリ<i class="phoneChevron"></i>','openApps');
+ }
+ display('phoneHome',heading(all?'すべてのアプリ':'下僕のスマホ')+dates+body,{all});
+ if(all){
+  const pref=$('preferApps');
+  pref.onchange=()=>{
+   settings.phoneAll=pref.checked;
+   try{gameStorage().setItem(config,JSON.stringify(settings))}catch{problem='表示設定を保存できませんでした'}
+  };
+ }else paintPhonePhoto($('phonePhoto'));
 }
 const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy',
  'goods','goodsConfirm','goodsStore','goodsItem','watch','living','estate','guestBook']);
 // Keep the previous view, never the button that opened it. After a save only
 // explicit read-only renderers can be used, never an old confirmation or form.
-let phoneSheet=null;
+let phoneSheet=null,phoneFromList=false;
 const phoneTrail=[];
-function resetPhone(){phoneSheet=null;phoneTrail.length=0}
+function resetPhone(){phoneSheet=null;phoneFromList=false;phoneTrail.length=0}
 function currentPhoneSheet(sheet){
  // In a job preview the disposable work record is replaced on commit,
  // while the regular save revision stays unchanged.
@@ -132,6 +198,10 @@ function formatPhone(k,route){
  if(!on)return;
  const wrap=document.createElement('div');
  wrap.className='phoneContent';
+ if(k==='phoneHome'){
+  phoneFromList=!!route?.all;
+  wrap.classList.add('phoneStart');
+ }
  while(popup.firstChild)wrap.appendChild(popup.firstChild);
  const title=wrap.querySelector('h2');
  const key=k+'|'+(route?.key||title?.textContent);
@@ -153,7 +223,8 @@ function formatPhone(k,route){
  const back=route?.back||(phoneTrail.length?'phoneReturn':wrap.firstElementChild?.dataset.phoneBack||'phone');
  const top=document.createElement('div');
  top.className='phoneTop';
- top.innerHTML=(k==='phoneHome'||s.relocation?'<span></span>':'<button aria-label="'+(back==='phone'?'スマホのホーム':'前の画面に戻る')+'" data-act="'+esc(back)+'">‹</button>')+
+ top.innerHTML=(k==='phoneHome'&&phoneFromList?'<button data-act="phoneSimple" aria-label="かんたん表示に戻る">‹</button>':
+  k==='phoneHome'||s.relocation?'<span></span>':'<button aria-label="'+(back==='phone'?(phoneFromList?'すべてのアプリに戻る':'スマホのホーム'):'前の画面に戻る')+'" data-act="'+esc(back)+'">‹</button>')+
   '<strong>'+esc(title?.textContent||'下僕のスマホ')+'</strong><button aria-label="スマホをしまう" data-act="phoneClose">×</button>';
  title?.remove();
  const nav=document.createElement('div');

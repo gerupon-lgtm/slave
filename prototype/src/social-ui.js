@@ -293,7 +293,11 @@ function socialMore(){
 function socialAction(id){
  if(!ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||blocked&&!trial)return;
  if(id==='social-menu'){
-  if(!s.social&&!socialCommit(()=>true))return;
+  const invite=s.notices?.list.find(x=>x.key==='social');
+  if((!s.social||invite&&!invite.read)&&!socialCommit(v=>{
+   const notice=v.notices?.list.find(x=>x.key==='social');
+   if(notice){notice.read=true;notice.fresh=false}
+  }))return;
   return socialMenu();
  }
  if(!popup.open||menu!=='social'||!s.social&&!id.startsWith('social-startphoto-')||

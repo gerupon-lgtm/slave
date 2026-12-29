@@ -1,8 +1,4 @@
 const padPrint='<svg aria-hidden="true" viewBox="0 0 32 32"><g fill="currentColor"><ellipse cx="6" cy="12" rx="3" ry="4"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="21" cy="7" rx="3" ry="4"/><ellipse cx="27" cy="13" rx="3" ry="4"/><path d="M5 23Q6 20 10 17Q16 9 22 17Q31 26 24 28Q21 29 17 27Q15 27 10 28Q4 28 5 23"/></g></svg>';
-function journalNav(selected){
- const tab=(id,label)=>'<button data-act="'+id+'"'+(id===selected?' aria-current="page" disabled':'')+'>'+label+'</button>';
- return '<nav class="row journal">'+tab('book','日記')+tab('card','スタンプ')+tab('album','図鑑')+'</nav>';
-}
 let cardPage=0;
 function sniffGuide(p){
  const next=p.sniffNeeded===2?'違う種類のお世話をあと２つ':p.sniffOther?'「'+chores[p.sniffOther][0]+'」以外をあと１つ':'対象のお世話をあと１つ';
@@ -12,56 +8,168 @@ function sniffGuide(p){
 function skippedStampLine(name){
  return name+'はスタンプを押す気分じゃないみたい。';
 }
-function todayStamps(d,day){
- const stamped=[],zero=[];
- d.jobs.forEach((job,i)=>{
-  if(jobDay(job)===day)(faceValue(d,i)?stamped:zero).push(chores[jobKind(job)][0]);
- });
- return '<h3>今日のお世話</h3><p>押印済み　'+(stamped.join('・')||'まだありません')+
-  (zero.length?'<br>評価済み（０個）　'+zero.join('・'):'')+'</p>';
+// Keep the room shortcut tied to the regular meal button. A visit, work event
+// or scene that hides/locks that button must also block food from the card.
+function cardFoodReady(){
+ return s.scene==='room'&&s.meal==='empty'&&!s.flow&&!s.quiz&&!s.visit&&!s.thrill&&
+  !!$('panel').querySelector?.('[data-act="food"]:not(:disabled)');
 }
-function card(page){
- const d=s.diary,p=progress(d);
- const current=Math.floor(p.points/cardSize);
- page=Number.isInteger(page)?clamp(page,0,current):current;
- cardPage=page;
- const lv=rankAt(p.base,page,d.priorCards).level,past=page<current;
- const sheetInfo={...p,level:lv,title:rankName(d,lv),next:rankName(d,lv+1),filled:past?cardSize:p.filled,left:past?0:p.left};
- let history='',at=0;
- for(let i=0;i<d.jobs.length;i++){
-  const id=d.jobs[i],end=at+faceValue(d,i);
-  const count=Math.min(end,(page+1)*cardSize)-Math.max(at,page*cardSize);
-  const grade=d.grades?.[id];
-  if(at===end&&Math.floor(at/cardSize)===page){
-   const answer=grade?.appeal;
-   history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+'　完了<br>'+esc(skippedStampLine(s.name))+
-    (answer==='open'&&!d.jobs.includes(s.day+'mercy')?btn('appeal-'+id,'異議あり！'):answer==='yes'?'（再審査で１個）':answer==='no'?'（却下）':'')+'</span><b>０</b></div>'+history;
-  }
-  if(count>0)history='<div class="receipt"><span>'+jobDay(id)+'日目　'+chores[jobKind(id)][0]+(grade?.value>chores[jobKind(id)][1]?'（気まぐれ＋'+(grade.value-chores[jobKind(id)][1])+'）':'')+'</span><b>＋'+count+'</b></div>'+history;
-  at=end;
+const careArrow='<span class="careArrow" aria-hidden="true"></span>';
+function careJob(d,i,day=s.day){
+ const id=d.jobs[i],kind=jobKind(id),grade=d.grades?.[id],value=faceValue(d,i);
+ const label=({food:'ごはんを出した',water:'水を替えた',toy:'猫じゃらしで遊んだ',tray:'トイレを掃除した',door:'扉を開けた',box:'空き箱を置いた'})[kind]||chores[kind][0];
+ const appeal=grade?.appeal==='open'&&!d.jobs.includes(day+'mercy')?btn('appeal-'+id,'異議あり！','careAppeal'):'';
+ const outcome=grade?.appeal==='yes'?'再審査で1個':grade?.appeal==='no'?'再審査は却下':'今は押す気分じゃないみたい。';
+ const bonus=grade?.value-chores[kind][1];
+ return {id,label,value,appeal,outcome,extra:bonus>0?'気まぐれ＋'+bonus:''};
+}
+function careLine(text,value,button=''){
+ return '<div class="careRow"><span>'+text+'</span>'+button+'<strong>'+padPrint+(value?'＋'+value:'0個')+'</strong></div>';
+}
+function careFront(d,p,day=s.day){
+ const today=[];
+ for(let i=d.jobs.length-1;i>=0&&jobDay(d.jobs[i])===day;i--)today.push(careJob(d,i,day));
+ let top;
+ if(!today.length){
+  top='<div class="emptyState">まだお世話の記録はありません'+
+   (cardFoodReady()?btn('sheet-food','ごはんの用意へ'+careArrow,'foodLink'):'')+'</div>';
+ }else if(today.length===1&&!today[0].value){
+  const {id,appeal,outcome}=today[0];
+  top='<div class="skip">'+careLine(chores[jobKind(id)][0]+'　完了',0)+'<div class="appeal">'+outcome+appeal+'</div></div>';
+ }else{
+  top='<div class="logged">'+today.slice(0,2).map(({label,value,appeal})=>careLine(label+(value?'':' 完了'),value,appeal)).join('')+'</div>';
  }
- const role=[['','お世話係'],['father','お父さん'],['mother','お母さん']].map(([id,label])=>'<option value="'+id+'" '+(d.role===id?'selected':'')+'>'+label+'</option>').join('');
+ return '<div class="frontInner">'+top+
+  '<div class="ownerRow"><span>'+p.title+'</span><div>スタンプ　<strong>'+p.filled+'</strong> / '+cardSize+'</div></div>'+
+  '<canvas width="480" height="388" id="careStamps" aria-hidden="true"></canvas>'+
+  (today.length>2?btn('sheet-today','今日のお世話をすべて見る（'+today.length+'件）'+careArrow,'careMore'):
+   '<div class="stampCat">スタンプ係　'+esc(s.name)+'</div>')+'</div>';
+}
+function careGames(d){
+ const entries=[];
+ function wins(title,cat,player,extra=''){
+  if(cat||player)entries.push([title,esc(s.name)+' '+(cat||0)+'勝　下僕 '+(player||0)+'勝'+extra]);
+ }
+ wins('ねこぱんち道場',d.catWins,d.myWins,'　猫の満足度 '+(d.catWins||0));
+ wins('猫あるあるカルタ',d.karutaCatWins,d.karutaWins);
+ wins('下僕、そこ！',d.moleCatWins,d.moleWins);
+ wins('バウンドキャッチボール',d.ballCatWins,d.ballWins);
+ if(d.receiveBest)entries.push(['猫と下僕とラリーと　最長ラリー',['やさしい','ふつう','むずかしい'].map((label,i)=>label+' '+d.receiveBest[i]+'回').join('　')]);
+ return entries;
+}
+function careDetails(d,p,current){
+ const group=(heading,value,note,id)=>{
+  const content='<span><b>'+heading+'</b><strong>'+value+'</strong></span><span>'+note+'</span>';
+  return id?btn(id,content+careArrow,'infoGroup'):'<div class="infoGroup">'+content+'</div>';
+ };
+ const next=p.next?'あと'+p.left+'個で昇格します。':'最高位に到達しました。';
+ const sniff=p.available?'「なでる」から顔を寄せられます。':p.sniffNeeded===2?'違う種類のお世話を2つすると1回。':p.sniffOther?'「'+chores[p.sniffOther][0]+'」以外をあと1つ。':'対象のお世話をあと1つ。';
+ const played=careGames(d).length;
+ return '<div class="infoInner">'+
+  group(p.next?'次の称号':'現在の称号',p.next||p.title,next+(current?' 過去のカードへ':''),current?'sheet-'+current:'')+
+  group('猫吸い','あと'+p.available+'回',sniff,'sheet-sniff')+
+  group('下僕の幸福度',p.happy,played?'遊びの記録を見る':'猫吸いの成功や道場での勝利で増えます。',played?'sheet-games':'')+
+  '<div class="careLinks">'+btn('sheet-history',esc(s.name)+'の査定記録'+careArrow)+btn('sheet-role','昇格後の呼び名'+careArrow)+'</div></div>';
+}
+function careLedger(d,p,view,page){
+ const today=view==='today',games=view==='games';
+ const scores=games?careGames(d):null;
+ let total=0,n=games?scores.length:d.jobs.length;
+ if(today){
+  n=0;
+  for(let i=d.jobs.length-1;i>=0&&jobDay(d.jobs[i])===s.day;i--){n++;total+=faceValue(d,i)}
+ }
+ const pages=Math.max(1,Math.ceil(n/4));
+ page=clamp(page,0,pages-1);
+ const rows=Array.from({length:Math.min(4,n-page*4)},(_,k)=>{
+  const offset=page*4+k,i=games?scores[offset]:d.jobs.length-1-offset;
+  if(games)return '<div class="careRecord"><b>'+i[0]+'</b><span>'+i[1]+'</span></div>';
+  const {id,label,value,appeal,outcome,extra}=careJob(d,i);
+  const note=[today?'':jobDay(id)+'日目',value?extra:'完了　'+(appeal||outcome)].filter(Boolean).join('　');
+  return '<div class="careRecord">'+careLine(label,value)+(note?'<span>'+note+'</span>':'')+'</div>';
+ }).join('');
+ let foot='';
+ if(today)foot='今日のスタンプ　'+total+'個';
+ if(!today&&!games)foot=(p.zeros>=10?'「無償の愛」　':'')+'0個の査定　合計 '+p.zeros+'回';
+ const turn=(index,label)=>index<0||index>=pages?'<span></span>':btn('sheet-'+view+'-'+index,label);
+ const nav=pages>1?'<div class="carePages">'+turn(page-1,'前へ')+'<span>'+(page+1)+' / '+pages+'</span>'+turn(page+1,'次へ')+'</div>':'';
+ return '<div class="recordList">'+(rows||'<div class="careRecord">まだ記録はありません</div>')+
+  '<div class="sumLine">'+foot+'</div>'+nav+'</div>';
+}
+function careRole(d){
+ const opts=[['','お世話係'],['father','お父さん'],['mother','お母さん']].map(([id,label])=>'<option value="'+id+'" '+(d.role===id?'selected':'')+'>'+label+'</option>').join('');
+ return '<div class="careNote"><label for="role">最初の昇格での呼び名</label><select id="role">'+opts+'</select><p>変更すると、カードの称号にも反映されます。</p></div>';
+}
+function paintCareCard(p){
+ const original=g;
+ try{
+  g=$('carePaper').getContext('2d');g.save();g.scale(2,2);
+  for(const [x,y,c] of [[77,68,gold],[111,48,gold],[252,38,'#6bdab9'],[287,62,gold],[318,77,cream]])spark(x,y,5,c);
+  cardPaper(14,81,332,473);clerk(180,54,.98);ribbon(12,111,336,40,0);g.restore();
+  if(p){
+   g=$('careStamps').getContext('2d');g.save();g.scale(2,2);
+   stampGrid(24,24,48,p.filled);g.restore();
+  }
+ }finally{g=original}
+}
+// Only remember the visible page for a reappraisal. All counts come from the
+// diary, including zero-value work and jobs that cross a sheet boundary.
+let careView='front',carePage=0,careFromAlbum=false;
+function card(page,view,index=0){
+ const d=s.diary,p=progress(d),current=Math.floor(p.points/cardSize);
+ if(!view){
+  if(menu==='card'&&Number.isInteger(page)){view=careView;index=carePage}
+  else view=Number.isInteger(page)?'archive':'front';
+ }
+ if(menu!=='card'&&menu!=='photo')careFromAlbum=menu==='album';
+ careView=view;carePage=index;
+ cardPage=view==='archive'?clamp(page,0,current):current;
+ const lv=rankAt(p.base,cardPage,d.priorCards).level,past=cardPage<current;
+ const sheetInfo={...p,level:lv,title:rankName(d,lv),next:rankName(d,lv+1),filled:past?cardSize:p.filled,left:past?0:p.left};
  const info='下僕認定スタンプカード　Lv.'+lv+' '+sheetInfo.title+'　'+sheetInfo.filled+' / 20　'+(past?'満タン':p.next?'あと '+p.left+' 個で '+p.next+' に昇格':'最高位');
- display('card',btn('back','← もどる','cardBack')+
-  '<canvas id="certificate" width="720" height="1230" role="img" aria-label="'+info+'">'+info+'</canvas>'+
-  journalNav('card')+btn('shootCard','カードを撮影','link')+
-  (current?'<div class="row pages">'+(page?btn('sheet-'+(page-1),'◀ 前のカード'):'')+'<span>'+(page+1)+' / '+(current+1)+' 枚</span>'+(past?btn('sheet-'+(page+1),'次のカード ▶'):'')+'</div>':'')+
-  '<section class="records">'+
-  (!past&&p.next?'<p>次の昇格まであと '+p.left+' 個　満タン '+p.cards+' / '+p.need+' 枚</p>':'')+
-  (p.zeros?'<p>'+(p.zeros>=10?'特別称号「無償の愛」　':'')+'０個査定　累計 '+p.zeros+' 回</p>':'')+
-  todayStamps(d,s.day)+'<h3>猫吸い　あと '+p.available+' 回</h3><p>違うお世話を２つすると１回。「なでる」から顔を寄せられます。食事中はひと休み。</p>'+sniffGuide(p)+
-  '<p>下僕の幸福度　'+(p.happy?'♥ '+p.happy:'―')+'</p><small>猫吸いの成功や、道場で愛猫が勝つと増えます。猫の満足度は道場で愛猫が勝った回数です。</small>'+
-  (d.karutaCatWins||d.karutaWins?'<h3>猫あるあるカルタ</h3><p>'+esc(s.name)+'　'+(d.karutaCatWins||0)+'勝　／　下僕　'+(d.karutaWins||0)+'勝</p>':'')+
-  (d.moleCatWins||d.moleWins?'<h3>下僕、そこ！</h3><p>'+esc(s.name)+'　'+(d.moleCatWins||0)+'勝　／　下僕　'+(d.moleWins||0)+'勝</p>':'')+
-  (d.receiveBest?'<h3>猫と下僕とラリーと　最長ラリー</h3><p>'+['やさしい','ふつう','むずかしい'].map((label,i)=>label+'　'+d.receiveBest[i]+' 回').join('<br>')+'</p>':'')+
-  (d.ballCatWins||d.ballWins?'<h3>バウンドキャッチボール</h3><p>'+esc(s.name)+'　'+(d.ballCatWins||0)+'勝　／　下僕　'+(d.ballWins||0)+'勝</p>':'')+
-  (d.catWins||d.myWins?'<h3>ねこぱんち道場</h3><p>'+esc(s.name)+'　'+(d.catWins||0)+'勝　／　下僕　'+(d.myWins||0)+'勝<br>猫の満足度　'+(d.catWins||0)+'</p>':'')+
-  (history?'<h3>'+esc(s.name)+'の査定記録</h3>'+history:'')+
-  '<details><summary>最初の昇格での呼び名</summary><select aria-label="最初の昇格での呼び名" id="role">'+role+'</select></details>'+
-  btn('back','閉じる','mint')+'</section>');
- withCatStyle(s.coatId,()=>certificate($('certificate').getContext('2d'),sheetInfo,s.name));
- const input=$('role');
- if(input)input.onchange=()=>{if(['','father','mother'].includes(input.value)){const y=popup.scrollTop;s.diary.role=input.value;save();card(page);popup.scrollTop=y;hud()}};
+ const titles={front:'今日のお世話',info:'飼い主カードの詳細',role:'昇格後の呼び名',history:esc(s.name)+'の査定記録',today:'今日のお世話',games:'遊びの記録',sniff:'猫吸い　あと'+p.available+'回'};
+ const journal=typeof journalView!=='undefined'&&(menu==='book'||journalView?.bookmark?.owner===s);
+ const exit=careFromAlbum?btn('album','図鑑に戻る','mint'):journal?btn('book','手帳に戻る','mint'):
+  btn('back',s.scene==='room'&&!workDesk(s)?'部屋に戻る':'閉じる','cardExit');
+ const back=btn('sheet-info','詳細に戻る','mint');
+ let body,actions;
+ if(view==='front'){
+  body=careFront(d,p);actions=btn('sheet-info','詳しく見る'+careArrow)+exit;
+ }else if(view==='info'){
+  body=careDetails(d,p,current);actions=btn('shootCard','カードを撮影')+btn('card','今日のお世話に戻る','mint');
+ }else if(view==='archive'){
+  body='<div class="carePages">'+(cardPage?btn('sheet-'+(cardPage-1),'前のカード'):'<span></span>')+
+   '<span>'+(cardPage+1)+' / '+(current+1)+' 枚</span>'+(past?btn('sheet-'+(cardPage+1),'次のカード'):'<span></span>')+'</div>';
+  actions=btn('shootCard','カードを撮影')+back;
+ }else{
+  if(view==='role')body=careRole(d);
+  else if(view==='sniff')body='<div class="careNote"><p>違うお世話を2つすると1回。</p>'+sniffGuide(p)+'<p>食事の前後に「なでる」から顔を寄せられます。</p></div>';
+  else body=careLedger(d,p,view,index);
+  actions=(view==='today'?btn('card','カードに戻る'):back)+exit;
+ }
+ const date=s.gameStart?gameDate(s).slice(5).replace('-','/')+'　':'';
+ const cert='<canvas id="certificate" width="720" height="1230" role="img" aria-label="'+info+'"'+(view==='archive'?'':' hidden')+'>'+info+'</canvas>';
+ const art='<canvas id="carePaper" width="720" height="1136" aria-hidden="true"></canvas>';
+ const stage=view==='archive'?'<div class="archiveSheet">'+cert+body+'</div>':
+  '<div class="cardStage">'+art+'<div class="bannerText" role="heading" aria-level="2">'+titles[view]+'</div>'+body+'</div>'+cert;
+ display('card','<section id="ownerCard"><div class="cardHead"><div>'+date+s.day+'日目</div><span class="holdTag"><i></i>一時停止中</span></div>'+
+  stage+'<div class="cardActions">'+actions+'</div></section>');
+ withCatStyle(s.coatId,()=>{
+  certificate($('certificate').getContext('2d'),sheetInfo,s.name);
+  if(view!=='archive')paintCareCard(view==='front'?p:null);
+ });
+ if(view==='role'){
+  const input=$('role');
+  input.onchange=()=>{if(['','father','mother'].includes(input.value)){s.diary.role=input.value;save();card(undefined,'role');hud()}};
+ }
+}
+function cardAction(id){
+ if(menu!=='card')return;
+ const [,view,index]=id.split('-');
+ if(view==='food'){
+  if(cardFoodReady()){close();activate('food')}
+ }else if(/^\d+$/.test(view))card(Number(view),'archive');
+ else if(['info','today','history','role','sniff','games'].includes(view))card(undefined,view,Number(index)||0);
 }
 // A small cloth-bound field guide, shared by the notice and the album.
 const albumIcon='<svg class="albumIcon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">'+
@@ -288,7 +396,7 @@ function dailyAction(id){
  if(id.startsWith('view-'))return viewEntry(Number(id.slice(5)));
  if(id==='album')return album();
  if(id==='card')return card();
- if(id.startsWith('sheet-'))return card(Number(id.slice(6)));
+ if(id.startsWith('sheet-'))return cardAction(id);
  if(id==='nameCall'){
   if(nameCall(s)){flash(s.name+'！',.8);sound(575);save()}
   else flash(s.name+'、今は忙しいかな。');

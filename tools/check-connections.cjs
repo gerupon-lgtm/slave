@@ -11,6 +11,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(20000);
   await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
   await page.goto('http://localhost/');await page.waitForFunction(()=>menu==='title'&&popup.open);
   const click=async id=>{
@@ -44,6 +45,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   });
   assert.equal(await page.locator('#popup [data-act=work-menu],#popup [data-act=cash-book],#popup [data-act=social-menu]').count(),0);
   await page.evaluate(()=>{close();phoneAction('phone')});
+  await click('phoneAll');
   await click('social-menu');await click('social-new-0');
   const album=page.locator('#popup [data-act^="social-startphoto-"]');
   await album.first().waitFor();

@@ -17,7 +17,7 @@ function canFilm(src){
 function paintPhoto(){
  if(!still||menu!=='photo')return;
  const src=still.image,c=$('postcard'),width=720,h=Math.min(1230,Math.round(width*src.height/src.width));
- const title=($('caption').value||'').trim().slice(0,36);
+ const title=($('photoCaption').value||'').trim().slice(0,36);
  const name=$('labelCat').checked?still.name:'',day=$('labelDay').checked?still.day+'日目':'';
  const byline=[name,day].filter(Boolean).join('　');
  c.width=width;c.height=h+(title?68:0)+(byline?52:0);
@@ -31,7 +31,7 @@ function paintPhoto(){
  if(title)ctx.fillText(title,width/2,h+39,684);
  ctx.fillStyle='#76e7d2';ctx.font='bold 27px "Noto Sans CJK JP",sans-serif';
  if(byline)ctx.fillText(byline,width/2,h+(title?88:27),684);
- $('photoStatus').textContent='';
+ $('photoStatus').textContent=still.photo?'':still.albumStatus||'';
 }
 function camera(origin='stage'){
  const entry=origin==='film'?viewing?.e:null;
@@ -39,23 +39,26 @@ function camera(origin='stage'){
  const name=entry?.name||s.name,day=entry?.day||s.day;
  const back=origin==='certificate'?btn('returnCard','カードへ'):entry?btn('album','図鑑へ'):'';
  const film=origin==='stage'&&canFilm(stage);
- display('photo','<h2 tabindex="-1" autofocus>この一枚</h2>'+
+ const recorder=origin==='stage'?
+  '<div class="recordTools"><small>'+(film?'録画はゲームの画面と音のみ（最長30秒）':'この端末では静止画を保存できます。')+'</small>'+
+  row((film?btn('filmStart','● 録画を始める','mint'):'')+(movie?btn('movie','前の動画を見る'):''))+'</div>':'';
+ display('photo','<section class="mediaReview">'+
+  '<div class="mediaHead"><h2 tabindex="-1" autofocus>この一枚</h2>'+btn('photoFile','端末の写真を選ぶ','link')+'</div>'+
   '<canvas id="postcard" aria-label="保存する画像の確認"></canvas>'+
-  '<input id="caption" maxlength="36" placeholder="ひと言を添える" aria-label="ひと言を添える">'+
+  '<div id="photoStatus" role="status"></div>'+
+  '<div class="mediaControls">'+
+  '<input id="photoCaption" maxlength="36" placeholder="ひと言を添える" aria-label="ひと言を添える" enterkeyhint="done">'+
   '<div class="row labels"><label><input id="labelCat" type="checkbox">名前を添える</label>'+
   '<label><input id="labelDay" type="checkbox">'+day+'日目を添える</label></div>'+
-  '<small>画面内の文字も写ります。保存前にご確認ください。</small>'+
-  row(btn('saveShot','画像を保存','sun'),btn('sendShot','共有先を選ぶ'))+
-  '<div id="photoStatus" role="status"></div>'+row(btn('photoFile','端末の写真を選ぶ'),back||btn('back','遊びに戻る','mint'))+
-  (origin==='stage'?'<h3>動画</h3><small>'+(film?'最大30秒。ゲーム画面とゲーム音のみ。メニューを開くと停止します。':'この端末では静止画を保存できます。')+'</small>'+
-    (film?btn('filmStart','● 録画を始める','mint'):'')+
-    (clipNotice?'<p>'+esc(clipNotice)+'</p>':'')+(movie?btn('movie','前の動画を見る'):''):'')+
-  (back?btn('back','遊びに戻る','link'):''));
+  '<small>画面内の文字も一緒に保存されます。</small>'+
+  row(btn('saveShot','端末に保存','sun'),btn('sendShot','共有先を選ぶ'))+
+  recorder+row(back,btn('back','遊びに戻る',back?'link':''))+'</div></section>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
- still={image,name,day,origin,page:cardPage};
- $('caption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
+ still={image,name,day,origin,page:cardPage,cardView:origin==='certificate'?careView:undefined};
+ $('photoCaption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
  paintPhoto();
- if(origin==='stage'&&!trial&&typeof diaryCapture==='function')$('photoStatus').textContent=diaryCapture(s,image)||'';
+ still.albumStatus=origin==='stage'&&!trial&&typeof diaryCapture==='function'?diaryCapture(s,image):'';
+ $('photoStatus').textContent=origin==='stage'&&clipNotice||still.albumStatus||'';
 }
 $('photoFile').onchange=async e=>{
  const pending=still,f=e.target.files[0];e.target.value='';
@@ -98,12 +101,13 @@ function exportMedia(video,share){
 }
 function watchMovie(){
  if(!movie)return camera();
- display('video',heading('撮れた動画')+
+ display('video','<section class="mediaReview movieReview"><div class="mediaHead">'+heading('撮れた動画')+'</div>'+
   '<video id="take" controls playsinline></video><div id="movieStatus" role="status"></div>'+
-  row(btn('saveClip','動画を保存','sun'),btn('sendClip','共有先を選ぶ'))+
-  row(btn('camera','撮影へ'),btn('back','遊びに戻る','mint'))+btn('forget','この動画を破棄','link'));
+  '<div class="mediaControls">'+row(btn('saveClip','動画を保存','sun'),btn('sendClip','共有先を選ぶ'))+
+  row(btn('camera','撮影へ'),btn('back','遊びに戻る','mint'))+btn('forget','この動画を破棄','link')+'</div></section>');
  clipURL=URL.createObjectURL(movie);
- $('take').onerror=()=>{$('movieStatus').textContent='この動画を再生できません。撮影から静止画も残せます。'};
+ const status=$('movieStatus');
+ $('take').onerror=()=>{status.textContent='この動画を再生できません。撮影から静止画も残せます。'};
  $('take').src=clipURL;
 }
 function releaseTracks(r){
@@ -159,7 +163,7 @@ function mediaAction(id){
  switch(id){
  case 'camera':if(recording)finishClip();else camera();break;
  case 'shootCard':camera('certificate');break;
- case 'returnCard':card(still?.page);break;
+ case 'returnCard':card(still?.page,still?.cardView);break;
  case 'shootFilm':camera('film');break;
  case 'recordFilm':if(recording)finishClip();else startClip(true);break;
  case 'filmStart':startClip(false);break;

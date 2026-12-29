@@ -15,6 +15,7 @@ const nodes={},store=new Map(),clock={now:0},events={};
 const element=()=>({style:{},dataset:{},open:false,showModal(){this.open=true},close(){this.open=false},getBoundingClientRect:()=>({left:0,top:0,width:360,height:360}),setPointerCapture(){},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]}});
 const stage=nodes.stage=Object.assign(canvas(360,360),element());
 nodes.film=canvas(360,360);nodes.certificate=canvas(720,1230);
+nodes.carePaper=canvas(720,1136);nodes.careStamps=canvas(480,388);
 nodes.clinicArt=canvas(320,148);nodes.offerTrial=canvas(320,174);
 for(let i=0;i<3;i++)for(let j=0;j<2;j++)nodes['privacy'+i+'v'+j]=canvas(240,180);
 for(const id of ['watchFeed','socialFrame0','socialFrame1','socialFrame2'])nodes[id]=canvas(360,360);

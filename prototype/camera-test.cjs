@@ -27,15 +27,20 @@ vm.runInContext(script,env);
 setImmediate(()=>vm.runInContext('('+async function(){
  s=fresh();startTrial(s);settings.sound=true;s.name='もなか';activate('camera');
  assert.equal(menu,'photo');assert(!popup.innerHTML.includes('filmStart'));assert.equal($('postcard').height,720);
- $('caption').value='しまった。';$('labelCat').checked=true;$('labelDay').checked=true;paintPhoto();
+ $('photoCaption').value='しまった。';$('labelCat').checked=true;$('labelDay').checked=true;paintPhoto();
  assert(lines.at(-1)[0].includes('1日目'));assert(lines.slice(-2).every(v=>v[2]>720));assert.equal($('postcard').height,840);
  assert(!JSON.stringify(s).includes('しまった'));activate('sendShot');assert.match($('photoStatus').textContent,/共有できません/);
  assert(!requests.length&&!saved.length);activate('saveShot');assert.match(saved[0],/\.png$/);
  navigator.canShare=()=>true;navigator.share=q=>{requests.push(q);return Promise.reject({name:'AbortError'})};
  activate('sendShot');await Promise.resolve();assert.match($('photoStatus').textContent,/取り消し/);assert.equal(requests.length,1);
  assert.equal(requests[0].files[0].type,'image/png');activate('back');assert(!still);
- seedPrints(s,99);activate('card');activate('sheet-2');activate('shootCard');activate('returnCard');
- assert.equal(cardPage,2);assert.equal(menu,'card');activate('back');
+ seedPrints(s,99);activate('card');activate('sheet-info');
+ activate('shootCard');activate('returnCard');assert.equal(careView,'info');
+ for(const page of [4,3,2]){
+  assert(popup.innerHTML.includes('data-act="sheet-'+page+'"'));activate('sheet-'+page);
+ }
+ assert.match(popup.innerHTML,/data-act="shootCard"/);activate('shootCard');activate('returnCard');
+ assert.equal(cardPage,2);assert.equal(careView,'archive');assert.equal(menu,'card');activate('back');
  globalThis.MediaRecorder=Recorder;stage.captureStream=capture;$('film').captureStream=capture;
  const before=JSON.stringify(s);activate('camera');activate('filmStart');
  assert(recording);assert(!popup.open);assert.equal(captures.at(-1).length,2);

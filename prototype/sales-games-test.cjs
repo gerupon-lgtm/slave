@@ -71,13 +71,15 @@ async function run(){
      if(!b||b.disabled)throw Error(current.id+' missing pick '+v);
      b.click()
     }
+    // Start the isolated clock before the first frame. A slow layout between
+    // begin and pause must not consume the 100 ms margin in the visit check.
+    let simulated=performance.now();
+    performance.now=()=>simulated;
+    const advance=t=>{simulated+=t*1000;workTime.tick()};
     layout();click('pace-0');click('begin');layout();click('pause');
     const curtain=getComputedStyle(main.querySelector('.veil'));
     if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');
     click('pace-1');click('resume');
-    // All input uses actual buttons. Advance only the isolated test clock.
-    let simulated=performance.now();
-    const advance=t=>{simulated+=t*1000;performance.now=()=>simulated;workTime.tick()};
     advance(.5);
     const id=current.id;
     if(visited||visitDue())throw Error(id+' interrupted on launch');

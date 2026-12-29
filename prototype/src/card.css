@@ -1,0 +1,124 @@
+/* The visible card always occupies one screen. Photos still use the original
+   certificate at its native size, independent of viewport and page controls. */
+#popup:has(#ownerCard){
+ --shade:#141427e8;
+ --space:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ width:min(100vw,calc(var(--space)*.59),440px);max-width:100vw;max-height:var(--space);min-width:0;
+ margin:auto;padding:0;background:#23213e;color:#ffedcc;border:0;box-shadow:none;border-radius:0;overflow:hidden;line-height:1.4;
+}
+#ownerCard{
+ width:100%;height:min(var(--space),220vw,914px);display:grid;grid-template-rows:1fr auto;position:relative;
+ container-type:size;align-items:center;background:radial-gradient(#393756 1px,transparent 1.5px) 0 0 / 37px 35px;text-align:center;
+}
+#ownerCard .cardHead{
+ position:absolute;top:2.5%;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;
+ padding:0 4%;z-index:2;font-size:clamp(11px,3.7cqw,16px);font-weight:700;pointer-events:none;
+}
+#ownerCard .holdTag{display:flex;align-items:center;gap:5px;color:#a0ded5;font-size:clamp(11px,3.2cqw,14px);white-space:nowrap}
+#ownerCard .holdTag i{display:inline-block;height:11px;width:8px;border-inline:3px solid currentColor}
+#ownerCard .cardStage{position:relative;container-type:inline-size;width:min(100cqw,55cqh);margin:0 auto;aspect-ratio:360/568}
+#ownerCard canvas{cursor:initial;image-rendering:auto;aspect-ratio:auto}
+#ownerCard #certificate[hidden]{display:none}
+#ownerCard #carePaper{width:100%;height:100%}
+#ownerCard .bannerText{
+ position:absolute;top:19.54%;height:7.05%;left:7%;width:86%;align-content:center;
+ color:#fff5d1;font-size:5.5cqw;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#ownerCard .frontInner,#ownerCard .infoInner,#ownerCard .careNote,#ownerCard .recordList{
+ position:absolute;inset:29.7% 11% 5%;color:#503339;display:grid;font-size:4.3cqw;font-weight:700;text-align:left;
+}
+#ownerCard .frontInner{grid-template-rows:23% 13.5% 53.5% 10%}
+#ownerCard .emptyState,#ownerCard .logged,#ownerCard .skip{display:grid;grid-auto-rows:1fr;align-items:center}
+#ownerCard .emptyState{text-align:center;font-size:4.05cqw}
+#ownerCard .emptyState:has(.foodLink){grid-template-rows:36% 64%}
+#popup #ownerCard .foodLink,#popup #ownerCard .careAppeal{
+ display:flex;align-items:center;justify-content:center;background:#ffda82;color:#422636;font-size:4.3cqw;
+ border:1.5px solid #a15a26;box-shadow:inset 0 -2px #df9458;min-height:0;padding:0 10px;border-radius:8px;
+ margin:0 auto;width:82%;height:86%;
+}
+#ownerCard .careArrow{display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:auto;margin-right:3px}
+#ownerCard .foodLink .careArrow,#ownerCard .cardActions .careArrow{margin-left:12px}
+#ownerCard :is(.careRow,.ownerRow,.appeal,.infoGroup>span:first-child){display:flex;align-items:center;justify-content:space-between}
+#ownerCard .careRow{font-size:4.7cqw;gap:1cqw;line-height:1.23}
+#ownerCard .careRow strong{display:flex;align-items:center;gap:1.3cqw;color:#ad3841;font-size:4.9cqw;white-space:nowrap}
+#ownerCard .careRow svg{width:5.3cqw;height:5.3cqw}
+#ownerCard .skip{grid-template-rows:36% 64%}
+#ownerCard .appeal{font-size:3.6cqw;gap:2.6cqw}
+#popup #ownerCard .careAppeal{height:11cqw;white-space:nowrap;font-size:3.8cqw;padding:0 1.6cqw;margin:0;width:auto;flex-shrink:0}
+#ownerCard .careRow:has(.careAppeal){font-size:3.7cqw}
+#ownerCard .ownerRow{border-top:1px dashed #bd8957;margin-top:1.6cqw;padding-top:1.4cqw}
+#ownerCard .ownerRow>span{font-size:4.6cqw}
+#ownerCard .ownerRow strong,#ownerCard .infoGroup strong{font-size:5.4cqw;color:#046d63}
+#ownerCard #careStamps{max-height:100%;width:auto;height:100%;justify-self:center;align-self:center}
+#ownerCard .stampCat{align-self:center;text-align:center;font-size:4cqw;color:#81552b}
+#popup #ownerCard .careMore{
+ display:flex;align-items:center;justify-content:center;color:#05665d;font-size:3.8cqw;background:#f9e5af;
+ box-shadow:none;min-height:0;border:0;margin:0 auto;padding:0 3cqw;
+}
+#ownerCard .cardActions{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;margin:0 5% 5.5cqh}
+#popup #ownerCard .cardActions button{
+ display:flex;justify-content:center;align-items:center;padding:0 2px;font-size:4.1cqw;
+ min-height:clamp(44px,7cqh,60px);margin:0;
+}
+#ownerCard .infoInner{grid-template-rows:repeat(3,1fr) 1.55fr}
+#popup #ownerCard .infoGroup{
+ min-height:0;margin:0;padding:0;background:none;color:#503339;box-shadow:none;border:0;border-bottom:1px dashed #cc985c;
+ border-radius:0;display:grid;align-content:center;gap:1cqw;font-size:4.3cqw;text-align:left;position:relative;
+}
+#popup #ownerCard button.infoGroup{padding-right:4cqw}
+#ownerCard .infoGroup .careArrow{position:absolute;right:1px;top:calc(50% - 4px)}
+#ownerCard .infoGroup b,#ownerCard .careRecord b{color:#47303b}
+#ownerCard .infoGroup>span:nth-child(2){font-size:3.72cqw}
+#ownerCard .infoGroup strong{font-size:4.7cqw}
+#ownerCard .careLinks{display:grid;grid-template-rows:1fr 1fr;gap:2cqw;padding:3cqw 0 1cqw}
+#popup #ownerCard .careLinks button,#ownerCard #role,#popup #ownerCard .carePages button{
+ margin:0;display:flex;align-items:center;font-size:4.2cqw;background:#fffaeb;color:#322943;
+ border:1.5px solid #8b602d;box-shadow:inset 0 -2px #ac825a;min-height:0;padding:0 3.4cqw;
+}
+#ownerCard .careNote{align-content:center;gap:3cqw}
+#popup #ownerCard .careNote :is(label,p){color:#47303b;font-size:4.2cqw;line-height:1.5;margin:0}
+#ownerCard #role{font-size:max(16px,4.3cqw);display:block;height:14cqw;width:100%}
+#ownerCard .recordList{grid-template-rows:repeat(4,1fr) auto auto;line-height:1.22}
+#ownerCard .careRecord{border-bottom:1px dashed #c7975c;display:grid;align-content:center;gap:1cqw}
+#ownerCard .careRecord>span{display:flex;justify-content:space-between;align-items:center;font-size:3.6cqw;gap:1cqw}
+#ownerCard .careRecord:has(.careAppeal){gap:.25cqw}
+#ownerCard .careRecord:has(.careAppeal) .careRow{font-size:4cqw}
+#ownerCard .recordList .sumLine{grid-row:5;text-align:right;color:#096b61;font-size:4.3cqw;padding-block:2cqw}
+#ownerCard .carePages{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:3cqw}
+#popup #ownerCard .carePages button{justify-content:center;height:12cqw;font-size:3.8cqw}
+#ownerCard .archiveSheet{padding-top:4cqh}
+#popup #ownerCard button.cardExit{background:#12695f;border-color:#6cc3ab;box-shadow:inset 0 -3px #073d43}
+#ownerCard .archiveSheet #certificate{width:auto;max-width:100%;height:auto;max-height:71cqh;object-fit:contain;margin:0 auto}
+#ownerCard .archiveSheet .carePages{padding:0 5%}
+@media(max-height:740px){#ownerCard .cardActions{margin-bottom:3cqh}}
+/* Landscape phones keep the controls to the left and use the full available
+   height for the paper. Do not shrink the text to fit a narrow portrait card. */
+@media (min-width:520px) and (max-height:515px){
+ #popup:has(#ownerCard){width:min(100vw,670px)}
+ #ownerCard{grid-template-columns:38% 62%;grid-template-rows:100%;padding:6px;align-items:stretch}
+ #ownerCard .cardHead{width:38%;padding:0 3%;font-size:13px}
+ #ownerCard .holdTag{font-size:11px}
+ #ownerCard .cardStage{
+  grid-column:2;width:100%;height:100%;aspect-ratio:auto;background:#fff6d7;
+  box-shadow:inset 0 0 0 2px #ca8140,inset 0 0 0 5px #ffe3a8;border-radius:8px;
+ }
+ #ownerCard #carePaper{position:absolute;top:12%;left:-56%;width:50%;height:auto;clip-path:inset(0 0 81% 0)}
+ #ownerCard .bannerText{top:0;left:0;width:100%;height:11%;background:#036a68;border-radius:8px 8px 0 0;font-size:16px}
+ #ownerCard :is(.frontInner,.infoInner,.careNote,.recordList){inset:12% 5% 3%;font-size:14px}
+ #ownerCard .frontInner{grid-template-rows:28% 14% 42% 16%}
+ #ownerCard .careRow,#ownerCard .ownerRow span,#ownerCard .ownerRow strong,#ownerCard .careRow strong{font-size:15px}
+ #ownerCard .careRow svg{width:15px;height:15px}
+ #ownerCard .ownerRow{padding:0;margin:0}
+ #popup #ownerCard .careAppeal{height:32px;font-size:13px}
+ #popup #ownerCard :is(.infoGroup,.careLinks button,.carePages button,.careNote p,.foodLink){font-size:14px}
+ #popup #ownerCard .infoGroup>span:nth-child(2),#ownerCard .careRecord>span{font-size:12px}
+ #ownerCard .infoGroup strong{font-size:15px}
+ #ownerCard .careLinks{gap:5px;padding:4px 0}
+ #ownerCard .cardActions{grid-row:1;grid-column:1;grid-template-columns:1fr;align-self:end;gap:8px;margin:0 7% 6%}
+ #popup #ownerCard .cardActions button{font-size:15px}
+ #popup #ownerCard .carePages button{height:36px}
+ #ownerCard .archiveSheet{grid-column:2;padding-top:2cqh}
+ #ownerCard .archiveSheet #certificate{max-height:83cqh}
+ #ownerCard .recordList .sumLine{font-size:13px;padding:2px 0}
+ #ownerCard .careRecord{gap:0}
+}

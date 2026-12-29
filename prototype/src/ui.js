@@ -1197,7 +1197,7 @@ function hud(){
   else if(empty&&s.day===1&&s.greeting<2.5)msg='あれ、どこへ行くのかな？';
   else if(empty)msg=restingCaption();
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
-  else if(s.meal==='eat'&&s.remaining>7)msg='カリカリ……。\n食事中も水替えや掃除ができます。';
+  else if(s.meal==='eat'&&s.remaining>7)msg=s.house.water||settings.hints===false?'カリカリ……。':'カリカリ……。\n水色の器をタップして水替え。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
   else if(end)msg=s.life.round?restingCaption():'「翌日へ」で今日を振り返れます。';
  }

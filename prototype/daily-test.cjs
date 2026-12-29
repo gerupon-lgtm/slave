@@ -979,7 +979,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  activate('desk');step(2.5);assert(seen('nest'));assert.equal(s.diary.jobs.length,2);
  const first=JSON.stringify(seen('nest'));
  activate('card');assert.match(popup.innerHTML,/あと 17 個/);
- $('role').value='mother';$('role').onchange();assert.match(popup.innerHTML,/お母さん/);
+ assert.match(popup.innerHTML,/data-act="sheet-info"/);activate('sheet-info');
+ assert.match(popup.innerHTML,/data-act="sheet-role"/);activate('sheet-role');
+ $('role').value='mother';$('role').onchange();assert.equal(s.diary.role,'mother');
+ activate('sheet-info');assert.match(popup.innerHTML,/お母さん/);
  activate('back');watchAll();
  activate('pet');step(2);assert.match($('panel').innerHTML,/猫吸い/);
  {
@@ -1068,7 +1071,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,120);
  assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
  assert(!complete(s,'food'));assert.equal(progress(s.diary).points,120);
- activate('card');activate('sheet-5');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-6');
+ activate('card');activate('sheet-info');activate('sheet-6');
+ activate('sheet-5');assert.match(popup.innerHTML,/20 \/ 20/);activate('sheet-6');
  assert.match(popup.innerHTML,/0 \/ 20/);activate('back');step(3);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');done();
  open('stampBox');activate('back');point(42,249);step(1.91);
  assert.equal(progress(s.diary).points,121);assert.equal(progress(s.diary).filled,1);assert(s.diary.stamp.up);
@@ -1322,8 +1326,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(joining.meal,'done');assert(valid(copy(joining)));
   const record=fresh();complete(record,'food',0);record.day++;complete(record,'food',-1);
   assert.match(sniffGuide(progress(record.diary)),/ごはん」以外/);
-  assert.doesNotMatch(todayStamps(record.diary,record.day),/押印済み　ごはん/);
-  assert.match(todayStamps(record.diary,record.day),/０個）　ごはん/);
+  const today=careFront(record.diary,progress(record.diary),record.day);
+  assert.match(today,/ごはん　完了.*0個/);
+  assert.doesNotMatch(today,/ごはんを出した|＋1/);
   complete(record,'water',0);assert.equal(progress(record.diary).available,1);
   complete(record,'door',0);assert.equal(progress(record.diary).sniffNeeded,2);
   const race=fed();race.kitchen=newKitchen();race.kitchen.phase='reach';beginRace(race.kitchen,2);

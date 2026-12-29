@@ -29,7 +29,7 @@ function diaryCapture(v,image){
  }
  const percent=watchStorageSize(v)/watchLimit;
  return percent>=.9?'保存しました。写真の空きがわずかです。書き出し・整理を。':
-  percent>=.8?'保存しました。写真の容量が８割を超えました。':'手帳の写真アルバム用に１枚残しました。';
+  percent>=.8?'保存しました。写真の容量が８割を超えました。':'元の写真は手帳の「写真アルバム」に保存済みです。';
 }
 function diaryEntrance(v){
  const unread=pendingDiary(v),latest=unread||v.observations?.pages.at(-1);
@@ -123,7 +123,7 @@ function diaryPage(mode,i,choice=-1){
     else{
      const date=typeof gameDate==='function'?gameDate(s,shot.day):'';
      body+='<div class="ddMeta">ゲーム内　'+(date?diaryDate(date)+' ':'')+shot.day+'日目　'+clockMark(shot.at)+
-      (p.shots.length>1?b('pick','写真を選び直す','ddLink'):'')+'</div>';
+      (p.shots.length>1?b('pick','写真を見る（全'+p.shots.length+'枚）','ddLink'):'')+'</div>';
     }
     const sns=own&&canDraftPhoto(shot);
     foot=b('list','アルバムへ')+(shot&&!current?b('pair','２枚を並べる','mint'):'')+

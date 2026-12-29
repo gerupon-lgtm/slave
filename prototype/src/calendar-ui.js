@@ -1,6 +1,13 @@
 // The quiet bell is distinct from the time-limited front-door prompt.
+function settlingIn(v){
+ return v.gameStart&&v.day===1&&v.meal!=='done'&&workClock(v)<480;
+}
+function phoneNotices(v){
+ const list=v.notices?.list||[];
+ return settlingIn(v)?list.filter(x=>x.key!=='social'):list;
+}
 function noticeLinks(v){
- const unread=v.notices?.list.some(x=>x.fresh);
+ const unread=phoneNotices(v).some(x=>x.fresh);
  return btn('notice-list','🔔 お知らせ'+(unread?'　・新着':''),'link');
 }
 function noticeText(key){
@@ -19,7 +26,7 @@ function noticeText(key){
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
 function noticeList(){
- const list=s.notices?.list||[];
+ const list=phoneNotices(s);
  display('notice',heading('お知らせ')+
   (list.length?list.map(x=>btn('notice-read-'+x.key,(x.active?'':'終了　')+(x.read?'':'未読　')+noticeText(x.key),x.active?'mint':'')).join(''):'<p>新しいお知らせはありません。</p>')+
   '<small>ひと言の案内は「設定と保存」で切り替えられます。</small>'+
@@ -27,7 +34,7 @@ function noticeList(){
 }
 function noticeAction(id){
  if(id==='notice-list'){
-  if(s.notices?.list.some(x=>x.fresh)&&!financeCommit(v=>{for(const x of v.notices.list)x.fresh=false}))return;
+  if(phoneNotices(s).some(x=>x.fresh)&&!financeCommit(v=>{for(const x of phoneNotices(v))x.fresh=false}))return;
   return noticeList();
  }
  const i=s.notices?.list.findIndex(item=>item.key===id.slice(12)),x=s.notices?.list[i];
@@ -107,7 +114,7 @@ function calendarFrame(now){
     announceRoom('お届けもの　'+delivery,3);fanDelivered(s);changed=true;
    }else{
     // Let the kitten settle in before suggesting a first post.
-    const settling=s.gameStart&&s.day===1&&s.meal!=='done'&&workClock(s)<480;
+    const settling=settlingIn(s);
     const topic=!settling&&dailyNotice(s,settings.hints!==false);
     if(topic==='social'){
      if(post){post.hidden=false;post.classList?.add('socialLit')}

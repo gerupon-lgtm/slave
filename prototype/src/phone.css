@@ -35,9 +35,7 @@
 #popup.inPhone button.link{color:#086357;box-shadow:none;border:0;background:none;text-decoration:underline;text-underline-offset:4px}
 #popup.inPhone .phoneTop button{font-size:28px;padding:0;background:transparent;border:none;box-shadow:none;margin:0}
 #popup.inPhone [hidden]{display:none!important}
-#popup.inPhone .handsetTimes{padding:5% 0;text-align:center;background:#fff9e8;border:1px solid #d19f68;border-radius:12px;display:grid;gap:5px}
-#popup.inPhone .handsetTimes small{font-size:13px}
-.appGrid{display:grid;grid-template:repeat(3,1fr)/repeat(3,minmax(0,1fr));gap:8px 4px;align-items:center;height:calc(100% - 105px)}
+.appGrid{display:grid;grid-template:repeat(3,1fr)/repeat(3,minmax(0,1fr));gap:8px 4px;align-items:center;height:100%}
 #popup.inPhone button.appTile{background:none;border:0;box-shadow:none;display:grid;justify-items:center;align-content:center;font-size:clamp(12px,3.65vw,15px);white-space:nowrap;position:relative;gap:6px;margin:0;padding:0}
 .appTile svg{width:clamp(42px,8.6dvh,64px);height:auto;stroke-width:1.7;stroke:#292340;stroke-linecap:round;stroke-linejoin:round;fill:none;border-radius:14px;border:2px solid #2a2540;box-shadow:0 3px #2a2540;padding:8px}
 #popup.inPhone .appTile.dot::after{right:17%;width:12px;height:12px;top:-2px}
@@ -48,8 +46,6 @@
  #popup.inPhone .phoneTop{min-height:44px;font-size:16px;padding:0}
  #popup.inPhone .phoneTop::before{display:none}
  #popup.inPhone .phoneContent{padding:5px 12px}
- #popup.inPhone .handsetTimes{padding:4px;display:flex;align-items:center;justify-content:space-around}
- .appGrid{height:calc(100% - 40px);gap:1px 4px}
  #popup.inPhone button.appTile{display:flex;align-items:center;font-size:14px;gap:9px;justify-content:flex-start;padding-left:10%}
  .appTile svg{width:36px;padding:5px;border-radius:9px}
 }
@@ -96,4 +92,70 @@
  #popup:has(#catname) .welcomeBody button{margin:0;min-height:40px}
  #popup:has(#catname) .welcomeBody button[data-act=begin]{grid-area:4/1}
  #popup:has(#catname) .welcomeBody button[data-act=meet]{grid-area:5/1}
+}
+/* Both phone home screens fit inside the handset, including its home bar. */
+#popup.inPhone .phoneStart{
+ display:grid;grid-template-rows:auto auto 1fr auto;gap:min(3dvh,24px);
+ padding:min(2.2dvh,19px) 15px min(2.4dvh,20px);align-items:center;font-weight:700}
+#popup.inPhone .phoneStart:has(.appGrid){grid-template-rows:auto 1fr auto;gap:10px}
+#popup.inPhone .handsetTimes{display:grid;gap:6px}
+#popup .gameWhen,#popup .realWhen{display:flex;align-items:center;gap:7px}
+#popup .gameWhen{font-size:17px;line-height:1.25}
+#popup .gameWhen span{font-size:13px;background:#ffe5a2;color:#72401d;border-radius:5px;padding:4px 7px}
+#popup .gameWhen strong{margin-left:auto;font-size:24px;font-variant-numeric:tabular-nums}
+#popup .realWhen{justify-content:space-between}
+#popup .realWhen small{font-size:13px}
+#popup .realWhen span{display:flex;align-items:center;gap:5px;color:#106859;font-size:12px;white-space:nowrap}
+#popup .realWhen span::before{content:"";height:11px;width:2px;border-inline:3px solid currentColor}
+#popup .phoneMoment{overflow:hidden;background:#fffaf0;border:2px solid #302843;border-radius:13px;box-shadow:0 2px #332c4c;width:min(100%,46dvh);justify-self:center}
+#popup #phonePhoto{aspect-ratio:322/178;cursor:default;border-bottom:2px solid #302843}
+#popup .phoneKeepsake,#popup.inPhone button.phoneOffer{height:clamp(44px,6.8dvh,56px);display:flex;align-items:center;justify-content:center;gap:10px;font-size:clamp(14px,4vw,16px)}
+#popup .phoneKeepsake svg{width:16px;height:16px;color:#b36e37;flex:none}
+#popup .phoneKeepsake{background:#ffe8af;color:#654231;text-align:center;padding-inline:6px;line-height:1.2}
+#popup.inPhone button.phoneOffer{background:#106d63;color:#fff;border:0;border-radius:0;box-shadow:none;margin:0;padding:0 12px;justify-content:start}
+#popup .phoneChevron{display:inline-block;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:auto;margin-right:3px;flex:none}
+#popup .phoneOffer svg{stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:#292340;width:31px;height:31px;padding:3px;border:1.6px solid #292340;border-radius:7px;flex:none}
+#popup .phonePair{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#popup.inPhone .phonePair button.appTile{gap:0}
+#popup .phonePair svg{width:clamp(46px,9.6dvh,78px);border-radius:17px;padding:12px}
+#popup .phonePair span{font-size:19px;margin:11px 0 2px}
+#popup .phonePair small{font-size:14px;color:#524863}
+#popup.inPhone .phonePair button.appTile.dot:after{right:calc(50% - min(4.6dvh,37px));top:-2px;width:13px;height:13px;border-width:2px}
+#popup.inPhone .openApps{height:clamp(44px,7dvh,57px);margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;padding-inline:16px;border:2px solid #322944;border-radius:11px;position:relative}
+#popup .openApps .phoneChevron{position:absolute;right:16px}
+#popup.inPhone .phonePreference{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;margin:0;color:#51495b;cursor:pointer;min-height:44px}
+#popup #preferApps{width:21px;height:21px;accent-color:#106d63;margin:0}
+@media(max-height:760px),(max-width:355px){
+ #popup.inPhone .phoneStart{gap:1.6dvh;padding:1.5dvh 13px}
+ #popup .phonePair span{font-size:17px;margin-top:7px}
+ #popup .phonePair svg{width:8.5dvh;border-radius:12px;padding:8px}
+ #popup .phonePair small{font-size:13px}
+ #popup .gameWhen strong{font-size:21px}
+ #popup .gameWhen,#popup .realWhen{font-size:16px;gap:5px}
+ #popup .gameWhen span,#popup .realWhen small,#popup .realWhen span{font-size:12px}
+ #popup.inPhone button.phoneOffer{font-size:14px;gap:7px;padding:0 10px}
+}
+@media(max-height:620px),(max-width:335px){
+ #popup.inPhone .phoneStart{gap:1.3dvh;padding:1dvh 10px}
+ #popup.inPhone .phoneMoment{width:min(100%,43dvh)}
+ #popup.inPhone button.phoneOffer,#popup .phoneKeepsake{font-size:13px}
+ #popup .phonePair small{font-size:12px}
+ #popup .phonePair span{font-size:15px;margin:4px 0 0}
+ #popup.inPhone .handsetTimes{gap:3px}
+ #popup .gameWhen span,#popup .realWhen small,#popup .realWhen span{font-size:11px}
+ #popup.inPhone:has(.phoneStart) .phoneTop{min-height:46px}
+}
+@media(max-height:520px){
+ #popup.inPhone .phoneStart{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:4px 12px}
+ #popup.inPhone .phoneStart:has(.appGrid){grid-template-columns:1fr;gap:2px}
+ #popup.inPhone .handsetTimes{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+ #popup .phoneMoment{grid-area:2/1/4/2}
+ #popup.inPhone .phoneMoment{width:min(100%,70dvh)}
+ #popup.inPhone .phonePair button.appTile{display:grid;padding:0;justify-content:center}
+ #popup.inPhone .phonePair svg{width:42px;padding:6px}
+ #popup .phonePair small{font-size:11px}
+ #popup .phonePair span{margin:3px 0}
+ #popup.inPhone .phonePreference{min-height:36px}
+ #popup.inPhone .phoneStart .appGrid{gap:2px}
+ #popup.inPhone .phoneStart .appGrid button{min-height:35px}
 }
