@@ -62,7 +62,8 @@ function careDetails(d,p,current){
   const content='<span><b>'+heading+'</b><strong>'+value+'</strong></span><span>'+note+'</span>';
   return id?btn(id,content+careArrow,'infoGroup'):'<div class="infoGroup">'+content+'</div>';
  };
- const next=p.next?'あと'+p.left+'個で昇格します。':'最高位に到達しました。';
+ const next=p.level===1?'あと'+p.left+'個で「ゆっくりまばたき」解禁':
+  p.next?'あと'+p.left+'個で昇格します。':'最高位に到達しました。';
  const sniff=p.available?'「なでる」から顔を寄せられます。':p.sniffNeeded===2?'違う種類のお世話を2つすると1回。':p.sniffOther?'「'+chores[p.sniffOther][0]+'」以外をあと1つ。':'対象のお世話をあと1つ。';
  const played=careGames(d).length;
  return '<div class="infoInner">'+

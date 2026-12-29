@@ -122,6 +122,59 @@ async function check(browser,crop){
  assert.equal(await frame(),preview,'article');
  assert.equal(await page.locator('details[name=socialEdit]').count(),1);
  assert.equal(await page.evaluate(()=>s.social.posts.length),1);
+ if(!crop){
+  // A fresh picture can still be prepared after publishing. The decision
+  // to spend ten minutes must mention the draft on BOTH pages, before paying.
+  await page.evaluate(()=>{
+   s.catTime+=5;
+   if(!watchRecord(s,watchHome(s,'hand'),'photo'))throw Error('Missing second photo');
+  });
+  await page.locator('#popup .phoneTop [data-act="phoneClose"]').tap();
+  await tap('phone');await tap('phoneAll');await tap('social-menu');
+  assert.match(await page.locator('#popup').innerText(),/明日以降の投稿を準備/);
+  await snap('tomorrow-menu');
+  await tap('social-new-0');
+  const swap=action('social-pick-2-0-0');
+  if(!await action('social-spend-2-10-10').count()){
+   await swap.tap();await tap('social-choose-2-0-w1');
+  }
+  await fits('social-spend-2-10-10');
+  await snap('tomorrow-first');
+  for(const [width,height] of [[320,568],[412,784]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+   const spend=action('social-spend-2-10-10'),pos=await spend.boundingBox();
+   assert.equal(await spend.textContent(),'10分使って下書きを完成');
+   await page.locator('#popup [data-act="phoneNext"]').tap();
+   assert.match(await page.locator('.phoneTop strong').textContent(),/投稿は明日から/);
+   assert.deepEqual(await spend.boundingBox(),pos);
+   await snap('tomorrow-second-'+width);
+   if(width===320)await page.locator('#popup [data-act="phonePrev"]').tap();
+  }
+  await page.locator('#socialLine').fill('明日もごきげんかな？');
+  assert.equal(await page.evaluate(()=>workInfo(s).remaining),170);
+  await tap('social-spend-2-10-10');
+  await fits('social-edit-2',true);
+  assert.match(await page.locator('#popup').innerText(),/下書きが完成しました/);
+  assert.equal(await page.locator('[data-act^="social-publish-"]').count(),0);
+  await snap('tomorrow-ready');
+  assert.deepEqual(await page.evaluate(()=>[workInfo(s).remaining,s.social.posts.length,s.social.drafts[0].left]),[160,1,0]);
+  await page.evaluate(()=>{
+   close();
+   if(!tomorrow(s,true)||!valid(s)||!save(true))throw Error('Tomorrow');
+   hud();
+  });
+  await tap('phone');await tap('phoneAll');await tap('social-menu');await tap('social-drafts');await tap('social-edit-2');
+  assert.equal(await action('social-preview-2').textContent(),'投稿確認へ');
+  await tap('social-preview-2');
+  assert.equal(await page.locator('.socialSummary p').textContent(),'明日もごきげんかな？');
+  assert.equal(await page.evaluate(()=>s.social.posts.length),1);
+  await snap('tomorrow-preview');
+  await tap('social-publish-2');
+  assert.deepEqual(await page.evaluate(()=>[s.day,s.social.posts.length,workInfo(s).remaining,s.social.drafts.length]),[2,2,180,0]);
+  await snap('tomorrow-posted');
+  console.log('PASS second draft on both pages, publish explicitly next morning without double charge');
+ }
  assert.deepEqual(errors,[]);
  await page.close();
  console.log('PASS',crop?'cropped after-meal photo':'5 taps, full photo','no bubbles, matching receipt and article, 5 phone dimensions');

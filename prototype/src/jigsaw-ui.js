@@ -1,12 +1,16 @@
 function jigTitle(a){
  return a.picture==='plane'?'飛行機のプラモデル':a.picture==='carton'?'段ボールハウス':a.picture==='tower'?'キャットタワー':'ジグソーパズル';
 }
+// Only the ready board reached from the craft shelf has that shelf to go back
+// to. A delivered tower and a resumed game keep their usual exit actions.
+let craftBoard=null;
 function jigPanel(a){
  const help=btn('jig-help','遊び方','mint');
+ const back=a===craftBoard&&a.phase==='ready'?btn('jig-crafts','つくるへ'):'';
  if(a.picture==='carton'&&['inspect','won'].includes(a.phase))return row(btn('leave','部屋に置く','sun'));
  if(a.picture==='carton'||a.picture==='plane'){
   const leave=btn('leave','部屋に戻る');
-  if(a.phase==='ready')return row(leave,help,btn('jig-go','組み立てる','sun'));
+  if(a.phase==='ready')return row(back||leave,help,btn('jig-go','組み立てる','sun'));
   if(['lost','won'].includes(a.phase))return row(leave,btn('jig-again','もう一度','mint'));
   return row(leave,help);
  }
@@ -19,7 +23,7 @@ function jigPanel(a){
   return row(skip,help);
  }
  const exit=btn('leave','部屋に戻る'),choose=btn('jig-choose','絵柄・枚数','mint');
- if(a.phase==='ready')return row(btn('leave','戻る'),a.done.length?'':btn('jig-choose','絵柄・枚数'),help,btn('jig-go','はじめる','sun'));
+ if(a.phase==='ready')return row(back||btn('leave','戻る'),a.done.length?'':btn('jig-choose','絵柄・枚数'),help,btn('jig-go','はじめる','sun'));
  if(a.phase==='won'||a.phase==='lost')return row(exit,choose,btn('jig-again','もう一度','sun'));
  return row(exit,help);
 }
@@ -111,18 +115,46 @@ function jigCaption(a){
  }
 }
 function jigSavedTime(id){return s.buildTimes?.[id]===undefined?'—':jigTimeText(s.buildTimes[id])}
+function craftTower(){
+ const c=goodsCloset(s),item=goodsOwned(c,'small');
+ if(!item)return {label:availableGrant(s,'small')?'お祝いで無料':'お店で見る',status:'未入手'};
+ if(item.state==='room')return {label:goodsUnopened(s,item)?'開封中':'設置済み',disabled:true};
+ const order=item.ship&&item.ship!=='opened';
+ const label=order?{road:'配達予定',bell:'受け取る',out:'置き配',in:'箱を開ける'}[item.ship]:
+  item.state==='packed'?'箱を開ける':item.kit?'組み立てる':'押し入れから';
+ const status=order?(item.ship==='road'?'注文済み':'配達済み'):item.state==='packed'?'未開封':item.kit?'制作可':'保管中';
+ return {label,status,key:c.items.indexOf(item)+1,order};
+}
+function craftMenu(){
+ const t=craftTower(),reorder=s.boxHome?.phase==='gone';
+ const card=(id,title,detail,disabled=false)=>{
+  const body=roomIcon(id)+'<b>'+title+'</b><small>'+detail+'</small>';
+  return disabled?'<button disabled>'+body+'</button>':btn('play-'+id,body,'mint');
+ };
+ display('jigCrafts',heading('何をつくる？')+
+  '<div class="playOptions choices crafts" role="group" aria-label="つくるもの">'+
+  card('jigsaw','ジグソーパズル','９枚・16枚')+
+  (reorder?btn('play-carton',nyamazonBadge()+'<small>ハウスを再注文</small>','mint'):
+   card('carton','段ボールハウス',!s.boxHome?'５つの部品':boxLabel(s),
+    s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day))+
+  card('plane','飛行機のプラモデル','８つの部品')+
+  card('tower','キャットタワー（小）',t.label,t.disabled)+'</div>'+
+  btn('jig-records','制作記録')+
+  row(btn('jig-play','遊びの一覧へ'),btn('back','部屋に戻る')));
+ if(reorder)paintNyamazon(popup);
+}
 function jigRecords(){
- const tower=towerKitPending(s)?'配送中':displayedGoods(s).tower==='small'?'設置済み':'住まいで入手';
+ const tower=craftTower();
  const line=(name,left,right)=>'<tr><th scope="row">'+name+'</th><td>'+left+'</td><td>'+right+'</td></tr>';
  display('jigRecords',heading('制作記録　ベストタイム')+
-  '<table class="buildTimes"><thead><tr><th>組み立て</th><th>制作</th><th>ベスト</th></tr></thead><tbody>'+
-  line('タワー（小）',tower,jigSavedTime('tower'))+
+  '<div class="craftTimes"><table class="buildTimes"><thead><tr><th>組み立て</th><th>制作</th><th>ベスト</th></tr></thead><tbody>'+
+  line('タワー（小）',tower.status||tower.label,jigSavedTime('tower'))+
   line('段ボールハウス',boxStatus(s),jigSavedTime('carton'))+
   line('飛行機','何度でも',jigSavedTime('plane'))+
   '</tbody></table><table class="buildTimes"><thead><tr><th>パズル</th><th>９枚</th><th>16枚</th></tr></thead><tbody>'+
   Object.entries(jigPictures).map(([key,name])=>line(name,jigSavedTime(key+'-9'),jigSavedTime(key+'-16'))).join('')+
-  '</tbody></table><small>'+(trial?'お試し中の記録は、終了すると元に戻ります。':'パズルは何度でも挑戦できます。')+'</small>'+
-  row(btn('jig-list-back','遊びの一覧へ'),btn('back','部屋に戻る')));
+  '</tbody></table></div><small>'+(trial?'お試し中の記録は、終了すると元に戻ります。':'パズルは何度でも挑戦できます。')+'</small>'+
+  row(mealInProgress(s)?btn('jig-play','遊びの一覧へ'):btn('jig-crafts','つくるに戻る'),btn('back','部屋に戻る')));
 }
 function jigChooser(count,picture){
  const choice=(id,label,selected)=>btn(id,(selected?'✓ ':'')+label,selected?'mint':'');
@@ -378,8 +410,15 @@ function jigAction(id){
   else if(!boxChoice(s,id))return true;
   until=0;save();draw(s);hud();return true;
  }
- if(menu==='playMenu'&&id==='jig-records'){jigRecords();return true}
- if(menu==='jigRecords'&&id==='jig-list-back'){playMenu();return true}
+ if(id==='jig-crafts'){
+  if(!popup.open&&s.jigsaw&&s.jigsaw===craftBoard&&s.jigsaw.phase==='ready'){
+   leaveScene();save();hud();
+  }else if(!['playMenu','jigRecords','goodsConfirm','goodsItem','goodsStore'].includes(menu))return true;
+  if(freeRoom(s))craftMenu();
+  return true;
+ }
+ if(['jigCrafts','playMenu'].includes(menu)&&id==='jig-records'){jigRecords();return true}
+ if(['jigCrafts','jigRecords'].includes(menu)&&id==='jig-play'){playMenu();return true}
  if(menu==='jigHelp'&&id==='demo-warnings'){jigWarnings(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-open'){jigGuide(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-order'){jigDiagram(s.jigsaw);return true}
@@ -389,18 +428,28 @@ function jigAction(id){
  // Use the same start and installation handlers as the preparation board.
  if(menu==='jigHelp'&&s.jigsaw?.picture==='tower'&&s.jigsaw.phase==='ready'&&
     (id==='leave'||id==='jig-go'))close();
- if(menu==='playMenu'&&['play-jigsaw','play-carton','play-plane'].includes(id)&&freeRoom(s)){
+ if(menu==='jigCrafts'&&id==='play-tower'&&freeRoom(s)){
+  const t=craftTower();
+  if(!t.disabled)openCraftTower(t);
+  return true;
+ }
+ if(menu==='jigCrafts'&&['play-jigsaw','play-carton','play-plane'].includes(id)&&freeRoom(s)){
   if(id==='play-carton'&&!boxAvailable(s)){
    if(boxBegin(s)){close();until=0;save();draw(s);hud()}
    return true;
   }
   close();stopBuzz();keys.clear();press=null;until=0;
   if(id==='play-plane')planeStart(s);else if(id==='play-carton')cartonStart(s);else jigStart(s);
+  craftBoard=s.jigsaw;
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
  else if(menu==='jigChoose'&&s.jigsaw){
   const count=Number(popup.dataset.count),picture=popup.dataset.picture;
   if(id==='jig-cancel')close();
-  else if(id==='jig-set'){close();jigStart(s,count,picture)}
+  else if(id==='jig-set'){
+   const fromCraft=s.jigsaw===craftBoard;
+   close();jigStart(s,count,picture);
+   if(fromCraft)craftBoard=s.jigsaw;
+  }
   else if(id==='jig-size-9'||id==='jig-size-16'){jigChooser(Number(id.slice(9)),picture);return true}
   else if(id.startsWith('jig-pic-')&&Object.hasOwn(jigPictures,id.slice(8))){jigChooser(count,id.slice(8));return true}
   else return false;

@@ -5,7 +5,7 @@ function socialLinks(v){return socialButton('menu','SNS','socialEntry')}
 const socialBack=()=>socialButton('menu','SNSに戻る','link');
 const socialNumber=n=>n.toLocaleString('ja-JP');
 const socialCounter=v=>'<div class="socialCounter"><span>自由時間 <b>'+workInfo(v).remaining+'分</b></span><span>今日の投稿 <b>'+
- (socialAvailable(v)?'残り１本':'公開済み')+'</b></span></div>';
+ (socialAvailable(v)?'残り１本':'完了')+'</b></span></div>';
 const socialBox=body=>'<div class="socialCard">'+body+'</div>';
 const socialSite=i=>socialMedia[i].name;
 const socialNotice=message=>message?'<p class="socialNote" role="status">'+esc(message)+'</p>':'';
@@ -34,7 +34,7 @@ function socialCaptureLink(){
   (unseen?btn('watch-album','未確認の録画を見る'):'');
 }
 function socialMenu(message=''){
- const a=s.social;
+ const a=s.social,available=socialAvailable(s);
  const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><span>'+m.minutes+'分</span>'+
   '<small>'+m.format+'　・　'+socialNumber(a.channels[i].followers)+'人</small>','socialChoice')).join('');
  const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
@@ -44,6 +44,7 @@ function socialMenu(message=''){
   const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
    socialCounter(s)+socialNotice(message)+
+   (available?'':'<small>明日以降の投稿を準備できます。</small>')+
    '<div class="socialGrid">'+items+'</div>'+
    (!a.posts.length?'<small class="socialTimeHint">自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。</small>':'')+
    '<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
@@ -58,7 +59,7 @@ function socialMenu(message=''){
   (typeof offerLinks==='function'?offerLinks(s):'')+
   (awards?socialButton('gifts','記念品　'+awards+'件'):'')+
   (drafts?'<h3>下書き　'+a.drafts.length+' / 5</h3>'+drafts:'')+
-  '<h3>投稿を作る</h3><p>４媒体あわせて１日１本。ゲームの中だけで公開します。</p>'+media+
+  '<h3>'+(available?'投稿を作る':'明日以降の投稿を準備')+'</h3><p>４媒体あわせて１日１本。ゲームの中だけで公開します。</p>'+media+
   socialCaptureLink()+
   '<details name="socialHelp"><summary>時間とビュー報酬</summary><p>下書きは５本まで。作った分だけ自由時間を使い、明日も続きから編集できます。投稿枠は寝ると１本に戻ります。</p>'+
   '<p>投稿の反響は「翌日へ」で更新します。翌朝、増えた報酬だけが入ります。</p>'+
@@ -181,19 +182,22 @@ function socialTimeSteps(d){
  const max=Math.floor(Math.min(d.left,workInfo(s).remaining)/10)*10;
  return [...new Set([10,30,60,max])].filter(n=>n>0&&n<=max);
 }
+const socialFinishLabel=(minutes,available)=>minutes+'分使って'+(available?'投稿確認へ':'下書きを完成');
 function socialTimeChoice(id){
- const d=socialDraft(s,id);
+ const d=socialDraft(s,id),available=socialAvailable(s);
  if(!d||!socialReady(s,d)||socialDuplicate(s,d)||d.left<=10||!socialTimeSteps(d).length)return socialEditor(id);
  const choices=socialTimeSteps(d).map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,
-  n===d.left?n+'分使って投稿確認へ':n+'分だけ編集',n===d.left?'sun':'')).join('');
+  n===d.left?socialFinishLabel(n,available):n+'分だけ編集',n===d.left?'sun':'')).join('');
  display('social','<section class="estate social socialTime">'+heading('編集時間を選ぶ')+
   socialCounter(s)+'<p>'+socialSite(d.channel)+'　完成まで <b>あと'+d.left+'分</b></p>'+
-  '<div class="socialTimes">'+choices+'</div><small>使った分だけ自由時間が減ります。<br>続きは明日でも大丈夫。</small>'+
+  '<div class="socialTimes">'+choices+'</div><small>使った分だけ自由時間が減ります。<br>'+
+  (available?'続きは明日でも大丈夫。':'続きは下書きに。投稿は明日から。')+'</small>'+
   socialButton('edit-'+id,'下書きに戻る','link')+'</section>',{back:'social-edit-'+id});
 }
 function socialEditor(id){
  const d=socialDraft(s,id);
  if(!d)return socialMenu();
+ const available=socialAvailable(s);
  const m=socialMedia[d.channel],parts=socialParts(s,d),ready=socialReady(s,d),duplicate=ready&&socialDuplicate(s,d);
  const controls=parts.map((x,k)=>'<div class="socialScene">'+(parts.length>1?'<strong>'+(k+1)+'　'+esc(x.label)+'</strong>':'')+
   row(x.ref[0]==='o'?'<small>PRの素材</small>':socialButton('pick-'+id+'-'+k+'-0',parts.length===1?'素材を差し替える':'差し替え'),k?socialButton('up-'+id+'-'+k,'↑ 前へ'):'',
@@ -201,15 +205,18 @@ function socialEditor(id){
  const titles=socialTitles(s,d).map((t,k)=>socialButton('title-'+id+'-'+k,(k===d.headline?'✓ ':'')+esc(t),k===d.headline?'mint':'')).join('');
  const focus=d.channel<2?'':'<h3>動画の見せ場</h3>'+row(...['冒頭','途中','結末'].map((x,k)=>
   socialButton('focus-'+id+'-'+k,(k===d.focus?'✓ ':'')+x,k===d.focus?'mint':'')));
+ const progress=d.left?(available?'自由時間で編集　残り':m.name+'　完成まで')+' <b>'+d.left+'分</b>':
+  (available?m.format:m.name)+'　制作完了';
  const next=!ready?'<small>'+m.format+'が必要です。</small>':
   duplicate?'<small>同じ素材で投稿済みです。素材を変えてみましょう。</small>':
-  !d.left?socialButton('preview-'+id,'投稿確認へ','sun'):
+  !d.left?socialButton('preview-'+id,available?'投稿確認へ':'完成した下書きを見る','sun'):
   !socialTimeSteps(d).length?'<small>自由時間が足りません。続きは明日。</small>':
-  d.left===10?socialButton('spend-'+id+'-10-10','10分使って投稿確認へ','sun'):
+  d.left===10?socialButton('spend-'+id+'-10-10',socialFinishLabel(10,available),'sun'):
   socialButton('time-'+id,'編集時間を選ぶ','sun');
- display('social','<section class="estate social socialDraft">'+heading(m.name+'の下書き')+
+ // The header stays visible even on the caption page of a small phone.
+ display('social','<section class="estate social socialDraft">'+heading(available?m.name+'の下書き':'下書き　投稿は明日から')+
   '<div class="phonePages">'+socialCounter(s)+
-  '<div class="socialMake"><p>'+(d.left?'自由時間で編集　残り <b>'+d.left+'分</b>':m.format+'　制作完了')+'</p>'+
+  '<div class="socialMake"><p>'+progress+'</p>'+
   socialStrip(d,parts)+'</div>'+controls+
   (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
   '<div class="draftTitles"><h3>見出し</h3>'+titles+'</div>'+focus+
@@ -281,13 +288,13 @@ function socialPreview(id){
  const parts=socialParts(s,d),available=socialAvailable(s);
  const choice=(crop,label)=>'<button data-act="social-'+(crop?'crop':'original')+'-'+id+'" aria-pressed="'+(crop===d.hidden)+'">'+
   (crop===d.hidden?'✓ ':'')+label+'</button>';
- display('social','<section class="estate social socialFinal">'+heading(socialSite(d.channel)+'の投稿確認')+
+ display('social','<section class="estate social socialFinal">'+heading(available?socialSite(d.channel)+'の投稿確認':'下書きが完成しました')+
   '<div class="socialArtwork">'+socialStrip(d,parts)+'</div>'+
   '<div class="socialSummary"><b>'+esc(socialTitles(s,d)[d.headline])+'</b>'+
   (d.text?'<p>'+esc(d.text)+'</p>':'')+'<small>'+esc(socialName(s))+'</small></div>'+
   '<div class="socialFinish">'+
   (available?'<div class="row">'+choice(true,socialCropLabel(d,parts))+choice(false,'背景を残す')+'</div>'+
-    privacyLinks(s,d,parts):'<p>今日は投稿済みです。明日、下書きから投稿できます。</p>')+
+    privacyLinks(s,d,parts):'<p class="draftReady">明日以降、SNSの「下書き」から<br>'+socialSite(d.channel)+'に投稿できます。</p>')+
   '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+socialBack()+'</div>'+
   btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
  // On a short phone, the next tap at the same spot can hit Publish.

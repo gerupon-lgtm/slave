@@ -17,8 +17,7 @@ def bundle(src):
 
     games = 'call flow route extra ink meet cost load photo inspect demo pitch'
     tracks = {name: encoded(src / 'music' / (name + '.mp3'))
-              for name in ('complete', 'failure', 'quiz-correct', 'quiz-incorrect')}
-    tracks.update({name: encoded(src / 'music' / (name + '.mp3')) for name in ('sales', 'proof')})
+              for name in ('complete', 'failure', 'quiz-correct', 'quiz-incorrect', 'sales', 'proof')}
     assets = {
         'tracks': tracks,
         'style': files('base ' + games, '.css'),

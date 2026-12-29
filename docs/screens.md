@@ -2,11 +2,28 @@
 
 [営業部の追加設計](#営業部の依頼と仕事アプリ)　／　[要件定義書・付録Ｐ](要件定義書_下僕の日常.pdf#page=288)
 
+## v0.128.0　最初の肉球と仕事の便り
+
+お迎えの日に「おまかせ設置」を選ぶと、部屋にタワーと空き箱が並びます。もなかが気に入るのは、さてどちらでしょう。初めて肉球を押してもらったら、20個で使えるしぐさ「ゆっくりまばたき」をコメント欄で案内します。
+
+- 来客は相手とその日の予定に合わせてやって来ます。出社なら帰宅後、在宅なら終業後。休日には大将がご飯どきに立ち寄ることもあります。
+- 最初の営業部の依頼は２勤務日以内に届きます。スマホの「仕事」で勤務地を選ぶときは、基本給が同じこと、９時前なら変更できること、遅刻の見込みが分かります。
+- 今日はもう投稿した？　明日以降の下書きも作れます。制作に使う時間は今日の分。翌日、SNSの「下書き」から自分で公開します。
+
+- F-019　来客の顔ぶれと訪問の有無は従来どおり。時刻は保存済みの種とゲーム日から計算します。勤務日は残業と通勤を反映し、終業・帰宅の５〜25分後から。休日は友人・大将・ご近所さんなどで時間帯を分けます。手が離せなければ落ち着くまで待ちます。配達、猫が隠れる確率は変更しません。
+- お迎えタワーは「おまかせ設置」も完成扱いにしてから朝へ。箱の検品と猫の好みは残します。最初の肉球で昇格後のしぐさを案内し、飼い主カードでも残りを確認できます。０個なら最初に押してもらえるまで待ちます。
+- F-075　４媒体合計で１ゲーム日１投稿。投稿済みの日は、媒体選択・編集中の両ページ・完成後に、公開は明日以降と案内します。完成分の時間を翌日に再度引かず、自動で公開もしません。
+- F-147　初回の週を決めるとき、勤務予定の最初の２日間に１件以上を割り当てます。申請済みの有休は除き、週２〜４件の抽選、翌週以降の配置、業績査定は維持。保存済みの週は引き直しません。勤務地の変更前には基本給・再変更の期限と、遅れる場合の分数を示します。
+
+- あそぶ　「猫じゃらし」「つくる」と、猫に誘われた遊び４枠。制作記録は「つくる」から、食事中は遊び一覧から直接開けます。タワーは入手・配送・保管・設置状況を表示し、設置済みなら重ねて組み立てません。段ボールハウスの再注文や別宅で遊ぶ操作も残します。
+- 再訪　人物ごとに直前の訪問履歴を参照。寄った、逃げた、抱っこから抜けた、くつろいだ等の結果と今回の様子でコメントを変えます。呼び名や関係、視聴済みの投稿、猫の反応の抽選はそのままです。後輩は別枠で覚え、引っ越した先の新しいご近所さんは初対面から。はかせの改良版は同じ発明が再登場したときからです。
+- 仕事の音楽　「商談中です」は商談・価格交渉、クレーム対応、電話メモ、日程調整、展示会の実演、プレゼン。「校了まであと少し」は間違い探し、業務改善、納品ルート、ぴったり発注、版ずれ直し、仕入れ比べ、荷台パズル、カタログ撮影、出荷前の検品。課題の開始とサウンドテストで同じ対応表を使います。出社・在宅・管理職で共通です。
+
 ## v0.127.0　留守番のあと
 
 出社から帰ると、朝にはなかった布団のしわ。そこに１本、猫の毛。気になったところをタップすると、下僕のひと言が聞けます。見守りカメラがなくても、手がかりは手帳の「部屋・箱」に残ります。
 
-**帰宅を試す**　[布団](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=roll) ／ [枕](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=pillow) ／ [服](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=hide) ／ [テーブル](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=nap) ／ [マット](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=dash) ／ [お出迎え](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0&morning=office&camera=none&trace=wait)
+**帰宅を試す**　[布団](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=roll) ／ [枕](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=pillow) ／ [服](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=hide) ／ [テーブル](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=nap) ／ [マット](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=dash) ／ [お出迎え](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0&morning=office&camera=none&trace=wait)
 
 試遊は依頼のない日の17時15分から。「終業まで進む」を押すか、定時まで待ちます。通常のセーブは変わりません。お出迎えは音をオンにすると鳴き声も聞けます。
 
@@ -23,7 +40,7 @@
 
 ボールを拾おうとしたら、もう猫のもの。遊びの誘いが自然に終わると、手帳に一言残ります。「日別」で種類を「気まぐれ」に絞れます。同じ誘いはゲーム内の１日に１件まで。読んでいる間は時間が止まり、手帳やスマホを閉じると誘いの続きに戻れます。
 
-- [ボールの誘いを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0#event=ball-invite)　「確認を始める」を押し、勝負を選ばずに８秒ほど待ってから手帳を開きます。試遊の記録は本編には残りません。
+- [ボールの誘いを試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0#event=ball-invite)　「確認を始める」を押し、勝負を選ばずに８秒ほど待ってから手帳を開きます。試遊の記録は本編には残りません。
 - 帰宅したら、留守中の手がかりがコメント欄に。荷物がある日は先に配達をお知らせします。
 - おなかがすいたときのおかわり、トイレ掃除の「指の位置」、お世話や遊びを選べない理由を分かりやすくしました。
 - SNSの見出しを選んでも編集していたページに残ります。仕事の開始ボタンには速さと制限時間を表示します。タワーは初めの画面からおまかせ設置も選べます。
@@ -58,7 +75,7 @@
 
 ## v0.123.0　タイトルから開く検証メニュー
 
-[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.127.0#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
+[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.128.0#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
 
 - 検証版ではタイトル下の「検証メニュー」から、イベント、最初から試す、見比べる、音を試す、検証条件、確認ポイントの６つを選べます。部屋にいるときは「設定 → 保存してタイトルへ戻る」で移動します。
 - 通常のお迎え、手帳の仕様図、サウンドテスト、毛柄の変更、保存・復元は従来の場所に残ります。試遊用の出現率と制限時間は普段の暮らしに影響しません。

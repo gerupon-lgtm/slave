@@ -469,6 +469,30 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(paid.jigsaw.picture,'tower');towerFinish(paid);delete paid.jigsaw;paid.scene='room';
   assert(!towerStart(paid));assert(!paid.buildTimes);assert(!installGoods(paid,'small'));assert(valid(copy(paid)));
  }
+ // Auto-install at adoption skips the delivery animation, not the cat's inspection.
+ for(const box of [false,true]){
+  const v=adoptKitten('うみ','yarn','');
+  assert(installGoods(v,'small','welcome',()=>box?0:.99));
+  assert(towerStart(v,true));
+  if(box){jigBegin(v.jigsaw);tickJigsaw(v,30);assert.equal(v.jigsaw.phase,'lost')}
+  towerFinish(v);delete v.jigsaw;v.scene='room';
+  assert.equal(v.flow.kind,'dawn');assert(!v.buildTimes);
+  assert.equal(displayedGoods(v).tower,'small');assert(!watchingParcel(v));
+  const x=copy(v);assert(valid(x));draw(x);
+  tickFlow(x,flowLength.dawn);enterRoom(x);
+  assert(goToFixture(x,'water'));
+  for(let i=0;i<250&&!x.house.water;i++)tick(x,.02);
+  assert(x.house.water);assert.equal(displayedGoods(x).tower,'small');
+  assert.equal(activeParcel(x).box,box);assert.equal(activeParcel(x).watch,unboxTime.done);
+  for(let i=0;i<500&&x.life.phase!=='inspection';i++)tick(x,.02);
+  assert.equal(x.life.phase,'inspection');assert(valid(copy(x)));
+  for(let i=0;i<500&&x.life.phase==='inspection';i++)tick(x,.02);
+  assert.equal(x.life.phase==='goods-box',box);
+  if(!box)assert.equal(goodsEvents[x.life.phase].item,'small');
+  for(let i=0;i<550&&activeParcel(x);i++)tick(x,.02);
+  assert(!activeParcel(x));assert.equal(displayedGoods(x).tower,'small');
+  assert(valid(copy(x)));assert.deepEqual(x.claimedBonuses,['welcome']);
+ }
  // Free welcome tower: one receipt across retries, save and dawn.
  {
   const v=adoptKitten('うみ','yarn','');
@@ -3427,13 +3451,69 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  const saveBefore=localStorage.getItem(key);
 // The bell, answer, timeout and item retrieval are distinct save points.
 {
+ // The same draw in the same household must survive a reload. A change
+ // of workplace only moves the visit to a time when we can answer.
+ const minutes=new Set(),offHours=new Set();
+ let quiet=0,parcels=0,visitors=0;
+ for(let seed=0;seed<28;seed++){
+  const v=adoptKitten('ごま','shelf','female','male');enterRoom(v);
+  v.guests.seed=seed;assert(tomorrow(v,true));
+  const i=scheduledVisitor(v);
+  if(i<0){quiet++;continue}
+  if(i===9){parcels++;continue}
+  visitors++;
+  v.age=9;workAdvance(v,424);tickDoorstep(v,.05,()=>.99);
+  assert(!v.guests.bell&&!v.visit);
+  const office=guestArrivalAt(v,i);
+  minutes.add(office);
+  assert(office>=1115&&office<=1135);
+  assert.equal(guestArrivalAt(copy(v),i),office);
+  const home=copy(v);
+  assert(workChange(home,'change'));
+  assert.equal(scheduledVisitor(home),i);
+  assert.equal(guestArrivalAt(home,i),office-30);
+  for(const x of [v,home]){
+   const start=guestArrivalAt(x,i);
+   assert(workBegin(x,true));
+   workAdvance(x,1078);tickDoorstep(x,.01,()=>.99);
+   assert(!x.guests.bell&&!x.visit);
+   x.work.desk.extra=x===home?'yes':'no';
+   assert(workEnd(x));
+   const at=guestArrivalAt(x,i);
+   assert.equal(at,start+(x===home?120:0));
+   workAdvance(x,at-1);tickDoorstep(x,.01,()=>.99);
+   assert(!x.guests.bell&&!x.visit);
+   const resume=copy(x);
+   workAdvance(resume,at);tickDoorstep(resume,.01,()=>.99);
+   assert.equal(resume.guests.bell.i,i);
+  }
+ }
+ assert.deepEqual([visitors,parcels,quiet],[19,2,7]);assert(minutes.size>=10);
+ for(let seed=0;seed<560;seed++){
+  const v=fresh('ごま','stayed');ensureGuests(v).seed=seed;
+  v.work={...freshWork(),slot:5};v.age=10;
+  const i=scheduledVisitor(v);
+  if(i<0||i>=9)continue;
+  const at=guestArrivalAt(v,i);
+  if(i===3)assert(at>=660&&at<=715||at>=1020&&at<=1100);
+  if(i===5)assert(at>=570&&at<=695||at>=960&&at<=1070);
+  assert(at>=570&&at<=1140);offHours.add(Math.floor(at/60));
+  workAdvance(v,at);tickDoorstep(v,.01,()=>.99);
+  assert.equal(v.guests.bell.i,i);
+ }
+ assert(offHours.has(10)&&offHours.has(14)&&offHours.has(17));
+ console.log('Guest timing: 28 schedules, switched shifts, overtime, reload and weekend windows OK');
+}
+{
  function ring(i,roll=.99){
   const v=fresh('もなか','alone'),b=ensureGuests(v);v.age=12;
   if(i>=10){
    b.seed=3;assert.equal(atDoor(v),-1);assert(orderDelivery(v,i,()=>roll));
   }else{
    for(let n=0;n<28;n++){b.seed=n;if(atDoor(v)===i)break}
-   assert.equal(atDoor(v),i);tickDoorstep(v,.01,()=>roll);
+   assert.equal(atDoor(v),i);
+   if(i<9)workAdvance(v,guestArrivalAt(v,i));
+   tickDoorstep(v,.01,()=>roll);
   }
   assert(valid(v));return v;
  }
@@ -3489,6 +3569,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!orderDelivery(v,11));assert.deepEqual(copy(v),before);
   assert(orderDelivery(v,10));
  }
+ workAdvance(order,guestArrivalAt(order,3));
  tickDoorstep(order,.01);assert.equal(book.bell.i,3);
  assert(!orderDelivery(order,11));tickDoorstep(order,30);
  assert.equal(atDoor(order),-1);assert(orderDelivery(order,10)&&valid(order));
@@ -3527,6 +3608,45 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(guestStep(v,['act','wait','2'][i]));
   assert(!guestCaption(v,a).includes(intro));
   assert(guestStep(v,'bye'));assert.equal(guestCaption(v,a),guestNames[i]+'の呼び名は？');
+ }
+
+ // The first six roles draw distinct personalities. A different visitor's
+ // history must never turn someone's first visit into a reunion.
+ {
+  const v=fresh(),people=ensureGuests(v).people;
+  for(let i=0;i<9;i++)for(let type=i<6?0:i;type<(i<6?6:i+1);type++){
+   const p=people[i],a={i,phase:'near',t:2,miss:-1};
+   Object.assign(p,{type,count:1,history:[]});
+   const first=guestCaption(v,a);
+   if(!type)assert.match(first,/初めて見た/);
+   p.count=2;
+   for(const [result,expected] of [['near',/今日も/],['flee',/逃げた/],['slip',/腕を抜けた/],['hug',/抱っこ/],['apart',/遠く/]]){
+    p.history=[{day:1,result,held:0}];
+    const line=guestCaption(v,a);
+    assert.match(line,expected);assert.doesNotMatch(line,/初めて|undefined/);
+    assert.equal(line,guestCaption(v,a));
+    assert.notEqual(line,first);
+    const hug=guestCaption(v,{...a,phase:'happy',held:3});
+    assert(hug.includes('3.0 秒'));assert.equal(hug.includes('今日も'),result==='hug');
+   }
+   p.history=[{day:1,result:'near',held:0}];
+   for(const phase of ['meet','near','happy']){
+    const again={...a,phase,held:3};
+    const second=guestCaption(v,again);
+    assert.doesNotMatch(second,/初めて|undefined/);
+    if(phase!=='happy'){
+     p.count=3;assert.notEqual(second,guestCaption(v,again));p.count=2;
+    }
+   }
+  }
+  v.guests.colleague={...guestRecord(0),count:2,history:[{day:1,result:'near',held:0}]};
+  for(const phase of ['near','meet'])assert.doesNotMatch(guestCaption(v,{i:0,colleague:true,phase}),/会議のとき|初めて/);
+  v.residence='house';
+  for(const n of [1,2,5]){
+   people[5].count=people[7].count=n;
+   assert.doesNotMatch(guestScene(v,{i:5,phase:'special'}).join(''),/昨日の分/);
+   assert.equal(guestScene(v,{i:7,phase:'special',variant:(n-1)%4})[0].includes('改良版'),n>4);
+  }
  }
 
  // Appendix J. Use independent homes so no trial can inherit a guest from the previous one.

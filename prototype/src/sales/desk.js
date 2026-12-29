@@ -74,7 +74,7 @@ function renderAction(){
  frameRequest=requestAnimationFrame(renderAction)
 }
 function launch(){
- phase='active';workTime.begin(saved?.elapsed);workSound.scene(current.tune);
+ phase='active';workTime.begin(saved?.elapsed);workSound.playing(true);
  if(!saved)send('onStart');
  if(special){
   redrawArt=null;
@@ -144,7 +144,7 @@ function playInput(b){
 function complete(score,reason,extra={}){
  if(phase!=='active')return;
  cancelAnimationFrame(frameRequest);workTime.stop();phase='result';lockUntil=Math.max(lockUntil,performance.now()+320);
- workSound.scene('quiet');
+ workSound.playing(false);
  if(reported)return;
  reported=true;
  // Normalize records to standard speed so changing pace never improves a time.

@@ -197,6 +197,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s=fresh('すず','stayed');s.age=12;
    const b=ensureGuests(s);
    for(let n=0;n<28;n++){b.seed=n;if(atDoor(s)===1)break}
+   workAdvance(s,guestArrivalAt(s,1));
    book();activate('back');
    tickDoorstep(s,2.99,()=>0);
    if(s.visit||b.bell)return 'opened too early';

@@ -111,6 +111,15 @@ function purchaseOptions(v,cost,q,prefix){
    '<small>'+esc(q.pocket.name)+'の支払い後　'+coinDisplay(BigInt(q.pocket.coins)-BigInt(q.amount))+' コイン</small>':'')+
   (q.left>=0n&&q.left<BigInt(rent)?'<p class="stockWarn">ふだんの財布は '+q.left+' コインになります。次の家賃１日分を下回ります。</p>':'')+'</div>';
 }
+// The craft shelf is a shortcut to the same receipt or checkout. It never
+// grants a kit or starts a second build, even when the item is in storage.
+function openCraftTower({key,order}){
+ if(s.intro)enterRoom(s);
+ shopGroup='tower';shopGrant='';closetBook=false;closetHistory=false;
+ if(order)return orderList(key);
+ if(key)return closetItem(key);
+ showProduct('small');
+}
 function showProduct(id,trade=0,source=null){
  if(!Object.hasOwn(goodsCatalog,id))return;
  const use=shopGrant||availableGrant(s,id),c=goodsCloset(s);
@@ -147,7 +156,8 @@ function showProduct(id,trade=0,source=null){
  display('goodsConfirm','<section class="estate stock">'+heading(use?'お祝いを選ぶ':'購入の確認')+
   goodsCard(id,use?'無料':cost+' コイン')+keep+price+reminder+
   (id==='small'?'<small>小さなタワーは初めて置くときに組み立てます。</small>':'')+
-  choices+btn('goods-cancel','選び直す','link')+'</section>',{keepPage:true});
+  choices+(menu==='jigCrafts'?btn('jig-crafts','つくるに戻る','link'):btn('goods-cancel','選び直す','link'))+'</section>',
+  {keepPage:true,back:menu==='jigCrafts'?'jig-crafts':''});
  shopArt(id);
 }
 function goodsUse(r){
@@ -232,7 +242,7 @@ function closetItem(key){
   goodsCard(r.id,labels)+'<div class="ledger">'+when+'</div>'+buttons+
   goodsMemory(r)+btn('goods-list',closetHistory?'思い出の一覧へ':'押し入れへ')+
   (closetHistory?'':btn('goods-shop','売り場へ','link'))+'</section>',{
-   keepPage:true,
+   keepPage:true,back:menu==='jigCrafts'?'jig-crafts':'',
    resume(){closetKey=key;closetHistory=history;closetBook=bookView}
   });
  shopArt(r.id);
@@ -264,7 +274,8 @@ function orderList(key=0){
   index+1<orders.length?btn('goods-parcel-'+orders[index+1].key,'次の荷物'):'');
  display('goodsStore','<section class="estate stock">'+heading('注文したもの　'+(index+1)+' / '+orders.length)+
   goodsCard(r.id,(r.ship==='opened'?'開封済み　':'')+closetStatus(s,r))+'<p>'+r.day+'日目に注文　'+r.paid+' コイン</p>'+actions+page+
-  (r.ship==='in'&&!desk?btn('back','あとで開ける','link'):back)+'</section>',{key:'orders',render:()=>orderList(entry.key)});
+  (r.ship==='in'&&!desk?btn('back','あとで開ける','link'):back)+'</section>',
+  {key:'orders',back:menu==='jigCrafts'?'jig-crafts':'',render:()=>orderList(entry.key)});
  shopArt(r.id);
 }
 function goodsAction(id){

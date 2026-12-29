@@ -1,6 +1,6 @@
 // Local audio only. The 48 kHz loops have 200ms of padding on each side.
 const workSound=(()=>{
- const loopLength={"office": 40.0, "sales": 32.0, "proof": 35.5555625};
+ const loopLength={sales:32,proof:35.5555625};
  const library=new Map(),voices=new Set();
  let context,bus,channel,loop,enabled=false,held=false,desired='quiet',epoch=0,serial=0;
  const audible=()=>enabled&&!held&&!document.hidden;
@@ -61,7 +61,7 @@ const workSound=(()=>{
    if(turn!==epoch||!enabled||desired!==next)return;
    const s=context.createBufferSource(),g=context.createGain(),t=context.currentTime;
    s.buffer=buffer;s.loop=true;s.loopStart=.2;s.loopEnd=.2+loopLength[next];
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(next==='office'?.32:.355,t+.18);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.355,t+.18);
    s.connect(g);g.connect(channel);
    s.onended=()=>{s.disconnect();g.disconnect()};
    loop={s,g};s.start(t,.2);notify('bgm',next)
@@ -119,5 +119,5 @@ const workSound=(()=>{
  window.addEventListener('pageshow',sync);
  document.addEventListener('click',unlock,true);
  function destroy(){enabled=false;epoch++;serial++;context?.close().catch(()=>{})}
- return {scene,fx,pause,toggle,destroy,updateButton,get enabled(){return enabled},get current(){return desired}}
+ return {playing:on=>scene(on?opts.tune:'quiet'),fx,pause,toggle,destroy,updateButton,get enabled(){return enabled},get current(){return desired}}
 })();

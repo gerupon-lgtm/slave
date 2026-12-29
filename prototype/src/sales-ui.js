@@ -110,7 +110,7 @@ function openSales(){
   },
   onStart(){
    if(j.status!=='active'&&!salesBegin(s))return;
-   unlockSongs(['sales','call','order','meet','cost','demo','pitch'].includes(j.id)?'sales':'proof');
+   unlockSongs(salesTrack(j.id));
    save();
   },
   onProgress(data){

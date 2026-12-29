@@ -193,6 +193,30 @@ function verify(){
   socialAction('social-edit-1');socialAction('social-preview-1');
   assert.equal(workInfo(s).remaining,60);assert.equal(s.social.posts.length,0);check(s);
  }
+ // All four channels share the slot. Prepare a second post in two steps,
+ // keep the finished work overnight and publish it manually at no extra cost.
+ {
+  s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-0');
+  socialAction('social-spend-1-10-10');socialAction('social-publish-1');
+  capture(s,'onLap');socialAction('social-menu');
+  assert.match(popup.html,/明日以降の投稿を準備/);
+  socialAction('social-new-2');
+  assert.match(popup.html,/投稿は明日から/);assert.match(popup.html,/ニャックトック　完成まで/);
+  socialAction('social-time-2');
+  assert.match(popup.html,/60分使って下書きを完成/);assert.doesNotMatch(popup.html,/投稿確認へ/);
+  assert.equal(workInfo(s).remaining,170);
+  socialAction('social-spend-2-30-60');
+  assert.match(popup.html,/完成まで <b>30分/);
+  socialAction('social-time-2');socialAction('social-spend-2-30-30');
+  assert.match(popup.html,/下書きが完成しました/);assert.doesNotMatch(popup.html,/social-publish/);
+  assert.equal(workInfo(s).remaining,110);assert(!socialPublish(s,2));
+  socialAction('social-edit-2');assert.match(popup.html,/完成した下書きを見る/);
+  s=check(s);assert(tomorrow(s,true));assert.equal(s.social.posts.length,1);
+  socialAction('social-menu');socialAction('social-edit-2');
+  assert.match(popup.html,/投稿確認へ/);assert.doesNotMatch(popup.html,/投稿は明日/);
+  socialAction('social-preview-2');socialAction('social-publish-2');
+  assert.equal(s.social.posts.length,2);assert.equal(workInfo(s).remaining,180);check(s);
+ }
  // Real buttons and financeCommit, with a simulated failed durable write.
  {
   s=fresh();capture(s);socialAction('social-menu');socialAction('social-new-0');

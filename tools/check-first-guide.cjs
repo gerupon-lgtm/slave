@@ -23,7 +23,16 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    const r=await page.locator('#stage').boundingBox();
    await page.touchscreen.tap(r.x+r.width*x/360,r.y+r.height*y/360);
   };
-  const say=text=>page.waitForFunction(t=>$('say').textContent.includes(t),text);
+  const say=async(text,timeout=15000)=>{
+   try{await page.waitForFunction(t=>$('say').textContent.includes(t),text,{timeout})}
+   catch(e){
+    console.error('Waiting for',text,await page.evaluate(()=>({
+     caption:$('say').textContent,phase:s.life.phase,hint:walkHint(),pending:!!pendingTap,
+     cue:$('playfield').dataset.cue,menu
+    })));
+    throw e;
+   }
+  };
   await tap('meet');await tap('choose-yarn');
   await page.fill('#catname','すず');await page.fill('#startDate','2026-12-29');await tap('begin');
   await page.waitForFunction(()=>!popup.open&&!s.flow&&s.scene==='room');
@@ -31,7 +40,11 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await sceneTap(112,252);await say('猫を１回');
   await shot('touch');
   await page.evaluate(()=>{stopActivity(s);s.target=null;s.action='';restCat(s,50);s.life.birdIn=-1;s.cat={x:173,y:209};draw(s);hud()});
-  await sceneTap(173,192);await say('猫を２回');
+  await sceneTap(173,192);
+  // Check the actual touch separately from its caption. A random reaction
+  // or a queued announcement can occupy the caption for several frames.
+  await page.waitForFunction(()=>!!(lessons()&learnedTouch));
+  await say('猫を２回',26000);
   await shot('pet');
   await tap('menu');await shot('settings');await tap('prefs-display');await tap('hints');await tap('back');await tap('back');
   assert(await page.evaluate(()=>!walkHint()&&$('skipGuide').hidden));
@@ -77,7 +90,9 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s.scene='food';standardTrials.add(s);serve(s);s.hearty=false;s.remaining=13;hud();
    if(!save(true))throw Error(problem);
   });
-  await say('20個で１枚');await shot('stamp');
+  await say('20個で初昇格！「ゆっくりまばたき」解禁');
+  assert(await page.evaluate(()=>$('say').scrollHeight<=$('say').clientHeight+1));
+  await shot('stamp');
   await page.waitForFunction(()=>$('playfield').dataset.cue==='water');
   // An event can last longer than all eight seconds of the optional cue.
   const paused=await page.evaluate(()=>{

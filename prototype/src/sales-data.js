@@ -1,5 +1,7 @@
 // One assignment belongs to one game day. The week, puzzle seed and any linked
 // order are part of the home save, so moving the desk never rerolls a job.
+// The assignment decides the music, independently of workplace and job title.
+const salesTrack=id=>['sales','call','memo','meet','demo','pitch'].includes(id)?'sales':'proof';
 const salesTitles={
  sales:'商談・価格交渉',proof:'間違い探し',call:'クレーム対応',flow:'業務改善',
  route:'納品ルート',order:'ぴったり発注',memo:'電話メモ',ink:'版ずれ直し',
@@ -18,7 +20,7 @@ const salesBakeries=['小麦堂','麦の家','麦日和'];
 const salesCallers=['青空文具','小麦堂','港町珈琲','みなと企画','若葉教室','駅前書店','はな工房','朝日商会',
  '桃山商店','虹色雑貨','西口薬局','緑川青果','北町百貨店','風見食堂','おひさま堂'];
 const printCalls=[1,5,8,11,13];
-function salesWeek(random=Math.random,previous=31){
+function salesWeek(random=Math.random,previous=31,firstSlots=0){
  const roll=random(),count=roll<.2?2:roll<.8?3:4;
  const choices=[];
  for(let mask=0;mask<32;mask++){
@@ -29,11 +31,24 @@ function salesWeek(random=Math.random,previous=31){
   if(quiet&(quiet>>1)&(quiet>>2))continue;
   if(mask.toString(2).split('1').length-1===count)choices.push(mask);
  }
- return choices[Math.floor(random()*choices.length)];
+ // The first request uses an existing slot. Keep the same weekly count
+ // even in a partial legacy week with no compatible introductory slot.
+ const early=firstSlots?choices.filter(mask=>mask&firstSlots):[];
+ const pool=early.length?early:choices;
+ return pool[Math.floor(random()*pool.length)];
 }
 function salesInit(v,random=Math.random){
  const w=v.work;
- return w.sales??={week:salesWeek(random),manager:false,recent:[],chain:null,job:null,speed:1,warned:false};
+ if(w.sales)return w.sales;
+ // Only the initial draw sees this constraint. A booked day off doesn't
+ // count as a shift. Never move an assignment after the week was saved.
+ let firstSlots=0;
+ for(let i=w.slot,left=2-w.service;i<5&&left>0;i++){
+  if(i===w.slot?w.reason:workBooking(w,v.day+i-w.slot))continue;
+  firstSlots|=1<<i;
+  left--;
+ }
+ return w.sales={week:salesWeek(random,31,firstSlots),manager:false,recent:[],chain:null,job:null,speed:1,warned:false};
 }
 function nextSales(v){
  const w=v.work,p=w?.sales;

@@ -20,6 +20,13 @@
 .workWeek li[aria-current]{background:#ffda83;color:#241a32}
 .workWeek li[aria-current] small{color:inherit}
 .work .workScene{background:#423047;border:1px solid #c59468;border-radius:9px;padding:10px}
+.workChangeNote{margin:8px 0}
+@media(orientation:landscape) and (max-height:480px){
+ #popup.inPhone .work:has(>.workChangeNote){display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;align-items:center}
+ #popup.inPhone .work:has(>.workChangeNote)>p{grid-column:1/-1;margin:0}
+ /* Back and close remain in the phone header. */
+ #popup.inPhone .work:has(>.workChangeNote)>.row{display:none}
+}
 .work .workHint{color:#8cedd3}
 .office .officeReply{background:#173c42;color:#e4fff7;border-radius:12px 12px 2px 12px;padding:10px;margin-left:12%}
 .office .workScene{margin-right:10%;border-radius:12px 12px 12px 2px}

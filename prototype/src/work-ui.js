@@ -216,10 +216,13 @@ function workAt(min){return Math.floor(min/60)+':'+String(min%60).padStart(2,'0'
 function workPlacePage(){
  const p=workScheduleChange(s);
  if(!p)return workMenu();
- workPage('勤務地の変更','<p>今日は'+p.place+'勤務にしますか？</p><div class="workScene">'+
+ const question=p.place==='出社'?'今日は出社しますか？':'今日は在宅勤務にしますか？';
+ const timing=p.move>=540?'９時以降は変更できません。':'９時前なら何度でも変更できます。';
+ workPage('勤務地の変更','<p>'+question+'</p><div class="workScene">'+
    (p.place==='出社'||s.work?.desk?.office?(p.place==='出社'?'到着':'帰宅')+'予定　'+workAt(p.move)+'<br>':'')+
    '始業予定　'+workAt(p.begin)+(p.late?'<br>'+p.late+'分の遅刻になります。':'')+'</div>'+
-   workButton('switch',p.place+'勤務に変更する','sun')+workButton('menu','変更しない'));
+   '<small class="workChangeNote">出社も在宅も基本給は同じです。<br>'+timing+'</small>'+
+   workButton('switch',p.place+'に変更する','sun')+workButton('menu','変更しない'));
 }
 function workAfter(){
  const w=workInfo(s);

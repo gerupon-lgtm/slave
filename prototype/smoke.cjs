@@ -67,6 +67,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  const osc=audio.createOscillator,tones=[];
  audio.createOscillator=()=>({...osc(),start(t){tones.push([this.frequency.value,t])}});
  const doorHome=fresh('もなか','stayed');ensureGuests(doorHome).seed=14;doorHome.age=12;
+ workAdvance(doorHome,guestArrivalAt(doorHome,3));
  tickDoorstep(doorHome,.01);doorstepSounds(doorHome);doorstepSounds(doorHome);
  assert.equal(tones.length,4);assert.equal(tones[0][0],880);assert.equal(tones[2][0],659);
  assert(Math.abs(tones[2][1]-tones[0][1]-.34)<.001);

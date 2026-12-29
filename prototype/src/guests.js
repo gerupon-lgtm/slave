@@ -7,7 +7,7 @@ const guestHomes={
  two:['世話焼きの人','卵の特売、あと１時間よ！','今からなら間に合うか。'],
  garden:['地元の大先輩','漬物をどうぞ。昔ここはね……','お茶をもう一杯いれよう。'],
  loft:['夜更かしの自由人','これ、何かに使えると思って。','で、どっちが上？'],
- house:['家庭菜園が趣味の人','今朝も採れたてのきゅうり！','昨日の分、まだあるよ。']
+ house:['家庭菜園が趣味の人','今朝採れたきゅうり、どうぞ！','今夜はきゅうり尽くしだ。']
 };
 const guestOutcomes={slipNote:'玄関先の不在票を取った。',apart:'離れたまま見送った。',near:'猫の方から寄ってきた。',flee:'手を伸ばすと逃げた。',slip:'抱っこから抜け出した。',hug:'抱っこでくつろいだ。',drop:'玄関先で受け取った。'};
 function guestRecord(type){
@@ -58,6 +58,27 @@ function scheduledVisitor(v){
  // In the mountains, fewer drop-ins. Keep promised visits and deliveries.
  if(v.budget?.rural&&i<9&&(v.day+b.seed)%3===0)return -1;
  return i===5&&b.next>v.day?-1:i;
+}
+// Use the saved household and day, not the frame count or a fresh random
+// draw. Changing work plans can move the visit, never change the visitor.
+const guestHours=[
+ [[600,710],[840,990],[1020,1140]], // friends
+ [[660,715],[1020,1100]],          // chef, before a meal
+ [[570,695],[960,1070]],           // neighbour
+ [[630,705],[810,955],[990,1100]]  // other callers
+];
+function guestArrivalAt(v,i){
+ const key=v.guests.seed+Math.imul(v.day,7919);
+ const draw=(Math.imul(key^(key>>>16),0x9e3779b1)>>>0)/4294967296;
+ const w=v.work;
+ if(w&&(w.phase==='done'?w.engaged:workInfo(v).duty)){
+  // Let the owner get home and read the notices, even after overtime.
+  const home=1080+(workPlace(w)==='出社'?30:0)+(w.job==='overtime'?w.minutes:0);
+  return home+5+Math.floor(draw*21);
+ }
+ const bands=guestHours[i<=2?0:i===3?1:i===5?2:3];
+ const pick=draw*bands.length,slot=Math.floor(pick),[from,to]=bands[slot];
+ return from+Math.floor((pick-slot)*(to-from+1));
 }
 // v0.107.0 also allowed a manually requested courier. A pending order from
 // that version can still be received without cancelling an unrelated visitor.
@@ -127,7 +148,7 @@ function tickDoorstep(v,dt,random=Math.random){
   if(b.gone)return;
   const i=atDoor(v);
   if(i<0||v.age<=8||v.life.phase!=='rest'||v.target||v.diary.stamp)return;
-  if(i<9&&guestArrivalDelay.has(v))return;
+  if(i<9&&(guestArrivalDelay.has(v)||workDesk(v)||workClock(v)<guestArrivalAt(v,i)))return;
   if(walksIn(i,random))return startGuest(v,i,random,{self:true});
   b.bell={day:v.day,i,left:waitAtDoor(i),absent:false};
   return;

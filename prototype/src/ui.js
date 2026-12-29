@@ -950,6 +950,7 @@ function activate(id,style=''){
  save()
 }
 const icons={
+ tower:'<path fill="#edaa61" d="M4 4h3v12H4zM14 10h3v6h-3z"/><path fill="#ffe3a1" d="M1 1h10v4H1zM9 8h10v4H9zM1 16h18v3H1z"/><path stroke="#ff877f" d="M10 5v4"/><circle cx="10" cy="9" r="2" fill="#ff877f"/>',
  plane:'<path fill="#fff1ce" d="M8 3Q10 -2 12 3V7L19 11V14L12 12L11 16L14 18V20L10 19L6 20V18L9 16L8 12L1 14V11L8 7Z"/><path fill="#ef5351" d="M8 4h4v3H8z"/>',
  carton:'<path fill="#f4bc76" d="M2 9 10 2l8 7v9H2z"/><path fill="#723d36" d="M7 18v-5a3 3 0 0 1 6 0v5"/><path d="M1 10 10 2l9 8" fill="none" stroke="#ef7657" stroke-width="3"/>',
  jigsaw:'<path fill="#ffce5b" d="M2 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 5v4H2v-5a3 3 0 1 0 0-5z"/>',
@@ -1052,21 +1053,18 @@ function replayChoices(){return typeof experiencedGames==='function'?experienced
 function playMenu(){
  const list=replayChoices();
  const eating=mealInProgress(s);
- const reorder=s.boxHome?.phase==='gone';
  const option=id=>{
   if(!list.includes(id))return '<button disabled class="playShadow" aria-label="猫に誘われて遊ぶと選べます">'+roomIcon(id)+'<span aria-hidden="true">？</span></button>';
   const label=id==='karuta'?'<span class="karutaTitle"><small>'+playTitles[id]+'</small>'+esc(karutaTitle(s))+'</span>':playTitles[id];
   return eating?'<button disabled>'+roomIcon(id)+label+'</button>':care('play-'+id,label,id);
  };
  display('playMenu',heading('何して遊ぶ？')+'<div class="playOptions choices" role="group" aria-label="遊びの一覧">'+
-  care('toy','猫じゃらし')+(eating?'<button disabled>ジグソーパズル</button>':care('play-jigsaw','ジグソーパズル','jigsaw'))+
-  (reorder&&!eating?btn('play-carton',nyamazonBadge(),'mint'):eating||s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day?'<button disabled>'+boxLabel(s)+'</button>':care('play-carton',boxLabel(s),'carton'))+
-  (eating?'<button disabled>飛行機のプラモデル</button>':care('play-plane','飛行機のプラモデル','plane'))+gameIds.map(option).join('')+'</div>'+
+  care('toy','猫じゃらし')+(eating?'<button disabled>'+roomIcon('jigsaw')+'つくる</button>':care('jig-crafts','つくる','jigsaw'))+
+  gameIds.map(option).join('')+'</div>'+
   (eating||list.length<gameIds.length?'<p class="playHint">'+
    (eating?'食事を休んで、猫じゃらしだけ。':'')+
    (list.length<gameIds.length?(eating?'<br>':'')+'「？」は誘われて遊ぶと選べます。':'')+'</p>':'')+
-  row(btn('jig-records','制作記録','sun'),btn('back','部屋に戻る')));
- if(reorder)paintNyamazon(popup);
+  row(eating?btn('jig-records','制作記録'):'',btn('back','部屋に戻る')));
 }
 function gestureMenu(){
  display('gestureMenu',heading('しぐさ')+row(btn('call','おいで','mint'),btn('finger','指をさしだす','mint'))+
@@ -1436,8 +1434,8 @@ function hud(){
   const grade=s.diary.grades?.[s.diary.jobs[stampIndex(s.diary)]];
   msg=frame.n?stampCaption(stamp.kind,frame.n):
    '「'+chores[stamp.kind][0]+'」完了。\n'+skippedStampLine(s.name)+(frame.rank.zeros===10?'\n特別称号「無償の愛」':grade?.appeal==='open'?'\nカードから異議あり！':'');
-  if(frame.n&&stamp.kind!=='tray'&&frame.rank.points===frame.n&&!trial&&s.gameStart&&settings.hints!==false)
-   msg='お世話のスタンプ　肉球 ＋'+frame.n+'\n20個で１枚。カードを集めて昇格！';
+  if(frame.n&&frame.rank.points===frame.n&&s.gameStart&&(!trial||s.adoption&&!currentCheck)&&settings.hints!==false)
+   msg+='\n20個で初昇格！「ゆっくりまばたき」解禁';
  }
  // A full card or another queued award must not hide the immediate receipt.
  if(cleanTrayView(s)&&(!frame||stamp.kind!=='tray')){

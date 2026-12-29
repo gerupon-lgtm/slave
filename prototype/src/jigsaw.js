@@ -81,8 +81,9 @@ function towerStart(v,dawn=false){
 }
 function towerFinish(v){
  const a=v.jigsaw,p=pendingDeliveries(v).find(item=>item.id==='small');
- if(p&&(a.phase==='won'||a.phase==='inspect')){
-  // No second assembly. The normal room inspection still follows.
+ if(p&&(a.dawn||a.phase==='won'||a.phase==='inspect')){
+  // Both welcome choices start the morning with the tower in place.
+  // Keep the open carton and the cat's original inspection and preference.
   p.watch=unboxTime.done;p.elapsed=parcelClock(p.watch);
  }
  if(a.dawn){v.intro=true;beginFlow(v,'dawn')}

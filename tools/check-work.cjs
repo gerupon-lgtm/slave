@@ -38,6 +38,8 @@ async function run(browser,width){
   await page.evaluate(()=>{s.clock=535*60;workMenu()});
   await wait();await snapshot('plan');
   await click('work-change');await wait();await snapshot('change');
+  assert.match(await page.locator('#popup').innerText(),/15分の遅刻になります。\s*出社も在宅も基本給は同じです。\s*９時以降は変更できません。/);
+  assert(await page.evaluate(()=>phoneSheet.pages.length===1&&phoneSheet.wrap.scrollHeight<=phoneSheet.wrap.clientHeight+1));
   await click('work-switch');
   await wait();await snapshot('wfh');
   assert.equal(await page.evaluate(()=>s.work.desk.late),15*60);

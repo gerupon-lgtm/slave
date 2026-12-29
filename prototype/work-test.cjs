@@ -276,7 +276,11 @@ function testWork(){
  assert.equal(s.work.letters[0].cat,'');
  s.name='ゆず';workMenu();click('history');assert.match(html,/ゆず部長/);click('letter-0');assert.doesNotMatch(html,/みかん|ゆず/);assert.match(html,/肉球印/);
  s=legacy();
- workMenu();click('change');click('switch');click('start');click('scene');click('finish');assert.match(s.log.join(''),/ただいま/);
+ workMenu();click('change');
+ assert.match(html,/出社も在宅も基本給は同じ/);assert.match(html,/９時前なら何度でも/);
+ click('switch');click('change');assert.match(html,/在宅勤務にしますか/);
+ click('switch');assert.equal(workInfo(s).place,'在宅');
+ click('change');click('switch');click('start');click('scene');click('finish');assert.match(s.log.join(''),/ただいま/);
  click('more');click('after');click('do-overtime');click('tick-overtime-20');workMenu();click('more');click('do-overtime');click('tick-overtime-60');
  click('stop');click('more');click('do-study');click('tick-study-10');workMenu();click('more');click('do-study');click('tick-study-50');
  assert.equal(workInfo(s).remaining,40);assert.match(s.log.join(''),/勉強/);

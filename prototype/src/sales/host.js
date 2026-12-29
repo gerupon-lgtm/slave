@@ -27,7 +27,7 @@ const SalesGames=(()=>{
   view.title='営業部の仕事';
   view.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#151425;border:0;z-index:2147483600;display:block';
   view.desk={
-   options:{...options,max:careerPoints[options.id]},drawHomeDesk,tracks:data.tracks,styles:data.styles,
+   options:{...options,max:careerPoints[options.id],tune:salesTrack(options.id)},drawHomeDesk,tracks:data.tracks,styles:data.styles,
    drawEmployee,drawOffice,drawVisitor,drawWFH,drawCaller,
    people:peopleSheet,atlas:coatSheet(coatFor(s.coatId)),coat:coatFor(s.coatId),
    samples:id=>['stamp','touch','tap','meow'].includes(id)?touchSamples(id==='tap'?'land':id):effectSamples(id),

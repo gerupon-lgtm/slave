@@ -46,6 +46,40 @@ new Function('assert','Math',code+'\n('+function check(){
  }
  for(const [n,target] of [[2,2000],[3,6000],[4,2000]])assert(Math.abs(counts[n]-target)<160);
  assert(masks.has(27));
+ // The first draw chooses from the same count, never an extra job.
+ for(const [chance,count] of [[0,2],[.2,3],[.8,4]]){
+  const seen=new Set();
+  for(let i=0;i<32;i++){
+   const draws=[chance,i/32];
+   const {week}=salesInit(game(),()=>draws.shift());
+   assert(!draws.length);
+   assert(week&3);seen.add(week);
+   const booked=game();booked.work.leave=1;
+   assert(planLeave(booked,2));
+   const leaveDraws=[chance,i/32];
+   assert(salesInit(booked,()=>leaveDraws.shift()).week&5);
+  }
+  assert.deepEqual(seen,new Set([...masks].filter(mask=>(mask&3)&&mask.toString(2).replaceAll('0','').length===count)));
+ }
+ const intro=game(),draws=[0,.999];
+ assert(workBegin(intro,true));
+ assert.equal(salesPlan(intro,()=>draws.shift()??.5),null);
+ assert(workEnd(intro));assert(tomorrow(intro,true));
+ const second=copy(intro);
+ assert(workBegin(second,true));assert(salesPlan(second,()=>.5));
+ assert.equal(second.work.sales.week,intro.work.sales.week);ensure(second);
+ // After a save made on an older version, even two quiet days stay quiet.
+ intro.work.sales.week=0b10100;
+ const prior=copy(intro);
+ assert(workBegin(prior,true));assert.equal(salesPlan(prior,()=>.5),null);ensure(prior);
+ assert.equal(prior.work.sales.week,0b10100);
+ // No existing plan: one shift of service leaves one chance. Veteran
+ // saves without sales history retain the original unrestricted draw.
+ const missed=game();
+ workEngaged(missed);assert(tomorrow(missed,true));
+ assert.equal(missed.work.service,1);assert(salesInit(copy(missed),()=>0).week&2);
+ workEngaged(missed);assert(tomorrow(missed,true));
+ assert.equal(missed.work.service,2);assert.equal(salesInit(missed,()=>0).week,salesWeek(()=>0));
  // Include the last two weekdays when drawing the next week. No reroll
  // of the number of jobs, even after an old week ending in two blank days.
  for(let previous=0;previous<=31;previous++){

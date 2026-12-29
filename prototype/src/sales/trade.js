@@ -146,7 +146,7 @@ function show(id){
  const mins=workTime.now();
  main.className=scene;
  main.dataset.step=id;
- workSound.scene(workTime.active?'sales':'quiet');
+ workSound.playing(workTime.active);
  if(id==='result'&&(prev==='agree'||prev==='plea'))workSound.fx(amount>0?'win':amount<0?'loss':'flat');
 
  const clock=clockText(mins);

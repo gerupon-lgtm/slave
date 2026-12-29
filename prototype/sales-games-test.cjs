@@ -100,7 +100,12 @@ async function run(){
         button.scrollWidth>button.clientWidth||button.scrollHeight>button.clientHeight)
       throw Error(current.id+' start label '+button.textContent);
     }
-    layout();checkStart();click(fast?'pace-2':'pace-0');checkStart();click('begin');layout();click('pause');
+    layout();checkStart();click(fast?'pace-2':'pace-0');checkStart();
+    if(workSound.current!=='quiet')throw Error(current.id+' music before play');
+    click('begin');layout();
+    const tune=['sales','call','memo','meet','demo','pitch'].includes(current.id)?'sales':'proof';
+    if(workSound.current!==tune)throw Error(current.id+' unexpected music '+workSound.current);
+    click('pause');
     const curtain=getComputedStyle(main.querySelector('.veil'));
     if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');
     click(fast?'pace-2':'pace-1');click('resume');

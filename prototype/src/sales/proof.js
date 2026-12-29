@@ -123,7 +123,7 @@ function draw(next){
  redrawArt=null;const before=mode;
  mode=next;
 
- if(before!==next)workSound.scene(['stamped','result','tip'].includes(next)?'quiet':'proof');
+ if(before!==next)workSound.playing(!['stamped','result','tip'].includes(next));
  if(next==='stamped')workSound.fx('stamp');
  if(next==='result'&&before==='stamped')workSound.fx(marked.length===3?'win':'flat');
  if(next!=='check')workTime.stop();
