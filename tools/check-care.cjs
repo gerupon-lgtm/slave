@@ -49,6 +49,18 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
     if(problem)issues.push([width,height,extra,problem]);
     if([412,320,568].includes(width))await snap('care-'+width+(extra?'-extras':''));
    }
+   const overflow=await page.evaluate(()=>{
+    const check=el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+    const issues=[];
+    s.meal='eat';s.remaining=10;playMenu();
+    if(check(popup)||check(popup.querySelector('.playOptions')))issues.push('play');
+    const text=popup.querySelector('.playHint').textContent;
+    if(!text.includes('猫じゃらし')||!text.includes('誘われて遊ぶ'))issues.push('play hint');
+    s.chore='scoop';gripMenu();
+    if(check(popup)||!popup.querySelector('[data-act=grip-direct]').textContent.includes('砂を直接'))issues.push('grip');
+    return issues;
+   });
+   if(overflow.length)issues.push([width,height,overflow]);
   }
   if(issues.length)console.error(issues);
   await page.setViewportSize({width:412,height:784});
@@ -77,6 +89,24 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.touchscreen.tap(stageBox.x+.85*stageBox.width,stageBox.y+327*stageBox.height/360);
   assert.deepEqual(await page.evaluate(()=>s.house.sand),[{x:257,y:261}]);
   await snap('vacuum-edge');
+  await setup();
+  const request=await page.evaluate(()=>{
+   s.lessonFlags=16;s.meal='done';s.outcome='stayed';s.remaining=0;
+   s.p={...side};s.cat={...bowl};s.greeting=20;
+   mealPlan(s).asking=true;startStory(s,'dish-ask');s.life.time=1;
+   const first=openingCue(100,true);
+   for(let n=2;n<=20;n++)openingCue(n*100,true);
+   const repeated=openingCue(2100,true);
+   draw(s);hud();
+   return [first,repeated,$('panel').querySelector('[data-act=food]').disabled];
+  });
+  assert.deepEqual(request,['refill','',false]);
+  await tap('food');
+  await page.waitForFunction(()=>s.scene==='food'&&!s.flow);
+  assert.match(await page.locator('#say').textContent(),/おなかがすいた/);
+  await tap('serve');
+  await page.waitForFunction(()=>!s.flow&&s.meal!=='done');
+  assert(await page.evaluate(()=>!s.house.pace.asking&&!s.house.extraFood));
   for(const direct of [false,true]){
    await setup();
    for(const [id,x,y] of [['water',164,136],['tray',327,242]]){
@@ -91,6 +121,12 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    assert(await page.locator('#popup').getByText('✓ 水替え済み',{exact:true}).isDisabled());
    assert.equal(await page.locator('#popup [data-act=tray]').innerText(),'トイレの続き');
    await tap('tray');await page.waitForFunction(()=>s.chore==='scoop');
+   if(direct){
+    await tap('gripMenu');await tap('grip-direct');
+    const rect=await page.locator('#stage').boundingBox(),pt=await page.evaluate(()=>clumps[0]);
+    await page.touchscreen.tap(rect.x+pt.x*rect.width/360,rect.y+pt.y*rect.height/360);
+    assert.deepEqual(await page.evaluate(()=>[gripMode(),s.house.bits]),['direct',6]);
+   }
    await page.evaluate(()=>{
     for(const pt of clumps)cleanAt(s,pt);
     cleanAt(s,{x:267,y:179},{x:93,y:179});
@@ -102,6 +138,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.evaluate(()=>{
    s.meal='eat';s.remaining=10;visitMenu();
   });
+  assert.match(await page.locator('.careHeading').textContent(),/食後に/);
   assert(await page.locator('#popup [data-act=water]').isEnabled());
   await tap('water');await page.waitForFunction(()=>s.house.water);
   // Check the walk and the interruption in a single frame, even on a slow device.

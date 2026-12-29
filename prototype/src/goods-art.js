@@ -91,6 +91,12 @@ function drawGoods(v){
    g.translate(spot.x,spot.y);g.scale(.26+.74*u,.26+.74*u);g.translate(-spot.x,-spot.y);
   }
   drawGood(v,slot,id);
+  // Both ways of installing the small kit lead to this same first inspection.
+  if(id==='small'&&p?.id===id&&v.life.phase==='inspection'&&v.life.time<1.6){
+   const x=layoutFor(v).tower;
+   g.globalAlpha*=Math.sin(Math.PI*v.life.time/1.6);
+   spark(x-28,105,5);spark(x+24,97,4);spark(x+33,122,3);
+  }
   g.restore();
  }
  if(watchingParcel(v))return;

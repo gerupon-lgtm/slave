@@ -109,6 +109,12 @@ function workAdoptSchedule(v){
 function workBegin(v,skip=false){
  const w=v.work??=freshWork(),d=workLog(w);
  if(!workInfo(v).duty||w.phase!=='ready')return false;
+ // Leaving for work ends a pending invitation, even during the commute.
+ delete v.quizInvite;
+ if(v.scene==='room'&&typeof dojoOffer==='function'&&dojoOffer(v)){
+  passDuel(v);
+  v.target=null;
+ }
  const now=workClock(v);
  if(workPlace(w)==='出社'&&!d.office){
   if(!d.migrated)workAdvance(v,Math.max(510,now)+20);

@@ -139,7 +139,7 @@ function roomNotice(v){
  return '';
 }
 function reviewFrame(){
- if(s.quizInvite&&(s.catTime>=s.quizInvite||s.scene!=='room'||s.life.phase!=='rest'||s.target||s.action||s.chore||s.flow||s.visit||s.guests?.bell||s.quiz||s.thrill||s.relocation))delete s.quizInvite;
+ settleQuizInvite(s);
  const invite=$('reviewInvite'),show=!!s.quizInvite&&!popup.open;
  if(invite&&invite.hidden===show){
   invite.hidden=!show;invite.innerHTML=show?btn('join-quiz','挑戦する','mint'):'';

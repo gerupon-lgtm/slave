@@ -375,7 +375,7 @@ function workDeskAction(action,selected=0){
  workReturnToBoard();
  if(typeof flash==='function'){
   if(message)flash(message,2.6);
-  else if(action==='finish'||action==='delegate')flash(shiftEndMessage(s),3.4);
+  else if(action==='finish'||action==='delegate')showShiftEnd();
  }
 }
 
@@ -444,16 +444,20 @@ function workFrame(dt){
  }
  if(workClock(s)>=1080){
   workEnd(s);note(s,'仕事　'+workScene(workInfo(s),s));
-  flash(shiftEndMessage(s),3.4);save();lastPanel='';
+  showShiftEnd();save();lastPanel='';
  }
  return true;
 }
-function shiftEndMessage(v){
- if(typeof hasPackage==='function'){
-  if(hasPackage(v,'out'))return '終業しました。玄関の外に置き配があります。';
-  if(hasPackage(v,'in'))return 'お疲れさま！　玄関の中に荷物があります。';
- }
- return v.work.desk.office?'ただいま！':'終業報告を送りました。';
+function showShiftEnd(){
+ const office=s.work.desk.office;
+ const clue=office&&s.watch?.shift&&!s.watch.shift.active&&watchHomeClue(s);
+ const delivery=typeof hasPackage==='function'&&(hasPackage(s,'out')?'終業しました。玄関の外に置き配があります。':
+  hasPackage(s,'in')?'お疲れさま！　玄関の中に荷物があります。':'');
+ if(delivery){
+  flash(delivery,3.4);
+  if(clue)announceRoom(clue,3.5);
+ }else if(clue)flash('ただいま！\n'+clue,4);
+ else flash(office?'ただいま！':'終業報告を送りました。',3.4);
 }
 function deskMessage(w,d,lunch){
  if(typeof readingResume==='function'&&readingResume(s))return '保存した勤務の続きから再開します。';
@@ -489,7 +493,7 @@ function workHud(){
  const cam=d.office&&deskCamera(s),multiple=cam&&watchCameras(s).length>1;
  const message=deskMessage(w,d,lunch);
  const panel=$('panel'),caption=$('say');
- $('name').disabled=true;$('skipGuide').hidden=true;
+ $('name').disabled=true;$('skipGuide').hidden=$('reviewInvite').hidden=true;
  $('roomTools').hidden=$('ribbon').hidden=true;
  $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
  $('status').textContent=d.office?'会社':'在宅勤務';

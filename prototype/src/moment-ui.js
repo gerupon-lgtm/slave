@@ -51,7 +51,7 @@ function momentCaption(msg){
  if(m==='tatamiScratch')return 'バリバリバリッ！　そこは畳！';
  if(m==='tatamiLook')return '……なに？';
  if(cleanTrayView(s))return '砂をきれいにならした。';
- if(s.chore==='scoop')return h.bits?'黄色い柄を動かしてすくおう。\n残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'黄色い柄を左右に動かして、\n砂を平らにならそう。';
+ if(s.chore==='scoop')return h.bits?'黄色い柄を動かすか、固まりをタップ。\n残り '+[1,2,4].filter(i=>h.bits&i).length+' か所':'左右になぞって砂をならそう。';
  if(s.chore==='mop')return '柄を動かして、白い足跡を拭こう。\nあと '+s.kitchen.prints.length+' か所';
  if(toolTrials.has(s))return '掃除機が近づいてきた。\n猫の様子を見てみよう。';
  if(s.chore==='vacuum'&&h.dodge?.reaction){
@@ -193,13 +193,15 @@ function guideWand(pt,placing=false){
 }
 function gripButton(){
  const mode=gripMode();
+ if(s.chore==='scoop')return btn('gripMenu',(inputLayout()==='mouse'?'持つ位置':'指の位置')+'　'+(gripModes[mode]||'標準'));
  return btn('gripMenu','持ち方　'+(gripModes[mode]||'自動'));
 }
 function gripMenu(){
  const layout=inputLayout(),current=settings.grips?.[layout]||'auto';
- const select=key=>btn('grip-'+key,(current===key?'✓ ':'')+gripModes[key],current===key?'mint':'');
- display('gripMenu',heading('道具の持ち方')+'<p>'+({mouse:'マウス・ペン',tall:'タッチ・縦画面',wide:'タッチ・横画面'})[layout]+
-  'の設定です。指やマウスを置く側を選びます。「直接」は触れた位置で掃除します。</p>'+
+ const scoop=s.chore==='scoop';
+ const select=key=>btn('grip-'+key,(current===key?'✓ ':'')+(scoop&&key==='direct'?'砂を直接さわる':gripModes[key]),current===key?'mint':'');
+ display('gripMenu',heading(scoop?'スコップの持ち方':'道具の持ち方')+'<p>'+({mouse:'マウス・ペン',tall:'タッチ・縦画面',wide:'タッチ・横画面'})[layout]+
+  (scoop?'の設定です。黄色い柄の位置を選ぶか、砂を直接さわれます。':'の設定です。指やマウスを置く側を選びます。「直接」は触れた位置で掃除します。')+'</p>'+
   row(select('auto'),select('direct'))+row(select('left'),select('right'),select('side'))+
   row(select('bottom'),select('top'))+'<small>自動では縦画面は下、横画面は左右、マウスは道具ごとの標準位置です。</small>'+btn('back','戻る','link'));
 }
@@ -342,8 +344,9 @@ function visitMenu(){
  const water=h.water?'✓ 水替え済み':careWalk==='water'?'水替えに移動中':carePaused?.water?'水替えを再開':'水を替える';
  const tray=sand?'散った砂を掃除':h.tray?'✓ トイレ掃除済み':careWalk==='tray'?'トイレへ移動中':
   h.bits!==undefined?'トイレの続き':carePaused?.tray?'トイレ掃除を再開':'トイレ掃除';
+ const wait=ready?'':mealInProgress(s)?'おやつなどは食後に':s.action?'移動が終わってから':'猫が落ち着いてから';
  display('careMenu','<section class="homeCare"><div class="careHeading">'+heading('お世話')+
-  (bell?btn('guest-doorstep','ピンポーン！　玄関へ','sun'):'')+
+  (bell?btn('guest-doorstep','ピンポーン！　玄関へ','sun'):wait?'<span>'+wait+'</span>':'')+
   '</div><div class="careGrid">'+
   choice('water',water,!h.water&&careWalk!=='water','mint')+
   choice('tray',tray,sand||!h.tray&&careWalk!=='tray','mint')+

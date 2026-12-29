@@ -55,6 +55,10 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 #boxOrder:active,#boxLater:active{background:#ffffff35}
 #boxOrder:focus-visible,#boxLater:focus-visible{outline:3px solid #43ebe5}
 #playfield{position:relative;min-width:0}
+/* Keep a partly covered message from peeking out behind a dialog. */
+body:has(#popup[open]) :is(#transferToast,#bonusToast,#albumToast,#albumToast .collection){
+ visibility:hidden;animation-play-state:paused!important
+}
 #transferToast:not([hidden]){
  position:absolute;inset:9px 8px auto;margin:auto;max-width:320px;z-index:2;pointer-events:none;
  background:#29243bf7;color:#fff5de;border:2px solid #ffbe68;border-radius:12px;
@@ -164,6 +168,15 @@ footer:has(#suspend[hidden]){grid-template-columns:148px minmax(0,1fr) 58px}
 dialog{width:min(94vw,412px);max-height:90dvh;background:#24223b;border:2px solid #e5b67a;border-radius:15px;color:#fff2d5;padding:18px;overscroll-behavior:contain;box-shadow:0 10px 80px #0006}
 @DIALOG_STYLE@
 dialog button{width:100%;margin:4px 0}
+#popup:has(> :is(#jigOrder,#jigDemo,#jigWarnings)) h2{font-size:clamp(16px,5.3vw,20px)}
+@media(orientation:landscape) and (max-height:520px){
+ #popup:is([open],.leaving):has(> :is(#jigOrder,#jigDemo,#jigWarnings)){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,1.1fr);
+  column-gap:12px;align-items:center;width:min(96vw,650px);padding:10px;
+ }
+ #popup :is(#jigOrder,#jigDemo,#jigWarnings){grid-area:1/1/4/2}
+ #popup:has(> :is(#jigOrder,#jigDemo,#jigWarnings)) .row button{font-size:clamp(13px,2.45vw,15px)}
+}
 .saveConflict small{display:block;margin:7px 0 2px}
 @media(max-height:450px){
  #popup:has(>.saveConflict){width:min(96vw,600px);max-height:96dvh;padding:9px 14px}
@@ -364,6 +377,10 @@ button.sun:enabled:active{background:#ffc251}
  footer:has(#suspend[hidden]){grid-template-columns:132px minmax(0,1fr) 48px}
  #badge{font-size:11px;padding:2px}
  #checkBar button{font-size:12px;min-width:39px;padding-inline:4px}
+}
+@media(max-width:355px),(orientation:landscape) and (max-width:735px){
+ footer{grid-template-columns:132px minmax(0,1fr) 60px}
+ #checkBar button{min-width:34px;padding-inline:3px}
 }
 @media(max-width:355px){
  header{gap:2px;padding-inline:2px}
@@ -588,7 +605,7 @@ button:disabled :is(strong,small){color:inherit}
 .buildTimes thead{color:#ffdb7b}
 .buildTimes td{color:#abecd9;width:29%}
 .playOptions{overflow-y:auto;overscroll-behavior:contain;min-height:0;grid-auto-rows:minmax(60px,auto)}
-.playOptions button:first-child{grid-column:1/-1}
+.playOptions button{text-wrap:balance}
 .karutaTitle{min-width:0;overflow-wrap:anywhere;text-wrap:balance;letter-spacing:0}
 .karutaTitle small{display:block;font-size:11px;margin-bottom:2px;color:#bcf6dd}
 .playOptions button:has(.karutaTitle){gap:2px;font-size:clamp(12px,3.45vw,14px)}
@@ -609,7 +626,20 @@ button:disabled :is(strong,small){color:inherit}
 .playShadow svg [fill="none"]{fill:none;stroke:#737193}
 .playShadow svg .detail{fill:#514f70}
 .playShadow span{font-size:18px}
-.playHint{text-align:center;font-size:14px;color:#d2cfea}
+.playHint{text-align:center;font-size:14px;color:#d2cfea;line-height:1.5;margin:4px 0 8px}
+@media(max-height:610px),(max-width:360px){
+ #popup:has(.playOptions){padding:12px}
+ #popup:has(.playOptions) h2{margin:0 0 3px;font-size:18px}
+ #popup .playHint{font-size:13px}
+ .playOptions button{padding-block:2px}
+}
+@media(max-height:480px) and (min-width:510px){
+ #popup:has(.playOptions){width:min(96vw,720px);padding:7px 12px}
+ .playOptions{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(50px,auto)}
+ #popup .playOptions button,#popup .playOptions .playShadow:disabled{font-size:13px;min-height:50px}
+ #popup .playOptions .karutaTitle small{margin:0}
+ #popup .playOptions button:has(.karutaTitle) svg{display:none}
+}
 #panel button:is([data-act=kit-back],[data-act=leave],[data-act=scent-back]){
  color:#fff4d9;background:#363659;border-color:#9393ae;box-shadow:inset 0 -3px #17142b
 }
@@ -660,7 +690,7 @@ button:disabled :is(strong,small){color:inherit}
 <aside id="bonusToast" aria-live="polite" hidden></aside>
 <div id="albumToast" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
-<div id="caption"><button id="firstPost" class="socialEntry" data-act="social-menu" hidden>SNS</button><div id="say" role="status"></div><button id="skipGuide" data-act="skip" hidden>操作案内を<br>とばす</button><span id="reviewInvite"></span></div><div id="panel"></div>
+<div id="caption"><button id="firstPost" class="socialEntry" data-act="social-menu" hidden>SNS</button><div id="say" role="status"></div><button id="skipGuide" data-act="skip" hidden>操作案内を<br>とばす</button><span id="reviewInvite" hidden></span></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><div id="footInfo"><small id="wallDate"></small><span id="status"></span></div><span><bdi>v@VER@</bdi><button id="suspend" data-act="suspend" aria-label="保存して中断">中断</button></span></footer>
 </main>
 <canvas id="pawFlight" hidden aria-hidden="true"></canvas>

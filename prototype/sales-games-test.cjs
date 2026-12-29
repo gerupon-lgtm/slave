@@ -93,7 +93,14 @@ async function run(){
     if(!note.textContent.includes('「ふつう」換算'))throw Error('missing pace rule');
     const rows=Array.from(main.querySelector('.readycard').children,el=>el.getBoundingClientRect());
     if(rows.some((r,i)=>i&&rows[i-1].bottom>r.top+1))throw Error(current.id+' overlapping introduction');
-    layout();click(fast?'pace-2':'pace-0');click('begin');layout();click('pause');
+    function checkStart(){
+     const button=main.querySelector('[data-action=begin]');
+     const pace=main.querySelector('.paces [aria-pressed=true]');
+     if(button.textContent!=='開始　'+pace.firstChild.textContent+'・'+pace.querySelector('small').textContent||
+        button.scrollWidth>button.clientWidth||button.scrollHeight>button.clientHeight)
+      throw Error(current.id+' start label '+button.textContent);
+    }
+    layout();checkStart();click(fast?'pace-2':'pace-0');checkStart();click('begin');layout();click('pause');
     const curtain=getComputedStyle(main.querySelector('.veil'));
     if(!curtain.backdropFilter?.includes('blur(')&&!curtain.backgroundColor.startsWith('rgb('))throw Error('puzzle exposed during pause');
     click(fast?'pace-2':'pace-1');click('resume');

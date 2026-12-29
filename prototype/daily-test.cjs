@@ -402,6 +402,9 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(jigIntroBit(v.jigsaw,191),0);
   chasePreview.add(v.jigsaw);assert.equal(jigIntroBit(v.jigsaw,0),0);
   assert.equal(jigIntroBit({picture:'tower',phase:'ready',done:[]},191),64);
+  // The welcome diagram includes both choices. Choosing the demo or
+  // returning to the board must not force the optional second lesson.
+  assert.equal(jigIntroBit({picture:'tower',phase:'ready',done:[]},towerPlan),0);
   assert.equal(jigIntroBit({picture:'tower',phase:'watch'},0),0);
   jigStart(v);assert.equal(jigIntroBit(v.jigsaw,31),128);assert.equal(jigIntroBit(v.jigsaw,191),0);
   v.lessonFlags=255;assert(valid(copy(v)));v.lessonFlags=511;assert(valid(copy(v)));v.lessonFlags=512;assert(!valid(copy(v)));
@@ -2371,6 +2374,34 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  open('trialBored');activate('beginMatch');step(3.21);exchange(true);exchange();assert.equal(s.match.phase,'leave');
  step(2.51);assert.equal(s.scene,'room');assert(!s.diary.catWins);assert(s.house.encore);point(165,220);step(3.4);assert(seen('again'));done();
  console.log('Dojo entry, cancel, 10s idle, both winners, restart, early release, two-point departure and encore OK');
+ // An expired invitation is a memory, not a score. A deliberate pass,
+ // interruption or acceptance must not produce a belated memory.
+ {
+  const v=fresh('もなか');
+  const lines=()=>indexJournal(v).kinds.get('whim')||[];
+  assert.deepEqual(Object.keys(diaryLines.whim).sort(),[...roomChallenges,'kickDuel','wandMole','quiz'].sort());
+  inviteDuel(v,'rollBall');passDuel(v);assert.equal(lines().length,0);
+  inviteDuel(v,'rollBall');momentTick(v,challengeDuration-.1);
+  assert.equal(lines().length,0);
+  const restored=copy(v);momentTick(restored,.2);
+  assert.equal(indexJournal(restored).kinds.get('whim')[0].text,diaryLines.whim.rollBall);
+  momentTick(v,.2);inviteDuel(v,'rollBall');momentTick(v,challengeDuration+.1);
+  assert.equal(lines().length,1);
+  assert.equal(v.diary.jobs.length,0);
+  assert.equal(journalGroups(indexJournal(v),false,'whim').length,1);
+  v.day++;v.diary.mornings++;v.clock+=86400;
+  inviteDuel(v,'rollBall');momentTick(v,challengeDuration+.1);
+  assert.deepEqual(lines().map(x=>x.day),[2,1]);
+  restCat(v,12);v.quizInvite=v.catTime+.03;
+  v.target={x:100,y:215};settleQuizInvite(v);v.target=null;
+  assert(!v.quizInvite);assert.equal(lines().length,2);
+  v.quizInvite=v.catTime+.03;advanceHome(v,.04);
+  assert.equal(lines().length,3);assert(!v.quizInvite);
+  assert.equal(lines()[1].text,diaryLines.whim.quiz);
+  v.quizInvite=v.catTime+9;assert(joinQuiz(v));assert(!v.quizInvite);
+  assert.equal(lines().length,3);
+  assert(valid(copy(v)));
+ }
  // The old format stores one sentence per observation. Make sure grouping
  // and filtering reuse every row and cannot change the underlying save.
  {

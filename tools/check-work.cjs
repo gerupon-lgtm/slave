@@ -47,6 +47,7 @@ async function run(browser,width){
   await desk('finish');
   if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
+  if(width===320)assert(await page.evaluate(()=>installGoods(s,'basket','',()=>.9,0,'packed',null,true)));
   await page.evaluate(()=>{if(!tomorrow(s,true)||!save(true))throw Error(problem);close();s.clock=510*60;workFrame(0);workFrame(20)});
   await wait();await snapshot('desk');
   assert(await page.evaluate(()=>workDesk(s)&&s.work.desk.office));
@@ -56,6 +57,17 @@ async function run(browser,width){
   await desk('lunch');
   await page.evaluate(()=>{s.clock=1079*60;workFrame(1)});
   assert(await page.evaluate(()=>!workDesk(s)&&s.work.phase==='done'&&valid(s)));
+  await wait();await snapshot('returned');
+  await page.evaluate(parcel=>{
+   const clue=watchHomeClue(s),say=$('say');
+   if(!s.log.includes(s.day+'日目　ただいま。'+clue)||!watchLinks(s).includes(clue))throw Error('clue mismatch');
+   if(parcel){
+    if(!say.textContent.includes('荷物')||say.textContent.includes(clue))throw Error('parcel first');
+    until=0;hud();
+   }
+   if(!say.textContent.includes(clue)||say.scrollHeight>say.clientHeight+1)throw Error('missing clue '+say.textContent);
+  },width===320);
+  if(width===320)await snapshot('clue');
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS',width,'auto commute, change at 08:55, private time, lunch, return');
  }catch(e){

@@ -49,7 +49,7 @@ function prepare(){
   '<b>'+current.name+' <small>最大＋'+opts.max+'点</small></b><div class="rule">'+current.rule+'</div>'+warning+workTime.settings()+
   '<small>どの速さでも配点は同じ。記録は「ふつう」換算</small></div>';
  frame(who(manager?'後輩':'上司'),game?.request||(Array.isArray(current.ask)?current.ask[+remote]:current.ask),inner,
-  btn('delegate','自動対応 −1点','dim')+btn('begin','仕事を始める','sun'))
+  btn('delegate','自動対応 −1点','dim')+btn('begin',workTime.startLabel(),'sun'))
 }
 function progress(){
  if(closed||reported||phase!=='active')return;

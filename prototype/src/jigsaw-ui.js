@@ -209,7 +209,10 @@ function jigGuideFrame(a,step,t){
 const cartonPlan=32,towerPlan=64,catSafety=128,planePlan=256;
 function jigIntroBit(a,flags){
  if(a?.phase!=='ready'||chasePreview.has(a)||a.stolen>=0||a.done.length)return 0;
- const plan=a.picture==='plane'?planePlan:a.picture==='carton'?cartonPlan:a.picture==='tower'?towerPlan:0;
+ // The welcome kit offers both choices on its diagram. Its cat tips are
+ // optional, so leave the shared lesson unread unless it was actually opened.
+ if(a.picture==='tower')return towerPlan&~flags;
+ const plan=a.picture==='plane'?planePlan:a.picture==='carton'?cartonPlan:0;
  return (plan&~flags)||(catSafety&~flags);
 }
 function showJigIntro(){
@@ -257,6 +260,7 @@ function jigWarningArt(a,i){
   oval(98,91,5,5,cream);
  }
 }
+function jigReturnLabel(a){return a.phase==='ready'?'準備画面へ':'作業に戻る'}
 function jigWarnings(a){
  const item=jigKit(a)?'部品':'ピース';
  const rows=[
@@ -270,7 +274,7 @@ function jigWarnings(a){
  display('jigHelp',heading('猫の危険性')+
   '<p style="margin:0 0 10px;color:#ffedc6">猫に悪意はありません。<br>ただ、好奇心が強いだけです。</p>'+
   '<canvas id="jigWarnings" role="img" aria-label="'+rows.map(([title,...lines])=>title+' '+lines.join('')).join('　')+'" width="880" height="'+height*2+'" style="display:block;aspect-ratio:auto;width:min(100%,39dvh);margin:auto;image-rendering:auto;touch-action:pan-y;cursor:default"></canvas>'+
-  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',a.phase==='ready'?'準備画面へ':'つづける','mint')));
+  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-open','動きで見る'),btn('jig-back',jigReturnLabel(a),'mint')));
  const prior=g;
  try{
   g=$('jigWarnings').getContext('2d');g.scale(2,2);
@@ -289,11 +293,13 @@ function jigDiagram(a,first=false){
  const kit=jigKit(a),box=kit===cartonKit;
  const part=box?(i,x,y,z)=>cartonPart(i,x,y,z,false,s.name):towerPart;
  const title=kit===planeKit?'飛行機':box?'段ボールハウス':'キャットタワー';
+ const tips=row(btn('demo-warnings','猫が来たら？'),btn('demo-open','動きで見る ▶'));
+ const options=kit===towerKit&&first?
+  row(btn('leave','おまかせ設置'),btn('jig-go','組み立てる 30秒','sun')):
+  btn('jig-back',jigReturnLabel(a),'sun');
  display('jigHelp',heading(title+'の組み立て順')+
   '<canvas id="jigOrder" width="800" height="1000" role="img" aria-label="'+(kit===planeKit?'胴体の後、翼は順不同。エンジンは対応する翼、車輪は両翼を付けてから。最後に操縦席。':kit.map(q=>q.name).join(' → '))+'" style="display:block;width:min(100%,48dvh);aspect-ratio:4/5;image-rendering:auto;touch-action:pan-y;cursor:default;margin:auto"></canvas>'+
-  (lessons()&catSafety?
-   row(btn('demo-warnings','⚠ 猫の危険性'),btn('demo-open','動きで見る ▶','mint'))+
-   btn('jig-back',first?'準備画面へ':a.phase==='ready'?'戻る':'つづける','sun'):
+  (kit===towerKit||lessons()&catSafety?tips+options:
    row(btn('demo-open','動きで見る ▶'),btn('demo-warnings','猫の危険性へ','sun'))));
  const prior=g;
  try{
@@ -324,8 +330,8 @@ function jigGuide(round){
  let index=0,playing=!reduceMotion(),elapsed=playing?0:1,previous=0;
  display('jigHelp',heading(title+'のお手本')+
   '<canvas id="jigDemo" width="360" height="360" role="img" style="display:block;width:min(100%,52dvh);touch-action:pan-y;cursor:default;margin:auto;image-rendering:pixelated"></canvas>'+
-  row(btn('demo-prev','◀ 前'),btn('demo-play',playing?'一時停止':'再生','mint'),btn('demo-next','次 ▶'))+
-  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-warnings','⚠ 猫の危険性'),btn('jig-back',round.phase==='ready'?'戻る':'つづける','sun')));
+  row(btn('demo-first','最初から'),btn('demo-prev','◀ 前'),btn('demo-play',playing?'一時停止':'再生','mint'),btn('demo-next','次 ▶'))+
+  row(jigKit(a)?btn('demo-order','組み立て順'):btn('demo-warnings','⚠ 猫の危険性'),btn('jig-back',jigReturnLabel(round),'sun')));
  const canvas=$('jigDemo'),control=popup.querySelector('[data-act="demo-play"]');
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
  function paint(){
@@ -344,7 +350,8 @@ function jigGuide(round){
  canvas.guideAction=id=>{
   if(id==='demo-play'){
    playing=!playing;control.textContent=playing?'一時停止':'再生';
-  }else advance(id==='demo-next'?1:-1);
+  }else if(id==='demo-first'){index=0;elapsed=0}
+  else advance(id==='demo-next'?1:-1);
   paint();
  };
  function frame(now){
@@ -369,9 +376,12 @@ function jigAction(id){
  if(menu==='jigHelp'&&id==='demo-warnings'){jigWarnings(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-open'){jigGuide(s.jigsaw);return true}
  if(menu==='jigHelp'&&id==='demo-order'){jigDiagram(s.jigsaw);return true}
- if(menu==='jigHelp'&&['demo-play','demo-prev','demo-next'].includes(id)){
+ if(menu==='jigHelp'&&['demo-first','demo-play','demo-prev','demo-next'].includes(id)){
   $('jigDemo').guideAction(id);return true;
  }
+ // Use the same start and installation handlers as the preparation board.
+ if(menu==='jigHelp'&&s.jigsaw?.picture==='tower'&&s.jigsaw.phase==='ready'&&
+    (id==='leave'||id==='jig-go'))close();
  if(menu==='playMenu'&&['play-jigsaw','play-carton','play-plane'].includes(id)&&freeRoom(s)){
   if(id==='play-carton'&&!boxAvailable(s)){
    if(boxBegin(s)){close();until=0;save();draw(s);hud()}

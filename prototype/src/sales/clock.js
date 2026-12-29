@@ -12,10 +12,13 @@ function shiftClock(start,expire,onHide){
    speeds.map(([label,f],i)=>btn('pace-'+i,label+'<small>'+Math.ceil(period/f)+'秒</small>','','aria-pressed="'+(i===pace)+'"')).join('')+'</div>'
  }
  function plan(len){period=len||limit}
+ function startLabel(){return '開始　'+speeds[pace][0]+'・'+seconds()+'秒'}
  function select(i){
   if(!speeds[i]||(active&&!held))return;
   pace=i;
   for(const el of document.querySelectorAll('.paces button'))el.setAttribute('aria-pressed',el.dataset.action==='pace-'+i);
+  const button=main.querySelector('[data-action="begin"]');
+  if(button)button.textContent=startLabel();
   paint()
  }
  function paint(){
@@ -64,7 +67,7 @@ function shiftClock(start,expire,onHide){
  function fastThroughout(){
   return pace===2&&played>0&&Math.abs(spent-played*speeds[2][1])<1e-7;
  }
- return {get speed(){return pace},get period(){return period},begin,stop,hold,resume,settings,select,tick,mount,now,plan,
+ return {get speed(){return pace},get period(){return period},begin,stop,hold,resume,settings,startLabel,select,tick,mount,now,plan,
   fastThroughout,
   get active(){return active},get holding(){return held||reviewing},get elapsed(){return spent},get played(){return played},get remaining(){return seconds()},
   options:()=>active?'<div class="pauseTime">残り '+seconds()+'秒</div>'+settings()+'<small>速さを変えても、進んだ時間はそのままです。</small>':''}

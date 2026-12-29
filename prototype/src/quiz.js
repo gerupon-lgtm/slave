@@ -160,6 +160,17 @@ function offerQuiz(s,random=Math.random){
  s.life.pause=Math.max(s.life.pause,s.life.time+9);
  return true;
 }
+// Reading the notebook or phone leaves both the cat and its clock alone.
+// Other activities interrupt the invitation without counting as a timeout.
+function settleQuizInvite(s){
+ if(!s.quizInvite)return;
+ if(!freeRoom(s)||s.life.phase!=='rest'||s.target||s.action||s.chore||s.visit||s.guests?.bell||s.quiz||s.thrill||s.relocation){
+  delete s.quizInvite;
+ }else if(s.catTime>=s.quizInvite){
+  delete s.quizInvite;
+  note(s,diaryLines.whim.quiz);
+ }
+}
 function joinQuiz(s,random=Math.random){
  if(!s.quizInvite||s.quizInvite<s.catTime||s.scene!=='room'||s.life.phase!=='rest'||s.target||s.action||s.quiz||s.flow||!freeRoom(s))return false;
  delete s.quizInvite;

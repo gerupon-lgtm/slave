@@ -150,15 +150,17 @@ function socialEditor(id,message=''){
  const steps=[...new Set([10,30,60,max])].filter(n=>n>0&&n<=max&&n<=d.left).sort((a,b)=>a-b);
  const next=!ready?'<p>素材を追加してください。'+m.format+'で作れます。</p>':
   duplicate?'<p>同じ素材の作品は投稿済みです。新しい場面を加えてみましょう。</p>':
-  d.left?steps.length?row(...steps.map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,n+'分作る',n===max?'sun':''))):
+  d.left?steps.length?row(...steps.map(n=>socialButton('spend-'+id+'-'+n+'-'+d.left,
+   n===d.left?n+'分で完成':n+'分編集',n===max?'sun':''))):
    '<p>続きは明日。下書きはこのまま残ります。</p>':socialButton('preview-'+id,'仕上がりを確認','sun');
- socialPage(m.name+'の下書き',socialCounter(s)+socialNotice(message)+
-  '<div class="socialMake"><p>'+m.format+'　'+(d.left?'残り <b>'+d.left+'分</b>':'制作完了')+'</p>'+
+ socialPage(m.name+'の下書き',socialCounter(s)+
+  '<div class="socialMake"><p>'+(d.left?'自由時間で編集　残り <b>'+d.left+'分</b>':m.format+'　制作完了')+'</p>'+
   socialStrip(d,parts)+next+'</div>'+controls+
   (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
   '<h3>見出し</h3>'+titles+focus+socialTextField(d)+
-  '<small>選んだ場面と見出しは自動保存します。ひと言は保存ボタンで確定します。</small>'+
-  socialButton('menu','下書きを置いて戻る','mint')+socialButton('erase-'+id,'下書きを消す','link'));
+  '<small role="status">'+(message?esc(message):'場面と見出しは自動保存します。')+'</small>'+
+  socialButton('menu','下書きを置いて戻る','mint')+socialButton('erase-'+id,'下書きを消す','link'),
+  false,{key:'draft-'+id,keepPage:true});
  socialPaint(d,parts);
 }
 function albumChoices(channel){
@@ -367,11 +369,18 @@ function socialAction(id){
  if(command==='pick')return socialPicker(n,k,Number(extra));
  if(command==='choose')return change(v=>socialChangeSource(v,n,extra,k),edit);
  if(command==='cut'||command==='up')return change(v=>socialCut(v,n,k,command==='cut'),edit);
- if(command==='title'||command==='focus')return change(v=>{
-  const d=socialDraft(v,n);
-  if(!d)return false;
-  d[command==='title'?'headline':'focus']=k;return true;
- },edit);
+ if(command==='title'||command==='focus'){
+  // A headline or clip choice must not discard an unfinished caption.
+  const line=$('socialLine')?.value;
+  return change(v=>{
+   const d=socialDraft(v,n);
+   if(!d)return false;
+   d[command==='title'?'headline':'focus']=k;return true;
+  },()=>{
+   edit();
+   if(line!==undefined)$('socialLine').value=line;
+  });
+ }
  if(command==='text'){
   const el=$('socialLine');
   if(socialLength(el.value)>40){

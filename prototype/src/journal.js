@@ -1,6 +1,7 @@
 // A read-only index over the existing save. Unknown observations must remain
 // readable, including older wording and records imported without a date.
 const topics={
+ whim:'気まぐれ',
  kitchen:'台所・お風呂',
  food:'ごはん・水',touch:'ふれあい',play:'遊び',rest:'ひざ・休憩',care:'トイレ・掃除',
  room:'部屋・箱',window:'窓辺',guests:'来客・配達',gesture:'しぐさ',dojo:'道場',clinic:'通院',company:'仕事・家計',media:'SNS・猫の仕事',other:'その他'

@@ -242,7 +242,7 @@ function watchCoverage(v,verb='enter',selected=0){
 function watchLinks(v){
  const q=v.watch?.shift;
  if(!q)return '';
- if(!q.active)return '<p>'+watchHomeClue(q)+'</p>'+
+ if(!q.active)return '<p>'+watchHomeClue(v)+'</p>'+
   (v.watch.media.some(m=>m.day===v.day&&m.mode==='live')?watchBtn('album','留守番の記録を見る'):'')+
   (watchCameras(v).some(c=>c.fault)?watchBtn('units','カメラを無料で直す'):'');
  if(!watchCameras(v).length)return '<small>見守りは帰宅後「機材と見守り」で準備できます。</small>';

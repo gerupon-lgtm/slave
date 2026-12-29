@@ -204,9 +204,13 @@ function watchAdvance(v){
  watchEvent(v);
  return true;
 }
-function watchHomeClue(q){
- const events=watchPlan(q.seed);
- return watchEvents[events.includes('roll')?'roll':events[2]][2];
+function watchHomeClue(v){
+ const {seed}=v.watch.shift;
+ const clues=watchPlan(seed).map(id=>watchEvents[id][2]);
+ // Keep a clue already written by an older version. For new shifts, all
+ // three moments can leave a trace without rerolling the camera timeline.
+ return clues.find(text=>v.log.includes(v.day+'日目　ただいま。'+text))||
+  clues[Math.floor(seed/6)%clues.length];
 }
 function watchShift(v,action,random=Math.random){
  if(action==='start'){
@@ -219,7 +223,7 @@ function watchShift(v,action,random=Math.random){
   while(q.step<2)watchAdvance(v);
   q.active=false;q.toy=false;
   if(q.request==='ask')q.request='no';
-  note(v,'ただいま。'+watchHomeClue(q));
+  note(v,'ただいま。'+watchHomeClue(v));
  }else return false;
  return true;
 }

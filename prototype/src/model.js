@@ -942,6 +942,21 @@ const scentResponses={
  slap:['ぺしっ！','下僕「ご褒美です」','しつこく嗅いで猫パンチをもらった。']
 };
 const diaryLines={
+ // A stable sentence per invitation lets note() keep just one per game day.
+ whim:{
+  quiz:'「何がしたいの？」と考えているうちに、もう目が合わない。',
+  rollBall:'足もとに転がってきたボール。拾おうとしたら、もう猫のもの。',
+  karuta:'絵札を１枚出したところで、今日のカルタはおしまい。',
+  moveMole:'荷解きを手伝ってくれたのは、前足１本、ほんの一瞬。',
+  boxMole:'箱の穴から前足が出た。指を出したら、もういない。',
+  sofaMole:'ソファの下のネズミ。ふたりで見つめただけで終わった。',
+  bedMole:'布団がもぞもぞ。つま先を引っ込めたら、ぴたりとやんだ。',
+  wandMole:'じゃらしを握り直したら、もういつもの遊びに戻っていた。',
+  gateDuel:'足首を押さえた小さな関所。通行料を決める前に閉まった。',
+  againDuel:'横っ跳びで「もう一戦！」。次に持ってきたのはじゃらしだった。',
+  chaseDuel:'追いついたとたん、追いかけっこのルールが変わったらしい。',
+  kickDuel:'ケリケリのあと、前足を構えたまま……やっぱりやめた。'
+ },
  food:{
   ...records,
   serve:'器にご飯を出した。',
@@ -1224,9 +1239,11 @@ function serve(s){
 // Extra scoops stay in the bowl. They never reset the meal clock or award
 // a second job. The third scoop is the tallest pile the bowl can show.
 const maxScoops=3;
+// This is the only refill that starts a new meal instead of stocking the bowl.
+const asksForSeconds=v=>v.meal==='done'&&v.house.pace?.asking&&!v.house.extraFood;
 function addScoop(s){
  if(s.scene!=='food'||s.meal==='empty')return false;
- if(s.meal==='done'&&s.house.pace?.asking&&!s.house.extraFood){
+ if(asksForSeconds(s)){
   s.scene='room';anotherMeal(s);note(s,diaryLines.food.serve);return true;
  }
  s.house.extraFood=Math.min(maxScoops,(s.house.extraFood||0)+1);
@@ -1764,6 +1781,8 @@ function advanceHome(s,dt){
  if(s.flow)return tickFlow(s,dt);
  if(s.scene!=='kitchen'||!s.kitchen.run){advanceWallTime(s,dt)}
  s.catTime+=dt;
+ // Resolve the invitation before the resting cat chooses its next activity.
+ if(s.quizInvite)settleQuizInvite(s);
  if((s.house.awardPaper||s.house.awardBox)&&!awardCatHere(s)){
   delete s.house.awardPaper;delete s.house.awardBox;
  }

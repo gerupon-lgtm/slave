@@ -40,6 +40,7 @@ function inviteDuel(s,phase){
 function passDuel(s,elapsed=false){
  const kind=dojoOffer(s);
  if(!kind)return;
+ if(elapsed)note(s,diaryLines.whim[kind]);
  if(kind==='wandMole'){delete s.toy.offer;changeToy(s.toy,'wiggle');return}
  if(kind==='kickDuel'){touchPhase(s.touch,'idle');return}
  const l=s.life;

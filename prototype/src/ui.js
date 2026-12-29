@@ -49,7 +49,23 @@ function dismissResume(){
  if(!resumeHold)return;
  resumeHold=null;last=0;
 }
+// Discovery and stamp time follow the game clock. The two real-time
+// notices need their remaining display time preserved across nested dialogs.
+let pausedToasts=null;
+function pauseToasts(){
+ if(pausedToasts)return;
+ const now=performance.now(),letter=transferNotices.get(s);
+ const live=[letter,activeBonus?.home===s?activeBonus:null].filter(t=>t?.until>now);
+ if(live.length)pausedToasts={now,live};
+}
+function resumeToasts(){
+ if(!pausedToasts)return;
+ const delay=performance.now()-pausedToasts.now;
+ for(const t of pausedToasts.live)t.until+=delay;
+ pausedToasts=null;
+}
 function display(k,html,phoneRoute){
+ if(!popup.open)pauseToasts();
  pauseRoomNotice();
  if(menu==='book'&&k!=='book')rememberJournal(k);
  if(k!=='restore')pendingRestore=null;
@@ -73,6 +89,7 @@ function display(k,html,phoneRoute){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ resumeToasts();
  if((menu==='book'||journalView)&&typeof pauseGuestArrival==='function')pauseGuestArrival(s);
  if(typeof resetPhone==='function')resetPhone();
  pendingRestore=null;
@@ -611,7 +628,6 @@ function activate(id,style=''){
   if(joinQuiz(s)){unlockScore();save();hud()}
   return;
  }
- if(s.quizInvite&&(!fromTitle||trial))delete s.quizInvite;
  if(!popup.open&&s.quiz&&['ask','clue'].includes(s.quiz.phase)){
   if(id==='quiz-pass'){stopEventCue();delete s.quiz;save();hud();return}
   if(id==='quiz-again'&&s.quiz.phase==='ask'){stopEventCue();watchClue(s.quiz);save();hud();return}
@@ -991,10 +1007,18 @@ function openingCue(now,available){
   if(s.diary.jobs.find(job=>jobKind(job)==='door')===s.day+'door')guide.door=3100;
  }
  if(s.house.door==='shut')guide.door=0;
+ // A cat may ask repeatedly. Show one brief cue per empty bowl.
+ const refill=asksForSeconds(s);
+ if(!refill)guide.refill=undefined;
  if(!available||popup.open||document.hidden||s.action||s.target||s.quizInvite||s.clip||
     s.guests?.bell||hasPackage(s,'bell')||$('firstPost')?.hidden===false||
-    canWarn(s)||clawOffer()||phase!=='rest')return '';
- if(early&&s.meal==='empty'&&guide.food>0)guide.active='food';
+    canWarn(s)||clawOffer())return '';
+ if(refill&&(phase==='rest'||phase==='dish-ask')&&
+    (guide.refill===undefined||prev==='refill'&&guide.refill>0)){
+  guide.refill??=1600;
+  guide.active='refill';
+ }else if(phase!=='rest')return '';
+ else if(early&&s.meal==='empty'&&guide.food>0)guide.active='food';
  else if(guide.door>0&&['pass','through'].includes(s.house.door)&&!hasPackage(s,'out')&&!visibleDiscovery)guide.active='door';
  else if(early&&s.day===1&&(s.meal==='eat'||s.meal==='done')){
   if(!s.house.water&&guide.water>0)guide.active='water';
@@ -1023,7 +1047,7 @@ function playMenu(){
  const eating=mealInProgress(s);
  const reorder=s.boxHome?.phase==='gone';
  const option=id=>{
-  if(!list.includes(id))return '<button disabled class="playShadow" aria-label="まだ見つけていない遊び">'+roomIcon(id)+'<span aria-hidden="true">？</span></button>';
+  if(!list.includes(id))return '<button disabled class="playShadow" aria-label="猫に誘われて遊ぶと選べます">'+roomIcon(id)+'<span aria-hidden="true">？</span></button>';
   const label=id==='karuta'?'<span class="karutaTitle"><small>'+playTitles[id]+'</small>'+esc(karutaTitle(s))+'</span>':playTitles[id];
   return eating?'<button disabled>'+roomIcon(id)+label+'</button>':care('play-'+id,label,id);
  };
@@ -1031,8 +1055,10 @@ function playMenu(){
   care('toy','猫じゃらし')+(eating?'<button disabled>ジグソーパズル</button>':care('play-jigsaw','ジグソーパズル','jigsaw'))+
   (reorder&&!eating?btn('play-carton',nyamazonBadge(),'mint'):eating||s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day?'<button disabled>'+boxLabel(s)+'</button>':care('play-carton',boxLabel(s),'carton'))+
   (eating?'<button disabled>飛行機のプラモデル</button>':care('play-plane','飛行機のプラモデル','plane'))+gameIds.map(option).join('')+'</div>'+
-  (list.length<gameIds.length&&!eating?'<p class="playHint">'+esc(s.name)+'からのお誘いを待ってみよう。</p>':'')+
-  (eating?'<p>勝負は食後に。猫じゃらしで遊ぶ間は食事を休みます。</p>':'')+row(btn('jig-records','制作記録','sun'),btn('back','部屋に戻る')));
+  (eating||list.length<gameIds.length?'<p class="playHint">'+
+   (eating?'食事を休んで、猫じゃらしだけ。':'')+
+   (list.length<gameIds.length?(eating?'<br>':'')+'「？」は誘われて遊ぶと選べます。':'')+'</p>':'')+
+  row(btn('jig-records','制作記録','sun'),btn('back','部屋に戻る')));
  if(reorder)paintNyamazon(popup);
 }
 function gestureMenu(){
@@ -1060,11 +1086,13 @@ function roomActions(){
   (hasPackage(s,'out')&&!locked?row(btn('goods-door','ドアをあける　置き配')):'')+livingScratcherButton(s)+(clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
 }
 function flowCaption({kind,t,extra}){
+ if(extra&&kind==='focus'&&asksForSeconds(s))return '下僕「おかわり？」';
  if(extra&&kind==='focus')return s.meal==='done'?'もう一杯、いっとく？':'まだ残ってるけど……。';
  if(extra&&kind==='pour'){
   if(t<.72)return 'もう少しだけ。';
   if(t<2)return 'カラカラ、コロコロ。';
   if(s.flow?.sniffFood)return 'すん、すん……';
+  if(asksForSeconds(s)||s.meal==='return'&&!s.house.extraFood)return 'はい、お待たせ。';
   if(s.meal==='done')return '……おなかいっぱいだそうです。';
   return '下僕「ちょっと多かったかな……」';
  }
@@ -1280,13 +1308,14 @@ function hud(){
  const frame=pending&&canStamp(s)&&!readingResume(s)?pending:null;
  const shown=pending?(pending.finished?pending.rank:pending):rank;
  const zero=frame?.n===0;
- const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/20';
+ const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/'+cardSize;
  if(badge.dataset?.rankLabel!==label){
   badge.innerHTML=padPrint+label;
-  badge.setAttribute('aria-label',(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+shown.filled+'個');
   if(badge.dataset)badge.dataset.zero=zero?'yes':'no';
   if(badge.dataset)badge.dataset.rankLabel=label;
  }
+ const reading=(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+cardSize+'個中'+shown.filled+'個';
+ if(badge.getAttribute?.('aria-label')!==reading)badge.setAttribute('aria-label',reading);
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
  const noticeTime=performance.now();
@@ -1342,7 +1371,8 @@ function hud(){
  }
  if(s.scene==='food')msg=empty?'器をタップして、ご飯を出せます。':
   s.house.extraFood===maxScoops?'もう山盛り。まだ足すの？':
-  end&&!s.house.extraFood?'食べ終わったばかり。もう一杯？':'まだ入ってる。もう少し足す？';
+  asksForSeconds(s)?'また、おなかがすいたみたい。':
+  end&&!s.house.extraFood?'器は空っぽ。もう一杯？':'まだ入ってる。もう少し足す？';
  if(s.scene==='pet')msg=s.finger>0?greetingCaption(s):({
   content:s.name+'は満足したようだ。',
   stroke:isPurring(s)?'ゴロゴロゴロ……':'目を細めた。',refuse:'すっ……。',ask:'ぐいっ。',calm:'……ふぅ。',nip:'かぷっ。',bite:'ガブッ！',

@@ -28,6 +28,21 @@ function test(){
  }
  function malformed(v,bad){const x=copy(v);bad(x.watch);assert(!validWatch(x))}
  const legacy=fresh();assert(validWatch(legacy));watchNight(legacy);watchMove(legacy);assert(!legacy.watch);
+ // No camera: every clue comes from today's shift, including after reload.
+ const clues=new Set();
+ for(let seed=0;seed<18;seed++){
+  const v=freshOffice();start(v,seed);assert(workChange(v,'finish'));
+  const clue=watchHomeClue(copy(v));
+  assert(watchPlan(seed).some(id=>watchEvents[id][2]===clue));
+  assert.equal(v.log.at(-1),'1日目　ただいま。'+clue);
+  assert(watchLinks(v).includes(clue));
+  clues.add(clue);
+  if(seed===0){
+   v.log[v.log.length-1]='1日目　ただいま。'+watchEvents.roll[2];
+   assert(watchLinks(copy(v)).includes(watchEvents.roll[2]));
+  }
+ }
+ assert.equal(clues.size,6);
  // T164–167. Same result with no camera and after changing cameras or
  // resuming, always at the same game day and cost in all six residences.
  for(const home of homeIds){

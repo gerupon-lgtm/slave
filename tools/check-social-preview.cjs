@@ -9,7 +9,7 @@ async function check(browser,crop){
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?
   r.fulfill({path:path.join(dir,'index.html')}):r.abort());
- await page.goto('http://localhost/');
+ await page.goto('http://localhost/',{timeout:60000});
  await page.waitForFunction(()=>menu==='title'&&popup.open);
  await page.evaluate(crop=>{
   close();s=adoptKitten('すず','yarn','female','female');enterRoom(s);started=true;fromTitle=false;
@@ -43,6 +43,26 @@ async function check(browser,crop){
  const start=await page.evaluate(()=>s.clock);
  await tap('social-menu');await fits('social-new-0');await snap('channels');
  await tap('social-new-0');await fits('social-spend-1-10-10');await snap('make');
+ if(!crop){
+  // The first-day draft splits in two or three according to screen height.
+  // A title edit is local to the current page and spends no free time.
+  for(const [width,height] of [[320,568],[360,640],[412,784]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+   assert.equal(await action('social-spend-1-10-10').textContent(),'10分で完成');
+   await page.locator('#popup [data-act="phoneNext"]').tap();
+   const title=page.locator('#popup [data-act^="social-title-"]:visible:not(.mint)').last();
+   const selected=await title.getAttribute('data-act');
+   if(width===412)await page.locator('#socialLine').fill('おいしい？');
+   await title.tap();
+   await page.waitForFunction(()=>!!phoneSheet?.pages?.length);
+   assert.equal(await page.evaluate(()=>phoneSheet.page),1);
+   assert.match(await action(selected).textContent(),/✓/);
+   if(width===412)assert.equal(await page.locator('#socialLine').inputValue(),'おいしい？');
+   await page.locator('#popup [data-act="phonePrev"]').tap();
+  }
+  assert.deepEqual(await page.evaluate(()=>[s.clock,workInfo(s).remaining,s.social.drafts[0].text]),[start,180,'']);
+ }
  await tap('social-spend-1-10-10');
  assert.equal(await action('social-original-1').getAttribute('aria-pressed'),'true');
  if(crop)await tap('social-crop-1');

@@ -1,6 +1,9 @@
 #phoneTool,#bookTool{position:relative}
 #playfield[data-cue=food]~#panel [data-act=food]:enabled{outline:2px solid #fff9d9;outline-offset:-4px}
+#playfield[data-cue=refill]~#panel [data-act=food]:enabled{outline:2px solid #ffdf94;outline-offset:-4px}
 @media(prefers-reduced-motion:no-preference){
+ #playfield[data-cue=refill]~#panel [data-act=food]:enabled{animation:rememberRefill 1.6s ease-in-out}
+ @keyframes rememberRefill{0%,100%{outline-color:transparent}50%{background:#218273}}
  #playfield[data-cue=food]~#panel [data-act=food]:enabled{animation:rememberMeal .95s ease-in-out 2}
  @keyframes rememberMeal{0%,100%{outline-color:transparent}50%{background:#fff1ae;outline-color:#fff}}
 }
@@ -15,8 +18,13 @@
 /* The clock shares a row with the controls on short screens. Size them to
    the board, which can be narrower than the viewport, and let time wrap. */
 @media not all and (min-height:calc(100vw + 422px)) and (min-height:740px){
- #top{container-type:inline-size;grid-template-columns:minmax(0,1fr) min(60px,12%) min(48px,11%) min(62px,14.5%) min(48px,11%) min(64px,15.5%)}
+ #top{container-type:inline-size;grid-template-columns:minmax(0,1fr) clamp(44px,12%,60px) clamp(44px,11%,48px) clamp(44px,14.5%,62px) clamp(44px,11%,48px) clamp(46px,15.5%,64px)}
+ #topControls>div{position:relative}
+ #top #name::after{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
  @container(max-width:330px){#top button:not(#name){font-size:clamp(10px,4.1cqw,12px);padding-inline:0}}
+}
+@media(orientation:portrait) and (max-height:680px){
+ main:not(:has(#checkBar:not([hidden]))) #top{padding-block:1px 2px}
 }
 @container(max-width:128px){#top #name{height:18px;font-size:12px;padding-block:0}}
 #popup .startDate{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap}

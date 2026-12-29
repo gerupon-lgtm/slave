@@ -64,6 +64,7 @@
 #popup.inPhone .socialTimeHint{font-size:13px;text-align:left;margin:5px 0}
 #popup.inPhone .socialPosted .single figure>div{max-width:min(240px,34dvh);margin:auto}
 #popup.inPhone .socialPosted .single figcaption{display:none}
+#popup.inPhone:has(.socialMake,.socialFinal) .phoneTop strong{font-size:clamp(14px,4.6vw,18px)}
 #popup.inPhone .socialMake p{margin:5px 0;font-size:14px}
 #popup.inPhone .socialMake .socialStrip{margin:6px 0;gap:5px}
 #popup.inPhone .socialMake .socialStrip figcaption{font-size:12px;line-height:1.25}
@@ -73,6 +74,8 @@
 #popup.inPhone .socialMake .single .socialCrop{max-width:29dvh}
 #popup.inPhone .socialMake .socialCrop canvas{max-width:100%}
 #popup.inPhone .socialMake .row button{margin:0;font-size:14px}
+#popup.inPhone .socialMake .row:has(>:nth-child(3)){display:grid;grid-template-columns:1fr 1fr}
+#popup.inPhone .socialMake .row button:nth-child(3):last-child{grid-column:1/-1}
 #popup .socialFinal .socialFinish{display:grid;gap:8px}
 #popup .socialFinal .socialFinish button{margin:0}
 #popup .socialFinal .socialFinish [aria-pressed=true]{background:#116c63;color:white}
@@ -92,6 +95,11 @@
 #popup.inPhone .socialArtwork figure>div{width:min(100cqw,100cqh);max-width:none}
 #popup.inPhone .socialArtwork figure canvas{max-width:none;max-height:none}
 #popup.inPhone .socialArtwork figcaption{display:none}
+/* In a two-row montage, keep the editing choices beside the time budget.
+   The scene labels are repeated with their individual edit buttons. */
+@media(max-height:760px){
+ #popup.inPhone .socialMake .socialStrip:has(>:nth-child(3)) figcaption{display:none}
+}
 @media(max-height:660px){
  #popup.inPhone .socialFinal,#popup.inPhone .socialFinal .socialFinish{gap:6px}
  #popup.inPhone .socialFinal button{min-height:40px;padding:4px;font-size:14px}
