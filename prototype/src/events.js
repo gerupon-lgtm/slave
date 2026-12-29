@@ -768,11 +768,14 @@ function loop(now){
 }
 Promise.all([sheet.decode(),peopleSheet.decode(),home.decode(),hands.decode()]).then(()=>{
  try{
-  const raw=gameStorage().getItem(key);
+  const raw=readRecord(gameStorage());
   if(raw){
    blocked=true;problem='保存の読み取り失敗';
    const v=JSON.parse(raw);
-   if(valid(v)){upgradeToy(v.toy);upgradeContact(v);s=v;started=true;blocked=false;problem=''}
+   if(valid(v)){
+    upgradeToy(v.toy);upgradeContact(v);s=v;started=true;blocked=false;problem='';
+    lastRecord={owner:s,revision:s.revision,raw,unchecked:false};
+   }
   }
   const cfg=JSON.parse(gameStorage().getItem(config));
   if(cfg){

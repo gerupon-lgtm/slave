@@ -170,19 +170,59 @@ function saveFileLimit(){
  return saveLimit+householdLimit+observationLimit+watchLimit/2+25*resumeNumbers.length+JSON.stringify({unlockedSongs:songKeys}).length;
 }
 const tooLarge='記録が大きすぎて復元できません。今の記録はそのままです。';
-// A different tab can keep playing while this one is asleep. Neither an
-// autosave nor a transaction may replace its record with a stale snapshot.
-function sameRevision(raw,state){
- if((raw?JSON.parse(raw).revision:0)===state.revision)return true;
+// Keep the exact record we loaded or wrote, before any in-memory upgrades.
+// Two tabs can each produce revision N+1 with different contents.
+let lastRecord=null;
+const uncheckedSave='保存内容をまだ確認できていません。';
+function readRecord(storage,expected){
+ // One retry for a transient read error. Never retry the write itself.
+ try{
+  const raw=storage.getItem(key);
+  if(raw!==null||expected==null)return raw;
+ }catch{}
+ return storage.getItem(key);
+}
+function matchesRecord(raw,state){
+ if(lastRecord?.owner===s)return lastRecord.raw===raw&&state.revision===lastRecord.revision;
+ return raw===null?state.revision===0:state.revision>0&&JSON.parse(raw).revision===state.revision;
+}
+function stopForConflict(raw){
  blocked=true;problem=raw?'端末の記録が更新されました':'端末の記録が見つかりません';
  return false;
+}
+function checkRecord(storage,state){
+ const raw=readRecord(storage,lastRecord?.owner===s?lastRecord.raw:null);
+ if(!matchesRecord(raw,state))return stopForConflict(raw);
+ if(lastRecord?.owner===s&&lastRecord.unchecked){
+  lastRecord.unchecked=false;
+  if(problem===uncheckedSave)problem='';
+ }
+ return {raw};
+}
+// setItem is synchronous. After it succeeds, keep the transaction in memory
+// even if verification throws. The next write still requires an exact match.
+function writeRecord(storage,previous,record,verify=true){
+ const {raw}=record;
+ storage.setItem(key,raw);
+ let unchecked=false;
+ if(verify){
+  let actual;
+  try{actual=readRecord(storage,raw)}catch{unchecked=true}
+  if(!unchecked&&actual!==raw){
+   if(actual===previous)throw Error('Write was not applied');
+   return stopForConflict(actual);
+  }
+ }
+ lastRecord={...record,unchecked};
+ problem=unchecked?uncheckedSave:'';
+ return true;
 }
 function interruptedSave(){
  return blocked&&started&&!trial&&!morningPreview();
 }
 function checkOtherScreen(){
  if(started&&!blocked&&!trial&&!morningPreview()){
-  try{sameRevision(gameStorage().getItem(key),s)}catch{} // Storage errors are handled by save().
+  try{checkRecord(gameStorage(),s)}catch{} // Storage errors are handled by save().
  }
  return interruptedSave();
 }
@@ -206,17 +246,20 @@ function showSaveConflict(){
 }
 function save(verify=false,state=s){
  if(trial||!started||blocked)return;
- state.saved=Math.max(state.saved,Date.now());
  try{
-  const current=gameStorage().getItem(key);
-  if(!sameRevision(current,state))return;
+  // Retrying an unchanged manual suspension needs only a read. Never
+  // acknowledge a new draft, or any further play, as the previous write.
+  if(verify&&state===s&&lastRecord?.owner===s&&lastRecord.unchecked&&lastRecord.raw===JSON.stringify(s)){
+   return !!checkRecord(gameStorage(),state);
+  }
+  state.saved=Math.max(state.saved,Date.now());
   const next={...state,revision:state.revision+1};
   if(!valid(next)){problem='保存できません';return}
   const raw=JSON.stringify(next);
   if(!fitsSave(next,raw)){problem='記録が保存容量の上限を超えました';return}
-  gameStorage().setItem(key,raw);
-  if(verify&&gameStorage().getItem(key)!==raw){problem='保存した記録を確認できません';return}
-  state.revision=next.revision;problem='';return true;
+  const storage=gameStorage(),prior=checkRecord(storage,state);
+  if(!prior||!writeRecord(storage,prior.raw,{owner:s,revision:next.revision,raw},verify))return;
+  state.revision=next.revision;return true;
  }catch{problem='端末保存不可・設定で書き出し'}
 }
 function suspendGame(){
@@ -224,7 +267,7 @@ function suspendGame(){
  if(recording){flash('録画を停止してから中断できます。');return}
  // Settle held controls before taking the same snapshot used for a cold launch.
  keys.clear();pendingTap=null;releasePointer();pauseHand(s.match);
- if(!save(true)){
+ if(!save(true)||lastRecord?.unchecked){
   if(interruptedSave())return showSaveConflict();
   return display('saveError',heading('中断できませんでした')+
    '<p>'+esc(problem)+'</p><p>まだ画面を閉じずに、今の記録を書き出してください。</p>'+
@@ -261,10 +304,10 @@ function preview(raw){
   const songs=Array.isArray(v.unlockedSongs)?songKeys.filter(id=>v.unlockedSongs.includes(id)):[];
   delete v.unlockedSongs;
   if(!fitsSave(v))return errorPage(tooLarge);
-  const source=gameStorage().getItem(key);
+  const source=readRecord(gameStorage(),lastRecord?.raw);
   // An unreadable record at launch may be rescued with a good file.
   // A record created in another tab since an empty launch needs a reload.
-  if(started?(source?JSON.parse(source).revision:0)!==s.revision:!blocked&&source!==null)
+  if(started?blocked||!matchesRecord(source,s):!blocked&&source!==null)
    return errorPage('別画面で更新されています。再読み込みしてからお試しください。');
   pendingRestore={next:v,source,songs};
   const info=x=>'<b>'+esc(x.name)+'</b>（'+coatFor(x.coatId).label+'）　'+x.day+'日目<br>'+
@@ -283,26 +326,30 @@ function replace(){
   if(!valid(next))throw Error();
   const raw=JSON.stringify(next);
   if(!fitsSave(next,raw))return errorPage(tooLarge);
-  if(gameStorage().getItem(key)!==source)throw Error();
-  const previous=gameStorage().getItem(backup);
-  if(source){
-   gameStorage().setItem(backup,source);
-   if(gameStorage().getItem(backup)!==source)throw Error();
-  }
+  const storage=gameStorage();
+  if(readRecord(storage,source)!==source)throw Error();
+  const previous=storage.getItem(backup);
   try{
-   if(gameStorage().getItem(key)!==source)throw Error();
-   gameStorage().setItem(key,raw);
-   if(gameStorage().getItem(key)!==raw)throw Error();
+   if(source){
+    storage.setItem(backup,source);
+    if(storage.getItem(backup)!==source)throw Error();
+   }
+   if(readRecord(storage,source)!==source)throw Error();
+   // Once the main write succeeds, the pre-restore backup must survive
+   // even when verification is unavailable or a different tab intervenes.
+   if(!writeRecord(storage,source,{owner:next,revision:next.revision,raw})){
+    return started?showSaveConflict():errorPage('端末の記録が更新されました。読み直してください。');
+   }
   }catch(err){
    // A failed write must also leave the previous backup available for retry.
-   if(source&&gameStorage().getItem(backup)===source){
-    if(previous===null)gameStorage().removeItem(backup);
-    else gameStorage().setItem(backup,previous);
+   if(source&&storage.getItem(backup)===source){
+    if(previous===null)storage.removeItem(backup);
+    else storage.setItem(backup,previous);
    }
    throw err;
   }
  }catch{return errorPage('保存先の空き、または別画面の更新を確認してください。復元は中止しました。')}
- s=next;fromTitle=false;problem='';blocked=false;started=true;
+ s=next;fromTitle=false;blocked=false;started=true;
  unlockSongs(...songs);restoreSongs(s);resumeBoard()
 }
 function errorPage(msg){display('error',heading('記録の確認')+'<p>'+msg+'</p>'+btn('menu','設定へ'))}
