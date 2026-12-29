@@ -1,5 +1,5 @@
-// The first day of a legacy save is slot 0, regardless of its game day.
-// Only nextWork advances the schedule. Payroll is settled by the household.
+// Dated homes use Monday = 0. Freeze today's assignment through saves and
+// calendar updates. Undated homes and isolated scenarios retain their own slots.
 const workWeek=['在宅','出社','在宅','出社','在宅','休日','休日'];
 const workMilestones=[10,30,60,100];
 const workRanks=['平社員','主任','係長','課長','部長'];
@@ -12,24 +12,75 @@ function freshWork(){
 // Dates are game-day indices; reservations spend one available day at the
 // moment of confirmation. PTO accrual counts available and booked days together.
 function workBooking(w,day){return w.plans?.find(p=>p.day===day)}
-function workPlan(v,day){
- const w=workInfo(v),offset=day-v.day;
- if(!offset)return w.place;
- if(w.retired)return v.fire.mode==='return'?workWeek[(offset-1)%7]:'退職中';
+function holidayName(date){
+ if(typeof jpHolidays==='undefined')return '';
+ const label=jpHolidays[date];
+ if(label!=='休日')return label||'';
+ // Cabinet Office labels both kinds of statutory days off as 休日.
+ const previous=socialDatePlus(date,-1),following=socialDatePlus(date,1);
+ return jpHolidays[previous]&&jpHolidays[following]&&new Date(previous+'T00:00:00Z').getUTCDay()!==0?'国民の休日':'振替休日';
+}
+function workDay(v,day){
+ if(!v.gameStart){
+  const start=['off','return'].includes(v.fire?.mode)?-1:(v.work?.slot??0);
+  return {slot:(start+day-v.day+7)%7};
+ }
+ const date=gameDate(v,day),slot=(new Date(date+'T00:00:00Z').getUTCDay()+6)%7;
+ const holiday=holidayName(date);
+ return holiday?{slot,holiday}:{slot};
+}
+function workRest(w){return w.slot>=5||!!w.holiday}
+function workDuty(v,w){
+ return !workRest(w)&&!w.reason&&!['leave','off','return'].includes(v.fire?.mode);
+}
+// A saved shift is never cancelled by an update. A future reservation that
+// now falls on a day off returns to the available balance exactly once.
+function alignWorkCalendar(v){
+ if(!v.gameStart)return;
+ const w=v.work??={...freshWork(),...workDay(v,v.day)};
+ if(!w.plans?.length)return;
+ const keep=w.plans.filter(p=>!workRest(workDay(v,p.day)));
+ const refund=w.plans.length-keep.length;
+ if(!refund)return;
+ w.plans=keep;w.leave+=refund;
+ setNotice(v,'leave',true);
+ note(v,'勤務予定　休日と重なった有休 '+refund+'日を戻した。');
+}
+function firstWorkAfter(v,start){
+ if(!v.gameStart)return start;
+ let day=start;
+ while(workRest(workDay(v,day)))day++;
+ return day;
+}
+function workFirstBack(v,day){
+ const f=v.fire;
+ if(!f)return false;
+ if(f.mode==='return')return day===firstWorkAfter(v,v.day+1);
+ return f.mode==='on'&&day===firstWorkAfter(v,f.since);
+}
+function workFuture(v,day,w){
+ const offset=day-v.day,plan=workDay(v,day);
+ if(w.retired&&v.fire.mode!=='return')return '退職中';
  if(['request','leave'].includes(v.fire?.mode)){
   let n=w.leave+w.grant-Number(w.automatic);
   for(let i=1;n&&i<=offset;i++){
-   const rest=(w.slot+i)%7>=5;
+   const rest=workRest(workDay(v,v.day+i));
    if(i===offset)return rest?'休日':'有休';
    if(!rest)n--;
   }
   return '退職中';
  }
- return workBooking(w,day)?'有休':workWeek[(w.slot+offset)%7];
+ if(workRest(plan))return '休日';
+ if(workBooking(w,day))return '有休';
+ return workFirstBack(v,day)?'在宅':workWeek[plan.slot];
+}
+function workPlan(v,day){
+ const w=workInfo(v);
+ return day===v.day?w.place:workFuture(v,day,w);
 }
 function planLeave(v,day,reason='personal',from=0){
  const w=v.work,plans=w?.plans||[];
- if(!w||v.fire&&v.fire.mode!=='on'||!Number.isSafeInteger(day)||day<=v.day||
+ if(!w||v.fire&&v.fire.mode!=='on'||!Number.isSafeInteger(day)||day<=v.day||day>3000000||
     !Number.isSafeInteger(from)||from<0||from&&(!workBooking(w,from)||from<=v.day))return false;
  if(reason==='cancel'){
   if(!workBooking(w,day)||from)return false;
@@ -37,7 +88,7 @@ function planLeave(v,day,reason='personal',from=0){
   w.leave++;
  }else{
   if(!['personal','cat','clinic'].includes(reason)||!from&&!w.leave||workBooking(w,day)||
-     (w.slot+(day-v.day)%7)%7>=5)return false;
+     workRest(workDay(v,day)))return false;
   if(!from)w.leave--;
   w.plans=plans.filter(p=>p.day!==from).concat([{day,reason}]).sort((a,b)=>a.day-b.day);
  }
@@ -108,8 +159,9 @@ function workAdoptSchedule(v){
  }
 }
 function workBegin(v,skip=false){
- const w=v.work??=freshWork(),d=workLog(w);
+ const w=v.work??=freshWork();
  if(!workInfo(v).duty||w.phase!=='ready')return false;
+ const d=workLog(w);
  // Close the clean-tray close-up before leaving. The cat's visit and
  // any sand it scatters still play out when the room is visible again.
  if(v.life?.phase==='toTray')v.life.time=Math.max(v.life.time,trayHold);
@@ -264,7 +316,7 @@ function careerFirstHalf(w){
 function careerInfo(v){
  const w=v.work??freshWork();
  const {jobs,history,personal,late}=careerState(w);
- const duty=w.slot<5&&!w.reason&&!['leave','off','return'].includes(v.fire?.mode);
+ const duty=workDuty(v,w);
  return {jobs,history,personal,late,unknown:(w.delayed||0)-personal-late,
   ...careerTally(jobs),untilReview:10-w.service%10,
   bonusEstimate:2*(8+careerGradeIndex(w))+careerFirstHalf(w),
@@ -327,6 +379,7 @@ function workCatTitle(w,name){
  return name+['','さん','検品主任','議事録係長','議事録係長','部長'][w.seen];
 }
 function workPlace(w){
+ if(workRest(w))return '休日';
  if(w.reason)return '有休';
  const planned=workWeek[w.slot];
  return w.switched?(planned==='在宅'?'出社':'在宅'):planned;
@@ -337,9 +390,9 @@ function workAvailable(v,duty){
 }
 function workInfo(v){
  const w=v.work??freshWork(),{slot,service,leave,accrued,reason,minutes,study}=w;
- const mode=v.fire?.mode,retired=mode==='off'||mode==='return',automatic=mode==='leave'&&slot<5;
+ const mode=v.fire?.mode,retired=mode==='off'||mode==='return',automatic=mode==='leave'&&!workRest(w);
  const place=retired?'退職中':automatic?'有休':workPlace(w);
- const duty=!retired&&!automatic&&slot<5&&!reason,credit=duty&&w.engaged;
+ const duty=workDuty(v,w),credit=duty&&w.engaged;
  const eligible=service-(w.delayed||0),grade=careerGradeIndex(w),a=w.career?.appointment;
  const base=retired?0:8+(a&&a.start>service?a.from:grade);
  const deduction=workDeduction(base,w.desk),salary=base-deduction;
@@ -351,8 +404,7 @@ function workInfo(v){
  const grant=credit&&accrued===9&&leave+booked<3?1:0;
  const available=workAvailable(v,duty),editSpent=v.editSpent??0;
  const relief=retired&&!fireNeedsHelp(v)?fireShort(v):0;
- const tomorrow=mode==='return'?'在宅':retired?'退職中':mode==='request'||mode==='leave'?
-  leave+grant<=Number(automatic)?'退職中':(slot+1)%7>=5?'休日':'有休':workBooking(w,v.day+1)?'有休':workWeek[(slot+1)%7];
+ const tomorrow=workFuture(v,v.day+1,{...w,grant,automatic,retired});
  return {...w,place,duty,credit,available,editSpent,remaining:Math.max(0,available-minutes-study-editSpent),
   relief,rentHelp:mode==='off'?relief*60:0,retired,automatic,
   gradeIndex:grade,closing,base,deduction,booked,salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
@@ -372,7 +424,7 @@ function workSpend(v,n){
 function workEngaged(v){
  if(['leave','off','return'].includes(v.fire?.mode))return;
  const w=v.work??freshWork();
- if(w.slot>=5||w.reason){
+ if(workRest(w)||w.reason){
   if(!v.company?.topic&&typeof companyRecord==='function')companyRecord(v,'care');
   return;
  }
@@ -389,7 +441,9 @@ function nextWork(v){
   if(w.gradeIndex!==letters.length)letter.grade=w.gradeIndex+1;
   letters.push(letter);
  }
- const next={...freshWork(),slot:w.retired?0:(w.slot+1)%7,service:w.service+Number(w.credit),
+ const plan=workDay(v,v.day+1);
+ const next={...freshWork(),...plan,service:w.service+Number(w.credit),
+  switched:w.tomorrow==='在宅'&&workWeek[plan.slot]==='出社',
   delayed:w.closing.delayed,
   reason:booked?.reason||'',plans:plans.filter(p=>p.day>v.day+1).map(x=>({...x})),
   leave:w.leave+w.grant-Number(w.automatic),accrued:w.retired?0:(w.accrued+Number(w.credit))%10,seen:w.seen,letters};
@@ -576,7 +630,7 @@ function validWork(v){
  if(!workTimeFields(v)||v.fire!==undefined&&(typeof validFire!=='function'||!validFire(v)))return false;
  if(w===undefined)return v.company===undefined&&(v.editSpent??0)<=workAvailable(v,true);
  if(!w||typeof w!=='object'||Array.isArray(w)||!Number.isSafeInteger(v.day))return false;
- const keys=Object.keys(freshWork()).concat(['delayed','plans','desk','career','sales'].filter(k=>Object.hasOwn(w,k)));
+ const keys=Object.keys(freshWork()).concat(['holiday','delayed','plans','desk','career','sales'].filter(k=>Object.hasOwn(w,k)));
  if(Object.keys(w).length!==keys.length||!keys.every(key=>Object.hasOwn(w,key)))return false;
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
  if(!whole(w.slot,6)||!whole(w.service,v.day-1)||!whole(w.accrued,9)||w.accrued>w.service||
@@ -585,13 +639,14 @@ function validWork(v){
   !['ready','shift','reply','done'].includes(w.phase)||
   !['','home','overtime'].includes(w.job)||!whole(w.minutes,workJobs[w.job]??0)||w.minutes%10||
   typeof w.reason!=='string'||w.reason!==''&&!Object.hasOwn(workReasons,w.reason))return false;
+ if(Object.hasOwn(w,'holiday')&&(!v.gameStart||!w.holiday||workDay(v,v.day).holiday!==w.holiday))return false;
  if(w.delayed!==undefined&&!whole(w.delayed,w.service))return false;
  if(!validCareer(v)||!validWorkLetters(v))return false;
  if(w.sales!==undefined&&(typeof validSales!=='function'||!validSales(v)))return false;
  if(w.plans!==undefined&&(!Array.isArray(w.plans)||w.plans.length+w.leave>3||
     w.plans.length>0&&v.fire&&v.fire.mode!=='on'||
     !w.plans.every((p,i)=>p&&Object.keys(p).length===2&&Number.isSafeInteger(p.day)&&
-     p.day>(i?w.plans[i-1].day:v.day)&&(w.slot+(p.day-v.day)%7)%7<5&&['personal','cat','clinic'].includes(p.reason))))return false;
+     p.day<=3000000&&p.day>(i?w.plans[i-1].day:v.day)&&((w.slot+(p.day-v.day)%7)%7<5||v.gameStart&&!workRest(workDay(v,p.day)))&&['personal','cat','clinic'].includes(p.reason))))return false;
  if(w.desk!==undefined){
   const d=w.desk;
   if(!d||Object.keys(d).length!==Object.keys(workLog({})).length+Number(d.migrated===true)||
@@ -604,14 +659,14 @@ function validWork(v){
      d.risk<d.visits*300-1e-6||d.risk>=(d.visits+1)*300||d.office&&workPlace(w)!=='出社'||
      d.watching&&!['shift','reply'].includes(w.phase))return false;
  }
- const duty=w.slot<5&&!w.reason&&!['leave','off','return'].includes(v.fire?.mode);
+ const duty=workDuty(v,w);
  const spent=w.minutes+w.study+(v.editSpent??0),appointment=w.career?.appointment;
  // If a pre-work appointment changes today's allocation after the player
  // already edited a video, keep the draft and clamp available time at zero.
  const beforeReport=duty&&careerReport(w)&&appointment.day===v.day&&
   spent===appointment.spent&&spent<=180+(v.freeBonus||0);
  if(!duty&&(w.engaged||w.switched||w.phase!=='ready'||w.job)||
-  w.reason&&(w.slot>=5||w.leave>=3)||w.leave+(w.plans?.length||0)+Number(!!w.reason)>Math.floor(w.service/10)||
+  w.reason&&(workRest(w)||w.leave>=3)||w.leave+(w.plans?.length||0)+Number(!!w.reason)>Math.floor(w.service/10)||
   w.seen>w.service+Number(w.engaged)||workPlace(w)==='在宅'&&w.phase==='reply'&&!w.seen||
   w.phase!=='ready'&&!w.engaged||
   Boolean(w.job)!==Boolean(w.minutes)||w.job&&w.phase!=='done'||

@@ -26,6 +26,20 @@ function careJob(d,i,day=s.day){
 function careLine(text,value,button=''){
  return '<div class="careRow"><span>'+text+'</span>'+button+'<strong>'+padPrint+(value?'＋'+value:'0個')+'</strong></div>';
 }
+// Reconstruct the last earned title from credited jobs. A missed animation
+// or an interrupted save must not require a second promotion or a read flag.
+function carePromotion(d,p){
+ if(p.level<=p.base)return '';
+ let points=0;
+ for(let i=0;i<d.jobs.length;i++){
+  points+=faceValue(d,i);
+  if(rankAt(p.base,Math.floor(points/cardSize),d.priorCards).level===p.level){
+   const day=jobDay(d.jobs[i])+'日目　';
+   return day+(p.level===2?'初昇格！ ゆっくりまばたき解禁':p.title+'に昇格！');
+  }
+ }
+ return '';
+}
 function careFront(d,p,day=s.day){
  const today=[];
  for(let i=d.jobs.length-1;i>=0&&jobDay(d.jobs[i])===day;i--)today.push(careJob(d,i,day));
@@ -39,8 +53,10 @@ function careFront(d,p,day=s.day){
  }else{
   top='<div class="logged">'+today.slice(0,2).map(({label,value,appeal})=>careLine(label+(value?'':' 完了'),value,appeal)).join('')+'</div>';
  }
+ const promotion=carePromotion(d,p);
  return '<div class="frontInner">'+top+
   '<div class="ownerRow"><span>'+p.title+'</span><div>スタンプ　<strong>'+p.filled+'</strong> / '+cardSize+'</div></div>'+
+  (promotion?'<div class="carePromotion">'+promotion+'</div>':'')+
   '<canvas width="480" height="388" id="careStamps" aria-hidden="true"></canvas>'+
   (today.length>2?btn('sheet-today','今日のお世話をすべて見る（'+today.length+'件）'+careArrow,'careMore'):
    '<div class="stampCat">スタンプ係　'+esc(s.name)+'</div>')+'</div>';

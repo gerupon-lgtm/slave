@@ -688,6 +688,14 @@ vm.runInNewContext(code+'\n('+function tests(){
  assert(hitsWand(restored,stick.tip));
  assert(hitsWand(restored,{x:stick.tip.x+stick.dx,y:stick.tip.y+stick.dy}));
  assert(!hitsWand(restored,{x:restored.cat.x,y:restored.cat.y-16}));
+ // A visitor or a meal does not make a resting toy disappear. Neither
+ // can be interrupted by tapping the toy, and carrying never draws a copy.
+ for(const state of [{meal:'eat'},{visit:{kind:'guest'}}]){
+  const busy={...restored,...state,life:{...restored.life,phase:'rest'}};
+  assert(wandOnFloor(busy));assert.deepEqual(floorWand(busy).tip,stick.tip);
+  assert(!hitsWand(busy,stick.tip));
+  busy.life.phase='carry';assert(!wandOnFloor(busy));
+ }
  move(restored,side.x,side.y,'food');run(restored,5);assert.equal(restored.scene,'food');
  assert.equal(restored.life.phase,'rest');assert(serve(restored));run(restored,17);
  assert.equal(restored.outcome,'stayed');

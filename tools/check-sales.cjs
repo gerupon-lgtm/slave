@@ -60,7 +60,7 @@ async function run(browser,width,height){
   await page.evaluate(()=>{
    s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
    started=true;fromTitle=false;settings.sound=false;
-   if(!chooseStart(s,'2026-04-17'))throw Error('日付');
+   if(!chooseStart(s,'2026-04-13'))throw Error('日付');
    if(!workChange(s,'change')||!workBegin(s,true))throw Error('始業');
    salesInit(s).week=27;
    Object.assign(salesPlan(s),{at:570,id:'memo'});

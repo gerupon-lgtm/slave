@@ -48,6 +48,7 @@ function chooseStart(v,start){
  v.gameStart=start;
  const date=gameDate(v),a=v.social,c=v.company,f=v.finance;
  if(!companyDate(date)){delete v.gameStart;return false}
+ if(typeof alignWorkCalendar==='function')alignWorkCalendar(v);
  if(typeof workAdoptSchedule==='function')workAdoptSchedule(v);
  // Retire only the unsolicited daily cushion. Preserve opened boxes and orders.
  if(v.house?.box==='sealed'){

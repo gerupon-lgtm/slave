@@ -212,7 +212,7 @@ function companyAction(id){
   '<p>今の私信と食事・招待の約束を取り消します。給与や猫との関係はそのままです。</p>'+
   officeButton('work','仕事の連絡だけにする','mint')+officeButton('mail','やめておく'));
  if(action==='invite')return companyPage('何日目に家へ招く？','<p>食事とは別の約束です。当日は玄関で迎えます。</p>'+
-  '<div class="workTimes">'+workWeek.map((_,i)=>officeButton('plan-'+(s.day+1+i),(s.day+1+i)+'日目<br>'+workWeek[(s.work.slot+1+i)%7])).join('')+'</div>'+
+  '<div class="workTimes">'+workWeek.map((_,i)=>officeButton('plan-'+(s.day+1+i),(s.day+1+i)+'日目<br>'+workPlan(s,s.day+1+i))).join('')+'</div>'+
   officeButton('mail','私信に戻る'));
  if(/^plan-\d+$/.test(action)){
   const day=Number(action.slice(5));

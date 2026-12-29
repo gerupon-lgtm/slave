@@ -150,12 +150,14 @@ function roomNotice(v){
  if(h.pace?.asking&&v.holding>0)return v.name+'が足もとを離れない。器は空っぽだ。';
  return '';
 }
-function reviewFrame(){
- settleQuizInvite(s);
- const invite=$('reviewInvite'),show=!!s.quizInvite&&!popup.open;
+function showQuizInvite(show){
+ const invite=$('reviewInvite');
  if(invite&&invite.hidden===show){
   invite.hidden=!show;invite.innerHTML=show?btn('join-quiz','挑戦する','mint'):'';
  }
+}
+function reviewFrame(){
+ settleQuizInvite(s);
  updateWink(s);trackClock(s);collectMoment(s);
 }
 

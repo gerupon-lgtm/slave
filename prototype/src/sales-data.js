@@ -44,7 +44,8 @@ function salesInit(v,random=Math.random){
  // count as a shift. Never move an assignment after the week was saved.
  let firstSlots=0;
  for(let i=w.slot,left=2-w.service;i<5&&left>0;i++){
-  if(i===w.slot?w.reason:workBooking(w,v.day+i-w.slot))continue;
+  const day=v.day+i-w.slot;
+  if(i===w.slot?w.reason:workBooking(w,day)||workRest(workDay(v,day)))continue;
   firstSlots|=1<<i;
   left--;
  }
@@ -53,7 +54,7 @@ function salesInit(v,random=Math.random){
 function nextSales(v){
  const w=v.work,p=w?.sales;
  if(!p)return;
- const reset=w.slot===6||['return','off'].includes(v.fire?.mode);
+ const reset=workDay(v,v.day+1).slot===0||['return','off'].includes(v.fire?.mode);
  return {...p,job:null,lap:false,special:false,plannedDay:0,week:reset?salesWeek(Math.random,w.slot===6?p.week:31):p.week,manager:reset?false:p.manager,
   warned:w.engaged&&w.service%10===9?false:p.warned};
 }

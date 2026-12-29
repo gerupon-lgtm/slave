@@ -543,7 +543,7 @@ function tryPawPause(s,random=Math.random){
  const l=s.life;
  if(s.target||s.intro||l.round<2||s.catTime<(l.pawReadyAt??0)||random()>=.11)return false;
  const pool=['Walk','Blank','Foot'];
- if(wandOnFloor(s)&&!l.cooldown)pool.push('Toy');
+ if(wandAvailable(s)&&!l.cooldown)pool.push('Toy');
  if(s.meal==='empty'&&dist(s.cat,bowl)>105)pool.push('Food');
  startPawPause(s,pool[Math.floor(random()*pool.length)],3+.95*random());
  return true;
@@ -633,8 +633,12 @@ function stopActivity(s){
 function carriedWand(s){
  return {x:s.cat.x+(s.life.right?23:-23),y:s.cat.y-13};
 }
+// Keep the toy in the room even when a meal or visit prevents picking it up.
 function wandOnFloor(s){
- return s.life&&s.life.phase!=='carry'&&['empty','done'].includes(s.meal);
+ return !!s.life?.wand&&s.life.phase!=='carry';
+}
+function wandAvailable(s){
+ return wandOnFloor(s)&&!s.visit&&['empty','done'].includes(s.meal);
 }
 // Use the same endpoints for rendering and for taps anywhere along the stick.
 function floorWand(s){
@@ -644,7 +648,7 @@ function floorWand(s){
  return {tip,sign,tilt,dx:sign*32*Math.cos(tilt),dy:32*Math.sin(tilt)};
 }
 function hitsWand(s,pt){
- if(!wandOnFloor(s)||(pt.x<75&&pt.y>114&&pt.y<174))return false;
+ if(!wandAvailable(s)||(pt.x<75&&pt.y>114&&pt.y<174))return false;
  const {tip,dx,dy}=floorWand(s);
  const k=clamp(((pt.x-tip.x)*dx+(pt.y-tip.y)*dy)/(dx*dx+dy*dy),0,1);
  const distance=dist(pt,{x:tip.x+k*dx,y:tip.y+k*dy});
@@ -1519,6 +1523,7 @@ function settle(s){
 }
 function resume(s,now){
  upgradeToy(s.toy);upgradeContact(s);
+ if(s.gameStart&&typeof alignWorkCalendar==='function')alignWorkCalendar(s);
  if(!s.saved)s.saved=now;
  if(now-s.saved>=72*3600000){s.reunion=true;s.reunionDays=Math.floor((now-s.saved)/86400000)}
  s.deferred=0;

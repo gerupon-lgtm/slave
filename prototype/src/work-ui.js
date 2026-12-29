@@ -30,17 +30,16 @@ function workDisplayDate(v,day){
  return v.gameStart?gameDate(v,day):socialDatePlus(gameDate(v),day-v.day);
 }
 function workWeekBar(w){
- let leave=w.leave+w.grant-Number(w.automatic);
  return '<ol class="workWeek" aria-label="今日から７日間の予定">'+workWeek.map((_,i)=>{
-  let place=i?workPlan(s,s.day+i):w.place;
-  if(i&&w.retired)place=s.fire.mode==='return'?workWeek[i-1]:'退職';
-  if(i&&['request','leave'].includes(s.fire?.mode)){
-   if(!leave)place='退職';
-   else if(place!=='休日'){place='有休';leave--}
-  }
-  if(place==='退職中')place='退職';
-  const date=i&&workDisplayDate(s,s.day+i);
-  return '<li'+(!i?' aria-current="date"':'')+'><small>'+(date?Number(date.slice(-2))+'日':i?s.day+i:'今日')+'</small>'+place+'</li>';
+  const day=s.day+i,date=workDisplayDate(s,day);
+  const place=i?workFuture(s,day,w):w.place;
+  const holiday=place==='休日'&&(i?workDay(s,day).holiday:w.holiday);
+  const text=holiday?'祝日':place==='退職中'?'退職':place;
+  const label=!i?'今日':date?Number(date.slice(-2))+'日':day;
+  const weekday=date?'日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()]:'';
+  return '<li'+(!i?' aria-current="date"':'')+(holiday?' class="holiday"':'')+
+   ' aria-label="'+workShortDate(s,day)+' '+place+(holiday?' '+esc(holiday):'')+'">'+
+   '<small>'+label+'</small>'+(weekday?'<span>'+weekday+'</span>':'')+text+'</li>';
  }).join('')+'</ol>';
 }
 function workScene(w,v=s){
@@ -95,7 +94,7 @@ function workRankLabel(w){
 // Passing the 9:00 change deadline does not finish a shift. The room can
 // still be waiting for a meal or another activity before workFrame takes over.
 function workToday(v,w=workInfo(v)){
- if(!w.duty)return {label:w.place};
+ if(!w.duty)return {label:w.place==='休日'&&w.holiday?'祝日　'+w.holiday:w.place};
  if(w.phase==='done')return {label:'勤務終了',hint:'本日の勤務は終了しました。'};
  if(w.phase!=='ready')return {label:w.place+(workLunch(v)?'　昼休み':'　勤務中')};
  const now=workClock(v);
@@ -108,14 +107,18 @@ function workToday(v,w=workInfo(v)){
 function workMenu(){
  const w=workInfo(s),before=!!workScheduleChange(s),shift=['shift','reply'].includes(w.phase);
  const employed=!s.fire||s.fire.mode==='on';
+ const eating=before&&typeof mealInProgress==='function'&&mealInProgress(s);
+ const away=w.place==='出社'&&!w.desk?.office;
+ const hint=eating?(away?(workClock(s)<510?'8:30に自動出発。食事中は待ちます。':'食べ終わったら自動で出発します。'):
+   '9:00に自動始業。食事中は待ちます。'):
+  w.place==='休日'&&w.holiday?esc(w.holiday)+'　基本給は満額です。':'時計とは別に、SNSや勉強に使えます。';
  let body='<div class="workTop">'+workBadge()+'<div><b>'+workShortDate(s,s.day)+'　'+w.place+'</b>'+
   '<span>今日の自由時間　残り '+w.remaining+'分</span></div></div>'+
-  '<small class="workBudget">時計とは別に、SNSや勉強に使えます。</small>'+workWeekBar(w);
+  '<small class="workBudget">'+hint+'</small>'+workWeekBar(w);
  if(typeof wallet==='function'&&wallet(s).offer)body+=btn('estate-transfer','上司から転勤の相談',before||shift?'mint':'sun');
  if(w.promotion||w.grant)body+='<p class="workHint">明朝　'+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
   // The phone pauses the room. Let the player return directly to the meal.
-  const eating=typeof mealInProgress==='function'&&mealInProgress(s);
   body+=row(workButton('change',w.place==='在宅'?'出社に変更':'在宅に変更'),
    w.leave&&employed?workButton('leave','今日の急な休み'):'')+
    (eating?btn('back',esc(s.name)+'が食事中　部屋に戻る'):workButton('start','始業まで進める','sun'));
@@ -195,13 +198,14 @@ function workDates(offset=1,from=0){
  let body='<small>使える有休 '+w.leave+'日　申請済み '+w.booked+'日</small>';
  for(let i=offset;i<offset+page;i++){
   const day=s.day+i,place=workPlan(s,day);
-  const text=workShortDate(s,day)+'　'+day+'日目　'+place;
+  const holiday=place==='休日'&&workDay(s,day).holiday;
+  const text=workShortDate(s,day)+'　'+(holiday?esc(holiday)+'（休）':day+'日目　'+place);
   body+=place==='休日'||from&&place==='有休'?'<p class="workRest">'+text+'</p>':
    workButton('plan-'+day+'-'+from,text+' ›',w.plans?.some(p=>p.day===day)?'mint':'');
  }
  const go=i=>'dates-'+i+'-'+from;
  body+=row(offset>1?workButton(go(offset-page),'‹ 前の４日'):'',workButton(go(offset+page),'次の４日 ›'))+
-  '<small>勤務日を選んで申請・変更。前の晩まで。</small>';
+  '<small>土日祝は休み。有休は前の晩までに申請。</small>';
  workPage(from?'変更先の勤務日':'勤務予定・有休の申請',body,false,'menu',()=>workDates(offset,from));
 }
 function workPlanPage(day,from=0,reason='personal'){
@@ -507,7 +511,7 @@ function deskMessage(w,d,lunch){
  if(typeof salesAvailable==='function'&&salesAvailable(s))return salesMessage(s,salesAvailable(s));
  if(workOvertime(s))return '上司「今日、もう１件だけお願いできる？」';
  if(d.risk)return '仕事に戻ってから '+Math.floor(d.focus/60)+' 分。連続60分でリセット。';
- if(!d.office&&s.fire?.mode==='on'&&s.fire.since===s.day&&workClock(s)<600)
+ if(!d.office&&s.fire?.mode==='on'&&workFirstBack(s,s.day)&&workClock(s)<600)
   return '上司「おかえり。'+(w.seen?workCatTitle(w,s.name)+'は元気か？':'また一緒に働けるね。')+'」';
  if(d.office&&s.company?.peer?.spoken===s.day&&workClock(s)<600)return companyPeer(s)+'「先日の会議の子、今日も元気ですか？」';
  if(!d.office&&w.sales?.special&&!w.sales.job&&workClock(s)>=840&&workClock(s)<900)

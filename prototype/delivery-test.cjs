@@ -1,7 +1,7 @@
 // Real orders, workday delivery, delayed unboxing, and old-save migration.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const files=['company','calendar','social','offer','fan-mail','privacy','nyasa','fire','watch','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
-new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
+new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v));
  const check=v=>assert(valid(copy(v)),'invalid on day '+v.day);
  const old=fresh();old.house.box='sealed';old.life.phase='toBox';
@@ -9,7 +9,7 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  const unpacked=fresh();unpacked.house.box='unpacked';
  assert(chooseStart(unpacked,'2026-01-01'));assert.equal(unpacked.house.box,'unpacked');check(unpacked);
  const order=(v,id='basket')=>installGoods(v,id,'',()=>.9,0,'packed',null,true);
- const v=fresh();assert(chooseStart(v,'2026-01-01'));check(v);assert.equal(v.house.box,'none');
+ const v=fresh();assert(chooseStart(v,'2026-01-05'));check(v);assert.equal(v.house.box,'none');
  assert(!inspect(v,'box'));assert(order(v));assert(!order(v));assert.equal(wallet(v).coins,8);
  const place=x=>x.closet.items[0].ship;
  assert.equal(place(v),'road');assert(!moveGoods(v,1,'put'));assert(!moveGoods(v,1,'open'));check(v);
@@ -67,7 +67,7 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  // A scheduled delivery is independent of shop orders and the work location.
  const windows=new Set();
  function parcelDayTwo(seed,shop=false){
-  const x=fresh();assert(chooseStart(x,'2026-01-01'));ensureGuests(x).seed=seed;
+  const x=fresh();assert(chooseStart(x,'2026-01-05'));ensureGuests(x).seed=seed;
   if(shop)assert(order(x));
   assert(tomorrow(x));x.age=12;assert.equal(scheduledVisitor(x),9);check(x);return x;
  }
@@ -114,4 +114,4 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  const fast=parcelDayTwo(26);assert(workBegin(fast,true)&&workEnd(fast));
  assert(slipAtDoor(fast));assert(tomorrow(fast,true));assert(!fast.guests.queue);check(fast);
  console.log('Family parcel windows, forecast, shift changes, mixed orders, receipt, timeout and skips OK');
-}.toString()+')()')(assert);
+}.toString()+')()')(assert,require('./src/holidays.json').holidays);

@@ -141,11 +141,11 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(s.flow.t,poured);assert.equal(JSON.parse(localStorage.getItem(key)).flow.t,poured);
  readResume();run(49);assert.equal(s.scene,'room');assert.equal(s.remaining,13);
  run(24);assert.equal(s.meal,'eat');assert(!dayEnabled());
- // Beside the bowl the food button carries the single meal status.
+ // The meal status explains both disabled controls, including the next-day button.
  const eatingPanel=$('panel').innerHTML;
  assert.match(eatingPanel,/data-act="food" disabled>.*食事中<\/button>/);
- assert.match(eatingPanel,/data-act="day" disabled>翌日へ/);
- assert.equal(eatingPanel.match(/食事中/g)?.length,1);
+ assert.match(eatingPanel,/data-act="day" disabled>翌日へ<small>食事中<\/small>/);
+ assert.equal(eatingPanel.match(/食事中/g)?.length,2);
  activate('day');assert(!popup.open);assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
  assert.equal(s.wait,val);activate('continue');assert(readingResume(s));activate('food');assert(!readingResume(s));run(320);

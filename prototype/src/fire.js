@@ -46,6 +46,10 @@ function fireMorning(v,info){
  f.help=0;f.choice=0;
  if(f.mode==='return'){
   f.mode='on';f.returns++;f.since=v.day;
+  if(workRest(w))note(v,'復職　今日は休日。次の勤務日は在宅でスタート。');
+ }
+ if(f.mode==='on'){
+  if(!workFirstBack(v,v.day))return;
   const crash=!!v.nyasa?.cool&&v.nyasa.paid!=='0';
   const text=f.returns>=4?'いつもの席、空けてあるよ。':
    crash&&f.returns===2?'おかえり。また暴落したの？':
@@ -73,7 +77,7 @@ function fireSchedule(v){
  const now=v.fire?.mode==='leave';
  let leave=w.leave+w.booked+(now?0:w.grant),i=now?0:1;
  while(leave>0){
-  const rest=(w.slot+i)%7>=5;
+  const rest=workRest(i?workDay(v,v.day+i):w);
   days.push(rest?'休日':'有休');
   if(!rest)leave--;
   i++;

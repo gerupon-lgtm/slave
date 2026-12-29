@@ -205,6 +205,8 @@ if design:
     # Keep existing references stable when the navigation notes precede UI01.
     navigation, = [page for page in screens if page.splitlines()[0].endswith('　画面の行き来と記録')]
     screens.remove(navigation)
+    # Release notes above the numbered UI chapters must not displace PDF pages.
+    screens = [page for page in screens if not page.startswith('## v0.')]
     model = sections(src.parent / 'data-model.md')
     api = sections(src.parent / 'api-design.md')
     task_file = src.parent / 'tasks.md'

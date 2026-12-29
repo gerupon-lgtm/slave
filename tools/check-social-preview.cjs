@@ -122,6 +122,9 @@ async function check(browser,crop){
  assert(await action('social-menu').isVisible()&&await action('phoneClose').isVisible());
  await tap('social-post-1');
  assert.equal(await frame(),preview,'article');
+ assert.match(await page.locator('#popup').textContent(),/現在の累計報酬.*夜の反響も含めて翌朝に入金/);
+ const summary=await page.evaluate(()=>({due:pendingGameIncome(s),html:overnightSummary()}));
+ assert.equal(summary.html.includes('SNS入金予定 ＋'+summary.due),summary.due>0);
  assert.equal(await page.locator('details[name=socialEdit]').count(),1);
  assert.equal(await page.evaluate(()=>s.social.posts.length),1);
  if(!crop){

@@ -3301,6 +3301,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    if(c.id==='seconds'){activate('food');step(2.7)}
    assert.equal(s.scene,'food');activate('serve');step(3.2);
    assert.equal(s.house.extraFood,1);assert.equal(s.meal,meal);assert.equal(s.remaining,was);
+   assert.match(flowCaption(s.flow),/器に/);
    assert.equal(s.contact.trust,trust);assert.deepEqual(s.diary.jobs,jobs);
    assert.equal(frameState(pose(s),s.day).house.extraFood,1);
    step(1.2);assert.equal(s.scene,'room');assert(!s.flow);
@@ -3463,6 +3464,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  const toast=()=>$('albumToast').innerHTML||'';
  activate('jump-pour');prepareUntil(s,()=>s.meal==='eat'&&!s.diary.stamp);
  hud();const mealHint=$('say').textContent;assert.equal(mealHint.split('\n').length,2);
+ assert.match(roomActions(),/data-act="day" disabled>翌日へ<small>食事中/);
  for(const id of Object.keys(endings)){
   witness(s,id);hud();checkCaption();
   if(s.diary.stamp){assert(!toast());for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(s,.04);hud();checkCaption()}
@@ -3713,6 +3715,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   };
   const original=weights(base);
   assert(original.hide<700&&original.hide>500);
+  const painted=v=>{
+   const save=g.fillText,labels=new Map();
+   try{g.fillText=(text,x,y)=>labels.set(text,{x,y});drawGuest(v)}
+   finally{g.fillText=save}
+   return labels;
+  };
   for(const [key,line] of Object.entries({hide:'',welcome:'お出迎え',sniff:'くんくん',ignore:'ぷいっ'})){
    const v=copy(base),a=v.visit;
    let j=0;
@@ -3722,7 +3730,18 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    tickVisit(v,.8);draw(v);assert(guestCaption(v,a).includes(line));
    const w=copy(v);resume(w,w.saved||1);assert(valid(w));
    assert.equal(w.visit.greeting,key);assert.equal(w.visit.approach,base.visit.approach);
-   tickVisit(w,.65);assert(!w.visit.entering);assert(guestStep(w,'bye'));
+   tickVisit(w,.65);assert(!w.visit.entering);
+   const next=copy(w),label=line||'隠れた！';
+   tickVisit(next,5);assert(painted(next).has(label));
+   const action=key==='hide'?String((next.visit.spot+1)%3):next.visit.phase==='special'?'act':'wait';
+   assert(guestStep(next,action));assert(!painted(next).has(label));
+   if(key==='hide'){
+    assert(guestStep(next,String(next.visit.spot)));
+    assert(!painted(next).has(label));
+   }else if(action==='act'){
+    assert(guestStep(next,'meet'));assert(!painted(next).has(label));
+   }
+   assert(guestStep(w,'bye'));
    assert.equal(w.guests.people[i].history.at(-1).greeting,key);
    assert.equal(w.guests.lastGreeting,key);
    const repeat=copy(base);repeat.guests.lastGreeting=key;
@@ -3738,6 +3757,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(startGuest(v,9,()=>.01));assert(guestStep(v,'open'));
   assert.equal(v.visit.greeting,undefined);assert(guestStep(v,'receive')&&guestStep(v,'bye'));
   assert.equal(v.guests.lastGreeting,'hide');assert(valid(v));
+  const best=checkState('stayed'),nickname='あいうえおかきくけこさし';
+  checks.find(c=>c.id==='guest-best').setup(best);
+  assert(changeGuest(best,1,nickname));assert(guestStep(best,'open'));tickVisit(best,2);
+  const band=painted(best);
+  assert(band.has(nickname)&&band.has('1回目')&&band.has('ぷいっ'));
+  assert(guestStep(best,'wait'));
+  const wait=painted(best);
+  assert(!wait.has('ぷいっ')&&wait.get('……').y+19<212-76);
+  tickVisit(best,2);
+  assert(painted(best).get('た、助けて…').y+19<224-76);
  }
 
  // The first six roles draw distinct personalities. A different visitor's

@@ -28,6 +28,11 @@
  position:absolute;inset:29.7% 11% 5%;color:#503339;display:grid;font-size:4.3cqw;font-weight:700;text-align:left;
 }
 #ownerCard .frontInner{grid-template-rows:23% 13.5% 53.5% 10%}
+#ownerCard .frontInner:has(.carePromotion){grid-template-rows:23% 13.5% 8% 45.5% 10%}
+#ownerCard .carePromotion{
+ display:grid;place-items:center;background:#ffe49e;color:#783d1b;text-align:center;
+ border-radius:6px;font-size:3.8cqw;line-height:1.1;
+}
 #ownerCard .emptyState,#ownerCard .logged,#ownerCard .skip{display:grid;grid-auto-rows:1fr;align-items:center}
 #ownerCard .emptyState{text-align:center;font-size:4.05cqw}
 #ownerCard .emptyState:has(.foodLink){grid-template-rows:36% 64%}
@@ -106,6 +111,8 @@
  #ownerCard .bannerText{top:0;left:0;width:100%;height:11%;background:#036a68;border-radius:8px 8px 0 0;font-size:16px}
  #ownerCard :is(.frontInner,.infoInner,.careNote,.recordList){inset:12% 5% 3%;font-size:14px}
  #ownerCard .frontInner{grid-template-rows:28% 14% 42% 16%}
+ #ownerCard .frontInner:has(.carePromotion){grid-template-rows:28% 14% 9% 33% 16%}
+ #ownerCard .carePromotion{font-size:13px}
  #ownerCard .careRow,#ownerCard .ownerRow span,#ownerCard .ownerRow strong,#ownerCard .careRow strong{font-size:15px}
  #ownerCard .careRow svg{width:15px;height:15px}
  #ownerCard .ownerRow{padding:0;margin:0}

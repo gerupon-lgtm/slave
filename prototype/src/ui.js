@@ -82,6 +82,7 @@ function display(k,html,phoneRoute){
     ['clinic','finance','work','offer','privacy','watch','fire','social','fan','nyasa'].includes(k))
   html+=btn('check-result','判定を見る','link');
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
+ popup.classList?.toggle?.('roomMenu',['mealChoice','careMenu','playMenu','gestureMenu','gripMenu','clinic','jigCrafts','jigChoose','jigRecords','jigHelp'].includes(k));
  if(typeof formatPhone==='function')formatPhone(k,phoneRoute);
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
  if(!popup.open)showDialog();
@@ -1087,7 +1088,7 @@ function roomActions(){
   action('pet',roomIcon('pet')+'なでる')+
   action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
-   action('day','翌日へ'+(!eating&&mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
+   action('day','翌日へ'+(mealInProgress(s)?'<small>食事中</small>':''),'mint',!dayEnabled()))+
   (hasPackage(s,'out')&&!locked?row(btn('goods-door','ドアをあける　置き配')):'')+livingScratcherButton(s)+(clawOffer()?row(clawBlocked(s)?'<button disabled>'+clawEntry()+'</button>':btn('clip-open',clawEntry(),'sun')):'');
 }
 function flowCaption({kind,t,extra}){
@@ -1097,9 +1098,9 @@ function flowCaption({kind,t,extra}){
   if(t<.72)return 'もう少しだけ。';
   if(t<2)return 'カラカラ、コロコロ。';
   if(s.flow?.sniffFood)return 'すん、すん……';
-  if(asksForSeconds(s)||s.meal==='return'&&!s.house.extraFood)return 'はい、お待たせ。';
-  if(s.meal==='done')return '……おなかいっぱいだそうです。';
-  return '下僕「ちょっと多かったかな……」';
+  if(asksForSeconds(s)||t>=flowCut.pour&&s.meal==='return'&&!s.house.extraFood)return 'はい、お待たせ。';
+  if(s.meal==='done')return '……おなかいっぱいだそうです。\n足した分は、器に残しておこう。';
+  return '下僕「ちょっと多かったかな……」\n残りは器に置いておこう。';
  }
  if(kind==='dusk')return t<2.55?'おやすみなさい。':t<owlStart?'':t<owlStart+owlLength?'ホッ、ホッ、ホッ、ホーゥ……':'';
  if(kind==='dawn'&&birthday(s)&&t>=1.3)return s.name+'が'+buildOf(s).label+'になりました。';
@@ -1497,6 +1498,8 @@ function hud(){
  // Preserve the descriptive status for screen readers. Eating instructions
  // stay visible below the canvas even when the crunch is already drawn.
  const caption=spoken==='カリカリ'?message.replace(/^カリカリ……。\n/,''):message;
+ // Only attach the quiz button to its own prompt, never to a higher priority notice.
+ if(typeof showQuizInvite==='function')showQuizInvite(!!s.quizInvite&&!!detail&&message===detail&&!popup.open);
  say.classList?.toggle('besideCat',floating||inBubble);
  if(say.textContent!==caption){
   if(jigDigit(s.jigsaw)&&caption===msg&&say.appendChild){

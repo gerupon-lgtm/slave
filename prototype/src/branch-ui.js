@@ -11,13 +11,16 @@ function branchCommitArrival(v){
 function branchAction(action,arg){
  if(!wallet(s).offer||s.relocation)return;
  if(privacyRequired(s))return housingMenu();
+ if(action==='hold'){
+  close();flash('転勤の相談は保留中。\n続きはスマホの「仕事」から。',3.5);hud();return;
+ }
  if(!financeCommit(v=>branchChoose(v,action,arg)))return;
  if(action==='decline'){close();hud();draw(s);return}
  const b=wallet(s),t=b.branch,local=branchLocal(b),place=local?'猫ヶ岳営業所':'街の営業所';
  const grade=branchGrade(s),target=branchTarget(t);
  const role=n=>workRanks[n]+'　日給 '+(8+n);
  const button=(a,label,style='')=>btn('estate-branch-'+a,label,style);
- const hold=btn('back','保留する'),decline=button('decline','今回は断る');
+ const hold=button('hold','保留する'),decline=button('decline','今回は断る');
  const later=row(hold,decline);
  const tile=(title,more)=>'<div class="branchCard"><b>'+title+'</b><span>'+more+'</span></div>';
  const free=min=>workTime(min+(s.freeBonus||0));

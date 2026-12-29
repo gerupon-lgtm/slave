@@ -318,7 +318,7 @@ function socialPosts(page=0,message=''){
   return p.status==='deleted'?socialBox(body):socialButton('post-'+p.id,body,'socialChoice');
  }).join('');
  socialPage('投稿と反響',socialNotice(message)+summary+
-  '<p>「翌日へ」で増えた分を精算します。</p>'+
+  '<p>夜の反響を加えて、翌朝まとめて入金。</p>'+
   (cards||'<p>最初の投稿を待っています。</p>')+socialPager('posts-',list.length,page)+socialButton('profile','プロフィール'),false,()=>socialPosts(page));
 }
 // A short receipt stays on one screen. Statistics and privacy controls
@@ -349,7 +349,8 @@ function socialArticle(id,message=''){
   '<div class="socialPosted">'+socialStrip(p,parts)+'</div>'+
   (p.text?'<p>'+esc(p.text)+'</p>':'')+socialButton('profile',esc(p.signature),'link')+
   socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
-   '<small>累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
+   '<small>現在の累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
+   (live?'<small>夜の反響も含めて翌朝に入金。</small>':'')+
    (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+
   '<details name="socialEdit"><summary>訂正・公開範囲・削除</summary>'+
   socialTextField(p)+(p.hidden?'<small>背景を隠しています。</small>':socialButton('crop-'+id,'背景を隠す（元に戻せません）'))+

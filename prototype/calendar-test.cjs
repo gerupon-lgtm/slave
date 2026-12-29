@@ -1,7 +1,7 @@
 // T422–424. Exercise the same save validation, private encounters and dates as the built game.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const files=['diary','company','calendar','social','offer','fan-mail','privacy','nyasa','fire','watch','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
-new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
+new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v));
  const check=v=>assert(valid(copy(v)),'invalid on day '+v.day);
  const t=Date.parse('2026-03-07T12:00:00Z'),h=3600000;
@@ -168,4 +168,4 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert.equal(c.reports.length,1);assert.equal(c.minutes.length,1);
  assert(!companyCalendar(u,c.date));check(u);
  console.log('T422–424 reunion, nap, DST, time zones, notices, private guest, weekly and daily reports OK');
-}.toString()+')()')(assert);
+}.toString()+')()')(assert,require('./src/holidays.json').holidays);

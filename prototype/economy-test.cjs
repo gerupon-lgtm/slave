@@ -1,7 +1,7 @@
 // Integration tests for the shared ledger and game-only SNS, markets and retirement.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const files=['company','calendar','social','offer','fan-mail','privacy','nyasa','fire','watch','finance','work','living','cat-appearance','jigsaw','claws','match','housing','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
-new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
+new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.js','utf8')).join('\n')+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v)),jan='2027-01-31',feb='2027-02-01';
  const freshCash=n=>{const v=fresh();v.budget={...wallet(v),coins:n};return v};
  const check=v=>assert(valid(copy(v)),JSON.stringify([v.day,v.fire,v.work?.service]));
@@ -95,4 +95,4 @@ new Function('assert',files.map(file=>fs.readFileSync(__dirname+'/src/'+file+'.j
  assert.equal(a.social.date,jan);assert.equal(a.social.report,null);
  assert.equal(coinsOnHand(a),0);check(a);
  console.log('Monthly pay and joint appearances, exact savings, SNS reserves, NYASA, DST, 180-day pause, travel and rollback OK');
-}.toString()+')()')(assert);
+}.toString()+')()')(assert,require('./src/holidays.json').holidays);

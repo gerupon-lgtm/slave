@@ -1,0 +1,77 @@
+// The same snapshot is embedded by build.py. No wall clock or network dependency.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const files=['diary','company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','clinic','finance','work','sales-data','living','cat-appearance','jigsaw','claws','match','housing','branch','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
+const source=files.map(f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8')).join('\n');
+new Function('assert','jpHolidays',source+'\n('+function verify(){
+ const copy=v=>JSON.parse(JSON.stringify(v));
+ function start(iso){
+  const v=fresh('ごま');
+  assert(chooseStart(v,iso));assert(valid(copy(v)));return v;
+ }
+ function night(v){
+  const forecast=workInfo(v).tomorrow;
+  assert(tomorrow(v,true));assert(valid(copy(v)),'save on '+gameDate(v));
+  assert.equal(workInfo(v).place,forecast,'forecast for '+gameDate(v));
+ }
+ const y=start('2026-12-30');
+ assert.deepEqual(Array.from({length:7},(_,i)=>workPlan(y,i+1)),['在宅','出社','休日','休日','休日','在宅','出社']);
+ for(const place of ['在宅','出社','休日','休日','休日','在宅','出社']){
+  const w=workInfo(y);assert.equal(w.place,place);
+  if(w.duty){assert(workBegin(y,true));assert(workEnd(y))}
+  else{
+   assert.equal(w.available,360);assert.equal(w.paid,8);
+   assert(!workScheduleChange(y));assert(!workChange(y,'change'));assert(!workBegin(y,true));
+   workEngaged(y);assert(!workInfo(y).credit);assert(!salesPlan(y));
+  }
+  night(y);
+ }
+ assert.equal(y.work.service,4);assert.equal(y.work.accrued,4);assert.equal(wallet(y).coins,58);
+ assert.equal(holidayName('2026-05-06'),'振替休日');
+ assert.equal(holidayName('2026-09-22'),'国民の休日');
+ assert.equal(holidayName('2027-03-22'),'振替休日');
+ const sun=start('2027-03-21');
+ assert.equal(sun.work.holiday,'春分の日');night(sun);assert.equal(sun.work.holiday,'振替休日');night(sun);assert.equal(workInfo(sun).place,'出社');
+ const far=start('2100-01-01');
+ assert.equal(workInfo(far).place,'在宅');night(far);assert.equal(workInfo(far).place,'休日');
+ // Accrue actual PTO, then run through a holiday week from Friday.
+ const may=start('2026-04-16');
+ while(gameDate(may)<'2026-05-01'){
+  if(workInfo(may).duty){assert(workChange(may,'start'));assert(workChange(may,'finish'))}
+  night(may);
+ }
+ assert.equal(may.work.service,10);assert.equal(may.work.leave,1);
+ const day=may.day;
+ for(let i=1;i<=5;i++)assert(!planLeave(may,day+i));
+ assert(planLeave(may,day+6));assert(!planLeave(may,day+5,'cat',day+6));
+ assert.equal(workPlan(may,day+6),'有休');assert(valid(copy(may)));
+ const leave=copy(may);assert(fireChoice(leave,'apply'));
+ assert.deepEqual(fireSchedule(leave).days,['休日','休日','休日','休日','休日','有休']);
+ for(let i=1;i<=5;i++){
+  night(leave);night(may);
+  assert.equal(leave.work.leave,1);assert.equal(workInfo(leave).automatic,false);
+  assert.equal(workInfo(may).place,'休日');assert.equal(workInfo(may).booked,1);
+ }
+ night(may);night(leave);assert.equal(workInfo(may).place,'有休');assert(workInfo(leave).automatic);
+ night(leave);assert.equal(leave.fire.mode,'off');assert.equal(leave.work.service,10);
+ // Reinstatement starts on schedule. The first Web meeting waits until Thursday.
+ const back=start('2026-04-30');assert(fireChoice(back,'apply'));night(back);
+ assert(fireChoice(back,'return'));assert.equal(workPlan(back,back.day+6),'在宅');
+ for(let i=1;i<=5;i++){
+  night(back);assert.equal(back.fire.mode,'on');assert(!workInfo(back).duty);
+  assert.equal(workInfo(back).paid,8);assert(!back.log.some(x=>x.includes('復職　上司')));
+ }
+ night(back);assert.equal(gameDate(back),'2026-05-07');assert.equal(workInfo(back).place,'在宅');
+ assert.equal(back.log.filter(x=>x.includes('復職　上司')).length,1);
+ assert(workBegin(back,true));assert(!back.work.desk.office);assert(workEnd(back));night(back);
+ assert.equal(back.log.filter(x=>x.includes('復職　上司')).length,1);
+ // A shift already in progress and its pay survive migration. Release a legacy
+ // booking on a newly recognised day off, only once and without reenrolling.
+ const old=copy(may);old.work.slot=0;old.work.reason='';old.work.plans=[{day:old.day+2,reason:'cat'}];
+ assert(workChange(old,'start'));assert(valid(copy(old)));
+ for(let i=0;i<2;i++){
+  resume(old,Date.now());assert.equal(old.work.phase,'shift');assert.equal(old.work.leave,1);
+  assert.deepEqual(old.work.plans,[]);assert(valid(copy(old)));
+ }
+ assert(workEnd(old));night(old);assert.equal(workInfo(old).place,'在宅');
+ console.log('Game calendar, pay, substitute holidays, booked leave, retirement, return and legacy saves OK');
+}.toString()+')()')(assert,require('./src/holidays.json').holidays);

@@ -548,7 +548,8 @@ function cameraView(v){
 let lastView='',viewOwner,blend;
 function drawLive(now){
  const view=cameraView(s);
- if(viewOwner!==s||s.flow)blend=null;
+ // A kit has labels baked into the canvas. Don't blend them over the room.
+ if(viewOwner!==s||s.flow||s.visit||view==='jigsaw'||view==='boxStory'||lastView==='jigsaw'||lastView==='boxStory')blend=null;
  else if(lastView&&view!==lastView&&!reduceMotion()){
   // Finger and pet are the same close-up. Keep hand motion in step with its button.
   const hand=view==='finger'&&lastView==='pet'||lastView==='finger'&&view==='pet';
@@ -631,6 +632,12 @@ function loop(now){
   const reply=s.life.napReply,replyTime=reply?.t;
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   const captionBusy=stampCaptionBusy(now);
+  // A queued announcement may temporarily replace a live invitation.
+  // Give the player the rest of the nine seconds when the prompt returns.
+  if(s.quizInvite&&$('reviewInvite').hidden){
+   s.quizInvite+=dt;
+   s.life.pause=Math.max(s.life.pause,s.life.time+s.quizInvite-s.catTime);
+  }
   while(dt>0){const step=Math.min(dt,.04);tick(s,step,!!press?.catTap,captionBusy);dt-=step}
   if(s.clip){
    const a=s.clip;

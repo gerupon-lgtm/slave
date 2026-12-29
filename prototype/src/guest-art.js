@@ -424,6 +424,23 @@ function guestWelcomeCat(v,a,step){
  shadow(x,y,23,4);
  cat(x,y,frame,.54*lifeSize(v),right,ageOf(v));
 }
+// Once the entrance caption gives way to dialogue, keep the reaction in
+// the existing band until the first action. No extra timers or saved flags.
+function guestBand(v,a,count){
+ const hiding=a.phase==='hide',left=hiding?135:10,top=hiding?288:10;
+ const name=guestName(v,a.i),turn=count+'回目';
+ const initial=!a.entering&&!a.found&&a.miss<0&&(hiding||a.phase===guestIndoor(a));
+ const reaction=initial&&{welcome:'お出迎え',sniff:'くんくん',ignore:'ぷいっ',hide:'隠れた！'}[a.greeting];
+ // The band stays clear of all three search spots, even with a long nickname.
+ const twoLines=!!reaction&&(name.length>5||count>99);
+ block(left,top,213,twoLines?54:34,midnight);
+ if(twoLines)printLabel(name,left+106,top+16,15,cream,194);
+ const title=twoLines?turn:name+'　'+turn,y=top+(twoLines?38:17);
+ if(reaction){
+  printLabel(title,left+69,y,15,cream,120);
+  printLabel(reaction,left+172,y,15,gold,62);
+ }else printLabel(title,left+106,y,15,cream,194);
+}
 function drawGuest(v){
  const a=v.visit,{phase:m,i,t}=a,p=visitPerson(v,a),type=p.type;
  const hiding=m==='hide',holding=['hold','happy'].includes(m),close=m==='near',meet=m==='meet';
@@ -434,7 +451,8 @@ function drawGuest(v){
  const y=entry?137:close&&type===2?176:224;
  g.save();g.imageSmoothingEnabled=false;
  const inside=arriving?0:entering?(hiding&&a.spot===1?smooth(t,.77,1.31):step):entry?0:1;
- guestRoom(v,!arriving&&(entry||entering&&step<.88),teacher||roller?0:i===11||i===9?96:entry?136:209-78*inside,entry?208:181+31*inside);
+ const ownerX=teacher||roller?0:i===11||i===9?96:entry?136:209-78*inside,ownerY=entry?208:181+31*inside;
+ guestRoom(v,!arriving&&(entry||entering&&step<.88),ownerX,ownerY);
  if(arriving){
   if(!a.absent)visitorShade();
   arrivalBell(a);
@@ -504,8 +522,9 @@ function drawGuest(v){
    block(hand-8,top,16,22,'#ffae5d');r(hand-6,top+4,12,4,cream);
    if(type===0||type===4)block(hand-15,top+15,8,7,gold);
   }
-  if(lap)bubble('た、助けて…',263,94);
-  if(m==='watch')bubble('……',143,180);
+  // Keep the tail above the speaker's whole 80px sprite.
+  if(lap)bubble('た、助けて…',x,y-106);
+  if(m==='watch')bubble('……',ownerX,ownerY-106);
  }
  if(i>=9){
   block(10,10,245,36,cream);
@@ -515,9 +534,6 @@ function drawGuest(v){
    g.drawImage(peopleSheet,(16+i-9)*80,112,72,13,51,15,144,26);
   }
   printLabel(p.count+'回目',224,28,13,ink,48);
- }else{
-  const left=hiding?135:10,top=hiding?288:10;
-  block(left,top,213,34,midnight);printLabel(guestName(v,i)+'　'+p.count+'回目',left+106,top+17,15,cream,194);
- }
+ }else guestBand(v,a,p.count);
  g.restore();
 }

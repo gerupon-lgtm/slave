@@ -16,7 +16,7 @@ async function run(browser,width){
  await page.evaluate(quiet=>{
   s=adoptKitten('もなか','yarn','female','female');enterRoom(s);
   started=true;fromTitle=false;
-  if(!chooseStart(s,'2026-04-17'))throw Error('日付設定');
+  if(!chooseStart(s,'2026-04-13'))throw Error('日付設定');
   if(!workChange(s,'change'))throw Error('勤務変更');
   salesInit(s).week=quiet?0b01010:0b10101;
   s.clock=510*60;close();workFrame(0);

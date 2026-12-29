@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.129.1'
+version = '0.130.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -54,7 +54,11 @@ tracks = sorted((src / 'music').glob('*.mp3')) + karuta_tracks
 (dest / 'music').mkdir(exist_ok=True)
 for track in tracks:
     shutil.copyfile(track, dest / 'music' / track.name)
-model = read('diary.js')+'\n'+read('company.js')+'\n'+read('watch.js')+'\n'+read('calendar.js')+'\n'+read('social.js')+'\n'+read('offer.js')+'\n'+read('fan-mail.js')+'\n'+read('privacy.js')+'\n'+read('nyasa.js')+'\n'+read('fire.js')+'\n'+read('clinic.js')+'\n'+read('finance.js')+'\n'+read('work.js')+'\n'+read('sales-data.js')+'\n'+read('living.js')+'\n'+read('cat-appearance.js')+'\n'+read('jigsaw.js')+'\n'+read('claws.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('branch.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
+# Keep the Japanese holiday snapshot inside both standalone and PWA builds.
+holidays = json.loads(read('holidays.json'))
+assert holidays['schemaVersion'] == 1 and holidays['recordCount'] == len(holidays['holidays'])
+holiday_table = json.dumps(holidays['holidays'], ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+model = 'const jpHolidays='+holiday_table+';\n'+read('diary.js')+'\n'+read('company.js')+'\n'+read('watch.js')+'\n'+read('calendar.js')+'\n'+read('social.js')+'\n'+read('offer.js')+'\n'+read('fan-mail.js')+'\n'+read('privacy.js')+'\n'+read('nyasa.js')+'\n'+read('fire.js')+'\n'+read('clinic.js')+'\n'+read('finance.js')+'\n'+read('work.js')+'\n'+read('sales-data.js')+'\n'+read('living.js')+'\n'+read('cat-appearance.js')+'\n'+read('jigsaw.js')+'\n'+read('claws.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('branch.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
 drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('scratch-art.js')+'\n'+read('moment-art.js')+'\n'+read('guest-art.js')+'\n'+read('jigsaw-art.js')+'\n'+read('claw-art.js')+'\n'+read('plane-art.js')+'\n'+read('box-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
 def karuta_page(home=False):
     # The main game supplies its own coat atlas, music and result sounds.

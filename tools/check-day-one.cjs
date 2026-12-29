@@ -65,10 +65,21 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
     const issues=[];
     for(const [mode,show] of Object.entries({
      simple:()=>phoneAction('phoneSimple'),apps:()=>phoneAction('phoneAll'),
-     empty:()=>card(),detail:()=>card(undefined,'info'),history:()=>card(undefined,'history')
+     empty:()=>card(),detail:()=>card(undefined,'info'),history:()=>card(undefined,'history'),
+     promoted:()=>{
+      // A player returning after a promotion sees both the unlock and the
+      // carried-over paw prints without replaying the award animation.
+      const before=s.diary;
+      s.diary=newDiary();
+      s.diary.jobs=['1food','1door','1box','1tray','1water','1toy','1snack','1service','1returning','1pet','1laprest','1hold','1sand','1sleep','1plate','2food','2water','2tray'];
+      card();
+      if(!document.querySelector('.carePromotion')?.textContent.includes('2日目　初昇格！ ゆっくりまばたき解禁')||
+         document.querySelector('.ownerRow strong').textContent!=='3')issues.push('promotion');
+      s.diary=before;
+     }
     })){
      show();
-     for(const el of document.querySelectorAll('#popup,.phoneStart,#ownerCard,.frontInner,.infoInner,.recordList,.cardStage,.phoneMoment,.appTile,.cardActions')){
+     for(const el of document.querySelectorAll('#popup,.phoneStart,#ownerCard,.frontInner,.infoInner,.recordList,.cardStage,.carePromotion,.phoneMoment,.appTile,.cardActions')){
       if(el.clientHeight&&(el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2))
        issues.push([mode,el.id||el.className,el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth]);
      }
@@ -78,6 +89,6 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    assert.deepEqual(faults,[],w+'x'+h+' '+JSON.stringify(faults));
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS two app views, saved choice, delayed SNS, 0 stamps, 5 jobs, capture return, pause, first salary and 7 layouts');
+  console.log('PASS two app views, saved choice, delayed SNS, 0 stamps, 5 jobs, promotion recall, capture return, pause, first salary and 7 layouts');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

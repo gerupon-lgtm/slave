@@ -99,10 +99,12 @@ function fireSchedulePage(){
 function fireReturnPage(){
  if(s.fire?.mode!=='off')return fireMenu();
  const w=workInfo(s),short=fireShort(s);
+ const first=firstWorkAfter(s,s.day+1);
+ const when=first===s.day+1?'明日':'明日から復職。'+workShortDate(s,first);
  firePage('復職するには','<div class="fireCard">'+workBadge()+'<div><b>'+w.rank+'に復職</b><small>基本給 '+(8+w.gradeIndex)+' コイン／日</small></div></div>'+
   '<p>勤務実績 '+w.service+'日'+(w.nextRank?'　'+w.nextRank+'まであと '+w.untilRank+'勤務日':'')+
   '<br>有休０日　次の付与まで10勤務日</p>'+
-  '<p>明日は在宅勤務の予定。始業前なら出社に変更できます。初めの給料は復職した日の翌朝です。</p>'+
+  '<p>'+when+'は在宅勤務の予定。始業前なら出社に変更できます。初めの給料は復職した日の翌朝です。</p>'+
   '<p>今夜の家賃 '+dwelling(s).rent+' のうち '+(dwelling(s).rent-short)+' を支払い'+
   (short?'、不足 '+short+' は免除。管理会社の手伝いはありません。':'ます。')+'</p>'+
   fireBtn('book-'+short,'無料で復職を申し込む','sun')+fireBtn(fireReviewDay===s.day?'rent':'menu','まだ決めない'));
