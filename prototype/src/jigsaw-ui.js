@@ -34,14 +34,16 @@ function jigPanel(a){
 function jigCaption(a){
  if(a.phase==='countdown'){
   const digit=jigDigit(a);
-  return (jigKit(a)?'部品':'ピース')+'の場所を覚えよう'+(digit?'　'+digit:'');
+  const tip=jigKit(a)?'部品の場所を覚えよう':'左下のお手本を長押しで拡大';
+  return tip+(digit?'　'+digit:'');
  }
  if(a.phase==='ready'&&a.stolen>=0&&jigKit(a))return '部品の端を引いて取り返そう。\n胴を手前に引いたら「今！」で離そう。';
+ const h=jigHands.get(a);
+ if(h?.kind==='sample')return 'お手本を拡大中　離すと再開';
  if(a.phase==='spectate'&&!a.notice){
   const kit=jigKit(a);
   return '下僕「……楽しそうだね？」\n'+(kit?'今のうちに「'+kit[a.done.length].name+'」を！':'今のうちに急いではめよう！');
  }
- const h=jigHands.get(a);
  if(a.phase==='carry'){
   if(a.drop)return '落とした！ すぐ指を離そう！';
   if(h?.kind==='cat'&&h.held>0)return h.held>=jigReleaseAt?'今！ 指を離そう！':'「今！」で指を離そう。';

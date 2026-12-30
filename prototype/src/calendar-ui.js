@@ -71,7 +71,8 @@ function noticeAction(id){
   (awards?btn('work-honors-'+(s.work.career.history.length-1),'賞状を見る　'+awards.titles[0]+'　›'):'')+
   (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
-   x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
+   x.key==='fire'&&x.active?btn('fire-menu','退職後の家計を試算する','mint'):
+   x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
   (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+
   btn('notice-list','一覧へ')+btn('back','部屋に戻る','link'));
 }

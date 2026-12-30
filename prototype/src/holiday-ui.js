@@ -62,7 +62,7 @@ function holidayMenu(){
   pendingDeliveries(s).length?'先に、届いた荷物を確認しよう。':
   !holidayEligible(s)?'今の用事が終わったら、のんびりしよう。':'';
  display('holiday',heading('お休み、どう過ごす？')+
-  (blocked?'<p>'+blocked+'</p>':btn('holiday-next','夕方までのんびり','mint'))+
+  (blocked?'<p>'+blocked+'</p>':btn('holiday-next',holidayNoonAhead(s)?'のんびり過ごす':'夕方まで進む','mint'))+
   btn('holiday-review','今日を振り返る')+btn('back','部屋に戻る','link'));
 }
 function holidayAdvanceRoom(){
@@ -77,7 +77,7 @@ function holidayAdvanceRoom(){
    btn('back','部屋に戻る'));
  }
  if(step==='parcel')flash('ピンポーン！　シロネコ急便です。',3);
- if(step==='quiet')flash('いつのまにか、夕方。\n静かな一日だった。',3);
+ if(step==='quiet')roomFeed().afternoon='いつのまにか、夕方。\n'+holidayMemory(a);
  if(step==='busy')flash('ひと区切りついたら、のんびりしよう。',2);
  lastPanel='';save();draw(s);hud();
 }
@@ -250,7 +250,7 @@ function holidayHud(){
  const clean=a.phase==='tidy',done=a.phase==='done',mess=a.phase==='evening'&&a.mess;
  const label=clean||done?'お片づけ　'+[1,2,4].filter(bit=>a.tidy&bit).length+' / 3':
   (noon?'お昼':'夕方')+'　'+holidayNames[a.hobby];
- $('topControls').inert=true;$('camera').disabled=true;
+ $('topControls').inert=true;$('camera').disabled=false;
  $('skipGuide').hidden=$('reviewInvite').hidden=$('firstPost').hidden=true;
  $('roomTools').hidden=$('ribbon').hidden=true;
  $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
@@ -260,9 +260,20 @@ function holidayHud(){
  if(changed){say.textContent=message;fitCaption(say)}
  panel.inert=false;panel.style.opacity='1';
  const busy=noon&&holidayBusy(a,u);
- const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase,a.turn,a.reply,busy].join();
+ const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase].join();
+ // A reply only changes the hobby button. Keep the other touch targets
+ // connected even if a fingertip is down when the animation ends.
+ const trying=noon&&!a.invite&&holidayPastimes[a.hobby];
+ const attemptLabel=trying&&(busy&&a.hobby==='song'?'● 録音中':trying.turns[(busy?a.turn:holidayNextTurn(a))-1][0]);
  if(changed||lastPanel!==key)stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
- if(lastPanel===key)return;
+ if(lastPanel===key){
+  if(trying){
+   const action=panel.querySelector('[data-act="holiday-try"]');
+   if(action.disabled!==busy)action.disabled=busy;
+   if(action.textContent!==attemptLabel)action.textContent=attemptLabel;
+  }
+  return;
+ }
  lastPanel=key;
  panel.setAttribute('data-scene','holiday');
  const button=(id,text,style='')=>btn('holiday-'+id,text,style);
@@ -271,10 +282,7 @@ function holidayHud(){
  else if(done)extra=button('accept','パズルを始める','mint');
  else if(mess)extra=button('clean','自分で片づける','mint');
  else if(a.invite&&noon)extra=button('accept',a.invite==='puzzle'&&s.puzzleResume?'パズルの続きへ':holidayInvites[a.invite],'mint');
- else if(noon&&holidayPastimes[a.hobby]){
-  const turn=busy?a.turn:holidayNextTurn(a);
-  extra=button('try',busy&&a.hobby==='song'?'● 録音中':holidayPastimes[a.hobby].turns[turn-1][0],'mint');
- }
+ else if(trying)extra=button('try',attemptLabel,'mint');
  else if(a.hobby==='read'){
   const link=holidayBooks[a.book][3],title={food:'ごちそうを見る',fire:'家賃を試算する',closet:'収納を見る'}[link];
   if(noon&&a.page==='page')extra=button('read','続きを読む','mint');
@@ -283,5 +291,5 @@ function holidayHud(){
  panel.innerHTML='<div class="holidayHeading">'+label+'</div>'+
   (extra?row(extra):'')+
   row(noon?button('next','夕方まで進む',extra?'':'sun'):'',button('room',clean||mess?'おまかせ':'部屋に戻る'));
- if(busy)panel.querySelector('[data-act="holiday-try"]').disabled=true;
+ if(trying&&busy)panel.querySelector('[data-act="holiday-try"]').disabled=true;
 }

@@ -574,6 +574,13 @@ function kitBoard(a,h,m,name){
  }
 }
 function jigTrayScale(a){return a.order.length===25 ? .74 : a.order.length===16 ? .66 : .72}
+function jigGrid(a,n,stroke){
+ for(let i=0;i<a.order.length;i++){
+  const q=jigCell(i,a);
+  g.save();g.translate(q.x,q.y);jigPath(i,n);
+  g.strokeStyle=stroke;g.lineWidth=1.2;g.stroke();g.restore();
+ }
+}
 function drawJigsaw(a,name,best){
  // Keep the complete example and the original tray visible until play starts.
  if(a.phase==='countdown')a={...a,phase:'ready'};
@@ -595,23 +602,24 @@ function drawJigsaw(a,name,best){
   }
  }else printLabel(a.done.length+' / '+count,201,20,16,cream);
  block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
- printLabel(['inspect','won'].includes(p)?jigTimeText(jigElapsed(a)):'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
+ printLabel(h?.kind==='sample'?'一時停止':['inspect','won'].includes(p)?jigTimeText(jigElapsed(a)):'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
  if(a.picture==='plane'){planeBoard(a,h,m,name);g.restore();return}
  if(jigKit(a)){kitBoard(a,h,m,name);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.
  block(145,52,180,181,'#874637');block(145,50,180,180,'#ffce82');
  r(152,57,166,166,ink);r(154,59,162,162,'#295665');
- for(let i=0;i<count;i++){
-  const q=jigCell(i,a);
-  g.save();g.translate(q.x,q.y);jigPath(i,n);g.strokeStyle='#73a19b';g.lineWidth=1.2;g.stroke();g.restore();
- }
+ jigGrid(a,n,'#73a19b');
  block(4,239,352,119,'#884947');block(4,236,352,119,'#f8dba3');
  if(a.picture==='treat')r(n===5?6:80,238,n===5?348:274,115,'#cf9369');
  if(n===5){
   block(8,241,64,68,cream);g.drawImage(jigCard(a.picture),11,246,58,58);
  }else{
-  r(78,242,2,107,'#bd815a');printLabel('お手本',42,254,13,ink);
+  r(78,242,2,107,'#bd815a');printLabel(jigPauses(a)?'お手本 ＋':'お手本',42,254,13,ink,64);
   block(8,268,66,66,cream);g.drawImage(jigCard(a.picture),11,271,60,60);
+ }
+ if(n===5&&jigPauses(a)){
+  block(6,240,15,15,ink,cream);
+  r(9,246,9,2,cream);r(12,243,2,9,cream);
  }
  const completed=p==='won'||p==='inspect';
  if(completed||p==='ready'&&!a.done.length)g.drawImage(jigCard(a.picture),154,59);
@@ -642,6 +650,14 @@ function drawJigsaw(a,name,best){
    g.strokeStyle=gold;g.lineWidth=5;g.stroke();g.restore();
   }
   jigPiece(a,a.order[h.slot],x,y,jigLoad(a,h.slot).z,true);
+ }
+ if(h?.kind==='sample'){
+  // At full size each feature sits directly over its matching cell. Keep
+  // the tray visible so the player can compare loose pieces and positions.
+  block(145,50,180,180,gold);
+  r(152,57,166,166,ink);
+  g.drawImage(jigCard(a.picture),154,59);
+  jigGrid(a,n,'rgba(36,30,54,.27)');
  }
  if(p==='won'){
   const verdict={sand:'砂をかけられた',rub:'お気に入り',paw:'念入りに確認',ignore:'興味なし'}[a.verdict];

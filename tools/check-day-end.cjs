@@ -31,8 +31,22 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await p.locator('#popup .homeView').waitFor();
   await tap('menu');await shot('title-settings');
   assert(await p.evaluate(()=>$('titleBehind')?.inert&&!!$('titleBehind').querySelector('canvas')&&!$('titleBehind').querySelector('[data-act]')));
+  await p.setViewportSize({width:1280,height:937});
+  const centered=()=>p.evaluate(()=>Math.abs(popup.getBoundingClientRect().left+popup.offsetWidth/2-innerWidth/2)<2);
+  assert(await centered(),'settings above title');
+  await tap('credits');assert(await centered(),'credits above title');await tap('menu');
+  await p.setViewportSize({width:412,height:784});
   await tap('prefs-display');await tap('back');await tap('back');
   assert(await p.evaluate(()=>menu==='title'&&!$('titleBehind')));
+  // Both the title and the story come from the game day of the report.
+  // A newer event must not change a page already written.
+  const reports=await p.evaluate(()=>{
+   const v={log:['3日目　'+holidayMemory({hobby:'puzzle'}),'4日目　'+holidayMemory({hobby:'quiet',quietReason:'sleep'})]};
+   return [1,2,3,4].map(day=>companyReportNote(v,{kind:'care',day}));
+  });
+  assert.equal(new Set(reports.map(([title])=>title)).size,4);
+  assert.match(reports[2][1],/運んできた/);
+  assert.match(reports[3][1],/うとうと/);
   await p.evaluate(()=>{
    close();started=true;fromTitle=false;settings.sound=false;settings.hints=false;
    s=adoptKitten('そら','yarn','female','female');enterRoom(s);chooseStart(s,'2026-12-29');

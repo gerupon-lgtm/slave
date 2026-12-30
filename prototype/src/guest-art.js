@@ -447,11 +447,12 @@ function drawGuest(v){
  const arriving=m==='arrive',entering=!!a.entering,entry=a.door,after=m==='after',teacher=after&&i===6;
  const u=smooth(t,0,1),step=smooth(t,.34,1.26);
  const roller=i===4&&!entering&&(m==='special'||after),lap=close&&type===4;
- const x=entry?313:close&&type===2?196:251+(meet&&type===1?-22*u:meet&&type===5?14*u:close&&type===4?12*u:0);
- const y=entry?137:close&&type===2?176:224;
+ const windowPair=close&&type===2;
+ const x=entry?313:windowPair?251-46*u:251+(meet&&type===1?-22*u:meet&&type===5?14*u:close&&type===4?12*u:0);
+ const y=entry?137:windowPair?224-64*u:224;
  g.save();g.imageSmoothingEnabled=false;
  const inside=arriving?0:entering?(hiding&&a.spot===1?smooth(t,.77,1.31):step):entry?0:1;
- const ownerX=teacher||roller?0:i===11||i===9?96:entry?136:209-78*inside,ownerY=entry?208:181+31*inside;
+ const ownerX=teacher||roller?0:i===11||i===9?96:entry?136:209-78*inside-(windowPair?35*u:0),ownerY=entry?208:181+31*inside;
  guestRoom(v,!arriving&&(entry||entering&&step<.88),ownerX,ownerY);
  if(arriving){
   if(!a.absent)visitorShade();
@@ -490,12 +491,12 @@ function drawGuest(v){
   const meetX=[194,159,186,172,186,163,173,169,174][type];
   const waitingX=a.result==='apart'?meetX:115;
   const cx=m==='photo'&&!a.rare?190:
-   close?waitingX+((type===2?148:lap?x-10:x-17)-waitingX)*u:
+   close?waitingX+((windowPair?153:lap?x-10:x-17)-waitingX)*u:
    m==='watch'||m==='quiet'?waitingX:m==='away'?205-90*u:
    meet?startX+(meetX-startX)*u:
    delivered?meal?240+30*u:i===9?279:244:
    entry?i===11?276:254:roller?118:teacher?146+58*u:m==='return'?204:after&&i===7?155-59*u:m==='special'&&i===7?155:179;
-  const cy=close&&type===2?246-88*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:lap?226:246;
+  const cy=windowPair?246-86*u:meet&&i===7?286-40*u:after&&i===7?246+40*u:entry?delivered?meal?267:210:i===11?198:226:lap?226:246;
   const emerge=a.found&&(m==='special'||meet&&i<3&&!a.gift);
   const pyCat=item&&item.kind!=='parcel'?Math.min(cy,228):cy;
   if(emerge&&u<1)guestSearchCat(v,a,1-u,cx,pyCat,true);

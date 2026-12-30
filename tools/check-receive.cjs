@@ -8,6 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const errors=[];
   p.on('pageerror',e=>{console.error(e.message,e.stack?.slice(0,300));errors.push(e.message)});
   p.setDefaultTimeout(5000);
+  p.setDefaultNavigationTimeout(60000);
   const run=code=>p.evaluate(code);
   await p.route('http://localhost/**',route=>{
    const f=new URL(route.request().url()).pathname;
@@ -18,12 +19,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const shadow=p.locator('#receiveHost'),tap=id=>shadow.locator('#'+id).tap();
   // The raised dark nose is an 8/6/4 pixel triangle above the neutral nose.
   const chinRaised=()=>shadow.locator('canvas').evaluate(el=>{
-   const data=el.getContext('2d').getImageData(168,90,20,7).data;
+   // Head y is 89 ± 1 at rest. Head and muzzle rise by 3 each, so
+   // a winning nose begins at 89–91, a neutral one at 95–97.
+   const data=el.getContext('2d').getImageData(168,89,20,5).data;
    const ink=(x,y)=>{
     const i=(20*y+x)*4;
     return data[i]===39&&data[i+1]===28&&data[i+2]===50;
    };
-   for(let y=0;y<5;y++)for(let x=4;x<=16;x++){
+   for(let y=0;y<3;y++)for(let x=4;x<=16;x++){
     if([4,3,2].every((half,row)=>{
      for(let j=-half;j<half;j++)if(!ink(x+j,y+row))return false;
      return !ink(x-half-1,y+row)&&!ink(x+half,y+row);
@@ -63,11 +66,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await tap('sound');
   assert(await run("settings.sound&&!canListen('my-tsurugi')"));
   await run("Math.random=()=>.1");await tap('start');await run("Math.random=()=>.5");
-  await p.waitForFunction(()=>s.match.receive.stage==='hold');
+  // Reserve the first serve before waiting on asynchronous audio decoding.
+  // Otherwise a slow start can leave the first ball unguarded.
+  await tap('treat');
+  await p.waitForFunction(()=>s.match.receive.stage==='hold'&&s.match.receive.treat==='shown');
   await p.waitForFunction(()=>music.track==='my-tsurugi'&&settings.heard?.includes('my-tsurugi'));
   assert(await run("s.match.receive.mode==='mix'&&s.match.receive.nextMouse===6"));
   await checkBar();
-  await tap('treat');await p.waitForFunction(()=>s.match.receive.treat==='shown');await shot('nyaru');
+  await shot('nyaru');
   await tap('pause');
   assert(await run("!music.track&&(()=>{let v=structuredClone(s);let b=v.match.receive;b.lives=3;for(const k of ['catPoints','skill','drill','mouseOn','mouseWins','shot','drillHigh','footBeat','tailSide','lastTravel'])delete b[k];if(!valid(v))return false;delete b.points;delete b.nextMouse;return valid(v)})()"));
   assert(await run("valid(s)&&s.match.receive.stockCount===0&&s.match.receive.treat==='shown'&&experiencedGames(s).includes('ball')&&save(true)"));
@@ -152,6 +158,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await tap('start');
    await run(outcome==='miss'?'walkCourt(0,1,[41])':'walkCourt(1,0,[41])');
    assert.equal(await run('s.match.receive.stage'),outcome);
+   // A clean pass and then a miss previously displayed two winners at once.
+   if(outcome==='pass'){
+    const afterMiss=await p.evaluate(()=>{
+     walkCourt(0,1);
+     const root=$('receiveHost').shadowRoot,round=s.match.receive;
+     return [round.points,round.catPoints,root.getElementById('toast').textContent,root.getElementById('hint').textContent];
+    });
+    assert.deepEqual(afterMiss,[1,1,'取り逃し　猫に１点','惜しい！']);
+    await shot('point-on-each-side');
+   }
    await tap('pause');await tap('back');
   }
   // A moderate cross-court shot should beat the cat after drawing it wide.

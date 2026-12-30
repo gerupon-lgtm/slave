@@ -64,7 +64,11 @@ function upwardEyes(){
   }
 }
 
-function replyBlink(t){
+function replyBlink(t,linger=false){
+ if(linger){
+  const blink=u=>smooth(u,0,.32)-smooth(u,.87,1.18);
+  return blink(t-.16)+blink(t-1.51);
+ }
  const blink=u=>smooth(u,0,.38)-smooth(u,.64,1.04);
  return blink(t-.34)+blink(t-1.55);
 }

@@ -122,10 +122,18 @@ async function check(browser,crop){
  assert(await action('social-menu').isVisible()&&await action('phoneClose').isVisible());
  await tap('social-post-1');
  assert.equal(await frame(),preview,'article');
- assert.match(await page.locator('#popup').textContent(),/現在の累計報酬.*夜の反響も含めて翌朝に入金/);
+ assert.match(await page.locator('#popup').textContent(),/累計報酬 [0-9]+コイン.*夜の反響も含めて翌朝に入金/);
  const summary=await page.evaluate(()=>({due:pendingGameIncome(s),html:overnightSummary()}));
  assert.equal(summary.html.includes('SNS入金予定 ＋'+summary.due),summary.due>0);
- assert.equal(await page.locator('details[name=socialEdit]').count(),1);
+ await fits('social-manage-1',true);await snap('article');
+ const headline=await page.locator('.socialSummary b').textContent();
+ await tap('social-manage-1');await snap('manage');
+ assert.equal(await page.locator('.socialManage h3').textContent(),headline);
+ assert(await action('social-private-1').isVisible()&&await action('social-erase-1').isVisible());
+ await page.locator('#popup .phoneTop button:first-child').tap();
+ assert.equal(await frame(),preview,'return from management');
+ await tap('social-posts-0');await tap('social-post-1');
+ assert.equal(await frame(),preview,'reopen from list');
  assert.equal(await page.evaluate(()=>s.social.posts.length),1);
  if(!crop){
   // A fresh picture can still be prepared after publishing. The decision

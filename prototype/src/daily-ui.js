@@ -402,7 +402,7 @@ function houseCaption(msg){
  if(s.action==='box'||s.action==='door')return 'てくてく……';
  if(h.box==='unpacked'&&dist(s.p,boxAt)<111&&m==='rest')return (h.sofaPillow?'替えカバーだ。':'クッションだ。')+'もう一度、箱をタップ。';
  if((m==='rest'||m==='boxWait')&&h.box==='placed'&&dist(s.p,boxAt)<112)return floorPillow(h)?'クッションを箱の横へ。少し離れてみよう。':'空き箱を置いた。少し離れてみよう。';
- return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':'……開けて？'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
+ return ({toDoor:'とことこ。',doorWait:h.door==='shut'?(s.life.time<doorReach.start?'にゃあ〜。':s.life.time<doorReach.down?'取っ手に前足を伸ばしている。':s.life.time<doorReach.glance?'……開けて？':'こちらを、ちらっ。'):'じーっ。',inHall:'ちょっと、そこまで。',turnAway:'下僕「……通らないの？」',
  toBox:'とことこ。',boxWait:'すん、すん……。',boxJump:'ぴょんっ。',boxOut:'ぴょんっ。',inBox:h.sofaPillow||h.goodsBox?'下僕「やっぱり箱か……」':'下僕「クッションは……？」',pastBox:'すたすた。',silent:'……。'})[m]||msg;
 }
 function dailyAction(id){
@@ -438,7 +438,7 @@ function promotionSound(){
 }
 function stampAudio(){
  const a=s.diary.stamp;
- if(!a||!canStamp(s)||press?.catTap){
+ if(!a||!canStamp(s)||firstMealPromotion(s)||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
   currentStamp=null;return;
  }

@@ -342,7 +342,16 @@ const jigHoldTime=.4;
 function jigReturn(a){
  a.origin=jigPose(a);jigPhase(a,'return');jigHands.delete(a);
 }
+// A peek lives only as long as the pointer/key. It must not change the
+// selected tile or become a permanent pause when a saved game is resumed.
+function jigPeek(a){
+ if(!jigPauses(a)||jigHands.has(a))return false;
+ jigHands.set(a,{kind:'sample'});
+ return true;
+}
 function jigDown(a,pt,ms,random=Math.random){
+ // The 25-piece tray has one extra row immediately below the sample.
+ if(pt.x>=5&&pt.x<72&&pt.y>=239&&pt.y<(a.order.length===25?311:348)&&jigPeek(a))return;
  if(!jigCanMove(a)||jigHands.has(a))return;
  // After the first reaction, leave the assembly hint in place between moves.
  if(a.phase==='manual')planeManualRead.add(a);
@@ -388,7 +397,7 @@ function jigDown(a,pt,ms,random=Math.random){
 }
 function jigMove(a,pt,ms){
  const h=jigHands.get(a);
- if(!h||!jigCanMove(a))return;
+ if(!h||h.kind==='sample'||!jigCanMove(a))return;
  const d=dist(pt,h.pt),dt=Math.max(8,ms-h.ms);
  const speed=1000*d/dt;
  h.ms=ms;h.pt=pt;
@@ -445,7 +454,7 @@ function jigUp(v,pt,ms){
 }
 function tickJigsaw(v,dt){
  const a=v.jigsaw;
- if(a.phase==='ready'||a.phase==='lost')return;
+ if(a.phase==='ready'||a.phase==='lost'||jigHands.get(a)?.kind==='sample')return;
  a.t=Math.min(90,a.t+dt);a.notice=Math.max(0,a.notice-dt);
  if(a.phase==='countdown'){
   if(a.t>=jigCountdown-1e-8){

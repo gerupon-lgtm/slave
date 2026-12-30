@@ -891,32 +891,42 @@ function drawRoomInterior(s){
  sparrow(l,t,roomWindow(s));
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
 }
-// A short, interruptible rest-day greeting. The cat stays where yesterday's
-// meal brought it. Its ordinary glance / approach plays before this gesture.
+// Show a first stretch or yawn while the morning light comes in. Even
+// immediate feeding leaves a glimpse of the day off. Yesterday's meal
+// still controls the first greeting, then the other gesture can follow.
 // A cat who came to greet the owner first walks back to the dish. Do not
 // replace the approach or hold up a player who starts breakfast immediately.
 const holidayWakeStart=v=>v.prior==='called'?8.5:v.prior==='selfReturn'?2.8:v.prior==='stayed'?1.9:.65;
-const holidayStretchTime=4.4;
+const holidayStretchTime=5.5;
+function holidayWakeTime(v){
+ // The dawn clock stops at the cut. Join it to the room clock without
+ // changing the time available for breakfast or yesterday's greeting.
+ const first=v.flow?.kind==='dawn'?v.flow.t-flowLength.dawn:v.age;
+ if(first<.62)return first+1.83;
+ return (v.age-holidayWakeStart(v))*2.45/holidayStretchTime;
+}
 function holidayWake(v){
  if(typeof holidayMorning!=='function'||!holidayMorning(v)||
-   v.target||v.action||v.flow||v.visit||v.chore||v.holding||v.quiz||v.quizInvite||
+   v.target||v.action||v.flow&&v.flow.kind!=='dawn'||v.visit||v.chore||v.holding||v.quiz||v.quizInvite||
    v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.house.flehmen)return;
+ const stretch=(v.day+v.name.length)%2;
+ if(v.age<.62&&dist(v.cat,bowl)<=2&&holidayWakeTime(v)>=0)return stretch?'yawn':'stretch';
  if(v.prior==='called'&&(!v.visiting||v.cue>0))return v.visiting&&v.cue>.2&&v.cue<1.8?'stay':'';
  if(dist(v.cat,bowl)>2)return;
  const elapsed=v.age-holidayWakeStart(v);
  if(elapsed<0||elapsed>=holidayStretchTime+2)return;
- if(elapsed<holidayStretchTime)return (v.day+v.name.length)%2?'stretch':'yawn';
+ if(elapsed<holidayStretchTime)return stretch?'stretch':'yawn';
  return v.prior==='called'?'':'stay';
 }
 function holidayWakeArt(s,wake){
  const {x,y}=s.cat,right=x<s.p.x;
- const t=(s.age-holidayWakeStart(s))*2.45/holidayStretchTime;
+ const t=holidayWakeTime(s);
  shadow(x,y,28*lifeSize(s),5);
  if(wake==='stretch'){
   roomPounce(s.cat,right,t,true);
  }else{
   const open=smooth(t,.25,.94)-smooth(t,1.45,2.14);
-  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-roomCatScale:roomCatScale,roomCatScale);
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-roomCatScale:roomCatScale,roomCatScale*(1+.08*open));
   g.drawImage(coatSheet(catStyle),0,0,152,136,-77,-127,152,136);
   slowBlinkFace(smooth(t,.08,.55)-smooth(t,1.75,2.32));silentFace(open);
   g.restore();

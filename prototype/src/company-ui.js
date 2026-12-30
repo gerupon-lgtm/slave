@@ -48,15 +48,51 @@ function companyMenu(){
  }
  companyPage('会社の手帳',html,true);
 }
+// Read the same game day's diary for both the list and the full report.
+// Do not add new fields to old saves or infer a visit from today's room.
+const companyCareNotes=[
+ companyNotes.care,
+ ['猫の予定表','次のお休みは何をしよう。まずは、あの子の予定を聞いておかないと。'],
+ ['休憩のお手本','休み方なら、あの子に教わるのが一番かもしれない。'],
+ ['ふたりの時間','一緒に過ごす時間は、どうしてこんなに短いんだろう。']
+];
+function companyReportNote(v,item){
+ const kind=item.kind;
+ if(!['care','office','home'].includes(kind))return companyNotes[kind];
+ const prefix=item.day+'日目　';
+ const lines=new Set(v.log.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length)));
+ if(kind==='office'){
+  const trace=[...lines].find(line=>line.startsWith('ただいま。'));
+  if(trace)return ['留守番のあとで',esc(trace)];
+ }
+ if(kind==='care'&&typeof holidayMemory==='function'){
+  const hobbies={read:'本選びは猫まかせ',puzzle:'行方不明の１枚',plane:'箱と飛行機',tv:'猫の好きな番組',
+   photo:'選べない写真',sketch:'うちのモデルさん',song:'鼻歌と合いの手',stretch:'ストレッチの先生'};
+  for(const [hobby,title] of Object.entries(hobbies)){
+   for(const reply of ['watch','join','']){
+    const memory=holidayMemory({hobby,reply,mess:hobby==='read'&&!reply});
+    if(lines.has(memory))return [title,esc(memory)];
+   }
+  }
+  for(const [quietReason,title] of [['sleep','お昼寝につられて'],['hide','お茶の時間'],['','ごろごろ日和']]){
+   const memory=holidayMemory({hobby:'quiet',quietReason});
+   if(lines.has(memory))return [title,esc(memory)];
+  }
+ }
+ if(kind==='care')return companyCareNotes[(item.day-1)%companyCareNotes.length];
+ if(!(item.day%2))return kind==='home'?['机の下の特等席','次は、足もとに座布団を置いてみよう。来てくれるかな。']:
+  ['帰り道の楽しみ','玄関を開けたら、どんな顔をするかな。帰りはつい早足になる。'];
+ return companyNotes[kind];
+}
 function companyArchive(daily,page){
  const list=(daily?s.company.reports:s.company.minutes).slice().reverse();
  const kind=daily?'reports':'minutes';
  const first=page*6;
  if(first&&first>=list.length)return companyMenu();
  let html=list.length?'':'<p class="workScene">'+(daily?'仕事や猫との時間の続きは、ゲームの翌日のお楽しみ。':
-  'Web会議に猫が映った週の記録を、ゲームの月曜にまとめます。')+'</p>';
+  'Web会議に猫が映ったら、<br>翌週の月曜に議事録が届きます。')+'</p>';
  for(const item of list.slice(first,first+6)){
-  const label=daily?companyNotes[item.kind][0]:esc(item.title)+'の議事録';
+  const label=daily?companyReportNote(s,item)[0]:esc(item.title)+'の議事録';
   html+=officeButton(daily?'report-'+item.date:'week-'+item.monday,
    '<small>'+(daily?item.date:item.monday+' の週')+(item.read?'':'　未読')+'</small>'+label);
  }
@@ -69,7 +105,7 @@ function companyRead(action){
  const list=s.company[key],item=list.find(x=>(daily?'report-'+x.date:'week-'+x.monday)===action);
  if(!item)return companyMenu();
  if(!item.read&&!financeCommit(v=>companyChange(v,action)))return;
- const notes=companyNotes[item.kind];
+ const notes=companyReportNote(s,item);
  const words=daily?'<small>'+item.date+' の日報　'+item.day+'日目の続き</small><p class="workScene">'+notes[1]+'</p>':
   '<small>'+item.monday+' からの１週間</small><div class="workTop">'+workBadge()+
   '<div><b>会議出席 '+item.count+'回</b><span>居眠り '+item.naps+'回</span></div></div>'+

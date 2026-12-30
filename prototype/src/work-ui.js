@@ -140,7 +140,7 @@ function workMenu(){
   if(c.manager)body+='<small>責任者　あと'+c.dutyLeft+'勤務日'+(c.report?'　今日は本社報告 −60分':'')+'</small>';
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
-  '<small>給与 '+w.salary+'　手当 '+w.extra+'　賞与 '+w.bonus+
+  '<small>給与 '+w.salary+'　手当 '+w.extra+'　賞与 '+w.bonus+'（コイン）'+
   (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+' コイン</b>':'')+'</small>'+
   workButton('more','会社の手帳・その他　›','link');
  workPage('仕事',body,true);

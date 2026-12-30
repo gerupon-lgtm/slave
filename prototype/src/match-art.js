@@ -573,14 +573,18 @@ function drawRollBall(s){
  const size=lifeSize(s),progress=smooth(t,.34,rollArrives),start=x+side*26*size;
  const goal=rollGoal(s),walking=t>rollFetch&&dist(s.cat,goal)>1;
  const take=t>rollFetch&&!walking?smooth(t,challengeDuration-.66,challengeDuration-.18):0;
- const bx=start+(s.p.x-side*18-start)*progress-side*8*size*take,by=y+(goal.y-y)*progress;
- shadow(bx,by,10,3);drawYarnBall(bx,by-8,side*(4*Math.PI*progress-take),.68);
+ const bx=start+(s.p.x-side*rollToe-start)*progress-side*8*size*take,by=y+(goal.y-y)*progress;
+ shadow(bx,by,12,3);
+ // Keep the ball in front of a nearby cat until the paw reaches down.
+ const ball=()=>drawYarnBall(bx,by-10,side*(4*Math.PI*progress-take),.82);
  if(t>rollFetch&&!walking){
+  ball();
   reachPose(x,y,t,s.life.right,Math.abs(bx-x),-7,smooth(t,challengeDuration-.97,challengeDuration-.66));
  }else{
   shadow(x,y+1,25,4);
   const frame=walking?8+Math.floor(t*13)%4:t<.56?21+Math.floor(6*t):Math.floor(t*3)%8;
   cat(x,y,frame,roomCatScale,walking?goal.x>x:s.life.right);
+  ball();
  }
  if(t>=rollArrives)bubble(t>rollFetch?'……':'にゃっ',x,y-78);
 }

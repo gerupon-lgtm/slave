@@ -37,7 +37,7 @@ function verify(){
  assert.match(popup.html,/01\/02（土） 1日目　＋6コイン/);
  cashMornings(1);
  assert.match(popup.html,/16 → 22 コイン/);
- assert.match(popup.html,/給与（１日分）<\/span><b class="income">＋8コイン/);
+ assert.match(popup.html,/給与（1日分）<\/span><b class="income">＋8コイン/);
  assert.match(cashRows([[1,1,'2026-12-31','salary',7,'給与（遅刻15分 −1）',0]]),/給与（遅刻15分 −1）.*＋7コイン/);
  s=normal;
  for(const item of list){
@@ -58,7 +58,7 @@ function verify(){
     assert.equal(coinsOnHand(s),38);assert(tomorrow(s,true));
     assert.equal(s.finance.pockets[0].coins,24);assert(!s.finance.rules[0].active);
     cashHistory();
-    assert.match(popup.html,/給与（１日分）<\/span><b class="income">＋8コイン/);
+    assert.match(popup.html,/給与（1日分）<\/span><b class="income">＋8コイン/);
     assert.match(popup.html,/家賃<\/span><b class="bill">−2コイン/);
    }
    if(key==='earnings'){

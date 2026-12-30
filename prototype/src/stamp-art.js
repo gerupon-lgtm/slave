@@ -206,12 +206,13 @@ function drawStamp(s){
    g.globalAlpha=smooth(t,at,at+rankFade)*(1-smooth(t,at+rankFade+rankHold,stampDuration(d)));
    noticeBox(36,18,288,54,midnight,'#e5c581');
    medal(68,43,1.12);
-   printLabel('Lv.'+rank.level+'　'+rank.title,196,45,20,gold,215);
+   printLabel((rank.level===2?'初昇格！':'Lv.'+rank.level)+'　'+rank.title,196,45,20,gold,215);
   }
   g.restore();return;
  }
  g.globalAlpha=cardOpacity(t,at);
- const caption=shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):next?'あと'+left+'個で昇格！':'最高位に到達！';
+ const caption=shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):
+  a.roll&&slot<rank.filled?'繰り越し '+rank.filled+'個':next?'あと'+left+'個で昇格！':'最高位に到達！';
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);
  if(compact){

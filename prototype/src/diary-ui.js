@@ -5,7 +5,10 @@ function diaryCapture(v,image){
  observeDay(v,Date.now());
  const o=v.observations,c=o.current;
  if(c.date!==calendarDate(Date.now(),calendarZone()))return '日付を確認してください。前の日記はそのままです。';
- const frame=['room','hug'].includes(v.scene)&&!v.flow&&!v.visit&&!v.chore&&!v.quiz&&!v.thrill&&
+ // Hobby props and poses are drawn over the room by a separate scene.
+ // Use the existing size-limited stage snapshot for those frames.
+ const hobby=typeof holidayActive==='function'&&holidayActive(v);
+ const frame=!hobby&&['room','hug'].includes(v.scene)&&!v.flow&&!v.visit&&!v.chore&&!v.quiz&&!v.thrill&&
    !v.relocation&&!v.house.flehmen&&!watchOffice(v)?pose(v):null;
  let media;
  if(frame&&validRoomFrames([frame])){
@@ -17,6 +20,7 @@ function diaryCapture(v,image){
    const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
    ctx.drawImage(image,0,0,360,360);
    media={image:canvas.toDataURL('image/webp',.9)};
+   if(hobby)media.holiday=true;
   }catch{return '写真をアルバムに残せませんでした。'}
  }
  const old={actors:c.actors.map(x=>({...x})),count:c.count,selected:c.selected};

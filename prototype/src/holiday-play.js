@@ -6,7 +6,7 @@ const holidayBooks=[
  ['猫が喜ぶ晩ごはん','肉球の印は、どのページ？','全部に押してある。','food'],
  ['小さな部屋の収納術','使わない箱は片づけて……','「使ってます」だそうです。','closet'],
  ['猫と暮らすための資産運用','まずは家賃を計算。','おやつ代の欄に、大きな肉球。','fire'],
- ['猫に好かれる距離感','ときにはひとりの時間を。','読んでる間に、ひとり大運動会！','tidy']
+ ['猫に好かれる距離感','ときにはひとりの時間を。','あれ、さっきまで隣にいたのに。','tidy']
 ];
 const holidayInvites={puzzle:'パズルを始める',plane:'飛行機を作る',ball:'ラリーに挑戦',karuta:'カルタで遊ぶ',dojo:'道場で勝負'};
 // Each turn has a button, a short lead-in and the two possible reactions.
@@ -67,6 +67,7 @@ function restoreHolidayPlay(v){
  if(!valid||a.hobby==='quiet'&&a.phase||a.phase==='noon'&&!a.noon||['evening','tidy','done'].includes(a.phase)&&!a.evening)delete v.holidayPlay;
  else if(a.day!==v.day||!holidayToday(v)||!holidayActive(v))a.phase='';
  if(a&&a.standing!==undefined&&(a.hobby!=='tv'||!a.phase||a.standing!==true))delete a.standing;
+ if(a?.quietReason!==undefined&&(a.hobby!=='quiet'||!['sleep','hide'].includes(a.quietReason)))delete a.quietReason;
  if(a?.reply!==undefined&&(!a.noon||!Object.hasOwn(holidayPastimes,a.hobby)||!['join','watch'].includes(a.reply)))delete a.reply;
  if(a?.turn!==undefined&&(!a.reply||![1,2,3].includes(a.turn)))delete a.turn;
 }
@@ -92,6 +93,9 @@ function holidayEligible(v){
   !debris(v.kitchen)&&!v.action&&!v.quizInvite&&!dojoOffer(v)&&!v.house.flehmen&&!inLap(v)&&!outside(v.life.phase)&&
   !v.house.helping&&!pendingDeliveries(v).length&&!v.life.cartonLeft;
 }
+function holidayNoonAhead(v){
+ return workClock(v)<=720&&!(v.holidayPlay?.day===v.day&&v.holidayPlay.noon);
+}
 function holidayNext(v,a){
  const now=workClock(v),slots=[];
  const add=(at,type)=>slots.push({at:Math.max(now,at),type});
@@ -103,7 +107,7 @@ function holidayNext(v,a){
  const q=v.offer?.current;
  if(!a.meeting&&q?.phase==='dates'&&q.hold===v.day)add(660,'meeting');
  if(!a.peer&&companyInvite(v))add(840,'peer');
- if(!a.noon&&now<=720)add(720,'noon');
+ if(holidayNoonAhead(v))add(720,'noon');
  add(1020,'evening');
  return slots.sort((a,b)=>a.at-b.at)[0];
 }
@@ -133,12 +137,18 @@ function holidayAdvance(v,roll=Math.random){
  }
  if(type==='parcel'){advanceOrders(v);return type}
  if(type==='meeting'||type==='peer'){a[type]=true;return type}
- if(asleep(v.life)||isHidden(v))a.hobby='quiet';
+ // A quiet afternoon can also be a random choice. Remember only what
+ // actually happened at the stop, even if a later visitor wakes the cat.
+ const reason=isHidden(v)?'hide':asleep(v.life)?'sleep':'';
+ if(reason){
+  a.hobby='quiet';a.quietReason??=reason;
+ }
  if(type==='evening'&&!a.noon)a.skipped=true;
  a[type]=true;a.phase=type;
  if(a.hobby==='quiet'){
   a.phase='';
   if(type==='noon')return holidayAdvance(v,roll);
+  note(v,holidayMemory(a));
   return 'quiet';
  }
  if(typeof tuckAwayStamp==='function')tuckAwayStamp(v.diary);
@@ -158,6 +168,11 @@ function holidayFeature(v){
  return v.social?.posts.findLast(p=>p.channel===3&&p.status==='public'&&p.views>=1000)||null;
 }
 function holidayMemory(a){
+ if(a.hobby==='quiet'){
+  if(a.quietReason==='sleep')return '起こさないようにしてたら、私までうとうと。';
+  if(a.quietReason==='hide')return 'かくれんぼの続きかな。お茶を飲んで待った。';
+  return 'ふたりでごろごろ。こんな休日もいい。';
+ }
  if(a.hobby==='read'&&a.mess)return '猫が本を運んできた。読んでいる間に、ひとり大運動会！';
  if(a.reply==='watch')return ({sketch:'じっとしてくれた。両耳が、同じ紙に描けた。',stretch:'先生は座ったまま。生徒だけ、いい汗をかいた。',
   song:'録音を止めた途端、「にゃ」。',photo:'写真を１枚選ぶうちに、同じ顔の写真が増えた。'})[a.hobby];

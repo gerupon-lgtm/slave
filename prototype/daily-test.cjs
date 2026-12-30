@@ -97,6 +97,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert(valid(copy(v)));jigBegin(a);step(5);
     assert.equal(a.phase,['treat','bird','fish','street','bento'].includes(picture)?'watch':'away');
     jigPhase(a,'away');
+    const sample={x:39,y:280};
+    jigDown(a,jigHome(0,a),0);jigUp(v,jigHome(0,a),100);
+    jigDown(a,sample,200);const previous=copy(a);
+    assert.equal(jigHands.get(a).kind,'sample');
+    step(2);draw(v);assert.deepEqual(copy(a),previous);assert(valid(copy(v)));
+    jigUp(v,jigCell(a.order[0],a),2200);
+    assert.equal(jigSelections.get(a).slot,0);assert(!jigHands.has(a));
     for(let i=count-1;i>=0;i--){
      slide(i,20);assert.equal(a.done.length,count-i);assert(valid(copy(v)));
     }
@@ -2666,6 +2673,27 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
   activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }
+ // The card may fill while the cat eats, but the title and its one-off
+ // unlock wait until the cat is done. Keep overflow and queued awards.
+ for(const bonus of [0,1]){
+  const v=fresh();seedPrints(v,19);v.scene='food';assert(serve(v));
+  const d=v.diary;
+  if(bonus){
+   d.grades[v.day+'food'].value+=bonus;
+   d.stamp=stampFor(d,stampIndex(d));
+  }
+  watchDiary(v,stampDuration(d)+3);
+  assert.equal(d.stamp.t,rankBeat(d));assert(!canStamp(v));assert(valid(copy(v)));
+  const w=copy(v);resume(w,10);w.meal='pause';
+  watchDiary(w,12);assert(!canStamp(w));assert.equal(w.diary.stamp.t,rankBeat(d));
+  Object.assign(w,{meal:'done',outcome:'stayed',remaining:0});
+  complete(w,'service',0);
+  assert(canStamp(w));assert.equal(w.diary.stamp.kind,'food');
+  const frame=stampFrame(w.diary,progress(w.diary));
+  assert(frame.finished&&frame.rank.level===2);assert.equal(frame.rank.filled,bonus);
+  watchDiary(w,rankHold+2*rankFade+.1);
+  assert.equal(w.diary.stamp.kind,'service');assert.equal(progress(w.diary).points,22+bonus);
+ }
  // A snack earned after the promotion appeared must not rewind the count
  // or restart the promotion on return. An unseen promotion still plays.
  for(const seen of [true,false]){
@@ -3809,6 +3837,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(!wait.has('ぷいっ')&&wait.get('……').y+19<212-76);
   tickVisit(best,2);
   assert(painted(best).get('た、助けて…').y+19<224-76);
+  const originalApproach=best.visit.approach,lines=new Set([guestCaption(best,best.visit)]);
+  for(const label of ['もう少し見守る','そっと待つ']){
+   assert(guestStep(best,'hold'));assert(guestStep(best,'release'));
+   assert(guestPanel(best.visit).includes(label));
+   assert(guestStep(best,'wait'));assert(valid(copy(best)));
+   tickVisit(best,2);assert.equal(best.visit.phase,'near');assert.equal(best.visit.approach,originalApproach);
+   lines.add(guestCaption(best,best.visit));
+  }
+  assert.equal(lines.size,3);
  }
 
  // The first six roles draw distinct personalities. A different visitor's
@@ -3980,6 +4017,25 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    for(let i=0;i<125&&v.life.napReply;i++){tick(v,.04);if(i%10===0){draw(v);assert(valid(copy(v)),m)}}
    assert.equal(v.life.phase,m);assert.deepEqual(pos,v.cat);
   }
+ }
+ {
+  const v=fresh('すず');assert(chooseStart(v,'2026-12-31'));assert(tomorrow(v,true));
+  v.prior='selfReturn';beginFlow(v,'dawn');tickFlow(v,3.7);
+  const wake=holidayWake(v);assert(['yawn','stretch'].includes(wake));draw(v);
+  tickFlow(v,1);tick(v,1.2);assert.equal(morningPose(v),'glance');assert(!holidayWake(v));
+  v.age=4;const second=holidayWake(v);assert(['yawn','stretch'].includes(second)&&second!==wake);
+  move(v,100,160,'food');assert(!holidayWake(v));assert.equal(v.action,'food');
+  assert.equal(replyBlink(.95,true),1);assert.equal(replyBlink(2.3,true),1);
+  assert.equal(replyBlink(1.46,true),0);
+ }
+ for(const accept of [false,true]){
+  const v=fresh();v.cat=doorStand(v);roomPhase(v.life,'doorWait');
+  v.life.time=doorReach.glance;tick(v,.8);
+  assert.equal(v.life.phase,'doorWait');assert(!v.life.right);draw(v);
+  if(accept)assert(inspect(v,'door'));
+  for(let i=0;i<65;i++)tick(v,.04);
+  assert.equal(v.house.door==='shut',!accept);
+  if(!accept)assert.notEqual(v.life.phase,'doorWait');
  }
  for(const [id,phase] of [['slow-blink','slowBlink'],['blink-meow','blinkMeow']]){
   activate('jump-'+id);step(.85);assert.equal(s.life.phase,phase);resumeCopy();

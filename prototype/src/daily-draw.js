@@ -68,12 +68,17 @@ function houseCat(s){
  const l=s.life,m=l.phase,t=l.time,c=s.cat,h=s.house;
  if(m==='doorWait'&&h.door==='shut')return askDoor(c,t,s);
  if(m==='slowBlink'||m==='blinkMeow'){
-  const closed=replyBlink(t);
+  // Let both blinks read clearly even at kitten scale. A slow dip of the
+  // head follows the lids without moving the paws or changing the reply.
+  const closed=replyBlink(t,true);
   shadow(c.x,c.y,25,5);
   g.save();g.translate(Math.round(c.x),Math.round(c.y));
-  g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale);
+  g.scale(l.right?-roomCatScale:roomCatScale,roomCatScale*(1-.065*closed));
   cat(0,0,0,1);
   slowBlinkFace(closed);
+  // The closed lid in the atlas is one pixel wide. Keep its curve when
+  // the kitten is drawn at less than half of the atlas resolution.
+  if(closed>.9)for(const x of [-40,-21])shape([x-4,-44,x-2,-42,x+2,-42,x+4,-44],null,ink,3);
   g.restore();return;
  }
  if(m==='silent'){
@@ -582,6 +587,11 @@ function drawScent(s){
 
 // The feet stay still while the shoulders rise and the distant paw reaches the knob.
 function askDoor(c,t,v){
+ if(t>=doorReach.glance){
+  shadow(c.x,c.y,24*lifeSize(v),5);
+  cat(c.x,c.y,Math.floor((t-doorReach.glance)*4)%8,.54*lifeSize(v),false,ageOf(v));
+  return;
+ }
  drawDoorPose(v,c.x,c.y,t,t>1.58&&t<2.95);
  if(t>.24&&t<1.19)bubble('にゃあ〜',c.x-64,Math.max(28,c.y-67));
 }

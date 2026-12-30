@@ -72,7 +72,7 @@ for(let i=5;i<albumSize;i+=5)extras[albumJob(i)]=['図鑑 '+i+'件',i%10?2:3,'�
 extras.collection=['図鑑完成',5,'全種類を発見！'];
 Object.assign(chores,extras);
 // The same easing drives the rise and the return to all fours.
-const doorReach={start:1.1,up:1.78,down:2.92,end:3.6};
+const doorReach={start:1.1,up:1.78,down:2.92,end:3.6,glance:3.85,leave:5.25};
 function doorHeight(t){
  const {start,up,down,end}=doorReach;
  return smooth(t,start,up)-smooth(t,down,end);
@@ -357,7 +357,12 @@ function checkRoom(s,dt){
   if(go(doorStand(s),124))next('doorWait');
  }else if(m==='doorWait'){
   l.right=h.door==='shut'||t<.74||t>1.45;
-  if(h.door==='shut'){if(t>4.1)finish()}
+  if(h.door==='shut'){
+   // Still a request while the cat looks back. Accept the normal door tap
+   // until the cat actually gives up; don't make opening it mandatory.
+   l.right=t<doorReach.glance;
+   if(t>doorReach.leave)finish();
+  }
   else if(t>1.55)next(h.doorPlan==='through'?'inHall':'turnAway');
  }else if(m==='inHall'){
   if(t<.65)go({x:316,y:91},112);
@@ -648,10 +653,18 @@ function witness(s,id){
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
+// A first promotion from feeding should survive even a long pause for
+// eye contact. Other jobs (e.g. an album discovery) keep their own timing.
+function firstMealPromotion(s){
+ const d=s.diary;
+ return d.stamp?.up&&mealInProgress(s)&&['food','service','returning'].includes(d.stamp.kind)&&progress(d).level===2;
+}
 // The compact paw flight can share the screen with the cat inspecting
 // fresh litter. Keep the large certificate out of the way until it leaves.
 function canStamp(s){
  if(typeof holidayActive==='function'&&holidayActive(s))return false;
+ // Only pause the title and jingle; the paws land as usual.
+ if(firstMealPromotion(s)&&s.diary.stamp.t>=rankBeat(s.diary))return false;
  return ownerRoom(s)&&!s.relocation&&!s.chore&&(!traySequence(s)||
   s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
@@ -698,8 +711,10 @@ function advanceStamp(d){
 function watchDiary(s,dt,obscured=false,captionBusy=false){
  const d=s.diary;
  if(s.flow)return;
- if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy&&(d.stamp.t+=dt)>stampDuration(d)){
-  advanceStamp(d);
+ if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy){
+  d.stamp.t+=dt;
+  if(firstMealPromotion(s))d.stamp.t=Math.min(d.stamp.t,rankBeat(d));
+  else if(d.stamp.t>stampDuration(d))advanceStamp(d);
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);

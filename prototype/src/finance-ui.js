@@ -28,7 +28,7 @@ function overnightSummary(){
  const review=w.closing?.review;
  const payLabel=w.place==='休日'||w.place==='有休'?'基本給（'+w.place+'も満額）':'給与';
  return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>翌朝の差引　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+' コイン</strong>'+
-  '<small>'+payLabel+' ＋'+w.salary+(sns?'　SNS入金予定 ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'</small>'+
+  '<small>'+payLabel+' ＋'+w.salary+(sns?'　SNS入金予定 ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'（コイン）</small>'+
   (w.duty?'<small>'+(w.credit?'勤務実績 ＋１日':'今日は勤務実績の加算なし')+
    (w.promotion?'　明日から'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
   '<small>明日は'+w.tomorrow+(review?'　査定 '+review.grade+(review.recovered?'・延期１日解消':''):'')+
@@ -49,7 +49,7 @@ function cashRows(rows){
  if(!rows.length)return '<p>まだ明細がありません。</p>';
  return '<ol class="cashEntries">'+rows.map(r=>{
   const [,day,date,kind,n,label,id]=r;
-  const title=kind==='salary'&&label===ledgerKinds.salary?'給与（１日分）':label;
+  const title=kind==='salary'&&label===ledgerKinds.salary?'給与（1日分）':label;
   const direction=pocketNames.includes(kind)?'shift':payTypes.includes(kind)||kind==='sell'?'income':'bill';
   const sign=direction==='shift'?(kind==='take'?'← ':'→ '):direction==='income'?'＋':'−';
   return '<li><span><small>'+day+'日目　'+date.slice(5).replace('-','/')+'</small>'+

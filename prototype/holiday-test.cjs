@@ -87,6 +87,22 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   const asleepCat=breakfast();asleepCat.life.phase='bowlSleep';asleepCat.life.time=2;
   assert.equal(holidayAdvance(asleepCat),'quiet');assert.equal(asleepCat.life.phase,'bowlSleep');
   assert.equal(workClock(asleepCat),1020);
+  assert.equal(asleepCat.holidayPlay.quietReason,'sleep');
+  const hidden=breakfast();hidden.life.phase='underSofa';
+  assert.equal(holidayAdvance(hidden),'quiet');assert.equal(hidden.holidayPlay.quietReason,'hide');
+  const calm=breakfast();assert.equal(holidayAdvance(calm,()=>.999),'quiet');
+  assert(!calm.holidayPlay.quietReason);
+  const next=copy(calm);night(next);
+  assert(holidayNoonAhead(next),'a previous day’s noon must not change the new morning button');
+  workAdvance(next,720);assert(holidayNoonAhead(next));
+  workAdvance(next,721);assert(!holidayNoonAhead(next));
+  for(const day of [asleepCat,hidden,calm]){
+   const text=holidayMemory(day.holidayPlay);
+   assert.equal(day.log.filter(line=>line.endsWith(text)).length,1);
+   const later=copy(day);restoreHolidayPlay(later);
+   assert.equal(holidayMemory(later.holidayPlay),text);
+   assert.equal(holidayAdvance(later),'busy');
+  }
  }
  {
   const v=breakfast();v.day=2;v.clock+=86400;v.house.pace.lunch+=86400;

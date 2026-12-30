@@ -22,7 +22,7 @@ const guestAgain=[
 function guestNear(p,a){
  const type=p.type,last=p.history.at(-1),odd=p.count%2;
  if(p.count===1){
-  if(type===2)return 'ふたり並んで、窓の外を見ている。';
+  if(type===2)return '窓辺に、ふたり並んだ。';
   if(type===1||type===5)return '少しずつ近づいて、足元でくんくん。';
   return '自分から寄っていった！\n'+(meetingLines[type]?.[1]||'すりすり。');
  }
@@ -34,7 +34,7 @@ function guestNear(p,a){
   last?.result==='apart'?(last.greeting==='welcome'||last.greeting==='sniff'?'前は玄関まで。今日はすぐそば。':'前は遠くから。今日はすぐそば。'):'自分から寄っていった！';
  const line=a.colleague?(odd?'「写真、先輩にも送りますね」':'「動画より近い……！」'):[
   odd?'……私の膝も空いてますよ？':'その顔、私にも見せてよ。','「動かない。今、絶対動かない」',
-  '並んで窓の外を見ている。','話を続けながら、そっとなでてる。','「あ、膝……動けない……」',
+  '窓辺の特等席に、ふたり並んでる。','話を続けながら、そっとなでてる。','「あ、膝……動けない……」',
   '足元でくんくん。ふたりとも固まった。','せんせい、口元がゆるんでる。','はかせ、メモを取る手が止まった。','「まあ、毛がついてもいいのよ」'
  ][type];
  return lead+'\n'+line;
@@ -112,11 +112,15 @@ function guestCaption(v,a){
  }
  if(m==='hold')return 'そっと抱っこ。　'+a.t.toFixed(1)+' 秒\n嫌がったら離してあげよう。';
  if(m==='happy')return guestCuddle(p,a);
- if(m==='watch')return '少し離れて、猫に任せてみよう。';
- if(m==='away')return guestOutcomes[a.result]+(a.held?'　'+a.held.toFixed(1)+' 秒':'')+'\n少し待ってみる？';
+ if(m==='watch')return a.waitTurn===3?'今度はふたりで、知らんぷり。':
+  a.waitTurn===2?'追いかけずに、そっと見守る。':
+  a.result==='flee'?'手を引いて、少し離れてみた。':'少し離れて、猫に任せてみよう。';
+ if(m==='away')return guestOutcomes[a.result]+(a.held?'　'+a.held.toFixed(1)+' 秒':'')+
+  (a.approached?'\nまた来るかな？':'\n少し待ってみる？');
  if(m==='quiet'&&p.history.at(-1)?.approached)return '前は寄っていったけど、今日はここまで。';
  if(m==='quiet')return type===5&&a.trust?'お互い、この距離がちょうどいい。':'今日はこの距離で、お見送り。';
- if(m==='near')return guestNear(p,a);
+ if(m==='near')return a.waitTurn===3?'知らんぷりしたら、また来た。':
+  a.waitTurn===2?'戻ってきた！　そばにはいたいんだね。':guestNear(p,a);
  if(a.colleague&&m==='meet')return p.count===1?'「会議のときより、ずっと近いですね」':
   p.count%2?'「先輩、この子、私を覚えてるかな？」':'「今日はこっちから挨拶してみます」';
  if(m==='meet'&&intro&&!a.gift)return intro+'\n'+meetingLines[type][0];
@@ -140,7 +144,7 @@ function guestPanel(a){
   photo:b('meet','猫の様子を見る'),return:b('meet','猫の様子を見る'),
   hide:b('0','ソファ')+b('1','窓辺')+b('2','ベッド'),
   meet:b('wait','離れて待つ')+b('hold','抱いてもらう'),
-  away:b('wait','離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
+  away:b('wait',a.waitTurn===2?'そっと待つ':a.approached?'もう少し見守る':'離れて待つ'),near:b('hold','抱いてもらう'),hold:b('release','そっと離す','sun')
  }[m];
  const leave=i===9&&['shift','reply'].includes(s.work?.phase)?'仕事に戻る':
   i>=9?'日常に戻る':i===3&&m==='special'?'料理は断って見送る':'見送る';

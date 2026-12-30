@@ -14,11 +14,11 @@ function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
   early:false,miss:false,open:0,held:false,load:0};
 }
-const challengeDuration=11,rollArrives=1.72,rollFetch=challengeDuration-3;
+const challengeDuration=11,rollArrives=1.72,rollFetch=challengeDuration-3,rollToe=25;
 // The invitation stays open as the cat comes to take back the ball.
 function rollGoal(s){
  const side=s.life.right?1:-1;
- return {x:s.p.x-side*(18+33*lifeSize(s)),y:s.p.y+4};
+ return {x:s.p.x-side*(rollToe+33*lifeSize(s)),y:s.p.y+6};
 }
 const moleOffers=['moveMole','boxMole','sofaMole','bedMole','wandMole'];
 // Scripted event checks must reach the requested scene, including during setup.

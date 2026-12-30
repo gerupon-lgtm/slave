@@ -181,19 +181,35 @@ function photoCard(m){
  return '<figure class="dayShot">'+photoImage(m)+'<figcaption>'+clockMark(m.clock)+'　'+photoLabels[m.kind]+'</figcaption></figure>';
 }
 let previewMoment=null;
+// Refer to the album's original instead of duplicating its raster in the
+// room, the pasted pose collection or a social draft. Same game day only.
+function reviewMoments(){
+ const poses=s.house.moments||[];
+ if(!s.observations||typeof albumPages!=='function')return poses;
+ const pages=albumPages(s);
+ for(let i=pages.length-1;i>=0;i--){
+  const shot=pages[i].shots.findLast(x=>x.day===s.day&&x.holiday===true&&x.image);
+  if(shot)return [shot,...poses];
+ }
+ return poses;
+}
 function photoChooser(){
- const list=s.house.moments;
+ const list=reviewMoments();
  if(!list?.length)return '';
  const attached=pasted(s.day);
- if(!list.includes(previewMoment))previewMoment=list.find(p=>p.kind===attached?.kind)||list[0];
- const selected=attached?.kind===previewMoment.kind,multiple=list.length>1;
+ if(!list.includes(previewMoment))previewMoment=list[0].holiday?list[0]:list.find(p=>p.kind===attached?.kind)||list[0];
+ const manual=previewMoment.holiday===true;
+ const selected=!manual&&attached?.kind===previewMoment.kind,multiple=list.length>1;
+ const picture=manual?'<img src="'+esc(previewMoment.image)+'" alt="休日に撮った一枚">':photoImage(previewMoment);
+ const caption=manual?clockMark(previewMoment.at)+'　撮影した一枚':clockMark(previewMoment.clock)+'　'+photoLabels[previewMoment.kind];
  const index=multiple?'　'+(list.indexOf(previewMoment)+1)+' / '+list.length:'';
  const status=selected?'手帳に貼りました':attached?'手帳の写真　'+clockMark(attached.clock):'';
  return '<div class="nightPhoto"><h3>今日の一枚'+index+'<small>'+status+'</small></h3>'+
   '<div class="nightFrame">'+(multiple?'<button data-act="shot-prev" aria-label="前の写真">‹</button>':'')+
-  '<div aria-live="polite">'+photoImage(previewMoment)+'<span>'+clockMark(previewMoment.clock)+'　'+photoLabels[previewMoment.kind]+'</span></div>'+
+  '<div aria-live="polite">'+picture+'<span>'+caption+'</span></div>'+
   (multiple?'<button data-act="shot-next" aria-label="次の写真">›</button>':'')+'</div>'+
-  btn('pasteShot',selected?'手帳から外す':attached?'この一枚に貼り替える':'この一枚を手帳に貼る','mint')+'</div>';
+  (manual?'<small class="nightSaved">写真アルバムに保存済み</small>':
+   btn('pasteShot',selected?'手帳から外す':attached?'この一枚に貼り替える':'この一枚を手帳に貼る','mint'))+'</div>';
 }
 function changeMoment(id){
  if(id==='pasteShot'&&s.house.moments?.includes(previewMoment)){
@@ -207,7 +223,7 @@ function changeMoment(id){
    s.log.length=length;s.diary.photos=before;errorPage(problem||'写真を保存できませんでした。');return;
   }
  }else{
-  const list=s.house.moments;
+  const list=reviewMoments();
   if(!list?.length)return;
   const offset=id==='shot-next'?1:-1;
   previewMoment=list[(list.indexOf(previewMoment)+offset+list.length)%list.length];

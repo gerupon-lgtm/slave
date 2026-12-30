@@ -46,6 +46,9 @@ function resumeBoard(){
 }
 function readingResume(v){return !!resumeHold&&resumeHold.home===v}
 function dismissResume(){
+ // Both the resume text and a quiet afternoon last until the next input.
+ const feed=roomFeeds.get(s);
+ if(feed)delete feed.afternoon;
  if(!resumeHold)return;
  resumeHold=null;last=0;
 }
@@ -424,12 +427,13 @@ function earlyNight(){
 function reflection(){
  const today=s.day+'日目';
  const count=s.log.filter(line=>line.startsWith(today+'　')).length;
- const prompt=s.day===1?'今日、心に残ったしぐさは？':
+ const afternoon=s.holidayPlay;
+ const prompt=afternoon?.day===s.day&&afternoon.evening?holidayMemory(afternoon):s.day===1?'今日、心に残ったしぐさは？':
   s.prior?'今朝の様子は昨日とどう違ったかな？　今日、いちばん印象に残ったしぐさは？':
   '昨日は食事を見送ったね。今日はどんなしぐさが心に残った？';
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
  display('day','<section class="nightReview"><div class="nightSummary">'+heading(today+'を振り返る')+
-  '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+prompt+'</p></div>'+
+  '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+esc(prompt)+'</p></div>'+
   (offerLastChance(s)?'<p class="nightWarning">最終候補日。寝ると案件は見送りです。</p>':'')+
   overnightSummary()+'</div>'+photoChooser()+'<div class="nightFooter">'+btn('book','今日の手帳を見る（'+count+'件）')+
   '<p>'+meal+(s.day+1)+'日目の朝へ。</p>'+
@@ -1515,7 +1519,8 @@ function hud(){
  const roaming=room&&!s.flow&&!s.chore&&!s.thrill&&!challenge&&!s.quiz&&!s.relocation&&!s.visit&&!inLap(s)&&!cleanTrayView(s)&&s.life.phase!=='wormTrap';
  const quiet=roaming&&!reaction&&!frame&&noticeTime>=until&&!readingResume(s);
  const detail=quiet&&!s.playHint&&typeof roomNotice==='function'&&roomNotice(s);
- const notice=roomAnnouncement(quiet&&!s.clip,noticeTime);
+ const afternoon=quiet&&!s.clip&&!s.quizInvite&&!s.guests?.bell&&!hasPackage(s,'bell')&&roomFeed().afternoon;
+ const notice=roomAnnouncement(quiet&&!s.clip&&!afternoon,noticeTime)||afternoon;
  const playTip=quiet&&s.playHint?'次からは「あそぶ」→「'+(s.playHint===playTitles.karuta?karutaTitle(s):s.playHint)+'」へ。':'';
  const firstCue=openingCue(noticeTime,quiet&&!notice&&!playTip&&!detail&&!s.house.reply&&!press&&!pendingTap);
  showOpeningCue(firstCue);

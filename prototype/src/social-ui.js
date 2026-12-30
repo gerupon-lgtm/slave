@@ -349,22 +349,38 @@ function socialArticle(id,message=''){
  const p=socialPost(s,id);
  const parts=socialParts(s,p),live=p.status==='public';
  const followers=socialFollows(p.views,p.mode,p.start);
- socialPage(socialSite(p.channel),socialNotice(message)+
-  '<small>'+p.day+'日目 ・ '+(live?'公開中':'非公開')+(p.revivals?' ・ 再拡散 '+p.revivals+'回':'')+'</small>'+
-  '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+
-  '<div class="socialPosted">'+socialStrip(p,parts)+'</div>'+
-  (p.text?'<p>'+esc(p.text)+'</p>':'')+socialButton('profile',esc(p.signature),'link')+
-  socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
-   (p.channel===1&&typeof bulletinLikes==='function'?'<small>いいね '+socialNumber(bulletinLikes(p.views))+'件</small>':'')+
+ // The article stays visible as a whole, just as it did in the preview.
+ // Keep corrections and deletion on their own screen, with the same title.
+ const page=Math.floor((s.social.posts.length-1-s.social.posts.indexOf(p))/6);
+ display('social','<section class="estate social socialFinal socialArticle">'+heading(socialSite(p.channel))+
+  '<div class="postByline"><small>'+p.day+'日目 ・ '+(live?'公開中':'非公開')+(p.revivals?' ・ 再拡散 '+p.revivals+'回':'')+'</small>'+
+  socialButton('profile',esc(p.signature),'link')+'</div>'+
+  '<div class="socialArtwork">'+socialStrip(p,parts)+'</div>'+
+  '<div class="socialSummary"><b>'+esc(socialTitles(s,p)[p.headline])+'</b>'+
+  (p.text?'<p>'+esc(p.text)+'</p>':'')+'</div>'+
+  '<div class="socialFinish">'+socialNotice(message)+
+  socialBox('<b>'+socialNumber(p.views)+'ビュー'+
+   (p.channel===1&&typeof bulletinLikes==='function'?'　いいね '+socialNumber(bulletinLikes(p.views))+'件':'')+'</b>'+
+   '<small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
    '<small>累計報酬 '+socialReward(p.channel,p.views,p.edition)+'コイン ・ 受領 '+p.paid+'コイン</small>'+
    (live?'<small>夜の反響も含めて翌朝に入金。</small>':'')+
    (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+
-  '<details name="socialEdit"><summary>訂正・公開範囲・削除</summary>'+
+  '<div class="row">'+socialButton('posts-'+page,'投稿一覧へ')+socialButton('manage-'+id,'投稿の管理')+socialBack()+'</div>'+
+  btn('back','部屋に戻る','link')+'</div></section>',
+  {key:'article-'+id,redraw:true,render:()=>socialArticle(id)});
+ socialPaint(p,parts);
+}
+function socialManage(id){
+ const p=socialPost(s,id);
+ if(!p||p.status==='deleted')return socialPosts();
+ const live=p.status==='public';
+ display('social','<section class="estate social socialManage">'+heading('投稿の管理')+
+  '<small>'+socialSite(p.channel)+' ・ '+p.day+'日目 ・ '+(live?'公開中':'非公開')+'</small>'+
+  '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+
   socialTextField(p)+(p.hidden?'<small>背景を隠しています。</small>':socialButton('crop-'+id,'背景を隠す（元に戻せません）'))+
   '<p>無料で変更できます。非公開の間は反響が止まります。戻しても投稿枠は使いません。</p>'+
-  socialButton((live?'private-':'recheck-')+id,live?'非公開にする':'再公開前に背景を確認')+socialButton('erase-'+id,'作品を削除する','link')+'</details>'+
-  socialButton('posts-0','投稿一覧へ'));
- socialPaint(p,parts);
+  socialButton((live?'private-':'recheck-')+id,live?'非公開にする':'再公開前に背景を確認')+socialButton('erase-'+id,'作品を削除する','link')+
+  socialButton('post-'+id,'投稿に戻る','mint')+'</section>',{back:'social-post-'+id});
 }
 
 function socialErase(id){
@@ -470,6 +486,7 @@ function socialAction(id){
  if(command==='publish')return change(v=>socialPublish(v,n),()=>socialPublished(n));
  if(command==='posts')return socialPosts(n);
  if(command==='post')return article();
+ if(command==='manage')return socialManage(n);
  if(command==='recheck'){
   const p=socialPost(s,n),parts=socialParts(s,p);
   socialPage('再公開前の確認',socialStrip(p,parts)+

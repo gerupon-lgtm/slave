@@ -33,11 +33,16 @@ function paintPhoto(){
  if(byline)ctx.fillText(byline,width/2,h+(title?88:27),684);
  $('photoStatus').textContent=still.photo?'':still.albumStatus||'';
 }
+function cameraReturnLabel(){
+ if(typeof holidayActive!=='function'||!holidayActive(s))return '遊びに戻る';
+ return (s.holidayPlay.phase==='tidy'?'片づけ':holidayNames[s.holidayPlay.hobby])+'に戻る';
+}
 function camera(origin='stage'){
  const entry=origin==='film'?viewing?.e:null;
  const image=pictureOf($(origin));
  const name=entry?.name||s.name,day=entry?.day||s.day;
  const back=origin==='certificate'?btn('returnCard','カードへ'):entry?btn('album','図鑑へ'):'';
+ const resumeLabel=origin==='stage'?cameraReturnLabel():'遊びに戻る';
  const film=origin==='stage'&&canFilm(stage);
  const recorder=origin==='stage'?
   '<div class="recordTools"><small>'+(film?'録画はゲームの画面と音のみ（最長'+clipSeconds+'秒）':'この端末では静止画を保存できます。')+'</small>'+
@@ -52,7 +57,7 @@ function camera(origin='stage'){
   '<label><input id="labelDay" type="checkbox">'+day+'日目を添える</label></div>'+
   '<small>画面内の文字も一緒に保存されます。</small>'+
   row(btn('saveShot','端末に保存','sun'),btn('sendShot','共有先を選ぶ'))+
-  recorder+row(back,btn('back','遊びに戻る',back?'link':''))+'</div></section>');
+  recorder+row(back,btn('back',resumeLabel,back?'link':''))+'</div></section>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
  still={image,name,day,origin,page:cardPage,cardView:origin==='certificate'?careView:undefined};
  $('photoCaption').oninput=$('labelCat').onchange=$('labelDay').onchange=paintPhoto;
@@ -104,7 +109,7 @@ function watchMovie(){
  display('video','<section class="mediaReview movieReview"><div class="mediaHead">'+heading('撮れた動画')+'</div>'+
   '<video id="take" controls playsinline></video><div id="movieStatus" role="status"></div>'+
   '<div class="mediaControls">'+row(btn('saveClip','動画を保存','sun'),btn('sendClip','共有先を選ぶ'))+
-  row(btn('camera','撮影へ'),btn('back','遊びに戻る','mint'))+btn('forget','この動画を破棄','link')+'</div></section>');
+  row(btn('camera','撮影へ'),btn('back',cameraReturnLabel(),'mint'))+btn('forget','この動画を破棄','link')+'</div></section>');
  clipURL=URL.createObjectURL(movie);
  const status=$('movieStatus');
  $('take').onerror=()=>{status.textContent='この動画を再生できません。撮影から静止画も残せます。'};

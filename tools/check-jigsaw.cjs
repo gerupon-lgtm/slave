@@ -38,6 +38,28 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   const point=q=>p.touchscreen.tap(board.x+board.width*q.x/360,board.y+board.height*q.y/360);
   await point(home);await snap('selected-25');await point(goal);
   assert.deepEqual(await p.evaluate(()=>s.jigsaw.done),[0]);
+  // Peeking freezes the board and the cat. Releasing outside of the card,
+  // losing a pointer, or releasing the shortcut must all unfreeze the round.
+  const peek=()=>p.mouse.move(board.x+board.width*40/360,board.y+board.height*275/360);
+  const clock=()=>p.evaluate(()=>[s.jigsaw.left,s.jigsaw.t,s.catTime]);
+  await peek();await p.mouse.down();
+  await p.waitForFunction(()=>$('say').textContent.includes('お手本を拡大中'));
+  const frozen=await clock();await snap('preview-25');
+  await p.mouse.move(board.x+board.width*.75,board.y+board.height*.33);
+  await p.waitForTimeout(260);assert.deepEqual(await clock(),frozen);
+  await p.mouse.up();
+  await p.waitForFunction(before=>s.jigsaw.left<before,frozen[0]);
+  await peek();await p.mouse.down();
+  assert(await p.evaluate(()=>{
+   if(jigHands.get(s.jigsaw)?.kind!=='sample')return false;
+   stage.dispatchEvent(new PointerEvent('pointercancel',{pointerId:press.id}));
+   return !press&&!jigHands.has(s.jigsaw);
+  }));
+  await p.mouse.up();await p.keyboard.down('m');
+  assert(await p.evaluate(()=>jigHands.get(s.jigsaw)?.kind==='sample'));
+  await p.keyboard.up('m');
+  assert(await p.evaluate(()=>!press&&!jigHands.has(s.jigsaw)&&valid(s)));
+  assert.deepEqual(await p.evaluate(()=>s.jigsaw.done),[0]);
   await tap('leave');
   const parked=await p.evaluate(()=>s.puzzleResume);
   assert.equal(parked.picture,'fish');assert(parked.left>0&&parked.left<90);

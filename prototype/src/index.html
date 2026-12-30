@@ -449,7 +449,7 @@ button.sun:enabled:active{background:#ffc251}
 /* On a large split screen the room menus belong to the scene. Keep the
    full-width layouts on short phones where a single column would scroll. */
 @media(orientation:landscape) and (min-width:750px) and (min-height:540px){
- #popup.roomMenu:not(.inPhone){
+ body:not(:has(#titleBehind)) #popup.roomMenu:not(.inPhone){
   left:env(safe-area-inset-left,0px);
   right:calc(var(--wide) - var(--field) + env(safe-area-inset-right,0px));
   max-width:calc(var(--field) - 12px);

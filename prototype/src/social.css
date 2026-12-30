@@ -172,3 +172,25 @@
  #popup .socialTimes{grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
  #popup .socialTimes button{min-height:36px;padding:3px}
 }
+
+/* Match the preview: reserve the controls, give the photo the remaining room. */
+#popup.inPhone .socialArticle{gap:6px}
+#popup.inPhone .socialArticle .postByline{display:flex;align-items:center;justify-content:space-between}
+#popup.inPhone .postByline button.link{width:auto;margin:0;padding:4px}
+#popup.inPhone .socialArticle .socialCard{padding:6px 10px;margin:0;text-align:center}
+#popup.inPhone .socialArticle .socialCard p{font-size:14px;text-align:center;margin:4px 0 0}
+#popup.inPhone .socialArticle .socialFinish .row{display:grid;grid-template-columns:1fr 1fr 1fr}
+#popup.inPhone .socialArticle .socialFinish button{padding-inline:1px;font-size:clamp(13px,3.8vw,15px)}
+#popup.inPhone .socialManage :is(button,h3,label,p){margin:4px 0}
+@media(max-height:670px){
+ #popup.inPhone .socialArticle,#popup.inPhone .socialArticle .socialFinish{gap:4px}
+ #popup.inPhone .socialArticle :is(p,small,b){line-height:1.27}
+ #popup.inPhone .socialArticle .socialCard p{font-size:13px}
+ #popup.inPhone .socialManage :is(button,label,p){font-size:14px;margin:3px 0;line-height:1.35}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #popup.inPhone .socialArticle{grid-template-rows:auto minmax(0,1fr) auto}
+ #popup.inPhone .socialArticle .socialFinish{grid-area:1/2/4/3}
+ #popup.inPhone .socialArticle .postByline button{font-size:13px}
+ #popup.inPhone .socialArticle .socialCard p{font-size:12px}
+}

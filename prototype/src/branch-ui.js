@@ -18,7 +18,7 @@ function branchAction(action,arg){
  if(action==='decline'){close();hud();draw(s);return}
  const b=wallet(s),t=b.branch,local=branchLocal(b),place=local?'猫ヶ岳営業所':'街の営業所';
  const grade=branchGrade(s),target=branchTarget(t);
- const role=n=>workRanks[n]+'　日給 '+(8+n);
+ const role=n=>workRanks[n]+'　日給 '+(8+n)+'コイン';
  const button=(a,label,style='')=>btn('estate-branch-'+a,label,style);
  const hold=button('hold','保留する'),decline=button('decline','今回は断る');
  const later=row(hold,decline);
@@ -52,26 +52,26 @@ function branchAction(action,arg){
   const lead=t.kind==='lead',selected=t.grade>=0;
   page('転勤の条件',tile(place,local?'通勤は今と同じ。配達は１〜２日遅め。':'通勤時間は今と同じです。')+
    (lead?tile('責任者を引き受けると',duty):tile('今の働き方を続ける',role(grade)+'　自由時間 '+free(180))),
-   button('select-same',lead?workRanks[grade]+'のまま　日給 '+(8+grade):'物件の紹介へ',lead?(selected&&!t.manager?'sun':''):'mint')+
-   (lead?button('select-lead','責任者　'+workRanks[promoted]+(promoted>grade?'に特進':'')+'　日給 '+(8+promoted),t.manager?'sun':''):'')+later);
+   button('select-same',lead?workRanks[grade]+'のまま　日給 '+(8+grade)+'コイン':'物件の紹介へ',lead?(selected&&!t.manager?'sun':''):'mint')+
+   (lead?button('select-lead','責任者　'+workRanks[promoted]+(promoted>grade?'に特進':'')+'　日給 '+(8+promoted)+'コイン',t.manager?'sun':''):'')+later);
   return;
  }
  if(t.step==='homes'){
   const cards=properties(s,true).map(id=>{
    const h=branchResidence(b,id);
-   return button('view-'+id,'<b>'+h.name+'を内見　›</b><span>家賃 '+h.rent+'／日　引っ越し '+movingPrice(id,'transfer')+'</span>','branchHome');
+   return button('view-'+id,'<b>'+h.name+'を内見　›</b><span>家賃 '+h.rent+'コイン／日　引っ越し '+movingPrice(id,'transfer')+'コイン</span>','branchHome');
   }).join('');
   page('物件の紹介',tile(place,role(target)+(t.manager?'　責任者':''))+cards,
    '<small>引っ越し代は会社負担を引いた額です。</small>'+row(button('conditions','条件に戻る'),hold));
   return;
  }
  const h=branchResidence(b,t.to),cost=movingPrice(t.to,'transfer');
- const fee='引っ越し '+h.fee+'　会社 '+(h.fee-cost)+'・自分 '+cost;
+ const fee='引っ越し '+h.fee+'コイン　会社 '+(h.fee-cost)+'・自分 '+cost;
  if(t.step==='visit'){
   const tabs=h.rooms.map((label,n)=>button('room-'+n,label==='２階の寝室'?'２階寝室':label,n===t.room?'sun':''));
   page(h.name+'の内見','<canvas id="branchRoom" width="360" height="246"></canvas>'+
    (tabs.length>1?row(...tabs):'')+'<span>'+h.detail+'</span>',
-   '<b>家賃 '+h.rent+'／日　家賃を引いて ＋'+(8+target-h.rent)+'</b>'+
+   '<b>家賃 '+h.rent+'コイン／日　差引 ＋'+(8+target-h.rent)+'コイン</b>'+
    button('confirm','この家で条件を確認','mint')+row(button('homes','物件に戻る'),hold));
   const canvas=$('branchRoom'),previous=g;
   try{
@@ -84,7 +84,7 @@ function branchAction(action,arg){
   const left=coinDifference(b.coins,cost);
   const why=branchBlock(s)||(left<0?'あと '+(-left)+' コイン必要です。':'');
   page('転勤の最終確認',tile(place,role(target)+(t.manager?'　責任者<br>'+duty:''))+
-   tile(h.name+'　家賃 '+h.rent+'／日',fee+'<br>手持ち '+shortCoins(b.coins)+(left>=0?' → 到着後 '+shortCoins(left):'')),
+   tile(h.name+'　家賃 '+h.rent+'コイン／日',fee+'<br>手持ち '+shortCoins(b.coins)+(left>=0?' → 到着後 '+shortCoins(left):'')),
    (why?'<b>'+why+'</b>':button('accept','この条件で転勤する','mint'))+row(button('visit','内見に戻る'),hold)+
    button('decline','今回は断る','link'));
   return;

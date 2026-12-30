@@ -614,7 +614,7 @@ function scored(){
  skill++;points++;ui();
  note((shot.slicing?'スライスで一本！':shot.reverse?'逆を突いた！':'抜けた！')+'　下僕に１点',1.05,'#93ffdc');
  burst(shot.goalX,149,gold,22);fx(690,1080,.18,.095,'triangle');fx(910,1440,.33,.07);
- $('hint').textContent=decided()?'勝負あり！':'下僕に１点！\nラリー続行';
+ $('hint').textContent=decided()?'勝負あり！':'ラリー続行！';
  $('aim').textContent='★　自力で '+skill+' 本　★'
 }
 function aimMarks(x){
@@ -682,6 +682,7 @@ function plan(first=false){
 }
 function serve(){
  lastTravel=0;catchX=.26;catX=178;side=1;plan(true);change('set',.72);
+ if(count>1)$('hint').textContent='手を左右に動かそう';
  note(drill?'打ち分け練習':count===1?'いくよ！':'続けるよ！',.61);
 }
 function hold(){
@@ -726,9 +727,9 @@ function strike(){
  const gap=target-player,edge=gap*151;
  const contactGap=edge-handReach(edge);
  if(contactGap>37||contactGap< -39){
- if(count===nextMouse)$('hint').textContent='惜しい！';
  catPoints++;
  ui();change('miss',.23);fx(220,56,.32,.12,'triangle');
+ $('hint').textContent=decided()?'勝負あり！':'惜しい！';
  note('取り逃し　猫に１点',.94,'#ffda80');
  return
  }

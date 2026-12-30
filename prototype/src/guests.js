@@ -364,8 +364,12 @@ function guestStep(v,id){
   else go('hold');
  }else if(m==='hold'&&id==='release'){
   a.result=a.t>=2?'hug':'slip';go('away');
- }else if(['meet','away'].includes(m)&&id==='wait')go('watch');
- else if(m==='near'&&id==='hold'){
+ }else if(['meet','away'].includes(m)&&id==='wait'){
+  // A cat may return after slipping out of someone's arms. Keep the
+  // original approach roll; vary the exchange, not the chance of a hug.
+  a.waitTurn=a.waitTurn===2?3:(a.waitTurn||a.approached)?2:1;
+  go('watch');
+ }else if(m==='near'&&id==='hold'){
   go('hold');
  }else return false;
  return true;
@@ -429,6 +433,7 @@ function validGuests(v){
  if(a.result==='slipNote'&&(!a.missed||a.i!==9||a.phase!=='delivered'))return false;
  if(a.entering!==undefined&&(!Number.isFinite(a.entering)||a.entering<=0||a.entering>1.35||a.door||!['hide','meet','special'].includes(a.phase)))return false;
  if(a.approached!==undefined&&a.approached!==true)return false;
+ if(a.waitTurn!==undefined&&![1,2,3].includes(a.waitTurn))return false;
  return int(a.i)&&a.i<12&&guestPhases.includes(a.phase)&&greeting(a.greeting)&&
   (a.greeting===undefined||!a.door&&a.i<9&&a.phase!=='arrive')&&
   (a.i>=9?['arrive','delivery','delivered'].includes(a.phase):!['delivery','delivered'].includes(a.phase))&&
