@@ -150,7 +150,7 @@ new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/s
  const list=nyainChoices(chat);assert(list.some(x=>x.key==='clip'+roll));
  assert(!chat.company.peer.share);assert.equal(beforePrivate(chat),privateBase);
  assert(companyChange(chat,'share-1-clip'+roll));
- assert.deepEqual(chat.company.peer.share,{day:chat.day,type:'video',caption:1,roll:true});check(chat);
+ const {due,...share}=chat.company.peer.share;assert(Number.isSafeInteger(due));assert.deepEqual(share,{day:chat.day,type:'video',caption:1,roll:true});check(chat);
  assert(companyChange(chat,'share-2-pic'+hand));check(chat);
  assert(companyChange(chat,'share-0-'+list.find(x=>x.source==='diary').key));check(chat);
  assert(companyChange(chat,'share-2-none'));check(chat);

@@ -699,6 +699,7 @@ function wormPose(s){
  const land=s.life.land??0;
  const u=s.life.vineTime??2, sit=1-smooth(u,.53,1.52),nod=s.life.visitSniff??smooth(u,.30,.99);
  const walk=s.life.walk??0,step=s.life.step??0;
+ const seated=sit*land*(1-walk);
  const grace=1-smooth(u,.52,1.73), tilt=1.64*sit+1.47*walk;
  const grip=trap?smooth(clock,.1,trapGrab)*(1-smooth(clock,trapRelease,2.59)):0;
  const bite=trap?smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5)):0;
@@ -735,10 +736,10 @@ function wormPose(s){
   let px=front?-8+side*2+fold*4+near*6:36-fold*13-near*6;
   let py=spine(q)+side*(front?15:22)*w+(front?26:29)*v+side*3*fold;
   if(land){
-   const [sx,sy]=local(side*(front?-12:20)*(1-walk)+(front?14:-19)*walk,front?-4:9);
+   const [sx,sy]=local(side*(front?-12:19)*(1-walk)+(front?14:-19)*walk,front?-4:9);
    ax=blend(ax,sx,land);ay=blend(ay,sy,land);
    const stride=side*(front?1:-1)*walk;
-   const footX=side*(front?-11-5*nod:23)*(1-walk)+(front?15:-19)*walk;
+   const footX=side*(front?-10-5*nod:21)*(1-walk)+(front?15:-19)*walk;
    const [lx,ly]=local(footX+stride*10*Math.sin(step), (front?27:23)-8*Math.max(0,stride*Math.cos(step)));
    px=blend(px,lx,land);py=blend(py,ly,land);
   }
@@ -782,8 +783,8 @@ function wormPose(s){
     g.closePath();g.clip('evenodd');
    }
    const color=inset?catStyle.fur:ink;
-   limbLayer(ax,ay,mx,my,(front?7:9)-inset,color);
-   limbLayer(mx,my,px,py,(front?6:7)-inset,color);g.restore();
+   limbLayer(ax,ay,mx,my,(front?7-1.2*seated:9)-inset,color);
+   limbLayer(mx,my,px,py,(front?6-.8*seated:7)-inset,color);g.restore();
   }
   // Continue the coat over the shoulder and hip, without a dark cap on
   // each joint. Clip the merge to the torso even when a paw kicks out.
@@ -791,7 +792,7 @@ function wormPose(s){
    g.save();g.beginPath();
    for(let i=0;i<body.length;i+=2)g[i?'lineTo':'moveTo'](body[i],body[i+1]);
    g.closePath();g.clip();
-   shoulderFur(ax,ay,front?7.7:9,front?-3:4,-3*v-side*w*(front?.45:2));
+   shoulderFur(ax,ay,front?7.7-1.2*seated:9,front?-3:4,-3*v-side*w*(front?.45:2));
    g.restore();
   }
   g.restore();
@@ -906,6 +907,10 @@ function wormPose(s){
   g.translate(blend(-length+2,hx,land),blend(spine(-1)+2*chest,hy,land));
   g.rotate(1.57*sit-tilt+.07*sit);
 
+  // Anchor the chin at the neckline as the seated head comes forward.
+  const portrait=1+.45*seated;
+  g.translate(-15*(portrait-1),0);
+  g.scale(portrait,portrait);
   restingHead(u,1-sit,nod>.76,0,sit,nod,walk);
  }else{
   g.translate(-length+2+10*bite,spine(-1)+2*chest+2*bite);

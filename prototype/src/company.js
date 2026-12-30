@@ -131,7 +131,7 @@ function nyainSend(v,caption,key){
  const a=key==='none'?null:nyainChoices(v).find(item=>item.key===key);
  if(!a&&key!=='none')return false;
  const roll=a?.m.event==='roll'||a?.m.id==='wormRoll';
- p.share={caption,day:a?.day??0,type:a?.type??'none',roll};
+ p.share={caption,day:a?.day??0,type:a?.type??'none',roll,due:Date.now()+8000+Math.floor(Math.random()*12000)};
  if(typeof bulletinPeerShare==='function')bulletinPeerShare(v,a);
  if(p.pending){
   p.pending=false;p.stage='friends';p.answer=a?'photo':'cat';p.photo=a?.day??0;
@@ -223,7 +223,8 @@ function validCompany(v){
  if(!v.work.seen||!exact(p,['met','spoken','gender','box','stage','mode','next','sent','pending','read','message','answer','photo','visit',...(p?.share?['share']:[])]))return false;
  if(p.share){
   const q=p.share;
-  if(!p.spoken||p.mode==='work'||p.pending||!exact(q,['caption','day','type','roll'])||
+  if(!p.spoken||p.mode==='work'||p.pending||!exact(q,['caption','day','type','roll',...(q.due===undefined?[]:['due'])])||
+     q.due!==undefined&&!Number.isSafeInteger(q.due)||
      !Number.isInteger(q.caption)||!nyainTexts[q.caption]||typeof q.roll!=='boolean'||
      !(q.type==='none'?q.day===0&&!q.roll:['photo','video'].includes(q.type)&&int(q.day)))return false;
  }

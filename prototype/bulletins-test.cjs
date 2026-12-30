@@ -14,6 +14,19 @@ function check(){
   return v;
  }
  const get=(v,kind)=>v.inbox?.items.filter(m=>m.data?.kind===kind)??[];
+ // A reply survives a save, never lands on send and is delivered once.
+ {
+  const v=start();
+  assert(sendCat(v,4,()=>.23));assert(!v.inbox.pending);
+  assert(sendCat(v,4,()=>.5));assert(!syncCatLetter(v));
+  const restored=copy(v);assert(valid(restored));
+  assert(!sendCat(restored,0));assert(!syncCatLetter(restored));
+  restored.inbox.pending.due=Date.now()-1;
+  assert(syncCatLetter(restored));assert(!syncCatLetter(restored));
+  assert.equal(get(restored,'paw').filter(m=>!m.mine).length,1);
+  delete v.inbox.pending.due;
+  assert(syncCatLetter(v));assert(valid(v));
+ }
  // Vary only the minute, inside the scene that leaves the home trace.
  // Check every office seed, plus many eligible days of the same home.
  {

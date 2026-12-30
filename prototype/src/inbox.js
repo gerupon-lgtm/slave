@@ -65,11 +65,10 @@ function sendCat(v,i,random=Math.random){
  readThread(v,'cat',box.seq);
  catNote(v,i===4?'paw':'line',text,true);
  const n=random();
- // Draw exactly once on send. A late reply is delivered as game time passes.
+ // One draw per send. Keep the deadline even while the phone pauses game time.
  if(n<.24)return true;
  const kind=['photo','zoom','paw','sleep','paw'][i];
- if(n>.80)box.pending={day:v.day,at:Math.min(1439,workClock(v)+3),kind};
- else catAnswer(v,kind);
+ box.pending={day:v.day,at:workClock(v),kind,due:Date.now()+5000+Math.floor((n-.24)*17000)};
  return true;
 }
 function catAnswer(v,kind){
@@ -95,11 +94,16 @@ function catSelfieAt(v){
 }
 // Link the first office photo to the very same scene that leaves a trace.
 // Later opportunities depend on the shift seed, including on days without a camera.
+function catReplyDue(v){
+ const next=v.inbox?.pending;
+ // Older saves scheduled the reply by game minute.
+ return !!next&&(next.day!==v.day||(next.due===undefined?workClock(v)>=next.at:Date.now()>=next.due));
+}
 function syncCatLetter(v){
  const box=v.inbox;
  if(box?.pending){
   const next=box.pending;
-  if(next.day!==v.day||workClock(v)>=next.at){
+  if(catReplyDue(v)){
    delete box.pending;
    if(next.day===v.day)catAnswer(v,next.kind);
    return true;
@@ -128,7 +132,7 @@ function validInbox(v){
  const day=n=>Number.isSafeInteger(n)&&n>=0&&n<=v.day;
  const at=n=>Number.isInteger(n)&&n>=0&&n<1440;
  if(!b||!day(b.lastAuto)||!Number.isSafeInteger(b.seq)||b.seq<0||!Array.isArray(b.items)||b.items.length>120)return false;
- if(b.pending&&(!day(b.pending.day)||!at(b.pending.at)||!['photo','zoom','paw','sleep'].includes(b.pending.kind)))return false;
+ if(b.pending&&(!day(b.pending.day)||!at(b.pending.at)||b.pending.due!==undefined&&!Number.isSafeInteger(b.pending.due)||!['photo','zoom','paw','sleep'].includes(b.pending.kind)))return false;
  let seq=0;
  for(const m of b.items){
   if(!m||!Number.isSafeInteger(m.seq)||m.seq<=seq||m.seq>b.seq||!at(m.at)||!day(m.day)||

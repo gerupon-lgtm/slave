@@ -133,7 +133,7 @@ function talkCat(){
  const log=visible.map((m,i)=>{
   const content=m.data.kind==='photo'?photo(m):m.data.kind==='paw'?'<span class="pawLetter" aria-label="肉球スタンプ">'+padPrint+'</span>':
    m.data.kind==='sleep'?'<span class="slumber">'+padPrint+' すやすや…</span>':esc(m.text);
-  return (i&&visible[i-1].day!==m.day?'<small class="chatDay">'+m.day+'日目</small>':'')+'<div class="chatLine'+(m.mine?' sent':'')+'"><span>'+content+'</span><small>'+workAt(m.at)+(m.mine?' 既読':'')+'</small></div>';
+  return (i&&visible[i-1].day!==m.day?'<small class="chatDay">'+m.day+'日目</small>':'')+'<div class="chatLine'+(m.mine?' sent':'')+'"><span>'+content+'</span><small>'+workAt(m.at)+(m.mine?(s.inbox?.pending&&m===thread.at(-1)?' 送信済み':' 既読'):'')+'</small></div>';
  }).join('');
  const lines=catReplies(s);
  const pending=s.inbox?.pending;
@@ -319,7 +319,15 @@ function letterFrame(now){
  }
  if((!started||trial||fromTitle)&&!lifeReplay()||!s.gameStart||blocked||document.hidden){dismissLetterBanner();return}
  const minute=Math.floor(s.clock/60);
- if(minute!==lastPetCheck&&!popup.open&&!s.flow&&!readingResume(s)){
+ if(popup.open&&phoneSheet?.route?.key==='catThread'&&catReplyDue(s)){
+  if(!financeCommit(v=>{syncCatLetter(v);readThread(v,'cat',v.inbox.seq)}))return;
+  talkCat();
+ }
+ if(popup.open&&s.company?.peer?.share?.due<=Date.now()){
+  const receipt=$('nyainWaiting');
+  if(receipt){receipt.textContent=receipt.dataset.reply;receipt.removeAttribute('id')}
+ }
+ if((minute!==lastPetCheck||catReplyDue(s))&&!popup.open&&!s.flow&&!readingResume(s)){
   lastPetCheck=minute;
   if(syncCatLetter(s))save();
  }
@@ -353,12 +361,6 @@ function privateChatFrame(now,dt){
  workFrame(dt,true);
  if(d.caught!==caught||visits!==d.visits||workLunch(s)||!workDesk(s)||s.guests?.bell||!d.office&&hasPackage(s,'bell')){
   d.watching=false;close();lastPanel='';save();hud();return;
- }
- // The desk clock keeps going inside a personal conversation. Show a
- // delayed reply here if it is already due, without ringing a second time.
- if(phoneSheet?.route?.key==='catThread'&&s.inbox?.pending&&workClock(s)>=s.inbox.pending.at){
-  if(!financeCommit(v=>{syncCatLetter(v);readThread(v,'cat',v.inbox.seq)}))return;
-  talkCat();
  }
  const label=phoneSheet?.top?.querySelector('strong');
  if(label){

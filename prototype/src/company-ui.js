@@ -285,7 +285,8 @@ function nyainReceipt(q){
  const reply=q.roll?'これが例のいもむしですか！':q.type==='video'?'動いてるところ、ずっと見ていたいです。':
   q.type==='photo'?'いい顔してますね！':q.caption===2?'元気そうでよかったです！':'何かありました？';
  return '<p class="officeReply" style="color:#e4fff7">'+nyainTexts[q.caption]+sent+'</p>'+
-  '<p class="workScene">'+reply+'　🐾</p>';
+  (q.due>Date.now()?'<p class="workScene" id="nyainWaiting" data-reply="'+esc(reply)+'　🐾">送信済み</p>':
+   '<p class="workScene">'+reply+'　🐾</p>');
 }
 function companyAction(id){
  const action=id.slice(7);
