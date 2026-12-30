@@ -46,6 +46,19 @@ function test(){
   assert(tomorrow(v,true));assert.equal(homeTrace(v),'');
  }
  assert.equal(clues.size,6);
+ // A greeting belongs at the door. An unfinished activity retains its position.
+ for(const busy of [true,false]){
+  const v=freshOffice();start(v,12);
+  if(busy)v.life.phase='wash';
+  const before=copy(v.cat);
+  assert(workEnd(v));assert.equal(homeTrace(v),'wait');
+  if(busy)assert.deepEqual(v.cat,before);
+  else assert(v.life.right&&dist(v.cat,doorAt)<60&&dist(v.cat,v.p)>42);
+  check(v);
+ }
+ const oldWait=freshOffice();start(oldWait,0);assert(workEnd(oldWait));
+ oldWait.log[oldWait.log.length-1]='1日目　ただいま。鍵を回す前から、ドアの向こうでひと声。';
+ assert.equal(homeTrace(copy(oldWait)),'wait');
  // T164–167. Same result with no camera and after changing cameras or
  // resuming, always at the same game day and cost in all six residences.
  for(const home of homeIds){

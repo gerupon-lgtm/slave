@@ -87,7 +87,47 @@ function holidayExit(){
  lastPanel='';until=0;keys.clear();pendingTap=null;press=null;
  $('topControls').inert=false;
 }
+// A phone transaction can replace the whole holiday record. Only carry the
+// place in the scene across the dialog, never a copy of the household.
+let holidayLink=null;
+function holidayCanReturn(){
+ const a=s.holidayPlay;
+ return holidayLink&&holidayLink.home===s&&a?.day===s.day&&!a.phase&&
+  holidayLink.hobby===a.hobby&&s.clock===holidayLink.clock&&holidayToday(s)&&
+  ownerRoom(s)&&!s.visit&&!s.relocation&&!s.quiz&&!s.chore&&!s.thrill;
+}
+function holidayLinkButtons(){
+ if(!holidayLink)return;
+ if(!phoneScreens.has(menu)||!holidayCanReturn()){holidayLink=null;return}
+ const label=holidayNames[holidayLink.hobby]+'に戻る';
+ for(const b of popup.querySelectorAll('[data-act="back"]')){
+  if(['部屋に戻る','閉じる','スマホをしまう'].includes(b.textContent))b.textContent=label;
+ }
+ // At the root the caller was the hobby, not the phone home screen.
+ // Keep nested Back buttons intact, including the SNS draft editor.
+ const back=popup.querySelector('.phoneTop [data-act="phone"]');
+ if(back){
+  back.dataset.act='holiday-return';
+  back.setAttribute('aria-label',label);
+ }
+ popup.querySelector('[data-act="phoneClose"]')?.setAttribute('aria-label',label);
+}
+function holidayReturn(){
+ if(!holidayCanReturn())return false;
+ const {phase,standing,view}=holidayLink;
+ if(popup.open)close();
+ else holidayLink=null;
+ const a=s.holidayPlay;
+ a.phase=phase;
+ if(standing)a.standing=true;
+ holidayViews.set(a,view);
+ save();draw(s);hud();return true;
+}
+function holidayBusy(a,u){
+ return u.triedAt!==undefined&&u.t<u.triedAt+(a.hobby==='song'?2.1:1.5);
+}
 function holidayAction(id){
+ if(id==='return')return holidayReturn();
  if(menu==='holidayStop'&&id==='meeting')return offerCurrent();
  if(menu==='holiday'){
   if(id==='quiz'&&s.quizInvite){close();return activate('join-quiz')}
@@ -103,7 +143,7 @@ function holidayAction(id){
  const a=s.holidayPlay;
  if(id==='try'){
   const u=holidayView(a);
-  if(u.triedAt!==undefined&&u.t<u.triedAt+1.5||!holidayTry(s))return;
+  if(holidayBusy(a,u)||!holidayTry(s))return;
   u.triedAt=Math.max(1.36,u.t);
   if(a.hobby==='song'&&a.reply==='join')u.meowAt=u.triedAt+.55;
   save();hud();return;
@@ -135,12 +175,15 @@ function holidayAction(id){
   save();draw(s);hud();return;
  }
  if(id==='more'){
-  const link=a.hobby==='read'?holidayBooks[a.book][3]:'social';
-  holidayExit();save();draw(s);hud();
+  const link=a.hobby==='read'?holidayBooks[a.book][3]:['photo','tv'].includes(a.hobby)?'social':'';
+  if(!['food','fire','closet','social'].includes(link))return;
+  holidayLink={home:s,clock:s.clock,hobby:a.hobby,phase:a.phase,standing:a.standing,view:holidayView(a)};
+  holidayExit();
   if(link==='food')return livingFoodMenu();
   if(link==='fire')return fireMenu();
-  if(link==='closet')return closetList(false);
-  if(link==='social')return socialAction('social-menu');
+  if(link==='closet'){closetBook=false;return closetList(false)}
+  socialAction('social-menu');
+  if(!popup.open)holidayReturn();
  }
 }
 function holidayPlace(u,i){
@@ -196,9 +239,10 @@ function holidayText(v,a,u){
  }
  if(!noon)return holidayMemory(a);
  if(!holidayPastimes[a.hobby])return '';
- const [,intro,joined,watched]=holidayPastimes[a.hobby];
+ const {intro,turns}=holidayPastimes[a.hobby];
  if(!a.reply)return intro;
- if(u.triedAt!==undefined&&u.t<u.triedAt+.55)return ({photo:'こっちにしよう。',sketch:'まず、右耳から……。',stretch:'ぐーっと……。',song:'ふんふん、ふーん♪'})[a.hobby];
+ const [,lead,joined,watched]=turns[(a.turn||1)-1];
+ if(u.triedAt!==undefined&&u.t<u.triedAt+.55)return lead;
  return a.reply==='join'?joined:watched;
 }
 function holidayHud(){
@@ -215,7 +259,8 @@ function holidayHud(){
  const changed=say.textContent!==message;
  if(changed){say.textContent=message;fitCaption(say)}
  panel.inert=false;panel.style.opacity='1';
- const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase].join();
+ const busy=noon&&holidayBusy(a,u);
+ const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase,a.turn,a.reply,busy].join();
  if(changed||lastPanel!==key)stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
  if(lastPanel===key)return;
  lastPanel=key;
@@ -226,7 +271,10 @@ function holidayHud(){
  else if(done)extra=button('accept','パズルを始める','mint');
  else if(mess)extra=button('clean','自分で片づける','mint');
  else if(a.invite&&noon)extra=button('accept',a.invite==='puzzle'&&s.puzzleResume?'パズルの続きへ':holidayInvites[a.invite],'mint');
- else if(noon&&holidayPastimes[a.hobby])extra=button('try',holidayPastimes[a.hobby][0],'mint');
+ else if(noon&&holidayPastimes[a.hobby]){
+  const turn=busy?a.turn:holidayNextTurn(a);
+  extra=button('try',busy&&a.hobby==='song'?'● 録音中':holidayPastimes[a.hobby].turns[turn-1][0],'mint');
+ }
  else if(a.hobby==='read'){
   const link=holidayBooks[a.book][3],title={food:'ごちそうを見る',fire:'家賃を試算する',closet:'収納を見る'}[link];
   if(noon&&a.page==='page')extra=button('read','続きを読む','mint');
@@ -235,4 +283,5 @@ function holidayHud(){
  panel.innerHTML='<div class="holidayHeading">'+label+'</div>'+
   (extra?row(extra):'')+
   row(noon?button('next','夕方まで進む',extra?'':'sun'):'',button('room',clean||mess?'おまかせ':'部屋に戻る'));
+ if(busy)panel.querySelector('[data-act="holiday-try"]').disabled=true;
 }

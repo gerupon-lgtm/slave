@@ -2244,7 +2244,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   for(const mode of ['offer','pass','timeout','quick']){
    activate('jump-mole-wand');
    if(mode==='pass')activate('passDuel');
-   if(mode==='timeout')step(8.1);
+   if(mode==='timeout')step(challengeDuration+.1);
    const start=pointer(66,245),end=pointer(175,300);
    stage.onpointerdown(start);assert(press);assert(s.toy.x<56);
    if(mode!=='quick')stage.onpointermove(end);
@@ -2277,7 +2277,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert(out.hole*sign>0&&out.dx*sign>back.dx*sign&&back.dx*sign>0);
    }
    assert.equal(dojoOffer(s),id+'Mole');assert.match($('panel').innerHTML,/下僕、そこ/);
-   if(choice==='timeout')step(8.1);
+   if(choice==='timeout')step(challengeDuration+.1);
    else activate(choice+'Duel');
    assert(!dojoOffer(s));resumeCopy();
    if(choice==='accept'){
@@ -2659,7 +2659,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   startTrial(v);homeSave=localStorage.getItem(key);step(.2);
   const badge=$('badge');
   assert.equal(badge.dataset.rankLabel,'飼い主 5/20');
-  assert.match(badge.getAttribute('aria-label'),/20個中5個/);
+  assert.equal(badge.dataset.receipt,'トイレの神様 ＋2');
+  assert.match(badge.getAttribute('aria-label'),/20個中5個.*トイレの神様 ＋2/);
+  assert.equal(stampReceipt(null,performance.now()+3200),'トイレの神様 ＋2');
+  assert.equal(stampReceipt(null,performance.now()+4200),'');
   activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
   activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }

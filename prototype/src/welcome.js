@@ -1,6 +1,23 @@
 // The title and meeting are previews. Only the final confirmation creates a home.
 let trialMeeting=false,trialLitter=null;
 let choiceId='',playerGender='',editedName=false,welcomeAt=0,welcomeFrame=-1;
+// Keep the rendered title (including the current canvas frame) under its
+// settings, without leaving a second set of active controls or IDs.
+function titleBackdrop(next){
+ if(!popup.ownerDocument)return;
+ if(!next||next==='title'||!fromTitle||trial){
+  $('titleBehind')?.remove();
+ }else if(menu==='title'&&next==='menu'){
+  const panel=popup.querySelector('.welcome');
+  if(!panel)return;
+  const layer=document.createElement('div');
+  layer.id='titleBehind';layer.inert=true;layer.setAttribute('aria-hidden','true');
+  for(const el of panel.querySelectorAll('[data-act],[id]')){
+   el.removeAttribute('data-act');el.removeAttribute('id');
+  }
+  layer.append(panel);document.body.append(layer);
+ }
+}
 function welcomeScreen(id,content){
  display(id,'<section class="welcome">'+content+'</section>');
  welcomeAt=performance.now();welcomeFrame=-1;

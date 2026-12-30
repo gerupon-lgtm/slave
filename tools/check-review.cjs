@@ -180,7 +180,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await tap('shot-next');await tap('pasteShot');await tap('book');
   assert.equal(await p.locator('.journalRows').first().innerText().then(t=>t.includes('いつもの場所。')),true);
   assert.equal(await p.locator('.dayShot img').count(),1);
-  await tap('back');await tap('next');
+  await tap('back');await tap('next');await tap('sleepEarly');
   await p.waitForFunction(()=>s.day===2&&!s.flow);
   assert(await run("!s.house.moments?.length&&pasted(1).kind==='scratch'&&valid(s)"));
   console.log('Diary photo size',await run("new Blob([JSON.stringify(s.diary.photos)]).size"));

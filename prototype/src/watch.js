@@ -21,7 +21,7 @@ const watchEvents={
  nap:['table','テーブルでお昼寝','テーブルに残った、まあるい毛の跡。'],
  hide:['bed','脱いだ服にもぐる','たたんだはずの服が、もっこり。'],
  dash:['hall','廊下をひとっ走り','廊下のマットがずれている。'],
- wait:['door','玄関でお出迎え','鍵を回す前から、ドアの向こうでひと声。'],
+ wait:['door','玄関でお出迎え','鍵の音に、部屋の中からひと声。'],
  ear:['','片耳だけ、ぴくっ。'],search:['','声の主を探して、きょろきょろ。'],sleep:['','すやすや。声は届いたかな。'],
  leap:['','おもちゃに飛びついた！'],bored:['','もう飽きたみたい。'],box:['','なぜか隣の箱へ。'],
  ate:['table','給餌器の音で駆けつけ、ひと口。'],keep:['table','くんくん。おやつは後で。'],finished:['table','ひと嗅ぎして、ぷいっ。']
@@ -209,7 +209,9 @@ function watchHomeEvent(v){
  const events=watchPlan(seed);
  // Keep a clue already written by an older version. For new shifts, all
  // three moments can leave a trace without rerolling the camera timeline.
- return events.find(id=>v.log.includes(v.day+'日目　ただいま。'+watchEvents[id][2]))||
+ const prefix=v.day+'日目　ただいま。';
+ return events.find(id=>v.log.includes(prefix+watchEvents[id][2])||
+  id==='wait'&&v.log.includes(prefix+'鍵を回す前から、ドアの向こうでひと声。'))||
   events[Math.floor(seed/6)%events.length];
 }
 function watchHomeClue(v){return watchEvents[watchHomeEvent(v)][2]}

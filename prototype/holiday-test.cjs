@@ -61,10 +61,15 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
    assert(!holidayTry(v));assert.equal(holidayAdvance(v),'noon');
    const before=[v.clock,workInfo(v).remaining,coinsOnHand(v),progress(v.diary).points,JSON.stringify(v.diary.album)];
    a.invite='dojo';assert(!holidayTry(v));a.invite='';
-   assert(holidayTry(v,()=>reply==='join'?0:.999));assert.equal(a.reply,reply);
+   assert(holidayTry(v,()=>reply==='join'?0:.999));assert.equal(a.reply,reply);assert.equal(a.turn,1);
+   const legacy=copy(v);delete legacy.holidayPlay.turn;
+   resume(legacy,Date.now());assert.equal(holidayNextTurn(legacy.holidayPlay),2);
    const resumed=copy(v);resume(resumed,Date.now());assert(valid(resumed));
-   assert(holidayTry(resumed,()=>assert.fail('The same afternoon must keep the cat’s answer')));
-   assert.equal(resumed.holidayPlay.reply,reply);
+   for(const turn of [2,3,2]){
+    assert(holidayTry(resumed,()=>assert.fail('The same afternoon must keep the cat’s answer')));
+    assert.equal(resumed.holidayPlay.reply,reply);
+    assert.equal(resumed.holidayPlay.turn,turn);
+   }
    assert.deepEqual([resumed.clock,workInfo(resumed).remaining,coinsOnHand(resumed),progress(resumed.diary).points,JSON.stringify(resumed.diary.album)],before);
    assert.equal(holidayAdvance(resumed),'evening');assert(!holidayTry(resumed));
    assert.equal(resumed.log.filter(line=>line.endsWith(holidayMemory(a))).length,1);

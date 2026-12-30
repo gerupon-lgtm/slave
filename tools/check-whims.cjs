@@ -42,7 +42,15 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s.catTime=s.quizInvite-.01;tick(s,.02);reviewFrame();hud();
    if(s.quizInvite||!save(true))throw Error('Quiz timeout '+problem);
   });
-  await page.evaluate(()=>{restCat(s,60);inviteDuel(s,'rollBall');hud()});
+  await page.evaluate(()=>{
+   restCat(s,60);s.cat={x:295,y:148};s.p={x:118,y:217};
+   inviteDuel(s,'rollBall');hud();
+   if(challengeDuration<10||challengeDuration>12||$('say').textContent.includes('足もと'))throw Error('Ball still rolling');
+   momentTick(s,2);hud();
+   if(!$('say').textContent.includes('足もと')||s.cat.x!==295)throw Error('Ball at player');
+   momentTick(s,challengeDuration-3);hud();
+   if(dojoOffer(s)!=='rollBall'||dist(s.cat,rollGoal(s))>1||!valid(s))throw Error('Cat fetching ball');
+  });
   await tap('passDuel');
   assert.equal(await page.evaluate(()=>indexJournal(s).kinds.get('whim').length),1);
   await page.evaluate(()=>{
@@ -64,7 +72,15 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   for(const [width,height] of [[320,568],[375,667],[412,784],[390,844]]){
    await page.setViewportSize({width,height});
    const metrics=await page.evaluate(()=>{
-    const buttons=[...document.querySelectorAll('header button:not(#name)')];
+    const buttons=[...document.querySelectorAll('header button:not(#name,#letterBanner)')];
+    if(buttons.length!==5)throw Error('Expected five permanent header actions');
+    const card=$('badge');
+    const previous=card.getBoundingClientRect().height;
+    updateStampBadge(progress(s.diary),false,'食事の付き添い ＋3');
+    if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1||
+       previous!==card.getBoundingClientRect().height||!card.getAttribute('aria-label').includes('食事の付き添い ＋3'))
+     throw Error('Stamp receipt does not fit or is missing');
+    hud();
     const date=$('wallDate').getBoundingClientRect(),badge=$('badge').getBoundingClientRect();
     return [date.width>0&&date.left>=badge.right&&date.right<=$('suspend').getBoundingClientRect().left,
      buttons.every(b=>b.offsetWidth>=44&&b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1),

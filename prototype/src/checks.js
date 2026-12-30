@@ -673,7 +673,7 @@ function registerChecks(){
  add('ball-mouse','ネズミに夢中','最初の１球でネズミが横切ります。手に当てて返せば下僕に１点。',v=>{
   inviteDuel(v,'rollBall');enterMatch(v);
  });
- add('ball-invite','足もとにボール','８秒ほど待つと手帳に「気まぐれ」が残ります。勝負を受けたら、遊んだあとに「あそぶ」を確認。',v=>inviteDuel(v,'rollBall'));
+ add('ball-invite','足もとにボール',challengeDuration+'秒ほど待つと手帳に「気まぐれ」が残ります。勝負を受けたら、遊んだあとに「あそぶ」を確認。',v=>inviteDuel(v,'rollBall'));
  group='旧・バウンドキャッチボール';
  for(const [kind,title,hint] of [
   ['classic','旧ルールの対戦','「ボールを投げる」で開始。返球が左の輪に入ったらタップ。'],
@@ -698,7 +698,7 @@ function registerChecks(){
  });
  group='ネズミ争奪戦「下僕、そこ！」';
  for(const [id,label] of [['move','荷解きの箱から勝負'],['box','箱の穴から前足'],['sofa','ソファの下のネズミ'],['bed','布団の下で動く足'],['wand','家具に隠した猫じゃらし']]){
-  add('mole-'+id,label,'「勝負を受ける」で対戦。８秒待つと元の遊びに戻ります。',v=>{
+  add('mole-'+id,label,'「勝負を受ける」で対戦。'+challengeDuration+'秒待つと元の遊びに戻ります。',v=>{
    if(id==='box'){
     v.house.box='unpacked';v.house.boxPlan='nest';v.p={...boxAt};useObject(v,'box');
     v.p={x:215,y:202};prepareUntil(v,()=>v.life.phase==='inBox'&&v.life.time>1);

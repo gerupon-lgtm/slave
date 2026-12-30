@@ -352,6 +352,9 @@ button.sun:enabled:active{background:#ffc251}
 #badge[data-arrival="yes"]{color:#fff7c6;border-color:#ffdf72;box-shadow:0 0 9px #ffcc55,inset 0 0 8px #ffcc5580}
 #badge[data-zero="yes"]{background:#513552;border-color:#ffbc92;color:#fff1cf;box-shadow:inset 0 -3px #38253f}
 #badge svg,.rank svg{width:16px;height:16px}
+#badge[data-receipt]{flex-wrap:wrap;align-content:center;gap:0 4px;padding-block:0 2px;line-height:1.1}
+#badge[data-receipt] svg{width:13px;height:13px}
+#badge[data-receipt]::after{content:attr(data-receipt);flex-basis:100%;font-size:11px;line-height:13px;color:#a2f5e1}
 #panel .signals button{touch-action:manipulation;-webkit-touch-callout:none}
 #popup .journal{padding:2px 7px;gap:6px}
 #popup .journal button{font-size:15px;min-height:48px}
@@ -469,6 +472,10 @@ button.sun:enabled:active{background:#ffc251}
 }
 #popup:has(.welcome){padding:0;max-height:96dvh;max-width:96vw}
 #popup:has(.welcome){--shade:#100e24}
+#titleBehind{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#100e24;pointer-events:none}
+#titleBehind .welcome{width:min(94vw,412px);max-height:96dvh;overflow:hidden;background:#24223b;border:2px solid #e5b67a;border-radius:15px}
+#titleBehind button{width:100%;margin:4px 0}
+#titleBehind .titleFoot button{width:auto;margin:0}
 .welcome{text-align:center}
 .welcome canvas{aspect-ratio:auto;cursor:default;touch-action:pan-y}
 .welcomeBody{padding:10px 16px 14px}
@@ -502,7 +509,7 @@ footer bdi{display:none}
 .roomSample .homeLogo small{font-size:min(12px,2dvh)}
 .roomSample+.welcomeBody{padding-top:0}
 .roomSample+.welcomeBody label{margin:4px 0}
-#popup .homeLogo{position:absolute;top:20%;left:0;right:0;margin:0;color:#fff4cf;font-weight:1000;letter-spacing:.05em;font-size:clamp(34px,11.6vw,50px);paint-order:stroke fill;-webkit-text-stroke:.16em #201e36;text-shadow:0 .09em #201e36}
+:is(#popup,#titleBehind) .homeLogo{position:absolute;top:20%;left:0;right:0;margin:0;color:#fff4cf;font-weight:1000;letter-spacing:.05em;font-size:clamp(34px,11.6vw,50px);paint-order:stroke fill;-webkit-text-stroke:.16em #201e36;text-shadow:0 .09em #201e36}
 .homeLogo span{font-size:.74em;color:#ffcc5b}
 .homeLogo small{display:table;margin:8px auto 0;padding:3px 15px;background:#322037;color:#ffdc93;font-size:13px;letter-spacing:.06em;text-shadow:none;-webkit-text-stroke:0;border-radius:4px}
 #popup .welcome>h2{margin:14px 0;font-size:21px}
@@ -513,7 +520,7 @@ footer bdi{display:none}
 @media(max-height:630px){
  .homeView{max-height:38dvh;overflow:hidden}
  .homeView canvas{max-height:38dvh;object-fit:cover;object-position:center 60%}
- #popup .homeLogo{top:5%;font-size:min(10vw,7dvh)}
+ :is(#popup,#titleBehind) .homeLogo{top:5%;font-size:min(10vw,7dvh)}
  .welcomeBody{padding:6px 12px}
  .welcomeBody p{font-size:14px}
 }
@@ -530,7 +537,8 @@ footer bdi{display:none}
  .lesson .welcomeBody p{font-size:13px;line-height:1.4}
  .welcome:has(.homeView){display:grid;grid-template-columns:46% 54%;align-items:center}
  .homeView,.homeView canvas{max-height:none}
- #popup .homeLogo{top:15%;font-size:min(5vw,40px)}
+ #titleBehind .welcome{width:min(96vw,730px)}
+ :is(#popup,#titleBehind) .homeLogo{top:15%;font-size:min(5vw,40px)}
 }
 #popup canvas[data-visitor]{display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:5px;image-rendering:pixelated}
 #popup button:has(canvas[data-visitor]){overflow-wrap:anywhere;min-width:0}

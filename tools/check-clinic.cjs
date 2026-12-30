@@ -28,7 +28,9 @@ async function run(browser,width){
   if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,tag+'-'+width+'.png')});
  };
  try{
-  await click('clinic-menu');await click('clinic-vaccine');
+  await click('clinic-menu');
+  assert.match(await page.locator('.clinicStory').innerText(),/無料.*\s+時刻も自由時間も変わりません/);
+  await click('clinic-vaccine');
   if(await page.locator('[data-act=clinic-sofa]').count())await click('clinic-'+await page.evaluate(()=>clinicCurrent(s).spot));
   await click('clinic-force');await click('clinic-consult');await page.waitForTimeout(250);await snapshot('clinic');
   await page.keyboard.press('Escape');await page.waitForTimeout(260);
@@ -48,6 +50,15 @@ async function run(browser,width){
   await click('clinic-leave');
   await page.waitForFunction(()=>$('say').textContent.includes('予防接種を終えて帰宅'));
   await snapshot('clinic-home');
+  await page.evaluate(()=>{
+   const saved=s.log.slice(),notes=saved.filter(x=>x.includes('通院　'));
+   book(false,'clinic');
+   const rows=[...popup.querySelectorAll('.journalRows p')];
+   if(!notes.length||rows.length!==notes.length||rows.some((row,i)=>
+    row.querySelector('small')?.textContent!=='通院'||row.querySelector('span')?.textContent!==notes[i].split('通院　')[1]))
+    throw Error('通院ラベルと手帳の本文を確認してください');
+   if(JSON.stringify(saved)!==JSON.stringify(s.log))throw Error('通院の保存記録が変化しました');
+  });
   await page.evaluate(()=>{close();save(true);title()});
   if(await page.evaluate(()=>testEdition)){
    const saved=await page.evaluate(()=>localStorage.getItem(key));

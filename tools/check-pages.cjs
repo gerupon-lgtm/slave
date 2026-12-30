@@ -456,6 +456,7 @@ async function check(url) {
       await action(page,'back');
       await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});
       await action(page,'next');
+      await action(page,'sleepEarly');
       await page.locator('#time').filter({hasText:'2日目'}).waitFor({timeout:20000});
       await page.locator('#name:enabled').waitFor({timeout:15000});
       await toTitle(page);

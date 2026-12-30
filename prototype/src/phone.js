@@ -31,7 +31,7 @@ function updateHomeClock(time){
  if(!book||!device||!wall)return;
  const mark=typeof hasNewDiary==='function'&&hasNewDiary(s);
  if(book.dataset&&book.dataset.fresh!==(mark?'yes':'no'))book.dataset.fresh=mark?'yes':'no';
- const fresh=s.notices?.list.some(x=>x.fresh&&(x.key!=='social'||!settlingIn(s)))?'yes':'no';
+ const fresh=s.notices?.list.some(x=>x.fresh&&showNotice(s,x))?'yes':'no';
  if(device.dataset&&device.dataset.fresh!==fresh)device.dataset.fresh=fresh;
  if(typeof updateLetterBadge==='function')updateLetterBadge(device);
  const locked=!!(s.relocation||s.flow||s.thrill||s.quiz||s.visit||s.chore||s.match||s.scene!=='room');

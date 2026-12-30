@@ -1908,7 +1908,7 @@ function valid(s){
   validJigsaw(s)&&validScent(s)&&choice(s.scene,'clipping','boxStory','jigsaw','room','kitchen','food','toy','pet','sniff','hug','match','care')&&choice(s.meal,'empty','done','return','eat','call','watch','follow','pause','solo')&&
   choice(s.range,'near','either','far')&&choice(s.gaze,'look','either','avert')&&
   choice(s.action,'','food','pet','door','box','seat','tray','water')&&point(s.p)&&point(s.cat)&&(s.target===null||point(s.target))&&
-  point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,8)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
+  point(a)&&(a.offer===undefined||s.scene==='toy'&&a.phase==='watch'&&num(a.offer,challengeDuration)&&a.offer>0&&hiddenPlume(a)&&!mealInProgress(s))&&(a.wand===undefined||a.wand===1)&&choice(a.phase,'wait','watch','wiggle','jump','end','hold','kick','slip','miss','sleep','groom','walk')&&validPlay(a,num,point)&&(s.afterToy===undefined||num(s.afterToy,3))&&choice(a.result,'','miss','catch','pass')&&
   num(a.timer)&&num(a.start)&&num(a.target,360)&&(!['jump','end'].includes(a.phase)||a.result==='pass'||num(a.land,360))&&
   ['look','near','solo','called','away','played','visiting','sleepy'].every(k=>typeof s[k]==='boolean')&&
   ['wait','age','cue','finger','catTime','clock','lead','deferred','holding','revision'].every(k=>num(s[k]))&&

@@ -81,10 +81,10 @@ function letterList(){
  if(!s.inbox?.items.length)return '';
  const latest=inboxThreads(s);
  if(!latest.length)return '';
- const fresh=latest.filter(m=>!m.read);
+ const fresh=unreadLetters(s);
  return '<h3 class="noticeGroup">受信箱　'+(fresh.length?'未読 '+fresh.length+'件':'未読なし')+'</h3>'+
   (fresh.length?fresh:latest).slice(0,2).map(letterRow).join('')+
-  btn('inbox',(fresh.length>2?'ほか未読 '+(fresh.length-2)+'件　':'')+'受信履歴を見る　›','link');
+  btn('inbox',fresh.length>2?'残りの未読 '+(fresh.length-2)+'件を見る　›':'受信履歴を見る　›','link');
 }
 function mailArchive(official=false){
  const list=inboxThreads(s,m=>!official||m.source==='official'&&!m.data?.peer);

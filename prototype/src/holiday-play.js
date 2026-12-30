@@ -9,16 +9,37 @@ const holidayBooks=[
  ['猫に好かれる距離感','ときにはひとりの時間を。','読んでる間に、ひとり大運動会！','tidy']
 ];
 const holidayInvites={puzzle:'パズルを始める',plane:'飛行機を作る',ball:'ラリーに挑戦',karuta:'カルタで遊ぶ',dojo:'道場で勝負'};
+// Each turn has a button, a short lead-in and the two possible reactions.
 const holidayPastimes={
- sketch:['耳を描く','そのまま、ちょっとだけ……。','片耳を描いたところで、ごろん。','おっ、今日は動かない。'],
- stretch:['腕を伸ばす','肩もこったし、ひと伸び。','そこに寝たら、これ以上伸ばせないよ。','……先生、見てるだけですか？'],
- song:['鼻歌を録音する','いいメロディー、思いついた。','今の「にゃ」、もう一回！','録音を始めたら、急に静かに。'],
- photo:['写真を選ぶ','同じ顔の写真が２枚。どっちにしよう。','選んだほうに、おしりが……。','写真と同じ顔で、こっちを見てる。']
+ sketch:{intro:'そのまま、ちょっとだけ……。',turns:[
+  ['耳を描く','まず、右耳から……。','片耳を描いたところで、ごろん。','おっ、今日は動かない。'],
+  ['もう片方の耳を描く','今度は左耳……。','また、ごろん。別の紙に描こう。','左耳も描けた。いいモデルさん。'],
+  ['もう一枚描く','今度こそ、一枚に……。','寝返りのたびに、絵が増える。','紙を替えても、同じポーズ。']
+ ]},
+ stretch:{intro:'肩もこったし、ひと伸び。',turns:[
+  ['腕を伸ばす','ぐーっと……。','そこに寝たら、これ以上伸ばせないよ。','……先生、見てるだけですか？'],
+  ['もうひと伸び','そーっと、もう少し……。','そこまで、おなかを伸ばすの？','先生、そろそろ休憩にしませんか。'],
+  ['もう一回伸ばす','いち、にい……。','伸ばす先に、またおなか。','……その目は、あと一回？']
+ ]},
+ song:{intro:'いいメロディー、思いついた。',turns:[
+  ['鼻歌を録音する','ふんふん、ふーん♪','今の「にゃ」、もう一回！','録音を始めたら、急に静かに。'],
+  ['もう一度録音する','せーの、ふふん♪','今度は「にゃ」が主役だね。','録音中だけ、聞き役に徹してる。'],
+  ['別の曲を録音する','らら、ららら♪','どの曲にも入る「にゃ」。','曲を変えても、じっと聞いてる。']
+ ]},
+ photo:{intro:'同じ顔の写真が２枚。どっちにしよう。',turns:[
+  ['写真を選ぶ','こっちにしよう。','選んだほうに、おしりが……。','写真と同じ顔で、こっちを見てる。'],
+  ['２枚を見比べる','こっちの耳のほうが……。','あのう、右の写真が見えません。','本物も並んで、同じ顔が３つ。'],
+  ['もう一度選ぶ','やっぱり、こっち。','またそこ？　それがお気に入り？','……やっぱり両方とっておこう。']
+ ]}
 };
+function holidayNextTurn(a){
+ return !a.reply?1:a.turn===2?3:2;
+}
 // The owner may try again. The cat keeps its own idea for this afternoon.
 function holidayTry(v,roll=Math.random){
  const a=v.holidayPlay;
  if(!holidayActive(v)||a.phase!=='noon'||a.invite||!Object.hasOwn(holidayPastimes,a.hobby))return false;
+ a.turn=holidayNextTurn(a);
  if(!a.reply)a.reply=roll()<.6+.003*traitValue(v,'play')?'join':'watch';
  return true;
 }
@@ -26,7 +47,7 @@ function holidayToday(v){
  return !!v.work&&workRest(v.work)&&!['off','return'].includes(v.fire?.mode);
 }
 function holidayMorning(v){
- return v.gameStart&&v.day>1&&v.age<7.4&&v.meal==='empty'&&v.scene==='room'&&holidayToday(v)&&workClock(v)<465;
+ return v.gameStart&&v.day>1&&v.age<(v.prior==='called'?15:9.5)&&v.meal==='empty'&&v.scene==='room'&&holidayToday(v)&&workClock(v)<465;
 }
 function holidayAvailable(v){
  return holidayToday(v)&&v.meal==='done'&&workClock(v)<1020&&!v.intro;
@@ -47,6 +68,7 @@ function restoreHolidayPlay(v){
  else if(a.day!==v.day||!holidayToday(v)||!holidayActive(v))a.phase='';
  if(a&&a.standing!==undefined&&(a.hobby!=='tv'||!a.phase||a.standing!==true))delete a.standing;
  if(a?.reply!==undefined&&(!a.noon||!Object.hasOwn(holidayPastimes,a.hobby)||!['join','watch'].includes(a.reply)))delete a.reply;
+ if(a?.turn!==undefined&&(!a.reply||![1,2,3].includes(a.turn)))delete a.turn;
 }
 function holidayResting(v){
  return holidayToday(v)&&v.age<(v.house.inviteQuietUntil||0);

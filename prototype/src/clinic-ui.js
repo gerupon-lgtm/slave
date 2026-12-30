@@ -8,7 +8,7 @@ function clinicLink(v){
 }
 function clinicLines(v,p){
  const a=p?.current,m=a?.step,name=esc(v.name),b=clinicButton;
- if(!m)return ['動物病院','お迎え後の健診も、いつもの通院も。移動・診察・薬はすべて無料です。',
+ if(!m)return ['動物病院','通院も薬も無料です。<br>時刻も自由時間も変わりません。',
   (p?.follow?b('review','再診へ','sun'):'')+
   row(b('check',p?.visits?'定期健診':'初めての健診','mint'),b('vaccine','予防接種','mint'))+
   b('watch','ある朝のお話　「今日はお迎えがない」')];

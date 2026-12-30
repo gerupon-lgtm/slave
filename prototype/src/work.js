@@ -194,6 +194,12 @@ function workEnd(v,early=false){
  if(office&&v.scene==='room'&&v.p){
   delete v.house.seated;
   v.p={...doorAt};
+  // Preserve an unfinished meal, tray visit or other interaction.
+  if(typeof homeTrace==='function'&&homeTrace(v)==='wait'&&v.life.phase==='rest'&&
+     freeRoom(v)&&!v.holding&&!v.chore&&!v.action&&!v.target&&!v.house.dodge&&!v.house.reply){
+   v.cat={x:doorAt.x-50,y:doorAt.y+10};
+   restCat(v,4);v.life.right=true;
+  }
   if(Math.hypot(v.cat.x-v.p.x,v.cat.y-v.p.y)<42)v.p.x-=48;
  }
  if(typeof missFamilyParcel==='function')missFamilyParcel(v);

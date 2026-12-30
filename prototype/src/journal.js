@@ -125,7 +125,8 @@ function journalRows(i,start=0){
    html+=btn('journal-mark-'+day,'NYASA　'+labels[0]+(labels.length>1?' ほか'+(labels.length-1)+'件':'')+'　›','journalMark');
    continue;
   }
-  html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+journalSentence(text)+'</span></p>';
+  const body=kind==='clinic'?text.replace(/^通院　/,''):text;
+  html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+journalSentence(body)+'</span></p>';
  }
  if(stop<rows.length)html+=btn('journal-more-'+i+'-'+stop,'続きを読む（残り'+(rows.length-stop)+'件）','journalMore');
  return html;

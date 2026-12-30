@@ -29,7 +29,7 @@
 .mailBroker svg{max-height:32px}
 .mailIcon svg{width:82%;height:82%}
 #top #phoneTool[data-unread]:not([data-unread=""])::after{
- content:attr(data-unread);position:absolute;right:-3px;top:-4px;display:grid;place-items:center;
+ content:attr(data-unread);position:absolute;right:-1px;top:-2px;display:grid;place-items:center;
  min-width:17px;width:auto;height:17px;border:1px solid #fff7d8;border-radius:12px;background:#cb3b39;
  color:white;font:700 12px/1 system-ui;padding:0 3px;box-sizing:border-box}
 #popup.inPhone button.mailRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;

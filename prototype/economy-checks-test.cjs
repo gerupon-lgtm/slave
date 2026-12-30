@@ -30,6 +30,16 @@ function verify(){
  addEconomyChecks((id,name,hint,setup)=>list.push({id,name,hint,setup}));
  assert.deepEqual(list.map(x=>x.id),Object.keys(expect).map(x=>'eco-'+x));
  assert(!openEconomyCheck('eco-wallet'));
+ s=fresh('もなか');
+ assert(chooseStart(s,'2027-01-02')); // Saturday
+ assert.match(overnightSummary(),/翌朝の差引　＋6 コイン.*基本給（休日も満額） ＋8　家賃 −2/);
+ assert(tomorrow(s,true));cashMornings();
+ assert.match(popup.html,/01\/02（土） 1日目　＋6コイン/);
+ cashMornings(1);
+ assert.match(popup.html,/16 → 22 コイン/);
+ assert.match(popup.html,/給与（１日分）<\/span><b class="income">＋8コイン/);
+ assert.match(cashRows([[1,1,'2026-12-31','salary',7,'給与（遅刻15分 −1）',0]]),/給与（遅刻15分 −1）.*＋7コイン/);
+ s=normal;
  for(const item of list){
   try{
    const key=item.id.slice(4),[target,label]=expect[key];
@@ -44,8 +54,12 @@ function verify(){
    assert(openEconomyCheck(item.id));assert.equal(menu,target);
    assert(popup.html.includes(label),label);assert.deepEqual(s,copy(v));
    if(key==='wallet'){
+    assert.match(popup.html,/家賃 2コインを残すと 6コイン/);
     assert.equal(coinsOnHand(s),38);assert(tomorrow(s,true));
     assert.equal(s.finance.pockets[0].coins,24);assert(!s.finance.rules[0].active);
+    cashHistory();
+    assert.match(popup.html,/給与（１日分）<\/span><b class="income">＋8コイン/);
+    assert.match(popup.html,/家賃<\/span><b class="bill">−2コイン/);
    }
    if(key==='earnings'){
     const x=monthlyIncome(s,s.finance.first[0].date);assert.equal(x.salary,8);assert.equal(x.cats[0].total,16);

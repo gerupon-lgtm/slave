@@ -157,8 +157,8 @@ function offerQuiz(s,random=Math.random){
  h.quizAt??=s.age+35+random()*35;
  if(s.age<h.quizAt||s.life.time<.25)return false;
  h.quizAt=s.age+120+random()*90;
- s.quizInvite=s.catTime+9;
- s.life.pause=Math.max(s.life.pause,s.life.time+9);
+ s.quizInvite=s.catTime+challengeDuration;
+ s.life.pause=Math.max(s.life.pause,s.life.time+challengeDuration);
  return true;
 }
 // Reading the notebook or phone leaves both the cat and its clock alone.

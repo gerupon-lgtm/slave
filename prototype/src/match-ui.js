@@ -115,7 +115,11 @@ function startHand(){
  matchPhase(s.match,'intro');save();
 }
 function challengeText(kind){
- return {karuta:'ソファの下から絵札が１枚。カルタで遊ぶ？',rollBall:'足もとに、ころころ。ボールで遊ぶ？',moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
+ if(kind==='rollBall'){
+  if(s.life.time<rollArrives)return 'ボールがこっちに、ころころ。';
+  return s.life.time>rollFetch?'あっ、もう取りに来た！':'足もとにボール。遊ぶ？';
+ }
+ return {karuta:'ソファの下から絵札が１枚。カルタで遊ぶ？',moveMole:'荷解き中の箱から前足が！　勝負する？',boxMole:'箱の穴から、ちょいっ。指で勝負する？',sofaMole:'ソファの下にネズミ！　先に取れる？',
   bedMole:'布団がもぞもぞ。下僕のつま先を狙ってる！',wandMole:'勝負する？　持ち手を動かすと遊びを続けます。',
   gateDuel:'足首に、ちょいっ。ここを通りたければ勝負！',againDuel:'横っ跳びで戻ってきた。もう一戦？',
   chaseDuel:'追いついた！　今度は手を狙ってる。',kickDuel:'ケリケリの次は、ねこぱんち？'}[kind];

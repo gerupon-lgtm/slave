@@ -158,7 +158,13 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  activate('book');activate('journal-topics');activate('back');assert.equal(menu,'day');
  assert.doesNotMatch(popup.innerHTML,/テストの目的/);assert.equal(menu,'day');
  activate('back');assert.equal(s.day,1);assert(!s.flow);
- activate('day');activate('next');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
+ activate('day');activate('next');
+ assert.equal(menu,'earlyNight');assert.match(popup.innerHTML,/もう少し過ごす/);
+ const sameMorning=s.clock;
+ activate('next');assert.equal(menu,'earlyNight');assert(!s.flow);
+ activate('back');assert.equal(s.clock,sameMorning);assert(!s.flow);assert(!popup.open);
+ activate('sleepEarly');assert(!s.flow);
+ run(8);activate('day');activate('next');activate('sleepEarly');run(45);assert.equal(s.day,1);assert.equal(s.flow.kind,'dusk');
  run(107);assert.equal(s.day,2);assert.equal(s.flow.kind,'dawn');assert.equal(s.age,0);assert(!s.visiting);
  run(101);assert(!s.flow);
  assert(s.visiting);assert(dayEnabled());
@@ -499,7 +505,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match(popup.innerHTML,/今日は食事を見送る/);activate('skipMeal');assert.equal(menu,'day');assert.match(popup.innerHTML,/今日は食事を見送って、2日目/);
  console.log('Single/double tap, drag, cancel, disabled day and explicit skip OK');
  activate('sceneAudio');assert(settings.sound);
- activate('next');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
+ activate('next');assert.equal(menu,'earlyNight');activate('sleepEarly');run(20);assert.equal(s.flow.kind,'dusk');assert(currentScore.src.buffer.rate===24000);
  const firstOwl=currentScore.src;
  activate('masterAudio');assert(firstOwl.stopped);assert(!currentScore);
  assert.equal($('masterAudio').textContent,'音 OFF');

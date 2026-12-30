@@ -64,7 +64,9 @@ function prepareMorning(goToOffice,count){
    roomFeed().morning=true;restCat(s,100);
    const a=holidayChoose(s,()=>0);
    if(['read','tv','puzzle','plane','sketch','stretch','song','photo'].includes(morningTrial.hobby))a.hobby=morningTrial.hobby;
-   a.book=4;a.mess=a.hobby==='read';
+   // A fixed page for testing the round-trip without changing the random books.
+   a.book=a.hobby==='read'&&new URLSearchParams(location.search).get('book')==='rent'?3:4;
+   a.mess=a.hobby==='read'&&a.book===4;
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
   }
   // The navigation sample uses this tab's temporary home, never a real save.

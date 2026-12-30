@@ -11,6 +11,7 @@ function transferToast(now){
  }
  const available=offer&&(trial||started&&!fromTitle)&&!popup.open&&!document.hidden&&
   ownerRoom(s)&&!s.intro&&!s.quiz&&!s.relocation&&!s.thrill&&!s.chore&&!cleanTrayView(s)&&
+  !holidayMorning(s)&&!mealInProgress(s)&&
   !s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&
   !recording&&!inLap(s)&&!outside(s.life.phase)&&s.life.phase!=='wormTrap'&&activeBonus?.home!==s;
  if(available&&notice?.offer!==offer&&!press&&now>=until){

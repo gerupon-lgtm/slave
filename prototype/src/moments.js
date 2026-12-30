@@ -628,6 +628,7 @@ function momentTick(s,dt){
    note(s,diaryLines.play.karutaFound);
   }
  }else if(roomChallenges.includes(m)){
+  if(m==='rollBall'&&t>rollFetch)walk(c,rollGoal(s),188,Math.min(dt,t-rollFetch));
   if(t>=challengeDuration)passDuel(s,true);
  }else if(m==='circle'){
   // The player actually goes around the cat. A cancelled detour earns no line.

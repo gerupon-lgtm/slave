@@ -2,9 +2,13 @@
 function settlingIn(v){
  return v.gameStart&&v.day===1&&v.meal!=='done'&&workClock(v)<480;
 }
+// A matching message owns its badge. The bell lists the remaining guidance.
+function showNotice(v,x){
+ return (x.key!=='social'||!settlingIn(v))&&(x.active||!['courier','slip'].includes(x.key))&&
+  !v.inbox?.items.some(m=>m.bell===x.key&&(!m.read||!x.active||x.read));
+}
 function phoneNotices(v){
- const list=v.notices?.list||[];
- return list.filter(x=>(x.key!=='social'||!settlingIn(v))&&(x.active||!['courier','slip'].includes(x.key)));
+ return v.notices?.list.filter(x=>showNotice(v,x))||[];
 }
 function noticeLinks(v){
  const unread=phoneNotices(v).some(x=>x.fresh);
@@ -38,11 +42,11 @@ function noticeText(key){
 }
 function noticeList(){
  const mail=typeof letterList==='function'?letterList():'';
- const list=phoneNotices(s).filter(n=>!mail||!s.inbox.items.some(m=>m.bell===n.key&&(!m.read||!n.active||n.read)));
+ const list=phoneNotices(s);
  display('notice',heading('お知らせ')+mail+
   (list.length?'<h3 class="noticeGroup">暮らしの案内</h3>'+list.map(x=>btn('notice-read-'+x.key,
    (!x.active?'終了　':x.read?'確認済み　':'')+noticeText(x.key),x.active&&!x.read?'mint':'')).join(''):mail?'':'<p>新しいお知らせはありません。</p>')+
-  '<small>ひと言の案内は「設定と保存」で切り替えられます。</small>'+
+  '<h3 class="noticeGroup">仕事と家計</h3>'+
   row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
  if(typeof drawLetterFaces==='function')drawLetterFaces();
 }
@@ -59,7 +63,11 @@ function noticeAction(id){
   return receipt?cashReports(receipt):cashMonths();
  }
  const awards=x.key==='review'&&s.work?.career&&careerHonors(s.work.career.history);
- display('notice',heading('お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
+ const delivery=['courier','slip','parcel'].includes(x.key);
+ const status=x.key==='courier'?'お届け待ち':x.key==='slip'?'不在票あり':
+  x.key==='parcel'?(hasPackage(s,'in')?'開封待ち':hasPackage(s,'out')?'玄関に置き配':'受け取り待ち'):'';
+ display('notice',heading(delivery?'配達のご案内':'お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
+  (status&&x.active?'<small>案内は確認済み　／　'+status+'</small>':'')+
   (awards?btn('work-honors-'+(s.work.career.history.length-1),'賞状を見る　'+awards.titles[0]+'　›'):'')+
   (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):

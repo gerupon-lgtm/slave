@@ -65,6 +65,7 @@ function resumeToasts(){
  pausedToasts=null;
 }
 function display(k,html,phoneRoute){
+ if(typeof titleBackdrop==='function')titleBackdrop(k);
  if(typeof dismissLetterBanner==='function')dismissLetterBanner();
  if(!popup.open)pauseToasts();
  pauseRoomNotice();
@@ -84,17 +85,20 @@ function display(k,html,phoneRoute){
   html+=btn('check-result','判定を見る','link');
  menu=k;keys.clear();tapSeries=null;pendingTap=null;releasePointer();popup.innerHTML=html;
  popup.classList?.toggle?.('roomMenu',[
-  'mealChoice','holiday','holidayStop','careMenu','playMenu','gestureMenu','gripMenu','clinic',
+  'mealChoice','earlyNight','holiday','holidayStop','careMenu','playMenu','gestureMenu','gripMenu','clinic',
   'jigCrafts','jigChoose','jigRecords','jigHelp','jigReplace','day','book','catProfile','catGuide','card',
   'menu','coatPicker','coatSaved','coatError','credits','songs'
  ].includes(k));
  if(typeof formatPhone==='function')formatPhone(k,phoneRoute);
+ if(typeof holidayLinkButtons==='function')holidayLinkButtons();
  if(k==='title')popup.querySelector?.('button')?.setAttribute('autofocus','');
  if(!popup.open)showDialog();
  else if(changed)for(const child of popup.children||[])revealPage(child);
  popup.scrollTop=0;last=0;
 }
 function close(){
+ if(typeof holidayLink!=='undefined')holidayLink=null;
+ if(typeof titleBackdrop==='function')titleBackdrop('');
  resumeToasts();
  if((menu==='book'||journalView)&&typeof pauseGuestArrival==='function')pauseGuestArrival(s);
  if(typeof resetPhone==='function')resetPhone();
@@ -411,6 +415,12 @@ function mealChoice(){
   btn('goFeed','ごはんを用意する','mint')+
   btn('skipMeal','今日は食事を見送る')+btn('back','部屋に戻る','link'));
 }
+function earlyNight(){
+ const now=workClock(s);
+ display('earlyNight',heading('もう寝ますか？')+
+  '<p>'+(now<720?'まだ朝の ':'いまは ')+workAt(now)+' です。<br>ここから翌朝まで飛ばします。</p>'+
+  btn('back','もう少し過ごす','sun')+btn('sleepEarly','今日を終える'));
+}
 function reflection(){
  const today=s.day+'日目';
  const count=s.log.filter(line=>line.startsWith(today+'　')).length;
@@ -628,6 +638,7 @@ function leaveScene(){
 function activate(id,style=''){
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(menu==='social'&&typeof flushDraftLine==='function'&&!flushDraftLine())return;
+ if((id==='back'||id==='phoneClose')&&typeof holidayReturn==='function'&&holidayReturn())return;
  if(menu==='gameDate'&&id!=='dump')return dateAction(id);
  if(id.startsWith('holiday-')&&typeof holidayAction==='function')return holidayAction(id.slice(8));
  if(typeof inboxAction==='function'&&/^(inbox|nycat|bulletin)(-|$)/.test(id))return inboxAction(id);
@@ -933,7 +944,10 @@ function activate(id,style=''){
    '<p>ごはん、水替え、扉を開けるなど、違う種類のお世話を２つすると、猫吸いが１回増えます。スタンプの個数は関係ありません。</p>'+sniffGuide(progress(s.diary))+
    '<p>食事の前後に「なでる」から試せます。顔を寄せると１回使います。「匂いをかぐ」は０回でも遊べます。</p>'+btn('back','なでる画面に戻る','mint'));
   return;
- case 'next':if(!popup.open||menu!=='day'||s.flow||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
+ case 'sleepEarly':
+ case 'next':
+  if(!popup.open||menu!==(id==='next'?'day':'earlyNight')||s.flow||s.quiz||s.relocation||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
+  if(id==='next'&&s.gameStart&&workClock(s)<1020)return earlyNight();
   if(privacyDue(s))return privacyMenu();
   if(!trial&&calendarTick(s,Date.now())&&!save(true))return errorPage(problem);
   if(typeof fireNeedsHelp==='function'&&fireNeedsHelp(s)){
@@ -1331,7 +1345,19 @@ function stampCaption(kind,count){
 function stampCaptionBusy(now){
  return now<until&&!cleanTrayView(s)&&!(s.diary.stamp&&fullStamp(s.diary));
 }
-function updateStampBadge(shown,zero=false){
+// Keep the reason beside the committed total after the paw has landed.
+// Use the existing room feed so this never blocks play or survives a new day.
+function stampReceipt(frame,now){
+ const feed=roomFeed(),stamp=s.diary.stamp;
+ if(frame&&(frame.landed===undefined||!frame.n))delete feed.receipt;
+ else if(frame&&feed.receipt?.stamp!==stamp){
+  const kind=stamp.kind;
+  const name=({karuta:'カルタ',ball:'ラリー',mole:'ネズミ争奪戦',playday:'専属遊び係'})[kind]||chores[kind][0];
+  feed.receipt={stamp,text:name+' ＋'+frame.n,until:now+3800};
+ }
+ return now<feed.receipt?.until?feed.receipt.text:'';
+}
+function updateStampBadge(shown,zero=false,receipt=''){
  const badge=$('badge');
  const label=zero?'今回はスタンプ 0個':shown.title+' '+shown.filled+'/'+cardSize;
  if(badge.dataset?.rankLabel!==label){
@@ -1339,7 +1365,11 @@ function updateStampBadge(shown,zero=false){
   if(badge.dataset)badge.dataset.zero=zero?'yes':'no';
   if(badge.dataset)badge.dataset.rankLabel=label;
  }
- const reading=(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+cardSize+'個中'+shown.filled+'個';
+ if(badge.dataset&&(badge.dataset.receipt||'')!==receipt){
+  if(receipt)badge.dataset.receipt=receipt;
+  else delete badge.dataset.receipt;
+ }
+ const reading=(zero?label+'　':'')+'スタンプカード　'+shown.title+'　'+cardSize+'個中'+shown.filled+'個'+(receipt?'　'+receipt:'');
  if(badge.getAttribute?.('aria-label')!==reading)badge.setAttribute('aria-label',reading);
  return badge;
 }
@@ -1358,7 +1388,8 @@ function hud(){
  const latestSheet=pending&&pending.landed===undefined&&!pending.finished&&stampIndex(s.diary)===s.diary.jobs.length-1;
  const shown=latestSheet?pending:rank;
  const zero=frame?.n===0;
- const badge=updateStampBadge(shown,zero);
+ const receipt=room&&!s.flow&&!workDesk(s)&&!popup.open?stampReceipt(frame,noticeTime):'';
+ const badge=updateStampBadge(shown,zero,receipt);
  badge.disabled=!!s.flow;
  paintPawFlight(s,frame,badge);
  if(!transferToast(noticeTime))bonusToast(noticeTime);

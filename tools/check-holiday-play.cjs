@@ -27,8 +27,9 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    await page.setViewportSize({width,height});
    const issues=await page.evaluate(()=>{
     const bad=[],a=s.holidayPlay,original={...a};
-    function check(){
-     drawLive(performance.now());hud();
+    function check(redraw=true){
+     if(redraw)drawLive(performance.now());
+     hud();
      for(const id of ['panel','say']){
       const el=$(id);
       if(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)bad.push([a.hobby,a.book,id,el.innerText]);
@@ -43,8 +44,11 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
      for(const phase of ['noon','evening']){
       a.phase=phase;holidayView(a).t=1.8;check();
       if(holidayPastimes[hobby]){
-       for(const reply of ['join','watch']){a.reply=reply;check()}
-       delete a.reply;
+       for(const reply of ['join','watch']){
+        a.reply=reply;
+        for(const turn of [1,2,3]){a.turn=turn;check(turn===1)}
+       }
+       delete a.reply;delete a.turn;
       }
       if(hobby==='tv')for(let i=0;i<5;i++){a.cm=i;holidayView(a).t=4;check()}
       if(hobby==='read')for(let i=0;i<5;i++){a.book=i;check()}
@@ -57,18 +61,28 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.setViewportSize({width:390,height:844});
   for(const hobby of ['sketch','stretch','song','photo']){
    await page.evaluate(h=>{
-    const a=s.holidayPlay;a.hobby=h;delete a.reply;holidayViews.delete(a);
+    const a=s.holidayPlay;a.hobby=h;delete a.reply;delete a.turn;holidayViews.delete(a);
     holidayView(a).t=1.5;hud();
    },hobby);
    const next=page.locator('#panel [data-act="holiday-next"]');
+   const action=page.locator('#panel [data-act="holiday-try"]');
+   const firstLabel=await action.innerText();
    const box=await next.boundingBox();
    await tap('holiday-try');
-   await page.waitForFunction(()=>s.holidayPlay.reply&&holidayView(s.holidayPlay).t-holidayView(s.holidayPlay).triedAt>1);
+   if(hobby==='song')assert.match(await action.innerText(),/録音中/);
+   await page.waitForFunction(()=>s.holidayPlay.reply&&!document.querySelector('[data-act="holiday-try"]').disabled);
+   assert.notEqual(await action.innerText(),firstLabel);
+   const [reply,caption]=await page.evaluate(()=>[s.holidayPlay.reply,$('say').textContent]);
    assert.deepEqual(await next.boundingBox(),box);
    assert(await page.evaluate(()=>valid(s)&&workClock(s)===720&&workInfo(s).remaining===360));
    await snap('holiday-'+hobby);
+   await tap('holiday-try');
+   await page.waitForFunction(()=>s.holidayPlay.turn===2&&holidayView(s.holidayPlay).t-holidayView(s.holidayPlay).triedAt>.6);
+   assert.equal(await page.evaluate(()=>s.holidayPlay.reply),reply);
+   assert.notEqual(await page.locator('#say').innerText(),caption);
+   assert.deepEqual(await next.boundingBox(),box);
   }
-  await page.evaluate(()=>{delete s.holidayPlay.reply;holidayViews.delete(s.holidayPlay)});
+  await page.evaluate(()=>{delete s.holidayPlay.reply;delete s.holidayPlay.turn;holidayViews.delete(s.holidayPlay)});
   await page.evaluate(()=>{s.holidayPlay.hobby='tv';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-tv');
   const tv=await page.locator('#stage').boundingBox();
   const floorTap=(x,y)=>page.touchscreen.tap(tv.x+x*tv.width/360,tv.y+y*tv.height/360);
@@ -126,7 +140,58 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   });
   await tap('day');await tap('holiday-quiz');
   assert(await page.evaluate(()=>!popup.open&&!!s.quiz&&!s.quizInvite));
+  // Closing a book link restores the scene, without rolling back a purchase.
+  await page.goto('http://localhost:8133/',{timeout:60000});
+  await page.waitForFunction(()=>menu==='title'&&popup.open);
+  await page.evaluate(()=>{
+   close();started=true;fromTitle=false;settings.sound=false;
+   s=adoptKitten('まる','yarn','female','female');enterRoom(s);chooseStart(s,'2027-01-01');
+   s.age=20;s.greeting=4;roomFeed().morning=true;s.meal='done';s.outcome='stayed';s.remaining=0;
+   restCat(s,100);
+   const a=holidayChoose(s,()=>0);a.book=3;a.mess=false;
+   holidayAdvance(s);holidayView(a).t=3;hud();
+  });
+  const ready=()=>page.waitForFunction(()=>!popup.open&&!popup.classList.contains('leaving')&&holidayActive(s));
+  const tapPage=async id=>{
+   const target=page.locator('#popup [data-act="'+id+'"]').first();
+   while(!await target.isVisible()){
+    const next=page.locator('#popup [data-act="phoneNext"]');
+    assert(await next.isVisible()&&await next.isEnabled(),'missing '+id);
+    await next.tap();
+   }
+   await target.tap();
+  };
+  await ready();await tap('holiday-read');
+  const coins=await page.evaluate(()=>coinsOnHand(s));
+  for(const [book,screen] of [[3,'fire'],[1,'living'],[2,'goodsStore']]){
+   await page.evaluate(book=>{s.holidayPlay.book=book;lastPanel='';hud()},book);
+   await tap('holiday-more');
+   assert.equal(await page.evaluate(()=>menu),screen);
+   if(book===3)await tapPage('fire-view-15-0-0');
+   if(book===1){
+    await tapPage('living-view-chicken');await tapPage('living-pay-chicken-0-on-1');
+   }
+   assert.equal(await page.locator('#popup [data-act="back"]').textContent(),'読書に戻る');
+   await tapPage('back');await ready();
+   assert(await page.evaluate(()=>s.holidayPlay.page==='end'&&holidayView(s.holidayPlay).t>=3&&workClock(s)===720&&valid(s)));
+  }
+  assert.equal(await page.evaluate(()=>coinsOnHand(s)),coins-1);
+  await tap('holiday-next');
+  for(const hobby of ['tv','photo']){
+   await page.evaluate(h=>{const a=s.holidayPlay;a.hobby=h;holidayView(a).t=6;hud()},hobby);
+   await tap('holiday-more');
+   assert.equal(await page.evaluate(()=>menu),'social');
+   if(hobby==='tv'){
+    await tapPage('social-profile');await tapPage('social-role-2');
+   }
+   await tap('phoneClose');await ready();
+   assert(await page.evaluate(()=>s.holidayPlay.phase==='evening'&&holidayView(s.holidayPlay).t>=6&&
+    s.social.role===2&&workClock(s)===1020&&valid(s)));
+  }
+  await tap('holiday-room');
+  await tap('phone');await tap('phoneClose');
+  assert(await page.evaluate(()=>!holidayActive(s)&&!popup.open));
   assert.deepEqual(errors,[]);
-  console.log('PASS holiday scenes, four pastimes, TV walk and return, 5 viewport sizes, tap + drag, resume, puzzle entry and quiz choices');
+  console.log('PASS holiday scenes, four repeatable pastimes, book/SNS returns, TV walk, 5 viewport sizes, tap + drag, resume, puzzle entry and quiz choices');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -570,10 +570,17 @@ function drawYarnBall(x,y,angle,scale=1){
 }
 function drawRollBall(s){
  const {x,y}=s.cat,t=s.life.time,side=s.life.right?1:-1;
- const progress=smooth(t,.34,1.72),start=x+side*26*lifeSize(s);
- const bx=start+(s.p.x-side*20-start)*progress,by=y+(s.p.y+4-y)*progress;
- shadow(x,y+1,25,4);
- cat(x,y,t<.56?21+Math.floor(6*t):Math.floor(t*3)%8,roomCatScale,s.life.right);
- shadow(bx,by,10,3);drawYarnBall(bx,by-8,(bx-start)/8,.68);
- if(t>1.6)bubble('にゃっ',x,y-78);
+ const size=lifeSize(s),progress=smooth(t,.34,rollArrives),start=x+side*26*size;
+ const goal=rollGoal(s),walking=t>rollFetch&&dist(s.cat,goal)>1;
+ const take=t>rollFetch&&!walking?smooth(t,challengeDuration-.66,challengeDuration-.18):0;
+ const bx=start+(s.p.x-side*18-start)*progress-side*8*size*take,by=y+(goal.y-y)*progress;
+ shadow(bx,by,10,3);drawYarnBall(bx,by-8,side*(4*Math.PI*progress-take),.68);
+ if(t>rollFetch&&!walking){
+  reachPose(x,y,t,s.life.right,Math.abs(bx-x),-7,smooth(t,challengeDuration-.97,challengeDuration-.66));
+ }else{
+  shadow(x,y+1,25,4);
+  const frame=walking?8+Math.floor(t*13)%4:t<.56?21+Math.floor(6*t):Math.floor(t*3)%8;
+  cat(x,y,frame,roomCatScale,walking?goal.x>x:s.life.right);
+ }
+ if(t>=rollArrives)bubble(t>rollFetch?'……':'にゃっ',x,y-78);
 }

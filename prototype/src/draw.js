@@ -893,25 +893,29 @@ function drawRoomInterior(s){
 }
 // A short, interruptible rest-day greeting. The cat stays where yesterday's
 // meal brought it. Its ordinary glance / approach plays before this gesture.
-const holidayWakeStart=v=>v.prior==='selfReturn'?2.8:v.prior==='stayed'?1.9:.65;
+// A cat who came to greet the owner first walks back to the dish. Do not
+// replace the approach or hold up a player who starts breakfast immediately.
+const holidayWakeStart=v=>v.prior==='called'?8.5:v.prior==='selfReturn'?2.8:v.prior==='stayed'?1.9:.65;
+const holidayStretchTime=4.4;
 function holidayWake(v){
  if(typeof holidayMorning!=='function'||!holidayMorning(v)||
    v.target||v.action||v.flow||v.visit||v.chore||v.holding||v.quiz||v.quizInvite||
    v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.house.flehmen)return;
- if(v.prior==='called')return v.visiting&&v.cue>.2&&v.cue<1.8?'stay':'';
+ if(v.prior==='called'&&(!v.visiting||v.cue>0))return v.visiting&&v.cue>.2&&v.cue<1.8?'stay':'';
  if(dist(v.cat,bowl)>2)return;
  const elapsed=v.age-holidayWakeStart(v);
- if(elapsed<0||elapsed>=4.5)return;
- return elapsed<2.45?((v.day+v.name.length)%2?'stretch':'yawn'):'stay';
+ if(elapsed<0||elapsed>=holidayStretchTime+2)return;
+ if(elapsed<holidayStretchTime)return (v.day+v.name.length)%2?'stretch':'yawn';
+ return v.prior==='called'?'':'stay';
 }
 function holidayWakeArt(s,wake){
  const {x,y}=s.cat,right=x<s.p.x;
- const t=s.age-holidayWakeStart(s);
+ const t=(s.age-holidayWakeStart(s))*2.45/holidayStretchTime;
  shadow(x,y,28*lifeSize(s),5);
  if(wake==='stretch'){
   roomPounce(s.cat,right,t,true);
  }else{
-  const open=smooth(t,.35,1.04)-smooth(t,1.38,1.97);
+  const open=smooth(t,.25,.94)-smooth(t,1.45,2.14);
   g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-roomCatScale:roomCatScale,roomCatScale);
   g.drawImage(coatSheet(catStyle),0,0,152,136,-77,-127,152,136);
   slowBlinkFace(smooth(t,.08,.55)-smooth(t,1.75,2.32));silentFace(open);

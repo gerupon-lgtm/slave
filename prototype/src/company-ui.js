@@ -2,9 +2,10 @@ const officeButton=(key,label,style='')=>btn('office-'+key,label,style);
 function companyLinks(v){
  const c=v.company;
  if(!c)return '';
- const news=c.reports.some(r=>!r.read)||c.minutes.some(r=>!r.read);
+ const reports=c.reports.filter(r=>!r.read).length,minutes=c.minutes.filter(r=>!r.read).length;
+ const news=[reports?'日報'+reports+'通':'',minutes?'議事録'+minutes+'枚':''].filter(Boolean).join('・');
  const mail=c.peer?.mode==='on'&&c.peer.pending&&!c.peer.read;
- return officeButton('menu','会社の手帳'+(news?'　新着':'')+(mail?'　私信あり':''),'mint');
+ return officeButton('menu','会社の手帳'+(news?'　'+news+' 未読':'')+(mail?'　私信あり':''),news||mail?'mint':'');
 }
 function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
@@ -32,7 +33,10 @@ function companyMenu(){
  const p=c.peer,w=workInfo(s);
  const info=w.seen?'社内では '+esc(workCatTitle(w,s.name)):'いつか会議で会えるかな';
  let html='<div class="workTop">'+workBadge()+'<div><b>'+info+'</b><span>今週の会議に '+(c.week?.count??0)+' 回出席</span></div></div>';
- const count=items=>items.some(x=>!x.read)?'　未読あり':'';
+ const count=items=>{
+  const n=items.filter(x=>!x.read).length;
+  return n?'　未読 '+n+'件':'';
+ };
  html+='<h3>仕事の思い出</h3>'+officeButton('reports','日報　'+c.reports.length+'通'+count(c.reports))+
   officeButton('minutes','週の議事録　'+c.minutes.length+'枚'+count(c.minutes))+
   '<small>ゲームの翌日に１話まで。猫が会議に出た週は、翌週の月曜に議事録が届きます。</small>';

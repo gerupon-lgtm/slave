@@ -649,7 +649,7 @@ function loop(now){
   const parcel=pendingDeliveries(s)[0],waiting=parcel?.elapsed===0;
   const captionBusy=stampCaptionBusy(now);
   // A queued announcement may temporarily replace a live invitation.
-  // Give the player the rest of the nine seconds when the prompt returns.
+  // Give the player the remaining time when the prompt returns.
   if(s.quizInvite&&$('reviewInvite').hidden){
    s.quizInvite+=dt;
    s.life.pause=Math.max(s.life.pause,s.life.time+s.quizInvite-s.catTime);
