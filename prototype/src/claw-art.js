@@ -88,21 +88,8 @@ function clawTool(x,y,shut,angle,scale=1){
 }
 // Anchor both ears to the same brow. Only the tips and eyelids move.
 function clawFace(blink,fold,angle){
- const b=catStyle;
  g.save();g.rotate(angle);
- for(const d of [-1,1]){
-  g.save();g.translate(-2,0);g.scale(d,1);
-  const x=18+7*fold,y=-26+10*fold;
-  shape([7,-17,x-2,y,x+1,y,22,-10,17,-8],b.fur,ink,1.8);
-  shape([13,-16,x-1,y+3,20,-12],b.ear,b.shade,1);
-  g.restore();
- }
- g.beginPath();g.moveTo(-29,-9);g.lineTo(-22,-12);g.lineTo(-16,-16);
- g.lineTo(-10,-17);g.lineTo(-9,-20);g.lineTo(9,-20);
- g.lineTo(10,-17);g.lineTo(15,-16);g.lineTo(20,-11);g.lineTo(26,-8);
- g.lineTo(26,23);g.lineTo(-30,23);g.closePath();g.clip();
- face(0,0,false,0);
- if(blink>0){g.translate(27,44);slowBlinkFace(blink)}
+ face(0,0,blink,0,0,0,fold);
  g.restore();
 }
 // Keep the elbow tucked by the ribs. In this view the paw comes towards

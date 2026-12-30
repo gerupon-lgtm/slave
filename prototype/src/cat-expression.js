@@ -1,19 +1,12 @@
 // Expression overlays use local coordinates. Movement supplies the pose and timing.
 function face(x,y,closed,angle,lick=0,jaw=0,ear=0,peek=false){
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
- g.beginPath();g.moveTo(-29,-28);g.lineTo(23,-28);g.lineTo(26,-4);
- g.lineTo(26,10);g.lineTo(16,17);g.lineTo(8,23);g.lineTo(-9,23);g.lineTo(-30,11);g.closePath();g.clip();
- const sheetX=closed?5*152:0;
- if(ear>0){
-  g.drawImage(coatSheet(catStyle),sheetX,0,152,68,-50,-83+7*ear,152,68);
-  g.drawImage(coatSheet(catStyle),sheetX,68,152,68,-50,-15,152,68);
- }else g.drawImage(coatSheet(catStyle),sheetX,0,152,136,-50,-83,152,136);
- if(peek)g.drawImage(coatSheet(catStyle),30,82,33,3,-20,-1,33,3);
- if(jaw>.04)flehmenFace(jaw);
+ // Match the nose and eye centres of the room poses without cropping a sprite.
+ g.translate(-3,0);g.scale(1.1,1.15);
+ careHead(0,0,peek?.76:closed,0,lick,ear);
  g.restore();
- if(lick>0){
-  g.save();g.translate(x,y);g.rotate(angle);
-  oval(-3,10+lick,4,2+lick,'#ff7990','#962e4b');g.restore();
+ if(jaw>.04){
+  g.save();g.translate(x,y);g.rotate(angle);flehmenFace(jaw);g.restore();
  }
 }
 function flehmenFace(jaw){
@@ -80,8 +73,8 @@ function replyFace(a,x,y,angle){
  const t=a.t;
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
  if(a.kind==='blink'){
-  face(0,0,false,0);
-  g.translate(27,44);slowBlinkFace(sleepingEyes(a));silentFace(sleepingMouth(t));
+  face(0,0,sleepingEyes(a),0);
+  g.translate(27,44);silentFace(sleepingMouth(t));
  }else{
   const twitch=a.kind==='ear'?Math.max(0,1-Math.abs(t-.76)/.17,1-Math.abs(t-1.28)/.16):0;
   face(0,0,true,0,0,0,twitch);

@@ -330,7 +330,7 @@ function drawHug(s){
   const rY=Math.round(10+4*pad)
   oval(0,0,14,rY,near?c.socks:c.bib)
   if(pad<1){g.globalAlpha=1-pad;for(let n of [-6,1])r(n,2,2,6,c.toes);g.globalAlpha=1}
-  if(pad>0){g.globalAlpha=pad;oval(0,2,5,4,c.pad,c.pad);for(let d of [-6,0,6])oval(d,-5-(d===0?2:0),2,2,c.toePad,c.toePad)}
+  if(pad>0){g.globalAlpha=pad;g.scale(1.78,1.78);toeBeans(c)}
   g.restore()
  }
  function limbData(front,near){
@@ -487,21 +487,11 @@ function scentPaw(tuck,turn){
  // Roll the pads out of view when the paw folds. Keep a clear white cuff.
  g.save();g.translate(0,-1);g.scale(1,1-.94*tuck-.25*turn);
  if(tuck<.86){
-  oval(0,2,2,2,c.pad,c.pad);
-  for(const d of [-3,0,3])r(d-1,d?-3:-4,2,2,c.toePad);
+  toeBeans(c);
  }
  g.restore();
 }
-// Keep the ears, forehead and collar on the same frame. The closed-eye
-// atlas cell shifts the silhouette by a pixel, so borrow only its eyes.
-function scentHead(closed){
- face(0,0,false,0);
- if(!closed)return;
- g.save();g.beginPath();
- g.rect(-19,-5,13,11);g.rect(0,-5,13,11);g.clip();
- face(0,0,true,0);
- g.restore();
-}
+function scentHead(closed){face(0,0,closed,0)}
 function drawScent(s){
  const {part,result:k,t}=s.scent,c=catStyle;
  const right=part==='right',side=right?-1:1,nose=part==='nose',swat=k==='slap';

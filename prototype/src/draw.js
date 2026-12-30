@@ -595,10 +595,8 @@ function unfinishedStep(s){
  const look=hold?smooth(t,.15,.5):lift;
  g.save();g.translate(-26-6*groom,-46-3*look+6*groom+3*punch);
  g.rotate(-.08*look-.13*gaze+.22*groom);
- // The face sprite also includes a collar and bell. Stop at the chin.
- g.beginPath();g.rect(-32,-30,64,49);g.clip();
- face(0,0,groom>.6,0,groom*(1+2*Math.sin(t*16)));
- if(hold&&l.round%3!==1){g.translate(27,44);slowBlinkFace(replyBlink(t-.36))}
+ const lids=groom>.6?1:hold&&l.round%3!==1?replyBlink(t-.36):0;
+ face(0,0,lids,0,groom*(1+2*Math.sin(t*16)));
  g.restore();
  if(groom>.45)toes();
  g.restore();

@@ -203,10 +203,10 @@ function bowlPose(l,response,size=1){
  limb(hip,top,-11,-30+7*tuck,21);
  oval(hip+4,top+11,16,13,catStyle.fur);
  markCat('bowl',hip,top);
- paw(hip-2,-7);
+ if(!response?.belly)paw(hip-2,-7);
  oval(close?-17:-13,-25+5*tuck,9,12,catStyle.bib,catStyle.bib);
  for(const d of [-1,1]){
-  if(d===1&&response?.lift>0)continue;
+  if(response?.belly||d===1&&response?.lift>0)continue;
   const p=(beat+(d===1?1:0))%2;
   const pull=active?Math.sin((p-.5)*Math.PI):0;
   const x=(close?-27:-23)+d*11+(knead?2:13)*pull+10*tuck;
@@ -226,12 +226,15 @@ function bowlPose(l,response,size=1){
   oval(10,-24,Math.round(23*roll),Math.round(18*roll),catStyle.bib,catStyle.bib);
   for(const sign of [-1,1]){
    const y=-24+sign*roll*15;
-   limb(19,-24,28,y,7);upturnedPaw(28,y,.95,false,sign);
-   limb(-3,-23,3,y,6);upturnedPaw(3,y,.81,true,sign);
+   limb(19,-24,28,y,7);
+   rollFoot(28,y,.95,false,sign);
+   limb(-3,-23,3,y,6);rollFoot(3,y,.81,true,sign);
   }
  }
  const ear=response?.kind==='ear'?Math.max(0,...[1.12,1.61].map(at=>1-Math.abs(response.t-at)/.14)):0;
- if(reply)replyFace(reply,headX,headY,.31);
+ if(roll){
+  g.save();g.translate(headX,headY);g.rotate(.13-.74*roll);careHead(-.32,.25,true,t);g.restore();
+ }else if(reply)replyFace(reply,headX,headY,.31);
  else face(headX,headY,nap&&t>.57&&!response?.wake,(close?.13:.17+.14*tuck)-.74*roll,0,0,ear,response?.peek);
  if(tuck>=.7)tail();
  g.restore();
@@ -452,30 +455,6 @@ function seatedOwner(x,y,devoted,gender){
  g.restore();
 }
 // The forepaws curl towards the chin and the hind feet splay past the hocks.
-// Roll the sole about the spine, then turn each set of toes in its own plane.
-function upturnedPaw(x,y,k,front,side,roll=0){
- const facing=Math.cos(roll),tilt=front?-.52:.89;
- g.save();g.translate(x,y);g.scale(k,k);
- oval(0,0,8,8,catStyle.socks);
- if(facing<.55){
-  g.save();g.globalAlpha*=1-smooth(facing,.25,.55);
-  g.scale(1,Math.sign(roll));
-  for(const dx of [-3,2])r(dx,3,1.2,3,catStyle.toes);
-  g.restore();
- }
- if(facing>.3){
-  g.globalAlpha*=smooth(facing,.3,.67);
-  g.translate(0,3.3*Math.sin(roll));g.scale(1,facing);
-  g.rotate(side<0?tilt:Math.PI-tilt);
-  for(const sign of [-1,1]){
-   scratchOval(sign*4,-2.1,1.18,1.47,catStyle.toePad);
-   scratchOval(sign*1.45,-4,1.21,1.52,catStyle.toePad);
-  }
-  scratchPath([[-3.7,2.5],[-3.7,1,-1.9,.8],[-1.5,-1.8,1.5,-1.8,1.9,.8],
-   [3.7,1,3.7,2.5],[3.7,5,1.8,4.3,0,4],[-1.8,4.3,-3.7,5,-3.7,2.5]],catStyle.pad,null);
- }
- g.restore();
-}
 // Project the flanks, belly and paws from the same roll about the spine.
 function wormTurn(t){
  const pass=center=>(smooth(t,center-.81,center-.1)+smooth(t,center+.1,center+.81))*.5;
@@ -520,46 +499,191 @@ function trapArm(s,bite){
  block(-4,-10,10,21,shirt.blue);r(-2,-8,2,17,shirt.stripe);
  g.restore();
 }
+// Local profile for the care close-ups. Project the far cheek and ear around
+// the skull as the nose turns. The collar belongs to the shoulders, not the jaw.
+function careHead(turn,down,shut,t,lick=0,ear=0){
+ const c=catStyle, line=ink, nx=8*turn, ny=down*3;
+ const edge=1.65;
+ // Ears swivel at their roots. Keep the nearer ear visible above the temple.
+ for(const d of [-1,1]){
+  const far=d*turn,tip=d*(17-3*far+1.4*down+4*ear)+.7*Math.sin(4*t+d);
+  const top=-25+7*ear+4*down+3*far+1.3*Math.cos(t*4+d);
+  shape([d*5,-13,tip-d*2,top,tip,top,tip+d*2,top+5,d*21,-4],c.fur,line,edge);
+  shape([d*10,-12,tip,top+4,d*18,-8],c.ear,null);
+ }
+ // Continuous cheek outline. Paint markings inside it, leaving the neck free
+ // to pass behind the chin at every angle.
+ const outline=[-22,1,-20,-7,-15,-12,-9,-15,0,-16,9,-15,15,-12,20,-7,22,1,
+  21,7,16,12,9+nx*.28,15,nx*.42,16,-9+nx*.28,15,-16,12,-21,7];
+ shape(outline,c.fur,null);
+ g.save();g.clip();
+ shape([-23,6,nx-10,3+ny,nx-6,ny,nx-2,-5+ny,nx,-6+ny,nx+3,-4+ny,
+  nx+7,1+ny,nx+11,3+ny,23,6,21,17,-22,17],c.muzzle,null);
+ if(c.fur!==c.stripe){
+  for(const d of [-1,0,1]){
+   const x=nx*.68+d*9, y=(d?-7:-5)+ny;
+   shape([x-2,-17,x+2,-17,x+2,y-2,x,y,x-2,y-1],c.stripe,null);
+  }
+  for(const d of [-1,1]){
+   for(const y of [-2,2])shape([d*23,y-2,d*15+nx*.65,y,d*23,y+1],c.stripe,null);
+  }
+ }
+ g.restore();shape([...outline,...outline.slice(0,2)],null,line,edge);
+ for(const d of [-1,1]){
+  const far=d*turn, x=nx*.88+d*9, y=ny+.55*far;
+  g.save();g.translate(x,y);g.scale(1-.26*far,1);
+  if(shut===true||shut>=.94){
+   shape([-4,-.6,-2,1,1,1.3,4,-.6],null,line,1.8);
+  }else{
+   if(shut)g.scale(1,1-shut);
+   oval(0,0,5,5,c.iris,line);oval(0,0,3,4,line,line);r(-2,-3,2,2,cream);
+  }
+  g.restore();
+  for(const h of [0,1]){
+   const b=6+ny*.55+h*3;
+   shape([nx*.7+d*10,b,d*(25-3*far),b+(h?2:-1)],null,line,1.05);
+  }
+ }
+ const x=nx*1.12,y=ny+5;
+ if(lick>0)oval(x,y+4+lick,3,2+lick,'#ff7990','#962e4b');
+ shape([x-2,y,x+2,y,x,y+2],line,null);
+ shape([x-3.5,y+3,x-2,y+4,x,y+2,x+2,y+4,x+3.5,y+3],null,line,1.2);
+}
+function restingHead(t,roll,closed,bite=0,sit=0,nod=0,walk=0){
+ // X points from the head to the haunches. The bell follows gravity while
+ // the nose leads the turn. Fur bridges the base of the skull and the bib.
+ const c=catStyle;
+ shape([3,-9,16,-10,19,0,16,10,3,9],c.fur,null);
+
+ const bell=7*roll;
+ shape([11,-10,14,-5,15,0,14,5,11,10],null,ink,4);
+ shape([11,-10,14,-5,15,0,14,5,11,10],null,red,2.5);
+ oval(16-Math.abs(roll),bell,2.6,2.6,gold);r(16-Math.abs(roll),bell,2,1,ink);
+ g.save();
+ g.rotate(-Math.PI/2+.74*roll+.11*bite);
+ g.scale(.79,.77);
+ careHead(-.81*roll+.83*walk,(.34+.25*Math.abs(roll))*(1-sit)+.63*nod*sit,closed,t);
+ g.restore();
+}
+function toeBeans(c){
+  for(const d of [-1,1]){
+   g.save();g.translate(d*4.12,-2.18);g.rotate(d*.39);scratchOval(0,0,1.03,1.43,c.toePad);g.restore();
+   g.save();g.translate(d*1.48,-4.21);g.rotate(d*.13);scratchOval(0,0,1.1,1.56,c.toePad);g.restore();
+  }
+  scratchPath([[-3.62,2.75],[-3.68,1.06,-2.22,1.15,-1.89,.05],[-1.22,-1.78,1.22,-1.78,1.89,.05],[2.3,1.17,3.75,1.18,3.62,2.75],[3.47,4.24,2.14,4.6,1.3,4.01],[.47,4.92,-.47,4.92,-1.3,4.01],[-2.13,4.61,-3.62,4.25,-3.62,2.75]],c.pad,null);
+}
+function rollFoot(x,y,k,front,side,roll=0,plant=0){
+ const opacity=g.globalAlpha,c=catStyle,face=Math.max(0,Math.cos(roll))*(1-plant);
+ const spread=smooth(face,.18,.91);
+ const yaw=side*(front?-.52:1.03);
+ const turn=(side<0?0:Math.PI)-yaw;
+ g.save();g.translate(x,y);g.scale(k,k);
+ // The toes stay together as the wrist turns. Only expose the sole towards the camera.
+ const axis=(roll>0?Math.PI:0);
+ const delta=Math.atan2(Math.sin(turn-axis),Math.cos(turn-axis));
+ g.rotate(axis+delta*spread-plant*(Math.PI/2-.07));
+ const h=front?.93:1.06;
+ g.scale(1,h);
+ const top=-6.7-.9*spread;
+ scratchPath([[-6.7,1.3],[-7.7,-3,-5.3,top+1,-3.5,top+1],[-2.2,top-.4,-1,top-.5,0,top+.1],
+ [1.9,top-.55,2.8,top,3.7,top+1],[6.8,top+1.4,7.6,-1,6.4,2.2],
+ [5.1,8.8,-5.7,9,-6.7,1.3]],c.socks,ink,1.8);
+ if(spread<.67){
+  g.globalAlpha*=1-smooth(spread,.12,.67);
+  for(const d of [-1,1])scratchPath([[d*2.35,top+.54],[d*2.1,top+3.36]],null,c.toes,1.05);
+  g.globalAlpha=opacity;
+ }
+ if(face>.43){
+  g.globalAlpha*=smooth(face,.43,.77);
+  g.translate(0,-2.6*(1-face));g.scale(1,.36+.64*face);
+  toeBeans(c);
+ }
+ g.restore();
+}
 function wormPose(s){
+
  const {time:clock,right,phase}=s.life,{x,y}=s.cat;
  const trap=phase==='wormTrap',t=trap?1.9:clock;
+ // As the cat settles, the hip opens and the tail follows the shoulder.
+ const land=s.life.land??0;
+ const u=s.life.vineTime??2, sit=1-smooth(u,.53,1.52),nod=s.life.visitSniff??smooth(u,.30,.99);
+ const walk=s.life.walk??0,step=s.life.step??0;
+ const grace=1-smooth(u,.52,1.73), tilt=1.64*sit+1.47*walk;
  const grip=trap?smooth(clock,.1,trapGrab)*(1-smooth(clock,trapRelease,2.59)):0;
  const bite=trap?smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5)):0;
- const chest=wormTurn(t+.1),hip=wormTurn(t-.1),tail=wormTurn(t-.35);
+ const lead=s.life.land===undefined?0:.055;
+ const chest=wormTurn(t+.1+lead),hip=wormTurn(t-.1-lead),tail=wormTurn(t-.35);
  const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
- const length=35-4*curl,depth=18+breath-2*curl;
+ const length=35-4*curl-5*land,depth=18+breath-2*curl+land;
  const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2;
  const angle=q=>1.49*(bend+.5*(hip-chest)*q);
  // As the rib cage rolls, the back travels across the floor opposite the paws.
  const cy=y-20-8*bend;
- shadow(x,cy+9,34,8);
+ shadow(x,cy+9+10*land,34-6*land,8);
  g.save();g.translate(x+2,cy);
- g.scale(right?-.69:.69,.69);g.rotate(.09*(hip-chest)-.07*bend);
+ g.scale(right?-.69:.69,.69);const rot=.09*(hip-chest)-.07*bend+tilt;
+ g.rotate(rot);
+ const local=(x,y)=>[x*Math.cos(rot)+y*Math.sin(rot),y*Math.cos(rot)-x*Math.sin(rot)];
+ const blend=(a,b,k)=>a+(b-a)*k;
  const tailPath=[];
  for(let i=0;i<=15;i++){
   const f=i/15;
-  tailPath.push(22+31*f+5*Math.sin(f*Math.PI),
-   spine(.8)-f*f*22*tail-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2));
+  const [tx,ty]=local((21+45*f-16*f*f)*(1-2*walk),13+28*f-32*f*f-7*f**4-36*f*walk);
+  tailPath.push(blend(22+31*f+5*Math.sin(f*Math.PI),tx,grace),
+   blend(spine(.8)-f*f*22*tail-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2),ty,grace));
  }
  shape(tailPath,null,ink,12);shape(tailPath,null,catStyle.fur,8);
  shape(tailPath.slice(-8),null,catStyle.stripe,8);
  function leg(front,side){
   const q=front?-.47:.54,a=angle(q),v=Math.sin(a),w=Math.cos(a);
   const near=-side*v,fold=Math.abs(v);
-  const ax=front?-15:21,ay=spine(q)+side*(front?9:10)*w+3*v;
+  let ax=front?-15:21,ay=spine(q)+side*(front?9:10)*w+3*v;
   let px=front?-8+side*2+fold*4+near*6:36-fold*13-near*6;
   let py=spine(q)+side*(front?15:22)*w+(front?26:29)*v+side*3*fold;
+  if(land){
+   const [sx,sy]=local(side*(front?-12:20)*(1-walk)+(front?14:-19)*walk,front?-4:9);
+   ax=blend(ax,sx,land);ay=blend(ay,sy,land);
+   const stride=side*(front?1:-1)*walk;
+   const footX=side*(front?-11-5*nod:23)*(1-walk)+(front?15:-19)*walk;
+   const [lx,ly]=local(footX+stride*10*Math.sin(step), (front?27:23)-8*Math.max(0,stride*Math.cos(step)));
+   px=blend(px,lx,land);py=blend(py,ly,land);
+  }
   const kick=trap&&clock>=trapKick&&clock<trapKick+1.2?
    .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
   px+=grip*((front?2+side*3:34-17*kick)-px);
   py+=grip*((front?side*5:9+side*(17-12*kick))-py);
-  const mx=front?-10:26-fold*4,my=ay+(py-ay)*.55+side*grip*(front?3:6);
+  const mx=(front?-10:26-fold*4)*(1-land)+px*land,my=ay+(py-ay)*.55+side*grip*(front?3:6);
   // Outline the whole leg before filling it so a foreshortened wrist
   // doesn't leave a dark ring immediately behind the white paw.
+  g.save();
+  if(!front&&body.length&&!land){
+   // Let the belly fur cover the inside of both thighs while the outer
+   // leg and kicking paws pass in front. Keep the player's sleeve intact.
+   g.beginPath();g.rect(-80,-80,160,160);
+   const cover=1-smooth(fold,.25,.85);
+   for(let i=0;i<bib.length;i+=2){
+    const q=(bib[i]-3)/length;
+    g[i?'lineTo':'moveTo'](bib[i],spine(q)+(bib[i+1]-spine(q))*cover);
+   }
+   g.closePath();g.clip('evenodd');
+  }
+  if(front&&body.length&&!land){
+   // Keep the shoulder coat continuous inside the torso. Only draw
+   // the exposed section of the arm outside the rib cage.
+   g.beginPath();g.rect(-100,-100,200,200);
+   for(let j=0;j<bib.length;j+=2)g[j?'lineTo':'moveTo'](bib[j],bib[j+1]);
+   g.closePath();g.clip('evenodd');
+  }
   for(const inset of [0,2]){
+   g.save();
+   if(!inset&&front&&body.length&&!land){
+    g.beginPath();g.rect(-100,-100,200,200);
+    for(let j=0;j<body.length;j+=2)g[j?'lineTo':'moveTo'](body[j],body[j+1]);
+    g.closePath();g.clip('evenodd');
+   }
    const color=inset?catStyle.fur:ink;
    limbLayer(ax,ay,mx,my,(front?7:9)-inset,color);
-   limbLayer(mx,my,px,py,(front?6:7)-inset,color);
+   limbLayer(mx,my,px,py,(front?6:7)-inset,color);g.restore();
   }
   // Continue the coat over the shoulder and hip, without a dark cap on
   // each joint. Clip the merge to the torso even when a paw kicks out.
@@ -567,26 +691,51 @@ function wormPose(s){
    g.save();g.beginPath();
    for(let i=0;i<body.length;i+=2)g[i?'lineTo':'moveTo'](body[i],body[i+1]);
    g.closePath();g.clip();
-   shoulderFur(ax,ay,front?7:9,front?-3:4,-3*v-side*w*2);
+   shoulderFur(ax,ay,front?7.7:9,front?-3:4,-3*v-side*w*(front?.45:2));
    g.restore();
+  }
+  g.restore();
+  // When the wrist folds across the chest, occlude the fur under the wrist.
+  if(front&&body.length&&!land){
+   const reach=trap?grip:smooth(near,.14,.85);
+   if(reach>0){
+    const ex=px+reach*(ax-px),ey=py+reach*(ay-py);
+    if(trap)limbLayer(ex,ey,px,py,6,ink);
+    limbLayer(ex,ey,px,py,4.8,catStyle.fur);
+   }
+  }
+  // Only the kicking shin passes over the hand. Keep the hip markings fixed.
+  if(!front&&trap&&grip>0){
+   const ex=px+(mx-px)*grip,ey=py+(my-py)*grip;
+   limbLayer(ex,ey,px,py,6.5,ink);
+   limbLayer(ex,ey,px,py,5,catStyle.fur);
   }
   // The pads turn in against the player's arm during a grab or kick.
   const tuck=front?grip:kick*grip;
-  upturnedPaw(px,py,front?.83:.93,front,side,a-side*1.32*tuck);
+  rollFoot(px,py,front?.87:.94,front,side,a-side*1.32*tuck,land);
+
  }
  // Hide the far pair behind the flank and bring both pairs forward on the back.
  const body=[],bib=[];
- const behind=(front,side)=>side*Math.sin(angle(front?-.47:.54))>.36;
+ const behind=(front,side)=>(land>.78?!front:side*Math.sin(angle(front?-.47:.54))>.36);
  for(const front of [false,true])for(const side of [-1,1]){
-  if(behind(front,side))leg(front,side);
+  if(behind(front,side)||front&&side*Math.sin(angle(-.47))>.18&&land===0)leg(front,side);
  }
  // The edge of the white patch disappears around the side of the torso.
  for(const side of [-1,1])for(let j=-22;j<=22;j++){
   const q=j*side/22,h=depth*Math.sqrt(1-q*q);
   body.push(3+length*q,spine(q)+side*h);
-  const u=q*.81,r=depth*Math.sqrt(1-u*u)-1;
-  const phi=clamp(angle(u)+side*.94*Math.sqrt(1-q*q),-Math.PI/2,Math.PI/2);
-  bib.push(3+length*u,spine(u)+r*Math.sin(phi));
+  // The underside is one continuous coat patch on the torso. Follow
+  // the flank into the groin, leaving both legs in their outer coat.
+  const u=q*(q>0?.97:.87),r=depth*Math.sqrt(1-u*u)-1;
+  const width=(.94+.36*Math.max(q,0))*Math.sqrt(1-q**6);
+  const hipPatch=.94+.12*smooth(q,.02,.28)-.39*smooth(q,.39,.63)+.42*smooth(q,.63,.83)+side*.052*Math.sin(15*q)+.055*Math.sin(53*q);
+  const visible=smooth(q,0,.3)*(1-smooth(Math.abs(Math.sin(angle(u))),.32,.90));
+  const turn=angle(u)*(1-smooth(land,.23,1))-1.48*walk;const phi=clamp(turn+side*(width+(hipPatch-width)*visible),-Math.PI/2,Math.PI/2);
+  const neck=smooth(-q,.07,.46)*(1-land);
+  const edge=spine(u)+r*Math.sin(phi);
+  const throat=spine(u)+r*Math.sin(clamp(turn*.81+side*(.22+.21*smooth(q,-.65,-.25)+.03*Math.sin(q*37)),-1.57,1.57));
+  bib.push(3+length*u,edge+(throat-edge)*neck);
  }
  shape(body,catStyle.fur,ink,2.5);
  for(const q of [.06,.29,.52]){
@@ -598,16 +747,59 @@ function wormPose(s){
   }
  }
  shape(bib,catStyle.bib,null);
+
  if(curl<.54){
   const n=spine(.22)+14*Math.sin(angle(.22));
   r(9,n-2,3,3,catStyle.belly);r(11,n-1,2,2,catStyle.navel);
  }
+ // Blend the far shoulder into the coat as it passes behind the flank.
+ if(!land)for(const side of [-1,1]){
+  const v=Math.sin(angle(-.47)),amount=smooth(side*v,.12,.31);
+  if(!amount)continue;
+  g.save();g.beginPath();g.rect(-80,-80,160,160);
+  for(let j=0;j<bib.length;j+=2)g[j?'lineTo':'moveTo'](bib[j],bib[j+1]);
+  g.closePath();g.clip('evenodd');
+  const ax=-15,ay=spine(-.47)+side*9*Math.cos(angle(-.47))+3*v;
+  const py=spine(-.47)+side*15*Math.cos(angle(-.47))+26*v+side*3*Math.abs(v);
+  g.beginPath();
+  for(let j=0;j<body.length;j+=2)g[j?"lineTo":"moveTo"](body[j],body[j+1]+side*1.65);
+  g.closePath();g.clip();
+  g.globalAlpha*=amount;
+  limbLayer(ax,ay,-10,ay+(py-ay)*.55,4.6,catStyle.fur);
+  g.restore();
+ }
  if(trap)trapArm(s,bite);
  for(const front of [false,true])for(const side of [-1,1]){
-  if(!behind(front,side))leg(front,side);
+  if(!behind(front,side)){
+   g.save();
+   if(front&&!land){
+    const reveal=smooth(side*Math.sin(angle(-.47)),.18,.36);
+    if(reveal>0){
+     g.beginPath();g.rect(-100,-100,200,200);
+     for(let j=0;j<body.length;j+=2){
+      const q=(body[j]-3)/length;
+      const y=spine(q)+(body[j+1]-spine(q))*reveal;
+      g[j?'lineTo':'moveTo'](body[j],y);
+     }
+     g.closePath();g.clip('evenodd');
+    }
+   }
+   leg(front,side);
+   g.restore();
+  }
  }
- g.save();g.translate(-length+10*bite,spine(-1)+4*chest+2*bite);
- g.scale(.80,.80);face(0,0,!trap||clock<.21||bite>.6,-Math.PI/2+1.12*chest+.16*bite);g.restore();
+ g.save();
+ if(land){
+  const [hx,hy]=local(30*walk-18*(s.life.visitSniff??smooth(u,.64,1.19)),-28+24*nod+17*walk);
+  g.translate(blend(-length+2,hx,land),blend(spine(-1)+2*chest,hy,land));
+  g.rotate(1.57*sit-tilt+.07*sit);
+
+  restingHead(u,1-sit,nod>.76,0,sit,nod,walk);
+ }else{
+  g.translate(-length+2+10*bite,spine(-1)+2*chest+2*bite);
+  restingHead(clock,trap?0:wormTurn(t-.04+lead*4),!trap||clock<.21||bite>.6,bite);
+ }
+ g.restore();
  if(bite>.75&&clock<trapBite+.23){
   for(const sign of [-1,1])shape([-17,sign*10,-14,sign*16,-10,sign*13,-7,sign*20],null,gold,3);
  }
@@ -639,14 +831,14 @@ function lapPose(s){
   for(const sign of [-1,1]){
    const knee=sign*(8+11*u),ankle=sign*(10+15*u);
    limb(13,sign*6,25,knee,8);limb(25,knee,34,ankle,7);
-   upturnedPaw(36,ankle,.98,false,sign);
+   rollFoot(36,ankle,.98,false,sign);
   }
  }
  oval(4,1,33,18+Math.round(breath),catStyle.fur);
  markCat('lap');
  const w=15+Math.round(11*u),h=7+Math.round(10*u+breath);
  oval(5,7-7*u,w,h,catStyle.bib,catStyle.bib);
- if(u>.6){r(13,-2,3,3,catStyle.belly);r(15,-1,2,2,catStyle.navel)}
+ if(u>.6){oval(24,0,11,9*smooth(u,.6,1),catStyle.bib,null);r(13,-2,3,3,catStyle.belly);r(15,-1,2,2,catStyle.navel)}
  if(u<1){
   const curl=smooth(u,0,1),tip=tailX+3;
   const bend=18+(tip-18)*curl,by=17+(tailY-17)*curl+3*turn;
@@ -661,12 +853,15 @@ function lapPose(s){
  g.save();g.translate(hx,2-9*(1-settle)-3*turn);g.scale(.77,.77);
  const angle=-.19-(Math.PI/2-.19)*u-.52*Math.sin(settle*Math.PI);
  if(l.napReply)replyFace(l.napReply,0,0,angle);
- else face(0,0,settle>.69,angle);
+ else{
+  g.rotate(angle);
+  careHead(-.45*(1-u),.34,settle>.69,t);
+ }
  g.restore();
  for(const sign of [-1,1]){
   const a=-6+sign*2,b=5+sign*(6+10*u)-5*u;
   limb(-16,sign*8,a,b,6);
-  if(u<.5)paw(a,b);else upturnedPaw(a,b,.84,true,sign);
+  if(u<.5)paw(a,b);else rollFoot(a,b,.84,true,sign);
  }
  g.restore();
  if((!l.napReply||l.napReply.kind==='still')&&t>(belly?1.8:1.2)&&t%3>.6)printLabel('Z z',x+40,y-51-Math.floor(t%3*3),13,ink);
@@ -1051,7 +1246,7 @@ function snackPalm(x,y,scale){
 // Close-ups share the cat's coat, scale and facial expressions with the room.
 function drawVisit(s){
  const {kind,result,phase,t}=s.visit,waiting=phase==='wait',u=waiting?0:t;
- const bed=kind==='quilt',vine=kind==='vine',roll=result==='roll'&&u>1.1;
+ const bed=kind==='quilt',vine=kind==='vine',roll=result==='roll'&&!waiting;
  const lift=smooth(u,0,.62),sniff=smooth(u,.3,1.04)-smooth(u,1.26,1.8);
  const turn=(result==='refuse'||result==='pass')*smooth(u,1.1,1.78);
  const tucked=bed?(smooth(u,.4,1.22)-(result==='again'?smooth(u,2.1,3.2):0)):0;
@@ -1062,22 +1257,27 @@ function drawVisit(s){
   r(0,y,360,2,bed?'#595673':'#cf9661');
   if(!bed)for(let x=(y%72?44:120);x<360;x+=180)r(x,y,2,36,'#cf9661');
  }
- block(16,24,328,294,bed?'#fff1d6':'#a13d4d');
+ if(!vine){block(16,24,328,294,bed?'#fff1d6':'#a13d4d');
  block(21,29,318,284,bed?'#bcdad9':'#f5bc69');
  block(26,34,308,274,bed?'#66899f':'#478581');
- for(let x=40;x<332;x+=20)for(const y of [46,295])shape([x-4,y,x,y-4,x+4,y,x,y+4],cream,null);
+ for(let x=40;x<332;x+=20)for(const y of [46,295])shape([x-4,y,x,y-4,x+4,y,x,y+4],cream,null);}else r(0,0,360,360,"#478581");
  if(bed){block(58,67,244,120,cream);block(68,76,224,100,'#ffd7ad')}
  const retreat=result==='pass'?smooth(u,1.1,2.25):0;
  const withdraw=result==='eat'?smooth(u,1.42,2.22):turn;
  const snackY=kind==='snack'?Math.round(299-(36+40*lifeSize(s))*lift*(1-withdraw)):null;
- if(roll){
-  g.save();g.translate(179,246);g.scale(3,3);
-  wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:Math.min(5.5,u-1.1),right:false}});
+ if(vine){
+  // Keep the same head, scale and shoulders from waiting through the sniff.
+  const walk=result==='pass'?smooth(u,.78,1.43):0;
+  const dip=sniff*(1-walk);
+  const poseTime=roll?u:.52*dip;
+  g.save();const fall=1-smooth(poseTime,.72,1.75);
+  const z=lifeSize(s),zoom=3*z;
+  g.translate(179+fall*(1-6*z)+340*retreat,246-21*(1-z)+fall*(20+6*z));g.scale(zoom,zoom);
+  wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:roll?Math.min(6.6,Math.max(0,u-1.1)+1.1*smooth(u,4.95,6.46)):0,vineTime:poseTime,visitSniff:roll?null:dip,walk,step:retreat*16,land:fall,right:false}});
   g.restore();
- }else if(retreat>0){
-  cat(174+275*retreat,265,8+Math.floor(u*12)%4,1.98,true);
+
  }else{
-  sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u,snackY);
+  sittingVisit(s,t,waiting,bed,turn,tucked,sniff,result,u,snackY);
  }
  if(bed){
   const y=261-48*tucked-28*(lift-tucked)+(waiting?3*Math.sin(10*t):0);
@@ -1133,8 +1333,8 @@ function vacuumReaction(s){
   for(const dir of [-1,1])shape([x+dir*3,y-6,x+dir*6,y-10],null,gold,2);
  }
 }
-function sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u,snackY){
- const c=catStyle,Z=lifeSize(s),lean=sniff*(vine?1:.56);
+function sittingVisit(s,t,waiting,bed,turn,tucked,sniff,result,u,snackY){
+ const c=catStyle,Z=lifeSize(s),lean=sniff*.56;
  g.save();g.translate(180+turn*15,245+16*tucked);g.scale(Z,Z);
  shadow(6,-1,90,11);
  let tail=[];
@@ -1163,13 +1363,13 @@ function sittingVisit(s,t,waiting,bed,vine,turn,tucked,sniff,result,u,snackY){
   if(turn)shape([d*14,yh+9,d*25,yh+9,d*30,yh+19,d*30,yh+30,d*14,yh+24],c.fur,null);
   oval(x,y,16,11,c.socks);for(const n of [-5,3])r(x+n,y+1,2,7,c.toes)
  }
- const hy=-116+(bed?0:vine?83:51)*sniff+23*tucked;
+ const hy=-116+(bed?0:51)*sniff+23*tucked;
  const hx=6+turn*30,angle=.23*turn+.02*Math.sin(t*3);
  if(snackY==null){
   const collar=Math.min(hy,-58);oval(0,collar+34,34,7,red);oval(0,collar+43,8,8,gold);r(-3,collar+42,6,2,ink)
  }
- g.save();g.translate(hx,hy);g.scale(2.3,2.3)
- face(0,0,tucked>.85||result==='eat'&&u>1.1||vine&&sniff>.76,angle,result==='eat'&&u>1.1&&u<1.7?2:0);
+ g.save();g.translate(hx-6,hy);g.rotate(angle);g.scale(2.42,2.42);
+ careHead(.88*turn,.63*sniff+.4*tucked,tucked>.85||result==='eat'&&u>1.1,t,result==='eat'&&u>1.1&&u<1.7?2:0);
  g.restore();
  if(snackY!=null){
   // Let the fingers slide over the collar but under the chin and tongue.

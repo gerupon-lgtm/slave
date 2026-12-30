@@ -216,11 +216,36 @@ function checkVisitArt(run,pixels){
  for(const coat of run('Object.keys(catCoats)'))for(const t of [3,4.8]){
   const style=run(`catCoats['${coat}']`);
   run(`withCatStyle('${coat}',()=>drawVisit({...s,visit:{kind:'vine',result:'roll',phase:'act',t:${t}}}))`);
+  // The white underside must continue between the rear legs on both rolls.
+  for(const x of [216,226,236,246,252]){
+   assert.equal(pixels(x,185,1,1).toString('hex',0,3),style.bib.slice(1),
+    `${coat} broken belly at ${x} after ${t}s`);
+  }
   for(const [x,y,dx,dy] of [[164,155,-1,-1],[173,217,-1,1],[260,140,1,-1],[260,232,1,1]]){
    const area=pixels(x-15,y-15,31,31);
    const [tx,ty]=centre(area,style.toePad),[px,py]=centre(area,style.pad);
    assert((tx-px)*dx>0&&(ty-py)*dy>0,`${coat} reversed paw at ${x},${y} after ${t}s`);
   }
+ }
+ // A visit must not switch to an atlas face as the cat turns or walks away.
+ for(const coat of run('Object.keys(catCoats)')){
+  run(`withCatStyle('${coat}',()=>{
+   const original=g.drawImage;
+   try{
+    g.drawImage=(image,...args)=>{
+     if(image===coatSheet(catStyle))throw Error('Unexpected atlas in close-up');
+     return original.call(g,image,...args);
+    };
+    for(const result of ['roll','sniff','pass'])for(const t of [0,.7,1.14,1.4,1.85,2.2]){
+     drawVisit({...s,visit:{kind:'vine',result,phase:t?'act':'wait',t}});
+    }
+    for(const right of [false,true])for(const time of [.38,.68,1.95,2.75]){
+     g.save();g.translate(180,180);g.scale(4,4);
+     wormPose({cat:{x:0,y:20},life:{phase:'wormTrap',time,right}});
+     g.restore();
+    }
+   }finally{g.drawImage=original}
+  })`);
  }
  // The snack starts in the palm, reaches the mouth, and only disappears if eaten.
  const snack=(result,t,points)=>{

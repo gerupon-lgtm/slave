@@ -902,8 +902,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  // The face must rotate towards the chest on the left. During contact
  // the body crops cannot carry another face from the standing sprite.
  {
-  const oldImage=g.drawImage,oldRotate=g.rotate;
+  const oldImage=g.drawImage,oldRotate=g.rotate,paintHead=careHead;
   let angle,heads;
+  const drawn=[];
+  careHead=(...args)=>{drawn.push(angle);paintHead(...args)};
   g.rotate=v=>angle=v;
   g.drawImage=(img,x,y,w,h,dx,dy)=>{
    if(img!==sheet)return;
@@ -912,12 +914,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   };
   try{
    const v=extraState('rollOver');v.life.time=2;heads=[];lapPose(v);
-   assert.equal(heads.length,1);assert(Math.abs(heads[0]+Math.PI/2)<.04);
+   assert.equal(heads.length,0);assert.equal(drawn.length,1);assert(Math.abs(drawn[0]+Math.PI/2)<.04);
    for(const shift of [0,-3,-8]){
-    heads=[];standingCloseup(shift,-1,true,-.15);assert.deepEqual(heads,[-.15]);
+    heads=[];drawn.length=0;standingCloseup(shift,-1,true,-.15);assert.deepEqual(heads,[]);assert.deepEqual(drawn,[-.15]);
    }
-   heads=[];underCouch(.1);assert.equal(heads.length,1);
-  }finally{g.drawImage=oldImage;g.rotate=oldRotate}
+   heads=[];drawn.length=0;underCouch(.1);assert.equal(heads.length,0);assert.equal(drawn.length,1);
+  }finally{g.drawImage=oldImage;g.rotate=oldRotate;careHead=paintHead}
  }
  // Even when the hands miss or separate, neither wrist flips over.
  {
