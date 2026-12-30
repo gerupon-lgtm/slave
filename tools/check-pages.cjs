@@ -283,6 +283,13 @@ async function check(url) {
     if (!response.ok()) throw Error('ゲーム HTTP ' + response.status());
     if (!(await response.body()).equals(read('index.html'))) throw Error('公開HTMLがビルド版と異なります');
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
+    const firstGuide = page.locator('#popup .titleActions a[href="guide.html"]');
+    await firstGuide.waitFor({state:'visible',timeout:8000});
+    for(const file of ['guide.html','guide.pdf']){
+      const guideResponse = await context.request.get(new URL(file,url).href);
+      if(!guideResponse.ok() || !(await guideResponse.body()).equals(read(file))) throw Error('はじめてガイドの配布内容が異なります '+file);
+    }
+    console.log('タイトルのはじめてガイド・HTMLとPDFの一致 OK');
     await page.locator('.demoHint:visible').waitFor({timeout:15000});
     await page.locator('#welcomeArt').tap();
     await page.locator('.homeLogo:visible').waitFor({timeout:3000});

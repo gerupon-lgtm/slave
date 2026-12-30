@@ -374,6 +374,7 @@ document.addEventListener('pointerdown',startSignal);
 document.addEventListener('pointercancel',()=>{signalDown=signalLast=null});
 document.addEventListener('click',e=>{
  if(menu==='title'){
+  if(e.target.closest('.titleActions a'))return;
   resetTitleIdle();
   if(e.target.closest('[data-act]')?.dataset.act!=='sceneAudio')playOpening(true);
  }

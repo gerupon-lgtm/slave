@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.136.0'
+version = '0.136.1'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -23,6 +23,8 @@ outputs = [p.resolve() for p in (dest, args.race, args.rally, args.karuta) if p]
 if len(set(outputs)) != len(outputs):
     parser.error('本編と各単体版には別々のフォルダを指定してください。')
 dest.mkdir(exist_ok=True, parents=True)
+for guide in ('guide.html','guide.pdf'):
+    shutil.copyfile(root / 'guide' / guide, dest / guide)
 
 def read(file):
     return (src / file).read_text(encoding='utf-8')

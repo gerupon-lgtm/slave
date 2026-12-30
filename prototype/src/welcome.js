@@ -109,7 +109,8 @@ function title(){
   '<p>あなたは、この子の下僕です。</p>'+btn('meet','子猫に会いにいく','sun');
  welcomeScreen('title','<div class="homeView"><canvas id="welcomeArt" width="360" height="276" aria-hidden="true"></canvas>'+
   titleMark+'<div class="demoHint" hidden><span>お手本</span><b></b></div></div>'+
-  '<div class="welcomeBody">'+status+btn('menu','設定・復元')+
+  '<div class="welcomeBody">'+status+
+  '<div class="row titleActions">'+btn('menu','設定・復元')+'<a href="guide.html">はじめてガイド</a></div>'+
   '<div class="row">'+sceneSoundButton()+'</div>'+
   '<div class="titleFoot"><small>シクミラボ</small>'+(testEdition?btn('lab','検証メニュー　›','link'):'')+'</div></div>');
 }
