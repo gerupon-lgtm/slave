@@ -80,7 +80,7 @@ names += ['付録Ｏ　' + item for item in (
 # 付録Ｐ・Ｑはページ先頭にある短い見出しを、そのまましおりに使う。
 for section in pages[len(names):]:
     heading = section.strip().splitlines()[0]
-    assert heading.startswith(('## 付録Ｐ　', '## 付録Ｑ　')), heading
+    assert heading.startswith(('## 付録Ｐ　', '## 付録Ｑ　', '## 付録Ｒ　')), heading
     names.append(heading.removeprefix('## '))
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -106,6 +106,7 @@ for part, start in enumerate(range(0, len(older), entries_per_page), 1):
 
 assert len(names) == len(pages)
 widths = {
+    'ゲーム内の時期':[23,29,48],
     '休日の入口':[22,35,43], '下僕の趣味':[22,36,42], '届けた物':[21,43,36],
     '番組の合間':[25,38,37], '定型文やスタンプ':[27,31,42], '送り主の例':[24,39,37],
     '運用の出来事':[25,37,38], '受信時の操作':[24,39,37],
@@ -211,7 +212,7 @@ if design:
     # Release notes above the numbered UI chapters must not displace PDF pages.
     screens = [page for page in screens if not page.startswith('## v0.')]
     model = sections(src.parent / 'data-model.md')
-    api = sections(src.parent / 'api-design.md')
+    api = [s for s in sections(src.parent / 'api-design.md') if not s.startswith('## v0.')]
     task_file = src.parent / 'tasks.md'
     tasks = task_file.read_text(encoding='utf-8')
     task_sections = sections(task_file)
@@ -275,6 +276,8 @@ if design:
         find_section(task_sections, '休日と受信の完了条件'),
     ]
     pages.extend(holiday_pages)
+    release = sections(src.parent / 'release-v0.136.0.md')[1:]
+    pages.extend(release)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
     names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
              '２つの参考図', '予定とお金', '主な記録', '保存と移行', '更新のきっかけ',
@@ -283,10 +286,11 @@ if design:
     names.extend(body.splitlines()[0].removeprefix('## ') for body in work_pages)
     names.append('画面の行き来と記録')
     names.extend(body.splitlines()[0].removeprefix('## ') for body in holiday_pages)
+    names.extend(body.splitlines()[0].removeprefix("## ") for body in release)
     assert len(names) == len(pages)
     first_history_page = len(pages) + 1
     widths = {
-        '担当した仕事':[20,18,28,22,12], '相談の場面':[22,37,41],
+        '環境':[29,33,38], 'ファイル':[25,27,48], '担当した仕事':[20,18,28,22,12], '相談の場面':[22,37,41],
         '確認する値':[24,40,36], '確認の順番':[21,38,41], '１週間の例':[23,22,25,30],
         '読みたいこと':[48,32,20], '画面番号':[20,40,40],
         '判定順':[19,40,41], '状態':[19,28,53], '転勤の段階':[21,40,39],
@@ -454,7 +458,7 @@ for path in (src.parent.parent / 'references/mockups').glob('*.png'):
     info=pdf.Pixmap(str(path))
     images[path.stem]=info.height/info.width
 if design:
-    for folder in ('diary-reference', 'work-reference', 'notice-reference'):
+    for folder in ('diary-reference', 'work-reference', 'notice-reference', 'release-reference'):
         for path in (src.parent / folder).glob('*.png'):
             info = pdf.Pixmap(str(path))
             images[path.stem] = info.height / info.width
