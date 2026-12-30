@@ -469,7 +469,7 @@ function wormTravel(t){
  };
  return 5*step(1.38)+4*step(3.12)+6*step(5.04);
 }
-const trapGrab=.33,trapKick=.54,trapBite=1.82,trapRelease=2.32,trapEnd=2.98;
+const trapGrab=.33,trapKick=.54,trapBite=2.9,trapRelease=3.08,trapEnd=3.4;
 // Room coordinates: measure shoulder to belly, not player feet to tap.
 const bellyReach=46;
 function bellyOffset(s){

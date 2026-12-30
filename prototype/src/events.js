@@ -506,6 +506,15 @@ window.addEventListener('storage',e=>{
 });
 // Play only the current syllable, so closing the room cannot queue a whole call.
 let roomCue='';
+function kickBeat(t,alternate){
+ let count=0;
+ for(const peak of alternate?kickAlternateTimes:kickPairTimes){
+  if(t>=peak)count++;
+  if(alternate&&t>=peak+.1775)count++;
+ }
+ return count;
+}
+let petKickCue=0;
 function roomSounds(s){
  const {phase:m,time:t}=s.life;
  if(m!=='doorWait'||s.house.door==='shut')reactionSounds(m,t);
@@ -515,11 +524,11 @@ function roomSounds(s){
   roomCue=m+beat;return;
  }
  if(m==='wormTrap'){
-  const beat=t>=trapBite?7:t>=trapKick?Math.min(6,1+Math.floor((t-trapKick)/.2)):t>=.3?0:-1;
+  const beat=t>=trapBite?'bite':t>=trapGrab?kickBeat(t,s.life.alternateKick):-1;
   if(beat>=0&&roomCue!==m+beat){
    roomCue=m+beat;
-   touchSound(beat===7?'nip':beat?'paws':'touch',.08);
-   if(settings.vibe)navigator.vibrate?.(beat===7?55:16);
+   touchSound(beat==='bite'?'nip':beat?'paws':'touch',.08);
+   if(settings.vibe)navigator.vibrate?.(beat==='bite'?55:16);
   }
   return;
  }
@@ -788,6 +797,11 @@ function loop(now){
   if(inLap(s)||s.chore)keys.clear();
   if(voice&&!isPurring(s))stopPurr();
   if(s.flow||s.thrill){keys.clear();press=null;pendingTap=null;until=0}
+  if(s.scene==='pet'&&s.touch.phase==='handKick'){
+   const beat=kickBeat(s.touch.timer+grabTime,s.touch.alternateKick);
+   if(beat&&beat!==petKickCue){sound(147);if(settings.vibe)navigator.vibrate?.(16)}
+   petKickCue=beat;
+  }else petKickCue=0;
   stampAudio();
   if(s.diary.stamp&&canStamp(s)){
    const a=s.diary.stamp;
@@ -830,7 +844,7 @@ function loop(now){
    if(s.scene==='pet'&&s.touch.phase==='ask')touchSound('fur');
    if(s.scene==='pet'&&petLocked(s.touch)){
     press=null;
-    const beat={reverse:[15],nip:[14],bite:[58],handKick:[19,101,18,101,18,101,16]}[s.touch.phase];
+    const beat={reverse:[15],nip:[14],bite:[58],grab:[19]}[s.touch.phase];
     if(beat&&s.touch.timer<.2){
      if(s.touch.phase==='nip')touchSound('nip');else if(s.touch.phase!=='reverse')sound(147);
      if(settings.vibe)navigator.vibrate?.(beat);

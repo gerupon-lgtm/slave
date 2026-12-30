@@ -240,18 +240,17 @@ function checkVisitArt(run,pixels){
      drawVisit({...s,visit:{kind:'vine',result,phase:t?'act':'wait',t}});
     }
     for(const right of [false,true])for(const time of [.38,.68,1.95,2.75]){
-     g.save();g.translate(180,180);g.scale(4,4);
-     wormPose({cat:{x:0,y:20},life:{phase:'wormTrap',time,right}});
-     g.restore();
+     drawTrapClose({...s,cat:{x:209,y:232},life:{phase:'wormTrap',time,right}});
+     drawContact({...s,touch:{phase:'handKick',timer:time-grabTime,alternateKick:right}});
     }
    }finally{g.drawImage=original}
   })`);
  }
  // The fingers and palm stay visible between both paws while kicking.
  for(const coat of run('Object.keys(catCoats)'))for(const right of [false,true]){
-  for(const time of [.4,.54,.62,.68,.76,.84,1.25,1.4,1.64]){
-   run(`withCatStyle('${coat}',()=>drawTrapClose({...s,cat:{x:209,y:232},life:{phase:'wormTrap',time:${time},right:${right}}}))`);
-   const hand=pixels(right?140:145,145,75,65);
+  for(const alternateKick of [true,false])for(const time of [.4,.54,.62,.68,.76,.84,1.25,1.4,1.64,2.49,2.68,2.93]){
+   run(`withCatStyle('${coat}',()=>drawTrapClose({...s,cat:{x:209,y:232},life:{phase:'wormTrap',time:${time},right:${right},alternateKick:${alternateKick}}}))`);
+   const hand=pixels(right?228:53,174,79,80);
    let visible=0;
    for(let i=0;i<hand.length;i+=4)if(hand.readUIntBE(i,3)===0xffd0a3)visible++;
    assert(visible>1000,coat+' hidden hand at '+time+'s: '+visible);

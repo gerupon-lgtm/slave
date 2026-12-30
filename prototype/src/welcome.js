@@ -403,8 +403,8 @@ function demoStroke(t,round,age,size){
  const z=1.49*size,caught=round%4===1&&t>3.06;
  g.save();g.translate(185,230);g.scale(2,2);g.translate(-224,-207);roomBase(s.residence);g.restore();
  if(caught){
-  g.save();g.translate(185-36*z,230-13*z);g.scale(z,z);
-  clutch({right:false,phase:'kick',timer:t-3.06},{x:0,y:0,h:{x:80,y:86}},t,true);
+  g.save();g.translate(185,220);g.scale(size,size);g.translate(-180,-202);
+  drawKickCat(t-3.06+grabTime,round%8===5,false,false);
   g.restore();return;
  }
  shadow(185,230,88*size,10);

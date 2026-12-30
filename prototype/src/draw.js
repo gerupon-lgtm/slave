@@ -1170,26 +1170,15 @@ function flehmenMotion(t){
  return {withdraw,lift:withdraw*hold,jaw:smooth(t,b.part,b.open)*hold,
   zoom:smooth(t,b.zoom,b.enlarged)*hold};
 }
-function clutch(a,b,t,hand=false){
+function clutch(a,b,t){
  const kicking=a.phase==='kick',sign=a.right?-1:1;
  const swing=kicking?Math.sin(a.timer*25):0;
- // Stagger the two strokes by half a beat when holding a wrist.
- const nearDrive=hand&&kicking?kickStroke(a.timer):0;
- const farDrive=hand&&kicking?kickStroke(a.timer-(a.alternateKick ? .11 : 0)):0;
- const impact=hand&&kicking?kickForce(a.timer-.028,a.alternateKick):0;
- const angle=.76+.04*impact;
- function target(d,side){
-  const along=37+18*d,across=side*(19-10*smooth(d,.01,.62));
-  return [-5+impact+along*Math.cos(angle)-across*Math.sin(angle),
-   -10+impact+along*Math.sin(angle)+across*Math.cos(angle)];
- }
- const [farX,farY]=target(farDrive,1);
- const bob=hand?nearDrive+farDrive:kicking?2*swing:Math.sin(t*4);
+ const bob=kicking?2*swing:Math.sin(t*4);
  const x=b.x,y=b.y;
  shadow(x+sign*46,y+20,58,9);
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(sign,1);
  // Tail trails behind the hip, away from the front paws.
- const lift=Math.round(7*Math.sin(t*(kicking&&!hand?13:4)));
+ const lift=Math.round(7*Math.sin(t*(kicking?13:4)));
  for(let pass=0;pass<2;pass++)for(let i=22;i>=0;i--){
   const q=i/22,X=67+47*q,Y=1-21*Math.sin(q*2.5)-q*q*(22+lift);
   const c=!pass?ink:tailColour(i);
@@ -1197,11 +1186,7 @@ function clutch(a,b,t,hand=false){
  }
  // Far hind leg, flank, white belly and collar.
  const far=25+Math.round(15*swing);
- if(hand){
-  const x=farX,y=farY;
-  limb(58,3,x+13,y+2,8,catStyle.shade);
-  limb(x+13,y+2,x,y,6,catStyle.shade);
- }else{limb(58,3,far,13,8,catStyle.shade);paw(far,13);}
+ limb(58,3,far,13,8,catStyle.shade);paw(far,13);
  oval(43,-6+bob,39,24,catStyle.fur);
  oval(42,4+bob,22,11,catStyle.bib,catStyle.bib);
  markCat('kicking',bob);
@@ -1209,25 +1194,20 @@ function clutch(a,b,t,hand=false){
  // The far forepaw passes behind the feathers.
  limb(18,-9,-7,-4,6,catStyle.shade);paw(-7,-4);
  g.restore();
- if(hand){
-  sleeve(-5+impact,-10+impact,angle,1.07);
-  kickingSole(farX,farY,angle,1,farDrive);
- }
- else plume(b);
+ plume(b);
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(sign,1);
- face(13+bob,-32+bob,hand?nearDrive>.75&&a.timer<.15:kicking&&swing>.72,-.24+.05*bob);
+ face(13+bob,-32+bob,kicking&&swing>.72,-.24+.05*bob);
  // One thigh folds as the other leg kicks the shaft.
- const push=hand?nearDrive:kicking?(1+swing)/2:.12;
+ const push=kicking?(1+swing)/2:.12;
  const contact=clamp(sign*(b.h.x-b.x)*20/(b.h.y-b.y),2,21);
- const [nearX,nearY]=target(push,-1);
- const foot=Math.round(hand?nearX:38+(contact-38)*push),heel=Math.round(hand?49+10*push:60-18*push);
- const fy=Math.round(hand?nearY:17+3*push),hy=hand?fy-4:10;
+ const foot=Math.round(38+(contact-38)*push),heel=Math.round(60-18*push);
+ const fy=Math.round(17+3*push),hy=10;
  oval(64,0+bob,18,18,catStyle.fur);
  markCat('thigh',bob);
  limb(61,5,heel,hy,9);limb(heel,hy,foot,fy,7);
- if(hand)kickingSole(nearX,nearY,angle,-1,push);else paw(foot,fy);
+ paw(foot,fy);
  bentForeleg(28,-1,14,9,3,6);paw(2,6);
- if(!hand&&kicking&&swing>.45){
+ if(kicking&&swing>.45){
   for(let i=0;i<3;i++)r(foot-16-i*2,14+i*5,7,2,cream);
  }
  g.restore();
@@ -1863,11 +1843,12 @@ function drawContact(s){
   if(t<1.3)bubble('ふぅ…',218,97);
   return;
  }
+ if(m==='free'&&a.mood==='wrestle'){
+  drawKickCat(trapEnd+t,a.alternateKick,false,false);return;
+ }
  if(m==='grab'||m==='handKick'){
   const kick=m==='handKick';
-  g.save();g.translate(100,219);g.scale(1.91,1.91);
-  clutch({right:false,phase:kick?'kick':'hold',timer:t,alternateKick:a.alternateKick},{x:0,y:0,h:{x:80,y:86}},s.catTime,true);
-  g.restore();
+  drawKickCat(kick?t+grabTime:t,a.alternateKick,false,false);
   bubble(kick?'ケリケリッ':'がしっ！',188,68);return;
  }
  const idleFrame=Math.floor(s.catTime*3)%8;

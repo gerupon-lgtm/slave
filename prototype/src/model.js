@@ -413,6 +413,7 @@ function stroke(s,travel,point){
  }
  return true;
 }
+const grabTime=.45;
 function tickPet(s,dt){
  if(s.scent)return tickScent(s,dt);
  if(s.napTouch)return tickNap(s,dt);
@@ -478,11 +479,11 @@ function tickPet(s,dt){
   c.travel=0;c.requests=0;touchPhase(c,'idle');
  }else if(c.phase==='bite'&&c.timer>.46&&c.mood==='wrestle'){
   c.alternateKick=Math.random()<.5;touchPhase(c,'grab');note(s,diaryLines.touch.grab);
- }else if(c.phase==='grab'&&c.timer>.45){
+ }else if(c.phase==='grab'&&c.timer>grabTime){
   // Decide once per kick, before a save or pause can interrupt the release.
   if(['empty','done'].includes(s.meal)&&Math.random()<(typeof holidayOdds==='function'?holidayOdds(s,.1):.1))c.challenge=true;
   touchPhase(c,'handKick');note(s,diaryLines.touch.handKick);
- }else if((c.phase==='handKick'&&c.timer>1.45)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
+ }else if((c.phase==='handKick'&&c.timer>trapEnd-grabTime)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
   touchPhase(c,'free');
  }else if(c.phase==='free'&&c.timer>.63){
   c.travel=0;c.requests=0;touchPhase(c,c.challenge?'kickDuel':'idle');delete c.challenge;

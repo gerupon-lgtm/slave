@@ -460,69 +460,122 @@ function wormTurn(t){
  const pass=center=>(smooth(t,center-.81,center-.1)+smooth(t,center+.1,center+.81))*.5;
  return 1-2*pass(1.9)+2*pass(3.7)-2*pass(5.6);
 }
-// A short flurry, a pause with both knees tucked, then two more pushes.
-// Both feet share a clock. A half-beat delay is chosen once for each grab.
-function kickForce(t,alternate){
- return Math.max(kickStroke(t),alternate?kickStroke(t-.11):0);
-}
-function kickingSole(x,y,angle,side,push){
- // The long axis lies along the sleeve. The pad surface rotates away
- // from the camera as it presses against the cloth.
- const c=catStyle,press=smooth(push,.22,.76);
- g.save();g.translate(x,y);g.rotate(angle);g.scale(1,-side);
- g.rotate(-.44*(1-press));
- g.scale(.96+.04*press,1-.13*press);
- scratchPath([[-8,0],[-8,-5,-4,-6,1,-6],[6,-6,7,-5,7,-3],[10,-2,9,1],[10,3,8,4],
-  [9,5,6,6,2,6],[-5,6,-8,5,-8,0]],c.socks,ink,1.7);
- g.clip();g.translate(0,4.25*press);g.scale(1,.98-.43*press);g.rotate(Math.PI/2);
- toeBeans(c);
- g.restore();
-}
-function kickStroke(dt){
- let push=0;
- for(const [start,strength] of [[0,1],[.22,.84],[.43,.93],[.78,1],[1,.81]]){
-  const u=dt-start;
-  push+=strength*smooth(u,0,.083)*(1-smooth(u,.118,.207));
+// One timeline for both close-ups. The second paw lags half a beat only
+// when the grab selected alternating kicks. Drawing never consumes RNG.
+const kickPairTimes=[.67,1,1.33,2.11,2.42],kickAlternateTimes=[.67,1.025,1.38,2.14,2.49];
+function kickMotion(t,alternate){
+ const times=alternate?kickAlternateTimes:kickPairTimes;
+ function stroke(delay){
+  let value=0;
+  for(const at of times){
+   const z=t-at-delay;
+   value=Math.max(value,smooth(z,-.126,0)*(1-smooth(z,.048,.214)));
+  }
+  return value;
  }
- return push;
+ const near=stroke(0),far=alternate?stroke(.1775):near;
+ const impact=Math.max(stroke(.037),alternate?stroke(.2145):0);
+ return {near,far,impact};
+}
+// Scene coordinates use the approved 626-unit pose. The ankle and knee
+// follow the moving hip. Only the far paw passes behind the sleeve.
+function drawKickCat(t,alternate,right,trap){
+ const c=catStyle,{near:a,far:b,impact:hit}=kickMotion(t,alternate);
+ const x=Math.round((a+b)*2.7+1.8*Math.sin(t*3)),y=Math.round(-2*(a+b)+2*Math.sin(4*t));
+ const bite=trap?smooth(t,2.75,2.91)*(1-smooth(t,3.02,3.2)):0;
+ const release=smooth(t,3.08,3.4);
+ const scale=trap?.54:.48;
+ g.save();g.translate(180,trap?169:202);g.scale(right?-scale:scale,scale);g.translate(-313,-300);
+ g.lineCap='round';g.lineJoin='round';
+ const path=(points,fill,w=10,edge=ink)=>scratchPath(points,fill,edge,w);
+ const line=(points,col=ink,w=10)=>scratchPath(points,null,col,w);
+ scratchOval(301,380,201,63,'#14112b45');
+ // The tail sweeps more slowly than the feet.
+ const u=24*Math.sin(t*3.2-.8)+6*Math.cos(t*6),v=7*Math.sin(t*4);
+ const tail=[[423,259],[511,246+v,576,202+u]];
+ line(tail,ink,73);line(tail,c.fur,54);
+ for(const f of [.52,.72,1]){
+  const tx=423+176*f-23*f*f,ty=259+2*f*(1-f)*(-13+v)+(u-57)*f*f;
+  g.save();g.translate(tx,ty);g.rotate(Math.atan2(2*(1-f)*(-13+v)+2*f*(-44+u-v),176-46*f));
+  if(f===1)line([[-18,0],[0,0]],c.stripe,53);
+  else scratchPath([[-18,-26],[6,-26],[15,1,4,26],[-6,26],[-3,-4,-18,-26]],c.stripe,null);
+  g.restore();
+ }
+ // Far hock and toes.
+ {
+  const hx=400+x-6*b,hy=411+y+14*b,tx=306+x-39*b,ty=428+y+18*b;
+  path([[326+x,314+y],[483+x,320+y,hx+27,hy-20],[hx+23,hy+12,hx-4,hy+18],
+   [hx-43,ty+28,tx+24,ty+23],[tx-11,ty+22,tx-9,ty-21,tx+22,ty-24],[hx-38,hy-29]],c.shade);
+  g.save();g.clip();
+  scratchOval(tx+20,ty+2,48,35,c.socks);scratchOval(tx+20,ty+2,48,35,'#39273c1c');
+  for(const i of [0,1])line([[tx+11+13*i,ty+10+7*i],[tx+15+13*i,ty+7*i,tx+22+13*i,ty-1+7*i]],c.toes,4);
+  g.restore();
+ }
+ g.save();g.translate(x,y);
+ path([[195,230],[278,130,387,181],[449,205,499,269,465,344],[443,391,351,398],[265,360],[192,356]],c.fur);
+ g.clip();
+ for(const stripe of [[[248,166],[269,183,280,213],[283,165]],[[301,158],[318,179,330,208],[336,207],[337,156]],[[359,157],[366,211],[381,210,391,168]],[[405,168],[411,204],[445,218],[437,177]]])scratchPath(stripe,c.stripe,null);
+ scratchPath([[235,365],[277,330,302,269],[337,237,390,259],[407,412]],c.bib,null);
+ g.restore();
+ // Collar, far foreleg and hand.
+ line([[212,211],[239,276],[190,340]],ink,33);
+ line([[212,211],[239,276],[190,340]],red,17);
+ scratchOval(230,269,13,13,gold,ink,6);
+ line([[263,344],[207,371],[146,366]],ink,54);line([[263,344],[207,371],[146,366]],c.shade,35);
+ scratchOval(143,366,31,27,c.socks,ink,9);
+ g.save();g.translate(158*release,225*release);
+ path([[149,443],[119,425,88,402,96,380],[102,374,111,378],[103,355,115,351],[124,348,133,352],[128,336,147,336],[160,327,178,338],[203,359],[234,398],[166,450]],'#ffd0a3');
+ for(const [xx,yy] of [[107,376],[124,350],[149,336]])line([[xx,yy],[xx+28,yy+30]],ink,6);
+ g.translate(197,423);g.rotate(.92+.063*hit);
+ path([[-7,-49],[550,-49],[550,49],[-7,49]],shirt.blue);
+ scratchPath([[17,27],[550,27],[550,44],[17,44]],shirt.shadow,null);
+ path([[-7,-54],[-20,0,-7,54],[23,54],[13,0,23,-54]],shirt.blue);
+ scratchPath([[-5,-49],[-15,0,-5,49],[4,49],[-6,0,4,-49]],shirt.stripe,null);
+ g.restore();
+ // Near forepaw holds the wrist while the shoulders stay relaxed.
+ g.save();g.translate(-13*release,14*release+3*hit);
+ path([[269,274],[324,325,269,347],[213,389],[178,404,154,378,181,350],[218,311,245,301]],c.fur);
+ g.save();g.clip();scratchOval(176,380,50,51,c.socks);g.restore();
+ for(const i of [0,1])line([[174+i*11,376+i*8],[176+i*11,368+i*8,181+i*11,367+i*8]],c.toes,4);
+ g.restore();
+ // Rounded thigh, forward knee, low hock and a flattened contact edge.
+ {
+  const kx=314+x-17*a,ky=288+y+10*a,hx=405+x-21*a,hy=397+y+10*a;
+  const tx=294+x-53*a-5*hit,ty=372+y+32*a;
+  const thigh=[[390+x,231+y],[345+x,223+y,kx,ky-36,kx,ky],
+   [kx,ky+47,kx+40-12*a,ky+63-12*a],[tx+18,ty-31,tx+6,ty-15],
+   [tx-13,ty+18,tx+19,ty+22],[tx+41,ty+24,hx-19,hy+8],[hx+4,hy+9,hx+15,hy-6],
+   [467+x,381+y,503+x,289+y,451+x,234+y],[426+x,191+y,366+x,176+y]];
+  scratchPath(thigh,c.fur,null);
+  g.save();g.clip();
+  scratchPath([[tx-13,ty-45],[tx+51,ty-39],[tx+65,ty-15,tx+58,ty+4],[tx+55,ty+34],[tx-14,ty+34]],c.socks,null);
+  line([[tx+7,ty+4],[tx+11,ty-6,tx+20,ty-8]],c.toes,4);
+  line([[tx+16,ty+15],[tx+20,ty+5,tx+29,ty+4]],c.toes,4);
+  g.translate(x,y);
+  for(const stripe of [[[391,231],[446,229,476,256],[474,276],[430,242,391,239]],[[401,266],[451,270,486,307],[479,331],[447,296,401,275]],[[418,312],[451,319,468,349],[453,369],[437,335,418,322]]])scratchPath(stripe,c.stripe,null);
+  g.restore();line(thigh);
+  line([[hx+15,hy-6],[hx+4-8*a,hy-35,hx+8-2*a,hy-57]],ink,9);
+ }
+ const blink=Math.max(...[.72,2.18].map(n=>smooth(t,n-.085,n-.008)*(1-smooth(t,n+.044,n+.127))));
+ g.translate(132+6*bite,263+3*hit+16*bite-9*release);
+ g.rotate(-.66+.07*release);g.scale(4.35,4.35);
+ careHead(0,.1,Math.max(blink,bite),t,0,.12*hit);
+ g.restore();
 }
 function drawTrapClose(s){
  const {x,y}=s.cat,clock=s.life.time;
  // Keep the floor directly under the cat when cutting to the close camera.
 
- const bite=smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5));
- const scale=3.95+.14*bite;
  r(0,0,360,360,'#f5ac63');
- g.save();g.translate(180,174);g.scale(scale,scale);g.translate(-x-2,-y+20);
- roomBase();
- wormPose(s);
- g.restore();
+ g.save();g.translate(180,174);g.scale(3.95,3.95);g.translate(-x-2,-y+20);
+ roomBase();g.restore();
+ drawKickCat(clock,s.life.alternateKick,s.life.right,true);
  if(clock<trapKick)bubble('がしっ！',180,48);
  else if(clock<trapBite-.08)bubble('ケリケリッ！',180,48);
  else if(clock>=trapBite&&clock<trapRelease)bubble('ガブッ！',180,48);
 }
-function trapSleeve(t,bite,alternate){
- const pull=kickForce(t-trapKick-.028,alternate),withdraw=smooth(t,2.46,2.94);
- return {handX:-12-5*bite+106*withdraw+2*pull,handY:-2+64*withdraw,angle:.22+.28*withdraw+.06*pull};
-}
-function trapArm(s,bite){
- const t=s.life.time,close=trapClose(s);
- const {handX,handY,angle}=trapSleeve(t,bite,s.life.alternateKick);
- if(close){
-  // Draw the sleeve through the frame edge, even as the hand pulls free.
-  g.save();g.translate(handX,handY);g.rotate(angle);
-  block(33,-9,150,19,shirt.blue);r(37,4,145,4,shirt.shadow);
-  block(31,-11,10,23,shirt.blue);r(35,-9,2,19,shirt.stripe);
-  // Trace the whole hand before the cat closes its paws over the wrist.
-  const outline=[32,-8,24,-9,18,-14,13,-14,12,-12,13,-10,5,-10,3,-8,3,-5,
-   1,-5,0,-3,0,0,2,1,2,4,4,6,7,6,7,9,10,11,22,11,27,9,32,9,32,-8];
-  shape(outline,"#ffd0a3",ink,1.85);
-  shape([8,7,20,7,26,5,31,5,31,8,26,8,22,10,10,10],'#da7853',null);
-  for(const [x,y,end] of [[3,-5,13],[2,1,12],[6,6,14]])shape([x,y,end,y],null,ink,1.05);
-  shape([13,-10,17,-7,21,-6],null,ink,1.03);
-  g.restore();
-  return;
- }
+function trapArm(s){
+ const t=s.life.time;
  // Coordinates in the same mirrored space as the gripping paws.
  if(!canReachBelly(s))return; // Earlier recordings could start across the room.
  const offset=bellyOffset(s),sign=s.life.right?-1:1;
@@ -654,7 +707,7 @@ function wormPose(s){
  const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
  const length=35-4*curl-5*land,depth=18+breath-2*curl+land;
  const gather=grip*smooth(clock,.25,.5)*(1-smooth(clock,2.22,2.5));
- const coil=gather*(1-.68*kickForce(clock-trapKick,s.life.alternateKick));
+ const coil=gather;
  const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2+coil*5*Math.max(0,q)**2;
  const angle=q=>1.49*(bend+.5*(hip-chest)*q);
  // As the rib cage rolls, the back travels across the floor opposite the paws.
@@ -689,25 +742,17 @@ function wormPose(s){
    const [lx,ly]=local(footX+stride*10*Math.sin(step), (front?27:23)-8*Math.max(0,stride*Math.cos(step)));
    px=blend(px,lx,land);py=blend(py,ly,land);
   }
-  const push=grip?kickStroke(clock-trapKick-(side<0&&s.life.alternateKick ? .11 : 0)):0;
-  let soleAngle=0;
-  // Fold beside the sleeve, drive along it, then lift clear on the return.
+  // The room-scale paws gather only until the camera cuts to the grab.
   if(grip){
-   // Measure along and across the actual moving sleeve. At impact both
-   // soles plant inside its edges, then peel outwards on recovery.
-   const {handX,handY,angle}=trapSleeve(clock,bite,s.life.alternateKick);
-   soleAngle=angle;
-   const along=34+16*push;
-   const across=side*(17-9*smooth(push,.01,.62));
-   px=blend(px,front?9+side*1.6:handX+along*Math.cos(angle)-across*Math.sin(angle),grip);
-   py=blend(py,front?side*10.6+2:handY+along*Math.sin(angle)+across*Math.cos(angle),grip);
+   px=blend(px,front?9+side*1.6:25,grip);
+   py=blend(py,front?side*10.6+2:side*16,grip);
   }
   const release=trap?smooth(clock,trapRelease,2.62)*(1-smooth(clock,2.68,trapEnd)):0;
   if(front){
    px-=release*(side>0?9:2);py+=release*(side>0?10:4);
   }
-  const mx=blend(front?-10:26-fold*4,px,land)+(front?0:grip*(5+push*12));
-  const my=ay+(py-ay)*.55+side*grip*(front?3:7-3*push);
+  const mx=blend(front?-10:26-fold*4,px,land)+(front?0:grip*5);
+  const my=ay+(py-ay)*.55+side*grip*(front?3:7);
   // Outline the whole leg before filling it so a foreshortened wrist
   // doesn't leave a dark ring immediately behind the white paw.
   g.save();
@@ -767,9 +812,8 @@ function wormPose(s){
     limbLayer(ex,ey,px,py,5,catStyle.fur);
    }
    // The pads turn in against the player's arm during a grab or kick.
-   const tuck=front?grip:grip*(.88+.12*push);
-   if(!front&&grip>.92)kickingSole(px,py,soleAngle,side,push);
-   else rollFoot(px,py,front ? .87+(side<0 ? .16*release : 0) : .94,front,side,a-side*1.32*tuck,land,front?0:-side*grip*(1.23-.45*push));
+   const tuck=front?grip:grip*.88;
+   rollFoot(px,py,front ? .87+(side<0 ? .16*release : 0) : .94,front,side,a-side*1.32*tuck,land,front?0:-side*grip*1.23);
    if(front&&grip>.75){
     // Join the sock to the back of the paw, clear of the curled toes.
     limbLayer(px-6*grip,py,px-3,py,3.2*smooth(grip,.75,1),catStyle.socks);
@@ -853,7 +897,7 @@ function wormPose(s){
  }
  // The sleeve covers the shoulders, then the paws close over the cuff.
  if(trap){
-  trapArm(s,bite);
+  trapArm(s);
   for(const drawFoot of grasp)drawFoot();
  }
  g.save();

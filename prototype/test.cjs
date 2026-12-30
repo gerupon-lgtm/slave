@@ -119,7 +119,7 @@ vm.runInNewContext(code+'\n('+function tests(){
   try{
    Math.random=()=>{calls++;return roll};
    tickPet(v,.46);assert.equal(v.touch.phase,'handKick');assert(valid(v));
-   const w=JSON.parse(JSON.stringify(v));tickPet(w,1.46);tickPet(w,.64);
+   const w=JSON.parse(JSON.stringify(v));tickPet(w,trapEnd-grabTime+.01);tickPet(w,.64);
    assert.equal(!!dojoOffer(w),roll<.1);assert.equal(calls,1);assert(valid(w));
   }finally{Math.random=savedRandom}
  }
