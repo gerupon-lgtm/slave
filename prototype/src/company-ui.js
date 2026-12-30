@@ -146,7 +146,8 @@ function companyRead(action){
  if(!item)return companyMenu();
  if(!item.read&&!financeCommit(v=>companyChange(v,action)))return;
  const notes=companyReportNote(s,item);
- const words=daily?'<small>'+item.date+' の日報　'+item.day+'日目の続き</small><p class="workScene">'+notes[1]+'</p>':
+ const words=daily?'<small>'+item.date+' の日報　'+item.day+'日目の続き</small><p class="workScene reportText">'+
+  notes[1].split(/(?<=[。、！？])/u).filter(Boolean).map(line=>'<span>'+line+'</span>').join('')+'</p>':
   '<small>'+item.monday+' からの１週間</small><div class="workTop">'+workBadge()+
   '<div><b>会議出席 '+item.count+'回</b><span>居眠り '+item.naps+'回</span></div></div>'+
   '<h3>今週の決定</h3><p class="workScene">'+notes[2]+'</p>';

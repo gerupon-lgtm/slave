@@ -33,6 +33,9 @@
 .work .workHint{color:#8cedd3}
 .office .officeReply{background:#173c42;color:#e4fff7;border-radius:12px 12px 2px 12px;padding:10px;margin-left:12%}
 .office .workScene{margin-right:10%;border-radius:12px 12px 12px 2px}
+.office .reportText{margin-right:0;min-height:calc(3lh + 22px);line-break:strict}
+@media(max-width:365px){.office .reportText{min-height:calc(4lh + 22px)}}
+.office .reportText span{display:inline-block;max-width:100%;vertical-align:top;text-wrap:balance}
 .office .workTop{margin:8px 0}
 .office .dayShot img{max-width:100%;height:auto}
 .office button small{font-size:12px;line-height:1.4}

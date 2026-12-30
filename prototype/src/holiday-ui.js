@@ -54,7 +54,7 @@ function holidayMenu(){
  if(s.quizInvite&&!recording&&!s.guests?.bell&&!hasPackage(s,'bell')&&!debris(s.kitchen)){
   return display('holiday',heading(esc(s.name)+'からのお誘い')+
    btn('holiday-quiz','しぐさクイズに挑戦する','mint')+btn('holiday-pass','今はいい')+
-   btn('holiday-review','今日を振り返る')+btn('back','部屋に戻る','link'));
+   btn('holiday-review','今日のまとめ')+btn('back','部屋に戻る','link'));
  }
  const blocked=recording?'撮影が終わったら、のんびりしよう。':
   s.guests?.bell||hasPackage(s,'bell')?'玄関のチャイムが鳴っている。':
@@ -64,7 +64,7 @@ function holidayMenu(){
   !holidayEligible(s)?'今の用事が終わったら、のんびりしよう。':'';
  display('holiday',heading('お休み、どう過ごす？')+
   (blocked?'<p>'+blocked+'</p>':btn('holiday-next',holidayNoonAhead(s)?'のんびり過ごす':'夕方まで進む','mint'))+
-  btn('holiday-review','今日を振り返る')+btn('back','部屋に戻る','link'));
+  btn('holiday-review','今日のまとめ')+btn('back','部屋に戻る','link'));
 }
 function holidayAdvanceRoom(){
  const step=holidayAdvance(s);
@@ -252,7 +252,7 @@ function holidayHud(){
  const label=clean||done?'お片づけ　'+[1,2,4].filter(bit=>a.tidy&bit).length+' / 3':
   (noon?'お昼':'夕方')+'　'+holidayNames[a.hobby];
  $('topControls').inert=true;$('camera').disabled=false;
- $('skipGuide').hidden=$('reviewInvite').hidden=$('firstPost').hidden=true;
+ $('skipGuide').hidden=$('reviewInvite').hidden=true;
  $('roomTools').hidden=$('ribbon').hidden=true;
  $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
  const panel=$('panel'),say=$('say'),message=holidayText(s,a,u);

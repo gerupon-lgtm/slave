@@ -25,15 +25,30 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
  for(let i=0;i<14;i++)tick(v,.04);
  step(v,5);assert.equal(a.scene,'ask');
  step(v,1);const x=v.cat.x;step(v,2);assert.notEqual(v.cat.x,x);
+ // Passing on the invitation must also make room for another holiday morning.
+ const skipped=copy(v);step(skipped,16);
+ assert.equal(skipped.house.season.scene,'');assert(!remembered(skipped,'wakeHeat'));
+ assert(tomorrow(skipped,true));assert.notEqual(skipped.house.season.wakePlan,'ask');
+ skipped.prior='';step(skipped,50);assert.notEqual(skipped.house.season.scene,'ask');
  assert.equal(a.power,'off');assert(!seasonTap(v,355,214));assert(seasonTap(v,39,217));
  step(v,5);assert.equal(a.scene,'warm');assert(remembered(v,'wakeHeat'));
  assert(!remembered(v,'heaterTop'));
+ const nap=copy(v);step(nap,19);assert.equal(nap.house.season.scene,'warm');
+ step(nap,18);assert.equal(nap.house.season.scene,'');
+ for(const [roll,stay] of [[.59,false],[.69,true]]){
+  const warm=morning('2026-12-11');warm.prior='';
+  assert(switchSeason(warm,roll));step(warm,15);
+  assert.equal(warm.house.season.scene==='warm',stay);
+ }
  const next=copy(v);assert(tomorrow(next,true));assert.notEqual(next.house.season.plan,'ask');
  next.prior='';seasonMorning(next,'piece');step(next,7);
  assert(seasonTap(next,140,262));assert.equal(next.scene,'jigsaw');assert(valid(copy(next)));
  assert(seasonTap(v,39,217));assert.equal(a.power,'off');
  assert(switchSeason(v,0));step(v,5.8);assert.equal(a.scene,'warm');
  step(v,2.2);assert.equal(a.scene,'top');assert(remembered(v,'heaterTop'));
+ assert(!seasonTap(v,v.cat.x,v.cat.y));assert.equal(a.power,'on');
+ const loaf=copy(v);step(loaf,8);assert.equal(loaf.house.season.scene,'top');
+ step(loaf,12);assert.equal(loaf.house.season.scene,'');
  const shot=seasonalShot(v);assert(seasonSnapshotValid(shot));assert.equal(seasonReplay(shot).seasonFilm.scene,'top');
  assert(seasonTap(v,39,217));step(v,1);assert.equal(a.scene,'');assert.equal(a.power,'off');
  v.house.box='cushion';assert(!seasonTap(v,39,217));assert(seasonTap(v,117,200));

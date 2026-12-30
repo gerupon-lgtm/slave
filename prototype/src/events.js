@@ -162,6 +162,14 @@ stage.onpointerdown=e=>{
  }
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
+  // Require a short tap, not a drag across a rolling ball or a second finger.
+  // Shrink the extra touch padding near the cat, keeping the yarn itself live.
+  if(m==='rollBall'&&e.isPrimary!==false&&(e.button??0)===0&&
+     dist({x,y},rollBallPose(s))<=(dist({x,y},roomCatCenter())<22?12:21)){
+   pendingTap=tapSeries=null;
+   press={x,y,id:e.pointerId,scene:s.scene,ballAt:e.timeStamp??last};
+   stage.setPointerCapture(e.pointerId);return;
+  }
   if(e.isPrimary!==false&&(e.button??0)===0&&seasonTap(s,x,y)){
    pendingTap=tapSeries=null;until=0;draw(s);hud();save();return;
   }
@@ -250,7 +258,7 @@ stage.onpointermove=e=>{
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
  if(s.jigsaw){jigMove(s.jigsaw,pt,e.timeStamp);return}
- if(press.drop){if(dist(pt,press)>14)press.dragged=true;return}
+ if(press.drop||press.ballAt!=null){if(dist(pt,press)>14)press.dragged=true;return}
  if(s.scene==='kitchen'){kitchenPress(pt);return}
  if(s.chore){toolInput(pt);return}
  if(press.catTap){
@@ -314,6 +322,12 @@ stage.onpointerup=e=>{
   if(!press)return;
  }
  const end=releasePointer();
+ if(end.ballAt!=null){
+  if(!end.dragged&&!popup.open&&!s.flow&&dojoOffer(s)==='rollBall'&&
+     (e.timeStamp??last)-end.ballAt<=550&&(e.clientX==null||dist(end,coord(e))<=14))
+   activate('acceptDuel');
+  return;
+ }
  // Wait until release. A drag starting on the same patch is still a stroke.
  if(end.patAt!=null&&!end.dragged&&!popup.open&&(e.timeStamp??last)-end.patAt<=450&&
     (e.clientX==null||dist(end,coord(e))<=4)&&patWaist(s,end)){
@@ -584,7 +598,9 @@ function drawLive(now){
   // On leaving play, reveal only the room. A second cat or an old hand
   // over the furniture makes it hard to tell where the player can tap.
   const back=s.scene==='room'&&['toy','pet','finger','nap-close','sniff','hug','scent','match'].includes(lastView);
-  blend=back?{start:now,duration:150}:
+  // Keep the first playable frame legible, even after a box invitation.
+  const play=view==='toy'||view==='match'||view==='pet'&&lastView==='room';
+  blend=back||play?{start:now,duration:150}:
    {image:pictureOf(stage),start:now,duration:hand?75:lastView==='tray'?trayFade*1000:view==='tray'?650:560};
  }
  viewOwner=s;lastView=s.flow?'':view;

@@ -322,7 +322,12 @@ function pawJourney(s,frame,end,reduced){
  }
  if(landed){
   g.globalAlpha=1-smooth(t-pawArrival(landed-1),.21,.38);
-  if(landed===n)printLabel('+'+n,end.x+23,end.y-21,16,'#8e4419',54,2);
+  // Keep the gain beside the paw. The badge already carries the exact total.
+  if(!reduced&&landed===n){
+   const y=end.y-28-5*smooth(t-pawArrival(landed-1),0,.38);
+   block(end.x+5,y-9,34,18,ink,'#ffda83');
+   printLabel('＋'+n,end.x+22,y,15,gold,34);
+  }
   spark(end.x-4,end.y-19,4);
  }
 }

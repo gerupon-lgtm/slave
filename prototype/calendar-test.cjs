@@ -100,10 +100,11 @@ new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/s
  assert.deepEqual(trip.nyasa.news.map(x=>x.week),['2026-03-09','2026-03-02']);
  assert.equal(wallet(trip).coins,16+6+payout);assert.equal(trip.social.report.coins,payout);
  check(beforeTravel);
- // An adoption hint is delivered once. Leave waits until the next game date.
+ // No unsolicited first-post prompt in the room, bell or badge.
  assert(chooseStart(v,'2024-02-29'));
  assert.notEqual(dailyNotice({...v,notices:JSON.parse(JSON.stringify(v.notices)),social:{posts:[{day:1}]}},true),'social');
- assert.equal(dailyNotice(v,true),'social');
+ assert(!dailyNotice(v,true));
+ assert(!v.notices.list.some(item=>item.key==='social'));
  assert(tomorrow(v,true));check(v);assert.equal(gameDate(v),'2024-03-01');
  assert(setNotice(v,'leave',true));assert(!setNotice(v,'leave',true));
  assert(!dailyNotice(v,false));assert.equal(dailyNotice(v,true),'leave');assert(!dailyNotice(v,true));
@@ -124,7 +125,8 @@ new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/s
  assert(setNotice(morning,'review',false));assert(setNotice(morning,'review',true));
  assert.equal(dailyNotice(morning,true),'review');
  for(let i=0;i<40;i++){setNotice(v,'nyasa-'+i,true);setNotice(v,'nyasa-'+i,false)}
- assert.equal(v.notices.list.length,32);check(v);
+ assert.equal(v.notices.list.filter(item=>!item.active).length,30);
+ assert.deepEqual(v.notices.list.filter(item=>item.active).map(item=>item.key),['leave']);check(v);
  const bad=copy(v);bad.calendar.zone='not-a-region';assert(!valid(bad));
  const u=adoptKitten('こむぎ','yarn','female','female');enterRoom(u);
  for(const key of ['start','scene','finish'])assert(workChange(u,key));

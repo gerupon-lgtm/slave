@@ -32,11 +32,11 @@ function verify(){
  assert(!openEconomyCheck('eco-wallet'));
  s=fresh('もなか');
  assert(chooseStart(s,'2027-01-02')); // Saturday
- assert.match(overnightSummary(),/翌朝の差引　＋6 コイン.*基本給（休日も満額） ＋8　家賃 −2/);
+ assert.match(overnightSummary(),/翌朝の差引　＋6コイン.*基本給（休日も満額） ＋8　家賃 −2/);
  assert(tomorrow(s,true));cashMornings();
  assert.match(popup.html,/01\/02（土） 1日目　＋6コイン/);
  cashMornings(1);
- assert.match(popup.html,/16 → 22 コイン/);
+ assert.match(popup.html,/16 → 22コイン/);
  assert.match(popup.html,/給与（1日分）<\/span><b class="income">＋8コイン/);
  assert.match(cashRows([[1,1,'2026-12-31','salary',7,'給与（遅刻15分 −1）',0]]),/給与（遅刻15分 −1）.*＋7コイン/);
  s=normal;

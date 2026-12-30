@@ -14,6 +14,8 @@ const seasonModes=['off','on','high','fixed','timer'];
 function validSeason(a){
  const seconds=n=>Number.isFinite(n)&&n>=0&&n<1e8;
  return a===undefined||!!a&&seasonModes.includes(a.power)&&seasonScenes.includes(a.scene)&&seasonScenes.includes(a.plan)&&
+  (a.wakePlan===undefined||['ask','breakfast','piece','doze'].includes(a.wakePlan))&&
+  (a.stay===undefined||seconds(a.stay)&&a.stay<=40)&&
   seconds(a.t)&&seconds(a.wait)&&seconds(a.since)&&Number.isInteger(a.presses)&&a.presses>=0&&typeof a.woke==='boolean';
 }
 function seasonalState(v){
@@ -40,7 +42,7 @@ function seasonRoom(v){
   !watchingParcel(v)&&!v.guests?.bell;
 }
 // Set up before the dawn fade. Breakfast and all other room controls remain live.
-function seasonMorning(v,choice=''){
+function seasonMorning(v,choice='',lastWake=''){
  if(!v.gameStart||v.day<2||v.house.awardPaper||v.house.awardBox||v.relocation)return;
  const kind=seasonalAppliance(v);
  const change={'11-01':'石油ファンヒーターを出した。','04-01':'石油ファンヒーターをしまった。','06-01':'扇風機を出した。','10-01':'扇風機をしまった。'}[gameDate(v).slice(5)];
@@ -50,10 +52,13 @@ function seasonMorning(v,choice=''){
   const n=(v.day+v.name.length+(v.catId||0))%5;
   if(gameDate(v).endsWith('-04-01')&&!choice){seasonPhase(a,'absent');return}
   if(!holidayToday(v))return;
-  // The first wintry weekend has a very specific reason to wake the owner.
-  const yesterday=v.log.includes((v.day-1)+'日目　季節　'+seasonMemories.wakeHeat);
-  const warm=kind==='heater'&&!yesterday&&(!v.diary.album.some(e=>e.id==='wakeHeat')||n<3);
-  const plan=choice||(warm?'ask':['doze','breakfast','piece','breakfast','doze'][n]);
+  // Remember the invitation even when breakfast interrupted it. Older saves
+  // can still identify yesterday's nap from the notebook.
+  const asked=lastWake==='ask'||v.log.includes((v.day-1)+'日目　季節　'+seasonMemories.wakeHeat);
+  const warm=kind==='heater'&&!asked&&(!v.diary.album.some(e=>e.id==='wakeHeat')||n<3);
+  const plans=['doze','breakfast','piece','breakfast','doze'];
+  const plan=choice||(warm?'ask':plans[n]!==lastWake?plans[n]:plans[n===4?1:n+1]);
+  a.wakePlan=plan;
   seasonPhase(a,'bed',plan);v.p={x:108,y:297};
  }
 }
@@ -71,6 +76,13 @@ function seasonRemember(v,id){
  if(typeof noticeCat==='function')noticeCat(v,id);
  witness(v,id);
 }
+// Reuse the decision at the switch or meal. Reloading cannot shorten a nap.
+function heaterStay(plan,roll){
+ const mood=roll*7%1;
+ if(plan==='doze')return 28+10*mood;
+ if(plan==='top')return 12+8*mood;
+ return mood<.24?7+10*mood:13+12*mood;
+}
 // A cat can remember the warm spot after finishing something else. Roll
 // once when the switch is pressed or the dish is emptied, never per frame.
 // Empty scene + warm/top plan is a pending visit, kept across save/resume.
@@ -80,13 +92,14 @@ function rememberWarmth(v,roll){
  const chance=roll??Math.random();
  a.woke=false;
  seasonPhase(a,'',chance<.19?'top':chance<.65?'warm':'');
+ a.stay=heaterStay(a.plan,chance);
  a.wait=1.5+chance*2;
 }
 function switchSeason(v,roll=Math.random()){
  const kind=seasonalAppliance(v);
  if(!kind)return false;
  const a=seasonalState(v),on=a.power==='off',asked=a.scene==='ask';
- if(a.scene==='bed'&&a.t>1.6&&kind==='heater')a.woke=true;
+ if(a.scene==='bed'&&a.plan==='ask'&&a.t>1.6&&kind==='heater')a.woke=true;
  if(beforeWake(v))seasonPhase(a,'');
  const near=dist(v.cat,seasonalSpot(v))<90;
  const perched=a.scene==='top';
@@ -105,7 +118,10 @@ function switchSeason(v,roll=Math.random()){
  }
  const first=a.presses===1;
  if(!asked&&!first&&v.diary.album.some(e=>e.id==='heaterTop')&&roll>.79&&kind==='heater'){seasonPhase(a,'');return true}
- if(kind==='heater')seasonPhase(a,'approach',a.woke?'doze':roll<.44?'top':'warm');
+ if(kind==='heater'){
+  seasonPhase(a,'approach',a.woke?'doze':roll<.44?'top':'warm');
+  a.stay=heaterStay(a.plan,roll);
+ }
  else{
   const plan=first&&!v.diary.album.some(e=>e.id==='fanOff')?'off':
    roll<.47?'off':roll<.61?'strong':roll<.73?'still':roll<.83?'timer':roll<.93?'base':'fanWatch';
@@ -122,6 +138,8 @@ function seasonTap(v,x,y){
  }
  const kind=seasonalAppliance(v);
  if(!kind||Math.abs(x-seasonalSpot(v).x)>27||y<seasonalSpot(v).y-(kind==='fan'?58:43)||y>seasonalSpot(v).y+5)return false;
+ // The bottom of a loaf overlaps the top edge of the heater's touch area.
+ if(a?.scene==='top'&&Math.abs(x-v.cat.x)<=20&&y<=v.cat.y+1)return false;
  const preview=typeof morningTrial!=='undefined'&&morningTrial?.season==='top'&&morningTrial.holiday;
  return switchSeason(v,preview?0:Math.random());
 }
@@ -162,6 +180,7 @@ function seasonTick(v,dt){
  if(!a.scene){
   // Ask again only occasionally and only in a quiet room.
   if(!kind||a.power!=='off'||!seasonRemote(v)&&v.age<9||workClock(v)>=1280)return false;
+  if(kind==='heater'&&a.wakePlan&&a.wakePlan!=='ask'&&!a.presses&&workClock(v)<480)return false;
   a.wait=Math.max(0,a.wait-dt);
   if(a.wait>0)return false;
   seasonPhase(a,'ask');
@@ -186,7 +205,7 @@ function seasonTick(v,dt){
   v.cat.x=seasonalSpot(v).x+(1-rise);
   v.cat.y=seasonalSpot(v).y+43-82*rise-21*Math.sin(Math.PI*u);
   if(up&&t>=1.5&&t-dt<1.5)seasonRemember(v,'heaterTop');
-  if(up&&t>6.5)seasonPhase(a,'down');
+  if(up&&t>=(a.stay??14))seasonPhase(a,'down');
   if(!up&&t>=.68){
    if(a.power==='on')seasonPhase(a,'warm','down');
    else{a.woke=false;seasonPhase(a,'');a.wait=34}
@@ -199,7 +218,7 @@ function seasonTick(v,dt){
    seasonRemember(v,a.woke?'wakeHeat':'heater');a.woke=false;
   }
   if(a.plan==='top'&&a.since>=6&&t>=3.4)seasonPhase(a,'top');
-  else if(t>=10)seasonPhase(a,'');
+  else if(t>=(a.plan==='down'?4:a.stay??16))seasonPhase(a,'');
  }else if(a.scene==='fanWatch'){
   if(t>=2.8&&a.plan!=='fanWatch')seasonPhase(a,a.plan==='base'?'base':'step',a.plan);
   else if(t>=7)seasonPhase(a,'');

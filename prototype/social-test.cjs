@@ -5,7 +5,7 @@ const modules=['calendar','company','fan-mail','privacy','nyasa','fire','finance
 const read=f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8');
 const ui=read('ui'),helpers=ui.slice(ui.indexOf('const esc='),ui.indexOf('function stopShortSounds'));
 const harness=`
-const testEdition=false,blocked=false,trial=null,problem='';
+const testEdition=false,blocked=false,trial=null,problem='',settings={hints:true};
 let s,menu='',failSave=false;
 const popup={open:true,html:'',querySelectorAll(){
  return [...this.html.matchAll(/data-act="([^"]+)"/g)].map(m=>({dataset:{act:m[1]}}));

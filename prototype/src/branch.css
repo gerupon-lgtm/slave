@@ -2,7 +2,11 @@
 #popup.inPhone .branch{height:100%}
 #popup .branchStory,#popup .branchChoices{display:grid;align-content:center;gap:10px}
 #popup .branchStory{flex:auto}
-#popup.inPhone .branch[data-step=conditions] .branchStory{align-content:space-evenly}
+#popup.inPhone .branch:is([data-step=conditions],[data-step=confirm]){height:auto}
+@media(min-height:681px){
+ #popup.inPhone .branch:is([data-step=conditions],[data-step=confirm]){padding-top:8px;gap:20px}
+ #popup.inPhone .branch:is([data-step=conditions],[data-step=confirm]) .branchStory{gap:14px}
+}
 #popup .branch :is(.row,button,h2,.workLetter){margin:0}
 #popup .branch button{padding:9px 4px;min-height:45px}
 #popup .branch .row{gap:6px}

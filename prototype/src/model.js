@@ -1195,6 +1195,7 @@ function tomorrow(s,continueHome=false){
  if(s.house.sand.length)n.house.sand=s.house.sand;
  delete s.scentCount;delete s.scentUntil;
  if(floorPillow(s.house))note(n,diaryLines.room.sofaPillow);
+ const lastWake=s.house.season?.wakePlan;
  Object.assign(s,n);
  settlePayday(s,info,closingDate,socialPay);
  if(closing){
@@ -1213,7 +1214,7 @@ function tomorrow(s,continueHome=false){
   if(s.observations&&typeof observeDay==='function')observeDay(s,Date.now());
  }
  clawMorning(s);growOvernight(s);
- if(typeof seasonMorning==='function')seasonMorning(s);
+ if(typeof seasonMorning==='function')seasonMorning(s,'',lastWake);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
  return true;
 }

@@ -268,6 +268,13 @@ const floorGrip=(p,mode,inverse)=>s.chore==='vacuum'?litterGrip(p,mode,inverse):
 const floorHandle=p=>shiftedGrip()?floorGrip(p):({x:handleX(p.x,29),y:p.y-96});
 function guideTool(pt,head){
  press.lastFloor=pt;
+ // A tap on a grain or the nozzle can start a direct sweep. Grabbing the
+ // yellow handle still keeps the usual offset until that finger is lifted.
+ if(s.chore==='vacuum'&&lastPointer==='touch'&&(!settings.grips?.[inputLayout()]||settings.grips[inputLayout()]==='auto')){
+  press.direct??=dist(pt,floorHandle(head))>22&&
+   (dist(pt,head)<=19||s.house.sand.some(grain=>dist(pt,grain)<=15));
+  if(press.direct)return {x:clamp(pt.x,23,337),y:clamp(pt.y,14,348)};
+ }
  if(gripMode()!=='classic'){
   const p=guideGrip(pt,head,floorGrip);
   return {x:clamp(p.x,23,337),y:clamp(p.y,14,348)};

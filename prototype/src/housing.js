@@ -185,6 +185,7 @@ function homeSpot(s){
  if(name.includes('寝室'))return {x:i*360+98,y:199};
  return {x:i*360+98,y:224};
 }
+const reachedHidingSpot=v=>dist(v.relocation.cat,homeSpot(v))<4;
 function walkHome(j,goal,speed,dt){
  if(Math.abs(j.cat.x-goal.x)>1)j.right=goal.x>j.cat.x;
  return walk(j.cat,goal,speed,dt);
@@ -217,6 +218,8 @@ function housingChoice(s,id){
  }else if(id==='leave'&&m==='ready'){
   note(s,moveLines.carry);relocatePhase(j,'depart');
  }else if(id==='open'&&m==='unpack'&&j.t>=1){
+  // Step out at the carrier, not at the room's old default cat position.
+  j.cat={x:184,y:245};j.right=homeSpot(s).x>j.cat.x;
   relocatePhase(j,'search');
  }else if(id==='home'&&['tour','settled'].includes(m)){
   relocatePhase(j,'return');

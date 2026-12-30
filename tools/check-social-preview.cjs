@@ -1,4 +1,4 @@
-// Exercise the five taps in the normal phone, with a first-day photograph.
+// Choose SNS from all apps, with a first-day photograph.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
@@ -41,6 +41,7 @@ async function check(browser,crop){
   if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,(crop?'crop-':'post-')+name+'.png')});
  };
  await tap('phone');await snap('phone');
+ assert.equal(await action('social-menu').count(),0);await tap('phoneAll');
  const start=await page.evaluate(()=>s.clock);
  await tap('social-menu');await fits('social-new-0');await snap('channels');
  await tap('social-new-0');await fits('social-spend-1-10-10');await snap('make');
@@ -73,8 +74,11 @@ async function check(browser,crop){
   }
   await snap('headline');
   await tap('social-menu');await page.locator('#popup .phoneTop [data-act=phone]').tap();
-  assert.match(await action('phoneDraft').textContent(),/下書きの続き/);
-  await snap('resume-draft');await tap('phoneDraft');
+  await page.locator('#popup .phoneTop [data-act=phoneSimple]').tap();
+  assert.equal(await action('phoneDraft').count(),0);
+  assert(await page.evaluate(()=>phoneCaption().includes('を迎えた日')));
+  await tap('phoneAll');await tap('social-menu');await tap('social-drafts');
+  await snap('resume-draft');await tap('social-edit-1');
   await page.locator('#popup [data-act="phoneNext"]').tap();
   assert.deepEqual(await page.evaluate(()=>[s.clock,workInfo(s).remaining,s.social.drafts[0].text]),[start,180,'おいしい？🐾']);
   await page.locator('#socialLine').fill('おいしい？🐾🐾');
@@ -213,7 +217,7 @@ async function check(browser,crop){
  }
  assert.deepEqual(errors,[]);
  await page.close();
- console.log('PASS',crop?'cropped after-meal photo':'5 taps, full photo','no bubbles, matching receipt and article, 5 phone dimensions');
+ console.log('PASS',crop?'cropped after-meal photo':'all apps, full photo','no bubbles, matching receipt and article, 5 phone dimensions');
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});

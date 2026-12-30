@@ -50,9 +50,7 @@
 .social .socialGift{text-align:center;border:3px double #bd8c49;background:#49332c;color:#ffecbb;padding:12px}
 .social .socialGift small{text-align:center}
 .social summary{cursor:pointer;padding:4px 0}
-.socialEntry.socialLit{animation:socialWelcome 2s ease-in-out 1}
-@keyframes socialWelcome{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 2px #fff6c9,0 0 11px 3px #ffbf5c}}
-@media(prefers-reduced-motion:reduce){.socialEntry.socialLit{animation:none;outline:2px solid #ffe1a4}}
+
 .socialStamp{display:inline-block;animation:socialPaw 2.4s ease-in-out infinite;transform-origin:50% 80%;font-size:22px;margin:0 4px}
 @keyframes socialPaw{0%,60%,100%{transform:rotate(-9deg)}75%{transform:rotate(9deg) translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.socialStamp{animation:none}}

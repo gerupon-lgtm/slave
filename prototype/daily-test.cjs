@@ -459,6 +459,23 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.deepEqual(copy(a),before);assert.equal(jigHands.get(a),hand);
   assert.equal(demo.done.length,jigKit(a)?n:3);
  }
+ // The first missing required part gets three seconds at most. Neither
+ // resuming mid-theft nor waiting for a second theft resets the allowance.
+ {
+  const v=fresh();cartonStart(v);let a=v.jigsaw;jigBegin(a);
+  const take=id=>{
+   jigPhase(a,'watch');tickJigsaw(v,.6);
+   jigDown(a,jigHome(a.order.indexOf(id),a),0);jigMove(a,{x:180,y:90},30);
+   assert.equal(a.phase,'lunge');
+  };
+  take(1);tickJigsaw(v,1);assert.equal(a.left,28.4);
+  const back=()=>{jigReturn(a);tickJigsaw(v,.7);assert.equal(a.phase,'away')};
+  tickJigsaw(v,.3);back();take(0);const before=a.left;
+  tickJigsaw(v,1.3);assert.equal(a.left,before);assert(valid(copy(v)));
+  a=v.jigsaw=copy(a);tickJigsaw(v,2.2);assert(Math.abs(a.left-(before-.5))<1e-6);
+  back();take(0);const again=a.left;tickJigsaw(v,.7);assert.equal(a.left,again-.7);
+  a.theftGrace=4;assert(!valid(v));
+ }
  // Paper chase resets the house only once, even across save and reload.
  {
   const v=fresh();cartonStart(v);let a=v.jigsaw;
@@ -1167,10 +1184,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.match($('panel').innerHTML,/data-act="day"[^>]*>時間を進める/);
     activate('day');assert.equal(menu,'holiday');activate('holiday-review');
    }else{
-    assert.match($('panel').innerHTML,s.gameStart&&workClock(s)<1020?/data-act="day"[^>]*>振り返る/:/data-act="day"[^>]*>翌日へ/);
+    assert.match($('panel').innerHTML,s.gameStart&&workClock(s)<1020?/data-act="day"[^>]*>今日のまとめ/:/data-act="day"[^>]*>翌日へ/);
     activate('day');
    }
-   assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目を振り返る'));
+   assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目　今日のまとめ'));
   }finally{performance.now=now}
  }
  assert.equal(s.meal,'done');openDayReview();
@@ -1290,6 +1307,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  point(175,254);step(4);assert(!seen('around'));done();
  for(const id of ['leftPaw','rightPaw']){
   open(id);step(.28);assert.equal(s.life.phase,'checkpoint');resumeCopy();step(1.68);assert(seen('checkpoint'));assert(!s.target);done();
+ }
+ // Accept on release at the actual ball, including as it is pulled away.
+ // A drag, a cancellation or an invitation which just elapsed is a miss.
+ {
+  const ballTap=()=>{const {x,y}=rollBallPose(s);return {clientX:x,clientY:y,pointerId:6,timeStamp:80,preventDefault(){}}};
+  activate('jump-ball-invite');step(2);
+  const p=ballTap();stage.onpointerdown(p);stage.onpointercancel(p);
+  stage.onpointerdown(p);stage.onpointermove({...p,clientX:p.clientX+22});stage.onpointerup(p);
+  assert.equal(dojoOffer(s),'rollBall');assert(!s.match);
+  step(challengeDuration-2.3);const take=ballTap();
+  stage.onpointerdown(take);stage.onpointerup(take);assert(s.match?.receive);
+  activate('check-retry');step(challengeDuration-.1);
+  const late=ballTap();stage.onpointerdown(late);step(.2);stage.onpointerup(late);
+  assert(!s.match&&!dojoOffer(s));activate('exit');
  }
  for(const [id,phase] of [['dojo-gate','gateDuel'],['dojo-chase','chaseDuel'],['dojo-again','againDuel'],['dojo-kick','kickDuel']]){
   activate('jump-'+id);assert.equal(currentCheck.id,id);resumeCopy();
@@ -1833,6 +1864,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const previous=settings.grips,pointer=lastPointer;
   lastPointer='touch';
   const touch=p=>({clientX:p.x+10,clientY:p.y-3,pointerId:72,preventDefault(){}});
+  settings.grips={};
+  open('vacuumTest');s.cat={x:50,y:145};
+  s.house.sand=[{x:346,y:281},{x:257,y:261}];draw(s);
+  const start=cleaningSteps.get(s.house);
+  point(346,281);draw(s);
+  assert.deepEqual(s.house.sand,[{x:257,y:261}]);
+  assert.equal(s.house.head.x,337);assert.equal(cleaningSteps.get(s.house).fx,start.fx);
+  step(.65);draw(s);assert(cleaningSteps.get(s.house).fx>start.fx);
+  point(257,261);assert(!s.chore);done();
   for(const mode of ['bottom','side','top','right','left']){
    settings.grips={tall:mode};
    open('vacuumTest');s.cat={x:50,y:145};
@@ -2683,8 +2723,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(badge.dataset.rankLabel,'飼い主 5/20');
   assert.equal(badge.dataset.receipt,'トイレの神様 ＋2');
   assert.match(badge.getAttribute('aria-label'),/20個中5個.*トイレの神様 ＋2/);
-  assert.equal(stampReceipt(null,performance.now()+3200),'トイレの神様 ＋2');
-  assert.equal(stampReceipt(null,performance.now()+4200),'');
+  assert.equal(stampReceipt(null,performance.now()+4700),'トイレの神様 ＋2');
+  assert.equal(stampReceipt(null,performance.now()+4900),'');
   activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
   activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }

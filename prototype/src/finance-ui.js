@@ -28,7 +28,7 @@ function overnightSummary(){
  const snsLabel=sns&&socialAvailable(s)?'SNS（過去の投稿）':'SNS入金予定';
  const review=w.closing?.review;
  const payLabel=w.place==='休日'||w.place==='有休'?'基本給（'+w.place+'も満額）':'給与';
- return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>翌朝の差引　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+' コイン</strong>'+
+ return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>翌朝の差引　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+'コイン</strong>'+
   '<small>'+payLabel+' ＋'+w.salary+(sns?'　'+snsLabel+' ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'（コイン）</small>'+
   (w.duty?'<small>'+(w.credit?'勤務実績 ＋１日':'今日は勤務実績の加算なし')+
    (w.promotion?'　明日から'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
@@ -43,7 +43,7 @@ function cashPage(title,body,route){
 }
 function balanceCard(){
  const b=wallet(s),rent=dwelling(s).rent;
- return '<div class="cashCard"><small>ふだんの財布</small><b>'+coinDisplay(b.coins)+' コイン</b>'+
+ return '<div class="cashCard"><small>ふだんの財布</small><b>'+coinDisplay(b.coins)+'コイン</b>'+
   '<div>家賃 '+rent+'コインを残すと '+coinDisplay(unreserved(s))+'コイン</div></div>';
 }
 function cashRows(rows){
@@ -63,7 +63,7 @@ function cashCompare(date,rows){
  return '<p>下僕の月収 '+coinDisplay(info.salary)+'コイン<br>給与対象 '+info.days+'日'+(closed?'':'（集計中）')+'</p>'+
   info.cats.map(x=>'<div class="payNote"><b>'+esc(x.name)+'　'+coinDisplay(x.total)+'コイン</b>'+
    '<small>ビュー報酬 '+coinDisplay(x.social)+'コイン ・ 謝礼 '+coinDisplay(x.offer)+'コイン</small>'+
-   (closed&&x.ahead?'<small>下僕より '+coinDisplay(x.difference)+' コイン多い！</small>':'')+'</div>').join('');
+   (closed&&x.ahead?'<small>下僕より '+coinDisplay(x.difference)+'コイン多い！</small>':'')+'</div>').join('');
 }
 function cashReports(deposit){
  const f=ledgerInfo(s),list=f.reports||[];
@@ -82,7 +82,7 @@ function cashReports(deposit){
 }
 function cashWallets(){
  const f=ledgerInfo(s);
- const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+' コイン</span>'+
+ const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+'コイン</span>'+
   (p.goal?'<small>目標 '+shortCoins(p.goal)+'コイン'+(BigInt(p.coins)>=BigInt(p.goal)?'　達成！':'')+'</small>':''),'property')).join('');
  return cashPage('お財布の一覧',balanceCard()+'<h3>目的別の財布　'+f.pockets.length+' / 3</h3>'+boxes+
   (f.pockets.length<3?cashBtn('new','＋ 財布を作る','mint'):'')+(f.pockets.length?cashBtn('rules','自動振り分け'):'')+cashBack(),cashWallets);
@@ -92,17 +92,17 @@ function cashBook(){
  if(s.gameStart&&(!trial||lifeReplay())){
   const report=s.social?.report;
   return cashPage('家計簿',balanceCard()+
-   '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+' コイン</b></div>'+
+   '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+'コイン</b></div>'+
    (moveReserve(s)?'<p>うち転居用 '+coinDisplay(moveReserve(s))+'コイン（SNS '+coinDisplay(f.reserve.social)+'コイン）</p>':'')+
    cashBtn('wallets','お財布の一覧・振り分け','mint')+
    row(cashBtn('mornings','お金の履歴'),cashBtn('months','月ごとの収支'))+
    cashBtn('reports','SNSの反響と入金'+(report?'　＋'+shortCoins(report.coins)+'コイン':''))+
    (typeof fireLinks==='function'?fireLinks(s):'')+btn('phone','スマホに戻る','link'),cashBook);
  }
- const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+' コイン</span>'+
+ const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+'コイン</span>'+
   (p.goal?'<small>目標 '+shortCoins(p.goal)+'コイン'+(BigInt(p.coins)>=BigInt(p.goal)?'　達成！':'')+'</small>':''),'property')).join('');
  cashPage('家計簿',balanceCard()+
-  '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+' コイン</b></div>'+
+  '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+'コイン</b></div>'+
   row(btn('work-menu',w.place+' ・残り'+workTime(w.remaining),'mint'),btn('living-menu','猫の暮らし','mint'))+
   (moveReserve(s)?'<p>転居費として確保中 '+coinDisplay(moveReserve(s))+'コイン（うちSNS '+coinDisplay(f.reserve.social)+'コイン）。手持ちに含みます。</p>':'')+
   (s.social?'<small>未使用のSNS収益 '+coinDisplay(availableSocial(s))+'コイン　入金待ち '+coinDisplay(s.social.posts.reduce((n,p)=>n+BigInt(socialReward(p.channel,p.views,p.edition)-p.paid),0n))+'コイン</small>':'')+
@@ -122,7 +122,7 @@ function cashMornings(day=0){
  if(item){
   const entries=f.rows.filter(r=>r[0]>item.from&&r[0]<=item.to);
   return cashPage(item.day+'日目の夜の精算','<p>'+gameLabel(item.date)+' → 翌朝</p>'+
-   '<div class="cashCard">手持ち合計<b>'+coinDisplay(item.before)+' → '+coinDisplay(item.after)+' コイン</b></div>'+
+   '<div class="cashCard">手持ち合計<b>'+coinDisplay(item.before)+' → '+coinDisplay(item.after)+'コイン</b></div>'+
    (entries.length?cashRows(entries):'<p>この日の入出金はありません。</p>')+
    cashBtn('mornings','お金の履歴に戻る','mint')+cashBack());
  }
@@ -162,9 +162,9 @@ function cashEdit(p){
 }
 function pocketView(p){
  const id=p.id;
- cashPage(esc(p.name),'<div class="cashCard"><small>貯まった額</small><b>'+coinDisplay(p.coins)+' コイン</b>'+
+ cashPage(esc(p.name),'<div class="cashCard"><small>貯まった額</small><b>'+coinDisplay(p.coins)+'コイン</b>'+
   (p.goal?'目標 '+coinDisplay(p.goal)+'コイン　'+(BigInt(p.coins)>=BigInt(p.goal)?'達成！':'あと '+coinDisplay(coinDifference(p.goal,p.coins))+'コイン'):'目標なし')+'</div>'+
-  '<p>ふだんの財布　'+coinDisplay(wallet(s).coins)+' コイン</p>'+cashInput('amount','移すコイン')+
+  '<p>ふだんの財布　'+coinDisplay(wallet(s).coins)+'コイン</p>'+cashInput('amount','移すコイン')+
   '<div id="cash-error" role="alert"></div>'+row(cashBtn('put-'+id,'ここへ貯める','mint'),cashBtn('take-'+id,'ふだんへ戻す'))+
   cashBtn('wallets','財布の一覧に戻る')+cashBtn('rules','自動振り分け')+cashBtn('edit-'+id,'名前と目標を変える')+cashBtn('close-'+id,'財布を閉じる','link')+cashBack(),{key:'pocket-'+id});
 }
@@ -179,14 +179,14 @@ function movePreview(p,put,closeWallet=false){
  const delta=BigInt(n)*(put?1n:-1n),after=coinValue(BigInt(balance)-delta);
  const rules=s.finance.rules.filter(r=>r.id===p.id);
  cashPage(closeWallet?'財布を閉じますか？':'振替の確認',
-  '<p>ふだん　'+coinDisplay(balance)+' → '+coinDisplay(after)+' コイン</p><p>'+esc(p.name)+'　'+coinDisplay(p.coins)+' → '+coinDisplay(coinValue(BigInt(p.coins)+delta))+' コイン</p>'+
-  (after<dwelling(s).rent?'<p>次の家賃は '+dwelling(s).rent+' コインです。</p>':'')+
+  '<p>ふだん　'+coinDisplay(balance)+' → '+coinDisplay(after)+'コイン</p><p>'+esc(p.name)+'　'+coinDisplay(p.coins)+' → '+coinDisplay(coinValue(BigInt(p.coins)+delta))+'コイン</p>'+
+  (after<dwelling(s).rent?'<p>次の家賃は '+dwelling(s).rent+'コインです。</p>':'')+
   (closeWallet?'<p>残金はふだんの財布へ戻ります。明細は残ります。</p>'+rules.map(r=>'<p>停止　'+ruleLabel(r)+'</p>').join(''):'')+
   cashBtn((closeWallet?'drop':put?'deposit':'withdraw')+'-'+p.id+'-'+n,closeWallet?'残金を戻して閉じる':'振り替える','sun')+
   cashBtn('pocket-'+p.id,'やめる'));
 }
 function ruleLabel(r){
- return ledgerKinds[r.source]+'から '+r.value+(r.percent?'％':' コイン')+(r.stop?' ・目標で停止':'');
+ return ledgerKinds[r.source]+'から '+r.value+(r.percent?'％':'コイン')+(r.stop?' ・目標で停止':'');
 }
 function cashRules(){
  const f=ledgerInfo(s);
@@ -227,8 +227,8 @@ function rulePreview(i){
   allocatePay(draft,{[r.source]:10},gameDate(s));
  }
  const n=BigInt(p.coins)-before;
- cashPage(wages.includes(r.source)?'今夜の試算':'10コイン入った場合の試算','<p>'+ruleLabel(r)+'</p><p>'+esc(p.name)+'へ '+coinDisplay(n)+' コイン</p>'+
-  '<p>精算後のふだんの財布　'+coinDisplay(wallet(draft).coins)+' コイン</p>'+
+ cashPage(wages.includes(r.source)?'今夜の試算':'10コイン入った場合の試算','<p>'+ruleLabel(r)+'</p><p>'+esc(p.name)+'へ '+coinDisplay(n)+'コイン</p>'+
+  '<p>精算後のふだんの財布　'+coinDisplay(wallet(draft).coins)+'コイン</p>'+
   '<small>上の行から振り分けます。入金や残高が少ないと一部だけ貯まります。</small>'+
   (r.percent&&r.value<100?'<p>１コインの入金ならこの割合では０。定額１なら最大１を貯められます。</p>':'')+
   cashBtn(['confirmrule',i,r.id,r.source,+r.percent,r.value,+r.stop].join('-'),'設定する','sun')+cashBtn('modify-'+i,'やめる'));

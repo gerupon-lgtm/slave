@@ -4,7 +4,9 @@ function settlingIn(v){
 }
 // A matching message owns its badge. The bell lists the remaining guidance.
 function showNotice(v,x){
- return (x.key!=='social'||!settlingIn(v))&&(x.active||!['courier','slip'].includes(x.key))&&
+ // Older saves can retain the retired first-post invitation. It is not
+ // a new message and must not surface tomorrow as a forgotten notification.
+ return x.key!=='social'&&(x.active||!['courier','slip'].includes(x.key))&&
   !v.inbox?.items.some(m=>m.bell===x.key&&(!m.read||!x.active||x.read));
 }
 function phoneNotices(v){
@@ -36,7 +38,7 @@ function noticeText(key){
   }
  }
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
- return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
+ return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',leave:'有休が使えます。勤務予定から申請できます。',
   parcel:'シロネコ急便から荷物が届きました。',offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
@@ -56,7 +58,7 @@ function noticeAction(id){
   return noticeList();
  }
  const i=s.notices?.list.findIndex(item=>item.key===id.slice(12)),x=s.notices?.list[i];
- if(!x)return noticeList();
+ if(!x||x.key==='social')return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
  if(x.key==='income'){
   const receipt=latestSocialDeposit(s);
@@ -69,7 +71,7 @@ function noticeAction(id){
  display('notice',heading(delivery?'配達のご案内':'お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
   (status&&x.active?'<small>案内は確認済み　／　'+status+'</small>':'')+
   (awards?btn('work-honors-'+(s.work.career.history.length-1),'賞状を見る　'+awards.titles[0]+'　›'):'')+
-  (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
+  (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'&&x.active?btn('fire-menu','退職後の家計を試算する','mint'):
    x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
@@ -83,7 +85,7 @@ function welcomeColleague(){
  if(!companyInvite(s)||!canVisit(s)||s.guests?.bell)return companyMenu();
  if(financeCommit(v=>startGuest(v,0,Math.random,{colleague:true,self:false}))){close();hud()}
 }
-let calendarHome=null,calendarCheck=0,firstLine=0,secondLine=0;
+let calendarHome=null,calendarCheck=0;
 // A balance or suggestion belongs to the idle moment when it was offered.
 // Leave it in the ledger or bell instead of replaying it after a new task.
 function idleRoomTip(text,topic){
@@ -92,21 +94,9 @@ function idleRoomTip(text,topic){
   !mealInProgress(s)&&!s.diary.stamp&&s.diary.jobs.length===jobs&&
   (!topic||settings.hints!==false&&s.notices?.list.some(x=>x.key===topic&&x.active&&!x.read)));
 }
-function firstPostHint(){
- return s.day===1&&!s.social?.posts?.length&&settings.hints!==false;
-}
 function calendarFrame(now){
  if(!s.gameStart||readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
  let changed=false;
- const post=$('firstPost');
- if(firstLine&&(s!==calendarHome||!firstPostHint())){firstLine=0;secondLine=0;if(post)post.hidden=true}
- if(firstLine&&now>=firstLine){
-  if(post)post.hidden=true;
-  firstLine=0;secondLine=0;
- }else if(secondLine&&now>=secondLine){
-  secondLine=0;
-  if(!popup.open&&now>=until&&s.scene==='room'&&canVisit(s)&&!s.target)announceRoom('バズったら、夢の猫御殿……。',3,firstPostHint);
- }
  if(s!==calendarHome||now>=calendarCheck){
   calendarHome=s;calendarCheck=now+1000;
   const ms=Date.now();
@@ -153,14 +143,9 @@ function calendarFrame(now){
    if(delivery){
     announceRoom('お届けもの　'+delivery,3);fanDelivered(s);changed=true;
    }else{
-    // Let the kitten settle in before suggesting a first post.
     const settling=settlingIn(s);
     const topic=!settling&&dailyNotice(s,settings.hints!==false);
-    if(topic==='social'){
-     if(post&&s.meal!=='empty'&&!(lessons()&skipHints)){post.hidden=false;post.classList?.add('socialLit')}
-     announceRoom('４つのSNS、どれに投稿しようかな。',3,firstPostHint);
-     firstLine=now+6400;secondLine=now+3100;
-    }else if(topic==='review')announceRoom(noticeText(topic),4);
+    if(topic==='review')announceRoom(noticeText(topic),4);
     else if(topic)idleRoomTip(noticeText(topic),topic);
     if(topic)changed=true;
    }

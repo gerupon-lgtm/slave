@@ -141,7 +141,7 @@ function workMenu(){
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
   '<small>給与 '+w.salary+'　手当 '+w.extra+'　<span class="ledgerGroup">賞与 '+w.bonus+'（コイン）</span>'+
-  (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+' コイン</b>':'')+'</small>'+
+  (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+'コイン</b>':'')+'</small>'+
   workButton('more','会社の手帳・その他　›','link');
  workPage('仕事',body,true);
 }
@@ -162,12 +162,12 @@ function workMore(){
 function workHistory(){
  const w=workInfo(s);
  workPage('勤務記録','<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
-  '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+' コイン／日</span></div></div>'+
+  '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+'コイン／日</span></div></div>'+
   (w.seen?'<p>社内の愛称　'+esc(workCatTitle(w,s.name))+'</p>':'')+
   '<p>'+(w.nextRank?workRankLabel(w)+'<br>':'')+
   (w.phase==='done'&&w.bonus?'明朝の賞与 '+w.bonus+'コイン':'賞与まで あと'+w.untilBonus+'勤務日')+
   '<br>有休 '+w.leave+'日　'+(w.phase==='done'&&w.grant?'明朝＋１日':'次の付与まで '+w.untilLeave+'勤務日')+'</p>'+
-  (w.deduction?'<p>遅刻 '+w.desk.late/60+'分・私用 '+w.desk.caught/60+'分<br>給与 −'+w.deduction+' コイン'+
+  (w.deduction?'<p>遅刻 '+w.desk.late/60+'分・私用 '+w.desk.caught/60+'分<br>給与 −'+w.deduction+'コイン'+
     (w.nextRank?'　昇進１勤務日延期':'')+'</p>':'')+
   '<small>賞与は20勤務日ごと。有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
   (w.letters.length?workButton('letter-'+(w.letters.length-1),'辞令を見る'):''));

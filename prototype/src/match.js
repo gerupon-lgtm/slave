@@ -14,8 +14,8 @@ function newMatch(speed=1,plan=''){
  return {phase:'ready',t:0,speed,plan,me:0,cat:0,kind:'tap',wait:0,windup:0,feint:false,
   early:false,miss:false,open:0,held:false,load:0};
 }
-const challengeDuration=11,rollArrives=1.72,rollFetch=challengeDuration-3,rollToe=25;
-const rollReach=challengeDuration-1.5;
+const challengeDuration=11,rollArrives=1.72,rollFetch=challengeDuration-3.9,rollToe=25;
+const rollReach=challengeDuration-2.3;
 // The invitation stays open as the cat comes to take back the ball.
 function rollGoal(s){
  const side=s.life.right?1:-1;

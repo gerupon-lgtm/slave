@@ -30,7 +30,7 @@ function housingMenu(){
  const b=wallet(s),h=dwelling(s),w=workInfo(s),why=housingBlock(s);
  if(b.offer)transferNotices.set(s,{offer:b.offer,until:0});
  $('transferToast').hidden=true;
- const ledger='<div class="ledger"><b>'+h.name+'　ふだん</b><strong>'+coinDisplay(b.coins)+' コイン</strong></div>'+
+ const ledger='<div class="ledger"><b>'+h.name+'　ふだん</b><strong>'+coinDisplay(b.coins)+'コイン</strong></div>'+
   '<p>翌朝の収入 ＋'+w.paid+'　家賃 −'+h.rent+'　<span class="ledgerGroup">差引 '+housingDifference(h)+'（コイン）</span></p>'+
   '<small>引っ越し '+b.count+'回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent+'コイン':'')+'　<span class="ledgerGroup">食事とお世話は無料</span></small>';
  const letter=b.offer?btn('estate-transfer',b.branch?'転勤の相談を続ける':'上司から転勤の相談','sun'):'';
@@ -48,20 +48,20 @@ function listHomes(reason){
   return btn('estate-view-'+reason+'-'+id,'<b>'+h.name+'</b><span>家賃 '+h.rent+'　差引 '+housingDifference(h)+'　自己負担 '+movingPrice(id,reason)+'（コイン）</span><small>'+h.detail+'</small>','property');
  }).join('');
  display('estate','<section class="estate">'+heading('引っ越し先を探す')+
-  '<p>手持ち '+coinDisplay(wallet(s).coins)+' コイン　物件を選んで内見</p>'+cards+btn('estate-menu','住まいと家計へ','link')+'</section>');
+  '<p>手持ち '+coinDisplay(wallet(s).coins)+'コイン　物件を選んで内見</p>'+cards+btn('estate-menu','住まいと家計へ','link')+'</section>');
 }
 function viewHome(reason,id,index=0){
  const h=residences[id],b=wallet(s);
  if(!h)return;
  const cost=movingPrice(id,reason),left=coinDifference(b.coins,cost);
  if(!h||!h.rooms[index]||!properties(s,false).includes(id))return;
- const why=housingBlock(s)||(left<0?'あと '+(-left)+' コイン必要です。':'');
+ const why=housingBlock(s)||(left<0?'あと '+(-left)+'コイン必要です。':'');
  const tabs=h.rooms.map((label,n)=>btn('estate-view-'+reason+'-'+id+'-'+n,label,index===n?'mint':''));
  display('estate','<section class="estate">'+heading(h.name+' の内見')+
   '<canvas id="estateArt" width="360" height="246"></canvas>'+row(...tabs)+
   '<p>'+h.detail+'</p><div class="ledger"><span>家賃 '+h.rent+'コイン／日</span><b>翌朝 '+housingDifference(h)+'コイン</b></div>'+
-  '<p>転居費 '+h.fee+' コイン'+
-  (left>=0?'　到着後の残高 '+coinDisplay(left)+'コイン'+(left<h.rent?'　次の家賃は '+h.rent+' コインです。':''):'')+'</p>'+
+  '<p>転居費 '+h.fee+'コイン'+
+  (left>=0?'　到着後の残高 '+coinDisplay(left)+'コイン'+(left<h.rent?'　次の家賃は '+h.rent+'コインです。':''):'')+'</p>'+
   (why?'<p>'+why+'</p>':btn('estate-start-'+reason+'-'+id,'この家に決めて荷造りへ','sun'))+
   '<small>出発までは無料で取り消せます。日記と持ち物は引き継ぎ、旧居の傷や汚れは残していきます。</small>'+
   btn('estate-'+reason,'ほかの物件を見る','link')+btn('estate-menu','今回は見送る','link')+'</section>');
@@ -132,7 +132,7 @@ function relocationCaption(v){
   if(a?.day===v.day&&a.grade>a.from){
    const promotion=a.grade-a.from===2?'二階級特進':'特進';
    return '今日から'+workRanks[a.grade]+'。'+promotion+'！\n'+
-    (a.start>v.work.service?'次の勤務から':'')+'日給 '+(8+a.from)+' → '+(8+a.grade)+' コイン';
+    (a.start>v.work.service?'次の勤務から':'')+'日給 '+(8+a.from)+' → '+(8+a.grade)+'コイン';
   }
  }
  if(j.reply)return reply[j.reply];
@@ -148,8 +148,8 @@ function relocationCaption(v){
  }
  return ({
   pack:'空箱を広げたら、先客がいる。',tape:'テープを引くと、前足がちょいっ。',hide:'キャリーを見て隠れた！　誘ってみよう。',
-  carry:'そろり、そろり……。',ready:residences[j.to].name+'へ。到着時に '+residences[j.to].fee+' コイン。',depart:'ふたりで、新しい家へ。',unpack:'到着！　ここが新しいおうち。',
-  search:'どこに隠れたかな？　床をタップして探そう。',shy:!j.blanket?'「毛布を置く」と、なでられます。':j.calm<35?'しっぽが少し見える。待っても大丈夫。':j.calm<70?'耳がぴくり。もう少し。':'顔を出した！',
+  carry:'そろり、そろり……。',ready:residences[j.to].name+'へ。到着時に '+residences[j.to].fee+'コイン。',depart:'ふたりで、新しい家へ。',unpack:'到着！　ここが新しいおうち。',
+  search:reachedHidingSpot(v)?'どこに隠れたかな？　床をタップして探そう。':'するりと飛び出した！',shy:!j.blanket?'「毛布を置く」と、なでられます。':j.calm<35?'しっぽが少し見える。待っても大丈夫。':j.calm<70?'耳がぴくり。もう少し。':'顔を出した！',
   explore:'自分から歩き出した。そっと見守ろう。',settled:'もう大丈夫。いつもの足音が戻ってきた。',tour:'床をタップして移動。音のする方へ。',return:'おかえり。'
  })[m];
 }

@@ -451,10 +451,10 @@ async function check(url) {
       await action(page,'toy');
       await tap('leave');
       await tap('day');
-      await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});
+      await page.locator('#popup h2').filter({hasText:'1日目　今日のまとめ'}).waitFor({timeout:5000});
       await action(page,'book');
       await action(page,'back');
-      await page.locator('#popup h2').filter({hasText:'1日目を振り返る'}).waitFor({timeout:5000});
+      await page.locator('#popup h2').filter({hasText:'1日目　今日のまとめ'}).waitFor({timeout:5000});
       await action(page,'next');
       await action(page,'sleepEarly');
       await page.locator('#time').filter({hasText:'2日目'}).waitFor({timeout:20000});
@@ -463,7 +463,7 @@ async function check(url) {
       await page.reload();
       await page.locator('#popup').getByText(/うみと暮らす、2日目/).waitFor({timeout:10000});
       await action(page,'continue');
-      await page.locator('#panel [data-act="day"]:enabled').filter({hasText:'振り返る'}).waitFor({timeout:10000});
+      await page.locator('#panel [data-act="day"]:enabled').filter({hasText:'今日のまとめ'}).waitFor({timeout:10000});
       await tap('day');
       await action(page,'skipMeal');
       await page.locator('#popup').getByText(/食事を見送って、3日目/).waitFor({timeout:5000});

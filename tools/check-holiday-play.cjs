@@ -86,13 +86,14 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.evaluate(()=>{s.holidayPlay.hobby='tv';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-tv');
   const tv=await page.locator('#stage').boundingBox();
   const floorTap=(x,y)=>page.touchscreen.tap(tv.x+x*tv.width/360,tv.y+y*tv.height/360);
-  await floorTap(64,205);
+  // In January the heater can occupy x=12..66 or x=90..144, depending on the box.
+  await floorTap(78,205);
   await page.waitForFunction(()=>s.holidayPlay.standing&&!holidayView(s.holidayPlay).destination);
-  assert(await page.evaluate(()=>Math.abs(s.p.x-64)<2&&Math.abs(s.p.y-205)<2&&workClock(s)===720&&valid(s)));
+  assert(await page.evaluate(()=>Math.abs(s.p.x-78)<2&&Math.abs(s.p.y-205)<2&&workClock(s)===720&&valid(s)));
   await snap('holiday-tv-walk');
   await tap('suspend');await tap('continue');
   await page.waitForFunction(()=>!popup.open&&!readingResume(s)&&holidayView(s.holidayPlay).t>1.4);
-  assert(await page.evaluate(()=>s.holidayPlay.standing&&Math.abs(s.p.x-64)<2));
+  assert(await page.evaluate(()=>s.holidayPlay.standing&&Math.abs(s.p.x-78)<2));
   await floorTap(202,226);
   await page.waitForFunction(()=>!s.holidayPlay.standing);
   assert(await page.evaluate(()=>s.p.x===tvSeat.x&&s.p.y===tvSeat.y&&holidayActive(s)&&workClock(s)===720));

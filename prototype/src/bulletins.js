@@ -38,6 +38,7 @@ function validBulletinLetter(m){
  const official=m.source==='official',peer=d.peer===true?['peer']:[];
  if(d.kind==='post'){
   if(!bulletinMedia.includes(m.source)||!fields('post')||!positive(d.post)||m.thread!=='post-'+d.post)return false;
+  if(m.id===m.thread+'-first')return m.day===2;
   return m.source==='nyacktok'?m.id===m.thread+'-comment':
    m.id.startsWith(m.thread+'-reach')&&/^[1-9]\d*$/.test(m.id.slice(m.thread.length+6));
  }
@@ -85,7 +86,7 @@ function restoreBulletins(v){
 // A stable subset of that post's viewers. This is display-only, never pay.
 function bulletinLikes(views){return Math.floor(views/12)}
 function bulletinSocialGain(v,p,before){
- if(!v.gameStart||p.status!=='public'||p.views<=before)return;
+ if(!v.gameStart||v.day===1||p.status!=='public'||p.views<=before)return;
  const c=p.channel;
  let badge,text;
  if(c===2){
@@ -104,6 +105,20 @@ function bulletinSocialGain(v,p,before){
  }
  const thread='post-'+p.id,id=thread+'-'+badge;
  pushLetter(v,{id,thread,topic:id,source:bulletinMedia[c],title:socialMedia[c].name,text,data:{kind:'post',post:p.id}});
+}
+// Defer the welcome post's first receipt until morning. Use actual reactions
+// and keep one thread even if the post already crossed a milestone.
+function arrivalReaction(v){
+ if(v.day!==2)return;
+ const p=v.social?.posts.find(x=>x.day===1&&x.status==='public'&&x.views>0);
+ if(!p)return;
+ const thread='post-'+p.id;
+ if(v.inbox?.items.some(m=>m.thread===thread))return;
+ bulletinSocialGain(v,p,0);
+ if(!p.comment||v.inbox?.items.some(m=>m.thread===thread))return;
+ const id=thread+'-first';
+ pushLetter(v,{id,thread,topic:id,source:bulletinMedia[p.channel],title:socialMedia[p.channel].name,
+  text:'投稿にコメントが届きました。',data:{kind:'post',post:p.id}});
 }
 function bulletinOfficial(v,id,title,text,data,topic=id){
  const b=v.bulletins;
@@ -242,6 +257,8 @@ function syncBulletins(v){
  // No additional onboarding on arrival day. The first week's invitation can
  // also start midweek. Other days stay quiet unless something really happened.
  const dow=new Date(date+'T00:00:00Z').getUTCDay();
+ // On the first morning back, give a real reply priority over a generic tag.
+ if(v.day===2&&v.inbox?.items.some(m=>m.data?.kind==='post'))return true;
  if(v.day===2||dow===6)bulletinTrend(v);
  else if(dow===1){
   const issue=v.nyasa.news[0];

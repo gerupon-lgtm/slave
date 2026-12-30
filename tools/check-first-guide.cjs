@@ -90,7 +90,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s.scene='food';standardTrials.add(s);serve(s);s.hearty=false;s.remaining=13;hud();
    if(!save(true))throw Error(problem);
   });
-  await say('20個で初昇格！「ゆっくりまばたき」解禁');
+  await say('20個たまると初昇格。「ゆっくりまばたき」が使えるよ。');
   assert(await page.evaluate(()=>$('say').scrollHeight<=$('say').clientHeight+1));
   await shot('stamp');
   await page.waitForFunction(()=>$('playfield').dataset.cue==='water');
@@ -110,10 +110,14 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s.meal='done';s.outcome='stayed';s.remaining=0;s.action='';s.target=null;
    stopActivity(s);restCat(s,120);s.life.birdIn=-1;hud();
   });
-  await page.waitForFunction(()=>$('playfield').dataset.cue==='phone',null,{timeout:26000});
-  await shot('phone');
+  assert(await page.evaluate(()=>openingCue(performance.now(),true)!=='phone'&&
+   !document.getElementById('firstPost')&&!$('say').textContent.includes('SNS')));
   assert.match(await page.locator('[data-act=food]:visible').innerText(),/おかわり/);
-  await tap('phone');await tap('phoneClose');
+  await tap('phone');
+  assert.equal(await page.locator('.phoneOffer').count(),0);
+  assert.doesNotMatch(await page.locator('#popup').innerText(),/SNS|下書き/);
+  assert.equal(await page.locator('#phoneTool').getAttribute('data-fresh'),'no');
+  await shot('phone');await tap('phoneClose');
   assert(await page.evaluate(()=>$('playfield').dataset.cue!=='phone'));
   // The tips use the fixed caption. After changing its mind the cat still
   // leaves the door open, and the picture itself remains tappable.

@@ -92,10 +92,19 @@ function drawHomeSection(id,index,v=s){
  const h=residences[id],name=h.rooms[index];
  if(index===0){roomBase(id,0,v);hallway({door:'shut'});return}
  if(name==='縁側'){
-  gardenRoom();
-  for(let i=0;i<8;i++){r(0,112+23*i,360,22,'#df9654');r(0,112+23*i,360,3,'#fbc47a')}
-  for(const x of [10,272])block(x,12,11,164,'#7e4234');
-  for(let i=0;i<4;i++)r(106+i*14,127+i*22,98,21,'#ffe2a1');
+  gardenRoom(false,true);
+  // Planks cover the whole tatami layer. Let their grain show through the sunlight.
+  r(0,110,360,250,'#df9654');
+  for(let y=110;y<360;y+=23){
+   r(0,y,360,2,'#bc733c');r(0,y+2,360,2,'#f9bb6a');
+   for(let x=(y*7)%104;x<360;x+=116)r(x,y+15,35,1,'#d98b4c');
+  }
+  for(let y=0;y<88;y+=2)r(106+Math.floor(y*.64),127+y,98,2,'#fff4bd91');
+  for(const x of [10,272]){
+   block(x,12,11,164,'#9d553c','#713d32');r(x+2,14,3,159,'#c77d4a');
+   r(x-2,176,15,2,'#b76637');
+  }
+  return;
  }else{
   studioRoom();r(0,0,360,146,h.wall);r(0,137,360,9,ink);
   for(let x=0;x<360;x+=19)r(x,0,3,136,'#ffffff22');
@@ -217,7 +226,7 @@ function drawHousing(v){
   if(arrived){room.cat={x:147,y:223};room.p={x:223,y:245}}
   paintRoom(room);g.save();g.globalAlpha=1-smooth(t,.35,.65);r(0,0,360,360,ink);g.restore();return;
  }
- const {x,y}=j.cat,spot=homeSpot(v),hiding=['hide','lure','approach','bait','miss','search','shy'].includes(m)&&dist(j.cat,spot)<4;
+ const {x,y}=j.cat,spot=homeSpot(v),hiding=['hide','lure','approach','bait','miss','search','shy'].includes(m)&&reachedHidingSpot(v);
  const capturing=j.attempt?.id==='force'&&(m==='carry'||m==='bait'&&t>.7);
  const inside=['ready','depart','unpack'].includes(m),walking=dist(j.target,j.owner)>1;
  g.save();g.translate(-Math.round(left),0);
@@ -228,7 +237,10 @@ function drawHousing(v){
  const spotLift=floorLift(h,spot);
  g.save();g.translate(0,-spotLift);
  if(oldSteps.includes(m)||['unpack','search','shy','explore'].includes(m)){
-  g.save();g.translate(0,spotLift);packedBox(141,232,m!=='pack');g.restore();
+  g.save();g.translate(0,spotLift);
+  if(!oldSteps.includes(m)&&j.hide===0)packedBox(62,177,true);
+  else packedBox(141,232,m!=='pack');
+  g.restore();
   if(!['pack','tape','ready','depart','unpack'].includes(m)&&spot.y===224)packedBox(spot.x,hidingBoxY);
  }
 

@@ -182,6 +182,8 @@ function validJigBoard(v){
  const carton=a?.picture==='carton';
  if(a.newBest!==undefined&&(a.newBest!==true||!['inspect','won'].includes(a.phase)))return false;
  if(a.chased!==undefined&&(!carton||a.chased!==true))return false;
+ if(a.theftGrace!==undefined&&(!carton||!n(a.theftGrace,3)||
+    a.theftGrace>0&&!['lunge','carry','return'].includes(a.phase)))return false;
  const plane=a.picture==='plane';
  if(plane){
   // A saved v0.98 round retains its original clock until the next attempt.
@@ -221,6 +223,11 @@ function jigBegin(a){
  else jigPhase(a,'watch');
 }
 function jigPhase(a,phase){
+ // Only the first theft of the next required part blocks the builder for free.
+ // Zero means this round has used its grace, including after a save/resume.
+ if(phase==='lunge'&&a.picture==='carton'&&a.theftGrace===undefined&&a.order[a.stolen]===a.done.length)
+  a.theftGrace=3;
+ if(a.theftGrace&&!['lunge','carry','return'].includes(phase))a.theftGrace=0;
  if(!['watch','away','sleep','spectate'].includes(phase))jigSelections.delete(a);
  if(a.phase==='manual')planeManualRead.add(a);
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
@@ -471,7 +478,9 @@ function tickJigsaw(v,dt){
  }
  const h=jigHands.get(a);
  if(a.drop)a.drop.t=Math.min(4,a.drop.t+dt);
- a.left=Math.max(0,a.left-dt);
+ const paused=Math.min(a.theftGrace||0,dt);
+ if(paused)a.theftGrace-=paused;
+ a.left=Math.max(0,a.left-(dt-paused));
  if(a.left<1e-8)a.left=0;
  if(!a.left&&!['rage','scatter','chase'].includes(a.phase)){
   jigHands.delete(a);delete a.drop;a.stolen=-1;jigPhase(a,'lost');return;

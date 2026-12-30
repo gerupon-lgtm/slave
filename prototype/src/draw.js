@@ -209,7 +209,7 @@ function studioRoom(rug=0,meal=false){
 }
 // A garden beyond the veranda. Keep the sofa, door and care stations at the
 // same game coordinates so the existing interactions work in the trial.
-function gardenRoom(meal=false){
+function gardenRoom(meal=false,veranda=false){
  r(0,0,360,110,'#905239');
  r(0,6,360,71,'#96d9e0');
  for(const [x,y] of [[97,19],[246,10],[149,28]]){
@@ -240,6 +240,7 @@ function gardenRoom(meal=false){
  for(let y=82;y<110;y+=9){
   r(0,y,360,8,'#c9814d');r(0,y,360,2,'#e69d5b');
  }
+ if(veranda)return;
  g.drawImage(home,0,0,86,144,0,0,86,110);
  r(0,110,360,250,'#e8cf8a');
  for(let y=112;y<360;y+=4)r(0,y,360,1,'#d9bf78');
@@ -377,13 +378,16 @@ function drawHomeTrace(id,v){
   g.restore();
  }
 }
+function windowPeriod(clock){
+ const hour=clock/3600%24;
+ return hour<6||hour>=18?3:hour<11?0:hour<16?1:2;
+}
 function roomBase(residence='studio',rug=0,v=s,trace=''){
  const annex=residence==='loft'||residence==='house';
  const tower=!!(v&&displayedGoods(v).tower);
  if(residence==='garden')gardenRoom();
  else {studioRoom(rug);if(annex)homeTrim(residence,tower)}
- const clock=v?.clock,hour=clock/3600%24;
- const period=hour<6||hour>=18?3:hour<11?0:hour<16?1:2;
+ const clock=v?.clock,period=windowPeriod(clock);
  if(Number.isFinite(clock)||annex||residence==='garden')windowSky(residence,Number.isFinite(clock)?period:0,v?.budget?.rural);
  // Bed at the bottom left, with a folded blanket.
  block(3,302,114,65,'#9d5036');block(7,306,106,57,'#f4a362');block(10,307,100,49,cream);
@@ -949,8 +953,12 @@ function paintRoom(s){
  if(s.intro&&!arriving)floorHint(t);
  if(arriving){
   human(s);
-  const u=smooth(s.flow.t,2.42,4.08),x=-29+(c.x+29)*u;
-  shadow(x,c.y,26*lifeSize(s),5);cat(x,c.y,u<1?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
+  // On the walk in, pass in front of the cold heater or fan before turning
+  // onto the rug. The final position and the first interactive frame agree.
+  const detour=s.day===1&&typeof seasonalAppliance==='function'&&seasonalAppliance(s);
+  const x=-29+(c.x+29)*smooth(s.flow.t,2.42,detour?3.72:4.08);
+  const y=c.y+(detour?62*(1-smooth(s.flow.t,3.48,4.08)):0);
+  shadow(x,y,26*lifeSize(s),5);cat(x,y,s.flow.t<4.08?8+Math.floor(s.flow.t*10)%4:0,roomCatScale,true);
   return;
  }
  if(s.target&&!press?.stick&&!mediaFraming.has(g.canvas)){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
@@ -2139,7 +2147,7 @@ function drawScene(s){
   if(showClue(s))scuffDetail();
   if(cleanTrayView(s))return scoopView(s,true);
   if(s.chore==='scoop'){scoopView(s);drawTraySniff(s)}
-  else if(s.chore==='vacuum'||s.chore==='mop'){floorTool(s.house.head,s.chore==='mop');vacuumReaction(s)}
+  else if(s.chore==='vacuum'||s.chore==='mop'){floorTool(s.house.head,s.chore==='mop',s.house);vacuumReaction(s)}
   else{drawStamp(s);if(!isHidden(s))drawLens(s)}
  }
  else{
@@ -2147,7 +2155,13 @@ function drawScene(s){
    g.save();g.translate(87,296);g.scale(3.37,3.55);g.translate(-54,-148);
    if(s.residence==='garden')gardenRoom(true);else studioRoom(0,true);
    g.restore();
-  }else g.drawImage(home,0,0,360,360);
+  }else{
+   g.drawImage(home,0,0,360,360);
+   // The close-up uses the unscaled curtain. Undo studioRoom's vertical crop.
+   if(s.scene==='pet'&&Number.isFinite(s.clock)){
+    g.save();g.scale(1,(144/110)*(360/(home.naturalHeight||home.height||296)));windowSky('studio',windowPeriod(s.clock));g.restore();
+   }
+  }
   if(s.scent)drawScent(s);
   else if(s.napTouch)drawNapClose(s);
   else if(s.scene==='kitchen')drawKitchen(s);

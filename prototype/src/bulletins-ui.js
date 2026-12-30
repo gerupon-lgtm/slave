@@ -20,7 +20,7 @@ function readMatchingBulletins(matches){
 }
 function bulletinView(item,title,body){
  const when=gameLabel(gameDate(s,item.day));
- const event=item.data?.kind==='post'?(item.source==='nyacktok'?'に受信':'に達成'):'';
+ const event=item.data?.kind==='post'?(item.source==='nyacktok'||item.id===item.thread+'-first'?'に受信':'に達成'):'';
  display('bulletin','<section class="bulletin">'+heading(esc(title))+
   '<div class="briefDate">'+esc(when)+'　'+item.day+'日目'+event+'</div>'+body+
   btn('inbox','お知らせに戻る','link')+'</section>',

@@ -206,7 +206,7 @@ function letterRoomClear(){
   (desk||!s.diary.stamp&&!s.diary.discovery&&!s.house.reply)&&
   !mealInProgress(s)&&!holidayMorning(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
   !s.work?.desk?.watching&&!s.target&&!$('topControls').inert&&
-  !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast','firstPost'].some(key=>$(key)&&!$(key).hidden);
+  !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast'].some(key=>$(key)&&!$(key).hidden);
 }
 function showLetterBanner(m,now){
  const node=$('letterBanner'),top=$('top').getBoundingClientRect();

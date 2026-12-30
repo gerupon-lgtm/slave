@@ -7,8 +7,9 @@
  #playfield[data-cue=food]~#panel [data-act=food]:enabled{animation:rememberMeal .95s ease-in-out 2}
  @keyframes rememberMeal{0%,100%{outline-color:transparent}50%{background:#fff1ae;outline-color:#fff}}
 }
+#playfield:is([data-cue=food],[data-cue=refill],[data-cue=dish])::after{content:"";position:absolute;left:15%;top:41.67%;width:13%;height:8%;transform:translate(-50%,-50%);border:2px solid #ffe39a;border-radius:50%;box-shadow:0 0 0 1px #744029,0 0 7px #fff6a4;pointer-events:none}
 #playfield[data-cue=water]::after{content:"";position:absolute;left:45.56%;top:37.78%;width:12%;height:8%;transform:translate(-50%,-50%);border:3px solid #ffdf75;border-radius:50%;box-shadow:0 0 0 1.5px #744029,0 0 8px #fff6a4;pointer-events:none}
-#top:has(~ #playfield[data-cue=phone]) #phoneTool{background:#ffdd85;color:#301c35;border-color:#fff4ba;box-shadow:0 3px #ad6936}
+
 #top button[data-fresh=yes]::after,.appTile.dot::after{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border:1px solid #fff7d8;border-radius:50%;background:#eb6450}
 #footInfo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.15}
 #wallDate{font-size:clamp(10px,2.7vw,12px);white-space:nowrap}
@@ -85,6 +86,12 @@
  top:var(--guest-top,0px);bottom:calc(100% - var(--guest-top,0px) - var(--guest-height,100dvh));
  max-height:calc(var(--guest-height,100dvh) - 12px)
 }
+/* Keep shop marks aligned with the other visitor icons on the order page. */
+#popup.inPhone :is(.brushStatus,button:has(.nyamazonLogo),button:has(canvas[data-visitor])){
+ display:flex;align-items:center;text-align:left;padding-inline:10px;gap:6px;flex-wrap:wrap
+}
+#popup.inPhone :is(.brushStatus,button) .nyamazonLogo{padding:4px 6px;margin:0;background:#fffaf0}
+#popup.inPhone .brushOrder{flex:1 1 8em}
 #popup.inPhone #guestError{color:#932d23;font-size:13px;line-height:1.35}
 #popup.inPhone #guestNamingPanel.compact .sun{grid-area:2/2}
 #popup.inPhone #guestNamingPanel.compact button.link{display:none}

@@ -286,7 +286,9 @@ input,select{padding:8px;border-radius:6px;border:1px solid #938dab;background:#
 @media(max-width:355px){
  #popup:has(.notebook){padding:10px}
  #journalFilter{font-size:14px}
- .journalRows p{gap:6px}
+}
+@media(max-width:395px){
+ .journalRows p,.journalRows p>small,.journalRows p>span{display:block}
 }
 @media(max-height:560px){
  #popup:has(.notebook){max-height:98dvh;padding:6px 10px}
@@ -350,6 +352,10 @@ button.sun:enabled:active{background:#ffc251}
 #pawFlight{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none;z-index:8}
 #pawFlight[hidden]{display:none}
 #badge[data-arrival="yes"]{color:#fff7c6;border-color:#ffdf72;box-shadow:0 0 9px #ffcc55,inset 0 0 8px #ffcc5580}
+@media(prefers-reduced-motion:no-preference){
+ #badge[data-arrival="yes"] svg{animation:landPaw .36s ease-out}
+ @keyframes landPaw{0%{transform:scale(.86)}36%{transform:scale(1.45) rotate(-8deg)}100%{transform:none}}
+}
 #badge[data-zero="yes"]{background:#513552;border-color:#ffbc92;color:#fff1cf;box-shadow:inset 0 -3px #38253f}
 #badge svg,.rank svg{width:16px;height:16px}
 #badge[data-receipt]{flex-wrap:wrap;align-content:center;gap:0 4px;padding-block:0 2px;line-height:1.1}
@@ -588,7 +594,7 @@ footer bdi{display:none}
 .playOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
 .playOptions button{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.3;font-size:clamp(13px,3.5vw,15px);padding-inline:3px;margin:0}
 .firstNote{color:#ffd888}
-#firstPost{flex:0 0 49px;min-height:41px;margin:0 4px;color:#9de3d8}
+
 #caption{position:relative;display:flex;grid-area:auto;align-items:center;height:var(--caption);min-width:0}
 #say{flex:1;scrollbar-width:thin;scroll-snap-type:y proximity}
 #say.dense{white-space:normal;font-size:12px;text-wrap:pretty}
@@ -743,7 +749,7 @@ button:disabled :is(strong,small){color:inherit}
 <aside id="bonusToast" aria-live="polite" hidden></aside>
 <div id="albumToast" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
-<div id="caption"><button id="firstPost" class="socialEntry" data-act="social-menu" hidden>SNS</button><div id="say" role="status"></div><button id="skipGuide" data-act="skip" hidden>操作案内を<br>とばす</button><span id="reviewInvite" hidden></span></div><div id="panel"></div>
+<div id="caption"><div id="say" role="status"></div><button id="skipGuide" data-act="skip" hidden>操作案内を<br>とばす</button><span id="reviewInvite" hidden></span></div><div id="panel"></div>
 <footer><button class="badge" data-act="card" id="badge"></button><div id="footInfo"><small id="wallDate"></small><span class="footPlace"><bdi>v@VER@</bdi><span id="status"></span></span></div><span><button id="suspend" data-act="suspend" aria-label="保存して中断">中断</button></span></footer>
 </main>
 <canvas id="pawFlight" hidden aria-hidden="true"></canvas>

@@ -193,12 +193,23 @@ function reviewMoments(){
  }
  return poses;
 }
+// Offer the selected memory once the player has chosen to end arrival day.
+// A saved draft can be resumed here, but is never silently replaced.
+function arrivalPhoto(){
+ if(s.day!==1||!s.gameStart||trial||settings.hints===false||!s.house.moments?.includes(previewMoment)||
+    !ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||s.social?.posts.length)return null;
+ const ref=socialPhotoKey(previewMoment);
+ const draft=s.social?.drafts.find(d=>d.channel===0&&d.refs[0]===ref);
+ if(!draft&&(s.social?.drafts.length||workInfo(s).remaining<socialMedia[0].minutes))return null;
+ return {ref,id:draft?.id};
+}
 function photoChooser(){
  const list=reviewMoments();
  if(!list?.length)return '';
  const attached=pasted(s.day);
  if(!list.includes(previewMoment))previewMoment=list[0].holiday?list[0]:list.find(p=>p.kind===attached?.kind)||list[0];
  const manual=previewMoment.holiday===true;
+ const share=!manual&&arrivalPhoto();
  const selected=!manual&&attached?.kind===previewMoment.kind,multiple=list.length>1;
  const picture=manual?'<img src="'+esc(previewMoment.image)+'" alt="休日に撮った一枚">':photoImage(previewMoment);
  const caption='撮影 '+clockMark(manual?previewMoment.at:previewMoment.clock)+'　'+(manual?'休日の一枚':photoLabels[previewMoment.kind]);
@@ -209,9 +220,21 @@ function photoChooser(){
   '<div aria-live="polite">'+picture+'<span>'+caption+'</span></div>'+
   (multiple?'<button data-act="shot-next" aria-label="次の写真">›</button>':'')+'</div>'+
   (manual?'<small class="nightSaved">写真アルバムに保存済み</small>':
+   share?'<div class="welcomeShare">'+btn('pasteShot',selected?'手帳から外す':attached?'貼り替える':'手帳に貼る','mint')+
+    btn('shot-welcome',share.id?'下書きの続き':'SNSでお迎え報告')+'</div>':
    btn('pasteShot',selected?'手帳から外す':attached?'この一枚に貼り替える':'この一枚を手帳に貼る','mint'))+'</div>';
 }
 function changeMoment(id){
+ if(id==='shot-welcome'){
+  const share=arrivalPhoto();
+  if(!share)return;
+  if(!share.id&&!socialCommit(v=>{
+   share.id=socialCreate(v,0,share.ref,true);
+   return !!share.id&&socialText(v,share.id,v.name+'をお迎えしました。');
+  }))return;
+  welcomePost=share;
+  return socialEditor(share.id);
+ }
  if(id==='pasteShot'&&s.house.moments?.includes(previewMoment)){
   socialKeepPhotos(s);
   const before=s.diary.photos,old=pasted(s.day),length=s.log.length;

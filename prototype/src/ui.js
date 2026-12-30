@@ -68,6 +68,7 @@ function resumeToasts(){
  pausedToasts=null;
 }
 function display(k,html,phoneRoute){
+ if(k!=='social'&&typeof welcomePost!=='undefined')welcomePost=null;
  if(typeof titleBackdrop==='function')titleBackdrop(k);
  if(typeof dismissLetterBanner==='function')dismissLetterBanner();
  if(!popup.open)pauseToasts();
@@ -100,6 +101,7 @@ function display(k,html,phoneRoute){
  popup.scrollTop=0;last=0;
 }
 function close(){
+ if(typeof welcomePost!=='undefined')welcomePost=null;
  if(typeof holidayLink!=='undefined')holidayLink=null;
  if(typeof titleBackdrop==='function')titleBackdrop('');
  resumeToasts();
@@ -125,7 +127,7 @@ function roomFeed(){
  let feed=roomFeeds.get(s);
  if(!feed||feed.day!==s.day){
   feed={day:s.day,queue:[],shownAt:null,
-   guide:{active:'',food:0,door:0,water:8000,phone:8000}};
+   guide:{active:'',food:0,dish:s.day===1?2200:0,door:0,water:8000}};
   roomFeeds.set(s,feed);
  }
  return feed;
@@ -428,9 +430,10 @@ function mealChoice(){
   btn('skipMeal','今日は食事を見送る')+btn('back','部屋に戻る','link'));
 }
 function earlyNight(){
- const now=workClock(s);
+ const now=workClock(s),w=workInfo(s);
+ const work=w.duty?'<p>給与 '+(w.salary?'あり':'なし')+'　勤務実績 '+(w.credit?'＋1日':'加算なし')+'</p>':'';
  display('earlyNight',heading('もう寝ますか？')+
-  '<p>'+(now<720?'まだ朝の ':'いまは ')+workAt(now)+' です。<br>ここから翌朝まで飛ばします。</p>'+
+  '<p>'+(now<720?'まだ朝の ':'いまは ')+workAt(now)+' です。<br>ここから翌朝まで進みます。</p>'+work+
   btn('back','もう少し過ごす','sun')+btn('sleepEarly','今日を終える'));
 }
 function reflection(){
@@ -442,10 +445,10 @@ function reflection(){
  const prompt=afternoon?.day===s.day&&afternoon.evening?holidayMemory(afternoon):
   moment||(entries.includes(records[s.outcome])?records[s.outcome]:'今日、心に残ったしぐさは？');
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
- display('day','<section class="nightReview"><div class="nightSummary">'+heading(today+'を振り返る')+
-  '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+esc(prompt)+'</p></div>'+
+ display('day','<section class="nightReview">'+heading(today+'　今日のまとめ')+photoChooser()+
+  '<div class="nightSummary"><div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+esc(prompt)+'</p></div>'+
   (offerLastChance(s)?'<p class="nightWarning">最終候補日。寝ると案件は見送りです。</p>':'')+
-  overnightSummary()+'</div>'+photoChooser()+'<div class="nightFooter">'+btn('book','今日の手帳を見る（'+count+'件）')+
+  overnightSummary()+'</div><div class="nightFooter">'+btn('book','今日の手帳を見る（'+count+'件）')+
   '<p>'+meal+(s.day+1)+'日目の朝へ。</p>'+
   row(btn('back','部屋に戻る'),btn('next','おやすみなさい','sun'))+
   row(sceneSoundButton())+'</div></section>');
@@ -652,6 +655,10 @@ function leaveScene(){
 function activate(id,style=''){
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(menu==='social'&&typeof flushDraftLine==='function'&&!flushDraftLine())return;
+ if(menu==='social'&&typeof welcomePost!=='undefined'&&welcomePost&&['welcome-return','back','phoneClose'].includes(id)){
+  previewMoment=s.house.moments?.find(m=>socialPhotoKey(m)===welcomePost.ref);
+  return reflection();
+ }
  if((id==='back'||id==='phoneClose')&&typeof holidayReturn==='function'&&holidayReturn())return;
  if(menu==='gameDate'&&id!=='dump')return dateAction(id);
  if(id.startsWith('holiday-')&&typeof holidayAction==='function')return holidayAction(id.slice(8));
@@ -868,7 +875,6 @@ function activate(id,style=''){
   }
   home.firstMeeting={...litters[settings.litterIndex]};
   s=home;fromTitle=false;started=true;
-  setNotice(s,'social',true);
   if(typeof observeDay==='function')observeDay(s,Date.now());
   if(save(!!received)&&received)unlockSongs('goods-gift');
   close();
@@ -1047,7 +1053,7 @@ function openingCue(now,available){
  const atDoor=doorPhases.includes(phase);
  if(early&&s.meal==='empty'&&!guide.interrupted&&
     (atDoor||s.visit||s.guests?.bell||dojoOffer(s)||s.quizInvite||s.quiz||inLap(s))){
-  guide.interrupted=true;
+  guide.interrupted=true;guide.dish=0;
   guide.food=1900;
  }
  // Only the first actual excursion (or change of mind) needs a closing tip.
@@ -1060,7 +1066,7 @@ function openingCue(now,available){
  const refill=asksForSeconds(s);
  if(!refill)guide.refill=undefined;
  if(!available||popup.open||document.hidden||s.action||s.target||s.quizInvite||s.clip||
-    s.guests?.bell||hasPackage(s,'bell')||$('firstPost')?.hidden===false||
+    s.guests?.bell||hasPackage(s,'bell')||
     canWarn(s)||clawOffer())return '';
  if(refill&&(phase==='rest'||phase==='dish-ask')&&
     (guide.refill===undefined||prev==='refill'&&guide.refill>0)){
@@ -1069,10 +1075,9 @@ function openingCue(now,available){
  }else if(phase!=='rest')return '';
  else if(early&&s.meal==='empty'&&guide.food>0)guide.active='food';
  else if(guide.door>0&&['pass','through'].includes(s.house.door)&&!hasPackage(s,'out')&&!visibleDiscovery)guide.active='door';
+ else if(early&&s.meal==='empty'&&guide.dish>0&&(lessons()&learnedWalk))guide.active='dish';
  else if(early&&s.day===1&&(s.meal==='eat'||s.meal==='done')){
   if(!s.house.water&&guide.water>0)guide.active='water';
-  else if(s.house.water&&guide.phone>0&&!settlingIn(s)&&!s.social?.posts?.length&&
-          !s.notices?.list.some(x=>x.key==='social'&&x.read))guide.active='phone';
  }
  guide.at=now;
  return guide.active;
@@ -1115,7 +1120,7 @@ function gestureMenu(){
 function dayActionLabel(){
  if(typeof holidayAvailable==='function'&&holidayAvailable(s))return '時間を進める';
  const early=s.gameStart&&workClock(s)<1020;
- const label=early?'振り返る':'翌日へ';
+ const label=early?'今日のまとめ':'翌日へ';
  if(!mealInProgress(s))return label;
  return label+'<small>'+(s.meal==='eat'?'食事中':'ごはんの途中')+'</small>';
 }
@@ -1367,7 +1372,7 @@ function stampReceipt(frame,now){
  else if(frame&&feed.receipt?.stamp!==stamp){
   const kind=stamp.kind;
   const name=({karuta:'カルタ',ball:'ラリー',mole:'ネズミ争奪戦',playday:'専属遊び係'})[kind]||chores[kind][0];
-  feed.receipt={stamp,text:name+' ＋'+frame.n,until:now+3800};
+  feed.receipt={stamp,text:name+' ＋'+frame.n,until:now+4800};
  }
  return now<feed.receipt?.until?feed.receipt.text:'';
 }
@@ -1435,7 +1440,7 @@ function hud(){
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
   else if(s.meal==='eat'&&s.remaining>7)msg=s.house.water||settings.hints===false||s.day===1&&s.gameStart&&!trial?'カリカリ……。':'カリカリ……。\n水色の器をタップして水替え。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
-  else if(end)msg=s.life.round?restingCaption():typeof holidayAvailable==='function'&&holidayAvailable(s)?'今日はお休み。のんびりしよう。':workClock(s)<1020&&s.gameStart?'「振り返る」で今日のまとめを見られます。':'「翌日へ」で今日を振り返れます。';
+  else if(end)msg=s.life.round?restingCaption():typeof holidayAvailable==='function'&&holidayAvailable(s)?'今日はお休み。のんびりしよう。':workClock(s)<1020&&s.gameStart?'「今日のまとめ」で一日を振り返れます。':'「翌日へ」で今日を振り返れます。';
  }
  if(room&&s.life.phase!=='rest'){
   const l=s.life;
@@ -1515,7 +1520,7 @@ function hud(){
   if(stamp.roll&&frame.filled<cardSize&&frame.slot<frame.rank.filled)
    msg+='\n満タン！　残り '+frame.rank.filled+' 個は次のカードへ。';
   if(frame.n&&frame.rank.points===frame.n&&s.gameStart&&(!trial||s.adoption&&!currentCheck)&&settings.hints!==false)
-   msg+='\n20個で初昇格！「ゆっくりまばたき」解禁';
+   msg+='\n20個たまると初昇格。「ゆっくりまばたき」が使えるよ。';
  }
  // A full card or another queued award must not hide the immediate receipt.
  if(cleanTrayView(s)&&(!frame||stamp.kind!=='tray')){
@@ -1536,7 +1541,7 @@ function hud(){
  showOpeningCue(firstCue);
  const instruction=firstCue==='door'?'開けたままでも大丈夫。閉めるときは扉をタップ。':
   firstCue==='water'?'水色の器をタップすると、水を替えられます。':
-  firstCue==='phone'?'スマホから、お迎えをSNSで報告できます。':!firstCue&&quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
+  (!firstCue||firstCue==='dish')&&quiet&&!s.quizInvite&&!notice&&!playTip&&!detail&&!s.target&&!s.house.reply&&!press?.catTap&&!pendingTap&&
   s.life.phase==='rest'&&(empty||end)&&!s.afterToy&&!s.house.dodge&&!s.life.napReply&&walkHint();
  $('skipGuide').hidden=!instruction||firstCue==='door';
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);

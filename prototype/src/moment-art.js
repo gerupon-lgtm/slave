@@ -364,7 +364,7 @@ function visibleHandle(head){
 function cleaningOwner(v,head,inside=false){
  const grip=visibleHandle(head),key=inside?v.kitchen:v.house;
  const prev=cleaningSteps.get(key),cat=inside?(v.kitchen.dodge||kitchenCatPose(key)):v.cat;
- const {x,y}=grip;
+ let {x,y}=grip;
  function stand(side){
   const fx=clamp(x+32*side,21,339),fy=clamp(y+27,63,356);
   const blocked=p=>Math.abs(fx-p.x)<40&&p.y>fy-74&&p.y<fy+22;
@@ -375,10 +375,26 @@ function cleaningOwner(v,head,inside=false){
   return {side,fx,fy,cost};
  }
  const l=stand(-1),rgt=stand(1);
- const {side,fx,fy}=l.cost<rgt.cost?l:rgt;
- const moved=prev?Math.min(8,Math.hypot(prev.x-x,prev.y-y)):0;
+ const target=l.cost<rgt.cost?l:rgt;
+ let {side,fx,fy}=target;
+ const vacuum=v.chore==='vacuum'&&!inside;
+ // Let the feet catch up to the nozzle, never the other way round. Only
+ // the drawing lags. Collisions and pickup still trace every pointer move.
+ const dt=(v.catTime||0)-prev?.at;
+ if(vacuum&&prev?.vacuum&&dt>=0&&dt<.4){
+  const dx=fx-prev.fx,dy=fy-prev.fy,d=Math.hypot(dx,dy);
+  const step=Math.min(1,dt*(335+5*d)/Math.max(d,.01));
+  fx=prev.fx+dx*step;fy=prev.fy+dy*step;
+  // Face the grip when the body has actually stepped around it.
+  side=Math.abs(fx-x)<6?prev.side:Math.sign(fx-x);
+  const shoulder={x:fx-11*side,y:fy-30};
+  const reach=Math.min(1,29/Math.max(1,dist(shoulder,grip)));
+  x=shoulder.x+(x-shoulder.x)*reach;
+  y=shoulder.y+(y-shoulder.y)*reach;
+ }
+ const moved=prev?Math.min(8,Math.hypot(prev.fx-fx,prev.fy-fy)):0;
  const walk=(prev?.walk||0)+moved*.16;
- cleaningSteps.set(key,{x,y,walk,side});
+ cleaningSteps.set(key,{fx,fy,walk,side,at:v.catTime||0,vacuum,hand:{x,y}});
  const stride=moved?Math.round(3*Math.sin(walk)):0;
  shadow(fx,fy,18,5);g.save();g.translate(fx,fy);g.scale(-side,1);
  g.save();g.beginPath();g.rect(-40,-80,80,85);g.rect(10,-32,14,22);g.clip('evenodd');
@@ -389,8 +405,8 @@ function cleaningOwner(v,head,inside=false){
  shape([ex-2,ey-2,ex+2,ey+1],null,shirt.stripe,3);
  g.restore();
 }
-function floorTool(head,mop){
- const {x,y}=head,grip=visibleHandle(head);
+function floorTool(head,mop,house){
+ const {x,y}=head,grip=(!mop&&cleaningSteps.get(house)?.hand)||visibleHandle(head);
  shape([x,y,grip.x,grip.y],null,midnight,8);
  shape([x,y,grip.x,grip.y],null,'#a2a7b8',4);
  if(mop){

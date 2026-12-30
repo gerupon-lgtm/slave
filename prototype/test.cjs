@@ -230,7 +230,9 @@ vm.runInNewContext(code+'\n('+function tests(){
    assert.equal(v.carrierRecords.finger.entered,1);assert.equal(frameState(pose(v),v.day).residence,id);
    assert.equal(wallet(v).count,1);arriveHome(v);assert.equal(wallet(v).count,1);
    assert.deepEqual(v.diary.jobs,jobs);assert.equal(v.contact.trust,.87);assert(v.house.sofaPillow&&!v.house.scuffs);assert(!v.house.paper&&!v.house.sofaThreads&&!v.house.sand.length);
-   advance(1.2);choose('open');advance(5);
+   advance(1.2);choose('open');
+   assert.equal(v.relocation.cat.x,184);assert(!reachedHidingSpot(v));
+   advance(5);assert(reachedHidingSpot(v));
    if(v.relocation.stage==='search')choose('find');
    awaitStage('shy');assert.equal(v.relocation.treats,2);
    choose('snack');assert(!housingChoice(v,'snack'));advance(1.2);choose('snack');advance(1.3);assert(!v.relocation.treats);

@@ -33,7 +33,7 @@ function socialCaptureLink(){
  return (watchOffice(s)?btn('work-menu','勤務予定に戻る'):btn('watch-home-hand','初期スマホで撮る','mint'))+
   (unseen?btn('watch-album','未確認の録画を見る'):'');
 }
-function socialMenu(message=''){
+function socialMenu(message='',firstVisit=false){
  const a=s.social,available=socialAvailable(s);
  const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><span>'+m.minutes+'分</span>'+
   '<small>'+m.format+'　・　'+socialNumber(a.channels[i].followers)+'人</small>','socialChoice')).join('');
@@ -49,7 +49,9 @@ function socialMenu(message=''){
    (typeof bulletinLatest==='function'?bulletinLatest():'')+
    (available?'':'<small>明日以降の投稿を準備できます。</small>')+
    '<div class="socialGrid">'+items+'</div>'+
-   (!a.posts.length?'<small class="socialTimeHint">自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。</small>':'')+
+   (!a.posts.length?'<small class="socialTimeHint">'+(firstVisit?
+    'バズったら、夢の猫御殿……。<br>編集で減るのは自由時間だけです。':
+    '自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。')+'</small>':'')+
    '<p>今週の話題　<b>'+(topic?'#'+bulletinTags[topic.data.tag]:socialTopics[socialTrend(a.date)])+'</b></p>'+
    '<small>１日１本。ゲーム内だけで公開。</small>'+
    row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
@@ -125,7 +127,7 @@ function socialPaint(d,parts){
    const f=frames[k],v=frameState(f,x.day),old=g;
    if(video&&d.hidden&&canvas.parentElement)canvas.parentElement.style.cssText=socialCropStyle(x,f);
    Object.assign(v,{coatId:coat,previewAge:x.stage,previewGender:ownerGender(s)});
-   if(x.m.kind==='snapshot')v.clock=x.m.clock;
+   if(x.ref.startsWith('p'))v.clock=x.m.clock;
    try{
     g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
     withCatStyle(coat,()=>f[0]==='hug'?drawHug(v):drawRoom(v));
@@ -197,6 +199,9 @@ function socialTimeChoice(id){
   (available?'続きは明日でも大丈夫。':'続きは下書きに。投稿は明日から。')+'</small>'+
   socialButton('edit-'+id,'下書きに戻る','link')+'</section>',{back:'social-edit-'+id});
 }
+// Return route only. Drafts and posts use the usual saved records.
+let welcomePost=null;
+const welcomeBack=style=>btn('welcome-return','まとめに戻る',style);
 function socialEditor(id){
  const d=socialDraft(s,id);
  if(!d)return socialMenu();
@@ -226,8 +231,8 @@ function socialEditor(id){
   '<div class="draftText"><label for="socialLine">ひと言 <small id="draftLimit" role="status">任意・40文字まで・自動保存</small></label>'+
   '<input type="text" id="socialLine" data-draft-id="'+id+'" autocomplete="off" value="'+esc(d.text)+'">'+
   socialButton('erase-'+id,'下書きを消す','link')+'</div></div>'+
-  '<div class="socialNext">'+socialButton('menu','置いて戻る','link')+next+'</div></section>',
-  {key:'draft-'+id,keepPage:true,render:()=>socialEditor(id)});
+  '<div class="socialNext">'+(welcomePost?.id===id?welcomeBack('link'):socialButton('menu','置いて戻る','link'))+next+'</div></section>',
+  {key:'draft-'+id,keepPage:true,...(welcomePost?.id===id?{back:'welcome-return'}:{}),render:()=>socialEditor(id)});
  watchDraftLine();
  socialPaint(d,parts);
 }
@@ -248,7 +253,7 @@ function socialFromDiary(shot,index){
  const ref=shot.watch?'w'+shot.watch:socialPhotoKey(socialSnapshots(s).get(shot));
  const full=s.social?.drafts.length>=5;
  const choices=[0,1,3].map(i=>socialButton('startphoto-'+i+'-'+ref,
-  '<b>'+socialSite(i)+'</b><small>'+['写真１枚','写真２〜４枚','','動画も必要'][i]+'</small>')).join('');
+  '<b>'+socialSite(i)+'</b><small>'+['写真１枚','写真２〜４枚','','動画も必要'][i]+' ・ '+socialMedia[i].minutes+'分</small>')).join('');
  const back='journal-memory-reopen';
  display('social','<section class="social diaryDraft">'+heading('この写真で下書き')+
   '<div class="draftPhoto">'+diaryPrint(albumPages(s)[index],shot)+'</div>'+
@@ -298,7 +303,7 @@ function socialPreview(id){
   '<div class="socialFinish">'+
   (available?'<div class="row">'+choice(true,socialCropLabel(d,parts))+choice(false,'背景を残す')+'</div>'+
     privacyLinks(s,d,parts):'<p class="draftReady">明日以降、SNSの「下書き」から<br>'+socialSite(d.channel)+'に投稿できます。</p>')+
-  '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+socialBack()+'</div>'+
+  '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+(welcomePost?.id===id?welcomeBack('link'):socialBack())+'</div>'+
   btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
  // On a short phone, the next tap at the same spot can hit Publish.
  const publish=popup.querySelector?.('[data-act^="social-publish-"]');
@@ -330,15 +335,16 @@ function socialPublished(id,message=''){
  const p=socialPost(s,id);
  if(!p||p.status==='deleted')return socialPosts();
  const parts=socialParts(s,p);
+ const welcome=welcomePost?.id===id;
  const brag=['うちの子、優勝！','何度見てもかわいい。','やっぱり天才だ。'];
  display('social','<section class="estate social socialFinal socialReceipt">'+heading(socialSite(p.channel))+
-  socialNotice(message||'投稿完了！'+brag[(s.social.posts.length-1)%brag.length])+
+  socialNotice(message||(welcome?'投稿しました。明日の朝が楽しみ。':'投稿完了！'+brag[(s.social.posts.length-1)%brag.length]))+
   '<div class="socialArtwork">'+socialStrip(p,parts)+'</div>'+
   '<div class="socialSummary"><b>'+esc(socialTitles(s,p)[p.headline])+'</b>'+
   (p.text?'<p>'+esc(p.text)+'</p>':'')+'<small>'+esc(p.signature)+'</small></div>'+
   '<div class="socialFinish">'+socialButton('post-'+id,'反響・訂正を見る')+
-  '<div class="row">'+socialButton('menu','SNSに戻る','mint')+btn('phoneClose','スマホをしまう')+'</div></div></section>',
-  {back:'social-menu'});
+  (welcome?welcomeBack('mint'):'<div class="row">'+socialButton('menu','SNSに戻る','mint')+btn('phoneClose','スマホをしまう')+'</div>')+'</div></section>',
+  {back:welcome?'welcome-return':'social-menu'});
  socialPaint(p,parts);
 }
 function socialArticle(id,message=''){
@@ -428,12 +434,13 @@ function socialMore(){
 function socialAction(id){
  if(!ownerRoom(s)||s.intro||s.relocation||s.quiz||s.thrill||blocked&&!trial)return;
  if(id==='social-menu'){
+  const firstVisit=!s.social&&settings.hints!==false;
   const invite=s.notices?.list.find(x=>x.key==='social');
   if((!s.social||invite&&!invite.read)&&!socialCommit(v=>{
    const notice=v.notices?.list.find(x=>x.key==='social');
    if(notice){notice.read=true;notice.fresh=false}
   }))return;
-  return socialMenu();
+  return socialMenu('',firstVisit);
  }
  if(!popup.open||menu!=='social'||!s.social&&!id.startsWith('social-startphoto-')||
     !Array.from(popup.querySelectorAll('button[data-act]')).some(el=>el.dataset.act===id&&!el.disabled))return;

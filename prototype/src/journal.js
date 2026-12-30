@@ -140,13 +140,18 @@ function journalPhoto(day){
  return m?photoCard(m)+(trial?'':btn('journal-desk-'+day,deskPhotoLabel(m),'link')):'';
 }
 function journalList(start=0){
- const {byKind,groups}=journalView;
+ const {byKind,filter,groups,index}=journalView;
  if(!groups.length||!journalView.index.used.length)return '<p class="blankPage">まだ、まっさら。<br>ごはんや水替えをすると、ここに残ります。</p>';
  const stop=Math.min(start+journalBatch,groups.length);
  const first=byKind&&groups.length>1?-1:groups.findIndex(group=>group.rows.length);
  let html='';
  for(let i=start;i<stop;i++){
   const {label,rows}=groups[i];
+  // Missing dates are a gap in the index, never an invented diary entry.
+  if(!byKind&&!filter&&i>0&&index.ordered[i]>0){
+   const from=index.ordered[i]+1,to=index.ordered[i-1]-1;
+   if(from<=to)html+='<div class="blankDay">'+from+(to>from?'〜'+to:'')+'日目<small>記録なし</small></div>';
+  }
   const hasMark=!byKind&&rows.some(r=>r.nyasa);
   const counter='<small>'+(hasMark?'<span class="nyTag">NYASA</span>':'')+rows.length+'件</small>';
   if(!rows.length){

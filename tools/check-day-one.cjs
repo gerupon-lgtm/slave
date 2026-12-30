@@ -32,10 +32,23 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert(await page.evaluate(()=>JSON.parse(gameStorage().getItem(config)).phoneAll));
   await page.locator('#preferApps').uncheck();await tap('phoneSimple');
   assert.equal(await page.locator('.appTile').count(),2);
-  await page.evaluate(()=>{close();s.clock=8*3600;hud();phoneAction('phone')});
-  await see(/暮らしの新着1件/);await see(/SNSでお迎えを報告する/);await snap('sns');
-  await tap('social-menu');await see(/SNS/);await tap('phone');
+  // Simulate a pre-update invitation still marked fresh when opening an old save.
+  assert(await page.evaluate(()=>{
+   close();s.clock=8*3600;
+   if(s.notices.list.some(n=>n.key==='social'))return false;
+   setNotice(s,'social',true);calendarTick(s,Date.now());hud();phoneAction('phone');
+   return valid(s)&&$('phoneTool').dataset.fresh==='no';
+  }));
+  await see(/もなかを迎えた日/);await see(/新着なし/);
+  assert.equal(await page.locator('.phoneOffer').count(),0);
+  await tap('notice-list');await see(/新しいお知らせはありません/);
+  await tap('phone');await tap('phoneAll');await snap('sns');
+  assert.equal(await page.locator('.appTile.dot[data-act="social-menu"]').count(),0);
+  await tap('social-menu');await see(/夢の猫御殿/);await tap('phone');await tap('phoneSimple');
   await see(/新着なし/);assert.equal(await page.locator('.phoneOffer').count(),0);
+  await tap('phoneAll');await tap('social-menu');
+  assert.doesNotMatch(await page.locator('#popup').innerText(),/夢の猫御殿/);
+  await tap('phone');
   assert.equal(await page.evaluate(()=>s.clock),8*3600);assert(start<8*3600);
   await page.evaluate(()=>{
    close();s.diary.jobs=['1food'];s.diary.grades={'1food':{value:0,appeal:'open'}};card();
@@ -89,6 +102,6 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    assert.deepEqual(faults,[],w+'x'+h+' '+JSON.stringify(faults));
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS two app views, saved choice, delayed SNS, 0 stamps, 5 jobs, promotion recall, capture return, pause, first salary and 7 layouts');
+  console.log('PASS two app views, saved choice, opt-in SNS, legacy invitation, 0 stamps, 5 jobs, promotion recall, capture return, pause, first salary and 7 layouts');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

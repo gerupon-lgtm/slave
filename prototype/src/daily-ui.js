@@ -394,7 +394,7 @@ function sniffCaption(){
 function sniffPanel(){
  const a=s.diary.sniff;
  return a.tried?row(sniffDone(a)?btn('leave','そっと離れる','mint'):'<button disabled>反応を待っています</button>'):
- row(btn('leave','手を引く'),a.t>=1.25?btn('lean','顔を寄せる','sun'):'<button disabled>そっと近づいています</button>');
+ row(btn('leave','手を引く'),a.t>=1.25?btn('lean','顔を寄せる'):'<button disabled>そっと近づいています</button>');
 }
 function houseCaption(msg){
  const l=s.life,m=l.phase,h=s.house;

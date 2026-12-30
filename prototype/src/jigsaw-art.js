@@ -601,8 +601,8 @@ function drawJigsaw(a,name,best){
    printLabel(jigTimeText(best),201,26,15,'#a0edd9',86);
   }
  }else printLabel(a.done.length+' / '+count,201,20,16,cream);
- block(253,5,97,30,a.left<=10?'#bb4052':'#236d70',cream);
- printLabel(h?.kind==='sample'?'一時停止':['inspect','won'].includes(p)?jigTimeText(jigElapsed(a)):'残り '+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
+ block(253,5,97,30,a.theftGrace?'#535275':a.left<=10?'#bb4052':'#236d70',cream);
+ printLabel(h?.kind==='sample'?'一時停止':['inspect','won'].includes(p)?jigTimeText(jigElapsed(a)):(a.theftGrace?'Ⅱ ':'残り ')+Math.ceil(a.left-1e-8)+' 秒',302,20,15,'#fffbe5',89);
  if(a.picture==='plane'){planeBoard(a,h,m,name);g.restore();return}
  if(jigKit(a)){kitBoard(a,h,m,name);g.restore();return}
  // The teal recess keeps the cut lines readable before any tiles are placed.

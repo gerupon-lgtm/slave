@@ -92,6 +92,11 @@ function check(){
   assert(socialSpend(v,id,d.left,d.left));assert(socialPublish(v,id,()=>.4));
   const p=socialPost(v,id);
   socialGain(v,p,10000-p.views,v.social.date);
+  if(v.day===1){
+   assert.equal(get(v,'post').length,0);
+   sleep(v);
+   arrivalReaction(v);
+  }
   const items=get(v,'post');
   assert.equal(items.length,1);assert.equal(items[0].source,bulletinMedia[i]);
   socialGain(v,p,1,v.social.date);assert.equal(get(v,'post').length,1);

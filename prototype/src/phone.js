@@ -63,10 +63,9 @@ const phoneApps=[
 ];
 function phoneAction(id){
  if(!started&&!trial||fromTitle&&!trial)return;
- if(id==='phone'&&s.day===1&&!settlingIn(s))roomFeed().guide.phone=0;
  if(id==='phoneClose')return close();
  if(id==='phoneReturn')return returnPhone();
- if(id==='phoneDraft'&&menu==='phoneHome'&&s.social?.drafts.length&&socialAvailable(s)){
+ if(id==='phoneDraft'&&s.day>1&&menu==='phoneHome'&&s.social?.drafts.length&&socialAvailable(s)){
   const drafts=s.social.drafts;
   return drafts.length===1?socialEditor(drafts[0].id):socialDrafts();
  }
@@ -96,7 +95,7 @@ function phoneIcon(key){
 function phoneWorkToday(){
  return workToday(s).label;
 }
-function phoneCaption(hasMail=false){
+function phoneCaption(){
  const arrow='<i class="phoneChevron"></i>';
  const offer=(id,key,text)=>btn(id,phoneIcon(key)+'<span>'+text+'</span>'+arrow,'phoneOffer');
  // The amount shown is the posted salary, not today's estimate or the net change.
@@ -106,22 +105,19 @@ function phoneCaption(hasMail=false){
   if(salary>0)return offer('cash-mornings-1','cash-book','家計簿　初給料 ＋'+shortCoins(salary)+'コイン');
  }
  // Use the keepsake slot only. A draft never spends free time on opening.
- if(settings.hints!==false&&s.social?.drafts.length&&socialAvailable(s)){
+ if(s.day>1&&settings.hints!==false&&s.social?.drafts.length&&socialAvailable(s)){
   const drafts=s.social.drafts;
   const text=drafts.length>1?'SNSの下書きを選ぶ':drafts[0].left?'下書きの続きを作る':'完成した下書きを見る';
   return offer('phoneDraft','social-menu',text);
  }
- const social=!hasMail&&s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
-  !s.notices?.list.some(x=>x.key==='social'&&x.read);
- if(social&&settings.hints!==false)return offer('social-menu','social-menu','SNSでお迎えを報告する');
  const note=s.day===1?'を迎えた日':anniversary(s)?'のお迎え記念日':'と暮らして'+s.day+'日目';
  return '<div class="phoneKeepsake">'+padPrint+'<span>'+esc(s.name)+note+'</span>'+padPrint+'</div>';
 }
 function paintPhonePhoto(canvas){
- // Reuse room art on a separate canvas. A real room can be mid-animation,
- // in another house, or have the cat outside the small portrait.
+ // Use the current home's scenery but pose both subjects inside the portrait.
  const v=fresh(s.name),original=g;
  Object.assign(v,{previewAge:ageOf(s),previewGender:ownerGender(s),coatId:s.coatId,
+  residence:homeId(s),budget:{rural:s.budget?.rural,companyHouse:s.budget?.companyHouse},
   clock:s.clock,age:35,cat:{x:s.meal==='done'?115:93,y:159},p:{x:213,y:165}});
  v.life.wand={x:292,y:209};
  try{
@@ -147,7 +143,7 @@ function phoneHome(all){
  }else{
   const grid='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">'+
    Array.from({length:9},(_,i)=>'<rect x="'+(i%3*8+1)+'" y="'+(Math.floor(i/3)*8+1)+'" width="6" height="6" rx="1.3"/>').join('')+'</svg>';
-  body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption(messages.length>0)+'</div>'+
+  body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption()+'</div>'+
    '<div class="phonePair">'+tile(phoneApps.find(a=>a[0]==='work-menu'),phoneWorkToday())+
     tile(phoneApps.find(a=>a[0]==='notice-list'),count?(messages.length?'受信箱　未読'+count+'件':'暮らしの新着'+count+'件'):'新着なし')+'</div>'+
    btn('phoneAll',grid+'すべてのアプリ<i class="phoneChevron"></i>','openApps');

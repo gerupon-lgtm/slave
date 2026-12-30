@@ -144,7 +144,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  // The meal status explains both disabled controls, including the next-day button.
  const eatingPanel=$('panel').innerHTML;
  assert.match(eatingPanel,/data-act="food" disabled>.*食事中<\/button>/);
- assert.match(eatingPanel,/data-act="day" disabled>振り返る<small>食事中<\/small>/);
+ assert.match(eatingPanel,/data-act="day" disabled>今日のまとめ<small>食事中<\/small>/);
  assert.equal(eatingPanel.match(/食事中/g)?.length,2);
  activate('day');assert(!popup.open);assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);
@@ -154,7 +154,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.match($('panel').innerHTML,/data-act="day" disabled/);
  run(1);assert.equal(blend.duration,150);assert(!blend.image);
  run(4);assert(!blend);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');
- assert.match(popup.innerHTML,/1日目を振り返る/);assert(!popup.innerHTML.includes('昨日'));
+ assert.match(popup.innerHTML,/1日目　今日のまとめ/);assert(!popup.innerHTML.includes('昨日'));
  assert(popup.innerHTML.includes('今日の手帳を見る（'+s.log.length+'件）'));
  activate('book');activate('journal-topics');activate('back');assert.equal(menu,'day');
  assert.doesNotMatch(popup.innerHTML,/テストの目的/);assert.equal(menu,'day');
@@ -542,7 +542,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(260);assert.equal(s.meal,'done');assert(!chewing);
  console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
- assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目を振り返る/);assert.doesNotMatch(popup.innerHTML,/昨日|食事を見送った/);activate('exit');
+ assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目　今日のまとめ/);assert.doesNotMatch(popup.innerHTML,/昨日|食事を見送った/);activate('exit');
  const home=s,write=localStorage.setItem,priorHome=localStorage.getItem(key);
  activate('menu');localStorage.setItem=()=>{throw Error('full')};activate('saveTitle');
  assert.equal(menu,'saveError');assert.equal(s,home);assert.equal(localStorage.getItem(key),priorHome);

@@ -71,7 +71,7 @@ function playContext(){
  if(story)return ['部屋',story];
  if(busyKitchen(s.kitchen))return ['部屋','台所の続きは、赤いお鍋をタップ。'];
  if(typeof holidayAvailable==='function'&&holidayAvailable(s))return ['部屋','休日は「時間を進める」から、夕方までのんびり。'];
- if(s.meal==='done')return ['部屋','食事はおしまい。「'+dayActionLabel()+'」で今日のまとめへ。'];
+ if(s.meal==='done')return ['部屋','食事はおしまい。「'+dayActionLabel()+'」で一日を振り返れます。'];
  return ['部屋',s.meal==='empty'?(walkHint()||restingCaption()):'ごはんの時間。そばにいてほしいかな？'];
 }
 function resumeCaption(current){

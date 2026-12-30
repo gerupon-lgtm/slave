@@ -107,6 +107,16 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.waitForFunction(()=>menu==='book');
   assert.equal(await page.inputValue('#journalFilter'),'1');
   assert.equal(await page.evaluate(()=>JSON.stringify(s)),before);
+  // A silent day can leave the recent pair, but the gap remains legible.
+  await page.evaluate(()=>{
+   close();s.day=14;s.log=['9日目　そばにいたら、最後までカリカリと食べた。','12日目　手を止めると、頭をぐいっと押しつけてきた。'];
+   book();
+  });
+  assert.equal(await page.locator('.blankDay').filter({hasText:'10〜11日目'}).count(),1);
+  await page.selectOption('#journalFilter','food');
+  assert.equal(await page.locator('.blankDay').count(),0);
+  await click('journal-topics');
+  assert.equal(await page.locator('.blankDay').count(),0);
   // Navigate past the first batch, expand a day, and open the manual.
   await page.evaluate(()=>{
    close();s.nyasa=null;s.day=35;

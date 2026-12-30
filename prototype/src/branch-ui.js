@@ -82,7 +82,7 @@ function branchAction(action,arg){
  }
  if(t.step==='confirm'){
   const left=coinDifference(b.coins,cost);
-  const why=branchBlock(s)||(left<0?'あと '+(-left)+' コイン必要です。':'');
+  const why=branchBlock(s)||(left<0?'あと '+(-left)+'コイン必要です。':'');
   page('転勤の最終確認',tile(place,role(target)+(t.manager?'　責任者<br>'+duty:''))+
    tile(h.name+'　家賃 '+h.rent+'コイン／日',fee+'<br>手持ち '+shortCoins(b.coins)+(left>=0?' → 到着後 '+shortCoins(left):'')),
    (why?'<b>'+why+'</b>':button('accept','この条件で転勤する','mint'))+row(button('visit','内見に戻る'),hold)+
@@ -93,6 +93,6 @@ function branchAction(action,arg){
   '<ellipse cx="20" cy="25" rx="9" ry="6"/>'+[9,16,24,31].map(x=>'<ellipse cx="'+x+'" cy="'+(x===9||x===31?17:12)+'" rx="2.7" ry="4"/>').join('')+'</svg>';
  page('辞令','<article class="workLetter"><small>'+s.day+'日目</small><p>'+place+'への転勤を命ずる</p>'+
   '<b>着任時　'+workRanks[target]+(t.manager?'　立て直し責任者':'')+'</b><p>上司　<span>印'+paw+'</span></p></article>',
-  '<small>到着時に '+cost+' コインを支払います。<br>出発前なら取り消せます。</small>'+btn('back','荷造りを始める','sun'));
+  '<small>到着時に '+cost+'コインを支払います。<br>出発前なら取り消せます。</small>'+btn('back','荷造りを始める','sun'));
  hud();
 }

@@ -123,11 +123,7 @@ function calendarTick(v,ms,zone=calendarZone()){
  // Title, travel and reopening never close a business day.
  if(!v.nyasa){nyasaCalendar(v,gameDate(v));changed=true}
 
- if(!v.notices?.list.some(x=>x.key==='social')){
-  setNotice(v,'social',true);
-  if(v.day>1||v.social?.posts?.length)v.notices.shown.push('social');
-  changed=true;
- }
+ if(!v.notices){noticeState(v);changed=true}
  if(setNotice(v,'leave',workInfo(v).leave>0&&fireEmployed(v)))changed=true;
  if(v.notices.list.some(x=>x.key==='fire')&&setNotice(v,'fire',fireEmployed(v)))changed=true;
  if(setNotice(v,'return',fireRetired(v)))changed=true;
@@ -146,7 +142,7 @@ function dailyNotice(v,allowed){
   n.last=date;
   return 'review';
  }
- const id=['social','leave','return','fire'].find(k=>(k!=='social'||v.day===1&&!v.social?.posts?.length)&&
+ const id=['leave','return','fire'].find(k=>
   n.list.some(x=>x.key===k&&x.active&&!x.read)&&!n.shown.includes(k));
  if(!id)return '';
  n.last=date;n.shown.push(id);
@@ -224,6 +220,7 @@ function openGameMorning(v){
  companyCalendar(v,date);
  nyasaCalendar(v,date);
  if(v.social&&socialWeek(date)!==socialWeek(socialDatePlus(date,-1)))socialRevive(v,date);
+ if(typeof arrivalReaction==='function')arrivalReaction(v);
  if(typeof syncBulletins==='function')syncBulletins(v);
  if(typeof syncPeerLetter==='function')syncPeerLetter(v);
  if(anniversary(v))note(v,'記念日　'+v.name+'をお迎えした日。今年も一緒にお祝いした。');
