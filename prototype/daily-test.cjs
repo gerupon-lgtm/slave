@@ -792,6 +792,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    advance(200);assert.equal(x.life.phase,'goods-box');
    advance(365);assert.equal(x.life.phase,'rest');assert(x.life.cartonLeft>0);
    assert(!pendingDeliveries(x).length);advance(85);assert(!x.life.cartonLeft);
+   assert.equal(x.life.openCarton,'plain');assert(valid(copy(x)));
+   assert.equal(frameState(pose(x),x.day).life.openCarton,'plain');
   }
   {
    const x=fresh();x.budget={...wallet(x),coins:100};
@@ -1829,6 +1831,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal(s.scene,'room');assert(s.target&&!pendingTap&&!press);
   step(1.66);assert.equal(s.life.phase,'wormRoll');assert(!s.target&&canReachBelly(s));
   assert(!seen('wormTrap'));
+  for(const roll of [.2,.8]){
+   const oldRandom=Math.random;
+   try{
+    Math.random=()=>roll;
+    const v=copy(s);
+    assert(catchBelly(v,{x:v.cat.x,y:v.cat.y-20}));
+    assert.equal(v.life.alternateKick,roll<.5);
+    assert.equal(frameState(pose(v),v.day).life.alternateKick,roll<.5);
+    const pet=fresh();beginPet(pet,'wrestle');stroke(pet,pet.touch.limit);
+    prepareUntil(pet,()=>pet.touch.phase==='handKick');
+    assert.equal(pet.touch.alternateKick,roll<.5);
+    tickPet(pet,.15);assert.equal(pet.touch.alternateKick,roll<.5);
+   }finally{Math.random=oldRandom}
+  }
   point(s.cat.x,s.cat.y-20);assert.equal(s.life.phase,'wormTrap');
   assert(!trapClose(s));step(.3);assert(!trapClose(s));step(.15);assert(trapClose(s));assert(s.log.at(-1).includes(diaryLines.touch.grab));
   step(.5);assert(s.log.at(-1).includes(diaryLines.touch.handKick));resumeCopy();assert(trapClose(s));
@@ -3601,6 +3617,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    assert(['A','B'].includes(s.kitchen.run.track));
    prior.kitchen.run.track=s.kitchen.run.track;
    assert.equal(JSON.stringify(s),JSON.stringify(prior),c.id);
+  }else if(['worm-trap','dojo-kick'].includes(c.id)){
+   const prior=JSON.parse(initial),key=c.id==='worm-trap'?'life':'touch';
+   assert.equal(typeof s[key].alternateKick,'boolean');
+   prior[key].alternateKick=s[key].alternateKick;
+   assert.deepEqual(copy(s),prior,c.id);
   }else assert.equal(JSON.stringify(s),initial,c.id);
   if(c.id==='card'||c.id==='diary')activate('back');
   activate('checks');assert.equal(menu,'checks');
@@ -4157,10 +4178,13 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    const slot=goodsCatalog[item][0];
    assert.equal(displayedGoods(s)[slot],id==='goods-upgrade'?'small':undefined);
    step(1);assert(valid(copy(s)));assert(activeParcel(s).elapsed<unpack.reveal);
+   // The carton trial includes the walk from the rug to the entrance.
+   if(id==='goods-carton'){assert(activeParcel(s).ship);assert(activeParcel(s).watch<unboxTime.arrive);step(1.8)}
    step(6.6);assert.equal(displayedGoods(s)[slot],item);assert(activeParcel(s));
    prepareUntil(s,()=>s.life.phase===story);assert(valid(s));
    prepareUntil(s,()=>!pendingDeliveries(s).length);assert(s.life.cartonLeft>0);
    step(1.8);assert(!s.life.cartonLeft);
+   if(id==='goods-carton')assert.equal(s.life.openCarton,'ship');
   }
  }
  activate('jump-groom');

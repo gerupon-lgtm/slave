@@ -613,7 +613,7 @@ function startTrial(state,showCard=false,check=null){
  switchTrial();trial=JSON.stringify(state);s=state;setCheck(check);close();
  if(!s.flow)draw(s);
  const spec=deliveryChecks[check?.id];
- if(spec){
+ if(spec&&check.id!=='goods-carton'){
   pendingChecks.set(s,{spec,left:1.6});
   flash(spec[0]+'　まもなく届きます。',1.6);
  }

@@ -461,13 +461,28 @@ function wormTurn(t){
  return 1-2*pass(1.9)+2*pass(3.7)-2*pass(5.6);
 }
 // A short flurry, a pause with both knees tucked, then two more pushes.
-// The second foot follows by one frame. The cuff reacts just after contact.
-function trapPush(t){return kickStroke(t-trapKick)}
+// Both feet share a clock. A half-beat delay is chosen once for each grab.
+function kickForce(t,alternate){
+ return Math.max(kickStroke(t),alternate?kickStroke(t-.11):0);
+}
+function kickingSole(x,y,angle,side,push){
+ // The long axis lies along the sleeve. The pad surface rotates away
+ // from the camera as it presses against the cloth.
+ const c=catStyle,press=smooth(push,.22,.76);
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(1,-side);
+ g.rotate(-.44*(1-press));
+ g.scale(.96+.04*press,1-.13*press);
+ scratchPath([[-8,0],[-8,-5,-4,-6,1,-6],[6,-6,7,-5,7,-3],[10,-2,9,1],[10,3,8,4],
+  [9,5,6,6,2,6],[-5,6,-8,5,-8,0]],c.socks,ink,1.7);
+ g.clip();g.translate(0,4.25*press);g.scale(1,.98-.43*press);g.rotate(Math.PI/2);
+ toeBeans(c);
+ g.restore();
+}
 function kickStroke(dt){
  let push=0;
  for(const [start,strength] of [[0,1],[.22,.84],[.43,.93],[.78,1],[1,.81]]){
   const u=dt-start;
-  push+=strength*smooth(u,0,.083)*(1-smooth(u,.095,.207));
+  push+=strength*smooth(u,0,.083)*(1-smooth(u,.118,.207));
  }
  return push;
 }
@@ -486,13 +501,13 @@ function drawTrapClose(s){
  else if(clock<trapBite-.08)bubble('ケリケリッ！',180,48);
  else if(clock>=trapBite&&clock<trapRelease)bubble('ガブッ！',180,48);
 }
-function trapSleeve(t,bite){
- const pull=trapPush(t-.035),withdraw=smooth(t,2.46,2.94);
- return {handX:-12-5*bite+106*withdraw+2*pull,handY:-2+64*withdraw,angle:.22+.28*withdraw+.045*pull};
+function trapSleeve(t,bite,alternate){
+ const pull=kickForce(t-trapKick-.028,alternate),withdraw=smooth(t,2.46,2.94);
+ return {handX:-12-5*bite+106*withdraw+2*pull,handY:-2+64*withdraw,angle:.22+.28*withdraw+.06*pull};
 }
 function trapArm(s,bite){
  const t=s.life.time,close=trapClose(s);
- const {handX,handY,angle}=trapSleeve(t,bite);
+ const {handX,handY,angle}=trapSleeve(t,bite,s.life.alternateKick);
  if(close){
   // Draw the sleeve through the frame edge, even as the hand pulls free.
   g.save();g.translate(handX,handY);g.rotate(angle);
@@ -639,7 +654,7 @@ function wormPose(s){
  const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
  const length=35-4*curl-5*land,depth=18+breath-2*curl+land;
  const gather=grip*smooth(clock,.25,.5)*(1-smooth(clock,2.22,2.5));
- const coil=gather*(1-.68*trapPush(clock));
+ const coil=gather*(1-.68*kickForce(clock-trapKick,s.life.alternateKick));
  const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2+coil*5*Math.max(0,q)**2;
  const angle=q=>1.49*(bend+.5*(hip-chest)*q);
  // As the rib cage rolls, the back travels across the floor opposite the paws.
@@ -674,15 +689,16 @@ function wormPose(s){
    const [lx,ly]=local(footX+stride*10*Math.sin(step), (front?27:23)-8*Math.max(0,stride*Math.cos(step)));
    px=blend(px,lx,land);py=blend(py,ly,land);
   }
-  const push=grip?trapPush(clock-(side<0?.033:0)):0;
+  const push=grip?kickStroke(clock-trapKick-(side<0&&s.life.alternateKick ? .11 : 0)):0;
+  let soleAngle=0;
   // Fold beside the sleeve, drive along it, then lift clear on the return.
   if(grip){
    // Measure along and across the actual moving sleeve. At impact both
    // soles plant inside its edges, then peel outwards on recovery.
-   const {handX,handY,angle}=trapSleeve(clock,bite);
-   const along=34+18*push+side;
-   const lift=5*Math.max(0,trapPush(clock-.044-(side<0?.033:0))-push);
-   const across=side*(9-3*smooth(push,.05,.55)+lift);
+   const {handX,handY,angle}=trapSleeve(clock,bite,s.life.alternateKick);
+   soleAngle=angle;
+   const along=34+16*push;
+   const across=side*(17-9*smooth(push,.01,.62));
    px=blend(px,front?9+side*1.6:handX+along*Math.cos(angle)-across*Math.sin(angle),grip);
    py=blend(py,front?side*10.6+2:handY+along*Math.sin(angle)+across*Math.cos(angle),grip);
   }
@@ -752,7 +768,8 @@ function wormPose(s){
    }
    // The pads turn in against the player's arm during a grab or kick.
    const tuck=front?grip:grip*(.88+.12*push);
-   rollFoot(px,py,front ? .87+(side<0 ? .16*release : 0) : .94,front,side,a-side*1.32*tuck,land,front?0:-side*grip*(1.23-.45*push));
+   if(!front&&grip>.92)kickingSole(px,py,soleAngle,side,push);
+   else rollFoot(px,py,front ? .87+(side<0 ? .16*release : 0) : .94,front,side,a-side*1.32*tuck,land,front?0:-side*grip*(1.23-.45*push));
    if(front&&grip>.75){
     // Join the sock to the back of the paw, clear of the curled toes.
     limbLayer(px-6*grip,py,px-3,py,3.2*smooth(grip,.75,1),catStyle.socks);

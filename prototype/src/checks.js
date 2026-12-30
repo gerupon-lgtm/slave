@@ -478,6 +478,10 @@ function registerChecks(){
    if(id==='goods-upgrade')v.goods={tower:'small'};
    if(!grant)v.claimedBonuses=['welcome'];
    v.p={x:94,y:269};
+   if(id==='goods-carton'){
+    if(!installGoods(v,item,grant,()=>0))throw Error('Missing delivery');
+    Object.assign(v.deliveries[0],{ship:true,story:'goods-box'});
+   }
   });
  }
  group='広い家・引っ越し体験';
@@ -1016,6 +1020,8 @@ function checkAction(id){
  else if(id==='check-clear'){checkQuery=checkGroup='';checkIndex=0;checkMenu()}
  else if(id==='check-retry'&&currentCheck){
   const v=JSON.parse(trial);
+  if(currentCheck.id==='worm-trap')v.life.alternateKick=Math.random()<.5;
+  if(currentCheck.id==='dojo-kick')v.touch.alternateKick=Math.random()<.5;
   if(currentCheck.id==='night'&&v.kitchen.run){
    v.kitchen.run.track=racePreview||(Math.random()<.5?'A':'B');
    v.kitchen.run.delay=previewDelay??raceTiming();

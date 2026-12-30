@@ -76,6 +76,7 @@ function advanceParcel(v,dt){
  const goal=parcelRoute(v,next);
  if(!walk(v.p,goal,165,dt)&&(p.watch>=a.arrive||p.ship&&next>=.5))return;
  if(next>0)delete v.house.seated;
+ if(next>=(p.ship?a.arrive:0))delete v.life.openCarton;
  p.watch=next;
  if(p.watch>.22){
   const near=smooth(p.watch,a.peek,a.peek+.62)-smooth(p.watch,a.lift-.38,a.lift+.18);
@@ -275,6 +276,7 @@ function moveGoods(v,key,action){
   if(h?.goodsBox&&(boxPhases.includes(v.life.phase)||v.life.phase==='boxMole'||v.match))return false;
   if(r.ship&&h?.box!=='none'&&!h?.goodsBox)return false;
   if(h?.goodsBox){delete h.goodsBox;h.box='none';h.boxPlan=''}
+  delete v.life.openCarton;
   if(c.box===key)delete c.box;
   else{
    c.box=key;v.goods??={};
@@ -506,6 +508,10 @@ function finishDelivery(v,story){
  rememberGoods(v,story);
  const queue=pendingDeliveries(v);
  if(queue[0]?.story!==story)return;
+ // The short queue delay does not determine the lifetime of the open box.
+ if(story==='goods-box'&&!v.closet?.box){
+  v.life.openCarton=queue[0].ship?'ship':'plain';
+ }
  if(queue[0].elapsed!==undefined)v.life.cartonLeft=cartonLinger;
  delete v.delivery;
  if(queue.length>1)v.deliveries=queue.slice(1);

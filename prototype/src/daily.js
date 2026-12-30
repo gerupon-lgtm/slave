@@ -511,7 +511,8 @@ function unpackPrints(data=[]){
 function pose(s){
  const l=s.life,d=s.diary,h=s.house;
  const n=Math.round;
- const flags=+!!h.highSeat+2*!!h.afterSniff+4*!!h.sofaPillow+8*!!h.sofaThreads+16*!!h.goodsBox+32*!!h.awardPaper+64*!!h.awardBox;
+ const flags=+!!h.highSeat+2*!!h.afterSniff+4*!!h.sofaPillow+8*!!h.sofaThreads+16*!!h.goodsBox+32*!!h.awardPaper+64*!!h.awardBox+
+  128*!!l.alternateKick+(l.openCarton==='ship'?512:l.openCarton?256:0);
  if(s.scene==='kitchen')return kitchenPose(s.kitchen);
  if(s.scene==='hug')return ['hug',n(d.hug.t*100),d.hug.result];
  if(s.scene==='sniff')return ['sniff',n(d.sniff.t*100),+d.sniff.tried,d.ticket,...(d.sniff.nap?[d.sniff.nap,+l.right]:[])];
@@ -526,7 +527,7 @@ function pose(s){
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
   +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packPrints(s.kitchen?.prints),h.extraFood||0,
-  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100),...(opening.ship?[1]:[])]]:l.phase==='inspection'?[verdict(s)]:season?[null]:[]),...(season?[season]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads||h.goodsBox||h.awardPaper||h.awardBox?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
+  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100),...(opening.ship?[1]:[])]]:l.phase==='inspection'?[verdict(s)]:season?[null]:[]),...(season?[season]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads||h.goodsBox||h.awardPaper||h.awardBox||l.alternateKick?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -592,7 +593,7 @@ function frameState(frame,day){
  const opening=Array.isArray(frame[37])?frame[37]:null;
  return {day,...(frame[38]?seasonReplay(frame[38]):{}),...(opening?{deliveries:[{id:opening[0],...(opening[2]?{ship:true}:{}),previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   ...(frame[36]?{goods:{...frame[36]}}:frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
-  life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,awardPaper:!!(frame[33]&32),awardBox:!!(frame[33]&64),goodsBox:!!(frame[33]&16),water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
+  life:{phase,time:t/100,alternateKick:!!(frame[33]&128),openCarton:frame[33]&512?'ship':frame[33]&256?'plain':undefined,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,awardPaper:!!(frame[33]&32),awardBox:!!(frame[33]&64),goodsBox:!!(frame[33]&16),water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
 }
 // Each prop lasts just for the opening pose, never for a whole shift.
@@ -790,7 +791,7 @@ function validRoomFrames(arr){
   const seasonal=f.length===39&&typeof seasonSnapshotValid==='function'&&seasonSnapshotValid(f[38]);
   const furnished=(f.length===37||seasonal&&f[37]===null||(f.length===38||seasonal)&&(f[8]==='inspection'&&inspectionResults.includes(f[37])||
    f[8]==='rest'&&Array.isArray(f[37])&&(f[37].length===2||f[37].length===3&&f[37][2]===1)&&typeof f[37][0]==='string'&&Object.hasOwn(goodsCatalog,f[37][0])&&num(f[37][1],810)))&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
-  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],95))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
+  const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],735)&&num(f[33]&127,95)&&(!(f[33]&128)||f[8]==='wormTrap'))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
    [2,3,4,5,11,12].every(i=>num(f[i],360))&&[6,7,10,20,21,22].every(i=>bit(f[i]))&&
    activities.includes(f[8])&&doors.includes(f[13])&&boxes.includes(f[14])&&

@@ -16,6 +16,7 @@ for(const id of Object.keys(carrierTools))for(const won of [true,false])topicByT
 for(const job of Object.values(offerTypes))for(const result of Object.values(offerResults))topicByText.set(job.name+'　'+result,'media');
 for(const [gift,,line] of Object.values(fanGifts))topicByText.set(gift+'　'+line,'media');
 function topicFor(text){
+ if(/^\d+コインで/.test(text)&&text.endsWith('を置いた。'))return 'room';
  if(text.startsWith('季節　')||text.startsWith('休日　'))return 'room';
  if(text.startsWith('通院　'))return 'clinic';
  if(/^(営業部　|仕事　|給与　|業績評価 |昨日は本社への報告|営業所の立て直し|月収　|辞令　|復職　|退職　|今朝は管理会社|朝寝坊３日目。|家で過ごす朝が30日。)/.test(text)||text.endsWith('と朝のひなたを分け合うのも、今日で10日目。'))return 'company';

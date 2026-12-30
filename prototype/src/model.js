@@ -477,7 +477,7 @@ function tickPet(s,dt){
  else if(c.phase==='calm'&&c.timer>1.6){
   c.travel=0;c.requests=0;touchPhase(c,'idle');
  }else if(c.phase==='bite'&&c.timer>.46&&c.mood==='wrestle'){
-  touchPhase(c,'grab');note(s,diaryLines.touch.grab);
+  c.alternateKick=Math.random()<.5;touchPhase(c,'grab');note(s,diaryLines.touch.grab);
  }else if(c.phase==='grab'&&c.timer>.45){
   // Decide once per kick, before a save or pause can interrupt the release.
   if(['empty','done'].includes(s.meal)&&Math.random()<(typeof holidayOdds==='function'?holidayOdds(s,.1):.1))c.challenge=true;
@@ -609,6 +609,8 @@ function offended(s){
  Object.assign(s.contact,{tone:'cross',until:s.catTime+12,onset:0,rewarded:false});
 }
 function roomPhase(l,phase){
+ if(phase==='wormTrap')l.alternateKick=Math.random()<.5;
+ else delete l.alternateKick;
  delete l.napReply;
  delete l.i2Quiet;delete l.i2Shy;
  delete l.closeAfterCross;
