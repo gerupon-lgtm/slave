@@ -286,8 +286,12 @@ async function check(url) {
     const firstGuide = page.locator('#popup .titleActions a[href="guide.html"]');
     await firstGuide.waitFor({state:'visible',timeout:8000});
     for(const file of ['guide.html','guide.pdf']){
-      const guideResponse = await context.request.get(new URL(file,url).href);
-      if(!guideResponse.ok() || !(await guideResponse.body()).equals(read(file))) throw Error('はじめてガイドの配布内容が異なります '+file);
+      const hash = await page.evaluate(async path=>{
+        const response=await fetch(path,{cache:'no-store'});
+        if(!response.ok)throw Error(path+' HTTP '+response.status);
+        return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())));
+      },file);
+      if(!require('node:crypto').createHash('sha256').update(read(file)).digest().equals(Buffer.from(hash))) throw Error('はじめてガイドの配布内容が異なります '+file);
     }
     console.log('タイトルのはじめてガイド・HTMLとPDFの一致 OK');
     await page.locator('.demoHint:visible').waitFor({timeout:15000});

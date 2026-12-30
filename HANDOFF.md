@@ -586,6 +586,12 @@ PWAの変更時はビルド後に `node tools/check-update.cjs` で、旧版か�
 
 GitHub Pages は **`gerupon-lgtm/sikumilab-tests` の `gh-pages` ブランチ直下**を配信する。過去に検証室の `main` が v0.38.1 でも、公開URLは HTTP 200 で v0.37.1 を返していた。ブランチと実際の配信内容の両方を確認する。
 
+### はじめてガイドの更新（v0.136.1）
+
+本番の固定URLは [HTML](https://cat-slave.sikumilab.com/guide.html) と [PDF](https://cat-slave.sikumilab.com/guide.pdf)。LPからはHTMLを推奨。原本は prototype/guide/ に置き、build.py で dist/ 直下へ両方コピーする。タイトルとガイド内のリンクは相対指定で、検証室からは検証室へ戻る。ガイドはオンライン閲覧用で、ゲームのオフライン用キャッシュには含めない。
+
+本番の Cloudflare Worker「cat-slave」は guide.html と guide.pdf の２パスを許可済み。中身の更新で Worker の再配布は不要。ファイル名を変える場合は配信許可とリンクを併せて確認する。tools/check-pages.cjs は本番・検証室それぞれでタイトルのリンクと両ファイルの一致を検査する。
+
 ### 配布物を準備する
 
 1. 本編 `gerupon-lgtm/slave` の対象コミットで `prototype/` に移動し、`python3 build.py` と [AGENTS.md](AGENTS.md) のテストを実行する。配布版は `build.py` の版を使う。
