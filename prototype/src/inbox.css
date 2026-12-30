@@ -1,14 +1,23 @@
-/* The first line is an existing clock slot. No rows or game controls move. */
+/* Use the clock row or a clear patch above the desk without moving controls. */
 #top #letterBanner:not([hidden]){
  position:absolute;inset:3px 7px auto;width:calc(100% - 14px);height:45px;min-height:0;display:flex;gap:9px;
  align-items:center;text-align:left;touch-action:none;overflow:hidden;z-index:5;
  background:linear-gradient(#fffaed,#fff1d2);color:#25213c;border:1px solid #fff7da;
  border-radius:13px;box-shadow:0 2px 0 #302541,0 1px 8px #120e2299;padding:3px 9px 4px 6px;
- animation:mailArrive .21s ease-out
+ animation:mailArrive .21s ease-out;container-type:inline-size
+}
+#letterBanner .mailPeek{flex:none;border-radius:8px;background:#12695f;color:white;font-size:12px;padding:5px 7px}
+#letterBanner .mailText{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;font-size:clamp(12px,3.55vw,14px);line-height:1.32}
+@container(max-width:272px){
+ #letterBanner .mailText{font-size:12px}
+ #letterBanner .mailPeek{font-size:0;padding:0;background:transparent}
+ #letterBanner .mailPeek::after{content:"";display:block;width:7px;height:7px;border:solid #12695f;border-width:2px 2px 0 0;transform:rotate(45deg)}
+}
+@container(max-width:224px){
+ #letterBanner:has(canvas) .mailIcon{display:none}
 }
 @keyframes mailArrive{from{transform:translateY(-8px);opacity:.2}}
 @media(prefers-reduced-motion:reduce){#top #letterBanner:not([hidden]){animation:none}}
-#letterBanner .mailText{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;font-size:clamp(12px,3.55vw,14px);line-height:1.32}
 #letterBanner .mailText>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #letterBanner strong{font-size:.92em;font-weight:850;color:var(--letter-ink)}
 #letterBanner strong span{color:#2a233b;border-left:1px solid #cdb89b;margin-left:5px;padding-left:7px}

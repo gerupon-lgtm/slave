@@ -374,7 +374,13 @@ document.addEventListener('keydown',e=>{
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
  }
- if(typeof holidayActive==='function'&&holidayActive(s)){if(e.key==='Escape')activate('holiday-room');return}
+ if(typeof holidayActive==='function'&&holidayActive(s)){
+  if(e.key==='Escape')activate('holiday-room');
+  else if(s.holidayPlay.hobby==='tv'&&e.key.startsWith('Arrow')){
+   e.preventDefault();keys.add(e.key);
+  }
+  return;
+ }
  if(s.flow||s.thrill||s.quiz||s.visit)return;
  if(s.relocation){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}

@@ -76,6 +76,23 @@ function catAnswer(v,kind){
  if(kind==='photo'||kind==='zoom')catSelfie(v,kind==='zoom');
  else catNote(v,kind,kind==='sleep'?'すやすや…':'肉球スタンプ');
 }
+// Derive the minute from this saved day. Checking again or resuming a
+// shift never rolls a new time or uses up a draw for the cat's next move.
+function catSelfieAt(v){
+ const q=v.watch?.shift,office=!!q?.active;
+ const seed=office?q.seed:(v.guests?.seed??0);
+ const key=seed^Math.imul(v.day,0x9e3779b1);
+ const fraction=(Math.imul(key^(key>>>16),0x45d9f3b)>>>0)/4294967296;
+ const during=(from,to,f=fraction)=>from+Math.floor(f*(to-from));
+ if(office){
+  const event=watchHomeEvent(v),slot=watchPlan(q.seed).indexOf(event);
+  if(slot===0)return during(570,690); // 9:30–11:29
+  if(slot===1)return during(730,880); // 12:10–14:39
+  return during(event==='wait'?990:910,1050); // Near the door as closing approaches.
+ }
+ if(v.work.sales?.lap)return during(575,655); // Beside the keyboard, on the owner's lap.
+ return fraction<.5?during(600,700,fraction*2):during(795,1005,fraction*2-1);
+}
 // Link the first office photo to the very same scene that leaves a trace.
 // Later opportunities depend on the shift seed, including on days without a camera.
 function syncCatLetter(v){
@@ -92,11 +109,12 @@ function syncCatLetter(v){
  const q=v.watch?.shift;
  if(q?.active){
   if(box?.lastAuto&&(v.day-box.lastAuto<2||q.seed%5>1))return false;
-  if(q.step!==watchPlan(q.seed).indexOf(watchHomeEvent(v))||workClock(v)<585)return false;
+  if(q.step!==watchPlan(q.seed).indexOf(watchHomeEvent(v)))return false;
  }else{
   // Sometimes the culprit is sitting right alongside the owner.
-  if(workClock(v)<610||v.day%4!==2||box?.lastAuto&&v.day-box.lastAuto<2)return false;
+  if(v.day%4!==2||box?.lastAuto&&v.day-box.lastAuto<2)return false;
  }
+ if(workClock(v)<catSelfieAt(v))return false;
  inboxState(v).lastAuto=v.day;
  catSelfie(v);
  if(q?.active&&q.seed%3===1){

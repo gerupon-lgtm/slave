@@ -14,6 +14,50 @@ function check(){
   return v;
  }
  const get=(v,kind)=>v.inbox?.items.filter(m=>m.data?.kind===kind)??[];
+ // Vary only the minute, inside the scene that leaves the home trace.
+ // Check every office seed, plus many eligible days of the same home.
+ {
+  const v=start('2027-01-04');
+  assert(workChange(v,'change'));assert(workBegin(v,true));
+  const q=v.watch.shift,slots=[new Set(),new Set(),new Set()];
+  for(let seed=0;seed<6000;seed++){
+   q.seed=seed;
+   const event=watchHomeEvent(v),slot=watchPlan(seed).indexOf(event);
+   q.step=slot;
+   const at=catSelfieAt(v);
+   assert(at>=[570,730,event==='wait'?990:910][slot]&&at<[690,880,1050][slot]);
+   slots[slot].add(at);
+   if(seed%53!==0)continue;
+   const restored=copy(v);
+   assert.equal(catSelfieAt(restored),at);
+   workAdvance(restored,at-1);assert(!syncCatLetter(restored));
+   workAdvance(restored,at);assert(syncCatLetter(restored));assert(!syncCatLetter(restored));
+   assert.equal(get(restored,'photo')[0].data.scene.event,event);
+   assert.equal(restored.work.desk.risk,0);
+  }
+  assert(slots.every(set=>set.size>60));
+ }
+ {
+  const home=start('2027-01-04');
+  assert(workBegin(home,true));salesPlan(home);
+  const minutes=new Set();
+  for(let day=1;day<=160;day++){
+   const v=copy(home);v.day=day;v.work.sales.lap=day%8===2;
+   const at=catSelfieAt(v);
+   assert.equal(catSelfieAt(copy(v)),at);
+   if(v.work.sales.lap)assert(workCatOnLap(v,at));
+   else assert(at>=600&&at<700||at>=795&&at<1005);
+   workAdvance(v,at-1);assert(!syncCatLetter(v));
+   workAdvance(v,at);assert.equal(syncCatLetter(v),day%4===2);
+   if(day%4===2){
+    minutes.add(at);
+    assert.equal(get(v,'photo')[0].at,at);assert(!syncCatLetter(copy(v)));
+    v.inbox.lastAuto=day-1;assert(!syncCatLetter(v));
+   }
+  }
+  assert(minutes.size>=25);
+  console.log('PASS selfie timing for 6000 office seeds, 160 home days, unchanged eligibility and resume');
+ }
  function sleep(v,n=1){
   for(let i=0;i<n;i++){
    assert(tomorrow(v,true));

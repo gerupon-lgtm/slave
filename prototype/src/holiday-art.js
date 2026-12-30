@@ -1,22 +1,61 @@
 // Decorations are drawn over the player's current home. No furniture,
 // package, cleaning debris or camera feed is created by these scenes.
-function holidayPiece(x,y){
- block(x-9,y-8,18,16,'#ffb84b');
- oval(x+8,y,4,4,'#ffb84b');oval(x,y-8,4,4,'#ffb84b');
- r(x+5,y-3,4,7,'#ffb84b');r(x-3,y-8,7,4,'#ffb84b');r(x-6,y-4,5,4,cream);
-}
-function holidayObject(kind,x,y){
- g.save();g.translate(Math.round(x),Math.round(y));
- if(kind==='puzzle')holidayPiece(0,0);
+// The mouth moves with each atlas cel. Anchor the *top* of the prop to
+// the lower lip, accounting for the enlarged muzzle in the younger coats.
+const holidayLipY=[-35,-34,-33,-34,-29,-32,-35,-38]; // Idle 0–3, walking 8–11
+function holidayObject(kind,x,y,frame){
+ const growthOffset=roomAge==='kitten'?2:roomAge==='young'?1:0;
+ const dx=(frame%4===0?-29.5:-30.5)-growthOffset*.25;
+ const dy=holidayLipY[frame%4+(frame>=8?4:0)]+growthOffset;
+ g.save();g.translate(Math.round(x)+Math.round(dx*roomCatScale),Math.round(y)+Math.round(dy*roomCatScale));
+ if(kind==='puzzle'){
+  const orange='#ffb84b';
+  r(-2,0,4,4,ink);r(-5,3,10,7,ink);r(5,5,2,4,ink);
+  r(-5,10,4,1,ink);r(1,10,4,1,ink);
+  r(-1,1,2,4,orange);r(-4,4,8,6,orange);r(3,6,3,2,orange);
+  r(-3,5,3,2,cream);r(-2,8,4,2,ink);
+ }
  if(kind==='plane'){
-  shape([-15,6,-15,-6,17,-1,17,5],cream,ink,2);
-  r(-10,-4,4,9,red);r(-5,-3,2,8,aqua);
+  for(let i=0;i<5;i++){
+   r(-2-i*3,i,3,i<2?5:6,ink);
+   r(-2-i*3+(i===4?1:0),1+i,i===0||i===4?2:3,i<2?3:4,cream);
+  }
+  r(-12,5,2,4,red);r(-9,4,1,3,aqua);
  }
- if(kind==='ball'){oval(0,0,10,10,'#ff8c42');r(-6,-6,5,4,cream);r(-7,3,14,3,gold)}
+ if(kind==='ball'){oval(0,5,5,5,'#ff8c42');r(-2,3,2,2,cream);r(-2,6,5,1,gold)}
  if(kind==='dojo'||kind==='karuta'){
-  block(-8,-10,16,22,cream);r(-5,-7,10,5,red);r(-4,3,8,2,ink);
+  r(-4,0,8,11,ink);r(-3,1,6,9,cream);r(-2,2,4,3,red);r(-2,7,3,1,ink);
  }
- if(kind==='read'){block(-12,-8,24,18,'#c54947');r(-8,-5,16,5,cream);r(-8,5,17,2,cream);r(4,4,4,7,aqua)}
+ if(kind==='read'){
+  // The cat holds the top right corner. The spine hangs slightly lower.
+  r(-11,1,7,9,ink);r(-4,0,7,9,ink);
+  r(-10,2,6,7,'#c54947');r(-4,1,6,7,'#c54947');
+  r(-8,3,4,2,cream);r(-4,2,4,2,cream);
+  r(-9,7,5,1,cream);r(-4,6,6,1,cream);r(-2,6,2,4,aqua);
+ }
+ g.restore();
+}
+function holidayReading(x,y,page){
+ g.save();g.translate(x,y);
+ // Bend the seated owner's resting arms in towards the book.
+ for(const side of [-1,1]){
+  limb(27*side,-21,22*side,-20,7,shirt.blue);
+  limbLayer(28*side,-28,27*side,-21,5,shirt.blue);
+  r(side===1?21:-24,-25,3,10,shirt.stripe);
+ }
+ block(-16,-31,32,19,'#b9473d');
+ for(const offset of [-14,1]){
+  r(offset,-30,13,14,cream);
+  r(offset+2,-28,9,2,offset<0?aqua:red);
+  for(let j=0;j<3;j++)r(offset+2,-24+j*3,j===2?6:9,1,'#9a664c');
+ }
+ r(-1,-30,2,15,ink);r(page?7:-9,-31,2,9,aqua);
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);
+  shape([20,-24,21,-17,18,-15,14,-15,13,-17,13,-21,16,-21,17,-24],shirt.skin,ink,1.6);
+  r(15,-20,3,1,'#ffe5b8');r(14,-18,3,1,'#cb7652');
+  g.restore();
+ }
  g.restore();
 }
 function holidayBook(x,y,page){
@@ -119,10 +158,18 @@ function drawHolidayRoom(v){
  if(a.phase==='tidy'){
   r(0,0,360,360,'#17152666');holidayTidy(a,u);g.restore();return;
  }
- if(tv)holidayTV(v,a,t);
+ if(tv){
+  block(148,249,29,12,ink);r(151,252,5,5,red);r(160,252,12,5,cream);
+  if(a.standing){
+   const goal=u.destination;
+   if(goal){r(goal.x-5,goal.y,12,3,cream);r(goal.x,goal.y-5,3,12,cream)}
+   human({...v,catTime:t,cat:{x,y},target:goal,look:true,life:{phase:'rest'}});
+  }else seatedOwner(tvSeat.x,tvSeat.y,false,ownerGender(v));
+  holidayTV(v,a,t);
+ }
  if(running)for(const [i,[ix,iy]] of holidaySpots.entries())holidayTidyItem(i,ix,iy-28);
- seatedOwner(128,231,false,ownerGender(v));
- if(a.hobby==='read'&&(!walk||!noon))holidayBook(128,200,a.page==='end');
+ if(!tv)seatedOwner(128,231,false,ownerGender(v));
+ if(a.hobby==='read'&&(!walk||!noon))holidayReading(128,231,a.page==='end');
  if(a.hobby==='puzzle'){
   block(89,245,79,39,cream);
   for(let i=0;i<8;i++)r(93+i%4*18,249+Math.floor(i/4)*15,17,14,[aqua,gold,'#65acdf'][i%3]);
@@ -148,7 +195,6 @@ function drawHolidayRoom(v){
   limb(148,195,179,201+Math.sin(t*4)*8,7,shirt.blue);
   oval(180,201+Math.sin(t*4)*8,6,5,shirt.skin);
  }
- if(tv){block(148,249,29,12,ink);r(151,252,5,5,red);r(160,252,12,5,cream)}
  if(tv&&!walk&&noon){
   g.save();g.translate(x,y);g.scale(roomCatScale,roomCatScale);
   seatedReader(t,1,t%4.5>4.25);g.restore();
@@ -156,9 +202,9 @@ function drawHolidayRoom(v){
   const frame=running||walk?8+Math.floor(t*11)%4:Math.floor(t*1.8)%4;
   shadow(x,y,25*lifeSize(v),5);
   cat(x,y,frame,roomCatScale,running&&Math.cos(t*3.8)>0);
+  if(a.phase==='done'||noon&&a.invite)holidayObject(a.phase==='done'?'puzzle':a.invite,x,y,frame);
+  else if(noon&&walk&&a.hobby==='read')holidayObject('read',x,y,frame);
  }
- if(a.phase==='done'||noon&&a.invite)holidayObject(a.phase==='done'?'puzzle':a.invite,x-21,y-17);
- else if(noon&&walk&&a.hobby==='read')holidayObject('read',x-20,y-16);
- if(!running&&t>1.35&&t<4.5)bubble(noon?(a.hobby==='song'?'にゃ♪':a.invite?'やる？':tv?'じーっ':'んにゃ'):'……。',x,151);
+ if(!running&&!a.standing&&t>1.35&&t<4.5)bubble(noon?(a.hobby==='song'?'にゃ♪':a.invite?'やる？':tv?'じーっ':'んにゃ'):'……。',x,151);
  g.restore();
 }

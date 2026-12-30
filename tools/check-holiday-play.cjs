@@ -22,7 +22,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   });
   const tap=async name=>page.locator('[data-act="'+name+'"]').first().tap();
   await tap('day');await tap('holiday-next');await page.waitForFunction(()=>holidayActive(s));
-  const dims=[[320,568],[390,844],[430,900],[820,390]];
+  const dims=[[320,568],[375,704],[390,844],[430,900],[820,390]];
   for(const [width,height] of dims){
    await page.setViewportSize({width,height});
    const issues=await page.evaluate(()=>{
@@ -52,8 +52,23 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   }
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>{s.holidayPlay.hobby='tv';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-tv');
+  const tv=await page.locator('#stage').boundingBox();
+  const floorTap=(x,y)=>page.touchscreen.tap(tv.x+x*tv.width/360,tv.y+y*tv.height/360);
+  await floorTap(64,205);
+  await page.waitForFunction(()=>s.holidayPlay.standing&&!holidayView(s.holidayPlay).destination);
+  assert(await page.evaluate(()=>Math.abs(s.p.x-64)<2&&Math.abs(s.p.y-205)<2&&workClock(s)===720&&valid(s)));
+  await snap('holiday-tv-walk');
+  await tap('suspend');await tap('continue');
+  await page.waitForFunction(()=>!popup.open&&!readingResume(s)&&holidayView(s.holidayPlay).t>1.4);
+  assert(await page.evaluate(()=>s.holidayPlay.standing&&Math.abs(s.p.x-64)<2));
+  await floorTap(202,226);
+  await page.waitForFunction(()=>!s.holidayPlay.standing);
+  assert(await page.evaluate(()=>s.p.x===tvSeat.x&&s.p.y===tvSeat.y&&holidayActive(s)&&workClock(s)===720));
+  await snap('holiday-tv-back');
   await page.evaluate(()=>{s.holidayPlay.hobby='read';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-read');
-  await tap('holiday-read');await tap('holiday-next');await tap('holiday-clean');await snap('holiday-tidy');
+  await tap('holiday-read');
+  assert(await page.evaluate(()=>holidayView(s.holidayPlay).t>=1.5),'turning a page must not replay the delivery');
+  await tap('holiday-next');await tap('holiday-clean');await snap('holiday-tidy');
   let rect=await page.locator('#stage').boundingBox();
   const point=(x,y)=>[rect.x+x*rect.width/360,rect.y+y*rect.height/360];
   const place=async(x,y)=>page.touchscreen.tap(...point(x,y));
@@ -68,6 +83,6 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await tap('holiday-accept');
   assert(await page.evaluate(()=>s.scene==='jigsaw'&&s.jigsaw.phase==='ready'&&s.day===1&&workInfo(s).remaining===360));
   assert.deepEqual(errors,[]);
-  console.log('PASS holiday scenes, TV, 4 viewport sizes, tap + drag, resume and puzzle entry');
+  console.log('PASS holiday scenes, TV walk and return, 5 viewport sizes, tap + drag, resume and puzzle entry');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

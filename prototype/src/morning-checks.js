@@ -21,7 +21,11 @@ function prepareMorning(goToOffice,count){
   const diagram=morningTrial.sample==='spec';
   s=diagram?diagramHome(new URLSearchParams(location.search)):adoptKitten('もなか','yarn','male','female');
   enterRoom(s);
-  if(!chooseStart(s,morningTrial.holiday?'2026-04-11':'2026-04-06'))throw Error('date');
+  const homePhoto=!goToOffice&&morningTrial.sample==='nyain';
+  // The second game day is eligible for an at-home photo. Let the live
+  // work clock deliver it, just as it does for the office sample.
+  if(homePhoto){s.day=2;s.clock+=86400;s.diary.mornings=1}
+  if(!chooseStart(s,morningTrial.holiday?'2026-04-11':homePhoto?'2026-04-05':'2026-04-06'))throw Error('date');
   if(!morningTrial.holiday)s.work=freshWork();
   if(goToOffice&&!workChange(s,'change'))throw Error('work');
   s.budget={...wallet(s),coins:wallet(s).coins+count*watchGear.basic[1]};
@@ -35,12 +39,12 @@ function prepareMorning(goToOffice,count){
   watchShift=(v,action)=>shift(v,action,()=>(seed+.01)/6000);
   // A dedicated return sample starts just before closing on a quiet day.
   // Ordinary 7am links still have an assignment on day one.
-  const selfie=goToOffice&&morningTrial.sample==='nyain'&&!scene;
+  const selfie=morningTrial.sample==='nyain'&&!scene;
   salesInit(s).week=scene||selfie?0b01010:0b10101;
   if(selfie){
-   if(!workBegin(s,true))throw Error('office');
-   salesPlan(s);
-   workAdvance(s,9*60+41);
+   if(!workBegin(s,true))throw Error('shift');
+   salesPlan(s,()=>.25);
+   workAdvance(s,catSelfieAt(s)-4);
    roomFeed().morning=true;
   }
   if(scene){
@@ -71,8 +75,9 @@ function prepareMorning(goToOffice,count){
    diaryCapture(s,stage);
   }
   if(!save(true))throw Error('temporary save');
-  document.querySelector('footer bdi').style.display='inline';
-  document.querySelector('footer bdi').textContent=morningTrial.holiday?'試遊・休日':goToOffice?'試遊・出社':'試遊・在宅';
+  const label=document.querySelector('footer bdi');
+  label.style.display='inline';
+  label.innerHTML='試遊<span>・'+(morningTrial.holiday?'休日':goToOffice?'出社':'在宅')+'</span>';
   updateSoundSwitch();draw(s);hud();
   if(sample||diagram)book();
   if(diagram){catGuide();showGuideSpec()}

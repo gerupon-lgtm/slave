@@ -29,6 +29,7 @@ function restoreHolidayPlay(v){
   [a.noon,a.evening,a.meeting,a.peer,a.mess,a.skipped].every(x=>typeof x==='boolean');
  if(!valid||a.hobby==='quiet'&&a.phase||a.phase==='noon'&&!a.noon||['evening','tidy','done'].includes(a.phase)&&!a.evening)delete v.holidayPlay;
  else if(a.day!==v.day||!holidayToday(v)||!holidayActive(v))a.phase='';
+ if(a&&a.standing!==undefined&&(a.hobby!=='tv'||!a.phase||a.standing!==true))delete a.standing;
 }
 function holidayResting(v){
  return holidayToday(v)&&v.age<(v.house.inviteQuietUntil||0);

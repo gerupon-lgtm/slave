@@ -17,10 +17,16 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    s.age=20;s.greeting=4;roomFeed().morning=true;s.meal='done';s.outcome='stayed';s.remaining=0;
    restCat(s,30);hud();visitMenu();
   });
-  for(const [width,height] of [[320,568],[390,844],[412,784],[768,620],[1024,768],[1280,937]]){
+  for(const [width,height] of [[320,568],[375,704],[390,844],[412,784],[768,620],[1024,768],[1280,937]]){
    await page.setViewportSize({width,height});
    const problems=await page.evaluate(()=>{
     const issues=[];
+    const pause=$('suspend'),r=pause.getBoundingClientRect(),text=document.createRange();
+    text.selectNodeContents(pause);
+    const words=text.getBoundingClientRect(),before=getComputedStyle(pause,'::before');
+    const icon=['width','marginRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+parseFloat(before[k]),0);
+    if(!r.width||words.left-r.left-icon<8||r.right-words.right<8||r.right>innerWidth||
+       $('footInfo').getBoundingClientRect().right>r.left)issues.push('中断の余白');
     for(const show of [visitMenu,playMenu,craftMenu,clinicMenu]){
      show();
      const room=stage.getBoundingClientRect(),rect=popup.getBoundingClientRect();

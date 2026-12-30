@@ -170,8 +170,8 @@ function inboxAction(id){
  if(readLetter(m))openBulletin(m);
 }
 
-// Compact headers share their only row with actions. Use the empty space
-// above them where available, otherwise leave just the badge.
+// A compact header shares its only row with actions. At work the upper
+// window beside the wall clock remains clear, even in the split layout.
 let mailOwner=null,observedSeq=0,waitingLetter=0,liveLetter=null,lastPetCheck=-1,quietUntil=0;
 function dismissLetterBanner(){
  if(!liveLetter)return;
@@ -179,17 +179,31 @@ function dismissLetterBanner(){
  liveLetter=null;
 }
 function letterRoomClear(){
+ const desk=workDesk(s);
+ // Paused room effects cannot finish until the owner comes home. They
+ // should not suppress the whole shift's notifications.
  return !popup.open&&!document.hidden&&!recording&&!blocked&&!fromTitle&&!readingResume(s)&&
   !press&&!pendingTap&&!signalDown&&!s.intro&&s.scene==='room'&&!s.flow&&!s.action&&!s.visit&&!s.chore&&!s.match&&!s.clip&&
-  !s.relocation&&!s.thrill&&!s.quiz&&!s.quizInvite&&!s.guests?.bell&&!s.diary.stamp&&!s.diary.discovery&&
+  !s.relocation&&!s.thrill&&!s.quiz&&!s.quizInvite&&!s.guests?.bell&&
+  (desk||!s.diary.stamp&&!s.diary.discovery&&!s.house.reply)&&
   !mealInProgress(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
-  !s.work?.desk?.watching&&!s.target&&!s.house.reply&&!$('topControls').inert&&
+  !s.work?.desk?.watching&&!s.target&&!$('topControls').inert&&
   !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast','firstPost'].some(key=>$(key)&&!$(key).hidden);
 }
 function showLetterBanner(m,now){
  const node=$('letterBanner'),top=$('top').getBoundingClientRect();
- const roomy=top.height>=96;
- if(!roomy&&top.top<64)return;
+ const roomy=top.height>=96,desk=workDesk(s),compact=!roomy&&top.top<64;
+ if(compact&&!desk)return;
+ if(compact){
+  const field=stage.getBoundingClientRect();
+  const left=Math.round(field.width*.2);
+  node.style.left=field.left-top.left+left+'px';
+  node.style.width=field.width-left-6+'px';
+  node.style.top=field.top-top.top+5+'px';
+ }else{
+  node.style.left=node.style.width='';
+  node.style.top=roomy?'3px':'-54px';
+ }
  const catMail=m.source==='cat',chat=letterApp(m)==='phoneChat';
  // For a public post, use the photographed cat rather than today's coat.
  const post=['post','tv'].includes(m.data?.kind)&&socialPost(s,m.data.post);
@@ -198,9 +212,10 @@ function showLetterBanner(m,now){
  const extra=portrait?'<canvas width="54" height="54"></canvas>':
   m.source==='nyasa'&&s.nyasa?.broker?'<span class="mailBroker">'+nyLogos[s.nyasa.broker]+'</span>':'';
  node.style.setProperty('--letter-ink',letterMark(m.source)[1]);
- node.style.top=roomy?'3px':'-54px';
+ const peek=desk&&!workLunch(s)&&(catMail||m.source==='peer');
  node.innerHTML=letterIcon(m.source)+'<span class="mailText"><strong>'+(chat?'NYAIN <span>':'')+
-  esc(m.title)+(chat?'</span>':'')+'</strong><span>'+esc(m.text)+'</span></span>'+extra;
+  esc(m.title)+(chat?'</span>':'')+'</strong><span>'+esc(m.text)+'</span></span>'+extra+
+  (peek?'<span class="mailPeek">のぞく</span>':'');
  node.hidden=false;
  const pic=node.querySelector('canvas');
  if(pic)paintLetterPhoto(pic,portrait,true);
@@ -299,12 +314,12 @@ function letterFrame(now){
   // Show the selfie, not the third paw in a burst.
   const top=fresh.find(m=>m.source==='cat'&&m.data.scene)||fresh.find(m=>m.source==='peer')||fresh.at(-1);
   observedSeq=box.seq;
-  if(top&&!liveLetter&&now>=quietUntil)waitingLetter=top.seq;
+  if(top&&(!liveLetter&&now>=quietUntil||workDesk(s)&&['cat','peer'].includes(top.source)))waitingLetter=top.seq;
  }
  if(!waitingLetter||liveLetter)return;
  const m=box.items.find(m=>m.seq===waitingLetter);
  if(!m||m.read||m.day<s.day-1||m.day<s.day&&!bulletinMedia.includes(m.source)){waitingLetter=0;return}
- if(!letterRoomClear()||now<until||!workDesk(s)&&roomFeed().queue.length)return;
+ if(now<quietUntil||!letterRoomClear()||now<until||!workDesk(s)&&roomFeed().queue.length)return;
  waitingLetter=0;quietUntil=now+7000;
  showLetterBanner(m,now);
 }

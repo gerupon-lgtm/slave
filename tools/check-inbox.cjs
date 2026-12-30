@@ -10,6 +10,12 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
  const errors=[];p.on('pageerror',e=>errors.push(e.stack));
  const inspect=fn=>p.evaluate(fn);
  const tick=ms=>p.clock.runFor(ms);
+ // The game sets up the sample after decoding its sprites. Do not advance
+ // the virtual clock until the tab has entered the actual trial.
+ const loadTrial=async url=>{
+  await p.goto(url,{timeout:60000});
+  await p.locator('footer bdi').filter({hasText:'試遊'}).waitFor({state:'attached'});
+ };
  const shot=async name=>{
   if(process.env.INBOX_SHOTS)await p.screenshot({path:path.join(process.env.INBOX_SHOTS,name+'.png'),animations:'disabled'});
   assert.deepEqual(errors,[]);
@@ -28,9 +34,9 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
   await p.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
   const time=new Date('2026-04-06T07:00:00+09:00');
   await p.clock.install({time});await p.clock.pauseAt(new Date(+time+5000));
-  await p.goto('http://localhost/?morning=office&camera=none',{timeout:60000});await tick(270);
+  await loadTrial('http://localhost/?morning=office&camera=none');await tick(270);
   await inspect(()=>{
-   settings.sound=false;s.work.sales.week=0b01010;workBegin(s,true);salesPlan(s);workAdvance(s,585);
+   settings.sound=false;s.work.sales.week=0b01010;workBegin(s,true);salesPlan(s);workAdvance(s,catSelfieAt(s));
    roomFeed().morning=true;until=0;hud();draw(s);
   });
   await tick(450);
@@ -87,7 +93,7 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
   assert.deepEqual(await status(),[false,0,0,'',true]);
   assert(await inspect(()=>workLunch(s)&&!document.querySelector('.chatRisk')));
   await tap('phoneClose');
-  await p.goto('http://localhost/?morning=home');await tick(240);
+  await loadTrial('http://localhost/?morning=home');await tick(240);
   await inspect(()=>{
    s.work.sales.week=0b01010;workBegin(s,true);salesPlan(s);workAdvance(s,600);
    roomFeed().morning=true;until=0;catSelfie(s);hud();draw(s);
@@ -105,11 +111,11 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
   assert.match(await p.locator('#popup').innerText(),/そこにいるじゃん/);
   await tap('phoneClose');
   for(const hobby of ['read','puzzle','tv']){
-   await p.goto('http://localhost/?morning=holiday&hobby='+hobby);await tick(270);
+   await loadTrial('http://localhost/?morning=holiday&hobby='+hobby);await tick(270);
    assert.equal(await inspect(()=>holidayActive(s)&&valid(s)&&s.holidayPlay.hobby),hobby);
    await shot('holiday-'+hobby);
   }
-  await p.goto('http://localhost/?morning=office&camera=none&sample=nyain');await tick(2050);
+  await loadTrial('http://localhost/?morning=office&camera=none&sample=nyain');await tick(2050);
   assert.deepEqual(await status(),[true,1,0,'1',true]);
   await tap('#phoneTool');await fit('home-title-cat');
   assert.match(await p.locator('.titleLetter').innerText(),/写真を送信しました/);
@@ -130,9 +136,52 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
   assert.equal(await p.locator('.titleLetter').count(),0);
   await tap('phoneChat');await tap('nycat');await fit('apps-to-cat');
   assert.equal((await status())[1],0);
+  // A single-row header has no empty second row. Exercise both links as
+  // delivered, without injecting a letter or advancing the work clock.
+  await tap('phoneClose');
+  for(const [width,height] of [[375,704],[320,568],[568,320]]){
+   await p.setViewportSize({width,height});
+   for(const place of ['office','home']){
+    const url='http://localhost/?morning='+place+(place==='office'?'&camera=none':'')+'&sample=nyain';
+    const label=place+'-nyain-'+width;
+    const arrive=async()=>{
+     await loadTrial(url);
+     assert.deepEqual(await inspect(()=>[started,s.inbox?.seq||0,catSelfieAt(s)-workClock(s)]),
+      [true,0,4],label+' before arrival');
+     await tick(2050);
+     assert.deepEqual(await status(),[true,1,0,'1',true],label+' arriving');
+     assert.equal(await inspect(()=>s.work.desk.office),place==='office',label+' workplace');
+     assert.match(await p.locator('#letterBanner').innerText(),/写真を送信しました/);
+     await tick(250); // let the entrance animation settle
+    };
+    await arrive();await shot(label+'-banner');
+    const geometry=await inspect(()=>{
+     const banner=$('letterBanner'),r=banner.getBoundingClientRect();
+     const controls=[...document.querySelectorAll('#top button:not(#letterBanner,#name),#roomTools button,#panel button')];
+     return {
+      visible:r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight*.28,
+      tappable:banner.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),
+      overlap:controls.filter(el=>{
+       const b=el.getBoundingClientRect();
+       return b.width&&b.height&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+      }).map(el=>el.id||el.dataset.act)
+     };
+    });
+    assert.deepEqual(geometry,{visible:true,tappable:true,overlap:[]},label+' banner position');
+    assert(await inspect(()=>[...document.querySelectorAll('#letterBanner .mailText>*')]
+     .every(el=>el.scrollWidth<=el.clientWidth+1)),label+' sender and photo message fit');
+    await p.clock.fastForward(4100);await tick(64);
+    assert.deepEqual(await status(),[false,1,0,'1',true],label+' ignored');
+    assert(await p.locator('#letterBanner').isHidden(),label+' timed out');
+    await arrive();await tap('#letterBanner');
+    assert(await inspect(()=>popup.open&&!!document.querySelector('.chatWindow .chatPic')&&
+     !!document.querySelector('.chatRisk')&&s.work.desk.risk>0&&!unreadLetters(s).length&&valid(s)),label+' opened at work');
+    await fit(label+'-chat');await tap('phoneClose');
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS NYAIN without camera, opening at work vs lunch, zoom + reply, timeout, swipe, badge, SNS and NYASA');
  }catch(e){
-  console.error(errors,await inspect(()=>[menu,waitingLetter,letterRoomClear(),s.inbox?.seq,problem,document.querySelector('#popup[open]')?.innerText?.slice(0,220)]).catch(()=>null));throw e;
+  console.error(errors,await inspect(()=>[menu,waitingLetter,letterRoomClear(),s.inbox?.seq,problem,workClock(s),s.work&&catSelfieAt(s),s.work?.phase,lastPetCheck,document.querySelector('#popup[open]')?.innerText?.slice(0,220)]).catch(()=>null));throw e;
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

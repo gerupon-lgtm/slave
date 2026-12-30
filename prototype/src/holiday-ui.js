@@ -15,7 +15,37 @@ function holidayView(a){
  if(!holidayViews.has(a))holidayViews.set(a,{t:0,pick:-1,drag:null,point:null});
  return holidayViews.get(a);
 }
-function holidayFrame(dt){holidayView(s.holidayPlay).t+=dt}
+const tvSeat={x:128,y:231};
+// Approach the lower corner diagonally so a crossing doesn't pop the
+// owner's head out from behind the set.
+function tvFloor(x){return clamp(x+11,132,176)}
+// Keep the broadcast running while the owner walks. Only the destination
+// belongs to this scene, so no tap can trigger a dish, door or desk action.
+function tvWalk(a,u,x,y,sit=false){
+ if(!a.standing){
+  if(sit)return;
+  s.p={...tvSeat};delete s.house.seated;a.standing=true;
+ }
+ u.sit=sit;
+ u.destination=sit?tvSeat:{x:clamp(x,26,335),y:clamp(y,tvFloor(x),298)};
+}
+function holidayFrame(dt){
+ const a=s.holidayPlay,u=holidayView(a);u.t+=dt;
+ if(a.hobby!=='tv')return;
+ const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+ const dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
+ if(dx||dy){
+  const p=a.standing?s.p:tvSeat;
+  tvWalk(a,u,p.x+dx*8,p.y+dy*8);
+ }
+ if(u.destination){
+  if(walk(s.p,u.destination,144,dt)){
+   u.destination=null;
+   if(u.sit)delete a.standing;
+  }
+  s.p.y=Math.max(tvFloor(s.p.x),s.p.y);
+ }
+}
 function holidayMenu(){
  const blocked=recording?'撮影が終わったら、のんびりしよう。':
   s.guests?.bell||hasPackage(s,'bell')?'玄関のチャイムが鳴っている。':
@@ -45,7 +75,7 @@ function holidayAdvanceRoom(){
 }
 function holidayExit(){
  const a=s.holidayPlay;
- holidayViews.delete(a);a.phase='';a.invite='';
+ holidayViews.delete(a);a.phase='';a.invite='';delete a.standing;
  lastPanel='';until=0;keys.clear();pendingTap=null;press=null;
  $('topControls').inert=false;
 }
@@ -64,7 +94,7 @@ function holidayAction(id){
   return holidayAdvanceRoom();
  }
  if(id==='read'&&a.hobby==='read'){
-  a.page='end';holidayViews.delete(a);save();return;
+  a.page='end';save();return;
  }
  if(id==='clean'&&a.phase==='evening'&&a.mess){
   a.phase='tidy';holidayViews.delete(a);save();return;
@@ -111,7 +141,10 @@ function holidayPointer(e,kind){
  const hit=spots=>spots.findIndex(([x,y])=>Math.hypot(x-pt.x,y-pt.y)<35);
  if(kind==='down'){
   if(u.drag!==null)return;
-  if(a.phase==='tidy'){
+  if(a.hobby==='tv'){
+   const beside=Math.hypot(holidayCatX(a,u.t)-pt.x,224-pt.y)<32||Math.hypot(tvSeat.x-pt.x,tvSeat.y-pt.y)<24;
+   if(beside||pt.y>=106)tvWalk(a,u,pt.x,pt.y,beside);
+  }else if(a.phase==='tidy'){
    const i=hit(holidaySpots);
    if(i>=0&&!(a.tidy&(1<<i))){
     u.pick=i;u.drag=e.pointerId;stage.setPointerCapture(e.pointerId);
@@ -136,6 +169,8 @@ function holidayText(v,a,u){
  if(a.invite&&noon)return 'あれ？　'+v.name+'が'+({ball:'ボール',karuta:'絵札',dojo:'しおり',puzzle:'ピース',plane:'翼'})[a.invite]+'をくわえてきた。';
  if(a.hobby==='tv'){
   if(holidayAd(a,u.t))return holidayClip(v,a)[1];
+  if(a.standing&&settings.hints!==false)return 'テレビはつけたまま。\n猫をタップすると、隣に座ります。';
+  if(u.t>=5.8&&u.t<10&&settings.hints!==false)return 'テレビを見ながら、床をタップで移動。';
   if(noon)return 'リモコンを踏んだのは誰？\n猫の番組のときだけ、正座。';
   return holidayFeature(v)?'あれ？　うちの動画だ！':'タワーより、空き箱が人気らしい。';
  }
@@ -159,7 +194,7 @@ function holidayHud(){
  if(lastPanel===key)return;
  lastPanel=key;
  panel.setAttribute('data-scene','holiday');
- stage.setAttribute('aria-label',label+'。'+message);
+ stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
  const button=(id,text,style='')=>btn('holiday-'+id,text,style);
  let extra='';
  if(clean)extra=button('pick',u.pick<0?'１つ持つ':'元に戻す','mint');
