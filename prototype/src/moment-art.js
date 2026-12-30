@@ -908,7 +908,7 @@ function wormPose(s){
   g.rotate(1.57*sit-tilt+.07*sit);
 
   // Anchor the chin at the neckline as the seated head comes forward.
-  const portrait=1+.45*seated;
+  const portrait=1+.35*seated;
   g.translate(-15*(portrait-1),0);
   g.scale(portrait,portrait);
   restingHead(u,1-sit,nod>.76,0,sit,nod,walk);
