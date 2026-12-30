@@ -1,7 +1,13 @@
-// Show one compact link to the latest unread item for this application.
+// Public topics distributed by NYAIN also appear in the SNS app, but retain
+// one original letter. Private conversations stay inside NYAIN.
+function socialBulletin(m){
+ return bulletinMedia.includes(m.source)||m.data?.kind==='trend'&&!m.data.peer;
+}
 function bulletinLatest(nyasa=false){
- const letter=unreadLetters(s).find(m=>nyasa?m.source==='nyasa':bulletinMedia.includes(m.source));
- return letter?btn('inbox-open-'+letter.seq,'<span>未読</span><span>'+esc(letter.text)+'</span> ›','briefLatest'):'';
+ const letter=unreadLetters(s).find(m=>nyasa?m.source==='nyasa':socialBulletin(m));
+ if(!letter)return '';
+ const source=nyasa?'':'<small>'+esc(letter.title)+'</small>';
+ return btn('inbox-open-'+letter.seq,'<span>未読</span><span>'+source+esc(letterSummary(letter))+'</span> ›','briefLatest');
 }
 // Route back to the exact source. Letters contain identifiers, not copies of
 // the media; always check visibility and ownership again when a page opens.

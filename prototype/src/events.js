@@ -583,7 +583,8 @@ function loop(now){
   showSaveConflict();last=0;requestAnimationFrame(loop);return;
  }
  if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}
- if(!trial&&started&&!fromTitle&&!document.hidden&&!blocked)calendarFrame(now);
+ const livingDay=(!trial&&started&&!fromTitle)||lifeReplay();
+ if(livingDay&&!document.hidden&&!blocked)calendarFrame(now);
  if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}
  if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
@@ -603,14 +604,14 @@ function loop(now){
   if(typeof holidayFrame==='function'&&holidayActive(s)){
    holidayFrame(dt);syncMusic();drawLive(now);hud();requestAnimationFrame(loop);return;
   }
-  if((!trial&&started||trial&&currentCheck?.id.startsWith('job-'))&&typeof workFrame==='function'&&workFrame(dt)){
+  if((livingDay||trial&&currentCheck?.id.startsWith('job-'))&&typeof workFrame==='function'&&workFrame(dt)){
    if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}
    if(workDesk(s)&&!workLunch(s))unlockSongs('office');
    syncMusic();
    if(now-savedAt>2500){save();savedAt=now}
    drawLive(now);hud();requestAnimationFrame(loop);return;
   }
-  if(!trial&&started&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
+  if(livingDay&&!press&&!pendingTap&&!keys.size&&!signalDown&&!recording&&
      now>=until&&!roomFeed().queue.length&&offerQuiz(s)){
    tapSeries=null;sound(830);save();
   }

@@ -10,9 +10,18 @@ function noticeLinks(v){
  const unread=phoneNotices(v).some(x=>x.fresh);
  return btn('notice-list','🔔 お知らせ'+(unread?'　・新着':''),'link');
 }
+// There is one income notice, updated only on a positive payment. Following
+// days without a payment must not redirect it to an unrelated zero.
+function latestSocialDeposit(v){
+ return v.finance?.reports?.findLast(r=>r.coins>0);
+}
 function noticeText(key){
  if(key==='courier')return 'シロネコ急便　'+parcelForecast(s)+'にお届け予定';
  if(key==='slip')return 'シロネコ急便　玄関に不在票があります。';
+ if(key==='income'){
+  const r=latestSocialDeposit(s);
+  return r?'SNS入金　'+r.start.slice(5).replace('-','/')+'分 ＋'+shortCoins(r.coins)+'コイン':'SNS入金の記録は月ごとの収支へ';
+ }
  if(key==='review'){
   const h=s.work?.career?.history.at(-1);
   if(h){
@@ -23,7 +32,7 @@ function noticeText(key){
   }
  }
  if(key.startsWith('nyasa-'))return nyasaNotice(key);
- return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',income:'SNSの入金を家計簿に記録しました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
+ return {review:'営業部の査定が届きました。',nyain:'NYAINにメッセージが届きました。',social:'４種類のSNSに投稿できます。',leave:'有休が使えます。勤務予定から申請できます。',
   parcel:'シロネコ急便から荷物が届きました。',offer:'猫へのお仕事の依頼を確認できます。',mail:'事務所の受取箱にお届け物があります。',address:'管理会社から住まいのご相談です。',
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
@@ -31,7 +40,8 @@ function noticeList(){
  const mail=typeof letterList==='function'?letterList():'';
  const list=phoneNotices(s).filter(n=>!mail||!s.inbox.items.some(m=>m.bell===n.key&&(!m.read||!n.active||n.read)));
  display('notice',heading('お知らせ')+mail+
-  (list.length?list.map(x=>btn('notice-read-'+x.key,(x.active?'':'終了　')+(x.read?'':'未読　')+noticeText(x.key),x.active?'mint':'')).join(''):mail?'':'<p>新しいお知らせはありません。</p>')+
+  (list.length?'<h3 class="noticeGroup">暮らしの案内</h3>'+list.map(x=>btn('notice-read-'+x.key,
+   (!x.active?'終了　':x.read?'確認済み　':'')+noticeText(x.key),x.active&&!x.read?'mint':'')).join(''):mail?'':'<p>新しいお知らせはありません。</p>')+
   '<small>ひと言の案内は「設定と保存」で切り替えられます。</small>'+
   row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
  if(typeof drawLetterFaces==='function')drawLetterFaces();
@@ -44,10 +54,14 @@ function noticeAction(id){
  const i=s.notices?.list.findIndex(item=>item.key===id.slice(12)),x=s.notices?.list[i];
  if(!x)return noticeList();
  if(!x.read&&!financeCommit(v=>{const item=v.notices.list[i];item.fresh=false;item.read=true}))return;
+ if(x.key==='income'){
+  const receipt=latestSocialDeposit(s);
+  return receipt?cashReports(receipt):cashMonths();
+ }
  const awards=x.key==='review'&&s.work?.career&&careerHonors(s.work.career.history);
  display('notice',heading('お知らせの内容')+'<p>'+(x.active?'':'終了　')+noticeText(x.key)+'</p>'+
   (awards?btn('work-honors-'+(s.work.career.history.length-1),'賞状を見る　'+awards.titles[0]+'　›'):'')+
-  (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='income'?btn('cash-reports','入金を確認する','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
+  (x.key==='review'?btn('work-reviews','業績と査定を見る','mint'):x.key==='nyain'?btn('phoneChat','NYAINを開く','mint'):x.key==='parcel'?btn('goods-orders','注文したものを見る'):x.key==='social'?socialLinks(s):x.key==='offer'?btn('offer-menu','猫のお仕事'):x.key==='mail'?btn('fan-menu','事務所の受取箱'):x.key==='address'?btn('privacy-menu','相談内容を確認する'):
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'||x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
   (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+
@@ -69,17 +83,20 @@ function idleRoomTip(text,topic){
   !mealInProgress(s)&&!s.diary.stamp&&s.diary.jobs.length===jobs&&
   (!topic||settings.hints!==false&&s.notices?.list.some(x=>x.key===topic&&x.active&&!x.read)));
 }
+function firstPostHint(){
+ return s.day===1&&!s.social?.posts?.length&&settings.hints!==false;
+}
 function calendarFrame(now){
  if(!s.gameStart||readingResume(s)||popup.open&&['tutorial','compare','backup','restore','load','saveError','naming'].includes(menu))return;
  let changed=false;
  const post=$('firstPost');
- if(firstLine&&s!==calendarHome){firstLine=0;secondLine=0;if(post)post.hidden=true}
+ if(firstLine&&(s!==calendarHome||!firstPostHint())){firstLine=0;secondLine=0;if(post)post.hidden=true}
  if(firstLine&&now>=firstLine){
   if(post)post.hidden=true;
   firstLine=0;secondLine=0;
  }else if(secondLine&&now>=secondLine){
   secondLine=0;
-  if(!popup.open&&now>=until&&s.scene==='room'&&canVisit(s)&&!s.target)announceRoom('バズったら、夢の猫御殿……。',3);
+  if(!popup.open&&now>=until&&s.scene==='room'&&canVisit(s)&&!s.target)announceRoom('バズったら、夢の猫御殿……。',3,firstPostHint);
  }
  if(s!==calendarHome||now>=calendarCheck){
   calendarHome=s;calendarCheck=now+1000;
@@ -132,7 +149,7 @@ function calendarFrame(now){
     const topic=!settling&&dailyNotice(s,settings.hints!==false);
     if(topic==='social'){
      if(post&&s.meal!=='empty'&&!(lessons()&skipHints)){post.hidden=false;post.classList?.add('socialLit')}
-     announceRoom('４つのSNS、どれに投稿しようかな。',3);
+     announceRoom('４つのSNS、どれに投稿しようかな。',3,firstPostHint);
      firstLine=now+6400;secondLine=now+3100;
     }else if(topic==='review')announceRoom(noticeText(topic),4);
     else if(topic)idleRoomTip(noticeText(topic),topic);

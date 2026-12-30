@@ -22,6 +22,22 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
  }
  {
   const v=breakfast();
+  for(const kind of ['food','toy','pet']){assert(complete(v,kind,5));v.diary.stamp=null}
+  const d=v.diary;
+  assert.equal(progress(d).filled,18);
+  assert(complete(v,'hold',5));assert(d.stamp.up);
+  d.stamp.t=stampBeat(d.stamp,1);
+  const a=holidayChoose(v,()=>0);a.hobby='sketch';a.mess=false;
+  assert.equal(holidayAdvance(v),'noon');assert(!canStamp(v));
+  assert.equal(holidayAdvance(v),'evening');assert(!canStamp(v));
+  a.phase='';
+  assert(canStamp(v));assert.equal(d.stamp.t,rankBeat(d));
+  const frame=stampFrame(d,progress(d));
+  assert(frame.finished);assert.equal(frame.rank.filled,4);
+  watchDiary(v,stampDuration(d)+1);assert(!d.stamp);assert.equal(progress(d).points,24);
+ }
+ {
+  const v=breakfast();
   const a=holidayChoose(v,()=>0);a.book=4;a.mess=true;
   const before=[workInfo(v).remaining,coinsOnHand(v),progress(v.diary).points];
   assert(holidayAvailable(v));assert.equal(holidayAdvance(v),'noon');
@@ -37,6 +53,23 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   assert(holidayPutAway(partial,2,2));assert(holidayPutAway(partial,1,1));assert.equal(partial.holidayPlay.phase,'done');
   assert.equal(partial.log.filter(x=>x.includes('下僕のお昼ごはん')).length,1);
   const damaged=copy(partial);damaged.holidayPlay.book=100;restoreHolidayPlay(damaged);assert(!damaged.holidayPlay);
+ }
+ {
+  for(const hobby of ['sketch','stretch','photo','song'])for(const reply of ['join','watch']){
+   const v=breakfast(),a=holidayChoose(v,()=>0);
+   a.hobby=hobby;a.mess=false;
+   assert(!holidayTry(v));assert.equal(holidayAdvance(v),'noon');
+   const before=[v.clock,workInfo(v).remaining,coinsOnHand(v),progress(v.diary).points,JSON.stringify(v.diary.album)];
+   a.invite='dojo';assert(!holidayTry(v));a.invite='';
+   assert(holidayTry(v,()=>reply==='join'?0:.999));assert.equal(a.reply,reply);
+   const resumed=copy(v);resume(resumed,Date.now());assert(valid(resumed));
+   assert(holidayTry(resumed,()=>assert.fail('The same afternoon must keep the cat’s answer')));
+   assert.equal(resumed.holidayPlay.reply,reply);
+   assert.deepEqual([resumed.clock,workInfo(resumed).remaining,coinsOnHand(resumed),progress(resumed.diary).points,JSON.stringify(resumed.diary.album)],before);
+   assert.equal(holidayAdvance(resumed),'evening');assert(!holidayTry(resumed));
+   assert.equal(resumed.log.filter(line=>line.endsWith(holidayMemory(a))).length,1);
+   assert(valid(resumed));
+  }
  }
  {
   const v=breakfast('2027-01-02'),work=breakfast('2027-01-05');

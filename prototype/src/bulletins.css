@@ -40,3 +40,9 @@
 #popup.inPhone button.briefLatest{display:flex;align-items:center;margin:4px 0;padding:5px 8px;gap:7px;text-align:left;background:#f2fcf5;color:#10675d;border-color:#23776c;box-shadow:none;font-size:14px}
 #popup.inPhone button.briefLatest>span:first-child{background:#ad443c;color:white;padding:3px 5px;border-radius:6px;flex-shrink:0;font-size:12px}
 #popup.inPhone button.briefLatest>span+span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:auto}
+#popup.inPhone button.briefLatest small{font-size:11px;line-height:1.1;color:#356a65}
+#popup.inPhone .socialGrid button.weeklyChannel{background:#d7f0e2;border-color:#14685c}
+#popup.inPhone .weeklyChannel b::after{content:"話題";display:inline-block;font-size:11px;border-radius:4px;background:#14685c;color:white;padding:1px 4px;margin-left:4px;vertical-align:2px}
+@media(max-width:370px),(max-height:520px) and (orientation:landscape){
+ #popup.inPhone .weeklyChannel b::after{display:none}
+}

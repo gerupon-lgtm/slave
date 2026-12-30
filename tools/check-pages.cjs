@@ -462,7 +462,7 @@ async function check(url) {
       await page.reload();
       await page.locator('#popup').getByText(/うみと暮らす、2日目/).waitFor({timeout:10000});
       await action(page,'continue');
-      await page.locator('#panel [data-act="day"]:enabled').filter({hasText:'翌日へ'}).waitFor({timeout:10000});
+      await page.locator('#panel [data-act="day"]:enabled').filter({hasText:'振り返る'}).waitFor({timeout:10000});
       await tap('day');
       await action(page,'skipMeal');
       await page.locator('#popup').getByText(/食事を見送って、3日目/).waitFor({timeout:5000});

@@ -68,7 +68,7 @@ function jigKit(a){
 }
 function cartonStart(v){if(!boxAvailable(v))return false;jigStart(v,cartonKit.length,'carton')}
 const paperBall={x:78,y:164};
-const rolledPaper=new WeakSet(),chasePreview=new WeakSet();
+const rolledPaper=new WeakSet(),chasePreview=new WeakSet(),planeManualRead=new WeakSet();
 function roofBlocked(a){return a.phase==='inside'&&a.t<3.8}
 // Only a new small tower shipment can open the workbench. Goods are booked
 // before delivery, so goods.tower by itself cannot distinguish a kit from furniture.
@@ -222,6 +222,7 @@ function jigBegin(a){
 }
 function jigPhase(a,phase){
  if(!['watch','away','sleep','spectate'].includes(phase))jigSelections.delete(a);
+ if(a.phase==='manual')planeManualRead.add(a);
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
 }
 function jigCanMove(a){return ['watch','spectate','sleep','away','carry','inside','manual'].includes(a.phase)}
@@ -343,6 +344,8 @@ function jigReturn(a){
 }
 function jigDown(a,pt,ms,random=Math.random){
  if(!jigCanMove(a)||jigHands.has(a))return;
+ // After the first reaction, leave the assembly hint in place between moves.
+ if(a.phase==='manual')planeManualRead.add(a);
  a.notice=0;
  if(roofBlocked(a)&&a.t>=1&&a.t<3.1&&dist(pt,paperBall)<36){
   // Only rolling the paper can trigger a chase, at most once per round.

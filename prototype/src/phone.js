@@ -133,7 +133,7 @@ function phoneHome(all){
  const messages=typeof unreadLetters==='function'?unreadLetters(s):[];
  const count=messages.length||phoneNotices(s).filter(x=>x.fresh).length;
  function tile([key,label],note=''){
-  const dot=messages.some(m=>letterApp(m)===key)||key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
+  const dot=messages.some(m=>letterApp(m)===key||key==='social-menu'&&socialBulletin(m))||key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
    key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read;
   return btn(key,phoneIcon(key)+'<span>'+label+'</span>'+(note?'<small>'+note+'</small>':''),'appTile'+(dot?' dot':''));
  }
@@ -149,7 +149,7 @@ function phoneHome(all){
    Array.from({length:9},(_,i)=>'<rect x="'+(i%3*8+1)+'" y="'+(Math.floor(i/3)*8+1)+'" width="6" height="6" rx="1.3"/>').join('')+'</svg>';
   body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption(messages.length>0)+'</div>'+
    '<div class="phonePair">'+tile(phoneApps.find(a=>a[0]==='work-menu'),phoneWorkToday())+
-    tile(phoneApps.find(a=>a[0]==='notice-list'),count?(messages.length?'未読 ':'新着 ')+count+'件':'新着なし')+'</div>'+
+    tile(phoneApps.find(a=>a[0]==='notice-list'),count?(messages.length?'受信箱　未読'+count+'件':'暮らしの新着'+count+'件'):'新着なし')+'</div>'+
    btn('phoneAll',grid+'すべてのアプリ<i class="phoneChevron"></i>','openApps');
  }
  display('phoneHome',heading(all?'すべてのアプリ':'下僕のスマホ')+dates+body,{all});
@@ -205,7 +205,7 @@ function formatPhone(k,route){
  const eligible=phoneScreens.has(k)||k==='guestName'&&phoneSheet?.menu==='guestBook';
  // The frame supplies the close button. Keep it on pages opened from the
  // phone in a trial, while leaving directly opened event panels standalone.
- const trialPhone=trial&&(k==='phoneHome'||phoneSheet?.owner===s);
+ const trialPhone=trial&&(k==='phoneHome'||phoneSheet?.owner===s||lifeReplay());
  const on=eligible&&(deskExample||trialPhone||!trial&&(s.gameStart||k.startsWith('phone'))&&!fromTitle);
  popup.classList.toggle('inPhone',!!on);
  if(!on||!popup.open||s.relocation||k==='phoneHome'||phoneSheet&&phoneSheet.owner!==s)resetPhone();

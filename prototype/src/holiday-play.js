@@ -9,8 +9,24 @@ const holidayBooks=[
  ['猫に好かれる距離感','ときにはひとりの時間を。','読んでる間に、ひとり大運動会！','tidy']
 ];
 const holidayInvites={puzzle:'パズルを始める',plane:'飛行機を作る',ball:'ラリーに挑戦',karuta:'カルタで遊ぶ',dojo:'道場で勝負'};
+const holidayPastimes={
+ sketch:['耳を描く','そのまま、ちょっとだけ……。','片耳を描いたところで、ごろん。','おっ、今日は動かない。'],
+ stretch:['腕を伸ばす','肩もこったし、ひと伸び。','そこに寝たら、これ以上伸ばせないよ。','……先生、見てるだけですか？'],
+ song:['鼻歌を録音する','いいメロディー、思いついた。','今の「にゃ」、もう一回！','録音を始めたら、急に静かに。'],
+ photo:['写真を選ぶ','同じ顔の写真が２枚。どっちにしよう。','選んだほうに、おしりが……。','写真と同じ顔で、こっちを見てる。']
+};
+// The owner may try again. The cat keeps its own idea for this afternoon.
+function holidayTry(v,roll=Math.random){
+ const a=v.holidayPlay;
+ if(!holidayActive(v)||a.phase!=='noon'||a.invite||!Object.hasOwn(holidayPastimes,a.hobby))return false;
+ if(!a.reply)a.reply=roll()<.6+.003*traitValue(v,'play')?'join':'watch';
+ return true;
+}
 function holidayToday(v){
  return !!v.work&&workRest(v.work)&&!['off','return'].includes(v.fire?.mode);
+}
+function holidayMorning(v){
+ return v.gameStart&&v.day>1&&v.age<7.4&&v.meal==='empty'&&v.scene==='room'&&holidayToday(v)&&workClock(v)<465;
 }
 function holidayAvailable(v){
  return holidayToday(v)&&v.meal==='done'&&workClock(v)<1020&&!v.intro;
@@ -30,6 +46,7 @@ function restoreHolidayPlay(v){
  if(!valid||a.hobby==='quiet'&&a.phase||a.phase==='noon'&&!a.noon||['evening','tidy','done'].includes(a.phase)&&!a.evening)delete v.holidayPlay;
  else if(a.day!==v.day||!holidayToday(v)||!holidayActive(v))a.phase='';
  if(a&&a.standing!==undefined&&(a.hobby!=='tv'||!a.phase||a.standing!==true))delete a.standing;
+ if(a?.reply!==undefined&&(!a.noon||!Object.hasOwn(holidayPastimes,a.hobby)||!['join','watch'].includes(a.reply)))delete a.reply;
 }
 function holidayResting(v){
  return holidayToday(v)&&v.age<(v.house.inviteQuietUntil||0);
@@ -102,6 +119,7 @@ function holidayAdvance(v,roll=Math.random){
   if(type==='noon')return holidayAdvance(v,roll);
   return 'quiet';
  }
+ if(typeof tuckAwayStamp==='function')tuckAwayStamp(v.diary);
  if(type==='noon'){
   // The invitation is an option, not a game start. Respect the same
   // experience gate as あそぶ for games that have to be discovered first.
@@ -119,6 +137,9 @@ function holidayFeature(v){
 }
 function holidayMemory(a){
  if(a.hobby==='read'&&a.mess)return '猫が本を運んできた。読んでいる間に、ひとり大運動会！';
+ if(a.reply==='watch')return ({sketch:'じっとしてくれた。両耳が、同じ紙に描けた。',stretch:'先生は座ったまま。生徒だけ、いい汗をかいた。',
+  song:'録音を止めた途端、「にゃ」。',photo:'写真を１枚選ぶうちに、同じ顔の写真が増えた。'})[a.hobby];
+ if(a.reply==='join'&&a.hobby==='photo')return 'おしりの下の１枚が、今日のお気に入り。';
  return ({read:'猫のおすすめの本を、ふたりで２行読んだ。',puzzle:'運んできた１枚を、また持っていった。',plane:'飛行機より、部品の入っていた箱が気になる。',
   tv:'猫番組のときだけ、ふたりで正座。',photo:'写真を１枚選ぶうちに、同じ顔の写真が増えた。',sketch:'寝返りのたびに描き直した。右耳と左耳が別の紙。',
   song:'録音のたびに「にゃ」。一緒に歌った。',stretch:'手を伸ばすたびに、その先へ寝転がる。'})[a.hobby];

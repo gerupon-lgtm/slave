@@ -149,6 +149,7 @@ function startQuiz(s,forced='',random=Math.random,topic=''){
 }
 function offerQuiz(s,random=Math.random){
  if(s.day<2||s.quizInvite||s.guests?.bell||s.playHint)return false;
+ if(typeof holidayResting==='function'&&holidayResting(s))return false;
  if(s.quiz||!freeRoom(s)||s.relocation||s.thrill||s.intro||s.action||s.target||s.chore||
     s.life.phase!=='rest'||s.holding||s.cue||s.house.dodge||s.house.flehmen||
     s.diary.stamp||s.diary.discovery||s.greeting<2.5)return false;

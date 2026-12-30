@@ -31,6 +31,9 @@ function tvWalk(a,u,x,y,sit=false){
 }
 function holidayFrame(dt){
  const a=s.holidayPlay,u=holidayView(a);u.t+=dt;
+ if(u.meowAt!==undefined&&u.t>=u.meowAt){
+  delete u.meowAt;touchSound('meow');
+ }
  if(a.hobby!=='tv')return;
  const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
  const dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
@@ -47,10 +50,15 @@ function holidayFrame(dt){
  }
 }
 function holidayMenu(){
+ if(s.quizInvite&&!recording&&!s.guests?.bell&&!hasPackage(s,'bell')&&!debris(s.kitchen)){
+  return display('holiday',heading(esc(s.name)+'からのお誘い')+
+   btn('holiday-quiz','しぐさクイズに挑戦する','mint')+btn('holiday-pass','今はいい')+
+   btn('holiday-review','今日を振り返る')+btn('back','部屋に戻る','link'));
+ }
  const blocked=recording?'撮影が終わったら、のんびりしよう。':
   s.guests?.bell||hasPackage(s,'bell')?'玄関のチャイムが鳴っている。':
   debris(s.kitchen)?'台所に落ちたものを拾ってからにしよう。':
-  s.quizInvite||dojoOffer(s)?'先に、遊びのお誘いに返事をしよう。':
+  dojoOffer(s)?'部屋に戻って、遊びのお誘いに返事をしよう。':
   pendingDeliveries(s).length?'先に、届いた荷物を確認しよう。':
   !holidayEligible(s)?'今の用事が終わったら、のんびりしよう。':'';
  display('holiday',heading('お休み、どう過ごす？')+
@@ -82,12 +90,24 @@ function holidayExit(){
 function holidayAction(id){
  if(menu==='holidayStop'&&id==='meeting')return offerCurrent();
  if(menu==='holiday'){
+  if(id==='quiz'&&s.quizInvite){close();return activate('join-quiz')}
+  if(id==='pass'&&s.quizInvite){
+   delete s.quizInvite;s.house.inviteQuietUntil=s.age+12;
+   save();return holidayMenu();
+  }
   if(id==='review')return reflection();
   if(id==='next'&&!recording)return holidayAdvanceRoom();
   return;
  }
  if(!holidayActive(s)||popup.open)return;
  const a=s.holidayPlay;
+ if(id==='try'){
+  const u=holidayView(a);
+  if(u.triedAt!==undefined&&u.t<u.triedAt+1.5||!holidayTry(s))return;
+  u.triedAt=Math.max(1.36,u.t);
+  if(a.hobby==='song'&&a.reply==='join')u.meowAt=u.triedAt+.55;
+  save();hud();return;
+ }
  if(id==='room'){holidayExit();save();draw(s);hud();return}
  if(id==='next'&&a.phase==='noon'){
   holidayExit();
@@ -175,7 +195,11 @@ function holidayText(v,a,u){
   return holidayFeature(v)?'あれ？　うちの動画だ！':'タワーより、空き箱が人気らしい。';
  }
  if(!noon)return holidayMemory(a);
- return ({photo:'同じ顔の写真が２枚。どっちにしよう。',sketch:'寝顔、今のうちに描いちゃおう。',song:'録音を始めた途端、「にゃ」。',stretch:'伸ばした腕の先に、先回り。'})[a.hobby];
+ if(!holidayPastimes[a.hobby])return '';
+ const [,intro,joined,watched]=holidayPastimes[a.hobby];
+ if(!a.reply)return intro;
+ if(u.triedAt!==undefined&&u.t<u.triedAt+.55)return ({photo:'こっちにしよう。',sketch:'まず、右耳から……。',stretch:'ぐーっと……。',song:'ふんふん、ふーん♪'})[a.hobby];
+ return a.reply==='join'?joined:watched;
 }
 function holidayHud(){
  const a=s.holidayPlay,u=holidayView(a),noon=a.phase==='noon';
@@ -188,19 +212,21 @@ function holidayHud(){
  $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
  const panel=$('panel'),say=$('say'),message=holidayText(s,a,u);
  say.classList.remove('besideCat');
- if(say.textContent!==message){say.textContent=message;fitCaption(say)}
+ const changed=say.textContent!==message;
+ if(changed){say.textContent=message;fitCaption(say)}
  panel.inert=false;panel.style.opacity='1';
  const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase].join();
+ if(changed||lastPanel!==key)stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
  if(lastPanel===key)return;
  lastPanel=key;
  panel.setAttribute('data-scene','holiday');
- stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
  const button=(id,text,style='')=>btn('holiday-'+id,text,style);
  let extra='';
  if(clean)extra=button('pick',u.pick<0?'１つ持つ':'元に戻す','mint');
  else if(done)extra=button('accept','パズルを始める','mint');
  else if(mess)extra=button('clean','自分で片づける','mint');
  else if(a.invite&&noon)extra=button('accept',a.invite==='puzzle'&&s.puzzleResume?'パズルの続きへ':holidayInvites[a.invite],'mint');
+ else if(noon&&holidayPastimes[a.hobby])extra=button('try',holidayPastimes[a.hobby][0],'mint');
  else if(a.hobby==='read'){
   const link=holidayBooks[a.book][3],title={food:'ごちそうを見る',fire:'家賃を試算する',closet:'収納を見る'}[link];
   if(noon&&a.page==='page')extra=button('read','続きを読む','mint');

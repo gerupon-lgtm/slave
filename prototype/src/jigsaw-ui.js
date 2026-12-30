@@ -52,7 +52,8 @@ function jigCaption(a){
   if(a.phase==='ready')return a.limit+'秒で8つの部品を組み立てよう。\n金色の胴体を中央へドラッグ！';
   if(a.phase==='manual'&&!h){
    if(a.notice)return '下僕「ちょっとだけ、どいてくれる？」';
-   return '下僕「今、そこ読んでたんだけど……」\n'+(a.done.length===1?'翼はどれからでも。':'')+'金色の部品を付けよう！';
+   const line=a.done.length===1&&!planeManualRead.has(a)?'下僕「今、そこ読んでたんだけど……」\n':'';
+   return line+(a.done.length===1?'翼はどれからでも。':'')+'金色の部品を付けよう！';
   }
   if(a.phase==='lunge')return '下僕「それ、飛行機の部品！」';
   if(a.phase==='won')return 'すりすり。下僕「機長、乗れませんよ？」';
@@ -424,7 +425,8 @@ function jigAction(id){
  }
  if(id==='jig-crafts'){
   if(!popup.open&&s.jigsaw&&s.jigsaw===craftBoard&&s.jigsaw.phase==='ready'){
-   leaveScene();save();hud();
+   // A modal pauses the render loop. Replace the board before opening it.
+   leaveScene();craftBoard=null;save();draw(s);hud();
   }else if(!['playMenu','jigRecords','goodsConfirm','goodsItem','goodsStore'].includes(menu))return true;
   if(freeRoom(s))craftMenu();
   return true;

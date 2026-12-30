@@ -144,7 +144,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  // The meal status explains both disabled controls, including the next-day button.
  const eatingPanel=$('panel').innerHTML;
  assert.match(eatingPanel,/data-act="food" disabled>.*食事中<\/button>/);
- assert.match(eatingPanel,/data-act="day" disabled>翌日へ<small>食事中<\/small>/);
+ assert.match(eatingPanel,/data-act="day" disabled>振り返る<small>食事中<\/small>/);
  assert.equal(eatingPanel.match(/食事中/g)?.length,2);
  activate('day');assert(!popup.open);assert.equal(s.log.filter(line=>line.includes('ご飯を出した')).length,1);
  activate('desk');run(110);assert.equal(s.meal,'call');pause();let val=s.wait;run(150);

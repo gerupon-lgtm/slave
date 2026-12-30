@@ -148,11 +148,55 @@ function holidayCatX(a,t){
  return a.phase==='done'?208:a.hobby==='read'&&a.mess&&a.phase==='evening'?175+92*Math.sin(t*3.8):
   296-94*smooth(t,0,1.36);
 }
+// Both pages live in the scene. Picking a print never changes the album.
+function holidayPages(v,a,elapsed){
+ const photo=a.hobby==='photo',both=a.reply==='watch';
+ for(let i=0;i<2;i++){
+  const sx=108+i*42;
+  block(sx-19,241,39,46,cream);
+  if(photo){
+   r(sx-15,245,31,29,'#e5b886');cat(sx,272,0,.224,false,ageOf(v));
+   if(i&&elapsed>=0)shape([sx+4,279,sx+7,282,sx+13,276],null,'#106454',2);
+  }else{
+   r(sx-14,278,21,2,'#cba97a');r(sx-14,282,13,1,'#cba97a');
+   if(elapsed>=0){
+    const rightPage=both?0:1;
+    for(const side of [-1,1]){
+     if(side<0?i!==0:i!==rightPage||elapsed<.7)continue;
+     g.save();g.translate(sx,0);g.scale(side,1);
+     shape([0,258,5,258,12,250,12,263,14,266,12,272,5,275,0,275],null,'#635467',1.6);
+     shape([3,266,6,268,9,266],null,'#635467',1.6);r(0,270,2,2,'#cd786d');
+     g.restore();
+    }
+    if(!i&&elapsed<.7){
+     const px=sx-12+12*smooth(elapsed,0,.7);
+     shape([px,257,px+10,241],null,ink,5);shape([px+2,254,px+10,241],null,gold,3);
+    }
+   }
+  }
+ }
+}
+function holidayStretch(v,elapsed){
+ // Draw the resting owner without the right sleeve, then the raised arm.
+ g.save();g.beginPath();g.rect(80,150,96,95);g.rect(147,184,24,36);g.clip('evenodd');
+ seatedOwner(128,231,false,ownerGender(v));g.restore();
+ oval(150,218,12,14,'#374978');block(142,227,17,9,shirt.stripe);r(144,231,13,2,'#e6954c');
+ const reach=smooth(elapsed,0,.45);
+ const x=156+26*reach,y=208-13*reach;
+ limb(149,190,x,y,7,shirt.blue);
+ oval(x,y,6,6,shirt.skin);
+}
 function drawHolidayRoom(v){
  const a=v.holidayPlay,u=holidayView(a),t=u.t;
- const noon=a.phase==='noon',tv=a.hobby==='tv',walk=t<1.36;
+ const noon=a.phase==='noon',tv=a.hobby==='tv';
+ // On resume, show the settled pose. Only the tap starts the short animation.
+ const played=a.reply||!noon&&Object.hasOwn(holidayPastimes,a.hobby);
+ const elapsed=!played?-1:u.triedAt===undefined?6:t-u.triedAt;
+ const joining=elapsed>=0&&a.reply!=='watch';
+ const sit=joining&&a.hobby==='photo'?smooth(elapsed,.2,.95):0;
+ const walk=t<1.36&&elapsed<0||sit>0&&sit<1;
  const running=a.hobby==='read'&&a.mess&&a.phase==='evening';
- const x=holidayCatX(a,t),y=running?259-9*Math.abs(Math.sin(t*9)):240;
+ const x=holidayCatX(a,elapsed>=0?2:t)-52*sit,y=running?259-9*Math.abs(Math.sin(t*9)):240+29*sit;
  g.save();
  drawRoomInterior(v);
  if(a.phase==='tidy'){
@@ -168,7 +212,8 @@ function drawHolidayRoom(v){
   holidayTV(v,a,t);
  }
  if(running)for(const [i,[ix,iy]] of holidaySpots.entries())holidayTidyItem(i,ix,iy-28);
- if(!tv)seatedOwner(128,231,false,ownerGender(v));
+ if(a.hobby==='stretch'&&elapsed>=0)holidayStretch(v,elapsed);
+ else if(!tv)seatedOwner(128,231,false,ownerGender(v));
  if(a.hobby==='read'&&(!walk||!noon))holidayReading(128,231,a.page==='end');
  if(a.hobby==='puzzle'){
   block(89,245,79,39,cream);
@@ -179,23 +224,21 @@ function drawHolidayRoom(v){
   block(73,248,96,33,'#dd9553');r(78,251,85,25,'#9b573c');
   r(82,259,70,8,cream);r(145,250,9,13,cream);
  }
- if(['photo','sketch'].includes(a.hobby)){
-  for(let i=0;i<2;i++){
-   const sx=108+i*42;
-   block(sx-19,241,39,46,cream);
-   if(a.hobby==='photo'){r(sx-15,245,31,29,'#e5b886');cat(sx,272,i?8:0,.224,false,ageOf(v))}
-   else shape([sx-12,265,sx-7+i*12,249,sx+12,265],null,'#635467',2);
-  }
- }
+ if(['photo','sketch'].includes(a.hobby))holidayPages(v,a,elapsed);
  if(a.hobby==='song'){
-  block(102,237,51,25,'#acb2cc');r(106,241,26,15,'#56456c');oval(143,248,5,5,red);
+  const recording=elapsed>=0&&elapsed<2.1;
+  block(102,237,51,25,'#acb2cc');r(106,241,26,15,'#56456c');oval(143,248,5,5,recording?red:ink);
+  if(played)for(let i=0;i<7;i++){
+   const h=recording?3+Math.round(2*Math.sin(t*14+i)):1;
+   r(109+i*3,249-h,2,h*2,aqua);
+  }
   for(let i=0;i<3;i++){const mx=78+i*21,my=142+Math.sin(t*3+i)*7;oval(mx,my,5,4,cream);r(mx+3,my-14,2,14,ink)}
  }
- if(a.hobby==='stretch'){
-  limb(148,195,179,201+Math.sin(t*4)*8,7,shirt.blue);
-  oval(180,201+Math.sin(t*4)*8,6,5,shirt.skin);
- }
- if(tv&&!walk&&noon){
+ if(joining&&elapsed>.35&&['stretch','sketch'].includes(a.hobby)){
+  g.save();g.translate(x,y);g.scale(lifeSize(v),lifeSize(v));
+  wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:Math.min(elapsed+.65,2.95),right:false}});
+  g.restore();
+ }else if(tv&&!walk&&noon||sit===1||elapsed>=0&&a.reply==='watch'){
   g.save();g.translate(x,y);g.scale(roomCatScale,roomCatScale);
   seatedReader(t,1,t%4.5>4.25);g.restore();
  }else{
@@ -205,6 +248,8 @@ function drawHolidayRoom(v){
   if(a.phase==='done'||noon&&a.invite)holidayObject(a.phase==='done'?'puzzle':a.invite,x,y,frame);
   else if(noon&&walk&&a.hobby==='read')holidayObject('read',x,y,frame);
  }
- if(!running&&!a.standing&&t>1.35&&t<4.5)bubble(noon?(a.hobby==='song'?'にゃ♪':a.invite?'やる？':tv?'じーっ':'んにゃ'):'……。',x,151);
+ if(a.hobby==='song'&&!a.invite&&played){
+  if(noon&&joining&&elapsed>.55&&elapsed<2.1||!noon&&a.reply==='watch'&&t<2.1)bubble('にゃ♪',x,151);
+ }else if(!running&&!a.standing&&t>1.35&&t<4.5&&elapsed<0)bubble(noon?(a.invite?'やる？':tv?'じーっ':'んにゃ'):'……。',x,151);
  g.restore();
 }

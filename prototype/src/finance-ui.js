@@ -27,7 +27,7 @@ function overnightSummary(){
  const sns=pendingGameIncome(s),w=workInfo(s),rent=dwelling(s).rent-(w.relief||0),extra=livingBonus(s),expiry=livingExpiry(s);
  const review=w.closing?.review;
  return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>翌朝の差引　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+' コイン</strong>'+
-  '<small>給与 ＋'+w.salary+(sns?'　SNS入金予定 ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'</small>'+
+  '<small>'+(w.place==='休日'?'基本給（日割り）':'給与')+' ＋'+w.salary+(sns?'　SNS入金予定 ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'</small>'+
   (w.duty?'<small>'+(w.credit?'勤務実績 ＋１日':'今日は勤務実績の加算なし')+
    (w.promotion?'　明日から'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
   '<small>明日は'+w.tomorrow+(review?'　査定 '+review.grade+(review.recovered?'・延期１日解消':''):'')+
@@ -62,14 +62,19 @@ function cashCompare(date,rows){
    '<small>ビュー '+coinDisplay(x.social)+' ・ 謝礼 '+coinDisplay(x.offer)+'</small>'+
    (closed&&x.ahead?'<small>下僕より '+coinDisplay(x.difference)+' コイン多い！</small>':'')+'</div>').join('');
 }
-function cashReports(){
+function cashReports(deposit){
  const f=ledgerInfo(s),list=f.reports||[];
+ const reportCard=r=>'<div class="payNote"><strong>'+r.start+' の精算</strong>'+
+   '<small>＋'+coinDisplay(r.views)+' ビュー　入金 '+coinDisplay(r.coins)+'コイン</small>'+
+   (r.saved?'<small>うち振り分け '+coinDisplay(r.saved)+'コイン</small>':'')+'</div>';
+ if(deposit)return cashPage('SNSの入金',reportCard(deposit)+
+  '<p>'+gameLabel(deposit.end)+'の朝に入金済み</p>'+
+  cashBtn('reports','すべての精算を見る','mint')+cashBtn('book','家計簿を見る')+btn('notice-list','お知らせに戻る','link'));
  cashPage('SNSの反響と入金',
   (f.first||[]).map(x=>'<h3>'+x.date+'　初めて下僕の月収を超えた</h3>'+cashCompare(x.date,ledgerMonths(s))).join('')+
-  (list.length?list.slice().reverse().map(r=>'<div class="payNote"><strong>'+r.start+' の精算</strong>'+
-   '<small>＋'+coinDisplay(r.views)+' ビュー　入金 '+coinDisplay(r.coins)+'　うち振り分け '+coinDisplay(r.saved)+'</small></div>').join(''):
-   '<p>「翌日へ」で投稿の反響が届きます。</p>')+
-  (s.legacyDates?.reports?.length?'<h3>更新前の記録</h3>'+s.legacyDates.reports.slice().reverse().map(r=>'<p>'+r.start+'　入金 '+coinDisplay(r.coins)+'</p>').join(''):'')+
+  (list.length?list.slice().reverse().map(reportCard).join(''):
+   '<p>投稿の反響はゲームの翌朝に届きます。</p>')+
+  (s.legacyDates?.reports?.length?'<h3>更新前の記録</h3>'+s.legacyDates.reports.slice().reverse().map(r=>'<p>'+r.start+'　入金 '+coinDisplay(r.coins)+'コイン</p>').join(''):'')+
   cashBtn('months','月ごとの収支')+btn('social-menu','SNSへ')+cashBack());
 }
 function cashWallets(){
@@ -81,14 +86,14 @@ function cashWallets(){
 }
 function cashBook(){
  const f=ledgerInfo(s),w=workInfo(s);
- if(!trial&&s.gameStart){
+ if(s.gameStart&&(!trial||lifeReplay())){
   const report=s.social?.report;
   return cashPage('家計簿',balanceCard()+
    '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+' コイン</b></div>'+
    (moveReserve(s)?'<p>うち転居用 '+coinDisplay(moveReserve(s))+'（SNS '+coinDisplay(f.reserve.social)+'）</p>':'')+
    cashBtn('wallets','お財布の一覧・振り分け','mint')+
    row(cashBtn('mornings','お金の履歴'),cashBtn('months','月ごとの収支'))+
-   cashBtn('reports','SNSの反響と入金'+(report?'　＋'+coinDisplay(report.coins):''))+
+   cashBtn('reports','SNSの反響と入金'+(report?'　＋'+shortCoins(report.coins)+'コイン':''))+
    (typeof fireLinks==='function'?fireLinks(s):'')+btn('phone','スマホに戻る','link'),cashBook);
  }
  const boxes=f.pockets.map(p=>cashBtn('pocket-'+p.id,'<b>'+esc(p.name)+'</b><span>'+shortCoins(p.coins)+' コイン</span>'+
@@ -97,7 +102,7 @@ function cashBook(){
   '<div class="cashLine"><span>手持ち合計</span><b>'+coinDisplay(coinsOnHand(s))+'</b></div>'+
   row(btn('work-menu',w.place+' ・残り'+workTime(w.remaining),'mint'),btn('living-menu','猫の暮らし','mint'))+
   (moveReserve(s)?'<p>転居費として確保中 '+coinDisplay(moveReserve(s))+'（うちSNS '+coinDisplay(f.reserve.social)+'）。手持ちに含みます。</p>':'')+
-  (s.social?'<small>未使用のSNS収益 '+coinDisplay(availableSocial(s))+'　入金待ち '+coinDisplay(s.social.posts.reduce((n,p)=>n+BigInt(socialReward(p.channel,p.views,p.edition)-p.paid),0n))+'</small>':'')+
+  (s.social?'<small>未使用のSNS収益 '+coinDisplay(availableSocial(s))+'コイン　入金待ち '+coinDisplay(s.social.posts.reduce((n,p)=>n+BigInt(socialReward(p.channel,p.views,p.edition)-p.paid),0n))+'コイン</small>':'')+
   nyasaSummary(s)+row(socialLinks(s),nyasaLinks(s))+
   (typeof fireLinks==='function'?fireLinks(s):'')+
   companyLinks(s)+btn('watch-menu','機材と見守り')+noticeLinks(s)+
@@ -123,7 +128,7 @@ function cashMornings(day=0){
   (list.length?list.slice().reverse().map(r=>{
     const diff=coinDifference(r.after,r.before);
     return cashBtn('mornings-'+r.day,gameLabel(r.date)+'　'+r.day+'日目　'+(BigInt(diff)>0n?'＋':'')+shortCoins(diff)+'　›');
-   }).join(''):'<p>「翌日へ」で給料や家賃を精算すると、ここに記録が残ります。</p>')+
+   }).join(''):'<p>朝に精算した給料や家賃がここに残ります。</p>')+
   '<small>ゲームの直近30日分。日中の買い物や過去の記録は「全ての明細」から。</small>'+cashBack());
 }
 function cashHistory(filter='all',page=0){

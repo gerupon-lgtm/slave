@@ -27,7 +27,9 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
     const icon=['width','marginRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+parseFloat(before[k]),0);
     if(!r.width||words.left-r.left-icon<8||r.right-words.right<8||r.right>innerWidth||
        $('footInfo').getBoundingClientRect().right>r.left)issues.push('中断の余白');
-    for(const show of [visitMenu,playMenu,craftMenu,clinicMenu]){
+    const screens=[visitMenu,playMenu,craftMenu,clinicMenu];
+    if(innerWidth>innerHeight)screens.push(settingsPage,creditsScreen,songsPage,book,reflection);
+    for(const show of screens){
      show();
      const room=stage.getBoundingClientRect(),rect=popup.getBoundingClientRect();
      if(innerWidth>innerHeight&&Math.abs(room.x+room.width/2-rect.x-rect.width/2)>1)issues.push(menu+' off center');
@@ -71,6 +73,11 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   const join=page.locator('#reviewInvite button');
   await join.waitFor({state:'visible',timeout:12000});
   assert.match(await page.locator('#say').innerText(),/しぐさ、わかるかな/);
+  assert(await page.evaluate(()=>{
+   const button=$('reviewInvite').querySelector('button'),rect=button.getBoundingClientRect(),box=$('caption').getBoundingClientRect();
+   return rect.right<=box.right-5&&rect.left>=$('say').getBoundingClientRect().right&&
+    rect.top>=box.top&&rect.bottom<=box.bottom&&button.scrollWidth<=button.clientWidth;
+  }),'Quiz action must fit the sidebar next to the prompt');
   assert(await page.evaluate(()=>s.quizInvite-s.catTime>7),'Hidden invitation consumed the challenge timer');
   await join.tap();
   assert(await page.evaluate(()=>!!s.quiz&&$('reviewInvite').hidden));

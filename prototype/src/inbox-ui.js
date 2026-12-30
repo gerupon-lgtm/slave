@@ -23,7 +23,7 @@ function updateLetterBadge(device){
  const n=unreadLetters(s).length,mark=n>99?'99+':n?String(n):'';
  if((device.dataset.unread||'')===mark)return;
  device.dataset.unread=mark;
- device.setAttribute('aria-label',n?'スマホ　未読'+n+'件':'スマホ');
+ device.setAttribute('aria-label',n?'スマホ　受信箱に未読'+n+'件':'スマホ');
 }
 // Saved coat, room and age, including the first ever picture. The same set
 // of game sprites is used in the conversation and the thumbnail.
@@ -59,10 +59,19 @@ function paintLetterPhoto(canvas,scene,icon=false){
   });
  }finally{g=was}
 }
+// A saved headline is a receipt. Its wording on a subsequent week should
+// not imply the original topic is still the subject of this week's posts.
+function letterSummary(m){
+ if(m.data?.kind==='trend'&&!m.data.peer&&socialWeek(gameDate(s,m.day))!==socialWeek(gameDate(s)))
+  return '過去の話題　#'+bulletinTags[m.data.tag];
+ if(m.data?.kind==='press'&&m.data.week!==nyMonday(gameDate(s)))
+  return m.data.week.slice(5).replace('-','/')+'号　'+m.text.replace(/の今週の話題$/,'');
+ return m.text;
+}
 function letterRow(m){
  const icon=m.source==='cat'?'<canvas class="mailAvatar" width="54" height="54"></canvas>':letterIcon(m.source);
  const when=(m.day===s.day?'今日':m.day+'日目')+' '+workAt(m.at);
- return btn('inbox-open-'+m.seq,icon+'<span><strong>'+esc(m.title)+'</strong><small>'+esc(m.text)+'</small></span>'+
+ return btn('inbox-open-'+m.seq,icon+'<span><strong>'+esc(m.title)+'</strong><small>'+esc(letterSummary(m))+'</small></span>'+
   '<span class="mailDate">'+when+(m.read?'':'<b>未読</b>')+'</span>','mailRow');
 }
 function drawLetterFaces(){
@@ -73,12 +82,13 @@ function letterList(){
  const latest=inboxThreads(s);
  if(!latest.length)return '';
  const fresh=latest.filter(m=>!m.read);
- return (fresh.length?fresh:latest).slice(0,2).map(letterRow).join('')+
-  btn('inbox','受信したお知らせ　'+(fresh.length?'未読 '+fresh.length+'件':'履歴を見る')+'　›','link');
+ return '<h3 class="noticeGroup">受信箱　'+(fresh.length?'未読 '+fresh.length+'件':'未読なし')+'</h3>'+
+  (fresh.length?fresh:latest).slice(0,2).map(letterRow).join('')+
+  btn('inbox',(fresh.length>2?'ほか未読 '+(fresh.length-2)+'件　':'')+'受信履歴を見る　›','link');
 }
 function mailArchive(official=false){
  const list=inboxThreads(s,m=>!official||m.source==='official'&&!m.data?.peer);
- const label=official?'NYAIN　公式便り':'受信したお知らせ';
+ const label=official?'NYAIN　公式便り':'受信箱';
  const body=list.sort((a,b)=>Number(a.read)-Number(b.read)).map(letterRow).join('');
  display('inbox',heading(label)+(body||'<p>まだ届いていません。</p>')+
   btn(official?'phoneChat':'notice-list',official?'NYAINに戻る':'ベルのお知らせに戻る','link'),()=>mailArchive(official));
@@ -92,7 +102,7 @@ function nyainHome(){
   const latest=list.find(m=>m.source===source&&!m.data?.peer);
   const art=source==='cat'?'<canvas class="mailAvatar" width="54" height="54"></canvas>':letterIcon(source);
   const count=list.filter(m=>(m.data?.peer?'peer':m.source)===source&&!m.read).length;
-  return btn(id,art+'<span><strong>'+esc(name)+'</strong><small>'+esc(latest?.text||line)+'</small></span>'+
+  return btn(id,art+'<span><strong>'+esc(name)+'</strong><small>'+esc(latest?letterSummary(latest):line)+'</small></span>'+
     '<span class="mailDate">'+(count?'<b>未読 '+count+'</b>':'›')+'</span>','mailRow chatDoor');
  };
  display('inbox',heading('NYAIN')+preview+'<h3>トーク</h3>'+chat('nycat','cat',s.name,'今なにしてる？')+
@@ -182,18 +192,17 @@ function letterRoomClear(){
  const desk=workDesk(s);
  // Paused room effects cannot finish until the owner comes home. They
  // should not suppress the whole shift's notifications.
- return !popup.open&&!document.hidden&&!recording&&!blocked&&!fromTitle&&!readingResume(s)&&
+ return !popup.open&&!document.hidden&&!recording&&!blocked&&(!fromTitle||lifeReplay())&&!readingResume(s)&&
   !press&&!pendingTap&&!signalDown&&!s.intro&&s.scene==='room'&&!s.flow&&!s.action&&!s.visit&&!s.chore&&!s.match&&!s.clip&&
   !s.relocation&&!s.thrill&&!s.quiz&&!s.quizInvite&&!s.guests?.bell&&
   (desk||!s.diary.stamp&&!s.diary.discovery&&!s.house.reply)&&
-  !mealInProgress(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
+  !mealInProgress(s)&&!holidayMorning(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
   !s.work?.desk?.watching&&!s.target&&!$('topControls').inert&&
   !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast','firstPost'].some(key=>$(key)&&!$(key).hidden);
 }
 function showLetterBanner(m,now){
  const node=$('letterBanner'),top=$('top').getBoundingClientRect();
  const roomy=top.height>=96,desk=workDesk(s),compact=!roomy&&top.top<64;
- if(compact&&!desk)return;
  if(compact){
   const field=stage.getBoundingClientRect();
   const left=Math.round(field.width*.2);
@@ -214,7 +223,7 @@ function showLetterBanner(m,now){
  node.style.setProperty('--letter-ink',letterMark(m.source)[1]);
  const peek=desk&&!workLunch(s)&&(catMail||m.source==='peer');
  node.innerHTML=letterIcon(m.source)+'<span class="mailText"><strong>'+(chat?'NYAIN <span>':'')+
-  esc(m.title)+(chat?'</span>':'')+'</strong><span>'+esc(m.text)+'</span></span>'+extra+
+  esc(m.title)+(chat?'</span>':'')+'</strong><span>'+esc(letterSummary(m))+'</span></span>'+extra+
   (peek?'<span class="mailPeek">のぞく</span>':'');
  node.hidden=false;
  const pic=node.querySelector('canvas');
@@ -258,7 +267,7 @@ function phoneLetterText(m){
   return ({auto:'初めての積立が完了',miss:'積立を３回見送り',month:d.month&&Number(d.month.slice(-2))+'月の運用レポート',
    rent:d.tier===2?'家賃半年分の目安に到達':'家賃３か月分の目安に到達',profit:'運用益が節目に到達',move:'保有商品の値動き'})[d.kind]||m.text;
  }
- return m.text;
+ return letterSummary(m);
 }
 function phoneLetter(messages){
  const top=phoneSheet?.top,title=top?.querySelector('strong'),m=messages[0];
@@ -270,7 +279,7 @@ function phoneLetter(messages){
  const channel=letterApp(m)==='phoneChat'?'NYAIN　':'';
  const many=messages.length>1;
  row.innerHTML=letterIcon(m.source)+'<span class="titleBody"><span class="titleSender">'+
-   (many?'新しいお知らせ　'+messages.length+'件':channel+esc(m.title))+'</span><span class="titleText">'+
+   (many?'受信箱　未読 '+messages.length+'件':channel+esc(m.title))+'</span><span class="titleText">'+
    esc(many?m.title+' ほか':phoneLetterText(m))+'</span></span><i class="phoneChevron"></i>';
  const hide=()=>{
   title.hidden=false;row.remove();clearTimeout(timer);
@@ -300,7 +309,7 @@ function letterFrame(now){
   mailOwner=s;observedSeq=s.inbox?.seq||0;waitingLetter=0;lastPetCheck=-1;quietUntil=0;
   dismissLetterBanner();
  }
- if(!started||trial||!s.gameStart||fromTitle||blocked||document.hidden){dismissLetterBanner();return}
+ if((!started||trial||fromTitle)&&!lifeReplay()||!s.gameStart||blocked||document.hidden){dismissLetterBanner();return}
  const minute=Math.floor(s.clock/60);
  if(minute!==lastPetCheck&&!popup.open&&!s.flow&&!readingResume(s)){
   lastPetCheck=minute;
@@ -326,7 +335,7 @@ function letterFrame(now){
 
 // Reuse the desk clock and its thresholds without turning on a camera.
 function privateChatFrame(now,dt){
- if(!phoneSheet?.route?.privateChat||!started||trial||document.hidden||!workDesk(s)||
+ if(!phoneSheet?.route?.privateChat||(!started||trial)&&!lifeReplay()||document.hidden||!workDesk(s)||
     !['shift','reply'].includes(s.work.phase)||workLunch(s)||blocked)return;
  const d=s.work.desk,visits=d.visits,caught=d.caught,j=s.work.sales?.job;
  const due=j&&(j.status==='planned'&&workClock(s)>=j.at||j.status==='offered'&&workClock(s)>=(j.at<720?689:1048));

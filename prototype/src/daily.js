@@ -651,6 +651,7 @@ function witness(s,id){
 // The compact paw flight can share the screen with the cat inspecting
 // fresh litter. Keep the large certificate out of the way until it leaves.
 function canStamp(s){
+ if(typeof holidayActive==='function'&&holidayActive(s))return false;
  return ownerRoom(s)&&!s.relocation&&!s.chore&&(!traySequence(s)||
   s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
@@ -679,6 +680,15 @@ function settleStamps(d,through){
 // Unseen awards, zero results and full cards keep their place in the queue.
 function finishShownStamp(d){
  if(d.stamp?.t>0&&faceValue(d,stampIndex(d))&&!fullStamp(d))settleStamps(d,stampIndex(d));
+}
+// A holiday scene pauses the room clock. File the visible sheet, but
+// keep an unseen promotion and any later jobs for the return to the room.
+function tuckAwayStamp(d){
+ const a=d?.stamp;
+ if(!a||!a.t)return;
+ if(!fullStamp(d))return finishShownStamp(d);
+ if(a.up&&a.t<rankBeat(d)+rankFade)a.t=Math.max(a.t,rankBeat(d));
+ else advanceStamp(d);
 }
 function advanceStamp(d){
  const next=stampIndex(d)+1,through=d.stamp.beforeWork;

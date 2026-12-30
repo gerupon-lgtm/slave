@@ -24,7 +24,9 @@ function prepareMorning(goToOffice,count){
   const homePhoto=!goToOffice&&morningTrial.sample==='nyain';
   // The second game day is eligible for an at-home photo. Let the live
   // work clock deliver it, just as it does for the office sample.
-  if(homePhoto){s.day=2;s.clock+=86400;s.diary.mornings=1}
+  const restMorning=morningTrial.holiday&&morningTrial.hobby==='morning';
+  if(homePhoto||restMorning){s.day=2;s.clock+=86400;s.diary.mornings=1}
+  if(restMorning){s.cat={...bowl};s.prior='stayed';roomFeed().morning=true}
   if(!chooseStart(s,morningTrial.holiday?'2026-04-11':homePhoto?'2026-04-05':'2026-04-06'))throw Error('date');
   if(!morningTrial.holiday)s.work=freshWork();
   if(goToOffice&&!workChange(s,'change'))throw Error('work');
@@ -57,11 +59,11 @@ function prepareMorning(goToOffice,count){
   calendarTick(s,now);
   dailyNotice(s,true);
   started=true;fromTitle=false;
-  if(morningTrial.holiday){
+  if(morningTrial.holiday&&!restMorning){
    Object.assign(s,{age:20,greeting:4,meal:'done',outcome:'stayed',remaining:0});
    roomFeed().morning=true;restCat(s,100);
    const a=holidayChoose(s,()=>0);
-   if(['read','tv','puzzle','plane','sketch','stretch','song'].includes(morningTrial.hobby))a.hobby=morningTrial.hobby;
+   if(['read','tv','puzzle','plane','sketch','stretch','song','photo'].includes(morningTrial.hobby))a.hobby=morningTrial.hobby;
    a.book=4;a.mess=a.hobby==='read';
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
   }

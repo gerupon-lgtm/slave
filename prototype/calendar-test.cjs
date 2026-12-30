@@ -101,7 +101,9 @@ new Function('assert','jpHolidays',files.map(file=>fs.readFileSync(__dirname+'/s
  assert.equal(wallet(trip).coins,16+6+payout);assert.equal(trip.social.report.coins,payout);
  check(beforeTravel);
  // An adoption hint is delivered once. Leave waits until the next game date.
- assert(chooseStart(v,'2024-02-29'));assert.equal(dailyNotice(v,true),'social');
+ assert(chooseStart(v,'2024-02-29'));
+ assert.notEqual(dailyNotice({...v,notices:JSON.parse(JSON.stringify(v.notices)),social:{posts:[{day:1}]}},true),'social');
+ assert.equal(dailyNotice(v,true),'social');
  assert(tomorrow(v,true));check(v);assert.equal(gameDate(v),'2024-03-01');
  assert(setNotice(v,'leave',true));assert(!setNotice(v,'leave',true));
  assert(!dailyNotice(v,false));assert.equal(dailyNotice(v,true),'leave');assert(!dailyNotice(v,true));

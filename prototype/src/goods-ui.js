@@ -14,7 +14,7 @@ function bonusToast(now){
   !s.thrill&&!s.chore&&!s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&!recording;
  if(activeBonus&&(activeBonus.home!==s||now>=activeBonus.until||!pendingBonuses(s).includes(activeBonus.id)))activeBonus=null;
  // The door and the work desk have their own controls. Keep the gift for the room.
- if(s.guests?.bell||workDesk(s)){
+ if(s.guests?.bell||workDesk(s)||holidayMorning(s)||holidayActive(s)||typeof liveLetter!=='undefined'&&liveLetter){
   if(activeBonus){shownBonuses.get(s).delete(activeBonus.id);activeBonus=null}
   el.hidden=true;return;
  }

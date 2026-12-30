@@ -146,7 +146,7 @@ function dailyNotice(v,allowed){
   n.last=date;
   return 'review';
  }
- const id=['social','leave','return','fire'].find(k=>(k!=='social'||v.day===1)&&
+ const id=['social','leave','return','fire'].find(k=>(k!=='social'||v.day===1&&!v.social?.posts?.length)&&
   n.list.some(x=>x.key===k&&x.active&&!x.read)&&!n.shown.includes(k));
  if(!id)return '';
  n.last=date;n.shown.push(id);

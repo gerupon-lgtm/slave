@@ -52,12 +52,21 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   }
   await p.setViewportSize({width:320,height:568});
   await open();
+  await p.evaluate(()=>s.house.sand.push({x:282,y:196}));
   for(const game of ['jigsaw','plane','carton']){
    await tap('play-'+game);
    assert.equal(await p.evaluate(()=>s.jigsaw?.picture),game==='jigsaw'?'lake':game);
    await p.locator('#popup [data-act=jig-back]').tap();
    await snap(game);
    await tap('jig-crafts');assert(await action('jig-records').isVisible());
+   assert(await p.evaluate(()=>{
+    if(s.scene!=='room'||s.jigsaw||menu!=='jigCrafts')return false;
+    // The loop is paused behind the menu. Its backdrop must already be the room.
+    const before=stage.toDataURL();
+    draw(s);
+    return stage.toDataURL()===before;
+   }),game+' left a board beneath the craft shelf');
+   assert(await p.locator('#cleanTool').isHidden(),game+' left the vacuum visible');
   }
   await tap('play-tower');await snap('welcome');
   await tap('jig-crafts');await tap('play-tower');await tap('goods-commit');

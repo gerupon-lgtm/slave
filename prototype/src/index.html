@@ -62,6 +62,7 @@ canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-a
 body:has(#popup[open]) :is(#transferToast,#bonusToast,#albumToast,#albumToast .collection){
  visibility:hidden;animation-play-state:paused!important
 }
+body:has(#popup.roomMenu[open]) :is(#roomTools,#ribbon){visibility:hidden}
 #transferToast:not([hidden]){
  position:absolute;inset:9px 8px auto;margin:auto;max-width:320px;z-index:2;pointer-events:none;
  background:#29243bf7;color:#fff5de;border:2px solid #ffbe68;border-radius:12px;
@@ -588,6 +589,8 @@ footer bdi{display:none}
 #skipGuide{position:absolute;right:0;width:72px}
 #say:has(+#skipGuide:not([hidden])){padding-right:82px}
 #skipGuide,#reviewInvite button{font-size:12px;padding:2px 5px;line-height:1.22;min-height:0;height:min(44px,var(--caption));margin-right:5px}
+#reviewInvite:not([hidden]){display:flex;flex:none;padding-right:7px}
+#reviewInvite button{margin:0;padding-inline:8px;white-space:nowrap}
 #roomTools{pointer-events:none}
 #roomTools button:not([hidden]),#ribbon:not([hidden]){
  position:absolute;display:flex;align-items:center;justify-content:center;gap:4px;white-space:pre-line;

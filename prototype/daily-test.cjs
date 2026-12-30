@@ -411,7 +411,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   tickJigsaw(old,1);assert.equal(old.jigsaw.left,36);planeStart(old);assert.equal(old.jigsaw.left,30);
   place(1);assert.equal(a.done.length,0);place(0);tickJigsaw(v,1.5);
   assert.equal(a.phase,'manual');draw(v);
-  v.jigsaw=a=copy(a);place(2);place(4);place(6);place(7);assert.equal(a.done.length,2);
+  assert.match(jigCaption(a),/今、そこ読んでたんだけど/);
+  const wing=jigHome(a.order.indexOf(2),a);
+  jigDown(a,wing,0);jigUp(v,wing,200);tickJigsaw(v,1);
+  assert.doesNotMatch(jigCaption(a),/そこ読んで/);
+  v.jigsaw=a=copy(a);place(2);assert.equal(jigCaption(a),'金色の部品を付けよう！');
+  place(4);place(6);place(7);assert.equal(a.done.length,2);
   place(5);tickJigsaw(v,3.6);assert.equal(a.phase,'watch');
   tickJigsaw(v,.6);jigDown(a,jigHome(a.order.indexOf(1),a),0);
   jigMove(a,planeKit[1],100);tickJigsaw(v,1.3);assert.equal(a.phase,'carry');draw(v);
@@ -1155,7 +1160,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.match($('panel').innerHTML,/data-act="day"[^>]*>時間を進める/);
     activate('day');assert.equal(menu,'holiday');activate('holiday-review');
    }else{
-    assert.match($('panel').innerHTML,/data-act="day"[^>]*>翌日へ/);
+    assert.match($('panel').innerHTML,s.gameStart&&workClock(s)<1020?/data-act="day"[^>]*>振り返る/:/data-act="day"[^>]*>翌日へ/);
     activate('day');
    }
    assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目を振り返る'));

@@ -42,6 +42,10 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
      a.hobby=hobby;a.invite=['puzzle','plane'].includes(hobby)?hobby:'';
      for(const phase of ['noon','evening']){
       a.phase=phase;holidayView(a).t=1.8;check();
+      if(holidayPastimes[hobby]){
+       for(const reply of ['join','watch']){a.reply=reply;check()}
+       delete a.reply;
+      }
       if(hobby==='tv')for(let i=0;i<5;i++){a.cm=i;holidayView(a).t=4;check()}
       if(hobby==='read')for(let i=0;i<5;i++){a.book=i;check()}
      }
@@ -51,6 +55,20 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    assert.deepEqual(issues,[],width+'×'+height+' '+JSON.stringify(issues));
   }
   await page.setViewportSize({width:390,height:844});
+  for(const hobby of ['sketch','stretch','song','photo']){
+   await page.evaluate(h=>{
+    const a=s.holidayPlay;a.hobby=h;delete a.reply;holidayViews.delete(a);
+    holidayView(a).t=1.5;hud();
+   },hobby);
+   const next=page.locator('#panel [data-act="holiday-next"]');
+   const box=await next.boundingBox();
+   await tap('holiday-try');
+   await page.waitForFunction(()=>s.holidayPlay.reply&&holidayView(s.holidayPlay).t-holidayView(s.holidayPlay).triedAt>1);
+   assert.deepEqual(await next.boundingBox(),box);
+   assert(await page.evaluate(()=>valid(s)&&workClock(s)===720&&workInfo(s).remaining===360));
+   await snap('holiday-'+hobby);
+  }
+  await page.evaluate(()=>{delete s.holidayPlay.reply;holidayViews.delete(s.holidayPlay)});
   await page.evaluate(()=>{s.holidayPlay.hobby='tv';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-tv');
   const tv=await page.locator('#stage').boundingBox();
   const floorTap=(x,y)=>page.touchscreen.tap(tv.x+x*tv.width/360,tv.y+y*tv.height/360);
@@ -82,7 +100,33 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.equal(await page.evaluate(()=>s.holidayPlay.phase),'done');
   await tap('holiday-accept');
   assert(await page.evaluate(()=>s.scene==='jigsaw'&&s.jigsaw.phase==='ready'&&s.day===1&&workInfo(s).remaining===360));
+  // Start in a fresh home, outside the return guard after a minigame.
+  await page.setViewportSize({width:412,height:784});
+  await page.goto('http://localhost:8132/',{timeout:60000});
+  await page.waitForFunction(()=>menu==='title'&&popup.open);
+  await page.evaluate(()=>{
+   close();started=true;fromTitle=false;settings.sound=false;
+   s=adoptKitten('すず','yarn','female','female');enterRoom(s);chooseStart(s,'2027-01-01');
+   if(!tomorrow(s,true))throw Error('Missing second morning');
+   s.guests.seen=s.day;s.age=30;s.greeting=4;roomFeed().morning=true;s.meal='done';s.outcome='stayed';s.remaining=0;
+   restCat(s,30);s.life.time=1;s.house.quizAt=1;
+   if(!offerQuiz(s))throw Error('Missing quiz');
+   reviewFrame();hud();
+  });
+  await page.waitForFunction(()=>!popup.classList.contains('leaving')&&dayEnabled());
+  await tap('day');await snap('holiday-quiz');await tap('holiday-pass');
+  assert(await page.evaluate(()=>!s.quizInvite&&!s.quiz&&holidayResting(s)&&menu==='holiday'&&workClock(s)<720));
+  await page.locator('#popup [data-act="holiday-next"]').waitFor({state:'visible'});
+  await tap('back');
+  await page.waitForFunction(()=>!popup.open&&!popup.classList.contains('leaving'));
+  await page.evaluate(()=>{
+   s.age+=15;s.house.quizAt=1;restCat(s,30);s.life.time=1;
+   if(!offerQuiz(s))throw Error('Missing second quiz');
+   reviewFrame();hud();
+  });
+  await tap('day');await tap('holiday-quiz');
+  assert(await page.evaluate(()=>!popup.open&&!!s.quiz&&!s.quizInvite));
   assert.deepEqual(errors,[]);
-  console.log('PASS holiday scenes, TV walk and return, 5 viewport sizes, tap + drag, resume and puzzle entry');
+  console.log('PASS holiday scenes, four pastimes, TV walk and return, 5 viewport sizes, tap + drag, resume, puzzle entry and quiz choices');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

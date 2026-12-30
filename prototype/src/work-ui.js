@@ -121,7 +121,7 @@ function workMenu(){
   // The phone pauses the room. Let the player return directly to the meal.
   body+=row(workButton('change',w.place==='在宅'?'出社に変更':'在宅に変更'),
    w.leave&&employed?workButton('leave','今日の急な休み'):'')+
-   (eating?btn('back',esc(s.name)+'が食事中　部屋に戻る'):workButton('start','始業まで進める','sun'));
+   (eating?btn('back',(s.meal==='eat'?esc(s.name)+'が食事中':'ごはんの途中')+'　部屋に戻る'):workButton('start','始業まで進める','sun'));
  }
  else if(shift){
   if(w.phase==='shift'&&w.place==='在宅'&&w.seen===5)

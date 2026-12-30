@@ -179,8 +179,40 @@ const dir=path.resolve(process.argv[2]||'prototype/dist');
     await fit(label+'-chat');await tap('phoneClose');
    }
   }
+  // Simulate the "this cat from day one" entry used for replay. A short
+  // header must still leave room for a banner outside of work.
+  await p.setViewportSize({width:375,height:704});
+  await loadTrial('http://localhost/?morning=holiday&hobby=read');await tick(320);
+  await inspect(()=>{
+   activate('replay');if(s.flow)tickFlow(s,5);enterRoom(s);
+   workAdvance(s,720);s.age=40;s.greeting=4;s.meal='done';s.remaining=0;s.outcome='stayed';restCat(s,60);
+   roomFeed().morning=true;roomFeed().queue=[];until=0;settings.phoneAll=false;settings.hints=false;
+   draw(s);hud();letterFrame(performance.now());
+   socialState(s,Date.now());s.catTime+=5;
+   const ref='w'+watchRecord(s,watchHome(s,'hand'),'video'),id=socialCreate(s,0,ref,true);
+   if(!id||!socialSpend(s,id,10,10)||!socialPublish(s,id,()=>.4)||!bulletinTrend(s,true))throw Error('Failed to post');
+  });
+  await tick(510);await shot('holiday-banner');
+  assert(await inspect(()=>lifeReplay()&&!!liveLetter&&valid(s)));
+  await tap('#phoneTool');await tap('phoneAll');await tap('social-menu');await fit('social-current');
+  assert(await inspect(()=>!!popup.querySelector('.weeklyChannel')&&!!popup.querySelector('.briefLatest')));
+  await tap('phoneClose');
+  const result=await inspect(()=>{
+   for(let i=0;i<2;i++)if(!tomorrow(s,true))throw Error('Missing next morning');
+   roomFeed().morning=true;hud();draw(s);
+   return [s.finance.reports.map(r=>r.coins),valid(s),noticeText('income'),coinsOnHand(s),unreadLetters(s).length];
+  });
+  assert.deepEqual(result.slice(0,3),[[1,0],true,'SNS入金　04/11分 ＋1コイン']);
+  await tick(300);await tap('#phoneTool');await tap('notice-list');await fit('bell-income');
+  assert.match(await p.locator('.phoneContent').innerText(),/受信箱.*未読/);
+  assert(!/未読/.test(await p.locator('[data-act=notice-read-income]').innerText()));
+  await tap('notice-read-income');await fit('paid-day');
+  assert.match(await p.locator('#popup').innerText(),/2026-04-11 の精算[\s\S]*入金 1コイン[\s\S]*4月12日/);
+  assert.deepEqual(await inspect(()=>[coinsOnHand(s),unreadLetters(s).length,valid(s)]),[result[3],result[4],true]);
+  await tap('phoneClose');await tap('#phoneTool');await tap('phoneAll');await tap('social-menu');await fit('social-old');
+  assert(await inspect(()=>!popup.querySelector('.weeklyChannel')&&/過去の話題/.test(letterSummary(s.inbox.items.find(m=>m.data?.kind==='trend')))));
   assert.deepEqual(errors,[]);
-  console.log('PASS NYAIN without camera, opening at work vs lunch, zoom + reply, timeout, swipe, badge, SNS and NYASA');
+  console.log('PASS NYAIN, work vs lunch, zoom + reply, timeout, swipe, badge, SNS, NYASA, replay, older topics and deposit links');
  }catch(e){
   console.error(errors,await inspect(()=>[menu,waitingLetter,letterRoomClear(),s.inbox?.seq,problem,workClock(s),s.work&&catSelfieAt(s),s.work?.phase,lastPetCheck,document.querySelector('#popup[open]')?.innerText?.slice(0,220)]).catch(()=>null));throw e;
  }finally{await browser.close()}

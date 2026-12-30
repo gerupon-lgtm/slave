@@ -41,14 +41,16 @@ function socialMenu(message=''){
   (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
  const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
  if(!trial&&s.gameStart||typeof phoneSheet!=='undefined'&&phoneSheet?.owner===s){
-  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
+  const topic=s.inbox?.items.findLast(m=>m.data?.kind==='trend'&&!m.data.peer&&socialWeek(gameDate(s,m.day))===socialWeek(a.date));
+  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>',
+   topic?.data.channel===i?'weeklyChannel':'')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
    socialCounter(s)+socialNotice(message)+
    (typeof bulletinLatest==='function'?bulletinLatest():'')+
    (available?'':'<small>明日以降の投稿を準備できます。</small>')+
    '<div class="socialGrid">'+items+'</div>'+
    (!a.posts.length?'<small class="socialTimeHint">自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。</small>':'')+
-   '<p>今週の話題　<b>'+socialTopics[socialTrend(a.date)]+'</b></p>'+
+   '<p>今週の話題　<b>'+(topic?'#'+bulletinTags[topic.data.tag]:socialTopics[socialTrend(a.date)])+'</b></p>'+
    '<small>１日１本。ゲーム内だけで公開。</small>'+
    row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
    row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>',socialMenu);
@@ -63,7 +65,7 @@ function socialMenu(message=''){
   '<h3>'+(available?'投稿を作る':'明日以降の投稿を準備')+'</h3><p>４媒体あわせて１日１本。ゲームの中だけで公開します。</p>'+media+
   socialCaptureLink()+
   '<details name="socialHelp"><summary>時間とビュー報酬</summary><p>下書きは５本まで。作った分だけ自由時間を使い、明日も続きから編集できます。投稿枠は寝ると１本に戻ります。</p>'+
-  '<p>投稿の反響は「翌日へ」で更新します。翌朝、増えた報酬だけが入ります。</p>'+
+  '<p>ゲームの翌朝に反響を集計し、増えた報酬だけが入ります。</p>'+
   socialMedia.map((m,i)=>'<b>'+m.name+'</b><small>'+socialTiers.slice(1).map((x,k)=>socialNumber(x)+' ビューで '+socialRates[1][i][k+1]).join('<br>')+'</small>').join('')+
   '<p>単位はコイン。届いた段のうち、一番高い額がその作品の累計です。</p></details>',true);
 }
@@ -315,7 +317,7 @@ function socialPosts(page=0,message=''){
   const title=p.status==='deleted'?'削除済み':esc(socialTitles(s,p)[p.headline]);
   const label=p.day+'日目 ・ '+socialSite(p.channel)+(p.status==='private'?' ・ 非公開':'');
   const due=socialReward(p.channel,p.views,p.edition)-p.paid;
-  const body='<b>'+title+'</b><small>'+label+'</small><small>'+socialNumber(p.views)+'ビュー　受領 '+p.paid+'　未精算 '+due+'</small>';
+  const body='<b>'+title+'</b><small>'+label+' ・ '+socialNumber(p.views)+'ビュー</small><small>受領 '+p.paid+'コイン　未精算 '+due+'コイン</small>';
   return p.status==='deleted'?socialBox(body):socialButton('post-'+p.id,body,'socialChoice');
  }).join('');
  socialPage('投稿と反響',socialNotice(message)+summary+
@@ -354,7 +356,7 @@ function socialArticle(id,message=''){
   (p.text?'<p>'+esc(p.text)+'</p>':'')+socialButton('profile',esc(p.signature),'link')+
   socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
    (p.channel===1&&typeof bulletinLikes==='function'?'<small>いいね '+socialNumber(bulletinLikes(p.views))+'件</small>':'')+
-   '<small>現在の累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
+   '<small>累計報酬 '+socialReward(p.channel,p.views,p.edition)+'コイン ・ 受領 '+p.paid+'コイン</small>'+
    (live?'<small>夜の反響も含めて翌朝に入金。</small>':'')+
    (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+
   '<details name="socialEdit"><summary>訂正・公開範囲・削除</summary>'+

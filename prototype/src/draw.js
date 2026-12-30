@@ -891,6 +891,34 @@ function drawRoomInterior(s){
  sparrow(l,t,roomWindow(s));
  if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
 }
+// A short, interruptible rest-day greeting. The cat stays where yesterday's
+// meal brought it. Its ordinary glance / approach plays before this gesture.
+const holidayWakeStart=v=>v.prior==='selfReturn'?2.8:v.prior==='stayed'?1.9:.65;
+function holidayWake(v){
+ if(typeof holidayMorning!=='function'||!holidayMorning(v)||
+   v.target||v.action||v.flow||v.visit||v.chore||v.holding||v.quiz||v.quizInvite||
+   v.life.phase!=='rest'||v.house.reply||v.house.dodge||v.house.flehmen)return;
+ if(v.prior==='called')return v.visiting&&v.cue>.2&&v.cue<1.8?'stay':'';
+ if(dist(v.cat,bowl)>2)return;
+ const elapsed=v.age-holidayWakeStart(v);
+ if(elapsed<0||elapsed>=4.5)return;
+ return elapsed<2.45?((v.day+v.name.length)%2?'stretch':'yawn'):'stay';
+}
+function holidayWakeArt(s,wake){
+ const {x,y}=s.cat,right=x<s.p.x;
+ const t=s.age-holidayWakeStart(s);
+ shadow(x,y,28*lifeSize(s),5);
+ if(wake==='stretch'){
+  roomPounce(s.cat,right,t,true);
+ }else{
+  const open=smooth(t,.35,1.04)-smooth(t,1.38,1.97);
+  g.save();g.translate(Math.round(x),Math.round(y));g.scale(right?-roomCatScale:roomCatScale,roomCatScale);
+  g.drawImage(coatSheet(catStyle),0,0,152,136,-77,-127,152,136);
+  slowBlinkFace(smooth(t,.08,.55)-smooth(t,1.75,2.32));silentFace(open);
+  g.restore();
+ }
+ if(t>.36&&t<2.22)bubble(wake==='stretch'?'のび〜っ':'ふぁ〜',x,y-72);
+}
 function paintRoom(s){
  if(s.relocation)return drawHousing(s);
  // Live play, saved clips and the camera all cut on the same frame.
@@ -960,6 +988,12 @@ function paintRoom(s){
  const glance=opening&&(s.intro||hello<.42||hello>=1.05&&hello<1.76||
   (hello==null||hello>3)&&dist(c,bowl)<3&&age%6.5>4.5);
  const sniff=opening&&!glance&&dist(c,bowl)<3&&age%6.5<2;
+ const wake=holidayWake(s);
+ if(wake==='stretch'||wake==='yawn'){
+  holidayWakeArt(s,wake);
+  if(!catInFront)human(s);
+  return;
+ }
  const pose=morningPose(s);
  const waitLong=m==='watch'&&prior==='early';
  let turn=glance||!!pose||m==='follow'||m==='call'||m==='watch'||m==='pause'||s.holding>0;
@@ -995,7 +1029,8 @@ function paintRoom(s){
  }else if(glance&&hello>=1.05&&hello<1.76)label='ちらっ';
  else if(glance&&age%6.5>5.2)label='にゃ？';
  const eatingUnderNotice=m==='eat'&&s.diary?.discovery&&!s.diary.stamp;
- if(label&&!s.flow&&!eatingUnderNotice)bubble(label,c.x,c.y-74);
+ if(wake==='stay')bubble(s.prior==='called'?'今日は一緒だよ':'今日はお休みだよ',p.x,p.y-87);
+ else if(label&&!s.flow&&!eatingUnderNotice)bubble(label,c.x,c.y-74);
 }
 function shaft(a){
  const mode=wandMode(),offset=mode!=='classic'&&mode!=='direct';
@@ -1212,24 +1247,25 @@ function paintGroom(t,lift=0,jaw=0,other=false){
 }
 // Shrink the finished pose in one pass, keeping the 1px fur rows opaque.
 let pounceSheet=null;
-function roomPounce(c,right,t){
+function roomPounce(c,right,t,stretch=false){
  if(!pounceSheet){
   pounceSheet=document.createElement('canvas');pounceSheet.width=152;pounceSheet.height=136;
  }
  const main=g;
  try{
   g=pounceSheet.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,152,136);
-  pouncePose(77,127,false,t,shortWiggle);
+  pouncePose(77,127,false,t,stretch?2.45:shortWiggle,stretch);
  }finally{g=main}
  g.save();g.translate(Math.round(c.x),Math.round(c.y));
  g.scale(right?-roomCatScale:roomCatScale,roomCatScale);g.drawImage(pounceSheet,-77,-127);g.restore();
 }
 // Brace the front paws, then transfer weight from one hock to the other.
 // Use the same pose for a loose feather in the room and for the close-up.
-function pouncePose(x,y,right,t,duration){
+function pouncePose(x,y,right,t,duration,stretch=false){
  const u=clamp(t/duration,0,1),turns=duration===shortWiggle?1:2;
  const cycle=2*Math.PI*turns*clamp((u-.07)/.78,0,1);
- const sway=Math.sin(cycle),shift=Math.round(13*sway);
+ const reach=stretch?smooth(u,0,.38)-smooth(u,.68,1):0;
+ const sway=stretch?0:Math.sin(cycle),shift=Math.round(13*sway);
  const load=smooth(u,0,.14)*(1-smooth(u,.83,.94));
  const hip=23+shift,back=-45-Math.round(6*load+2*Math.abs(sway));
  const low=Math.round(10*smooth(u,0,.16)+3*smooth(u,.84,.93));
@@ -1258,12 +1294,12 @@ function pouncePose(x,y,right,t,duration){
  oval(mid,Math.round((back+shoulder)/2),17,17,catStyle.fur,catStyle.fur);
  markCat('pounce',hip,back,shoulder);
  for(const side of [-1,1]){
-  const toe=-25+side*14;
+  const toe=-25+side*14-25*reach;
   limb(-18+side*7,-23+low*.5,toe,-4,7);
   paw(toe,-3+(side<0?-4:0));
  }
  limb(-35,-28+low,-10,-28+low,4,red);oval(-23,-23+low,4,4,gold);
- face(-27,-40+low,false,-.06+.025*sway);
+ face(-27-9*reach,-40+low,reach>.3,-.06+.025*sway-.12*reach);
  g.restore();
 }
 function toyFurniture(){
