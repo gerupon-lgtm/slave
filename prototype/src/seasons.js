@@ -71,6 +71,17 @@ function seasonRemember(v,id){
  if(typeof noticeCat==='function')noticeCat(v,id);
  witness(v,id);
 }
+// A cat can remember the warm spot after finishing something else. Roll
+// once when the switch is pressed or the dish is emptied, never per frame.
+// Empty scene + warm/top plan is a pending visit, kept across save/resume.
+function rememberWarmth(v,roll){
+ const a=v.house?.season;
+ if(a?.power!=='on'||seasonalAppliance(v)!=='heater')return;
+ const chance=roll??Math.random();
+ a.woke=false;
+ seasonPhase(a,'',chance<.19?'top':chance<.65?'warm':'');
+ a.wait=1.5+chance*2;
+}
 function switchSeason(v,roll=Math.random()){
  const kind=seasonalAppliance(v);
  if(!kind)return false;
@@ -87,7 +98,11 @@ function switchSeason(v,roll=Math.random()){
  }
  a.presses++;
  // Don't drag the cat out of its meal, a visit, play, or the owner's arms.
- if(!seasonRoom(v)){seasonPhase(a,'');return true}
+ if(!seasonRoom(v)){
+  seasonPhase(a,'');
+  if(!mealInProgress(v))rememberWarmth(v,roll);
+  return true;
+ }
  const first=a.presses===1;
  if(!asked&&!first&&v.diary.album.some(e=>e.id==='heaterTop')&&roll>.79&&kind==='heater'){seasonPhase(a,'');return true}
  if(kind==='heater')seasonPhase(a,'approach',a.woke?'doze':roll<.44?'top':'warm');
@@ -138,6 +153,11 @@ function seasonTick(v,dt){
   if(beforeWake(v)&&v.meal==='empty'&&!v.action&&!v.target)return false;
   if(a.scene){seasonPhase(a,'');a.wait=16;a.woke=false}
   return false;
+ }
+ if(!a.scene&&a.power==='on'&&kind==='heater'&&['warm','top'].includes(a.plan)){
+  a.wait=Math.max(0,a.wait-dt);
+  if(a.wait>0)return false;
+  seasonPhase(a,'approach',a.plan);
  }
  if(!a.scene){
   // Ask again only occasionally and only in a quiet room.
@@ -204,7 +224,7 @@ function seasonCaption(v){
  if(a.scene==='bed')return t<2.2?'今日は休み。あと５分だけ……。':'顔をちょいちょい。ごはん？';
  if(a.scene==='ask')return a.woke&&t<3?'器を素通り。そっちか……。':t<7?'スイッチと、こっちを交互に見てる。':'まだ、つけないの？';
  if(a.scene==='warm')return t<1.6?'いちばん暖かい場所を確保。':a.plan==='doze'?'二度寝するのはお前かい！':'風が、こっちまで来ない。';
- return ({top:t<.68?'ひょいっ。':'暖まったところで、上で香箱座り。',down:'ぴょんっ。',approach:'ピッ。足音が近づいてくる。',fanWatch:'風と一緒に、首も左右に。',step:'あっ、そこは……。',off:'ピッ。今つけたのに……。',strong:'突然の強風。',still:'首振りを止めて、ひとりじめ。',timer:'切タイマーまで使いこなした。',base:'操作パネルを枕にした。',look:'……消した？',absent:'昨日まで、ここにあったのに。',piece:'朝からパズルのお誘い？',doze:'お休みだし、もう少し一緒に。',breakfast:'お休みでも、ごはんはいつもの時間。'})[a.scene]||'';
+ return ({top:t<.68?'ひょいっ。':'暖まったところで、上で香箱座り。',down:'ぴょんっ。',approach:a.since-t>1?'あったかい場所、思い出した？':'ピッ。足音が近づいてくる。',fanWatch:'風と一緒に、首も左右に。',step:'あっ、そこは……。',off:'ピッ。今つけたのに……。',strong:'突然の強風。',still:'首振りを止めて、ひとりじめ。',timer:'切タイマーまで使いこなした。',base:'操作パネルを枕にした。',look:'……消した？',absent:'昨日まで、ここにあったのに。',piece:'朝からパズルのお誘い？',doze:'お休みだし、もう少し一緒に。',breakfast:'お休みでも、ごはんはいつもの時間。'})[a.scene]||'';
 }
 // The same snapshot is used by the notebook, camera and social posts.
 function seasonalShot(v){

@@ -44,6 +44,23 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   if(power==='timer')step(f,13);else assert(switchSeason(f));
   assert.equal(f.house.season.power,'off');
  }
+ // Heater on during a meal: no interruption, no second tap needed,
+ // and no guaranteed return. A pause or a reload must not reroll it.
+ for(const [roll,result] of [[.08,'top'],[.45,'warm'],[.92,'']]){
+  const d=morning('2026-12-11');d.prior='';d.meal='eat';d.cat={...bowl};d.p={...bowl};
+  assert(switchSeason(d,.4));step(d,2);
+  assert.equal(d.house.season.scene,'');assert.deepEqual(d.cat,bowl);
+  d.remaining=.02;
+  const old=Math.random;
+  try{Math.random=()=>roll;tick(d,.04)}finally{Math.random=old}
+  assert.equal(d.meal,'done');assert.equal(d.house.season.plan,result);
+  const restored=copy(d);step(restored,8);
+  assert.equal(restored.house.season.scene,result);
+  assert(switchSeason(d));step(d,8);assert.equal(d.house.season.power,'off');assert.equal(d.house.season.scene,'');
+ }
+ const busy=morning('2026-12-11');busy.prior='';roomPhase(busy.life,'dish-ask');
+ assert(switchSeason(busy,.4));step(busy,1);assert.equal(busy.life.phase,'dish-ask');
+ restCat(busy,3);step(busy,6);assert.equal(busy.house.season.scene,'warm');
  const idle=morning('2026-12-11');idle.prior='';step(idle,23);
  assert.equal(idle.house.season.scene,'');assert.equal(idle.house.season.power,'off');
  console.log('Game calendar, wake-up, pacing, nap, warm-only loaf, snapshots, fan buttons, box and opt-out OK');

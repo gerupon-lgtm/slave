@@ -1465,6 +1465,7 @@ function eating(s,dt){
   s.meal='done';s.life.round=0;
   if(['called','selfReturn','early'].includes(s.outcome))s.house.memory=s.outcome;
   resetHunger(s);
+  if(typeof rememberWarmth==='function')rememberWarmth(s);
   restCat(s,1.8);note(s,s.house.extraFood?diaryLines.food.left:diaryLines.food.empty);
   if(s.chore==='vacuum')roomPhase(s.life,'scoot');
   else if(s.house.seated&&s.house.trayCleanedAt===undefined)roomPhase(s.life,'sitDown');
