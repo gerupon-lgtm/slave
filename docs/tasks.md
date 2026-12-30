@@ -1,4 +1,8 @@
-# 作業と確認の対応　基本設計 0.6
+# 作業と確認の対応　基本設計 0.7
+
+## v0.131.0　休日と受信
+
+[作業表 D86～96](#休日と受信の作業対応表)の休日の趣味、パズルの拡張、猫とのNYAIN、SNS４媒体・NYASAの通知と未読を本編に統合。17時、誘いの倍率、追加の枚数と時間、通知頻度は調整対象。36枚、写真利用、テレビの常設は後続判断。
 
 ## v0.130.0　今日は祝日、猫と何しよう？
 
@@ -134,7 +138,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 
 ## v0.123.0　タイトルから開く検証メニュー
 
-[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
+[検証メニューを開く](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0#lab) ／ [移動した項目と普段の入口の対応表](menus-v0.123.0.md)
 
 - 検証版ではタイトル下の「検証メニュー」から、イベント、最初から試す、見比べる、音を試す、検証条件、確認ポイントの６つを選べます。部屋にいるときは「設定 → 保存してタイトルへ戻る」で移動します。
 - 通常のお迎え、手帳の仕様図、サウンドテスト、毛柄の変更、保存・復元は従来の場所に残ります。試遊用の出現率と制限時間は普段の暮らしに影響しません。
@@ -158,10 +162,10 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 
 | 対象 | 遊び方と確認すること | 自動確認 |
 |---|---|---|
-| M2　部屋 | 初日に歩いて案内が消える。２日目の朝にスマホを開閉しても手持ちの変化を読める。昨日のお世話に反応する猫の様子と[チャイム](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0#event=doorbell)が重なっても、「玄関へ」が押せる。お祝いは応対後、チャイムは応対で消える。 | tools/check-calendar.cjs |
-| M3　商談 | [商談](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0#event=job-sales)の見送り確認で待ち、中断して再開。交渉に戻ると同じ残り秒数から。見積書に戻れば停止したまま。 | prototype/sales-games-test.cjs |
-| M5　来客 | [親友](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0#event=guest-best)を迎え、最初の操作前に関係がわかる。見送り後も同じ呼び方で尋ねる。 | prototype/daily-test.cjs |
-| M5　業績 | [業績](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0#event=job-review)で今期１点／４点なら「今の依頼数なら」「Ａまであと1点　Ｓまであと2点」。期初や最終日と区別する。 | tools/check-sales.cjs |
+| M2　部屋 | 初日に歩いて案内が消える。２日目の朝にスマホを開閉しても手持ちの変化を読める。昨日のお世話に反応する猫の様子と[チャイム](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0#event=doorbell)が重なっても、「玄関へ」が押せる。お祝いは応対後、チャイムは応対で消える。 | tools/check-calendar.cjs |
+| M3　商談 | [商談](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0#event=job-sales)の見送り確認で待ち、中断して再開。交渉に戻ると同じ残り秒数から。見積書に戻れば停止したまま。 | prototype/sales-games-test.cjs |
+| M5　来客 | [親友](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0#event=guest-best)を迎え、最初の操作前に関係がわかる。見送り後も同じ呼び方で尋ねる。 | prototype/daily-test.cjs |
+| M5　業績 | [業績](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0#event=job-review)で今期１点／４点なら「今の依頼数なら」「Ａまであと1点　Ｓまであと2点」。期初や最終日と区別する。 | tools/check-sales.cjs |
 
 初日の情報量と拡大画面の空は別途検討。校正の赤丸の指摘は再現条件を確認してから判断。
 
@@ -194,7 +198,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 2026年12月29日　依頼者から、手帳の固定見本を飼っている猫に合わせ、お迎え当時との比較を含める依頼。F-008・UI04に対応。
 
 - `tools/check-guide-spec.cjs` で４毛柄×３成長段階、部位別の説明、背面限定の腰、肉球、回転中の比較、個体情報、旧セーブと名前の文字、オフライン、画面復帰を検査。検証版と通常版のビルド先をこの順で渡せる。
-- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
+- [茶トラの成猫で比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0&morning=home&sample=spec) ／ [毛柄の変更後を比較](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0&morning=home&sample=spec&coat=snow)。右上の名前から個体情報を開き、戻って「お迎え当時」へ切り替える。戻る操作で手帳の読書位置と部屋の猫が変わらないこと。
 - 独立した試作は従来のもなかを維持。`tools/check-neko-spec.cjs` で回転・タップ・じゃれ・背面・個体情報を確認する。
 
 ## v0.119.0　手帳とスマホの入口と戻り先
@@ -208,7 +212,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 | D59・66・67 | その日の写真をアルバムで開き、本人が選んだ写真でゲーム内の下書きを作る。同時刻の別の構図、日記の未確定、取消、動画条件、５件の上限と元画像の整理を確認。 | `tools/check-album-sns.cjs`、`tools/check-diary.cjs` |
 | UI04・08 | NYASAの節目だけの日を日別と種類別の両方で開く。取引や日記を追加せず、開いた日、絞り込み、追加で開いた記録の位置を維持する。 | `tools/check-connections.cjs` |
 
-[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.130.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
+[まとめて試す](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.131.0&morning=home&sample=journal)　検証版の在宅勤務の試遊で手帳から開始。通常版の起動・保存には影響しない。
 
 ## 営業部の仕事と査定の対応表
 
@@ -486,7 +490,7 @@ Chromiumのタッチ操作で新しい子猫を迎え、375×667で２日間プ�
 
 **投稿と収益**　[お知らせベル](要件定義書_下僕の日常.pdf#page=118)、[４媒体と段階報酬](要件定義書_下僕の日常.pdf#page=120)はＢ案。４媒体で１ゲーム日１本、フォロワーは媒体別。T102・112・129・130は68頁のニャックトックの例を使用。[最初に迎えた猫の名前と初日の案内](要件定義書_下僕の日常.pdf#page=124)はF-104〜106。登録不要で、自動投稿はしない。
 
-**投稿とファン**　F-104〜106は[表示名とお迎え](要件定義書_下僕の日常.pdf#page=124)を参照。ベルは機能案内だけ。F-075・076・085・096の[編集と反響](要件定義書_下僕の日常.pdf#page=127)はともにＢ案。自動下書きと任意の編集、素材と見せ方の相性を採用。F-077・107の[「下僕さん」の愛称](要件定義書_下僕の日常.pdf#page=131)はアカウント名、猫からの称号、人気の認定と区別。
+**投稿とファン**　F-104〜106は[表示名とお迎え](要件定義書_下僕の日常.pdf#page=124)を参照。初回の機能案内と受信の未読は別に扱う（付録Ｑ）。F-075・076・085・096の[編集と反響](要件定義書_下僕の日常.pdf#page=127)はともにＢ案。自動下書きと任意の編集、素材と見せ方の相性を採用。F-077・107の[「下僕さん」の愛称](要件定義書_下僕の日常.pdf#page=131)はアカウント名、猫からの称号、人気の認定と区別。
 
 **人気と記念品**　F-076・108の[増減と認定Ｂ案](要件定義書_下僕の日常.pdf#page=133)、F-077・088・109の[４媒体14品とプラダンの手紙](要件定義書_下僕の日常.pdf#page=135)を採用。Q30の増減率は219頁、Q40の修復と差し替えは221頁。T105・132〜134・210〜213を参照。
 
@@ -1404,14 +1408,25 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |D83|UI15・UI16|T562～566|好成績・不振の分岐、保留、辞退から再打診までの日数を比較。|
 |D84|UI15・UI16|T567～570|辞令、役職上限、到着時の特進、次の昇進、復職での引き継ぎ。|
 |D85|UI12・UI13・UI14・UI15・UI16|T571～578|管理職の依頼と報告、時間控除、20勤務日の終了を復元して確認。|
+|D86|UI02・UI17|T579～582|休日の予定と途中再開。|
+|D87|UI02・UI18|T583～586|運んだ物とパズルの再開。|
+|D88|UI19|T587～589|課題図書と任意の片づけ。|
+|D89|UI20|T590～592|小窓の番組から部屋へ。|
+|D90|UI21|T593～596|私信と帰宅時の痕跡。|
+|D91|UI21・UI22|T597～600|話題から下書き・記事・商品へ。|
+|D92|UI23|T601～604|４媒体の反響と公開範囲。|
+|D93|UI24|T605～610|本人の運用と経済記事の重複防止。|
+|D94|UI02・UI12・UI25|T611～614|４秒の表示と操作中の保留。|
+|D95|UI21・UI25|T615～618|未読・後着・個別既読。|
+|D96|UI12・UI21～25|T619～622|私用の勤務時計、旧記録と復帰。|
 
 ## 非機能要件の試験【想定】
 
 |要件９章|作業|確認方法|
 |---|---|---|
-|性能・操作|D02・07・59・61・76・81・83・85|同じ操作20回で19回以上100ms以内を仮基準に測る。小画面と文字拡大、PC入力、音と振動を別に確認。|
-|継続・保護|D04・05・16・57・58・59・65・67・70・79・81・84・85|通信なしで家から手帳へ。旧版移行、保存失敗と再試行、共有の取消で消失や意図しない送信がない。|
-|拡張・正確性|D03・06・08・14・56・57・60・62〜69・71〜85|題材を一件追加して旧記録を復元。既存手帳、残高、達成数、押印数を実値で比較。|
+|性能・操作|D02・07・59・61・76・81・83・85・87・94～96|同じ操作20回で19回以上100ms以内を仮基準に測る。小画面と文字拡大、PC入力、音と振動を別に確認。|
+|継続・保護|D04・05・16・57・58・59・65・67・70・79・81・84・85・86～96|通信なしで家から手帳へ。旧版移行、保存失敗と再試行、共有の取消で消失や意図しない送信がない。|
+|拡張・正確性|D03・06・08・14・56・57・60・62〜69・71〜96|題材を一件追加して旧記録を復元。既存手帳、残高、達成数、押印数を実値で比較。|
 
 ## 機能と作業の対応
 
@@ -1493,7 +1508,7 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-072|〈猫の名前〉クイズ|同時|UI09|Scene・Cat・Journal|T87|
 |F-073|仕事と猫|続く|UI02・UI06|Player・Scene・Clock|D17・23・25・46・48・49・50・60・63・68|
 |F-074|給料と昇給|続く|UI02・UI08・UI15|Player・Home・Clock・Career・Payroll|D17・22・25・32・37・38・46・47・48・50・60・62・79|
-|F-075|下僕のSNS|続く|UI02・UI04・UI10|Album・Journal・Scene|D18・28・29・31・45・48|
+|F-075|下僕のSNS|続く|UI02・UI04・UI10|Album・Journal・Scene|D18・28・29・31・45・48・91・92|
 |F-076|投稿の反響|続く|UI02・UI04|Cat・Journal・Clock・Home|D18・22・28・29・30・31・32・45・48・57|
 |F-077|ファンと来客|続く|UI02・UI08|Home・Journal・Scene|D19・22・30・31・33・45・57|
 |F-078|時間と機材|続く|UI02・UI08|Cat・Scene・Home・Clock|D17・19・22・46・47・48・55|
@@ -1504,7 +1519,7 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-083|グッズの保管|続く|UI02・UI08|Home・Scene|D19・22・24・30・32・33・47・53・54・55|
 |F-084|身バレ転居|続く|UI02・UI06・UI08|Home・Cat・Scene・Journal|D15・21・22・33・39・45・61|
 |F-085|動画の下書き|続く|UI02・UI04・UI05・UI10|Album・Journal・Clock|D18・19・22・29・45・47・48|
-|F-086|ニャーサ経済ニュース|将来|UI02・UI04・UI08|Clock・Journal・Home|D20・22・34・36・43・45・48・57|
+|F-086|ニャーサ経済ニュース|将来|UI02・UI04・UI08|Clock・Journal・Home|D20・22・34・36・43・45・48・57・91・93|
 |F-087|過去の投稿の再拡散|続く|UI02・UI04・UI10|Album・Journal・Clock|D18・22・28・45・57|
 |F-088|贈り物の受け取り|続く|UI02・UI04・UI08|Home・Journal・Scene|D19・22・30・33・45・47・57|
 |F-089|高級品と猫の好み|続く|UI02・UI04・UI08|Cat・Home・Scene・Journal|D14・19・22・47|
@@ -1521,8 +1536,8 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-100|留守番の自動録画|続く|UI02・UI04・UI10|Album・Home・Scene|D16・18・22・25・46・47・48・49・52・59|
 |F-101|賞与|続く|UI02・UI08・UI15|Player・Home・Clock・ReviewHistory・Payroll|D26・38・46・47・60・78・79|
 |F-102|有給休暇|続く|UI02・UI06・UI08|Player・Clock|D26・37・38・46・49・60・68|
-|F-103|休日|続く|UI02・UI06・UI08|Player・Clock|D26・38・46・49・56・60|
-|F-104|暮らしの案内|続く|UI02・UI04・UI06・UI08|Player・Home・Clock・Journal|D27・30・37・38・41・44・46・51・61|
+|F-103|休日|続く|UI02・UI06・UI08|Player・Clock|D26・38・46・49・56・60・86|
+|F-104|暮らしの案内|続く|UI02・UI04・UI06・UI08|Player・Home・Clock・Journal|D27・30・37・38・41・44・46・51・61・93・95|
 |F-105|下僕のアカウント|続く|UI01・UI02・UI04・UI10|Player・Cat・Journal|D22・28・29・30・45|
 |F-106|お迎えのひと言|続く|UI01・UI02・UI06|Player・Scene・Clock|D27・29・30|
 |F-107|ファンの愛称|続く|UI02・UI04・UI10|Player・Journal・Scene|D29・30・31・45|
@@ -1536,8 +1551,8 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-115|猫が稼ぎ頭|続く|UI02・UI04・UI08|Home・Cat・Journal・Clock|D32・44・57|
 |F-116|ファンの贈り物|続く|UI02・UI04・UI08・UI10|Cat・Journal・Home・Scene|D19・22・33・45・57|
 |F-117|転居費の支払い|続く|UI02・UI04・UI06・UI08|Home・Clock・Journal|D21・22・33・34・39・45|
-|F-118|つみたてNYASA|将来|UI02・UI04・UI08|Home・Clock・Journal|D20・34・35・37・39・40・41・42・43・57|
-|F-119|長期投資の節目|将来|UI02・UI04・UI08・UI10|Cat・Home・Clock・Journal|D22・35・37・42・43・61|
+|F-118|つみたてNYASA|将来|UI02・UI04・UI08|Home・Clock・Journal|D20・34・35・37・39・40・41・42・43・57・93|
+|F-119|長期投資の節目|将来|UI02・UI04・UI08・UI10|Cat・Home・Clock・Journal|D22・35・37・42・43・61・93|
 |F-120|はじめてのNYASA|将来|UI02・UI08|Settings・Journal|D35・36・43・61|
 |F-121|証券会社の案内役|将来|UI02・UI04・UI08|Home・Clock・Journal・Settings|D35・36・43・48・57・61|
 |F-122|管理会社の手伝い|将来|UI02・UI08|Home・Clock・Journal|D37・38・48|
@@ -1546,16 +1561,16 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-125|入金の自動振り分け|続く|UI02・UI04・UI08|Home・Clock・Journal|D39・40・44・57|
 |F-126|支払い元の選択|続く|UI02・UI06・UI08|Home・Journal・Clock|D33・39・40・44・53|
 |F-127|通勤とデスク|続く|UI02・UI06・UI08・UI12|Player・Home・Scene・Clock・Assignment|D49・60・63・71|
-|F-128|勤務中の寄り道|続く|UI02・UI03・UI06・UI08・UI13|Player・Scene・Clock・Journal・WorkEncounter|D49・50・62・76|
+|F-128|勤務中の寄り道|続く|UI02・UI03・UI06・UI08・UI13|Player・Scene・Clock・Journal・WorkEncounter|D49・50・62・76・96|
 |F-129|勤務中の宅配|続く|UI02・UI06・UI08|Home・Scene・Clock|D51・54・61|
-|F-130|NYAIN|続く|UI02・UI04・UI06・UI08・UI10|Player・Album・Journal・Scene|D52・61|
+|F-130|NYAIN|続く|UI02・UI04・UI06・UI08・UI10|Player・Album・Journal・Scene|D52・61・90・91・96|
 |F-131|注文と配達予定|続く|UI02・UI06・UI08|Home・Journal・Clock|D53・54・61|
 |F-132|届いた箱の開封|続く|UI02・UI06・UI08|Home・Scene・Journal|D54・55・61|
 |F-133|お迎え日と暦|続く|UI01・UI02・UI08|Clock・Plan|D56・64・65|
 |F-134|暮らしの再開と精算|続く|UI02・UI04・UI05・UI06・UI08|Clock・PlayDate・Settlement|D57|
 |F-135|下僕観察日記|続く|UI02・UI04・UI06・UI11|PlayDate・Journal・Album|D58・61・66|
 |F-136|写真アルバム|続く|UI04・UI05・UI10・UI11|Journal・Album|D59・61・67|
-|F-137|予定と有休|続く|UI02・UI06・UI08|Plan・Clock・Player|D60・61・68|
+|F-137|予定と有休|続く|UI02・UI06・UI08|Plan・Clock・Player|D60・61・68・86|
 |F-138|１　減給|続く|UI02・UI06・UI08・UI15|Plan・Settlement・Player・Career|D62・79|
 |F-139|２　出発後の変更|続く|UI02・UI06・UI08|Plan・Scene・Clock|D63|
 |F-140|３　記念日|続く|UI01・UI02・UI04|Clock・Journal|D64|
@@ -1563,7 +1578,7 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-142|５　日記の語り手|続く|UI04・UI11|PlayDate・Cat・Journal・Album|D66|
 |F-143|６　思い出の保護|続く|UI04・UI05・UI10・UI11|Journal・Album|D67|
 |F-144|７　有休の変更|続く|UI06・UI08|Plan・Clock・Player|D68|
-|F-145|８　同時の用事|続く|UI02・UI03・UI06・UI08・UI13|Scene・Plan・Clock・WorkSession|D69・76・81|
+|F-145|８　同時の用事|続く|UI02・UI03・UI06・UI08・UI13|Scene・Plan・Clock・WorkSession|D69・76・81・86・94・96|
 |F-146|９　退避と共有|初回|UI01・UI04・UI05・UI10・UI11・UI15|Home・Settings・Album・Journal・ReviewPeriod|D70・81|
 |F-147|今日の依頼|続く|UI12|WorkWeekPlan|D71・81・85|
 |F-148|商談と校正|続く|UI13・UI14|Assignment・ClientOrder|D72・81・82|
@@ -1577,3 +1592,60 @@ UI07・D06・T14〜16。daily-test.cjs は生成HTMLの13分類・80件を始め
 |F-156|地方への転勤|続く|UI16|BranchOffer|D80・81・83|
 |F-157|二階級特進|続く|UI15・UI16|Career・BranchOffer|D83・84|
 |F-158|管理職の仕事|続く|UI12・UI13・UI14・UI15・UI16|BranchDuty・WorkWeekPlan|D85|
+|F-159|休日の２コマ|続く|UI02・UI17|HolidayDay・Plan|D86|
+|F-160|猫の誘い|続く|UI02・UI18|PuzzleResume|D87|
+|F-161|読書と片づけ|続く|UI19|HobbyScene|D88|
+|F-162|テレビ|続く|UI20|HobbyScene・Album|D89|
+|F-163|猫とのNYAIN|続く|UI21|CatMail・Scene|D90・96|
+|F-164|話題から遊ぶ|続く|UI21・UI22|Inbox・Album|D91・96|
+|F-165|４媒体の反響|続く|UI23|Inbox・NoticeHistory|D92・96|
+|F-166|NYASAの便り|続く|UI24|Inbox・NoticeHistory|D93・96|
+|F-167|上部バナー|続く|UI02・UI12・UI25|Inbox・Scene|D94・96|
+|F-168|未読の印|続く|UI21・UI25|Inbox・CatMail|D95・96|
+
+## 休日と受信の作業対応表
+
+[付録Ｑの要件](要件定義書_下僕の日常.pdf#page=308)から、本編の作業と試験を引く。既存の「機能と作業の対応」にもF-159～168を収録。段階はすべて「続く」。すべて端末内で処理する。
+
+| 作業・要件 | 画面と処理 | 主な記録 | 受入試験 |
+|---|---|---|---|
+| D86　F-159 | UI17　休日を途中で止める | HolidayDay・Plan | T579～582 |
+| D87　F-160 | UI18　運んだ物と盤面の再開 | PuzzleResume | T583～586 |
+| D88　F-161 | UI19　本と片づけ | HobbyScene | T587～589 |
+| D89　F-162 | UI20　小窓と再放送 | HobbyScene・Album | T590～592 |
+| D90　F-163 | UI21　自撮りと私信 | CatMail・Scene | T593～596 |
+| D91　F-164 | UI22　話題から編集・商品へ | Inbox・Album | T597～600 |
+| D92　F-165 | UI23　媒体別の反響 | Inbox・NoticeHistory | T601～604 |
+| D93　F-166 | UI24　積立・損益・月報 | Inbox・NoticeHistory | T605～610 |
+| D94　F-167 | UI25　バナーと操作の保留 | Inbox・Scene | T611～614 |
+| D95　F-168 | UI25　未読と既読位置 | Inbox・CatMail | T615～618 |
+| D96　F-128・145・163～168 | UI12・21～25　勤務・保存・試遊 | WorkSession・Clock・Inbox | T619～622 |
+
+### 確認順
+
+先にD86、D90、D94～95で休日から着信、既読までを通す。次にD87～89で読書、25枚、小窓、片づけ。D91～93で投稿・注文・運用の正本を照合。最後にD96で勤務と復元をまたぐ。各作業の出口は既存の部屋、机、元のアプリ。入口の動作だけで完了としない。
+
+## 休日と受信の完了条件
+
+| 確認する作業 | 完了の条件 | 確かめ方 |
+|---|---|---|
+| D86・87 | 予定を飛ばさない。既存のパズルも新しい絵も、準備、再開、完成後の部屋まで通る。 | 固定の予定と乱数で昼前後を比較。旧自己記録、残り１秒、誤配置、別作品、参照切れを試す。 |
+| D88・89 | 読むだけでも、片づけや視聴を中断しても、部屋に戻れる。 | 購入品と散乱物のIDを照合。放送前後と再放送を比較。消音・圏外でも動く。 |
+| D90・91 | 後輩未解禁でも猫に送れる。返事がなくても進行。個人宛と公開を混ぜない。 | 自撮りと痕跡の時系列、私信のみの送付、下書き上限、翌日再編集、公開取消後の枠を照合。 |
+| D92・93 | 投稿や相場の実績と一致し、重複発行・入金・発注をしない。 | 再起動の前後で投稿、価格、積立、台帳を比較。ゲーム週・月末、年越しと実際のUTC・日本の０時をずらす。 |
+| D94・95 | 約４秒後に日時が戻る。残件を表示し、個別既読で一致。 | タップ、放置、上スワイプ、着信中の別操作、再開、後着を検証。見本と実画面の位置を比較。 |
+| D96 | 新旧の記録で私用の加算が一度。復帰・別画面保存でも失わない。 | 出社・在宅・昼休み、競合と容量不足を再現。勤務時計、既読、入金を突合。 |
+
+### 初期の調整値
+
+休日に猫の誘いを見送った後は、続けて別の勝負に誘われにくいよう12秒ほど間を空ける。後輩の来訪は14時で仮置き。にゃんすたは投稿ごとの閲覧数の12分の１を「いいね」として表示し、収益や査定には加えない。保有商品の急変は前日比の絶対値２％以上を対象とし、同方向の連日通知を抑える。数値は試遊を踏まえて見直す。
+
+### 検証の区別
+
+８種の通知見本では３・４・５秒を比較した。本編は約４秒。ローカルでの確認手順は次のとおり。
+
+「prototype」で `python3 build.py`、`node holiday-test.cjs`、`node daily-test.cjs`、`node bulletins-test.cjs`。本編ルートで `node tools/check-holiday-play.cjs`、`node tools/check-jigsaw.cjs`、`node tools/check-inbox.cjs`。
+
+公開後は両サイトを `node tools/check-pages.cjs` で照合。スマホ実機は未確認。縦横、画面幅320・375・390・430、PC、文字拡大、音OFFでスクロールや誤タップを確認する。
+
+CIはTZ=UTCとAsia/Tokyoで同じゲーム暦を比較。初日は従来の案内を維持し、休日、出社、在宅を順に遊ぶ。通知を全て無視する回も設ける。

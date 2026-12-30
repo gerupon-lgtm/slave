@@ -77,10 +77,10 @@ names += ['付録Ｏ　' + item for item in (
     '有休の変更', '同時の用事と復元', '勤務と暦の確認', '日記と復元の確認',
 )]
 
-# 付録Ｐはページ先頭にある短い見出しを、そのまましおりに使う。
+# 付録Ｐ・Ｑはページ先頭にある短い見出しを、そのまましおりに使う。
 for section in pages[len(names):]:
     heading = section.strip().splitlines()[0]
-    assert heading.startswith('## 付録Ｐ　'), heading
+    assert heading.startswith(('## 付録Ｐ　', '## 付録Ｑ　')), heading
     names.append(heading.removeprefix('## '))
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -106,6 +106,9 @@ for part, start in enumerate(range(0, len(older), entries_per_page), 1):
 
 assert len(names) == len(pages)
 widths = {
+    '休日の入口':[22,35,43], '下僕の趣味':[22,36,42], '届けた物':[21,43,36],
+    '番組の合間':[25,38,37], '定型文やスタンプ':[27,31,42], '送り主の例':[24,39,37],
+    '運用の出来事':[25,37,38], '受信時の操作':[24,39,37],
     '前期と今期':[21,34,45], '今の役職・日給':[29,34,37], '勤務の違い':[28,29,43], '仕事の例':[24,31,45],
     '週の様子':[20,23,32,25], '仕事の分野':[26,12,62], '依頼の場面':[20,28,52],
     '希望単価で受注':[25,17,25,33], '仕事':[20,57,23], '判定対象':[22,23,30,25],
@@ -257,6 +260,21 @@ if design:
     ]
     pages.extend(work_pages)
     pages.append(navigation)
+    # 第0.7版。従来の参照先（１～38頁）を保ち、付録Ｑの設計を追加。
+    holiday_pages = [
+        find_section(summary, '休日とスマホをつなぐ'),
+        find_section(screens, '休日の部屋から、趣味と片づけへ'),
+        find_section(screens, '受信してから、何を開くか'),
+        find_section(screens, '参考図　出社中の自撮りと休日の反響'),
+        find_section(screens, '参考図　消えたあとも読める'),
+        find_section(model, '休日の途中経過と、読んだところを残す'),
+        find_section(api, '休日を進める順番と猫の誘い'),
+        find_section(api, '受信、既読、仕事の時計'),
+        find_section(api, '話題の選別と、運用レポートの作り方'),
+        find_section(task_sections, '休日と受信の作業対応表'),
+        find_section(task_sections, '休日と受信の完了条件'),
+    ]
+    pages.extend(holiday_pages)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
     names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
              '２つの参考図', '予定とお金', '主な記録', '保存と移行', '更新のきっかけ',
@@ -264,6 +282,7 @@ if design:
              '勤務地と復元', '整合条件', '勤務の確定', '手帳と復元の確定']
     names.extend(body.splitlines()[0].removeprefix('## ') for body in work_pages)
     names.append('画面の行き来と記録')
+    names.extend(body.splitlines()[0].removeprefix('## ') for body in holiday_pages)
     assert len(names) == len(pages)
     first_history_page = len(pages) + 1
     widths = {
@@ -385,7 +404,7 @@ def layout(body,base):
             y+=444
         elif t.startswith('!['):
             img=(src.parent/t.rsplit('(',1)[1][:-1]).resolve()
-            w={'pounce':344,'rank':337,'styles':266,'ui-overview':width}[img.stem]
+            w={'pounce':344,'rank':337,'styles':266,'ui-overview':width,'beforeafter':width,'social':width,'official':width}[img.stem]
             h=w*images[img.stem]
             if draw:
                 x=(595-w)/2
@@ -435,7 +454,7 @@ for path in (src.parent.parent / 'references/mockups').glob('*.png'):
     info=pdf.Pixmap(str(path))
     images[path.stem]=info.height/info.width
 if design:
-    for folder in ('diary-reference', 'work-reference'):
+    for folder in ('diary-reference', 'work-reference', 'notice-reference'):
         for path in (src.parent / folder).glob('*.png'):
             info = pdf.Pixmap(str(path))
             images[path.stem] = info.height / info.width
