@@ -249,7 +249,7 @@ function checkVisitArt(run,pixels){
  }
  // The fingers and palm stay visible between both paws while kicking.
  for(const coat of run('Object.keys(catCoats)'))for(const right of [false,true]){
-  for(const time of [.4,.76,1.4]){
+  for(const time of [.4,.54,.62,.68,.76,.84,1.25,1.4,1.64]){
    run(`withCatStyle('${coat}',()=>drawTrapClose({...s,cat:{x:209,y:232},life:{phase:'wormTrap',time:${time},right:${right}}}))`);
    const hand=pixels(right?140:145,145,75,65);
    let visible=0;

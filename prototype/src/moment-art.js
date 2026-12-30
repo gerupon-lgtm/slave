@@ -460,26 +460,39 @@ function wormTurn(t){
  const pass=center=>(smooth(t,center-.81,center-.1)+smooth(t,center+.1,center+.81))*.5;
  return 1-2*pass(1.9)+2*pass(3.7)-2*pass(5.6);
 }
+// A short flurry, a pause with both knees tucked, then two more pushes.
+// The second foot follows by one frame. The cuff reacts just after contact.
+function trapPush(t){return kickStroke(t-trapKick)}
+function kickStroke(dt){
+ let push=0;
+ for(const [start,strength] of [[0,1],[.22,.84],[.43,.93],[.78,1],[1,.81]]){
+  const u=dt-start;
+  push+=strength*smooth(u,0,.083)*(1-smooth(u,.095,.207));
+ }
+ return push;
+}
 function drawTrapClose(s){
  const {x,y}=s.cat,clock=s.life.time;
  // Keep the floor directly under the cat when cutting to the close camera.
- const kick=clock>=trapKick&&clock<trapKick+1.2?Math.sin((clock-trapKick)*Math.PI*5):0;
+
  const bite=smooth(clock,trapBite-.14,trapBite)*(1-smooth(clock,trapRelease,2.5));
  const scale=3.95+.14*bite;
  r(0,0,360,360,'#f5ac63');
  g.save();g.translate(180,174);g.scale(scale,scale);g.translate(-x-2,-y+20);
  roomBase();
- g.translate(0,kick*.55);wormPose(s);
+ wormPose(s);
  g.restore();
  if(clock<trapKick)bubble('がしっ！',180,48);
  else if(clock<trapBite-.08)bubble('ケリケリッ！',180,48);
  else if(clock>=trapBite&&clock<trapRelease)bubble('ガブッ！',180,48);
 }
+function trapSleeve(t,bite){
+ const pull=trapPush(t-.035),withdraw=smooth(t,2.46,2.94);
+ return {handX:-12-5*bite+106*withdraw+2*pull,handY:-2+64*withdraw,angle:.22+.28*withdraw+.045*pull};
+}
 function trapArm(s,bite){
  const t=s.life.time,close=trapClose(s);
- const withdraw=smooth(t,2.46,2.94);
- const handX=-12-5*bite+106*withdraw,handY=-2+64*withdraw;
- const angle=.22+.28*withdraw;
+ const {handX,handY,angle}=trapSleeve(t,bite);
  if(close){
   // Draw the sleeve through the frame edge, even as the hand pulls free.
   g.save();g.translate(handX,handY);g.rotate(angle);
@@ -582,7 +595,7 @@ function toeBeans(c){
   }
   scratchPath([[-3.62,2.75],[-3.68,1.06,-2.22,1.15,-1.89,.05],[-1.22,-1.78,1.22,-1.78,1.89,.05],[2.3,1.17,3.75,1.18,3.62,2.75],[3.47,4.24,2.14,4.6,1.3,4.01],[.47,4.92,-.47,4.92,-1.3,4.01],[-2.13,4.61,-3.62,4.25,-3.62,2.75]],c.pad,null);
 }
-function rollFoot(x,y,k,front,side,roll=0,plant=0){
+function rollFoot(x,y,k,front,side,roll=0,plant=0,flex=0){
  const opacity=g.globalAlpha,c=catStyle,face=Math.max(0,Math.cos(roll))*(1-plant);
  const spread=smooth(face,.18,.91);
  const yaw=side*(front?-.52:1.03);
@@ -591,7 +604,7 @@ function rollFoot(x,y,k,front,side,roll=0,plant=0){
  // The toes stay together as the wrist turns. Only expose the sole towards the camera.
  const axis=(roll>0?Math.PI:0);
  const delta=Math.atan2(Math.sin(turn-axis),Math.cos(turn-axis));
- g.rotate(axis+delta*spread-plant*(Math.PI/2-.07));
+ g.rotate(axis+delta*spread-plant*(Math.PI/2-.07)+flex);
  const h=front?.93:1.06;
  g.scale(1,h);
  const top=-6.7-.9*spread;
@@ -625,7 +638,9 @@ function wormPose(s){
  const chest=wormTurn(t+.1+lead),hip=wormTurn(t-.1-lead),tail=wormTurn(t-.35);
  const bend=(chest+hip)/2,curl=Math.abs(bend),breath=Math.sin(t*2.6);
  const length=35-4*curl-5*land,depth=18+breath-2*curl+land;
- const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2;
+ const gather=grip*smooth(clock,.25,.5)*(1-smooth(clock,2.22,2.5));
+ const coil=gather*(1-.68*trapPush(clock));
+ const spine=q=>bend*(7*q*q-3)+(hip-chest)*q*2+coil*5*Math.max(0,q)**2;
  const angle=q=>1.49*(bend+.5*(hip-chest)*q);
  // As the rib cage rolls, the back travels across the floor opposite the paws.
  const cy=y-20-8*bend;
@@ -640,7 +655,7 @@ function wormPose(s){
   const f=i/15;
   const [tx,ty]=local((21+45*f-16*f*f)*(1-2*walk),13+28*f-32*f*f-7*f**4-36*f*walk);
   tailPath.push(blend(22+31*f+5*Math.sin(f*Math.PI),tx,grace),
-   blend(spine(.8)-f*f*22*tail-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2),ty,grace));
+   blend(spine(.8)-f*f*22*tail-6*Math.sin(f*Math.PI)+f*3*Math.sin(t*2)-gather*f*f*(5+7*Math.sin(clock*3.5)),ty,grace));
  }
  shape(tailPath,null,ink,12);shape(tailPath,null,catStyle.fur,8);
  shape(tailPath.slice(-8),null,catStyle.stripe,8);
@@ -659,11 +674,24 @@ function wormPose(s){
    const [lx,ly]=local(footX+stride*10*Math.sin(step), (front?27:23)-8*Math.max(0,stride*Math.cos(step)));
    px=blend(px,lx,land);py=blend(py,ly,land);
   }
-  const kick=trap&&clock>=trapKick&&clock<trapKick+1.2?
-   .5+.5*side*Math.cos((clock-trapKick)*Math.PI*5):0;
-  px+=grip*((front?8+side*1.6:34-17*kick)-px);
-  py+=grip*((front?side*9+2:9+side*(17-12*kick))-py);
-  const mx=(front?-10:26-fold*4)*(1-land)+px*land,my=ay+(py-ay)*.55+side*grip*(front?3:6);
+  const push=grip?trapPush(clock-(side<0?.033:0)):0;
+  // Fold beside the sleeve, drive along it, then lift clear on the return.
+  if(grip){
+   // Measure along and across the actual moving sleeve. At impact both
+   // soles plant inside its edges, then peel outwards on recovery.
+   const {handX,handY,angle}=trapSleeve(clock,bite);
+   const along=34+18*push+side;
+   const lift=5*Math.max(0,trapPush(clock-.044-(side<0?.033:0))-push);
+   const across=side*(9-3*smooth(push,.05,.55)+lift);
+   px=blend(px,front?9+side*1.6:handX+along*Math.cos(angle)-across*Math.sin(angle),grip);
+   py=blend(py,front?side*10.6+2:handY+along*Math.sin(angle)+across*Math.cos(angle),grip);
+  }
+  const release=trap?smooth(clock,trapRelease,2.62)*(1-smooth(clock,2.68,trapEnd)):0;
+  if(front){
+   px-=release*(side>0?9:2);py+=release*(side>0?10:4);
+  }
+  const mx=blend(front?-10:26-fold*4,px,land)+(front?0:grip*(5+push*12));
+  const my=ay+(py-ay)*.55+side*grip*(front?3:7-3*push);
   // Outline the whole leg before filling it so a foreshortened wrist
   // doesn't leave a dark ring immediately behind the white paw.
   g.save();
@@ -709,11 +737,11 @@ function wormPose(s){
   function drawFoot(){
    // When the wrist folds across the chest, occlude the fur under the wrist.
    if(front&&body.length&&!land){
-    const reach=trap ? .16*grip : smooth(near,.14,.85);
+    const reach=trap ? (side>0 ? .38 : .28)*grip : smooth(near,.14,.85);
     if(reach>0){
      const ex=px+reach*(ax-px),ey=py+reach*(ay-py);
      if(trap)limbLayer(ex,ey,px,py,6,ink);
-     limbLayer(ex,ey,px,py,4.8,catStyle.fur);
+     limbLayer(ex,ey,px,py,4.8,trap?catStyle.socks:catStyle.fur);
     }
    }
    // Only the kicking shin passes over the hand. Keep the hip markings fixed.
@@ -723,8 +751,12 @@ function wormPose(s){
     limbLayer(ex,ey,px,py,5,catStyle.fur);
    }
    // The pads turn in against the player's arm during a grab or kick.
-   const tuck=front?grip:kick*grip;
-   rollFoot(px,py,front?.87:.94,front,side,a-side*1.32*tuck,land);
+   const tuck=front?grip:grip*(.88+.12*push);
+   rollFoot(px,py,front ? .87+(side<0 ? .16*release : 0) : .94,front,side,a-side*1.32*tuck,land,front?0:-side*grip*(1.23-.45*push));
+   if(front&&grip>.75){
+    // Join the sock to the back of the paw, clear of the curled toes.
+    limbLayer(px-6*grip,py,px-3,py,3.2*smooth(grip,.75,1),catStyle.socks);
+   }
   }
   if(trap)grasp.push(drawFoot);else drawFoot();
 

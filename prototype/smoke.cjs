@@ -542,7 +542,9 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(260);assert.equal(s.meal,'done');assert(!chewing);
  console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
- assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目　今日のまとめ/);assert.doesNotMatch(popup.innerHTML,/昨日|食事を見送った/);activate('exit');
+ assert.equal(s.prior,'');activate('day');
+ if(popup.innerHTML.includes('data-act="holiday-review"'))activate('holiday-review');
+ assert.match(popup.innerHTML,/2日目　今日のまとめ/);assert.doesNotMatch(popup.innerHTML,/昨日|食事を見送った/);activate('exit');
  const home=s,write=localStorage.setItem,priorHome=localStorage.getItem(key);
  activate('menu');localStorage.setItem=()=>{throw Error('full')};activate('saveTitle');
  assert.equal(menu,'saveError');assert.equal(s,home);assert.equal(localStorage.getItem(key),priorHome);

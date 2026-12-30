@@ -235,6 +235,25 @@ function drawUnboxing(v,p){
   if(peek>.8)for(const px of [161,171])block(px,183,8,7,catStyle.socks);
  }
 }
+// Settle against the back wall and look over the shoulder before jumping out.
+function cartonCurl(x,y,z,t){
+ const c=catStyle,settle=smooth(t,1.22,1.85)-smooth(t,4.22,4.63);
+ const look=smooth(t,1.78,2.5)-smooth(t,3.86,4.37);
+ g.save();g.translate(x,y-7);g.scale(z/.54,z/.54);
+ g.translate(0,2*settle);
+ scratchPath([[-22,-9],[-24,-24,-7,-32,9,-29],[20,-27,26,-19,23,-7],[12,-1,-15,-2,-22,-9]],c.fur,ink,1.4);
+ if(c.stripe!==c.fur)for(const i of [0,1,2]){
+  const a=i*6,b=-29+i*i;
+  shape([a-2,b,a+2,b,a-1,b+7,a-3,b+8],c.stripe,null);
+ }
+ const tip=-15+2*Math.sin(5*t);
+ for(const width of [7,5])scratchPath([[19,-17],[17,-11,-3,-10,tip,-14]],null,width===7?ink:c.fur,width);
+ shape([tip,-14,tip+4,-13],null,c.stripe,5);
+ g.translate(-14+3*look,-24+4*settle-4*look);
+ g.scale(.57,.57);
+ careHead(-.62+.85*look,.65-.55*look,t>3.2&&t<3.39,t,0,.24*look);
+ g.restore();
+}
 function goodsCat(v){
  const {phase:m,time:t,right}=v.life,{x,y}=v.cat,z=roomCatScale;
  const end=goodsStories[m][4],walkFrame=8+Math.floor(t*11)%4;
@@ -259,7 +278,8 @@ function goodsCat(v){
   const inside=smooth(t,.93,1.45)-smooth(t,4.51,5.08);
   g.save();
   if(inside>0){g.beginPath();g.rect(0,0,360,186);g.clip()}
-  still(inside>.9?0:inside?10:0,inside*7);
+  if(inside>.9)cartonCurl(x,y,z,t);
+  else still(inside?10:0,inside*7);
   g.restore();
   if(t>.9&&t<5.1)cartonOverlay();
   return;
