@@ -171,11 +171,17 @@ function socialDuplicate(v,d){
  const stamp=socialStamp(socialParts(v,d));
  return v.social.posts.some(p=>p.stamp===stamp);
 }
-function socialCreate(v,channel,chosen){
+function socialCreate(v,channel,chosen,fromTopic=false){
  const media=socialMedia[channel],a=v.social;
  if(!a||!media||a.drafts.length>=5)return false;
  const choices=chosen?[]:socialSources(v,channel);
- if(chosen){
+ if(chosen&&fromTopic){
+  // The invitation picker has its own explicit selection. Recheck eligibility
+  // in the transaction instead of taking a second suggested photo or clip.
+  const part=socialSources(v,channel,true).find(x=>x.ref===chosen);
+  if(!part||channel>=2&&!part.video)return false;
+  choices.push(part);
+ }else if(chosen){
   const selected=socialSource(v,chosen);
   if(!selected||channel===2)return false;
   if(chosen[0]==='w'){
@@ -284,6 +290,7 @@ function socialGain(v,p,n,date){
  if(p.comment&&!r.comment)r.comment=p.comment;
  socialMilestones(v,i,date);
  if(typeof fanReact==='function')fanReact(v,p,date);
+ if(typeof bulletinSocialGain==='function')bulletinSocialGain(v,p,p.views-n);
 }
 function socialPlan(d,parts,mode,followers,trend,roll){
  // Trial weighting (p.130). Text and prices are deliberately not inspected.

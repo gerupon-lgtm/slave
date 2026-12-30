@@ -1,0 +1,73 @@
+// Local browser checks for fixed holiday panels, puzzle hand-off and time stops.
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {chromium}=require('playwright');
+const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},locale:'ja-JP',timezoneId:'Asia/Tokyo',
+   hasTouch:true,isMobile:true,serviceWorkers:'block'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
+  await page.goto('http://localhost/',{timeout:60000});
+  await page.waitForFunction(()=>menu==='title'&&popup.open);
+  const snap=async name=>{
+   if(process.env.HOLIDAY_SHOTS)await page.screenshot({path:path.join(process.env.HOLIDAY_SHOTS,name+'.png')});
+  };
+  await page.evaluate(()=>{
+   close();started=true;fromTitle=false;settings.sound=false;
+   s=adoptKitten('もなか','yarn','female','female');enterRoom(s);chooseStart(s,'2027-01-01');
+   s.age=20;s.greeting=4;roomFeed().morning=true;s.meal='done';s.outcome='stayed';s.remaining=0;
+   restCat(s,100);holidayChoose(s,()=>0);s.holidayPlay.book=4;hud();
+  });
+  const tap=async name=>page.locator('[data-act="'+name+'"]').first().tap();
+  await tap('day');await tap('holiday-next');await page.waitForFunction(()=>holidayActive(s));
+  const dims=[[320,568],[390,844],[430,900],[820,390]];
+  for(const [width,height] of dims){
+   await page.setViewportSize({width,height});
+   const issues=await page.evaluate(()=>{
+    const bad=[],a=s.holidayPlay,original={...a};
+    function check(){
+     drawLive(performance.now());hud();
+     for(const id of ['panel','say']){
+      const el=$(id);
+      if(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)bad.push([a.hobby,a.book,id,el.innerText]);
+     }
+     for(const b of $('panel').querySelectorAll('button')){
+      const rect=b.getBoundingClientRect();
+      if(rect.top<0||rect.bottom>innerHeight||rect.left<0||rect.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)bad.push([a.hobby,b.innerText]);
+     }
+    }
+    for(const hobby of holidayHobbies.filter(h=>h!=='quiet')){
+     a.hobby=hobby;a.invite=['puzzle','plane'].includes(hobby)?hobby:'';
+     for(const phase of ['noon','evening']){
+      a.phase=phase;holidayView(a).t=1.8;check();
+      if(hobby==='tv')for(let i=0;i<5;i++){a.cm=i;holidayView(a).t=4;check()}
+      if(hobby==='read')for(let i=0;i<5;i++){a.book=i;check()}
+     }
+    }
+    Object.assign(a,original);holidayView(a).t=2;hud();return bad;
+   });
+   assert.deepEqual(issues,[],width+'×'+height+' '+JSON.stringify(issues));
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{s.holidayPlay.hobby='tv';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-tv');
+  await page.evaluate(()=>{s.holidayPlay.hobby='read';holidayView(s.holidayPlay).t=1.5;hud()});await snap('holiday-read');
+  await tap('holiday-read');await tap('holiday-next');await tap('holiday-clean');await snap('holiday-tidy');
+  let rect=await page.locator('#stage').boundingBox();
+  const point=(x,y)=>[rect.x+x*rect.width/360,rect.y+y*rect.height/360];
+  const place=async(x,y)=>page.touchscreen.tap(...point(x,y));
+  await place(64,224);await place(54,82);
+  await page.mouse.move(...point(183,235));await page.mouse.down();await page.mouse.move(...point(178,82),{steps:6});await page.mouse.up();
+  assert.equal(await page.evaluate(()=>s.holidayPlay.tidy),3);
+  await tap('suspend');await tap('continue');
+  await page.waitForFunction(()=>!popup.open&&!popup.classList.contains('leaving')&&!readingResume(s)&&holidayActive(s));
+  rect=await page.locator('#stage').boundingBox();
+  await place(296,216);await place(306,82);
+  assert.equal(await page.evaluate(()=>s.holidayPlay.phase),'done');
+  await tap('holiday-accept');
+  assert(await page.evaluate(()=>s.scene==='jigsaw'&&s.jigsaw.phase==='ready'&&s.day===1&&workInfo(s).remaining===360));
+  assert.deepEqual(errors,[]);
+  console.log('PASS holiday scenes, TV, 4 viewport sizes, tap + drag, resume and puzzle entry');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

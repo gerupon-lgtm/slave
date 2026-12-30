@@ -92,6 +92,7 @@ function chooseStart(v,start){
  }
  if(v.notices)v.notices.last='';
  nyasaCalendar(v,date);
+ if(typeof restoreBulletins==='function')restoreBulletins(v);
  return true;
 }
 function validGameClock(v){
@@ -131,6 +132,7 @@ function calendarTick(v,ms,zone=calendarZone()){
  if(v.notices.list.some(x=>x.key==='fire')&&setNotice(v,'fire',fireEmployed(v)))changed=true;
  if(setNotice(v,'return',fireRetired(v)))changed=true;
  if(v.gameStart&&setNotice(v,'nyain',!!(v.company?.peer?.mode==='on'&&v.company.peer.pending&&!v.company.peer.read)))changed=true;
+ if(typeof syncPeerLetter==='function'&&syncPeerLetter(v))changed=true;
  if(setNotice(v,'offer',!!v.offer?.current))changed=true;
  if(setNotice(v,'mail',fanUnread(v)>0))changed=true;
  if(setNotice(v,'address',!!privacyNotice(v)))changed=true;
@@ -222,5 +224,7 @@ function openGameMorning(v){
  companyCalendar(v,date);
  nyasaCalendar(v,date);
  if(v.social&&socialWeek(date)!==socialWeek(socialDatePlus(date,-1)))socialRevive(v,date);
+ if(typeof syncBulletins==='function')syncBulletins(v);
+ if(typeof syncPeerLetter==='function')syncPeerLetter(v);
  if(anniversary(v))note(v,'記念日　'+v.name+'をお迎えした日。今年も一緒にお祝いした。');
 }

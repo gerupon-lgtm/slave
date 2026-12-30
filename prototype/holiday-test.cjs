@@ -1,6 +1,6 @@
 // The same snapshot is embedded by build.py. No wall clock or network dependency.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const files=['diary','company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','clinic','finance','work','sales-data','living','cat-appearance','jigsaw','claws','match','housing','branch','goods','room-stories','quiz','guests','moments','daily','model','kitchen'];
+const files=['diary','company','watch','calendar','social','offer','fan-mail','privacy','nyasa','fire','clinic','finance','work','sales-data','living','cat-appearance','jigsaw','claws','match','housing','branch','goods','room-stories','quiz','guests','moments','daily','model','kitchen','holiday-play'];
 const source=files.map(f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8')).join('\n');
 new Function('assert','jpHolidays',source+'\n('+function verify(){
  const copy=v=>JSON.parse(JSON.stringify(v));
@@ -13,6 +13,60 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   assert(tomorrow(v,true));assert(valid(copy(v)),'save on '+gameDate(v));
   assert.equal(workInfo(v).place,forecast,'forecast for '+gameDate(v));
  }
+ // A holiday is composed of game-clock stops; arriving, reading a book,
+ // or taking a break does not change the day or spend any of the time budget.
+ function breakfast(date='2027-01-01'){
+  const v=start(date);
+  enterRoom(v);Object.assign(v,{age:15,meal:'done',outcome:'stayed',remaining:0});
+  mealPlan(v).lunch=11*3600+30*60;return v;
+ }
+ {
+  const v=breakfast();
+  const a=holidayChoose(v,()=>0);a.book=4;a.mess=true;
+  const before=[workInfo(v).remaining,coinsOnHand(v),progress(v.diary).points];
+  assert(holidayAvailable(v));assert.equal(holidayAdvance(v),'noon');
+  assert.equal(workClock(v),720);assert(holidayActive(v));assert.equal(mealPlan(v).lunch,null);
+  assert.equal(v.log.filter(x=>x.includes('下僕のお昼ごはん')).length,1);
+  const read=copy(v);resume(read,Date.now());assert.equal(read.holidayPlay.phase,'noon');
+  assert(valid(read));assert.equal(holidayAdvance(read),'evening');
+  assert.equal(workClock(read),1020);assert(!holidayAvailable(read));
+  assert.deepEqual([workInfo(read).remaining,coinsOnHand(read),progress(read.diary).points],before);
+  read.holidayPlay.phase='tidy';
+  assert(!holidayPutAway(read,0,1));assert(holidayPutAway(read,0,0));assert(!holidayPutAway(read,0,0));
+  const partial=copy(read);resume(partial,Date.now());assert.equal(partial.holidayPlay.tidy,1);
+  assert(holidayPutAway(partial,2,2));assert(holidayPutAway(partial,1,1));assert.equal(partial.holidayPlay.phase,'done');
+  assert.equal(partial.log.filter(x=>x.includes('下僕のお昼ごはん')).length,1);
+  const damaged=copy(partial);damaged.holidayPlay.book=100;restoreHolidayPlay(damaged);assert(!damaged.holidayPlay);
+ }
+ {
+  const v=breakfast('2027-01-02'),work=breakfast('2027-01-05');
+  const pause=breakfast();inviteDuel(pause,'rollBall');passDuel(pause);
+  assert(holidayResting(pause));assert(!offerMole(pause,'bedMole',0));
+  assert(valid(copy(pause)));pause.age+=12;assert(!holidayResting(pause));
+  assert.equal(holidayOdds(v,.20),.25);assert.equal(holidayOdds(v,.60),.65);
+  assert.equal(holidayOdds(work,.20),.20);assert(!holidayAvailable(work));
+  workAdvance(v,780);assert.equal(holidayAdvance(v,()=>0),'evening');assert(v.holidayPlay.skipped);
+  const asleepCat=breakfast();asleepCat.life.phase='bowlSleep';asleepCat.life.time=2;
+  assert.equal(holidayAdvance(asleepCat),'quiet');assert.equal(asleepCat.life.phase,'bowlSleep');
+  assert.equal(workClock(asleepCat),1020);
+ }
+ {
+  const v=breakfast();v.day=2;v.clock+=86400;v.house.pace.lunch+=86400;
+  const guests=ensureGuests(v);
+  for(let seed=1;seed<100000;seed++){
+   guests.seed=seed;const i=scheduledVisitor(v);
+   if(i===0&&guestArrivalAt(v,i)===640)break;
+  }
+  assert.equal(holidayAdvance(v,()=>0),'door');assert.equal(workClock(v),640);
+  assert.equal(guests.bell.left,waitAtDoor(0));delete guests.bell;guests.seen=v.day;
+  v.offer={current:{hold:v.day,phase:'dates'}};
+  assert.equal(holidayAdvance(v),'meeting');assert.equal(workClock(v),660);
+  assert.equal(holidayAdvance(v),'noon');assert.equal(workClock(v),720);
+  v.company={peer:{visit:v.day}};
+  assert.equal(holidayAdvance(v),'peer');assert.equal(workClock(v),840);
+  assert.equal(holidayAdvance(v),'evening');assert.equal(workClock(v),1020);
+ }
+ console.log('Holiday afternoons: 10:40 bell, meeting, lunch once, quiet nap, resumed cleanup and evening OK');
  const y=start('2026-12-30');
  assert.deepEqual(Array.from({length:7},(_,i)=>workPlan(y,i+1)),['在宅','出社','休日','休日','休日','在宅','出社']);
  for(const place of ['在宅','出社','休日','休日','休日','在宅','出社']){

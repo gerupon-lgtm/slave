@@ -84,7 +84,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const bad=copy(v);bad.jigsaw.order[0]=bad.jigsaw.order[1];assert(!valid(bad));
   jigStart(v);a=v.jigsaw;jigBegin(a);step(30);
   assert.equal(a.phase,'lost');assert(valid(copy(v)));
-  for(const count of [9,16]){
+  for(const count of [9,16,25]){
    const n=Math.sqrt(count),edges=Array.from({length:count},(_,i)=>jigEdges(i,n));
    assert.equal(new Set(edges.map(e=>e.join())).size,count);
    for(let i=0;i<count;i++){
@@ -93,16 +93,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    }
    for(const picture of Object.keys(jigPictures)){
     jigStart(v,count,picture);a=v.jigsaw;
-    step(1);draw(v);assert.equal(a.left,count===9?30:60);
+    step(1);draw(v);assert.equal(a.left,count===9?30:count===16?60:90);
     assert(valid(copy(v)));jigBegin(a);step(5);
-    assert.equal(a.phase,['treat','bird'].includes(picture)?'watch':'away');
+    assert.equal(a.phase,['treat','bird','fish','street','bento'].includes(picture)?'watch':'away');
     jigPhase(a,'away');
     for(let i=count-1;i>=0;i--){
      slide(i,20);assert.equal(a.done.length,count-i);assert(valid(copy(v)));
     }
     assert.equal(a.phase,'inspect');step(2.4);draw(v);assert.equal(a.phase,'won');
     const votes=jigVerdicts.map(key=>Array.from({length:100},(_,k)=>jigVerdict(a,'playful',(k+.5)/100)).filter(x=>x===key).length);
-    assert.equal(jigVerdicts[votes.indexOf(Math.max(...votes))],{treat:'rub',lake:'ignore',bird:'paw',vacuum:'sand'}[picture]);
+    assert.equal(jigVerdicts[votes.indexOf(Math.max(...votes))],{treat:'rub',lake:'ignore',bird:'paw',vacuum:'sand',fish:'paw',street:'paw',bento:'rub',bed:'ignore',welcome:'rub'}[picture]);
     assert(votes.every(x=>x>0));
    }
   }
@@ -128,6 +128,33 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   a.picture='bogus';a.left=15;assert(!valid(copy(v)));
   sleeve=originalSleeve;
   console.log('Jigsaw speed, rescue, escape, scatter, inspection and timeout OK');
+ }
+ // A parked game is independent of a new day, another picture's preview,
+ // and the cat's next invitation. Verify every tap target at 25 pieces.
+ {
+  let v=fresh();jigPrepare(v,25,'fish');
+  let a=v.jigsaw;assert.equal(a.left,90);jigPhase(a,'away');
+  function tap(point,ms){jigDown(a,point,ms);jigUp(v,point,ms+10)}
+  tap(jigHome(0,a),0);tap(jigCell((a.order[0]+5)%25,a),2000);
+  assert.equal(a.done.length,0);
+  tap(jigHome(0,a),3000);tap(jigCell(a.order[0],a),5000);
+  assert.deepEqual(a.done,[0]);a.left=1;
+  jigPark(v);delete v.jigsaw;v.scene='room';
+  assert(tomorrow(v,true));v=copy(v);assert(valid(v));
+  const parked=copy(v.puzzleResume);assert.equal(parked.left,1);
+  assert(!valid({...v,puzzleResume:{...parked,done:[0,0]}}));
+  jigPrepare(v,9,'bird');assert.equal(v.jigsaw.picture,'bird');
+  tickJigsaw(v,40);jigPark(v);delete v.jigsaw;v.scene='room';
+  assert.deepEqual(v.puzzleResume,parked);
+  jigInvite(v,'street');assert.equal(v.jigsaw.picture,'fish');
+  jigPhase(v.jigsaw,'countdown');v=copy(v);assert(valid(v));
+  tickJigsaw(v,jigCountdown);a=v.jigsaw;assert.deepEqual(a,parked);assert(!v.puzzleResume);
+  for(let i=1;i<25;i++){
+   tap(jigHome(i,a),6000*i);tap(jigCell(a.order[i],a),6000*i+3000);
+   assert.equal(a.done.length,i+1);
+  }
+  assert.equal(a.phase,'inspect');assert.equal(v.buildTimes['fish-25'],890);
+  assert(valid(copy(v)));
  }
  // The item, including its lower corners, can be held or pulled briefly.
  for(const start of [jigStart,cartonStart,v=>{installGoods(v,'small','welcome');towerStart(v)}]){
@@ -1123,8 +1150,15 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   // The harness ticks the simulation but keeps the browser clock frozen.
   const now=performance.now;performance.now=()=>now()+500;
   try{
-   hud();assert(dayEnabled());assert.match($('panel').innerHTML,/data-act="day"[^>]*>翌日へ/);
-   activate('day');assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目を振り返る'));
+   hud();assert(dayEnabled());
+   if(workInfo(s).place==='休日'&&workClock(s)<1020){
+    assert.match($('panel').innerHTML,/data-act="day"[^>]*>時間を進める/);
+    activate('day');assert.equal(menu,'holiday');activate('holiday-review');
+   }else{
+    assert.match($('panel').innerHTML,/data-act="day"[^>]*>翌日へ/);
+    activate('day');
+   }
+   assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目を振り返る'));
   }finally{performance.now=now}
  }
  assert.equal(s.meal,'done');openDayReview();

@@ -103,6 +103,8 @@ function companyInbox(){
   body+='<p class="workScene">'+(p.mode==='work'?'仕事の連絡だけにしています。':'今は私信をお休みしています。')+'</p>'+
    officeButton('resume','私信を再開する');
  }else{
+  const tip=s.inbox?.items.findLast(m=>m.data?.peer&&!m.read);
+  if(tip)body+=btn('inbox-open-'+tip.seq,esc(tip.text)+'　›','mint');
   if(p.message)body+='<p class="workScene"><small>'+p.sent+'</small>'+peerTexts[p.message]+'</p>';
   if(p.pending){
    if(p.message==='dinner')body+=officeButton('accept','休日にふたりで食事する','sun')+officeButton('decline','食事は断る');
@@ -125,10 +127,10 @@ function companyInbox(){
  if(p.visit)body+='<p>'+p.visit+'日目に家へ招く約束があります。</p>'+
   (companyInvite(s)&&typeof companyVisitLinks==='function'?companyVisitLinks(s):'')+officeButton('cancel','招待を取り消す');
  if(p.mode!=='work')body+=officeButton('confirm','連絡は仕事だけにする','link');
- companyPage('NYAIN　猫好きの'+companyPeer(s),body);
+ companyPage('NYAIN　猫好きの'+companyPeer(s),body,false,{privateChat:on,render:companyInbox});
 }
 function nyainPage(title,body){
- display('work','<section class="work office">'+heading(title)+body+'</section>');
+ display('work','<section class="work office">'+heading(title)+body+'</section>',{privateChat:true});
 }
 function nyainLabel(a){
  if(a.source==='camera')return (a.m.mode==='live'?'見守り　':'')+watchTitle(a.m);

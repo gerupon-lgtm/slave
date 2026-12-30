@@ -23,9 +23,13 @@ function jigPanel(a){
   return row(skip,help);
  }
  const exit=btn('leave','部屋に戻る'),choose=btn('jig-choose','絵柄・枚数','mint');
- if(a.phase==='ready')return row(back||btn('leave','戻る'),a.done.length?'':btn('jig-choose','絵柄・枚数'),help,btn('jig-go','はじめる','sun'));
+ if(a.phase==='ready'){
+  const resume=jigSame(a,s.puzzleResume);
+  return row(btn('jig-choose','絵柄・枚数'),resume?btn('jig-reset-board','最初から'):'',help)+
+   row(back||btn('leave','戻る'),btn('jig-go',resume?'続きから':'はじめる','sun'));
+ }
  if(a.phase==='won'||a.phase==='lost')return row(exit,choose,btn('jig-again','もう一度','sun'));
- return row(exit,help);
+ return row(jigPauses(a)?btn('leave','保存して部屋へ'):exit,help);
 }
 function jigCaption(a){
  if(a.phase==='countdown'){
@@ -91,12 +95,15 @@ function jigCaption(a){
  }
  if(h?.kind==='mouth')return 'そのまま、あと少し……';
  if(a.notice)return 'ここじゃないみたい。左下のお手本を見よう。';
+ if(jigSelections.has(a)&&jigCanMove(a))return '選んだピースの置き場所をタップ。';
  if(h?.held>0)return 'ウー……！　今ならまだ手を離せる。';
  switch(a.phase){
  case 'ready':
   if(a.stolen>=0)return '猫がピースを狙ってる！\nくわえたら、胴を手前へ引いてみよう。';
   if(a.done.length)return 'あと'+(a.order.length-a.done.length)+'枚！　そっとはめてみよう。';
-  return ({treat:'下僕「この余白、どこの余白だよ……」',bird:'小鳥にくぎづけ。ピースまで狙われそう。',vacuum:'下僕「絵なら怖くないよね……？」',lake:'左下のお手本を見て、ピースをドラッグ。'})[a.picture||'lake']+'\n猫が見ている間は、そーっと。';
+  return ({treat:'下僕「この余白、どこの余白だよ……」',bird:'小鳥にくぎづけ。ピースまで狙われそう。',vacuum:'下僕「絵なら怖くないよね……？」',
+   fish:'下僕「金魚は見てるだけだよ？」',street:'あの看板、動いて見えるね。',bento:'下僕「おかずは返して！」',
+   bed:'下僕「そこ、寝心地いいよね」',welcome:'下僕「お迎えした日、覚えてる？」',lake:'左下のお手本を見て、そーっと。'})[a.picture||'lake']+'\nドラッグか、ピースと置き場所をタップ。';
  case 'watch':return a.risk>.3?'前足が動いた。手を止めよう。':'じーっ。見られている間はゆっくり。';
  case 'away':return 'よそ見してる。今のうち！';
  case 'sleep':return 'すぅ……。今なら急いでも大丈夫。';
@@ -110,6 +117,10 @@ function jigCaption(a){
   if(a.picture==='treat'&&a.verdict==='rub')return 'すりすり。下僕「本物も出せってこと？」';
   if(a.picture==='vacuum'&&a.verdict==='sand')return '下僕「掃除機に砂かけるの……？」';
   if(a.picture==='bird'&&a.verdict==='paw')return 'ちょん、ちょん。下僕「飛ばないよ？」';
+  if(a.picture==='fish'&&a.verdict==='paw')return 'ぺちっ。下僕「金魚は無事です」';
+  if(a.picture==='street'&&a.verdict==='paw')return '下僕「そのお店に寄りたいの？」';
+  if(a.picture==='bento'&&a.verdict==='rub')return '下僕「焼き魚のところばっかり……」';
+  if(a.picture==='welcome'&&a.verdict==='rub')return '下僕「これからも、よろしくね」';
   return ({rub:'すりすり。下僕「お気に召しましたか！」',sand:'砂かけ。下僕「埋めないでください。」',ignore:'下僕「もう少し見て……」',paw:'前足で再検査。下僕「そこは触らないで……」'})[a.verdict];
  case 'lost':return '時間切れ。'+a.done.length+'枚はまった。次は猫のよそ見を狙おう。';
  }
@@ -133,7 +144,7 @@ function craftMenu(){
  };
  display('jigCrafts',heading('何をつくる？')+
   '<div class="playOptions choices crafts" role="group" aria-label="つくるもの">'+
-  card('jigsaw','ジグソーパズル','９枚・16枚')+
+  card('jigsaw','ジグソーパズル',s.puzzleResume?'続きあり・あと'+(s.puzzleResume.order.length-s.puzzleResume.done.length)+'枚':'９枚・16枚・25枚')+
   (reorder?btn('play-carton',nyamazonBadge()+'<small>ハウスを再注文</small>','mint'):
    card('carton','段ボールハウス',!s.boxHome?'５つの部品':boxLabel(s),
     s.boxHome?.phase==='ordered'&&s.day===s.boxHome.day))+
@@ -151,25 +162,26 @@ function jigRecords(){
   line('タワー（小）',tower.status||tower.label,jigSavedTime('tower'))+
   line('段ボールハウス',boxStatus(s),jigSavedTime('carton'))+
   line('飛行機','何度でも',jigSavedTime('plane'))+
-  '</tbody></table><table class="buildTimes"><thead><tr><th>パズル</th><th>９枚</th><th>16枚</th></tr></thead><tbody>'+
-  Object.entries(jigPictures).map(([key,name])=>line(name,jigSavedTime(key+'-9'),jigSavedTime(key+'-16'))).join('')+
+  '</tbody></table><table class="buildTimes jigScores"><thead><tr><th>パズル</th><th>９枚</th><th>16枚</th><th>25枚</th></tr></thead><tbody>'+
+  Object.entries(jigPictures).map(([key,name])=>'<tr><th scope="row">'+name+'</th>'+
+   [9,16,25].map(n=>'<td>'+jigSavedTime(key+'-'+n)+'</td>').join('')+'</tr>').join('')+
   '</tbody></table></div><small>'+(trial?'お試し中の記録は、終了すると元に戻ります。':'パズルは何度でも挑戦できます。')+'</small>'+
   row(mealInProgress(s)?btn('jig-play','遊びの一覧へ'):btn('jig-crafts','つくるに戻る'),btn('back','部屋に戻る')));
 }
 function jigChooser(count,picture){
  const choice=(id,label,selected)=>btn(id,(selected?'✓ ':'')+label,selected?'mint':'');
  const cards=Object.entries(jigPictures).map(([key,label])=>
-  choice('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162" style="display:block;width:64px;height:64px;margin:3px auto"></canvas>'+label+
-   '<small style="display:block">ベスト '+jigSavedTime(key+'-'+count)+'</small>',key===picture));
- display('jigChoose',heading('絵柄と枚数')+
-  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+cards.join('')+'</div>'+
-  row(choice('jig-size-9','９枚・'+jigLimit(9)+'秒',count===9),choice('jig-size-16','16枚・'+jigLimit(16)+'秒',count===16))+
-  '<p>好きな絵ほど、猫は長く見つめます。</p>'+
-  row(btn('jig-cancel','戻る'),btn('jig-set','これにする','sun')));
+  btn('jig-pic-'+key,'<canvas aria-hidden="true" width="162" height="162"></canvas><span>'+label+'</span>',key===picture?'mint':''));
+ display('jigChoose','<section class="jigChoices">'+heading('絵柄と枚数')+
+  '<div class="jigCards">'+cards.join('')+'</div>'+
+  '<div class="jigSizes">'+[9,16,25].map(n=>choice('jig-size-'+n,n+'枚<small>'+jigLimit(n)+'秒</small>',count===n)).join('')+'</div>'+
+  '<small>ベスト　'+jigSavedTime(picture+'-'+count)+'</small>'+
+  row(btn('jig-cancel','戻る'),btn('jig-set','これにする','sun'))+'</section>');
  popup.dataset.count=count;popup.dataset.picture=picture;
  for(const key of Object.keys(jigPictures)){
   const c=popup.querySelector('[data-act="jig-pic-'+key+'"] canvas');
-  c.getContext('2d').drawImage(jigCard(key),0,0);
+  c.parentNode.setAttribute('aria-pressed',String(key===picture));
+  withCatStyle(s.coatId,()=>c.getContext('2d').drawImage(jigCard(key),0,0));
  }
 }
 // The example borrows the shuffled tray but never touches the live round.
@@ -439,18 +451,26 @@ function jigAction(id){
    return true;
   }
   close();stopBuzz();keys.clear();press=null;until=0;
-  if(id==='play-plane')planeStart(s);else if(id==='play-carton')cartonStart(s);else jigStart(s);
+  if(id==='play-plane')planeStart(s);else if(id==='play-carton')cartonStart(s);else jigInvite(s,'lake');
   craftBoard=s.jigsaw;
  }else if(menu==='jigHelp'&&id==='jig-back'){close();last=0}
+ else if(menu==='jigReplace'&&s.jigsaw?.phase==='ready'){
+  if(id==='jig-cancel'){close();return true}
+  if(id!=='jig-replace')return false;
+  const a=s.jigsaw;
+  close();
+  if(jigSame(a,s.puzzleResume))jigStart(s,a.order.length,a.picture);
+  delete s.puzzleResume;jigPhase(s.jigsaw,'countdown');
+ }
  else if(menu==='jigChoose'&&s.jigsaw){
   const count=Number(popup.dataset.count),picture=popup.dataset.picture;
   if(id==='jig-cancel')close();
   else if(id==='jig-set'){
    const fromCraft=s.jigsaw===craftBoard;
-   close();jigStart(s,count,picture);
+   close();jigPrepare(s,count,picture);
    if(fromCraft)craftBoard=s.jigsaw;
   }
-  else if(id==='jig-size-9'||id==='jig-size-16'){jigChooser(Number(id.slice(9)),picture);return true}
+  else if(id.startsWith('jig-size-')&&Object.hasOwn(jigDefaults,id.slice(9))){jigChooser(Number(id.slice(9)),picture);return true}
   else if(id.startsWith('jig-pic-')&&Object.hasOwn(jigPictures,id.slice(8))){jigChooser(count,id.slice(8));return true}
   else return false;
  }else if(s.jigsaw&&!popup.open){
@@ -458,7 +478,17 @@ function jigAction(id){
   if(id==='jig-choose'&&!jigKit(a)&&['ready','won','lost'].includes(a.phase)){
    jigChooser(a.order.length,a.picture||'lake');return true;
   }
-  if(id==='jig-go'&&a.phase==='ready')jigPhase(a,'countdown');
+  if((id==='jig-go'||id==='jig-reset-board')&&a.phase==='ready'){
+   const b=s.puzzleResume;
+   if(!jigKit(a)&&b&&(!jigSame(a,b)||id==='jig-reset-board')){
+    display('jigReplace',heading('新しく始める？')+
+     '<p>「'+jigPictures[b.picture??'lake']+'」の続きを消します。<br>'+
+     b.done.length+' / '+b.order.length+'枚　残り '+Math.ceil(b.left)+'秒</p>'+
+     row(btn('jig-cancel','戻る','mint'),btn('jig-replace','消して始める')));
+    return true;
+   }
+   jigPhase(a,'countdown');
+  }
   else if(id==='jig-again'&&['won','lost'].includes(a.phase)){
    if(a.picture==='carton'&&a.phase!=='lost')return true;
    if(a.picture==='tower'){
@@ -481,15 +511,15 @@ function jigTimeSettings(){
   '<input type="number" inputmode="numeric" id="jig-time-'+count+'" min="1" max="300" step="1" required value="'+jigLimit(count,settings)+'">秒</label>';
  display('jigTimes','<section class="labOptions">'+heading('ジグソーパズルの制限時間')+
   '<p>次の試遊から有効　1〜300秒</p>'+
-  '<div class="labSeconds">'+field(9)+field(16)+'</div>'+
+  '<div class="labSeconds">'+field(9)+field(16)+field(25)+'</div>'+
   '<small id="jig-time-status" role="status"></small>'+
-  btn('jig-reset','標準に戻す（30秒・60秒）')+
+  btn('jig-reset','標準に戻す（30・60・90秒）')+
   row(btn('back','検証条件に戻る'),btn('jig-apply','保存','mint'))+'</section>');
 }
 function jigSetTimes(reset){
  if(!testEdition)return;
  const status=$('jig-time-status'),times={};
- for(const count of [9,16]){
+ for(const count of [9,16,25]){
   const field=$('jig-time-'+count);
   const seconds=reset?jigDefaults[count]:field.valueAsNumber;
   if(!jigValidTime(seconds)){
@@ -500,7 +530,7 @@ function jigSetTimes(reset){
  }
  if(reset)delete settings.jigTimes;
  else settings.jigTimes=times;
- for(const count of [9,16])$('jig-time-'+count).value=times[count];
+ for(const count of [9,16,25])$('jig-time-'+count).value=times[count];
  // The currently loaded puzzle can belong to the real save behind the title.
  // Only newly created trial puzzles inherit the changed limit.
  try{

@@ -864,6 +864,7 @@ function drawRoom(s){
  roomAge=ageOf(s);
  roomCatScale=.54*lifeSize(s);
  try{
+  if(typeof drawHolidayRoom==='function'&&holidayActive(s))return drawHolidayRoom(s);
   const cam=legCamera(s);
   if(cam){
    g.save();g.scale(cam.z,cam.z);g.translate(-cam.x,-cam.y);

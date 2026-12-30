@@ -44,6 +44,7 @@ function socialMenu(message=''){
   const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
    socialCounter(s)+socialNotice(message)+
+   (typeof bulletinLatest==='function'?bulletinLatest():'')+
    (available?'':'<small>明日以降の投稿を準備できます。</small>')+
    '<div class="socialGrid">'+items+'</div>'+
    (!a.posts.length?'<small class="socialTimeHint">自由時間は今日の編集や残業に使えます。<br>編集しても時計は進みません。</small>':'')+
@@ -339,8 +340,11 @@ function socialPublished(id,message=''){
  socialPaint(p,parts);
 }
 function socialArticle(id,message=''){
+ const old=socialPost(s,id);
+ if(!old||old.status==='deleted')return socialPosts();
+ if(old.status==='public'&&typeof readMatchingBulletins==='function'&&
+    !readMatchingBulletins(m=>m.source!=='official'&&m.data?.kind==='post'&&m.data.post===id))return;
  const p=socialPost(s,id);
- if(!p||p.status==='deleted')return socialPosts();
  const parts=socialParts(s,p),live=p.status==='public';
  const followers=socialFollows(p.views,p.mode,p.start);
  socialPage(socialSite(p.channel),socialNotice(message)+
@@ -349,6 +353,7 @@ function socialArticle(id,message=''){
   '<div class="socialPosted">'+socialStrip(p,parts)+'</div>'+
   (p.text?'<p>'+esc(p.text)+'</p>':'')+socialButton('profile',esc(p.signature),'link')+
   socialBox('<b>'+socialNumber(p.views)+'ビュー</b><small>新しく '+socialNumber(followers.gains)+'人 ・ 解除 '+socialNumber(followers.losses)+'人</small>'+
+   (p.channel===1&&typeof bulletinLikes==='function'?'<small>いいね '+socialNumber(bulletinLikes(p.views))+'件</small>':'')+
    '<small>現在の累計報酬 '+socialReward(p.channel,p.views,p.edition)+' コイン ・ 受領 '+p.paid+'</small>'+
    (live?'<small>夜の反響も含めて翌朝に入金。</small>':'')+
    (p.comment?'<p>「'+esc(p.comment)+'」</p>':''))+

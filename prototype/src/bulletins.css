@@ -1,0 +1,42 @@
+/* The incoming letter lives inside the same handset as the target app. */
+#popup .bulletin{font-variant-numeric:tabular-nums;text-align:center;overflow-wrap:anywhere;line-height:1.45}
+#popup .bulletin .briefDate{font-size:13px;font-weight:700;letter-spacing:.04em;margin:4px auto 10px}
+#popup .bulletin .briefIssuer{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+#popup .bulletin .briefCard{border:1px solid #c49462;border-radius:12px;background:#fffaf0;color:#28233f;padding:clamp(9px,2dvh,19px) 10px;margin:12px 0}
+#popup .bulletin .briefCard strong{display:block;color:#07675f;font-size:clamp(17px,4.5vw,21px);margin:5px 0}
+#popup .bulletin .briefTopic .mailIcon{display:flex;margin:3px auto 10px;align-items:center;justify-content:center;width:clamp(46px,8dvh,72px);height:clamp(46px,8dvh,72px)}
+#popup .bulletin .briefCard>canvas{display:block;width:clamp(76px,16dvh,120px);margin:0 auto 5px;image-rendering:pixelated}
+#popup .bulletin p{font-size:15px;margin:8px 0}
+#popup .bulletin .briefNumbers{border-block:1px dashed #b18f64;margin:10px 0;padding-block:3px;font-size:14px}
+#popup .bulletin .briefNumbers>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-block:5px;text-align:right}
+#popup .bulletin .briefNumbers span{flex-shrink:0}
+#popup .bulletin small{font-size:13px;display:block}
+#popup .bulletin .nyPress{justify-content:center}
+#popup .bulletin .row{display:flex;gap:7px}
+#popup .bulletin button{margin:5px 0;min-height:44px;white-space:normal}
+#popup .bulletin .socialPosted .socialStrip canvas{max-width:min(175px,23dvh)}
+#popup .bulletin .socialPosted .socialStrip:not(.single) canvas{max-width:min(120px,14dvh)}
+#popup .bulletin .socialPosted .socialStrip .socialCrop{max-width:min(175px,23dvh)}
+#popup .bulletin .socialPosted figcaption{display:none}
+@media(min-height:671px){
+ #popup.inPhone section.bulletin{display:flex;flex-direction:column;min-height:100%}
+ #popup.inPhone .bulletin>*{flex:none}
+ #popup.inPhone .bulletin .briefDate{margin-bottom:auto;padding-bottom:10px}
+ #popup.inPhone .bulletin>.link:last-child{margin-top:auto}
+ #popup.inPhone .bulletin>small:last-child{margin-bottom:auto}
+ #popup.inPhone .bulletin .socialPosted .single canvas{max-width:min(240px,30dvh)}
+ #popup.inPhone .bulletin .briefTopic{padding-block:clamp(14px,4dvh,44px)}
+ #popup.inPhone .bulletin .briefTopic strong{margin-block:13px;font-size:22px}
+ #popup.inPhone .bulletin>button{min-height:50px}
+}
+@media(max-height:670px){
+ #popup .bulletin .briefCard{padding:7px;margin:7px 0}
+ #popup .bulletin .socialPosted .socialStrip canvas{max-width:min(152px,20dvh)}
+ #popup .bulletin p{margin:5px 0}
+ #popup .bulletin .briefNumbers{margin:4px 0}
+ #popup .bulletin .briefNumbers>div{padding:2px 0}
+ #popup .bulletin button{margin-block:3px}
+}
+#popup.inPhone button.briefLatest{display:flex;align-items:center;margin:4px 0;padding:5px 8px;gap:7px;text-align:left;background:#f2fcf5;color:#10675d;border-color:#23776c;box-shadow:none;font-size:14px}
+#popup.inPhone button.briefLatest>span:first-child{background:#ad443c;color:white;padding:3px 5px;border-radius:6px;flex-shrink:0;font-size:12px}
+#popup.inPhone button.briefLatest>span+span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:auto}

@@ -133,6 +133,7 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
+ if(typeof holidayPointer==='function'&&holidayActive(s))return holidayPointer(e,'down');
  if(s.clip)return clawPointer(coord(e));
  if(s.scene==='boxStory')return;
  if(s.jigsaw){
@@ -236,6 +237,7 @@ stage.onpointerdown=e=>{
  interact(press,true)
 };
 stage.onpointermove=e=>{
+ if(typeof holidayPointer==='function'&&holidayActive(s))return holidayPointer(e,'move');
  if(s.flow||press?.id!==e.pointerId||press.scene!==s.scene)return;
  let pt=coord(e);
  if(s.jigsaw){jigMove(s.jigsaw,pt,e.timeStamp);return}
@@ -271,6 +273,7 @@ function releasePointer(){
  return end;
 }
 stage.onpointerup=e=>{
+ if(typeof holidayPointer==='function'&&holidayActive(s))return holidayPointer(e,'up');
  if(s.jigsaw){
   if(press?.id===e.pointerId){
    const placed=s.jigsaw.done.length;
@@ -321,7 +324,7 @@ stage.onpointerup=e=>{
  if(end.twice){tapSeries=null;activate('pet');return}
  pendingTap={state:s,x:end.x,y:end.y,until:(e.timeStamp??last)+doubleTapMs};
 };
-stage.onlostpointercapture=stage.onpointercancel=e=>{if(s.match)handUp(e.pointerId,true);if(press?.id===e.pointerId)releasePointer()};
+stage.onlostpointercapture=stage.onpointercancel=e=>{if(typeof holidayPointer==='function'&&holidayActive(s))holidayPointer(e,'cancel');if(s.match)handUp(e.pointerId,true);if(press?.id===e.pointerId)releasePointer()};
 stage.oncontextmenu=e=>e.preventDefault();
 // Use click for the only dispatch, including keyboard activation. A hold
 // followed by the browser's synthetic click must not call the cat twice.
@@ -371,6 +374,7 @@ document.addEventListener('keydown',e=>{
   if(menu==='rise'&&e.repeat)e.preventDefault();
   return;
  }
+ if(typeof holidayActive==='function'&&holidayActive(s)){if(e.key==='Escape')activate('holiday-room');return}
  if(s.flow||s.thrill||s.quiz||s.visit)return;
  if(s.relocation){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();activate(e.key==='ArrowRight'?'estate-right':'estate-left')}
@@ -564,6 +568,7 @@ function drawLive(now){
  g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
 }
 function loop(now){
+ if(typeof letterFrame==='function')letterFrame(now);
  if(recording)clipCountdown(now);
  // Resolve a conflict before another shift, task or resumed negotiation can
  // run. Opening the dialog does not write or merge either copy.
@@ -576,6 +581,7 @@ function loop(now){
  if(receiveFrame(now)){last=0;requestAnimationFrame(loop);return}
  if(s.match&&popup.classList?.contains('leaving')){last=0;requestAnimationFrame(loop);return}
  let dt=last?Math.min((now-last)/1000,s.thrill?.t<thrillImpact+thrillDelay(s.thrill?.kind) ? .06 : s.flow?1.5:.5):0;last=now;
+ if(popup.open&&typeof privateChatFrame==='function')privateChatFrame(now,dt);
  if(popup.open&&menu==='view')playEntry(now);
  if(popup.open&&welcoming(menu))syncMusic();
  if(popup.open&&!document.hidden&&['title','meet','naming','compare','tutorial'].includes(menu))drawWelcome(now);
@@ -587,6 +593,9 @@ function loop(now){
     requestAnimationFrame(loop);return;
    }
    resumeHold=null;dt=0;
+  }
+  if(typeof holidayFrame==='function'&&holidayActive(s)){
+   holidayFrame(dt);syncMusic();drawLive(now);hud();requestAnimationFrame(loop);return;
   }
   if((!trial&&started||trial&&currentCheck?.id.startsWith('job-'))&&typeof workFrame==='function'&&workFrame(dt)){
    if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}

@@ -44,6 +44,113 @@ function jigVacuum(){
  shape([14,129,55,121],null,'#f35e4a',5);
  for(const [x,y] of [[9,85],[73,150],[29,67],[58,104]])oval(x,y,4,3,cream);
 }
+// Postcards use the same household coat atlas as the room. Each has
+// landmarks around the edges so that even a 5 x 5 corner is recognizable.
+function jigFish(){
+ r(0,0,162,162,'#b6e3db');
+ block(-4,-5,131,95,'#76c7e0','#75414a');
+ oval(31,31,17,17,'#fff4ac',gold);
+ for(const [x,y] of [[-6,10],[52,23],[100,9]]){
+  r(x,y,32,4,cream);r(x+5,y-5,18,5,cream);
+ }
+ r(78,0,6,88,'#915059');r(0,49,127,4,'#915059');
+ r(0,92,162,70,'#d9946b');
+ for(const y of [105,128,150])r(0,y,162,2,'#ad6357');
+ block(96,34,76,88,'#ffe1a1','#8a4e42');
+ r(103,38,66,12,'#de845e');
+ cat(118,118,22,.93);
+ shadow(48,142,48,10);
+ oval(47,104,44,40,'#c2f4ec');
+ g.save();g.beginPath();g.ellipse(47,104,42,38,0,0,2*Math.PI);g.clip();
+ r(0,92,100,54,'#3dabc4');r(0,92,100,4,'#ecfff9');
+ for(let i=0;i<8;i++)oval(i*11+7,135+(i%3)*3,7,5,[cream,gold,'#9795bc'][i%3],'#476d83');
+ for(const side of [0,1])shape([17+58*side,137,12+60*side,113,24+60*side,130,22+58*side,118,30+53*side,136],'#76c666','#236879');
+ shape([61,112,74,103,71,116,75,121,61,117],'#f65c35','#97454d');
+ oval(49,114,15,9,'#ef4a38','#a23241');
+ oval(42,113,4,4,cream);r(41,112,2,3,ink);r(51,108,6,4,gold);
+ for(const [x,y] of [[27,103],[31,97],[19,108]])oval(x,y,2,2,'#97eaec',cream);
+ g.restore();block(18,70,58,7,'#d8fbf3','#31587c');r(11,94,4,12,cream);
+}
+function jigStreet(){
+ r(0,0,162,162,'#323059');
+ oval(88,22,14,14,cream,gold);
+ for(let i=0;i<18;i++)r(7+i*29%149,5+i*13%50,2,2,'#fbe39b');
+ for(let i=0;i<5;i++){
+  const y=45+(i*9)%17;
+  block(24+i*21,y,25,42,'#56568a');
+  for(let j=0;j<3;j++)r(29+i*21+j*6,y+8+j*3,4,7,j===1?'#e48b99':gold);
+ }
+ shape([0,92,162,92,162,162,0,162],'#847a98');
+ for(const y of [98,110,127,150])r(0,y,162,2,'#5b567b');
+ for(const x of [12,58,134,191])shape([81,78,x,162],null,'#5b567b',2);
+ for(let side=0;side<2;side++){
+  g.save();
+  if(side){g.translate(162,0);g.scale(-1,1)}
+  shape([-4,4,48,50,48,107,-4,140],side?'#296670':'#ad4665');
+  shape([2,65,45,77,45,105,2,129],side?'#91dcce':'#ffc773');
+  shape([-5,37,54,68,54,80,-5,63],side?'#5d9f99':'#f06a56');
+  for(let i=0;i<3;i++)r(8+i*13,71+i*3,3,53-i*11,ink);
+  r(41,16,3,31,ink);oval(42,30,11,14,side?'#ed5c4b':'#e6af5f');
+  r(32,25,20,2,cream);r(32,35,20,2,cream);
+  g.restore();
+ }
+ block(104,35,51,22,gold);printLabel('魚 市',129,46,14,'#843f4e',41);
+ shadow(83,145,33,7);cat(81,144,0,.68,true);
+}
+function jigBento(){
+ r(0,0,162,162,'#e78384');
+ for(let i=0;i<8;i++){
+  r(i*24,0,10,162,'#f4abab');r(0,i*24,162,10,'#ffd7b1aa');
+ }
+ block(10,41,143,108,'#942839');block(15,46,133,98,'#eb5550');
+ block(18,50,78,90,cream,'#942839');block(98,50,46,90,'#f4bd6e','#942839');
+ for(let i=0;i<16;i++)r(22+i*21%68,57+i*28%75,3,2,'#d8b590');
+ oval(41,104,12,12,'#d03843','#922738');r(36,98,6,3,'#ff806c');
+ for(let i=0;i<3;i++)block(102+i*13,56+i*3,12,34,gold,'#a05737');
+ for(const [x,y] of [[115,104],[132,116],[112,129]])oval(x,y,11,10,'#5dae67','#236261');
+ oval(126,130,9,8,'#e14f34','#8f273b');
+ cat(64,77,5,.78,true);
+ g.save();g.translate(89,77);g.rotate(.37);
+ shape([16,-3,31,-12,29,0,32,11,16,4],'#ee9058');
+ oval(0,0,23,9,'#f0a263');
+ for(const x of [-7,1,9])shape([x,-6,x+5,5],null,'#9e4839',3);
+ oval(-15,-1,3,3,ink);g.restore();
+}
+function jigBed(){
+ r(0,0,162,162,'#fac584');r(0,0,162,51,'#ffdea5');
+ block(46,-6,86,62,'#83d4db','#8b4b46');r(87,0,4,54,cream);
+ for(const x of [25,118]){
+  block(x,-4,24,66,'#dc6775','#9f3f5b');r(x+7,0,5,60,'#f48f88');
+ }
+ block(19,50,129,11,'#945047');
+ block(5,59,153,100,'#974948');block(9,65,145,87,'#ef9a68');
+ for(let i=0;i<5;i++)r(11+i*30,67,5,83,'#ffbd87');
+ block(11,68,47,74,cream,'#ca7457');
+ block(61,69,90,78,'#439b9f');
+ for(const y of [76,136])r(66,y,80,4,'#96dbbd');
+ shadow(76,125,48,7);
+ cat(78,124,31,.88);
+ oval(128,141,9,9,'#fa6748');r(124,134,4,4,'#ffc591');
+}
+function jigWelcome(){
+ r(0,0,162,162,'#ba8163');
+ for(const y of [15,65,101,140])r(0,y,162,2,'#975557');
+ for(const x of [11,43,93,125])r(x,x<60?146:68,16,2,'#e5a777');
+ for(const [x,y,angle,age] of [[50,52,-.16,'kitten'],[111,109,.13,'adult']]){
+  const small=age==='kitten';
+  g.save();g.translate(x,y);g.rotate(angle);
+  block(-41,-44,82,89,cream,'#723946');r(-36,-38,72,62,small?'#b9e0d7':'#ffc999');
+  r(-36,5,72,19,small?'#5499a1':'#cd725e');
+  shadow(1,14,29,5);cat(2,14,small?0:5,small?.45:.58,true,age);
+  printLabel(small?'お迎えの日':'いま',0,34,11,small?'#216266':'#a83e4f',71);
+  r(-14,-48,27,12,'#fdce76d9');g.restore();
+ }
+ for(const x of [26,133]){
+  const y=x===26?128:29;
+  oval(x,y,9,7,'#f4ce95','#f4ce95');
+  for(const d of [-11,-4,4,11])oval(x+d,y-15+Math.abs(d)/2,3,4,'#f4ce95','#f4ce95');
+ }
+}
 function jigCard(picture='lake'){
  let cards=jigCards.get(catStyle);
  if(!cards){cards=new Map();jigCards.set(catStyle,cards)}
@@ -52,10 +159,9 @@ function jigCard(picture='lake'){
  c.width=c.height=162;
  try{
   g=c.getContext('2d');g.imageSmoothingEnabled=false;
-  if(picture==='treat')jigTreat();
-  else if(picture==='bird')jigBird();
-  else if(picture==='vacuum')jigVacuum();
-  else jigLake();
+  const paint={lake:jigLake,treat:jigTreat,bird:jigBird,vacuum:jigVacuum,fish:jigFish,
+   street:jigStreet,bento:jigBento,bed:jigBed,welcome:jigWelcome};
+  (paint[picture]||jigLake)();
  }finally{g=main}
  cards.set(picture,c);return c;
 }
@@ -85,7 +191,7 @@ function jigLake(){
   }
   cat(53,145,5,.8,true);
 }
-// One shared sign per internal seam. Even on blank cream, all 16
+// One shared sign per internal seam. Even on blank cream, all
 // silhouettes differ. Reverse the sign for the neighbouring tile.
 function jigEdges(id,n){
  const col=id%n,row=Math.floor(id/n);
@@ -93,11 +199,13 @@ function jigEdges(id,n){
   const k=id%2?1:-1;
   return [row?k:0,col<2?-k:0,row<2?k:0,col?-k:0];
  }
- const horizontal=[1,-1,-1,-1, 1,-1,1,-1, 1,-1,1,-1];
- const vertical=[-1,1,-1, -1,-1,-1, 1,1,1, -1,1,-1];
- const side=row*3+col;
- return [row?-horizontal[id-4]:0,col<3?vertical[side]:0,
-  row<3?horizontal[id]:0,col?-vertical[side-1]:0];
+ const horizontal=n===5?[1,-1,-1,1,1, -1,1,1,-1,-1, 1,1,-1,-1,1, 1,1,-1,1,1]:
+  [1,-1,-1,-1, 1,-1,1,-1, 1,-1,1,-1];
+ const vertical=n===5?[1,-1,1,-1, -1,1,1,-1, -1,-1,1,-1, 1,1,1,-1, -1,1,1,1]:
+  [-1,1,-1, -1,-1,-1, 1,1,1, -1,1,-1];
+ const side=row*(n-1)+col;
+ return [row?-horizontal[id-n]:0,col<n-1?vertical[side]:0,
+  row<n-1?horizontal[id]:0,col?-vertical[side-1]:0];
 }
 function jigPath(id,n){
  g.save();g.scale(3/n,3/n);
@@ -153,7 +261,7 @@ function drawJigCargo(a,h,m,name){
  const p=a.phase,t=a.t,kit=jigKit(a);
  if(a.stolen<0||p==='ready')return;
  const q=jigCargo(a,m,h),home=jigHome(a.stolen,a);
- const tray=kit?kit[q.id].scale:a.order.length===16 ? .66 : .72;
+ const tray=kit?kit[q.id].scale:jigTrayScale(a);
  let {x,y,z,angle}=q;
  if(a.drop){
   const d=a.drop,fall=clamp(d.t/.23,0,1);
@@ -465,10 +573,11 @@ function kitBoard(a,h,m,name){
   g.restore();
  }
 }
+function jigTrayScale(a){return a.order.length===25 ? .74 : a.order.length===16 ? .66 : .72}
 function drawJigsaw(a,name,best){
  // Keep the complete example and the original tray visible until play starts.
  if(a.phase==='countdown')a={...a,phase:'ready'};
- const count=a.order.length,n=Math.sqrt(count),trayScale=n===4 ? .66 : .72;
+ const count=a.order.length,n=Math.sqrt(count),trayScale=jigTrayScale(a);
  const p=a.phase,h=jigHands.get(a),m=jigPose(a),t=a.t;
  g.save();
  r(0,0,360,360,'#da945f');
@@ -497,9 +606,13 @@ function drawJigsaw(a,name,best){
   g.save();g.translate(q.x,q.y);jigPath(i,n);g.strokeStyle='#73a19b';g.lineWidth=1.2;g.stroke();g.restore();
  }
  block(4,239,352,119,'#884947');block(4,236,352,119,'#f8dba3');
- if(a.picture==='treat')r(80,238,274,115,'#cf9369');
- r(78,242,2,107,'#bd815a');printLabel('お手本',42,254,13,ink);
- block(8,268,66,66,cream);g.drawImage(jigCard(a.picture),11,271,60,60);
+ if(a.picture==='treat')r(n===5?6:80,238,n===5?348:274,115,'#cf9369');
+ if(n===5){
+  block(8,241,64,68,cream);g.drawImage(jigCard(a.picture),11,246,58,58);
+ }else{
+  r(78,242,2,107,'#bd815a');printLabel('お手本',42,254,13,ink);
+  block(8,268,66,66,cream);g.drawImage(jigCard(a.picture),11,271,60,60);
+ }
  const completed=p==='won'||p==='inspect';
  if(completed||p==='ready'&&!a.done.length)g.drawImage(jigCard(a.picture),154,59);
  for(let i=0;i<count;i++){
@@ -511,7 +624,13 @@ function drawJigsaw(a,name,best){
    g.save();g.translate(start.x+(home.x-start.x)*w+(i%2?-1:1)*air*32,start.y+(home.y-start.y)*w-air*(50+i*6));
    g.rotate((i%2?1:-1)*Math.PI*2*w);jigPiece(a,id,0,0,1-(1-trayScale)*w,true);g.restore();
   }else if(done)jigPiece(a,id,cell.x,cell.y);
-  else jigPiece(a,id,home.x,home.y,trayScale,true);
+  else{
+   if(jigSelections.get(a)?.slot===i&&jigCanMove(a)){
+    const w=n===5?17:n===4?19:23;
+    block(home.x-w,home.y-w,w*2,w*2,'#004349',gold);
+   }
+   jigPiece(a,id,home.x,home.y,trayScale,true);
+  }
  }
  jigCat(a,h,m);
  drawJigCargo(a,h,m,name);

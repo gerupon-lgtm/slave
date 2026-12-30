@@ -1,8 +1,9 @@
 // Slot numbers belong to the tray. order[slot] is the cell in the picture.
 // Pointer capture is transient. A suspended game keeps every piece, even the stolen one.
-const jigHands=new WeakMap();
-const jigPictures={lake:'湖畔',treat:'にゃーる',bird:'小鳥',vacuum:'掃除機'};
-const jigDefaults={9:30,16:60};
+const jigHands=new WeakMap(),jigSelections=new WeakMap();
+const jigPictures={lake:'湖畔',treat:'にゃーる',bird:'小鳥',vacuum:'掃除機',
+ fish:'金魚鉢',street:'夜の商店街',bento:'お昼寝弁当',bed:'いつもの寝床',welcome:'あの日と今'};
+const jigDefaults={9:30,16:60,25:90};
 function jigValidTime(seconds){return Number.isInteger(seconds)&&seconds>=1&&seconds<=300}
 function jigLimit(count,options=trialConditions()){
  const value=options?.jigTimes?.[count];
@@ -15,7 +16,8 @@ function jigSeconds(a){
 }
 function jigInterest(a,nature){
  switch(a.picture){
- case 'treat':return 1;
+ case 'bento':case 'treat':return 1;
+ case 'fish':case 'street':
  case 'bird':return nature==='playful'?1:.55;
  case 'vacuum':return nature==='sensitive'?-1:-.7;
  default:return 0;
@@ -23,8 +25,8 @@ function jigInterest(a,nature){
 }
 function jigVerdict(a,nature,roll=Math.random()){
  // Cumulative probabilities for rubbing, burying, ignoring and pawing.
- const odds=a.picture==='treat'?[.72,.75,.8]:
-  a.picture==='bird'?[.18,.23,nature==='playful' ? .27 : .42]:
+ const odds=['treat','bento','welcome'].includes(a.picture)?[.72,.75,.8]:
+  ['bird','fish','street'].includes(a.picture)?[.18,.23,nature==='playful' ? .27 : .42]:
   a.picture==='vacuum'?[.04,nature==='sensitive' ? .87 : .71,.95]:[.2,.32,.77];
  return jigVerdicts[odds.filter(limit=>roll>=limit).length];
 }
@@ -91,12 +93,13 @@ function towerFinish(v){
 function jigHome(i,a){
  if(a?.picture==='plane')return {x:48+88*(i%4),y:264+61*Math.floor(i/4)};
  if(jigKit(a))return {x:44+68*i,y:300};
+ if(a?.order.length===25)return i<16?{x:92+i%8*35,y:256+Math.floor(i/8)*39}:{x:40+(i-16)*35,y:334};
  if(a?.order.length===16)return {x:103+(i%6)*46+(i>=12?46:0),y:257+Math.floor(i/6)*39};
  return {x:106+(i%5)*55+(i>=5?27:0),y:i<5?274:330};
 }
 function jigCell(i,a){
  if(jigKit(a))return jigKit(a)[i];
- const n=a?.order.length===16?4:3,d=162/n;
+ const n=Math.sqrt(a?.order.length||9),d=162/n;
  return {x:154+(i%n+.5)*d,y:59+(Math.floor(i/n)+.5)*d};
 }
 function jigStart(v,count=9,picture='lake'){
@@ -109,6 +112,31 @@ function jigStart(v,count=9,picture='lake'){
  const limit=jigKit({picture})?30:jigLimit(count,trialConditions(v));
  v.jigsaw={phase:'ready',t:0,picture,order,limit,left:limit,done:[],risk:0,stolen:-1,
   origin:{x:0,y:0},notice:0,visits:0,attacks:0,verdict:''};
+}
+// The shelf holds one in-progress puzzle. Looking at another picture is
+// harmless. Only explicitly starting its clock may replace the saved board.
+function jigPauses(a){
+ return !!a&&!jigKit(a)&&!['ready','countdown','inspect','won','lost'].includes(a.phase);
+}
+function jigPark(v){
+ const a=v.jigsaw;
+ if(!jigPauses(a))return;
+ jigHands.delete(a);jigSelections.delete(a);
+ v.puzzleResume=a;
+}
+function jigSame(a,b){
+ return !!a&&!!b&&(a.picture??'lake')===(b.picture??'lake')&&a.order.length===b.order.length;
+}
+function jigPrepare(v,count,picture){
+ jigStart(v,count,picture);
+ const b=v.puzzleResume,a=v.jigsaw;
+ if(!jigSame(a,b))return;
+ // Preview the parked board without moving its clock or resolving a theft.
+ Object.assign(a,{order:b.order.slice(),done:b.done.slice(),left:b.left,limit:jigSeconds(b)});
+}
+function jigInvite(v,picture='fish'){
+ const b=v.puzzleResume;
+ jigPrepare(v,b?.order.length??9,b?(b.picture??'lake'):picture);
 }
 // Store tenths of a second with the household, matching the result clock.
 function jigRecordKey(a){
@@ -133,12 +161,18 @@ function validBuildTimes(times){
   const [picture,count]=id.split('-');
   const kit=jigKit({picture:id});
   const limit=kit?(id==='plane'?45:30):
-   Object.hasOwn(jigPictures,picture)&&['9','16'].includes(count)&&id===picture+'-'+count?300:0;
+   Object.hasOwn(jigPictures,picture)&&Object.hasOwn(jigDefaults,count)&&id===picture+'-'+count?300:0;
   return limit>0&&Number.isInteger(t)&&t>=0&&t<=limit*10;
  });
 }
 function validJigsaw(v){
  if(!validBuildTimes(v.buildTimes))return false;
+ const parked=v.puzzleResume;
+ if(parked!==undefined&&(!jigPauses(parked)||!validJigBoard({scene:'jigsaw',meal:'done',jigsaw:parked})||
+    jigPauses(v.jigsaw)))return false;
+ return validJigBoard(v);
+}
+function validJigBoard(v){
  const a=v.jigsaw;
  if(v.scene!=='jigsaw')return a===undefined;
  if(!a)return false;
@@ -160,7 +194,7 @@ function validJigsaw(v){
  }else if(tower){
   if(count!==towerKit.length||a.limit!==30||typeof a.dawn!=='boolean'||
     !towerKitPending(v)||(a.dawn&&(v.day!==1||v.meal!=='empty'||!v.claimedBonuses?.includes('welcome'))))return false;
- }else if(![9,16].includes(count)||!(a.picture===undefined&&count===9||
+ }else if(![9,16,25].includes(count)||count===25&&a.limit===undefined||!(a.picture===undefined&&count===9||
   typeof a.picture==='string'&&Object.hasOwn(jigPictures,a.picture)))return false;
  if(a.drop!==undefined&&(!['carry','return','rage'].includes(a.phase)||a.stolen<0||
     !n(a.drop?.x,360)||!n(a.drop.y,360)||!n(a.drop.angle,1)||!n(a.drop.t,4)))return false;
@@ -187,6 +221,7 @@ function jigBegin(a){
  else jigPhase(a,'watch');
 }
 function jigPhase(a,phase){
+ if(!['watch','away','sleep','spectate'].includes(phase))jigSelections.delete(a);
  a.phase=phase;a.t=0;a.notice=0;a.risk=0;
 }
 function jigCanMove(a){return ['watch','spectate','sleep','away','carry','inside','manual'].includes(a.phase)}
@@ -327,7 +362,14 @@ function jigDown(a,pt,ms,random=Math.random){
   if(a.phase==='manual'&&pt.x<138&&pt.y>147&&pt.y<230){
    a.notice=1.25;return;
   }
-  let nearest=a.order.length===16?26:29;
+  const selected=jigSelections.get(a);
+  if(selected&&pt.x>=148&&pt.x<=322&&pt.y>=53&&pt.y<=227){
+   jigSelections.delete(a);
+   // Use the same speed and cat interception rules for a two-tap move.
+   jigHands.set(a,{kind,slot:selected.slot,pt:selected.pt,start:selected.pt,ms:selected.ms,held:0,tap:true});
+   return;
+  }
+  let nearest=a.order.length===25?23:a.order.length===16?26:29;
   for(let i=0;i<a.order.length;i++){
    if(i===a.stolen||a.done.includes(i))continue;
    const home=jigHome(i,a);
@@ -335,6 +377,7 @@ function jigDown(a,pt,ms,random=Math.random){
    if(d<nearest){slot=i;nearest=d}
   }
   if(slot<0)return;
+  jigSelections.delete(a);
   if(a.picture==='plane'&&!partFitsOrder(a,a.order[slot])){a.notice=1.25;return}
  }
  const lucky=kind==='cat'&&(jigDropPreview.get(a)??(random()<.25));
@@ -362,7 +405,7 @@ function jigMove(a,pt,ms){
  }
 }
 function jigFits(pt,target,a){
- return Math.min(dist(pt,target),dist({x:pt.x,y:pt.y-14},target))<=(a.order.length===16?20:26);
+ return Math.min(dist(pt,target),dist({x:pt.x,y:pt.y-14},target))<=(a.order.length===25?16:a.order.length===16?20:26);
 }
 function jigUp(v,pt,ms){
  const a=v.jigsaw;
@@ -375,8 +418,12 @@ function jigUp(v,pt,ms){
  }
  jigHands.delete(a);
  if(!h||h.kind!=='tile')return;
+ if(!jigKit(a)&&!h.tap&&dist(h.start,h.pt)<10){
+  jigSelections.set(a,{slot:h.slot,pt:h.pt,ms});return;
+ }
  const target=jigCell(a.order[h.slot],a);
- if(roofBlocked(a)||!partFitsOrder(a,a.order[h.slot])||!jigFits(h.pt,target,a)){
+ const fits=h.tap?Math.max(Math.abs(h.pt.x-target.x),Math.abs(h.pt.y-target.y))<=81/Math.sqrt(a.order.length):jigFits(h.pt,target,a);
+ if(roofBlocked(a)||!partFitsOrder(a,a.order[h.slot])||!fits){
   a.notice=.95;return;
  }
  a.done.push(h.slot);a.notice=0;
@@ -398,7 +445,11 @@ function tickJigsaw(v,dt){
  if(a.phase==='ready'||a.phase==='lost')return;
  a.t=Math.min(90,a.t+dt);a.notice=Math.max(0,a.notice-dt);
  if(a.phase==='countdown'){
-  if(a.t>=jigCountdown-1e-8)jigBegin(a);
+  if(a.t>=jigCountdown-1e-8){
+   if(jigSame(a,v.puzzleResume)){
+    v.jigsaw=v.puzzleResume;delete v.puzzleResume;
+   }else jigBegin(a);
+  }
   return;
  }
  if(a.phase==='won')return;

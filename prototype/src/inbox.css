@@ -1,0 +1,104 @@
+/* The first line is an existing clock slot. No rows or game controls move. */
+#top #letterBanner:not([hidden]){
+ position:absolute;inset:3px 7px auto;width:calc(100% - 14px);height:45px;min-height:0;display:flex;gap:9px;
+ align-items:center;text-align:left;touch-action:none;overflow:hidden;z-index:5;
+ background:linear-gradient(#fffaed,#fff1d2);color:#25213c;border:1px solid #fff7da;
+ border-radius:13px;box-shadow:0 2px 0 #302541,0 1px 8px #120e2299;padding:3px 9px 4px 6px;
+ animation:mailArrive .21s ease-out
+}
+@keyframes mailArrive{from{transform:translateY(-8px);opacity:.2}}
+@media(prefers-reduced-motion:reduce){#top #letterBanner:not([hidden]){animation:none}}
+#letterBanner .mailText{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;font-size:clamp(12px,3.55vw,14px);line-height:1.32}
+#letterBanner .mailText>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#letterBanner strong{font-size:.92em;font-weight:850;color:var(--letter-ink)}
+#letterBanner strong span{color:#2a233b;border-left:1px solid #cdb89b;margin-left:5px;padding-left:7px}
+#letterBanner canvas,.mailIcon,#popup.inPhone .mailRow .mailAvatar{
+ width:34px;height:34px;border:1.5px solid #302b43;border-radius:9px;flex:none;display:grid;
+ place-items:center;box-shadow:inset 0 -3px #261e342b,inset 0 2px #ffffff40;image-rendering:pixelated}
+#letterBanner canvas{cursor:pointer}
+#letterBanner .mailBroker{width:50px;display:grid;place-items:center}
+.mailBroker svg{max-height:32px}
+.mailIcon svg{width:82%;height:82%}
+#top #phoneTool[data-unread]:not([data-unread=""])::after{
+ content:attr(data-unread);position:absolute;right:-3px;top:-4px;display:grid;place-items:center;
+ min-width:17px;width:auto;height:17px;border:1px solid #fff7d8;border-radius:12px;background:#cb3b39;
+ color:white;font:700 12px/1 system-ui;padding:0 3px;box-sizing:border-box}
+#popup.inPhone button.mailRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;
+ text-align:left;padding:11px 10px;border-color:#bb8862;margin:7px 0;box-shadow:0 2px #dcc294}
+#popup.inPhone .mailRow span:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr)}
+#popup.inPhone .mailRow span:nth-child(2)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#popup.inPhone .mailRow .mailAvatar,#popup.inPhone .mailRow .mailIcon{width:39px;height:39px}
+#popup.inPhone .mailRow .mailAvatar{cursor:pointer;border-radius:50%}
+#popup.inPhone .mailRow small{font-size:13px;line-height:1.6}
+#popup.inPhone .chatDoor{padding:16px 10px}
+#popup.inPhone .mailDate{font-size:11px;color:#776352;text-align:right}
+#popup.inPhone .mailDate b{display:block;background:#c7393e;color:white;padding:2px 6px;border-radius:15px;text-align:center;margin-top:3px}
+#popup.inPhone .chatRisk{display:block;color:#70202c;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}
+.chatWindow{display:flex;flex-direction:column;gap:8px;min-height:100%}
+.chatDates{display:flex;align-items:center;justify-content:space-between}
+#popup.inPhone .chatDates button{min-height:40px;width:auto;font-size:13px;margin:0}
+.chatFirst{margin:auto;text-align:center}
+.chatFirst canvas{width:92px;border:2px solid #252039;border-radius:50%;margin:auto}
+.chatLine{display:flex;align-items:flex-end;gap:7px}
+.chatLine.sent{flex-flow:row-reverse}
+.chatLine>span{background:#fffdf5;border-radius:3px 14px 14px;padding:9px 13px;border:1px solid #bb9169;box-shadow:0 2px #d8b88b}
+.chatLine.sent>span{border-radius:14px 3px 14px 14px;background:#c4ebce;border-color:#558a73}
+#popup.inPhone .chatLine>small{font-size:11px;white-space:nowrap}
+.chatLine>span:has(.chatPic){padding:0;border:none;box-shadow:none;background:none}
+#popup.inPhone button.chatPic{width:min(42dvh,54vw,222px);min-height:0;display:block;padding:0;margin:0;overflow:hidden;border:2px solid #302843}
+#popup canvas[data-selfie],#popup #chatCover{aspect-ratio:auto}
+.chatPic canvas,.fullSelfie{display:block;width:100%;height:auto;image-rendering:pixelated}
+.chatPic canvas{cursor:pointer}
+.fullSelfie{border-radius:10px;border:2px solid #2b263e}
+#popup.inPhone .pawLetter,#popup.inPhone .slumber{color:#c63f51;display:flex;align-items:center;gap:6px}
+.chatWindow svg{width:27px;height:27px}
+.chatAnswers{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#popup.inPhone .chatAnswers button{min-height:46px;margin:0;padding:5px 3px;font-size:clamp(12px,3.6vw,15px);border-color:#2c6b68}
+#popup.inPhone .chatAnswers .stampAnswer{grid-column:1/-1;background:#147167;display:flex;align-items:center;justify-content:center;gap:5px;color:white}
+.chatPast{background:#fffdf4;border-radius:9px;padding:10px}
+@media(max-height:686px){
+ .chatWindow{gap:6px}
+ #popup.inPhone button.chatPic{width:min(29dvh,46vw,169px)}
+ .chatLine>span{padding:6px 10px}
+ #popup.inPhone .chatDates button{min-height:32px;padding:4px}
+ #popup.inPhone .chatAnswers button{min-height:42px}
+}
+@media(max-height:520px){
+ .chatWindow{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;gap:4px 14px;align-content:start}
+ .chatWindow>:not(.chatAnswers){grid-column:1}
+ .chatAnswers{grid-area:1/2/5/3;margin:auto}
+ #popup.inPhone button.chatPic{width:min(24dvh,27vw)}
+ #popup.inPhone .chatLine>span{font-size:12px}
+ .chatWindow svg{width:16px;height:16px}
+ .fullSelfie{height:34dvh;object-fit:contain;width:auto;margin:auto}
+}
+.mailCover{overflow:hidden;border-radius:13px;box-shadow:0 3px #353051;border:2px solid #353051;margin:6px 0 15px}
+.mailCover canvas{width:100%;display:block;height:auto;cursor:default}
+.chatDay{align-self:center}
+@media(max-height:560px){.mailCover{display:none}}
+.chatPending{margin-top:auto;text-align:center}
+#popup.inPhone .chatWindow.severalPics button.chatPic{width:min(26dvh,46vw,178px)}
+@media(max-height:686px){
+ #popup.inPhone .chatWindow.severalPics button.chatPic{width:min(19dvh,34vw)}
+}
+/* Keep the two 44px navigation columns clear, including on the app grid. */
+#popup.inPhone .phoneTop{user-select:none;-webkit-user-select:none}
+#popup.inPhone .phoneTop:has(.titleLetter){grid-template-columns:44px minmax(0,1fr) 44px}
+#popup.inPhone .phoneTop button.titleLetter{
+ display:flex;width:100%;min-width:0;align-items:center;gap:9px;justify-content:start;
+ height:44px;margin:0;padding:3px 9px;background:#fff9e7;color:#26203c;touch-action:none;
+ border-radius:9px;border:1px solid #498785;box-shadow:0 1px #375372;text-align:left;line-height:1.25}
+#popup.inPhone .titleLetter .titleBody{min-width:0}
+#popup.inPhone .titleLetter :is(.titleSender,.titleText){
+ display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#popup.inPhone .titleLetter .titleSender{font-size:12px;color:#166457}
+#popup.inPhone .titleLetter .mailIcon svg{width:84%;height:84%}
+@media(max-width:355px){
+ #popup.inPhone .phoneTop button.titleLetter{padding:2px 5px;gap:5px}
+ #popup.inPhone .titleLetter .titleText{font-size:12px}
+ #popup.inPhone .titleLetter .mailIcon{width:29px;height:29px}
+}
+@media(max-height:620px),(max-width:335px){
+ #popup.inPhone .phoneTop:has(.titleLetter){padding-top:0}
+ #popup.inPhone .phoneTop:has(.titleLetter)::before{display:none}
+}

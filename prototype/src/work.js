@@ -121,10 +121,10 @@ function workLunch(v){return workClock(v)>=720&&workClock(v)<780}
 function workClearTimer(d){
  d.focus=0;d.risk=0;d.visits=0;d.visitor='';d.at=0;
 }
-function workTimer(v,seconds,random=Math.random){
+function workTimer(v,seconds,random=Math.random,privateChat=false){
  const w=v.work,d=workLog(w);
  if(w.phase!=='shift'&&w.phase!=='reply'||workLunch(v))return;
- if(!d.watching){
+ if(!d.watching&&!privateChat){
   if(d.risk>0&&(d.focus+=seconds)>=3600-1e-6)workClearTimer(d);
   return;
  }

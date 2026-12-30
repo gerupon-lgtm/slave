@@ -4,10 +4,11 @@
 const morningTrial=(()=>{
  if(typeof location==='undefined'||!location.search)return null;
  const params=new URLSearchParams(location.search),mode=params.get('morning');
- if(mode!=='office'&&mode!=='home')return null;
+ const holiday=mode==='holiday',hobby=params.get('hobby');
+ if(!holiday&&mode!=='office'&&mode!=='home')return null;
  const camera=params.get('camera'),values=new Map(),trace=params.get('trace');
  const scene=mode==='office'&&['pillow','roll','nap','hide','dash','wait'].includes(trace)?trace:'';
- return {office:mode==='office',scene,sample:mode==='home'?params.get('sample'):null,cameras:mode==='home'||camera==='none'?0:camera==='one'?1:2,
+ return {office:mode==='office',scene,holiday,hobby,sample:mode==='home'||(mode==='office'&&params.get('sample')==='nyain')?params.get('sample'):null,cameras:mode!=='office'||camera==='none'?0:camera==='one'?1:2,
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
@@ -20,8 +21,8 @@ function prepareMorning(goToOffice,count){
   const diagram=morningTrial.sample==='spec';
   s=diagram?diagramHome(new URLSearchParams(location.search)):adoptKitten('もなか','yarn','male','female');
   enterRoom(s);
-  if(!chooseStart(s,'2026-04-06'))throw Error('date');
-  s.work=freshWork();
+  if(!chooseStart(s,morningTrial.holiday?'2026-04-11':'2026-04-06'))throw Error('date');
+  if(!morningTrial.holiday)s.work=freshWork();
   if(goToOffice&&!workChange(s,'change'))throw Error('work');
   s.budget={...wallet(s),coins:wallet(s).coins+count*watchGear.basic[1]};
   for(const site of ['bed','table'].slice(0,count)){
@@ -34,7 +35,14 @@ function prepareMorning(goToOffice,count){
   watchShift=(v,action)=>shift(v,action,()=>(seed+.01)/6000);
   // A dedicated return sample starts just before closing on a quiet day.
   // Ordinary 7am links still have an assignment on day one.
-  salesInit(s).week=scene?0b01010:0b10101;
+  const selfie=goToOffice&&morningTrial.sample==='nyain'&&!scene;
+  salesInit(s).week=scene||selfie?0b01010:0b10101;
+  if(selfie){
+   if(!workBegin(s,true))throw Error('office');
+   salesPlan(s);
+   workAdvance(s,9*60+41);
+   roomFeed().morning=true;
+  }
   if(scene){
    if(!workBegin(s,true))throw Error('office');
    salesPlan(s);
@@ -45,6 +53,14 @@ function prepareMorning(goToOffice,count){
   calendarTick(s,now);
   dailyNotice(s,true);
   started=true;fromTitle=false;
+  if(morningTrial.holiday){
+   Object.assign(s,{age:20,greeting:4,meal:'done',outcome:'stayed',remaining:0});
+   roomFeed().morning=true;restCat(s,100);
+   const a=holidayChoose(s,()=>0);
+   if(['read','tv','puzzle','plane','sketch','stretch','song'].includes(morningTrial.hobby))a.hobby=morningTrial.hobby;
+   a.book=4;a.mess=a.hobby==='read';
+   if(holidayAdvance(s)!=='noon')throw Error('holiday');
+  }
   // The navigation sample uses this tab's temporary home, never a real save.
   const sample=morningTrial.sample==='journal';
   if(sample){
@@ -56,7 +72,7 @@ function prepareMorning(goToOffice,count){
   }
   if(!save(true))throw Error('temporary save');
   document.querySelector('footer bdi').style.display='inline';
-  document.querySelector('footer bdi').textContent=goToOffice?'試遊・出社':'試遊・在宅';
+  document.querySelector('footer bdi').textContent=morningTrial.holiday?'試遊・休日':goToOffice?'試遊・出社':'試遊・在宅';
   updateSoundSwitch();draw(s);hud();
   if(sample||diagram)book();
   if(diagram){catGuide();showGuideSpec()}

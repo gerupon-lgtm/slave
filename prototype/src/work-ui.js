@@ -409,9 +409,8 @@ function workOvertime(v){
  return workClock(v)>=1050&&workClock(v)<1080&&!w.desk.extra&&
   (v.day+w.slot)%3===1&&!w.job&&workInfo(v).remaining>=60;
 }
-// The same clock feeds the desk and the cameras. A dialog, suspended game
-// or background tab never enters this function.
-function workFrame(dt){
+// The desk, camera and private chats share one clock. Ordinary dialogs pause.
+function workFrame(dt,privateChat=false){
  if(s.flow||s.visit||s.relocation||s.thrill||s.quiz||s.intro||s.chore||s.clip||s.jigsaw||s.match||recording||s.clinic&&clinicAway(s))return false;
  const now=workClock(s),w=s.work;
  if(!workDesk(s)){
@@ -454,8 +453,8 @@ function workFrame(dt){
  // Split at the hour so neither lunch nor the end-of-shift boundary
  // contributes a fraction of an extra minute to the private-use timer.
  const limit=waiting?540:now<720?720:lunch?780:1080;
- const delta=Math.max(0,Math.min(dt*(waiting||lunch||d.watching?30:180),60*limit-s.clock%86400));
- if(!waiting&&!lunch)workTimer(s,delta);
+ const delta=Math.max(0,Math.min(dt*(waiting||lunch||d.watching||privateChat?30:180),60*limit-s.clock%86400));
+ if(!waiting&&!lunch)workTimer(s,delta,Math.random,privateChat);
  s.clock+=delta;s.lead+=Math.max(0,delta-dt);s.catTime+=dt;
  if(waiting&&workClock(s)>=540){
   workBegin(s);

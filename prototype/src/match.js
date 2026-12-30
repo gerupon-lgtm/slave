@@ -19,9 +19,10 @@ const moleOffers=['moveMole','boxMole','sofaMole','bedMole','wandMole'];
 // Scripted event checks must reach the requested scene, including during setup.
 const skipMoleOffers=new WeakSet();
 function offerMole(s,kind,roll=Math.random()){
- if(skipMoleOffers.has(s))return false;
+ if(skipMoleOffers.has(s)||typeof holidayResting==='function'&&holidayResting(s))return false;
+ const rate=kind==='moveMole'?.65:kind==='boxMole'?.38:kind==='wandMole'?.18:.12;
  if(s.action||s.chore||s.quiz||s.relocation||s.thrill||!['empty','done'].includes(s.meal)||
-    roll>=(kind==='moveMole'?.65:kind==='boxMole'?.38:kind==='wandMole'?.18:.12))return false;
+    roll>=(typeof holidayOdds==='function'?holidayOdds(s,rate):rate))return false;
  if(kind==='wandMole')s.toy.offer=challengeDuration;
  else inviteDuel(s,kind);
  return true;
@@ -40,6 +41,7 @@ function inviteDuel(s,phase){
 function passDuel(s,elapsed=false){
  const kind=dojoOffer(s);
  if(!kind)return;
+ if(typeof holidayToday==='function'&&holidayToday(s))s.house.inviteQuietUntil=s.age+12;
  if(elapsed)note(s,diaryLines.whim[kind]);
  if(kind==='wandMole'){delete s.toy.offer;changeToy(s.toy,'wiggle');return}
  if(kind==='kickDuel'){touchPhase(s.touch,'idle');return}

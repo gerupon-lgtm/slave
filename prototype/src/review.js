@@ -55,15 +55,7 @@ function trackClock(v){
   if(v.work?.desk?.office&&v.p.y===doorAt.y&&v.p.x>=doorAt.x-48){
    v.target={x:211,y:186};return;
   }
-  plan[slot]=null;
-  st.until=0;
-  const gift=v.guests?.dish;
-  const pancake=!v.house.ateCake&&v.log.includes(v.day+'日目　'+kitchenLines.mix);
-  const food=gift?.day===v.day?gift.label:pancake?'ホットケーキ':'おにぎり';
-  if(gift?.day===v.day)delete v.guests.dish;
-  else if(pancake)v.house.ateCake=true;
-  st.meal={name:slot==='lunch'?'お昼ごはん':'晩ごはん',food,start:n};
-  note(v,'下僕の'+st.meal.name+'。'+food+'を食べた。');
+  st.until=0;st.meal=takeHomeMeal(v,slot);
  }
  if(st.meal&&n-st.meal.start>=300){
   st.meal=null;

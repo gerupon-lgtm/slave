@@ -1,0 +1,7 @@
+#panel[data-scene=holiday]>.holidayHeading {
+ align-self:center;text-align:center;color:#98e8db;
+ font-size:clamp(13px, 4vw, 17px);font-weight:bold;white-space:nowrap;
+}
+#panel[data-scene=holiday]>.row {margin-inline:2%}
+#panel[data-scene=holiday]>.row:only-of-type {grid-row:2}
+#panel[data-scene=holiday] button {font-size:clamp(13px,3.9vw,16px)}

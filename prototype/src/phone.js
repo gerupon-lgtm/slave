@@ -33,6 +33,7 @@ function updateHomeClock(time){
  if(book.dataset&&book.dataset.fresh!==(mark?'yes':'no'))book.dataset.fresh=mark?'yes':'no';
  const fresh=s.notices?.list.some(x=>x.fresh&&(x.key!=='social'||!settlingIn(s)))?'yes':'no';
  if(device.dataset&&device.dataset.fresh!==fresh)device.dataset.fresh=fresh;
+ if(typeof updateLetterBadge==='function')updateLetterBadge(device);
  const locked=!!(s.relocation||s.flow||s.thrill||s.quiz||s.visit||s.chore||s.match||s.scene!=='room');
  if(device.disabled!==locked)device.disabled=locked;
  if(!s.gameStart||trial){wall.textContent='';return}
@@ -71,6 +72,7 @@ function phoneAction(id){
  }
  if(id==='phonePrev'||id==='phoneNext')return turnPhone(id==='phoneNext'?1:-1);
  if(id==='phoneChat'){
+  if(typeof nyainHome==='function')return nyainHome();
   if(s.company?.peer?.spoken)return companyInbox();
   return display('phone',heading('NYAIN')+'<p>まだメッセージはありません。</p><small>Web会議で'+esc(s.name)+'の姿を見た後輩が、声をかけてくれるかも。</small>'+btn('phone','スマホに戻る'));
  }
@@ -94,7 +96,7 @@ function phoneIcon(key){
 function phoneWorkToday(){
  return workToday(s).label;
 }
-function phoneCaption(){
+function phoneCaption(hasMail=false){
  const arrow='<i class="phoneChevron"></i>';
  const offer=(id,key,text)=>btn(id,phoneIcon(key)+'<span>'+text+'</span>'+arrow,'phoneOffer');
  // The amount shown is the posted salary, not today's estimate or the net change.
@@ -109,7 +111,7 @@ function phoneCaption(){
   const text=drafts.length>1?'SNSの下書きを選ぶ':drafts[0].left?'下書きの続きを作る':'完成した下書きを見る';
   return offer('phoneDraft','social-menu',text);
  }
- const social=s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
+ const social=!hasMail&&s.day===1&&!settlingIn(s)&&!s.social?.posts?.length&&
   !s.notices?.list.some(x=>x.key==='social'&&x.read);
  if(social&&settings.hints!==false)return offer('social-menu','social-menu','SNSでお迎えを報告する');
  const note=s.day===1?'を迎えた日':anniversary(s)?'のお迎え記念日':'と暮らして'+s.day+'日目';
@@ -128,9 +130,10 @@ function paintPhonePhoto(canvas){
  }finally{g=original}
 }
 function phoneHome(all){
- const count=phoneNotices(s).filter(x=>x.fresh).length;
+ const messages=typeof unreadLetters==='function'?unreadLetters(s):[];
+ const count=messages.length||phoneNotices(s).filter(x=>x.fresh).length;
  function tile([key,label],note=''){
-  const dot=key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
+  const dot=messages.some(m=>letterApp(m)===key)||key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
    key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read;
   return btn(key,phoneIcon(key)+'<span>'+label+'</span>'+(note?'<small>'+note+'</small>':''),'appTile'+(dot?' dot':''));
  }
@@ -144,12 +147,13 @@ function phoneHome(all){
  }else{
   const grid='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">'+
    Array.from({length:9},(_,i)=>'<rect x="'+(i%3*8+1)+'" y="'+(Math.floor(i/3)*8+1)+'" width="6" height="6" rx="1.3"/>').join('')+'</svg>';
-  body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption()+'</div>'+
+  body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption(messages.length>0)+'</div>'+
    '<div class="phonePair">'+tile(phoneApps.find(a=>a[0]==='work-menu'),phoneWorkToday())+
-    tile(phoneApps.find(a=>a[0]==='notice-list'),count?'新着 '+count+'件':'新着なし')+'</div>'+
+    tile(phoneApps.find(a=>a[0]==='notice-list'),count?(messages.length?'未読 ':'新着 ')+count+'件':'新着なし')+'</div>'+
    btn('phoneAll',grid+'すべてのアプリ<i class="phoneChevron"></i>','openApps');
  }
  display('phoneHome',heading(all?'すべてのアプリ':'下僕のスマホ')+dates+body,{all});
+ if(messages.length&&typeof phoneLetter==='function')phoneLetter(messages);
  if(all){
   const pref=$('preferApps');
   pref.onchange=()=>{
@@ -158,7 +162,7 @@ function phoneHome(all){
   };
  }else paintPhonePhoto($('phonePhoto'));
 }
-const phoneScreens=new Set(['phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy',
+const phoneScreens=new Set(['inbox','nycat','bulletin','phone','phoneHome','work','offer','company','office','finance','nyasa','notice','fire','social','fan','privacy',
  'goods','goodsConfirm','goodsStore','goodsItem','watch','living','estate','guestBook']);
 // Keep the previous view, never the button that opened it. After a save only
 // explicit read-only renderers can be used, never an old confirmation or form.

@@ -480,7 +480,7 @@ function tickPet(s,dt){
   touchPhase(c,'grab');note(s,diaryLines.touch.grab);
  }else if(c.phase==='grab'&&c.timer>.45){
   // Decide once per kick, before a save or pause can interrupt the release.
-  if(['empty','done'].includes(s.meal)&&Math.random()<.1)c.challenge=true;
+  if(['empty','done'].includes(s.meal)&&Math.random()<(typeof holidayOdds==='function'?holidayOdds(s,.1):.1))c.challenge=true;
   touchPhase(c,'handKick');note(s,diaryLines.touch.handKick);
  }else if((c.phase==='handKick'&&c.timer>1.45)||(c.phase==='nip'&&c.timer>.68)||(c.phase==='bite'&&c.timer>.56)){
   touchPhase(c,'free');
@@ -1522,6 +1522,8 @@ function settle(s){
  s.lead=0;s.deferred=0;
 }
 function resume(s,now){
+ if(typeof restoreHolidayPlay==='function')restoreHolidayPlay(s);
+ if(typeof restoreBulletins==='function')restoreBulletins(s);
  upgradeToy(s.toy);upgradeContact(s);
  if(s.gameStart&&typeof alignWorkCalendar==='function')alignWorkCalendar(s);
  if(!s.saved)s.saved=now;
@@ -1635,6 +1637,19 @@ function mealPlan(v){
  }
  return h.pace;
 }
+function takeHomeMeal(v,slot){
+ const plan=mealPlan(v);
+ if(!Number.isFinite(plan[slot]))return null;
+ plan[slot]=null;
+ const gift=v.guests?.dish;
+ const pancake=!v.house.ateCake&&v.log.includes(v.day+'日目　'+kitchenLines.mix);
+ const food=gift?.day===v.day?gift.label:pancake?'ホットケーキ':'おにぎり';
+ if(gift?.day===v.day)delete v.guests.dish;
+ else if(pancake)v.house.ateCake=true;
+ const name=slot==='lunch'?'お昼ごはん':'晩ごはん';
+ note(v,'下僕の'+name+'。'+food+'を食べた。');
+ return {name,food,start:v.clock};
+}
 function resetHunger(v){
  const p=mealPlan(v);
  p.next=v.clock+14400+Math.random()*7200;p.tries=0;p.asking=false;
@@ -1654,7 +1669,7 @@ function tryKaruta(v,random=Math.random){
  if(d.karutaFound||d.album.length<=50){
   if(d.karutaDay===v.day||d.album.filter(entry=>entry.day===v.day).length<5)return false;
   d.karutaDay=v.day;
-  if(random()>=.10)return false;
+  if(random()>=(typeof holidayOdds==='function'?holidayOdds(v,.10):.10))return false;
  }
  roomPhase(v.life,'findKaruta');
  return true;
@@ -1685,7 +1700,7 @@ function tickPace(v){
    v.life.i2Quiet=careful||(!active&&level%2===0);
    if(careful)v.life.i2Shy=true;
   }
- }else if(!tryKaruta(v)&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
+ }else if(!(typeof holidayResting==='function'&&holidayResting(v))&&!tryKaruta(v)&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
   h.ballAt=v.age+160+Math.random()*90;
   inviteDuel(v,'rollBall');
  }
@@ -1839,6 +1854,7 @@ function validPlay(a,num,point){
 }
 function valid(s){
  if(!s||typeof validObservations==='function'&&!validObservations(s))return false;
+ if(typeof validInbox==='function'&&!validInbox(s)||typeof validBulletins==='function'&&!validBulletins(s))return false;
  if(!validReview(s)||!validCoat(s?.coatId)||!validGuests(s)||!validVisit(s))return false;
  if(s.clinic!==undefined&&!validClinic(s))return false;
  if(!validNyasa(s)||!validOffer(s))return false;

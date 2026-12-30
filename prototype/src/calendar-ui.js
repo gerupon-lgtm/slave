@@ -28,11 +28,13 @@ function noticeText(key){
   fire:'退職後の家計を試算できます。',return:'元の役職で復職できます。申請は無料です。'}[key];
 }
 function noticeList(){
- const list=phoneNotices(s);
- display('notice',heading('お知らせ')+
-  (list.length?list.map(x=>btn('notice-read-'+x.key,(x.active?'':'終了　')+(x.read?'':'未読　')+noticeText(x.key),x.active?'mint':'')).join(''):'<p>新しいお知らせはありません。</p>')+
+ const mail=typeof letterList==='function'?letterList():'';
+ const list=phoneNotices(s).filter(n=>!mail||!s.inbox.items.some(m=>m.bell===n.key&&(!m.read||!n.active||n.read)));
+ display('notice',heading('お知らせ')+mail+
+  (list.length?list.map(x=>btn('notice-read-'+x.key,(x.active?'':'終了　')+(x.read?'':'未読　')+noticeText(x.key),x.active?'mint':'')).join(''):mail?'':'<p>新しいお知らせはありません。</p>')+
   '<small>ひと言の案内は「設定と保存」で切り替えられます。</small>'+
   row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
+ if(typeof drawLetterFaces==='function')drawLetterFaces();
 }
 function noticeAction(id){
  if(id==='notice-list'){
@@ -85,7 +87,7 @@ function calendarFrame(now){
   changed=calendarTick(s,ms);
   if(typeof observeDay==='function'&&observeDay(s,ms))changed=true;
  }
- if(!popup.open&&!(typeof workDesk==='function'&&workDesk(s))&&!readingResume(s)&&!press&&!pendingTap&&!recording&&now>=until){
+ if(!popup.open&&!(typeof holidayActive==='function'&&holidayActive(s))&&!(typeof workDesk==='function'&&workDesk(s))&&!readingResume(s)&&!press&&!pendingTap&&!recording&&now>=until){
   if(!s.flow&&s.scene==='room'&&!s.target&&!s.intro&&!s.visit&&!s.chore&&!s.action&&!s.reunion&&!roomFeed().morning){
    roomFeed().morning=true;
    if(s.day>1&&s.age<10){

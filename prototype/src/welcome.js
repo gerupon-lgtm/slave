@@ -19,6 +19,12 @@ function drawTitleRoom(v,time,occupied){
 const titleMark='<h2 class="homeLogo">下僕<span>の</span>日常<small>猫 と 暮 ら す 日 々</small></h2>';
 // Use the same destination on the title, after an interruption and in the guide.
 function playContext(){
+ if(typeof holidayActive==='function'&&holidayActive(s)){
+  const a=s.holidayPlay;
+  if(a.phase==='tidy')return ['休日のお片づけ','持ち上げたものを、光る場所へ。'];
+  if(a.phase==='done')return ['休日のお片づけ','最後に出てきたのは、パズルのピース。'];
+  return ['休日の'+holidayNames[a.hobby],a.phase==='noon'?'お昼の続きから。':'もう夕方。猫は何をしているかな？'];
+ }
  if(s.jigsaw)return [jigTitle(s.jigsaw),jigCaption(s.jigsaw)||'作業の続きから再開します。'];
  if(s.clinic&&clinicAway(s))return ['動物病院','診察の続きから再開します。'];
  if(s.visit?.kind==='guest')return [s.visit.phase==='arrive'?'玄関':guestName(s,s.visit.i),guestCaption(s,s.visit)];
@@ -47,6 +53,7 @@ function playContext(){
  const story=storyCaption(s);
  if(story)return ['部屋',story];
  if(busyKitchen(s.kitchen))return ['部屋','台所の続きは、赤いお鍋をタップ。'];
+ if(typeof holidayAvailable==='function'&&holidayAvailable(s))return ['部屋','休日は「時間を進める」から、夕方までのんびり。'];
  if(s.meal==='done')return ['部屋','食事はおしまい。「翌日へ」で今日を振り返れます。'];
  return ['部屋',s.meal==='empty'?(walkHint()||restingCaption()):'ごはんの時間。そばにいてほしいかな？'];
 }

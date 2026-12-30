@@ -1,0 +1,339 @@
+// Pixel icons from the approved in-game phone mockup.
+const letterMarks={
+ talk:['#67d99a','#11653f','<path fill="#fffcf1" d="M1 4h2V2h2v1h1v1h4V3h1V2h2v2h2v7h-2v2H8v1H6v1H4v-3H2v-1H1Z"/><path fill="#173c3e" d="M4 6h2v2H4zm6 0h2v2h-2zM7 9h2v1H7z"/><path fill="#ff927f" d="M3 9h2v1H3zm8 0h2v1h-2z"/>'],
+ tweet:['#81d2f5','#175679','<path fill="#fffbea" d="M1 4h3v1h2v1h1V4h1V3h1V2h4v1h1v2h2v1h-2v1h-1v3h-1v1h-1v1H9v1H6v1H1v-1h2v-1h2v-1H3v-1h1V9H2V8H1V7h2V6H2V5H1Z"/><path fill="#20375b" d="M10 4h2v2h-2z"/><path fill="#ffb02e" d="M13 5h3v1h-3z"/>'],
+ inst:['#f58ba7','#9a3455','<path fill="#ffedb5" d="M1 6h2V4h2V3h6v1h2v2h2v7h-2v1H3v-1H1Z"/><path fill="#463059" d="M4 7h1V6h1V5h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4Z"/><path fill="#96eef5" d="M6 7h4v4H6z"/><path fill="white" d="M6 7h2v2H6zm6-1h2v2h-2z"/>'],
+ clip:['#413463','#503789','<path fill="#ff779f" d="M7 2h4v1h1v1h2v3h-3V6h-1v6H9v1H8v1H4v-1H3v-1H2V9h1V8h1V7h3Z"/><path fill="#78f3ef" transform="translate(-1,-1)" d="M7 2h4v1h1v1h2v3h-3V6h-1v6H9v1H8v1H4v-1H3v-1H2V9h1V8h1V7h3Z"/><path fill="#fffbec" d="M7 2h2v1h1v1h1v1h2v1h-2V5H9v6H8v1H7v1H4v-1H3V9h1V8h1V7h1v2H5v2h2z"/>'],
+ tube:['#f06657','#a7322b','<path fill="#fff7e3" d="M3 3h10v1h2v8h-2v1H3v-1H1V4h2z"/><path fill="#d33b40" d="M6 5h1v1h2v1h2v2H9v1H7v1H6Z"/>'],
+ fund:['#bdabea','#49357f','<path fill="#fff6d7" d="M2 10h3v4H2zm5-3h3v7H7zm5-4h3v11h-3z"/><path fill="#473367" d="M1 8h3V6h2V4h3V2H8V1h4v4h-1V4h-1v2H7v2H5v2H1z"/>']
+};
+function letterApp(m){
+ if(m.source==='nyasa')return 'nyasa-menu';
+ return ['cat','peer','official'].includes(m.source)?'phoneChat':'social-menu';
+}
+function letterMark(source){
+ return letterMarks[({nyatter:'tweet',nyansta:'inst',nyacktok:'clip',nyatube:'tube',nyasa:'fund'})[source]||'talk'];
+}
+function letterIcon(source){
+ const [color,,art]=letterMark(source);
+ return '<span class="mailIcon" style="background:'+color+'"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'+art+'</svg></span>';
+}
+function updateLetterBadge(device){
+ if(!device.dataset)return;
+ const n=unreadLetters(s).length,mark=n>99?'99+':n?String(n):'';
+ if((device.dataset.unread||'')===mark)return;
+ device.dataset.unread=mark;
+ device.setAttribute('aria-label',n?'スマホ　未読'+n+'件':'スマホ');
+}
+// Saved coat, room and age, including the first ever picture. The same set
+// of game sprites is used in the conversation and the thumbnail.
+function paintLetterPhoto(canvas,scene,icon=false){
+ if(!canvas)return;
+ const was=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  const w=canvas.width,h=canvas.height;
+  withCatStyle(scene.coat,()=>{
+   if(icon){
+    r(0,0,w,h,'#ffd68c');
+    g.drawImage(ageSheet(catStyle,scene.stage),8,36,83,83,0,0,w,h);
+    return;
+   }
+   watchBackdrop(scene,.5);
+   if(scene.event==='pillow'||scene.event==='roll'){
+    for(let i=0;i<3;i++)r(254+i*16,143-i*6,24,3,'#995036');
+   }else if(scene.event==='dash'){
+    g.save();g.translate(290,170);g.rotate(.15);block(-59,-18,102,38,aqua);g.restore();
+   }else if(scene.event==='hide'){
+    block(232,120,109,49,shirt.blue);r(237,130,99,6,cream);
+   }
+   const zoom=scene.close?4.75:scene.stage==='kitten'?2.75:3.05;
+   g.save();g.translate(scene.close?184:128,scene.close?66:115);
+   g.rotate(scene.close?.065:-.09);g.scale(zoom,zoom);
+   g.drawImage(ageSheet(catStyle,scene.stage),0,0,152,136,-50,-83,152,136);g.restore();
+   // The keyboard that sent the photo and the paw still resting on it.
+   block(228,179,139,36,'#77708b');
+   for(let k=0;k<9;k++)for(let y=0;y<2;y++)r(235+k*15,185+y*13,12,9,ink);
+   oval(237,186,25,15,catStyle.socks,ink);
+   for(const x of [228,242])r(x,191,2,7,catStyle.toes);
+  });
+ }finally{g=was}
+}
+function letterRow(m){
+ const icon=m.source==='cat'?'<canvas class="mailAvatar" width="54" height="54"></canvas>':letterIcon(m.source);
+ const when=(m.day===s.day?'今日':m.day+'日目')+' '+workAt(m.at);
+ return btn('inbox-open-'+m.seq,icon+'<span><strong>'+esc(m.title)+'</strong><small>'+esc(m.text)+'</small></span>'+
+  '<span class="mailDate">'+when+(m.read?'':'<b>未読</b>')+'</span>','mailRow');
+}
+function drawLetterFaces(){
+ for(const el of popup.querySelectorAll?.('.mailAvatar')||[])paintLetterPhoto(el,watchScene(s),true);
+}
+function letterList(){
+ if(!s.inbox?.items.length)return '';
+ const latest=inboxThreads(s);
+ if(!latest.length)return '';
+ const fresh=latest.filter(m=>!m.read);
+ return (fresh.length?fresh:latest).slice(0,2).map(letterRow).join('')+
+  btn('inbox','受信したお知らせ　'+(fresh.length?'未読 '+fresh.length+'件':'履歴を見る')+'　›','link');
+}
+function mailArchive(official=false){
+ const list=inboxThreads(s,m=>!official||m.source==='official'&&!m.data?.peer);
+ const label=official?'NYAIN　公式便り':'受信したお知らせ';
+ const body=list.sort((a,b)=>Number(a.read)-Number(b.read)).map(letterRow).join('');
+ display('inbox',heading(label)+(body||'<p>まだ届いていません。</p>')+
+  btn(official?'phoneChat':'notice-list',official?'NYAINに戻る':'ベルのお知らせに戻る','link'),()=>mailArchive(official));
+ drawLetterFaces();
+}
+function nyainHome(){
+ const list=inboxThreads(s),hasPeer=s.company?.peer?.spoken;
+ const solo=!hasPeer&&!list.some(m=>m.source==='official');
+ const preview=solo?'<div class="mailCover"><canvas id="chatCover" width="360" height="210"></canvas></div>':'';
+ const chat=(id,source,name,line)=>{
+  const latest=list.find(m=>m.source===source&&!m.data?.peer);
+  const art=source==='cat'?'<canvas class="mailAvatar" width="54" height="54"></canvas>':letterIcon(source);
+  const count=list.filter(m=>(m.data?.peer?'peer':m.source)===source&&!m.read).length;
+  return btn(id,art+'<span><strong>'+esc(name)+'</strong><small>'+esc(latest?.text||line)+'</small></span>'+
+    '<span class="mailDate">'+(count?'<b>未読 '+count+'</b>':'›')+'</span>','mailRow chatDoor');
+ };
+ display('inbox',heading('NYAIN')+preview+'<h3>トーク</h3>'+chat('nycat','cat',s.name,'今なにしてる？')+
+  (hasPeer?chat('office-mail','peer',companyPeer(s),'写真や動画を送る'):'')+
+  (list.some(m=>m.source==='official'&&!m.data?.peer)?'<h3>ニュースとお店</h3>'+chat('inbox-official','official','公式便り',''):''),
+  nyainHome);
+ if(solo)paintLetterPhoto($('chatCover'),{...watchScene(s),site:'table',event:''});
+ drawLetterFaces();
+}
+function readLetter(m){
+ if(!m||m.read)return true;
+ return financeCommit(v=>{readThread(v,m.thread,m.seq)});
+}
+function talkCat(){
+ const items=()=>s.inbox?.items.filter(m=>m.source==='cat')||[];
+ if(!readLetter(items().at(-1)))return;
+ const thread=items(),visible=thread.slice(-3);
+ const first=visible[0],compact=visible.filter(m=>m.data.kind==='photo').length>1;
+ const photo=m=>btn('nycat-photo-'+m.seq,'<canvas data-selfie="'+m.seq+'" width="360" height="210" aria-label="自撮りを大きく見る"></canvas>','chatPic');
+ const log=visible.map((m,i)=>{
+  const content=m.data.kind==='photo'?photo(m):m.data.kind==='paw'?'<span class="pawLetter" aria-label="肉球スタンプ">'+padPrint+'</span>':
+   m.data.kind==='sleep'?'<span class="slumber">'+padPrint+' すやすや…</span>':esc(m.text);
+  return (i&&visible[i-1].day!==m.day?'<small class="chatDay">'+m.day+'日目</small>':'')+'<div class="chatLine'+(m.mine?' sent':'')+'"><span>'+content+'</span><small>'+workAt(m.at)+(m.mine?' 既読':'')+'</small></div>';
+ }).join('');
+ const lines=catReplies(s);
+ const pending=s.inbox?.pending;
+ const opts=lines.map((t,i)=>btn('nycat-say-'+i,i===4?padPrint+' スタンプ':esc(t),i===4?'stampAnswer':'')).join('');
+ display('nycat',heading('NYAIN　'+esc(s.name))+'<section class="chatWindow'+(compact?' severalPics':'')+'">'+
+  '<div class="chatDates"><small>'+(first?first.day+'日目':'トークを始めよう')+'</small>'+
+  (thread.length>3?btn('nycat-past','前のやりとり　›','link'):'')+'</div>'+
+  (log||'<div class="chatFirst"><canvas class="mailAvatar" width="94" height="94"></canvas><p>何て送ろう？</p></div>')+
+  (pending?'<div class="chatPending">……'+btn('phoneClose','スマホをしまって待つ','mint')+'</div>':'<div class="chatAnswers">'+opts+'</div>')+
+  '</section>',{back:'phoneChat',key:'catThread',render:talkCat,privateChat:true});
+ drawLetterFaces();paintSelfies();
+}
+function paintSelfies(){
+ for(const c of popup.querySelectorAll('canvas[data-selfie]')){
+  const pic=s.inbox.items.find(x=>x.seq===Number(c.dataset.selfie));
+  if(pic?.data?.scene)paintLetterPhoto(c,pic.data.scene);
+ }
+}
+function oldChat(){
+ const items=s.inbox?.items.filter(m=>m.source==='cat').reverse()||[];
+ display('nycat',heading('これまでのトーク')+items.map(m=>{
+  const copy='<small>'+m.day+'日目 '+workAt(m.at)+'　'+esc(m.title)+'</small>';
+  return m.data.kind==='photo'?btn('nycat-photo-'+m.seq,copy+'<br>写真を見る　›'):'<p class="chatPast">'+copy+'<br>'+esc(m.text)+'</p>';
+ }).join(''),{back:'nycat',render:oldChat,privateChat:true});
+}
+function inboxAction(id){
+ if((!started||fromTitle)&&!trial)return;
+ if(id==='inbox')return mailArchive();
+ if(id==='inbox-official')return mailArchive(true);
+ if(id==='nycat')return talkCat();
+ if(id==='nycat-past')return oldChat();
+ if(id.startsWith('bulletin-'))return bulletinAction(id);
+ if(id.startsWith('nycat-say-')&&menu==='nycat'){
+  if(financeCommit(v=>sendCat(v,Number(id.slice(10)))))talkCat();
+  return;
+ }
+ if(id.startsWith('nycat-photo-')){
+  const pic=s.inbox?.items.find(m=>m.seq===Number(id.slice(12))&&m.source==='cat'&&m.data.kind==='photo');
+  if(!pic)return talkCat();
+  const a=pic.data.scene;
+  const place=a.office?watchSites[a.site]:'おうちの机';
+  display('nycat',heading(esc(pic.title)+'の自撮り')+'<p>'+pic.day+'日目　'+workAt(pic.at)+'　'+place+'</p>'+
+   '<canvas class="fullSelfie" width="360" height="210" data-selfie="'+pic.seq+'"></canvas>'+
+   '<p>'+(a.close?'近い、近いってば（笑）':a.office?'このあと、どうしたのかな。':workDesk(s)&&!s.work.desk.office&&pic.day===s.day?'……そこにいるじゃん。':'前足で、送信。')+'</p>'+
+   btn('nycat','トークに戻る','mint'),{render:()=>inboxAction(id),privateChat:true});
+  return paintSelfies();
+ }
+ const m=s.inbox?.items.find(x=>id==='inbox-open-'+x.seq);
+ if(!m)return mailArchive();
+ if(m.source==='cat')return talkCat();
+ if(m.source==='peer')return companyInbox();
+ if(readLetter(m))openBulletin(m);
+}
+
+// Compact headers share their only row with actions. Use the empty space
+// above them where available, otherwise leave just the badge.
+let mailOwner=null,observedSeq=0,waitingLetter=0,liveLetter=null,lastPetCheck=-1,quietUntil=0;
+function dismissLetterBanner(){
+ if(!liveLetter)return;
+ $('letterBanner').hidden=true;
+ liveLetter=null;
+}
+function letterRoomClear(){
+ return !popup.open&&!document.hidden&&!recording&&!blocked&&!fromTitle&&!readingResume(s)&&
+  !press&&!pendingTap&&!signalDown&&!s.intro&&s.scene==='room'&&!s.flow&&!s.action&&!s.visit&&!s.chore&&!s.match&&!s.clip&&
+  !s.relocation&&!s.thrill&&!s.quiz&&!s.quizInvite&&!s.guests?.bell&&!s.diary.stamp&&!s.diary.discovery&&
+  !mealInProgress(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
+  !s.work?.desk?.watching&&!s.target&&!s.house.reply&&!$('topControls').inert&&
+  !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast','firstPost'].some(key=>$(key)&&!$(key).hidden);
+}
+function showLetterBanner(m,now){
+ const node=$('letterBanner'),top=$('top').getBoundingClientRect();
+ const roomy=top.height>=96;
+ if(!roomy&&top.top<64)return;
+ const catMail=m.source==='cat',chat=letterApp(m)==='phoneChat';
+ // For a public post, use the photographed cat rather than today's coat.
+ const post=['post','tv'].includes(m.data?.kind)&&socialPost(s,m.data.post);
+ const part=post?.status==='public'&&socialParts(s,post)[0];
+ const portrait=catMail?m.data.scene:part?{coat:part.m.coatId??part.m.coat??part.m.photo?.coat??defaultCoat,stage:part.stage??'adult'}:null;
+ const extra=portrait?'<canvas width="54" height="54"></canvas>':
+  m.source==='nyasa'&&s.nyasa?.broker?'<span class="mailBroker">'+nyLogos[s.nyasa.broker]+'</span>':'';
+ node.style.setProperty('--letter-ink',letterMark(m.source)[1]);
+ node.style.top=roomy?'3px':'-54px';
+ node.innerHTML=letterIcon(m.source)+'<span class="mailText"><strong>'+(chat?'NYAIN <span>':'')+
+  esc(m.title)+(chat?'</span>':'')+'</strong><span>'+esc(m.text)+'</span></span>'+extra;
+ node.hidden=false;
+ const pic=node.querySelector('canvas');
+ if(pic)paintLetterPhoto(pic,portrait,true);
+ liveLetter={seq:m.seq,until:now+4000,width:innerWidth,height:innerHeight};
+ if(catMail||m.source==='peer')sound(catMail?810:620);
+}
+// Both notification surfaces use the same gesture. A drag, a tap started
+// elsewhere or a press held past the timeout must not activate the next view.
+function letterGesture(node,active,hide,open){
+ let finger=null,tapOK=false;
+ node.addEventListener('pointerdown',e=>{
+  if(!active()||!e.isPrimary)return;
+  node.setPointerCapture?.(e.pointerId);
+  finger={id:e.pointerId,x:e.clientX,y:e.clientY,seq:active().seq};tapOK=false;
+ });
+ node.addEventListener('pointermove',e=>{
+  if(finger?.id===e.pointerId&&finger.y-e.clientY>18)hide();
+ });
+ node.addEventListener('pointercancel',()=>{finger=null;tapOK=false});
+ node.addEventListener('pointerup',e=>{
+  tapOK=finger?.id===e.pointerId&&finger.seq===active()?.seq&&Math.hypot(finger.x-e.clientX,finger.y-e.clientY)<14;
+  finger=null;
+ });
+ node.addEventListener('click',e=>{
+  const item=active();
+  if(!item||e.detail&&!tapOK||performance.now()>=item.until){e.stopPropagation();return}
+  open(item);
+ });
+}
+// The title slot is a temporary preview, never an extra row. A single
+// preview per new arrival keeps the title stable on Back and app switching.
+const shownInPhone=new WeakMap();
+function phoneLetterText(m){
+ if(m.source==='cat'){
+  const photo=s.inbox.items.findLast(x=>x.source==='cat'&&!x.read&&x.day===m.day&&x.at===m.at&&x.data.kind==='photo');
+  if(photo)return photo.text;
+ }
+ if(m.source==='nyasa'){
+  const d=m.data;
+  return ({auto:'初めての積立が完了',miss:'積立を３回見送り',month:d.month&&Number(d.month.slice(-2))+'月の運用レポート',
+   rent:d.tier===2?'家賃半年分の目安に到達':'家賃３か月分の目安に到達',profit:'運用益が節目に到達',move:'保有商品の値動き'})[d.kind]||m.text;
+ }
+ return m.text;
+}
+function phoneLetter(messages){
+ const top=phoneSheet?.top,title=top?.querySelector('strong'),m=messages[0];
+ if(!title||!m||m.seq<=(shownInPhone.get(s)||0))return;
+ shownInPhone.set(s,m.seq);
+ const item={seq:m.seq,until:performance.now()+4000};
+ const row=document.createElement('button');
+ row.className='titleLetter';row.type='button';
+ const channel=letterApp(m)==='phoneChat'?'NYAIN　':'';
+ const many=messages.length>1;
+ row.innerHTML=letterIcon(m.source)+'<span class="titleBody"><span class="titleSender">'+
+   (many?'新しいお知らせ　'+messages.length+'件':channel+esc(m.title))+'</span><span class="titleText">'+
+   esc(many?m.title+' ほか':phoneLetterText(m))+'</span></span><i class="phoneChevron"></i>';
+ const hide=()=>{
+  title.hidden=false;row.remove();clearTimeout(timer);
+  document.removeEventListener('visibilitychange',hide);
+ };
+ const timer=setTimeout(hide,4000);
+ document.addEventListener('visibilitychange',hide);
+ letterGesture(row,()=>row.isConnected&&popup.open&&phoneSheet?.top===top?item:null,hide,()=>{
+  hide();inboxAction(many?'inbox':'inbox-open-'+item.seq);hud();
+ });
+ title.hidden=true;title.after(row);
+ if(waitingLetter&&waitingLetter<=m.seq)waitingLetter=0;
+}
+function installLetterBanner(){
+ const node=$('letterBanner');
+ if(!node?.addEventListener)return;
+ letterGesture(node,()=>liveLetter,dismissLetterBanner,()=>{
+  const seq=liveLetter.seq;dismissLetterBanner();
+  if(letterRoomClear()){inboxAction('inbox-open-'+seq);hud()}
+ });
+ document.addEventListener('pointerdown',e=>{if(liveLetter&&!node.contains(e.target))dismissLetterBanner()},true);
+ document.addEventListener('visibilitychange',dismissLetterBanner);
+}
+if(typeof document!=='undefined')installLetterBanner();
+function letterFrame(now){
+ if(mailOwner!==s){
+  mailOwner=s;observedSeq=s.inbox?.seq||0;waitingLetter=0;lastPetCheck=-1;quietUntil=0;
+  dismissLetterBanner();
+ }
+ if(!started||trial||!s.gameStart||fromTitle||blocked||document.hidden){dismissLetterBanner();return}
+ const minute=Math.floor(s.clock/60);
+ if(minute!==lastPetCheck&&!popup.open&&!s.flow&&!readingResume(s)){
+  lastPetCheck=minute;
+  if(syncCatLetter(s))save();
+ }
+ const box=s.inbox;
+ if(!box)return;
+ if(liveLetter&&(now>=liveLetter.until||innerWidth!==liveLetter.width||innerHeight!==liveLetter.height||!letterRoomClear()))dismissLetterBanner();
+ if(observedSeq<box.seq){
+  const fresh=box.items.filter(m=>m.seq>observedSeq&&!m.read);
+  // Show the selfie, not the third paw in a burst.
+  const top=fresh.find(m=>m.source==='cat'&&m.data.scene)||fresh.find(m=>m.source==='peer')||fresh.at(-1);
+  observedSeq=box.seq;
+  if(top&&!liveLetter&&now>=quietUntil)waitingLetter=top.seq;
+ }
+ if(!waitingLetter||liveLetter)return;
+ const m=box.items.find(m=>m.seq===waitingLetter);
+ if(!m||m.read||m.day<s.day-1||m.day<s.day&&!bulletinMedia.includes(m.source)){waitingLetter=0;return}
+ if(!letterRoomClear()||now<until||!workDesk(s)&&roomFeed().queue.length)return;
+ waitingLetter=0;quietUntil=now+7000;
+ showLetterBanner(m,now);
+}
+
+// Reuse the desk clock and its thresholds without turning on a camera.
+function privateChatFrame(now,dt){
+ if(!phoneSheet?.route?.privateChat||!started||trial||document.hidden||!workDesk(s)||
+    !['shift','reply'].includes(s.work.phase)||workLunch(s)||blocked)return;
+ const d=s.work.desk,visits=d.visits,caught=d.caught,j=s.work.sales?.job;
+ const due=j&&(j.status==='planned'&&workClock(s)>=j.at||j.status==='offered'&&workClock(s)>=(j.at<720?689:1048));
+ if(due||hasPackage(s,'bell')&&!d.office||s.guests?.bell){
+  d.watching=false;close();lastPanel='';hud();return;
+ }
+ workFrame(dt,true);
+ if(d.caught!==caught||visits!==d.visits||workLunch(s)||!workDesk(s)||s.guests?.bell||!d.office&&hasPackage(s,'bell')){
+  d.watching=false;close();lastPanel='';save();hud();return;
+ }
+ // The desk clock keeps going inside a personal conversation. Show a
+ // delayed reply here if it is already due, without ringing a second time.
+ if(phoneSheet?.route?.key==='catThread'&&s.inbox?.pending&&workClock(s)>=s.inbox.pending.at){
+  if(!financeCommit(v=>{syncCatLetter(v);readThread(v,'cat',v.inbox.seq)}))return;
+  talkCat();
+ }
+ const label=phoneSheet?.top?.querySelector('strong');
+ if(label){
+  const n=Math.floor(d.risk),text='勤務中　サボり '+Math.floor(n/60)+'分 '+String(n%60).padStart(2,'0')+'秒';
+  if(!label.querySelector('.chatRisk'))label.insertAdjacentHTML('beforeend','<small class="chatRisk"></small>');
+  const risk=label.querySelector('.chatRisk');
+  if(risk.textContent!==text)risk.textContent=text;
+ }
+ if(now-savedAt>2500){save();savedAt=now}
+}

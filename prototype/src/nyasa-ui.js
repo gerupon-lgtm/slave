@@ -142,10 +142,10 @@ function nyShow(title,body,tab='',sheet=false,render,key){
   (['home','choose','order'].includes(tab)?'':'<nav aria-label="NYASAのメニュー">'+tabs+'</nav>')+heading(title)+body+footer+'</section>';
  display('nyasa',nyPageHTML,nyRoute(render,key));
 }
-function nyWarning(type){
+function nyWarning(type,nextFund=''){
  if(type==='read')nyReturn={html:nyPageHTML,route:typeof phoneSheet==='undefined'?null:phoneSheet?.route,value:nyText('nyAmount'),scroll:typeof popup==='undefined'?0:popup.scrollTop,
   fields:['nyFilter','nyDelay'].map(id=>[id,nyText(id)])};
- const actions=type==='first'?row(nyBtn('guide','ガイドを見る','sun'),nyBtn('later','あとで'),btn('back','閉じる')):
+ const actions=type==='first'?row(nyBtn('guide','ガイドを見る','sun'),nextFund?nyBtn(nextFund,'試算へ'):nyBtn('later','あとで'),btn('back','閉じる')):
   type==='order'?row(nyBtn('confirm','注文内容へ','sun'),nyBtn('assets','やめておく')):nyBtn('return','元の画面に戻る','mint');
  display('nyasa','<section class="nyasa nySheet nyCaution">'+heading('NYASAを開く前に')+
   '<p><b>NYASAは『下僕の日常』の中だけの架空のサービスです。</b>証券会社・商品・ニュースはゲーム専用です。使うのはゲーム内コインだけ。実際の取引はできません。</p>'+
@@ -186,6 +186,7 @@ function nyDesk(){
    [null,nyStories[issue.story][0],'投資信託って何？','次の家賃を残した余裕　'+unreserved(s)+'コイン'][id]+'</small>'):'';
  nyShow('NYASA','<div class="nyCard"><small>運用中の資産</small><b>'+nyFmt(nyasaValue(s))+' コイン</b>'+
   '<p>通算損益　'+nySigned(nyProfit(s))+'</p><small>'+plan+'</small></div>'+
+  (typeof bulletinLatest==='function'?bulletinLatest(true):'')+
   row(nyBtn('funds','商品を選ぶ','mint'),nyBtn('plans',a.plans.length?'積立を変更':'積立を始める'))+
   row(nyBtn('assets','保有商品・売却'),nyBtn('history-0','運用の記録'))+
   nyBtn('news','週刊ニャーサ経済ニュース'+(issue.read?'':'　●'))+
@@ -239,6 +240,8 @@ function nyPeriods(n){
   nyBtn('assets','資産に戻る'),'assets');
 }
 function nyHistory(page){
+ if(typeof readMatchingBulletins==='function'&&!readMatchingBulletins(m=>m.source==='nyasa'&&m.data?.kind==='auto'&&
+  s.nyasa.trades.slice().reverse().slice(page*7,page*7+7).some(row=>row[0]===m.day&&row[2]==='auto')))return;
  const a=s.nyasa,rows=a.trades.slice().reverse(),labels={buy:'購入',auto:'積立',sell:'売却',miss:'積立見送り',reinvest:'再投資',dividend:'分配金'};
  let body='<small>積立の有効日数 '+a.active+'日　購入 '+a.count+'回　計 '+a.total+' コイン</small>';
  for(const [day,i,kind,amount,units,price,gain,cash] of rows.slice(page*7,page*7+7)){
@@ -269,6 +272,7 @@ function nyDiary(inBook=false,markDay=0){
   '<small>値下がりや大きな買い物で見通しは変わります。売却や退職の手続きは行いません。</small>'+nyBtn('assets','資産に戻る'),'assets');
 }
 function nyPlans(focus=''){
+ if(focus&&typeof readMatchingBulletins==='function'&&!readMatchingBulletins(m=>m.source==='nyasa'&&m.data?.kind==='miss'&&m.data.ids===focus))return;
  const a=s.nyasa,next=nyNext(s),amount=nyScheduled(s),free=BigInt(unreserved(s));
  let body='<div class="nyCard">'+(a.plans.length?'次の共通日　'+next+'日目（あと'+(next-s.day)+'回就寝）<br>予定 '+amount+' コイン':'最初の設定から７回寝ると初回')+
   '<small>今の財布 '+wallet(s).coins+' − 次の家賃 '+dwelling(s).rent+'<br>今の余裕 '+free+' コイン</small></div>'+
@@ -430,7 +434,7 @@ function nyasaAction(id){
    v.nyasa.welcome=true;
   }))return;
   nyPending=null;
-  return nyWarning('first');
+  return nyWarning('first',typeof menu!=='undefined'&&menu==='bulletin'&&/^fund-[0-4]$/.test(key)?key:'');
  }
  if(key==='warning')return nyWarning('read');
  if(key==='return'&&nyReturn){
@@ -466,6 +470,7 @@ function nyasaAction(id){
   if(item&&!item.read&&!financeCommit(v=>{
    const x=v.nyasa.news.find(x=>x.week===story[2]);if(!x)return false;
    x.read=true;
+   if(typeof readThread==='function')readThread(v,'paper-'+x.week,v.inbox?.seq);
   }))return;
   return nyNews(+story[1],story[2]);
  }

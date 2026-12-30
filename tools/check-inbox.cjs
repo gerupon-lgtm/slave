@@ -1,0 +1,138 @@
+// Exercise the built game with a touch pointer. Only fixture setup and clock
+// jumps use model functions. Read state and navigation go through real buttons.
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {chromium}=require('playwright');
+const dir=path.resolve(process.argv[2]||'prototype/dist');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+  locale:'ja-JP',timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
+ const errors=[];p.on('pageerror',e=>errors.push(e.stack));
+ const inspect=fn=>p.evaluate(fn);
+ const tick=ms=>p.clock.runFor(ms);
+ const shot=async name=>{
+  if(process.env.INBOX_SHOTS)await p.screenshot({path:path.join(process.env.INBOX_SHOTS,name+'.png'),animations:'disabled'});
+  assert.deepEqual(errors,[]);
+ };
+ const fit=async name=>{
+  await shot(name);
+  assert.deepEqual(await inspect(()=>[...document.querySelectorAll('#popup[open],.phoneContent,.chatAnswers button, .chatWindow')]
+   .filter(e=>e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.scrollHeight-e.clientHeight,e.scrollWidth-e.clientWidth])),[],name);
+ };
+ const tap=async id=>{
+  const q=/^[.#]/.test(id)?id:'[data-act="'+id+'"]';
+  const b=await p.locator(q+':visible').first().boundingBox({timeout:3000});
+  assert(b,id);await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await tick(215);
+ };
+ try{
+  await p.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(dir,'index.html')}):r.abort());
+  const time=new Date('2026-04-06T07:00:00+09:00');
+  await p.clock.install({time});await p.clock.pauseAt(new Date(+time+5000));
+  await p.goto('http://localhost/?morning=office&camera=none',{timeout:60000});await tick(270);
+  await inspect(()=>{
+   settings.sound=false;s.work.sales.week=0b01010;workBegin(s,true);salesPlan(s);workAdvance(s,585);
+   roomFeed().morning=true;until=0;hud();draw(s);
+  });
+  await tick(450);
+  const status=()=>inspect(()=>[!!liveLetter,unreadLetters(s).length,s.work.desk.risk,$('phoneTool').dataset.unread,valid(s)]);
+  assert.deepEqual(await status(),[true,1,0,'1',true]);
+  assert(await inspect(()=>s.inbox.items.length===3&&s.inbox.items[0].data.scene.event===watchHomeEvent(s)));
+  await shot('office-banner');
+  await tap('#letterBanner');await fit('cat-chat');
+  assert(await inspect(()=>!!document.querySelector('.chatRisk')&&s.work.desk.risk>0&&!unreadLetters(s).length));
+  await tap('nycat-photo-1');await fit('cat-selfie');
+  assert(await inspect(()=>Math.abs(document.querySelector('.fullSelfie').clientWidth/document.querySelector('.fullSelfie').clientHeight-360/210)<.035));
+  await tap('nycat');
+  await inspect(()=>{const real=sendCat;sendCat=(v,i)=>real(v,i,()=>.5)});
+  await tap('nycat-say-1');await fit('cat-reply');
+  assert(await inspect(()=>s.inbox.items.at(-1).data.scene.close&&valid(s)));
+  await p.setViewportSize({width:320,height:568});await tick(300);await fit('cat-small');
+  await tap('nycat-past');await fit('cat-past');
+  await tap('phoneClose');await p.setViewportSize({width:390,height:844});await tick(300);
+  const risk=await inspect(()=>s.work.desk.risk);
+  assert(risk>0);
+  await inspect(()=>{quietUntil=0;until=0;nyChooseBroker(s,1);nySet(s,0,1n);
+   nyBuy(s,0,1n,true,gameDate(s));nyMilestones(s,gameDate(s));bulletinMarket(s,gameDate(s))});
+  await tick(320);await shot('nyasa-banner');
+  assert.deepEqual(await status(),[true,1,risk,'1',true]);
+  await p.clock.fastForward(4100);await tick(64);
+  assert.deepEqual(await status(),[false,1,risk,'1',true]);
+  await tap('#phoneTool');await fit('unread-phone');
+  assert.equal((await status())[1],1);
+  const homeLayout=()=>inspect(()=>[...document.querySelectorAll('.phoneTop,.handsetTimes,.phoneMoment,.phonePair,.openApps,[data-act="phoneClose"]')]
+   .map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
+  const before=await homeLayout();
+  assert.match(await p.locator('.phoneTop .titleLetter').innerText(),/積立/);
+  assert.equal(await p.locator('.phoneMoment [data-act^="inbox"]').count(),0);
+  await p.clock.fastForward(4100);await tick(60);await fit('title-return');
+  assert.equal(await p.locator('.phoneTop').innerText().then(t=>t.includes('下僕のスマホ')),true);
+  assert.deepEqual(await homeLayout(),before);
+  assert.equal((await status())[1],1);
+  await tap('phoneAll');await fit('apps-unread');
+  await tap('notice-list');await fit('from-bell');
+  await tap('inbox-open-6');await fit('nyasa-letter');
+  assert.match(await p.locator('#popup').innerText(),/口を買い付けました/);
+  assert.deepEqual(await status(),[false,0,risk,'',true]);
+  await tap('phoneClose');
+  await inspect(()=>{quietUntil=0;until=0;bulletinTrend(s)});
+  await tick(330);await shot('trend-banner');
+  assert.deepEqual(await status(),[true,1,risk,'1',true]);
+  const b=await p.locator('#letterBanner').boundingBox();
+  await p.mouse.move(120,b.y+35);await p.mouse.down();await p.mouse.move(120,b.y+8,{steps:5});await p.mouse.up();await tick(80);
+  assert.deepEqual(await status(),[false,1,risk,'1',true]);
+  await tap('#phoneTool');await tap('.titleLetter');await fit('trend-letter');await tap('phoneClose');
+  assert.deepEqual(await status(),[false,0,risk,'',true]);
+  await inspect(()=>{workAdvance(s,721);workClearTimer(s.work.desk);quietUntil=0;until=0;catNote(s,'paw','肉球スタンプ')});
+  await tick(440);await tap('#letterBanner');await tick(500);await fit('lunch-chat');
+  assert.deepEqual(await status(),[false,0,0,'',true]);
+  assert(await inspect(()=>workLunch(s)&&!document.querySelector('.chatRisk')));
+  await tap('phoneClose');
+  await p.goto('http://localhost/?morning=home');await tick(240);
+  await inspect(()=>{
+   s.work.sales.week=0b01010;workBegin(s,true);salesPlan(s);workAdvance(s,600);
+   roomFeed().morning=true;until=0;catSelfie(s);hud();draw(s);
+  });
+  await tick(380);await shot('home-chat-banner');
+  await tap('#letterBanner');
+  await inspect(()=>{const real=sendCat;sendCat=(v,i)=>real(v,i,()=>.95)});
+  await tap('nycat-say-0');
+  assert(await inspect(()=>!!s.inbox.pending));
+  await inspect(()=>workAdvance(s,s.inbox.pending.at));
+  await tick(280);
+  assert(await inspect(()=>!s.inbox.pending&&!unreadLetters(s).length&&s.work.desk.risk>0&&valid(s)));
+  await fit('home-chat');
+  await tap('nycat-photo-3');await fit('home-photo');
+  assert.match(await p.locator('#popup').innerText(),/そこにいるじゃん/);
+  await tap('phoneClose');
+  for(const hobby of ['read','puzzle','tv']){
+   await p.goto('http://localhost/?morning=holiday&hobby='+hobby);await tick(270);
+   assert.equal(await inspect(()=>holidayActive(s)&&valid(s)&&s.holidayPlay.hobby),hobby);
+   await shot('holiday-'+hobby);
+  }
+  await p.goto('http://localhost/?morning=office&camera=none&sample=nyain');await tick(2050);
+  assert.deepEqual(await status(),[true,1,0,'1',true]);
+  await tap('#phoneTool');await fit('home-title-cat');
+  assert.match(await p.locator('.titleLetter').innerText(),/写真を送信しました/);
+  const bounds=await p.locator('.titleLetter').boundingBox();
+  await p.mouse.move(bounds.x+25,bounds.y+34);await p.mouse.down();await p.mouse.move(bounds.x+25,bounds.y+7,{steps:5});await p.mouse.up();await tick(100);
+  await fit('home-title-restored');
+  assert.equal(await inspect(()=>String(window.getSelection())), '');
+  assert.equal(await p.locator('.titleLetter').count(),0);
+  assert.deepEqual(await status(),[false,1,0,'1',true]);
+  await tap('phoneClose');
+  await p.setViewportSize({width:320,height:568});
+  await inspect(()=>{catNote(s,'paw','肉球スタンプ');settings.phoneAll=true});
+  await tick(80);await tap('#phoneTool');await fit('apps-title-small');
+  assert.equal(await p.locator('.titleLetter').count(),1);
+  await tap('phoneClose');
+  assert.deepEqual(await status(),[false,1,0,'1',true]);
+  await tap('#phoneTool');
+  assert.equal(await p.locator('.titleLetter').count(),0);
+  await tap('phoneChat');await tap('nycat');await fit('apps-to-cat');
+  assert.equal((await status())[1],0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS NYAIN without camera, opening at work vs lunch, zoom + reply, timeout, swipe, badge, SNS and NYASA');
+ }catch(e){
+  console.error(errors,await inspect(()=>[menu,waitingLetter,letterRoomClear(),s.inbox?.seq,problem,document.querySelector('#popup[open]')?.innerText?.slice(0,220)]).catch(()=>null));throw e;
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

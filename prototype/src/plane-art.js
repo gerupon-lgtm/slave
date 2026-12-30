@@ -87,6 +87,18 @@ function planeDiagram(){
   planeExample(340,y,.53,ids.at(-1));
  });
 }
+function seatedReader(t,sit,closed){
+ shadow(1,0,42,7);
+ const tail=[14,-14,30,-7,41,-10,47,-21,45+4*Math.sin(t*4),-32];
+ shape(tail,null,ink,14);shape(tail,null,catStyle.fur,10);shape(tail.slice(-4),null,catStyle.stripe,9);
+ oval(4,-25,24,25,catStyle.fur);oval(14,-14,17,15,catStyle.fur);
+ paw(17,-3);oval(-10,-22,7,13,catStyle.bib,catStyle.bib);
+ for(const d of [-1,1]){limb(-10+9*d,-24,-11+10*d,-4,7);paw(-11+10*d,-3)}
+ shoulderFur(-1,-24,7);
+ const head=-54+7*sit+Math.sin(t*3);
+ oval(-9,head+19,16,5,red);oval(-10,head+23,4,4,gold);
+ face(-9,head,closed,.09*Math.sin(t*2));
+}
 function planeReader(a,h,m){
  const t=a.t,p=a.phase;
  if(!['ready','watch','away','sleep','spectate','manual'].includes(p)){
@@ -102,16 +114,7 @@ function planeReader(a,h,m){
   return;
  }
  g.save();g.translate(x,y);g.scale(-1.13,1.13);
- shadow(1,0,42,7);
- const tail=[14,-14,30,-7,41,-10,47,-21,45+4*Math.sin(t*4),-32];
- shape(tail,null,ink,14);shape(tail,null,catStyle.fur,10);shape(tail.slice(-4),null,catStyle.stripe,9);
- oval(4,-25,24,25,catStyle.fur);oval(14,-14,17,15,catStyle.fur);
- paw(17,-3);oval(-10,-22,7,13,catStyle.bib,catStyle.bib);
- for(const d of [-1,1]){limb(-10+9*d,-24,-11+10*d,-4,7);paw(-11+10*d,-3)}
- shoulderFur(-1,-24,7);
- const head=-54+7*sit+Math.sin(t*3);
- oval(-9,head+19,16,5,red);oval(-10,head+23,4,4,gold);
- face(-9,head,t>1&&t<1.65,.09*Math.sin(t*2));
+ seatedReader(t,sit,t>1&&t<1.65);
  g.restore();
  bubble(a.notice?'にゃ？':t<1.65?'すとん':'じーっ',73,87);
 }

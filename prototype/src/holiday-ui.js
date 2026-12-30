@@ -1,0 +1,177 @@
+// Holiday scenes use the usual room and caption. Only the two decisions
+// (what to do now / return to the room) replace the ordinary action rows.
+const holidayNames={read:'読書',puzzle:'ジグソーパズル',plane:'飛行機のプラモデル',tv:'テレビ',photo:'写真の整理',sketch:'お絵描き',song:'鼻歌と作曲',stretch:'ストレッチ'};
+const holidayClips=[
+ ['コロガリズム','消えたビー玉を探してる。'],
+ ['プリズム・ノーツ','そこで押さえたら、光が……。'],
+ ['アクア・ノーツ','水のお皿と見比べている。'],
+ ['NotePort','最後の一音は、にゃ。'],
+ ['いまここインフォ','下僕「次の暖房、僕か」']
+];
+const holidaySpots=[[64,224],[183,235],[296,216]],holidayHomes=[[54,82],[178,82],[306,82]];
+// Drag state and animation time have no meaning after a reload.
+const holidayViews=new WeakMap();
+function holidayView(a){
+ if(!holidayViews.has(a))holidayViews.set(a,{t:0,pick:-1,drag:null,point:null});
+ return holidayViews.get(a);
+}
+function holidayFrame(dt){holidayView(s.holidayPlay).t+=dt}
+function holidayMenu(){
+ const blocked=recording?'撮影が終わったら、のんびりしよう。':
+  s.guests?.bell||hasPackage(s,'bell')?'玄関のチャイムが鳴っている。':
+  debris(s.kitchen)?'台所に落ちたものを拾ってからにしよう。':
+  s.quizInvite||dojoOffer(s)?'先に、遊びのお誘いに返事をしよう。':
+  pendingDeliveries(s).length?'先に、届いた荷物を確認しよう。':
+  !holidayEligible(s)?'今の用事が終わったら、のんびりしよう。':'';
+ display('holiday',heading('お休み、どう過ごす？')+
+  (blocked?'<p>'+blocked+'</p>':btn('holiday-next','夕方までのんびり','mint'))+
+  btn('holiday-review','今日を振り返る')+btn('back','部屋に戻る','link'));
+}
+function holidayAdvanceRoom(){
+ const step=holidayAdvance(s);
+ const a=s.holidayPlay;
+ if(a)holidayViews.delete(a);
+ close();
+ if(step==='meeting'||step==='peer'){
+  save();
+  return display('holidayStop',heading(step==='meeting'?'11時の打ち合わせ':'後輩が来る時間')+
+   (step==='meeting'?btn('holiday-meeting','打ち合わせの予定を見る','mint'):companyVisitLinks(s))+
+   btn('back','部屋に戻る'));
+ }
+ if(step==='parcel')flash('ピンポーン！　シロネコ急便です。',3);
+ if(step==='quiet')flash('いつのまにか、夕方。\n静かな一日だった。',3);
+ if(step==='busy')flash('ひと区切りついたら、のんびりしよう。',2);
+ lastPanel='';save();draw(s);hud();
+}
+function holidayExit(){
+ const a=s.holidayPlay;
+ holidayViews.delete(a);a.phase='';a.invite='';
+ lastPanel='';until=0;keys.clear();pendingTap=null;press=null;
+ $('topControls').inert=false;
+}
+function holidayAction(id){
+ if(menu==='holidayStop'&&id==='meeting')return offerCurrent();
+ if(menu==='holiday'){
+  if(id==='review')return reflection();
+  if(id==='next'&&!recording)return holidayAdvanceRoom();
+  return;
+ }
+ if(!holidayActive(s)||popup.open)return;
+ const a=s.holidayPlay;
+ if(id==='room'){holidayExit();save();draw(s);hud();return}
+ if(id==='next'&&a.phase==='noon'){
+  holidayExit();
+  return holidayAdvanceRoom();
+ }
+ if(id==='read'&&a.hobby==='read'){
+  a.page='end';holidayViews.delete(a);save();return;
+ }
+ if(id==='clean'&&a.phase==='evening'&&a.mess){
+  a.phase='tidy';holidayViews.delete(a);save();return;
+ }
+ if(id==='pick'&&a.phase==='tidy'){
+  const u=holidayView(a);
+  if(u.pick<0)u.pick=holidayHomes.findIndex((_,i)=>!(a.tidy&(1<<i)));
+  else holidayPlace(u,u.pick);
+  return;
+ }
+ if(id==='accept'&&(a.phase==='noon'&&a.invite||a.phase==='done')){
+  const key=a.phase==='done'?'puzzle':a.invite;
+  holidayExit();
+  if(key==='puzzle')jigInvite(s,['fish','street','bento','bed','welcome'][a.cm]);
+  else if(key==='plane')planeStart(s);
+  else if(key==='karuta'){inviteDuel(s,'karuta');return openKaruta()}
+  else replayGame(key);
+  save();draw(s);hud();return;
+ }
+ if(id==='more'){
+  const link=a.hobby==='read'?holidayBooks[a.book][3]:'social';
+  holidayExit();save();draw(s);hud();
+  if(link==='food')return livingFoodMenu();
+  if(link==='fire')return fireMenu();
+  if(link==='closet')return closetList(false);
+  if(link==='social')return socialAction('social-menu');
+ }
+}
+function holidayPlace(u,i){
+ if(holidayPutAway(s,u.pick,i)){
+  u.pick=-1;u.point=null;
+  sound(610+i*80);save();
+ }
+}
+function holidayPointer(e,kind){
+ const a=s.holidayPlay,u=holidayView(a);
+ if(kind==='cancel'){
+  if(u.drag===e.pointerId){u.drag=null;u.point=null}
+  return;
+ }
+ if(popup.open)return;
+ const rect=stage.getBoundingClientRect();
+ const pt={x:(e.clientX-rect.left)*360/rect.width,y:(e.clientY-rect.top)*360/rect.height};
+ const hit=spots=>spots.findIndex(([x,y])=>Math.hypot(x-pt.x,y-pt.y)<35);
+ if(kind==='down'){
+  if(u.drag!==null)return;
+  if(a.phase==='tidy'){
+   const i=hit(holidaySpots);
+   if(i>=0&&!(a.tidy&(1<<i))){
+    u.pick=i;u.drag=e.pointerId;stage.setPointerCapture(e.pointerId);
+   }else if(u.pick>=0)holidayPlace(u,hit(holidayHomes));
+  }else if((a.phase==='noon'&&a.invite||a.phase==='done')&&Math.hypot(holidayCatX(a,u.t)-21-pt.x,223-pt.y)<36){
+   holidayAction('accept');
+  }
+ }else if(u.drag===e.pointerId){
+  if(kind==='move')u.point=pt;
+  else if(kind==='up'){u.point=null;u.drag=null;holidayPlace(u,hit(holidayHomes))}
+ }
+}
+function holidayText(v,a,u){
+ if(a.phase==='tidy')return u.pick<0?'散らかったものを、元の場所へ。':['紙をトレーへ。','しおりを本へ。','クッションをソファへ。'][u.pick];
+ if(a.phase==='done')return '片づいた！　あれ、このピースは？';
+ const noon=a.phase==='noon';
+ if(a.hobby==='read'){
+  const [title,first,last]=holidayBooks[a.book];
+  if(!noon&&a.mess)return a.skipped?'読書のはずが、ひとり大運動会！':'読んでる間に、ひとり大運動会！';
+  return '『'+title+'』\n'+(noon?(a.page==='page'?first:last):'あごをのせられた。今日は２行読めた。');
+ }
+ if(a.invite&&noon)return 'あれ？　'+v.name+'が'+({ball:'ボール',karuta:'絵札',dojo:'しおり',puzzle:'ピース',plane:'翼'})[a.invite]+'をくわえてきた。';
+ if(a.hobby==='tv'){
+  if(holidayAd(a,u.t))return holidayClip(v,a)[1];
+  if(noon)return 'リモコンを踏んだのは誰？\n猫の番組のときだけ、正座。';
+  return holidayFeature(v)?'あれ？　うちの動画だ！':'タワーより、空き箱が人気らしい。';
+ }
+ if(!noon)return holidayMemory(a);
+ return ({photo:'同じ顔の写真が２枚。どっちにしよう。',sketch:'寝顔、今のうちに描いちゃおう。',song:'録音を始めた途端、「にゃ」。',stretch:'伸ばした腕の先に、先回り。'})[a.hobby];
+}
+function holidayHud(){
+ const a=s.holidayPlay,u=holidayView(a),noon=a.phase==='noon';
+ const clean=a.phase==='tidy',done=a.phase==='done',mess=a.phase==='evening'&&a.mess;
+ const label=clean||done?'お片づけ　'+[1,2,4].filter(bit=>a.tidy&bit).length+' / 3':
+  (noon?'お昼':'夕方')+'　'+holidayNames[a.hobby];
+ $('topControls').inert=true;$('camera').disabled=true;
+ $('skipGuide').hidden=$('reviewInvite').hidden=$('firstPost').hidden=true;
+ $('roomTools').hidden=$('ribbon').hidden=true;
+ $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
+ const panel=$('panel'),say=$('say'),message=holidayText(s,a,u);
+ say.classList.remove('besideCat');
+ if(say.textContent!==message){say.textContent=message;fitCaption(say)}
+ panel.inert=false;panel.style.opacity='1';
+ const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase].join();
+ if(lastPanel===key)return;
+ lastPanel=key;
+ panel.setAttribute('data-scene','holiday');
+ stage.setAttribute('aria-label',label+'。'+message);
+ const button=(id,text,style='')=>btn('holiday-'+id,text,style);
+ let extra='';
+ if(clean)extra=button('pick',u.pick<0?'１つ持つ':'元に戻す','mint');
+ else if(done)extra=button('accept','パズルを始める','mint');
+ else if(mess)extra=button('clean','自分で片づける','mint');
+ else if(a.invite&&noon)extra=button('accept',a.invite==='puzzle'&&s.puzzleResume?'パズルの続きへ':holidayInvites[a.invite],'mint');
+ else if(a.hobby==='read'){
+  const link=holidayBooks[a.book][3],title={food:'ごちそうを見る',fire:'家賃を試算する',closet:'収納を見る'}[link];
+  if(noon&&a.page==='page')extra=button('read','続きを読む','mint');
+  else if(title)extra=button('more',title,'mint');
+ }else if(!noon&&['photo','tv'].includes(a.hobby))extra=button('more','SNSを見る','mint');
+ panel.innerHTML='<div class="holidayHeading">'+label+'</div>'+
+  (extra?row(extra):'')+
+  row(noon?button('next','夕方まで進む',extra?'':'sun'):'',button('room',clean||mess?'おまかせ':'部屋に戻る'));
+}

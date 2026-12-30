@@ -132,6 +132,7 @@ function nyainSend(v,caption,key){
  if(!a&&key!=='none')return false;
  const roll=a?.m.event==='roll'||a?.m.id==='wormRoll';
  p.share={caption,day:a?.day??0,type:a?.type??'none',roll};
+ if(typeof bulletinPeerShare==='function')bulletinPeerShare(v,a);
  if(p.pending){
   p.pending=false;p.stage='friends';p.answer=a?'photo':'cat';p.photo=a?.day??0;
   p.next=v.work.service+2;
@@ -149,7 +150,11 @@ function companyChange(v,action){
   item.read=true;return true;
  }
  if(!p?.spoken)return false;
- if(action==='read'&&p.pending&&!p.read){p.read=true;return true}
+ if(action==='read'&&p.pending&&!p.read){
+  p.read=true;
+  if(typeof syncPeerLetter==='function')syncPeerLetter(v);
+  return true;
+ }
  if(action==='resume'&&p.mode!=='on'){
   p.mode='on';p.next=v.work.service+3;return true;
  }
