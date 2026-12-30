@@ -298,7 +298,7 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={office:.35,room:.42,search:.54,toy:.39,pet:.42}[id];
- if(s.diary?.stamp?.up&&effectsEnabled()&&canStamp(s)&&!firstMealPromotion(s)){
+ if(s.diary?.stamp?.up&&effectsEnabled()&&canStamp(s)&&!mealPromotion(s)){
   const relative=s.diary.stamp.t-rankBeat(s.diary);
   if(relative>=-.24&&relative<2.85){music.stop(true,.16);return}
  }

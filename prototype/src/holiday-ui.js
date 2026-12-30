@@ -31,6 +31,7 @@ function tvWalk(a,u,x,y,sit=false){
 }
 function holidayFrame(dt){
  const a=s.holidayPlay,u=holidayView(a);u.t+=dt;
+ if(s.house.season)seasonTick(s,dt);
  if(u.meowAt!==undefined&&u.t>=u.meowAt){
   delete u.meowAt;touchSound('meow');
  }

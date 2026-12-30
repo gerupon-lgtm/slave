@@ -1,11 +1,15 @@
 const officeButton=(key,label,style='')=>btn('office-'+key,label,style);
+function companyUnread(items,unit){
+ const n=items.filter(x=>!x.read).length;
+ return n?'　未読 '+n+unit:'';
+}
 function companyLinks(v){
  const c=v.company;
  if(!c)return '';
- const reports=c.reports.filter(r=>!r.read).length,minutes=c.minutes.filter(r=>!r.read).length;
- const news=[reports?'日報'+reports+'通':'',minutes?'議事録'+minutes+'枚':''].filter(Boolean).join('・');
+ const reports=companyUnread(c.reports,'通'),minutes=companyUnread(c.minutes,'枚');
+ const news=[reports&&'日報'+reports,minutes&&'議事録'+minutes].filter(Boolean).join('・');
  const mail=c.peer?.mode==='on'&&c.peer.pending&&!c.peer.read;
- return officeButton('menu','会社の手帳'+(news?'　'+news+' 未読':'')+(mail?'　私信あり':''),news||mail?'mint':'');
+ return officeButton('menu','会社の手帳'+(mail?'　私信あり':'')+(news?'<small>'+news+'</small>':''),news||mail?'mint':'');
 }
 function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
@@ -33,13 +37,11 @@ function companyMenu(){
  const p=c.peer,w=workInfo(s);
  const info=w.seen?'社内では '+esc(workCatTitle(w,s.name)):'いつか会議で会えるかな';
  let html='<div class="workTop">'+workBadge()+'<div><b>'+info+'</b><span>今週の会議に '+(c.week?.count??0)+' 回出席</span></div></div>';
- const count=items=>{
-  const n=items.filter(x=>!x.read).length;
-  return n?'　未読 '+n+'件':'';
- };
- html+='<h3>仕事の思い出</h3>'+officeButton('reports','日報　'+c.reports.length+'通'+count(c.reports))+
-  officeButton('minutes','週の議事録　'+c.minutes.length+'枚'+count(c.minutes))+
-  '<small>ゲームの翌日に１話まで。猫が会議に出た週は、翌週の月曜に議事録が届きます。</small>';
+ html+='<h3>仕事の思い出</h3>'+
+  officeButton('reports','日報'+companyUnread(c.reports,'通')+'　全'+c.reports.length+'通')+
+  '<small>ゲームの翌日に1通まで届きます。</small>'+
+  officeButton('minutes','週の議事録'+companyUnread(c.minutes,'枚')+'　全'+c.minutes.length+'枚')+
+  '<small>猫が会議に出た週の議事録は、<br>翌週の月曜に届きます。</small>';
  if(p?.spoken){
   const notice=p.mode==='pause'?'お休み中':p.mode==='work'?'仕事のみ':p.pending?(p.read?'返信はいつでも':'新着１件'):
    p.stage==='meal'?'食事の約束':companyInvite(s)?'今日の招待':'私信';
@@ -50,20 +52,58 @@ function companyMenu(){
 }
 // Read the same game day's diary for both the list and the full report.
 // Do not add new fields to old saves or infer a visit from today's room.
-const companyCareNotes=[
- companyNotes.care,
- ['猫の予定表','次のお休みは何をしよう。まずは、あの子の予定を聞いておかないと。'],
- ['休憩のお手本','休み方なら、あの子に教わるのが一番かもしれない。'],
- ['ふたりの時間','一緒に過ごす時間は、どうしてこんなに短いんだろう。']
-];
+// Leave more than one page between repeats, even on a run of quiet days.
+// Index by the original day so dropping an old report never changes another.
+const companyRoutineNotes={
+ care:[companyNotes.care,
+  ['猫の予定表','次のお休みは何をしよう。まずは、あの子の予定を聞いておかないと。'],
+  ['休憩のお手本','休み方なら、あの子に教わるのが一番かもしれない。'],
+  ['ふたりの時間','一緒に過ごす時間は、どうしてこんなに短いんだろう。'],
+  ['猫語の勉強','「にゃ」の意味がわかる辞書がほしい。できれば、うちの子専用の。'],
+  ['特等席の予約','膝の上、いつでも空いてます。ご予約は前足でどうぞ。'],
+  ['次の一枚','今度はあくびの瞬間を撮りたい。見てると、こっちも出そう。'],
+  ['遊びのお誘い','もし私がじゃらしをくわえて行ったら、遊んでもらえるかな。']],
+ office:[companyNotes.office,
+  ['帰り道の楽しみ','玄関を開けたら、どんな顔をするかな。帰りはつい早足になる。'],
+  ['鞄の中身','忘れ物はないかな。じゃらしは……家に置いておこう。'],
+  ['合鍵のかわり','ただいまの声と、鍵の音。どっちで私だとわかるんだろう。'],
+  ['お昼の想像','今ごろ、どこで寝てるかな。窓辺に一票。'],
+  ['お土産の候補','帰りのお土産、何にしよう。中身より紙袋が喜ばれる気もする。'],
+  ['上着の点検','毛取りのローラー、玄関と会社にひとつずつ置こうかな。'],
+  ['家まであと少し','猫の足なら、駅から家まで何歩だろう。寄り道が多そうだ。']],
+ home:[companyNotes.home,
+  ['机の下の特等席','次は、足もとに座布団を置いてみよう。来てくれるかな。'],
+  ['空き箱の使い道','机の横に箱を置いたら、キーボードの上は空くかな。'],
+  ['音声チェック','マイクのテスト、あの子にも頼みたい。ひと声だけでいいんだけど。'],
+  ['午後の席替え','椅子を取られたら、私が猫用ベッドに座るしかないか。'],
+  ['机の配置','窓が見える方に机を向けたら、ふたりで外を眺められそう。'],
+  ['在宅の休憩室','仕事の合間に顔を見に行ける。たとえ寝顔ばっかりでも。'],
+  ['終業の合図','パソコンを閉じる音、あの子には遊びの合図に聞こえるかな。']]
+};
 function companyReportNote(v,item){
  const kind=item.kind;
- if(!['care','office','home'].includes(kind))return companyNotes[kind];
+ const routine=companyRoutineNotes[kind];
+ if(!routine)return companyNotes[kind];
  const prefix=item.day+'日目　';
  const lines=new Set(v.log.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length)));
  if(kind==='office'){
   const trace=[...lines].find(line=>line.startsWith('ただいま。'));
-  if(trace)return ['留守番のあとで',esc(trace)];
+  if(trace){
+   const clues={roll:'布団のしわに１本',pillow:'枕のくぼみ',nap:'まあるい毛の跡',hide:'ふくらんだ服',dash:'ずれたマット',wait:'鍵の音とひと声'};
+   const event=typeof watchEvents!=='undefined'&&Object.keys(clues).find(id=>trace==='ただいま。'+watchEvents[id][2]);
+   return [clues[event]||'留守番のあとで',esc(trace)];
+  }
+ }
+ if(kind==='care'&&typeof seasonMemories!=='undefined'){
+  // A favourite spot can be occupied every morning. Tell that story once
+  // in a six-day run, leaving room for the other things the cat did.
+  for(const [id,memory] of Object.entries(seasonMemories)){
+   const event='季節　'+memory;
+   if(!lines.has(event))continue;
+   let recent=false;
+   for(let i=1;i<6;i++)if(v.log.includes((item.day-i)+'日目　'+event)){recent=true;break}
+   if(!recent)return [endings[id],esc(memory)];
+  }
  }
  if(kind==='care'&&typeof holidayMemory==='function'){
   const hobbies={read:'本選びは猫まかせ',puzzle:'行方不明の１枚',plane:'箱と飛行機',tv:'猫の好きな番組',
@@ -79,10 +119,7 @@ function companyReportNote(v,item){
    if(lines.has(memory))return [title,esc(memory)];
   }
  }
- if(kind==='care')return companyCareNotes[(item.day-1)%companyCareNotes.length];
- if(!(item.day%2))return kind==='home'?['机の下の特等席','次は、足もとに座布団を置いてみよう。来てくれるかな。']:
-  ['帰り道の楽しみ','玄関を開けたら、どんな顔をするかな。帰りはつい早足になる。'];
- return companyNotes[kind];
+ return routine[(item.day-1)%routine.length];
 }
 function companyArchive(daily,page){
  const list=(daily?s.company.reports:s.company.minutes).slice().reverse();
@@ -98,7 +135,10 @@ function companyArchive(daily,page){
  }
  if(page||list.length>6)html+=row(page?officeButton(kind+'-'+(page-1),'新しい方へ'):'',
    first+6<list.length?officeButton(kind+'-'+(page+1),'前の記録へ'):'');
- companyPage(daily?'日報　直近30通':'週の議事録',html,false,()=>companyArchive(daily,page));
+ // The visible unread count changes after a read. Keep the archive's
+ // navigation key stable so Back restores the current page, not a duplicate.
+ companyPage(daily?'日報'+companyUnread(list,'通'):'週の議事録',html,false,
+  {key:'office-'+kind,render:()=>companyArchive(daily,page)});
 }
 function companyRead(action){
  const daily=action.startsWith('report-'),key=daily?'reports':'minutes';
@@ -110,8 +150,13 @@ function companyRead(action){
   '<small>'+item.monday+' からの１週間</small><div class="workTop">'+workBadge()+
   '<div><b>会議出席 '+item.count+'回</b><span>居眠り '+item.naps+'回</span></div></div>'+
   '<h3>今週の決定</h3><p class="workScene">'+notes[2]+'</p>';
- const page=Math.floor((list.length-1-list.indexOf(item))/6);
- companyPage(daily?notes[0]:esc(item.title)+'の議事録',words+officeButton(key+'-'+page,'一覧に戻る'));
+ const index=list.indexOf(item),page=Math.floor((list.length-1-index)/6);
+ // Follow the archive from newest to oldest, wrapping once if necessary.
+ // Use the ordinary read action so a failed save leaves the next item unread.
+ const next=daily&&(list.slice(0,index).findLast(x=>!x.read)||list.slice(index+1).findLast(x=>!x.read));
+ const jump=next?officeButton('report-'+next.date,'次の未読へ','mint'):'';
+ companyPage(daily?notes[0]:esc(item.title)+'の議事録',words+jump+officeButton(key+'-'+page,'一覧に戻る'),
+  false,daily?{key:'office-report'}:undefined);
 }
 const peerTexts={
  cat:'この前、画面の端にいた子、今日はどこで寝ていますか？',

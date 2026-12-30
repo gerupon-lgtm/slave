@@ -1,6 +1,6 @@
 // The cat's journal follows played local dates. It never advances the household.
 // Keep the strongest witnessed moment per cat plus candidates for that date.
-const observationWeight={home:0,meal:1,pet:2,box:3,lap:4,toy:4,tower:4,phone:2,away:0};
+const observationWeight={home:0,meal:1,pet:2,box:3,lap:4,toy:4,tower:4,phone:2,away:0,heater:5,heaterTop:6,wakeHeat:6,fanOff:6};
 function observationKind(v){
  if(typeof watchOffice==='function'&&watchOffice(v))return 'away';
  if(v.scene==='toy')return 'toy';
@@ -45,6 +45,10 @@ function finishObservation(o){
  const c=o.current,author=narrator(c,o.pages),days=c.last-c.first;
  const role=socialRoles[author.role];
  const lines={
+  wakeHeat:[role+'を おこした。','あったかくなったので','もう ねます。'],
+  heater:[role+'が つけてくれた。','いちばん いいばしょは','ここ。'],
+  heaterTop:['うえも あったかい。','おてても しまった。'],
+  fanOff:[role+'が つける。','わたしが けす。','もういっかい？'],
   home:[role+'が あいにきた。','きょうも いっしょ。','あしたも くるかな。'],
   away:['おるすばん。',role+'は おしごと。','いまごろ なにしてるかな。'],
   meal:[role+'と ごはん。','ぼくの おさらを','よく みてた。'],

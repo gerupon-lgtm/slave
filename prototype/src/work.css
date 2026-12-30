@@ -36,6 +36,7 @@
 .office .workTop{margin:8px 0}
 .office .dayShot img{max-width:100%;height:auto}
 .office button small{font-size:12px;line-height:1.4}
+#popup button[data-act=office-menu] small{display:block;color:inherit;font-size:13px}
 .workTimes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px}
 .workTimes button:nth-child(3n+1):last-child{grid-column:1/-1}
 @media(max-width:340px),(max-height:620px){

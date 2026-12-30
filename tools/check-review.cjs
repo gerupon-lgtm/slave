@@ -158,6 +158,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await run("enterRoom(s);s.lessonFlags=31;s.greeting=20;s.life.pause=20;s.life.birdIn=-1;note(s,'いつもの場所。');for(const k of ['wash','chatter','wash','scratch','fetch']){roomPhase(s.life,k);s.life.time=1;collectMoment(s)}roomPhase(s.life,'rest');reflection()");
   const checkNight=async arrows=>{
    assert.equal(await p.locator('.nightPhoto img').count(),1);
+   assert.match(await p.locator('.nightFrame span').innerText(),/^撮影 \d\d:\d\d/);
    assert.equal(await p.locator('.nightFrame button').count(),arrows);
    for(const [width,height] of [[320,568],[390,844],[844,390],[360,580]]){
     await p.setViewportSize({width,height});

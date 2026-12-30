@@ -28,7 +28,7 @@ function branchAction(action,arg){
  function page(title,story,choices){
   const hero=local&&['conditions','homes','confirm'].includes(t.step)?'<canvas id="branchTown" width="151" height="63"></canvas>':'';
   const back={homes:'conditions',visit:'homes',confirm:'visit'}[t.step];
-  display('estate','<section class="branch">'+heading(title)+'<div class="branchStory">'+hero+story+
+  display('estate','<section class="branch" data-step="'+t.step+'">'+heading(title)+'<div class="branchStory">'+hero+story+
    '</div><div class="branchChoices">'+choices+'</div></section>',{back:back&&'estate-branch-'+back});
   if(hero)drawBranchTown($('branchTown'));
   transferNotices.set(s,{offer:b.offer,until:0});

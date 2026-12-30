@@ -36,6 +36,8 @@
  text-align:left;padding:11px 10px;border-color:#bb8862;margin:7px 0;box-shadow:0 2px #dcc294}
 #popup.inPhone .mailRow span:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr)}
 #popup.inPhone .mailRow span:nth-child(2)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#popup.inPhone .postReceipt span:nth-child(2)>small{white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#popup.inPhone .postReceipt bdi{white-space:nowrap}
 #popup.inPhone .mailRow .mailAvatar,#popup.inPhone .mailRow .mailIcon{width:39px;height:39px}
 #popup.inPhone .mailRow .mailAvatar{cursor:pointer;border-radius:50%}
 #popup.inPhone .mailRow small{font-size:13px;line-height:1.6}

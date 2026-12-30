@@ -42,6 +42,7 @@
 #popup.inPhone .phoneContent{min-height:0;padding:12px 14px;min-width:0;overflow-wrap:anywhere;overflow:hidden}
 #popup.inPhone :is(b,strong,h2,h3,label,p,span,li,summary){color:inherit}
 #popup.inPhone small{color:#5c5260}
+#popup .ledgerGroup{display:inline-block;white-space:nowrap}
 #popup.inPhone :is(.cashCard,.payNote,.socialCard,.cashRule,.letter,.workScene,.workCard,.fireCard,.nySummary,.socialId,.property,.nyLabel,.ledger,article,details,.socialCounter,.workTimes,.workNote){background:#fffbf0;color:#302840;border-color:#cc9868}
 #popup.inPhone :is(.income,.socialGold,.cashLine b,.socialCounter b){color:#006960}
 #popup.inPhone :is(.bill,.shift){color:#a03e32}

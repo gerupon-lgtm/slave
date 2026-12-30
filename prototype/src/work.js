@@ -175,6 +175,7 @@ function workBegin(v,skip=false){
  const now=workClock(v);
  if(workPlace(w)==='出社'&&!d.office){
   if(!d.migrated)workAdvance(v,Math.max(510,now)+20);
+  if(typeof seasonClear==='function')seasonClear(v);
   d.office=true;
  }
  if(skip)workAdvance(v,540);
@@ -517,6 +518,7 @@ function workChange(v,action){
   w.switched=!w.switched;
   if(away||plan.place==='出社'&&workClock(v)>=510){
    workLog(w).office=plan.place==='出社';
+   if(w.desk.office&&typeof seasonClear==='function')seasonClear(v);
    workAdvance(v,plan.move);
   }
  }else if(action.startsWith('approve-')&&before&&w.leave>0){

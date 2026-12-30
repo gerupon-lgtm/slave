@@ -788,6 +788,17 @@ function registerChecks(){
  add('dusk','おやすみから翌朝へ','フクロウ、暗転、朝のジングルと鳥の声。',v=>beginFlow(v,'dusk'));
  add('dawn','朝の始まり','朝のジングル、鳥の声と明るくなる部屋。',v=>beginFlow(v,'dawn'));
  for(const id of outcomes)add('morning-'+id,'前日・'+({early:'先に戻った',called:'呼ばれて戻った',stayed:'そばにいた',selfReturn:'猫だけ戻った'})[id],'２日目の朝、食事前のしぐさ。',null,id);
+ group='季節の家電';
+ for(const id of ['wakeHeat','heater','heaterTop','fanOff']){
+  add('season-'+id,endings[id],'家電のスイッチが入ったら、猫の様子を見てみよう。',v=>{
+   const summer=id==='fanOff';
+   chooseStart(v,summer?'2026-07-11':'2026-12-12');
+   const a=seasonalState(v);
+   v.cat={x:60,y:277};v.p={x:117,y:291};v.greeting=20;
+   a.woke=id==='wakeHeat';
+   switchSeason(v,id==='heaterTop'?0:.7);
+  },'',id);
+ }
  group='猫の体調と通院';
  for(const [id,label,hint] of [
   ['check','初めての健診','隠れた子を探して、キャリーに誘ってみよう。'],

@@ -152,7 +152,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  assert.equal(s.outcome,'called');assert.equal(s.meal,'done');
  activate('toy');run(1);activate('leave');hud();assert($('panel').inert);activate('day');assert(!popup.open);
  assert.match($('panel').innerHTML,/data-act="day" disabled/);
- run(5);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');
+ run(1);assert.equal(blend.duration,150);assert(!blend.image);
+ run(4);assert(!blend);assert($('panel').inert);run(1);assert(!$('panel').inert);run(2);assert(!dayEnabled());run(1);assert(dayEnabled());activate('day');assert.equal(menu,'day');
  assert.match(popup.innerHTML,/1日目を振り返る/);assert(!popup.innerHTML.includes('昨日'));
  assert(popup.innerHTML.includes('今日の手帳を見る（'+s.log.length+'件）'));
  activate('book');activate('journal-topics');activate('back');assert.equal(menu,'day');
@@ -541,7 +542,7 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  run(260);assert.equal(s.meal,'done');assert(!chewing);
  console.log('Crunch starts with bites, stops on watching, pause, mute and completion OK');
  console.log('Dusk, dawn, muted cues, food, back, interruptions and sound resume OK');
- assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目を振り返る/);assert.match(popup.innerHTML,/食事を見送った/);activate('exit');
+ assert.equal(s.prior,'');activate('day');assert.match(popup.innerHTML,/2日目を振り返る/);assert.doesNotMatch(popup.innerHTML,/昨日|食事を見送った/);activate('exit');
  const home=s,write=localStorage.setItem,priorHome=localStorage.getItem(key);
  activate('menu');localStorage.setItem=()=>{throw Error('full')};activate('saveTitle');
  assert.equal(menu,'saveError');assert.equal(s,home);assert.equal(localStorage.getItem(key),priorHome);

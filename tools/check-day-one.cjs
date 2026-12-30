@@ -33,7 +33,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.locator('#preferApps').uncheck();await tap('phoneSimple');
   assert.equal(await page.locator('.appTile').count(),2);
   await page.evaluate(()=>{close();s.clock=8*3600;hud();phoneAction('phone')});
-  await see(/新着 1件/);await see(/SNSでお迎えを報告する/);await snap('sns');
+  await see(/暮らしの新着1件/);await see(/SNSでお迎えを報告する/);await snap('sns');
   await tap('social-menu');await see(/SNS/);await tap('phone');
   await see(/新着なし/);assert.equal(await page.locator('.phoneOffer').count(),0);
   assert.equal(await page.evaluate(()=>s.clock),8*3600);assert(start<8*3600);

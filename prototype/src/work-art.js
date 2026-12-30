@@ -583,7 +583,14 @@ function drawRemoteDesk(v,time,watching,visiting=false){
  if(lap){
   cat(258,295,Math.sin(t*1.2)>.5?31:0,.52*lifeSize(v),false,ageOf(v));
   if(watching)drawWFHHand(g,259,359,t);
- }else cat(169,242,Math.floor(t*2)%8,.54*lifeSize(v),true,ageOf(v));
+ }else if(typeof drawSeasonActors!=='function'){cat(169,242,Math.floor(t*2)%8,.54*lifeSize(v),true,ageOf(v))}
+ else{
+  const scale=roomCatScale,age=roomAge;
+  roomCatScale=.54*lifeSize(v);roomAge=ageOf(v);
+  try{
+   if(!drawSeasonActors(v))cat(169,242,Math.floor(t*2)%8,roomCatScale,true,roomAge);
+  }finally{roomCatScale=scale;roomAge=age}
+ }
 }
 function workDraw(v){
  if(!workDesk(v))return false;

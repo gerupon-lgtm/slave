@@ -31,8 +31,8 @@ function housingMenu(){
  if(b.offer)transferNotices.set(s,{offer:b.offer,until:0});
  $('transferToast').hidden=true;
  const ledger='<div class="ledger"><b>'+h.name+'　ふだん</b><strong>'+coinDisplay(b.coins)+' コイン</strong></div>'+
-  '<p>翌朝の収入 ＋'+w.paid+'　家賃 −'+h.rent+'　差引 '+housingDifference(h)+'</p>'+
-  '<small>引っ越し '+b.count+' 回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent:'')+'　食事とお世話は無料です。</small>';
+  '<p>翌朝の収入 ＋'+w.paid+'　家賃 −'+h.rent+'　<span class="ledgerGroup">差引 '+housingDifference(h)+'（コイン）</span></p>'+
+  '<small>引っ越し '+b.count+'回'+(b.lastRent?'　今朝の家賃 −'+b.lastRent+'コイン':'')+'　<span class="ledgerGroup">食事とお世話は無料</span></small>';
  const letter=b.offer?btn('estate-transfer',b.branch?'転勤の相談を続ける':'上司から転勤の相談','sun'):'';
  display('estate','<section class="estate">'+heading('住まいと家計')+ledger+
   row(btn('work-menu','仕事　'+w.place,'mint'),btn('cash-book','家計簿と財布','sun'))+
@@ -45,7 +45,7 @@ function housingMenu(){
 function listHomes(reason){
  const cards=properties(s,false).map(id=>{
   const h=residences[id];
-  return btn('estate-view-'+reason+'-'+id,'<b>'+h.name+'</b><span>家賃 '+h.rent+'　差引 '+housingDifference(h)+'　自己負担 '+movingPrice(id,reason)+'</span><small>'+h.detail+'</small>','property');
+  return btn('estate-view-'+reason+'-'+id,'<b>'+h.name+'</b><span>家賃 '+h.rent+'　差引 '+housingDifference(h)+'　自己負担 '+movingPrice(id,reason)+'（コイン）</span><small>'+h.detail+'</small>','property');
  }).join('');
  display('estate','<section class="estate">'+heading('引っ越し先を探す')+
   '<p>手持ち '+coinDisplay(wallet(s).coins)+' コイン　物件を選んで内見</p>'+cards+btn('estate-menu','住まいと家計へ','link')+'</section>');
@@ -59,9 +59,9 @@ function viewHome(reason,id,index=0){
  const tabs=h.rooms.map((label,n)=>btn('estate-view-'+reason+'-'+id+'-'+n,label,index===n?'mint':''));
  display('estate','<section class="estate">'+heading(h.name+' の内見')+
   '<canvas id="estateArt" width="360" height="246"></canvas>'+row(...tabs)+
-  '<p>'+h.detail+'</p><div class="ledger"><span>家賃 '+h.rent+'／日</span><b>翌朝 '+housingDifference(h)+'</b></div>'+
+  '<p>'+h.detail+'</p><div class="ledger"><span>家賃 '+h.rent+'コイン／日</span><b>翌朝 '+housingDifference(h)+'コイン</b></div>'+
   '<p>転居費 '+h.fee+' コイン'+
-  (left>=0?'　到着後の残高 '+coinDisplay(left)+(left<h.rent?'　次の家賃は '+h.rent+' コインです。':''):'')+'</p>'+
+  (left>=0?'　到着後の残高 '+coinDisplay(left)+'コイン'+(left<h.rent?'　次の家賃は '+h.rent+' コインです。':''):'')+'</p>'+
   (why?'<p>'+why+'</p>':btn('estate-start-'+reason+'-'+id,'この家に決めて荷造りへ','sun'))+
   '<small>出発までは無料で取り消せます。日記と持ち物は引き継ぎ、旧居の傷や汚れは残していきます。</small>'+
   btn('estate-'+reason,'ほかの物件を見る','link')+btn('estate-menu','今回は見送る','link')+'</section>');

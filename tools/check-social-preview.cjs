@@ -188,6 +188,28 @@ async function check(browser,crop){
   assert.deepEqual(await page.evaluate(()=>[s.day,s.social.posts.length,workInfo(s).remaining,s.social.drafts.length]),[2,2,180,0]);
   await snap('tomorrow-posted');
   console.log('PASS second draft on both pages, publish explicitly next morning without double charge');
+ }else{
+  // A day without a post still receives income from day one's picture.
+  // Both the notification and the linked article must identify its origin.
+  const seq=await page.evaluate(()=>{
+   close();
+   const p=s.social.posts[0];
+   p.plan=[p.plan[0],900,1100,3200,4100];
+   if(!tomorrow(s,true)||pendingGameIncome(s)!==1||!overnightSummary().includes('SNS（過去の投稿） ＋1'))
+    throw Error('Missing earlier-post income');
+   if(!tomorrow(s,true)||!valid(s))throw Error('Old post settlement');
+   const m=s.inbox.items.find(x=>x.id==='post-1-reach1000');
+   if(!m||m.day!==2||m.data.post!==p.id)throw Error('Wrong post or receipt date');
+   mailArchive();
+   return m.seq;
+  });
+  assert.match(await action('inbox-open-'+seq).textContent(),/1日目の投稿が1000ビュー/);
+  await tap('inbox-open-'+seq);
+  assert.match(await page.locator('.briefDate').textContent(),/2日目に達成/);
+  assert.match(await page.locator('.briefCard').textContent(),/1日目の投稿/);
+  await tap('bulletin-article-1');
+  assert.equal(await frame(),preview,'same post after later milestone');
+  console.log('PASS past post reward and original post on later milestone');
  }
  assert.deepEqual(errors,[]);
  await page.close();

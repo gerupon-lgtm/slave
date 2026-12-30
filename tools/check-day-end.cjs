@@ -47,6 +47,11 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.equal(new Set(reports.map(([title])=>title)).size,4);
   assert.match(reports[2][1],/運んできた/);
   assert.match(reports[3][1],/うとうと/);
+  assert.deepEqual(await p.evaluate(()=>{
+   const v={log:['1日目　季節　'+seasonMemories.wakeHeat,'2日目　季節　'+seasonMemories.wakeHeat,
+    '3日目　季節　'+seasonMemories.fanOff]};
+   return [1,2,3,4].map(day=>companyReportNote(v,{day,kind:'care'})[0]);
+  }),['暖房係、起床','猫の予定表','節電担当大臣','ふたりの時間']);
   await p.evaluate(()=>{
    close();started=true;fromTitle=false;settings.sound=false;settings.hints=false;
    s=adoptKitten('そら','yarn','female','female');enterRoom(s);chooseStart(s,'2026-12-29');
@@ -93,9 +98,15 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
    for(let i=0;i<2;i++)tomorrow(s,true);
    s.prior='stayed';s.cat={...bowl};restCat(s,120);hud();draw(s);
   });
-  await tick(4850);assert(await p.evaluate(()=>['stretch','yawn'].includes(holidayWake(s))));
+  await tick(2250);assert(await p.evaluate(()=>s.house.season?.scene==='bed'&&holidayMorning(s)));
+  await tick(4400);assert(await p.evaluate(()=>s.house.season.scene==='ask'&&s.house.season.power==='off'));
   assert(await p.locator('#transferToast').isHidden());
   await shot('morning-cat');
+  await tap('day');await shot('meal-choice');
+  assert.equal(await p.locator('#popup h2').innerText(),'今日のごはんはどうする？');
+  assert.equal(await p.locator('#popup p').count(),0);
+  assert.deepEqual(await p.locator('#popup button').allTextContents(),['ごはんを用意する','今日は食事を見送る','部屋に戻る']);
+  await tap('back');await tick(250);
   await p.evaluate(()=>{
    Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});workAdvance(s,1019);hud();
   });

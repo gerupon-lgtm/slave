@@ -201,7 +201,7 @@ function photoChooser(){
  const manual=previewMoment.holiday===true;
  const selected=!manual&&attached?.kind===previewMoment.kind,multiple=list.length>1;
  const picture=manual?'<img src="'+esc(previewMoment.image)+'" alt="休日に撮った一枚">':photoImage(previewMoment);
- const caption=manual?clockMark(previewMoment.at)+'　撮影した一枚':clockMark(previewMoment.clock)+'　'+photoLabels[previewMoment.kind];
+ const caption='撮影 '+clockMark(manual?previewMoment.at:previewMoment.clock)+'　'+(manual?'休日の一枚':photoLabels[previewMoment.kind]);
  const index=multiple?'　'+(list.indexOf(previewMoment)+1)+' / '+list.length:'';
  const status=selected?'手帳に貼りました':attached?'手帳の写真　'+clockMark(attached.clock):'';
  return '<div class="nightPhoto"><h3>今日の一枚'+index+'<small>'+status+'</small></h3>'+

@@ -41,6 +41,7 @@ function clinicStart(v,reason){
 }
 function clinicArrival(v,p,a,id){
  const m=clinicReasons[a.reason];
+ if(typeof seasonClear==='function')seasonClear(v);
  a.step='arrived';a.miss='';p.visits++;
  p.first||=a.cue;p.last=a.cue;p.lure=id;
  note(v,'通院　'+m+'で動物病院に着いた。');

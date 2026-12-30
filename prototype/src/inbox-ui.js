@@ -62,6 +62,12 @@ function paintLetterPhoto(canvas,scene,icon=false){
 // A saved headline is a receipt. Its wording on a subsequent week should
 // not imply the original topic is still the subject of this week's posts.
 function letterSummary(m){
+ // A receipt is dated when the milestone happened. Resolve its subject by
+ // ID here so the same distinction applies to receipts in existing saves.
+ if(m.data?.kind==='post'){
+  const post=socialPost(s,m.data.post);
+  if(post)return post.day+'日目の'+m.text;
+ }
  if(m.data?.kind==='trend'&&!m.data.peer&&socialWeek(gameDate(s,m.day))!==socialWeek(gameDate(s)))
   return '過去の話題　#'+bulletinTags[m.data.tag];
  if(m.data?.kind==='press'&&m.data.week!==nyMonday(gameDate(s)))
@@ -71,8 +77,10 @@ function letterSummary(m){
 function letterRow(m){
  const icon=m.source==='cat'?'<canvas class="mailAvatar" width="54" height="54"></canvas>':letterIcon(m.source);
  const when=(m.day===s.day?'今日':m.day+'日目')+' '+workAt(m.at);
- return btn('inbox-open-'+m.seq,icon+'<span><strong>'+esc(m.title)+'</strong><small>'+esc(letterSummary(m))+'</small></span>'+
-  '<span class="mailDate">'+when+(m.read?'':'<b>未読</b>')+'</span>','mailRow');
+ const post=m.data?.kind==='post',summary=esc(letterSummary(m));
+ const line=post?summary.replace(/([\d,]+万?(?:ビュー|件|回))/,'<bdi>$1</bdi>'):summary;
+ return btn('inbox-open-'+m.seq,icon+'<span><strong>'+esc(m.title)+'</strong><small>'+line+'</small></span>'+
+  '<span class="mailDate">'+when+(m.read?'':'<b>未読</b>')+'</span>',post?'mailRow postReceipt':'mailRow');
 }
 function drawLetterFaces(){
  for(const el of popup.querySelectorAll?.('.mailAvatar')||[])paintLetterPhoto(el,watchScene(s),true);

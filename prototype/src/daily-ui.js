@@ -438,7 +438,7 @@ function promotionSound(){
 }
 function stampAudio(){
  const a=s.diary.stamp;
- if(!a||!canStamp(s)||firstMealPromotion(s)||press?.catTap){
+ if(!a||!canStamp(s)||mealPromotion(s)||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
   currentStamp=null;return;
  }

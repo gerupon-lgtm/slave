@@ -8,7 +8,7 @@ const morningTrial=(()=>{
  if(!holiday&&mode!=='office'&&mode!=='home')return null;
  const camera=params.get('camera'),values=new Map(),trace=params.get('trace');
  const scene=mode==='office'&&['pillow','roll','nap','hide','dash','wait'].includes(trace)?trace:'';
- return {office:mode==='office',scene,holiday,hobby,sample:mode==='home'||(mode==='office'&&params.get('sample')==='nyain')?params.get('sample'):null,cameras:mode!=='office'||camera==='none'?0:camera==='one'?1:2,
+ return {office:mode==='office',scene,holiday,hobby,season:params.get('season'),sample:mode==='home'||(mode==='office'&&params.get('sample')==='nyain')?params.get('sample'):null,cameras:mode!=='office'||camera==='none'?0:camera==='one'?1:2,
   storage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}};
 })();
 function prepareMorning(goToOffice,count){
@@ -27,7 +27,12 @@ function prepareMorning(goToOffice,count){
   const restMorning=morningTrial.holiday&&morningTrial.hobby==='morning';
   if(homePhoto||restMorning){s.day=2;s.clock+=86400;s.diary.mornings=1}
   if(restMorning){s.cat={...bowl};s.prior='stayed';roomFeed().morning=true}
-  if(!chooseStart(s,morningTrial.holiday?'2026-04-11':homePhoto?'2026-04-05':'2026-04-06'))throw Error('date');
+  const preset=restMorning&&({winter:'2026-12-11',summer:'2026-07-10',spring:'2027-03-31',top:'2026-12-11'})[morningTrial.season];
+  if(!chooseStart(s,preset||(morningTrial.holiday?'2026-04-11':homePhoto?'2026-04-05':'2026-04-06')))throw Error('date');
+  if(restMorning){
+   seasonMorning(s,morningTrial.season==='summer'?'ask':'');
+   if(morningTrial.season==='top')seasonPhase(seasonalState(s),'ask');
+  }
   if(!morningTrial.holiday)s.work=freshWork();
   if(goToOffice&&!workChange(s,'change'))throw Error('work');
   s.budget={...wallet(s),coins:wallet(s).coins+count*watchGear.basic[1]};

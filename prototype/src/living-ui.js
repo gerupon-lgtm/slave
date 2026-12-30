@@ -28,6 +28,7 @@ function livingShopButton(id){
  return item?livingButton('view-'+id,item.name+'　'+item.cost+' コイン','mint'):'';
 }
 function livingMachinesMenu(message=''){
+ const seasonal=typeof seasonalAppliance==='function'&&{heater:'石油ファンヒーター',fan:'扇風機'}[seasonalAppliance(s)];
  const all=s.living?.machines||[],buy=Object.keys(livingMachines).map(id=>{
   const m=livingMachines[id],active=livingActive(s,id);
   return livingButton('view-'+id,'<b>'+m.name+'　'+m.cost+' コイン</b><small>'+
@@ -47,6 +48,7 @@ function livingMachinesMenu(message=''){
  const remote=s.living?.remote?'<p>給餌器の遠隔機能あり。おやつの回数と加算時間は共通です。</p>'+livingButton('food','おやつを選ぶ'):livingShopButton('remote');
  livingPage('家電と押し入れ',
   '<p>今のまま寝ると、明日は <b>＋'+livingBonus(s)+'分</b>。同じ家事は１台だけ、合計30分まで。維持費はかかりません。</p>'+
+  (s.gameStart?'<small>季節の家電　'+(seasonal?seasonal+'は部屋でタップ。':'２台とも押し入れに保管中。')+'</small>':'')+
   (current?'<h3>持っている家電</h3>'+current+remote+
    '<small>同じ種類を設置すると、今の１台は押し入れに戻ります。付け替えても今日の時間は変わりません。</small>':'')+
   '<h3>家電を選ぶ</h3>'+buy,message);

@@ -1174,7 +1174,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   }finally{performance.now=now}
  }
  assert.equal(s.meal,'done');openDayReview();
- assert.match(popup.innerHTML,/昨日とどう違った/);assert.match(popup.innerHTML,/3日目の朝/);
+ assert(!popup.innerHTML.includes('昨日'));assert(popup.innerHTML.includes(records.stayed));
+ assert.match(popup.innerHTML,/3日目の朝/);
  assert(!popup.innerHTML.includes('迎えに来た'));
  activate('next');step(11);assert.equal(s.day,3);assert.equal(s.diary.mornings,2);assert.equal(s.prior,'stayed');
  for(let day=3;day<=30;day++){
@@ -2453,6 +2454,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   const lines=()=>indexJournal(v).kinds.get('whim')||[];
   assert.deepEqual(Object.keys(diaryLines.whim).sort(),[...roomChallenges,'kickDuel','wandMole','quiz'].sort());
   inviteDuel(v,'rollBall');passDuel(v);assert.equal(lines().length,0);
+  for(const side of [-1,1]){
+   const far=copy(v);far.cat={x:180+side*150,y:110};far.p={x:180-side*150,y:295};
+   inviteDuel(far,'rollBall');momentTick(far,rollReach);
+   assert(dist(far.cat,rollGoal(far))<1);
+   const pose=reachPose,grip=[];
+   try{
+    reachPose=(x,y,t,right,dx,dy,effort,glance)=>grip.push({dx,effort,glance});
+    momentTick(far,.35);drawRollBall(far);
+    momentTick(far,1.1);drawRollBall(far);
+   }finally{reachPose=pose}
+   assert.equal(grip[0].effort,1);assert(!grip[0].glance);
+   assert(grip[1].glance&&grip[1].dx<grip[0].dx);
+   assert.equal(dojoOffer(far),'rollBall');
+  }
   inviteDuel(v,'rollBall');momentTick(v,challengeDuration-.1);
   assert.equal(lines().length,0);
   const restored=copy(v);momentTick(restored,.2);
@@ -2693,6 +2708,34 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert(frame.finished&&frame.rank.level===2);assert.equal(frame.rank.filled,bonus);
   watchDiary(w,rankHold+2*rankFade+.1);
   assert.equal(w.diary.stamp.kind,'service');assert.equal(progress(w.diary).points,22+bonus);
+ }
+ // A +2 water bonus crossing the *second* threshold while eating shows
+ // 20 on the badge even as the certificate is printing its 19th paw.
+ // A caller after the meal gets the first three seconds of the caption.
+ for(const answer of [false,true]){
+  const v=fresh();seedPrints(v,37);v.scene='food';assert(serve(v));
+  const d=v.diary;watchDiary(v,3);v.house.water=true;
+  assert(complete(v,'water',1));assert.equal(progress(d).points,40);
+  startTrial(v);homeSave=localStorage.getItem(key);until=0;
+  watchDiary(s,1.3);hud();
+  assert.match($('say').textContent,/水を替えた。.*＋2/);
+  assert.equal($('badge').dataset.rankLabel,'お世話係 20/20');
+  const labels=[],oldText=g.fillText;g.fillText=t=>labels.push(t);drawStamp(s);g.fillText=oldText;
+  assert(labels.includes('20 / 20')&&!labels.includes('あと1個で昇格！'));
+  watchDiary(s,10);assert(!canStamp(s));assert.equal(d.stamp.t,rankBeat(d));
+  assert(valid(copy(s)));
+  Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});
+  ensureGuests(s).bell={day:s.day,i:0,left:waitAtDoor(0),absent:false};
+  hud();assert.match($('say').textContent,/ピンポーン/);
+  tickDoorstep(s,2.9);watchDiary(s,2.9);assert.equal(d.stamp.t,rankBeat(d));
+  if(answer){
+   assert(startGuest(s,0));watchDiary(s,10);assert.equal(d.stamp.t,rankBeat(d));
+   endGuest(s);
+  }else tickDoorstep(s,.2);
+  watchDiary(s,1);hud();assert.match($('say').textContent,/次は何なりと/);
+  assert.equal($('badge').dataset.rankLabel,'専属お世話係 0/20');
+  watchDiary(s,6);hud();assert(!d.stamp);assert(!/ピンポーン/.test($('say').textContent));
+  done();
  }
  // A snack earned after the promotion appeared must not rewind the count
  // or restart the promotion on return. An unseen promotion still plays.
@@ -3525,6 +3568,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  openSales=launchDesk;
  activate('jump-promotion');prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
  hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 0\/20/);
+ assert(mealInProgress(s)&&!canStamp(s));assert(!/次は何なりと/.test($('say').textContent));
+ prepareUntil(s,()=>!mealInProgress(s));hud();
+ assert.equal(s.diary.grades[s.day+'service'].value,2);
+ assert.match($('badge').dataset.rankLabel,/一人前の下僕 2\/20/);
  assert.match($('say').textContent,/次は何なりと。/);assert(!$('say').textContent.includes('一人前'));checkCaption();
  activate('check-next');assert.equal(currentCheck.id,'rollover');
  prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
@@ -3537,7 +3584,20 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.match(roomActions(),/data-act="day" disabled>翌日へ<small>食事中/);
  for(const id of Object.keys(endings)){
   witness(s,id);hud();checkCaption();
-  if(s.diary.stamp){assert(!toast());for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(s,.04);hud();checkCaption()}
+  if(s.diary.stamp){
+   assert(!toast());
+   for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(s,.04);
+   // This exercise freezes the meal while collecting the entire album.
+   // A promotion waits there. Give the stamp its after-meal slot, then
+   // return to the same bite to check the next discovery overlay.
+   if(s.diary.stamp){
+    assert(mealPromotion(s)&&!canStamp(s));assert(!toast());
+    const finished={...s,meal:'done',outcome:'stayed',remaining:0};
+    for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(finished,.04);
+    assert(!s.diary.stamp);
+   }
+   hud();checkCaption()
+  }
   assert.equal($('say').textContent,mealHint);
   assert(toast().includes(endings[id]));
   assert(toast().includes('>'+s.diary.album.length+' <small>/ '+albumSize+'</small>'));

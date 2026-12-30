@@ -197,7 +197,7 @@ function stampPlace(s,{top,scale},title=false){
 function drawStamp(s){
  const d=s.diary,a=d.stamp;
  if(!a||readingResume(s)||!canStamp(s)||press?.catTap||!fullStamp(d))return;
- const t=a.t,{at,u,slot,filled:shown,next,finished,rank,left}=stampFrame(d,progress(d));
+ const t=a.t,{at,u,slot,filled:shown,total,next,finished,rank,left}=stampFrame(d,progress(d));
  const {x,y,k,compact}=stampPlace(s,fullView,finished);
  g.save();g.translate(x,y);g.scale(k,k);
  if(finished){
@@ -211,7 +211,7 @@ function drawStamp(s){
   g.restore();return;
  }
  g.globalAlpha=cardOpacity(t,at);
- const caption=shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):
+ const caption=shown<total?'押印中…':shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):
   a.roll&&slot<rank.filled?'繰り越し '+rank.filled+'個':next?'あと'+left+'個で昇格！':'最高位に到達！';
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);
@@ -219,14 +219,14 @@ function drawStamp(s){
   // Scale only the grid and the animated clerk. Keep the text legible.
   cardPaper(0,0,272,96);ribbon(159,12,102,24,0);
   printLabel('スタンプカード',210,24,13,vellum,78);
-  printLabel(shown+' / 20',206,54,18,teal,110);
+  printLabel(total+' / 20',206,54,18,teal,110);
   printLabel(caption,206,74,13,sealRed,110);
   g.translate(-3,-65);g.scale(.5,.5);
  }else{
   g.translate(0,-96);
   g.drawImage(fieldPaper??=makeFieldPaper(),0,0);
   printLabel('下僕認定スタンプカード',141,126,15,vellum,224);
-  printLabel(shown+' / 20',68,318,18,teal);
+  printLabel(total+' / 20',68,318,18,teal);
   printLabel(caption,189,318,14,sealRed,138);
  }
  stampGrid(ox,oy,pitch,shown,slot,u<0?1:1+.22*(1-smooth(u,0,.36)),!compact);

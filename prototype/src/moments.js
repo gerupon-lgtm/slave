@@ -628,7 +628,12 @@ function momentTick(s,dt){
    note(s,diaryLines.play.karutaFound);
   }
  }else if(roomChallenges.includes(m)){
-  if(m==='rollBall'&&t>rollFetch)walk(c,rollGoal(s),188,Math.min(dt,t-rollFetch));
+  if(m==='rollBall'&&t>rollFetch&&dt>0){
+   // Even from a far corner, leave time to reach for the ball and turn.
+   const goal=rollGoal(s),step=Math.min(dt,t-rollFetch);
+   const speed=Math.max(188,dist(c,goal)/Math.max(step,rollReach-t+step));
+   walk(c,goal,speed,step);
+  }
   if(t>=challengeDuration)passDuel(s,true);
  }else if(m==='circle'){
   // The player actually goes around the cat. A cancelled detour earns no line.

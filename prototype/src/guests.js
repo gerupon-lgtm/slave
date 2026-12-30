@@ -57,7 +57,17 @@ function scheduledVisitor(v){
  const i=options[(b.seed+v.day*11)%28]??-1;
  // In the mountains, fewer drop-ins. Keep promised visits and deliveries.
  if(v.budget?.rural&&i<9&&(v.day+b.seed)%3===0)return -1;
+ // Only thin unscheduled visitors after a holiday when someone actually
+ // came. Use a separate stable bit so a reload cannot reroll the door.
+ if(i>=0&&i<9&&b.lastHolidayGuest===v.day-1&&guestDayOff(v)&&
+    Math.imul(b.seed^Math.imul(v.day,7919),0x9e3779b1)<0)return -1;
  return i===5&&b.next>v.day?-1:i;
+}
+function guestDayOff(v){
+ return !!v.work&&workRest(v.work)&&!['off','return'].includes(v.fire?.mode);
+}
+function rememberHolidayGuest(v,i){
+ if(i<9&&v.guests.next!==v.day&&guestDayOff(v))v.guests.lastHolidayGuest=v.day;
 }
 // Use the saved household and day, not the frame count or a fresh random
 // draw. Changing work plans can move the visit, never change the visitor.
@@ -102,6 +112,7 @@ function courierNotices(v){
 // v0.107.0 also allowed a manually requested courier. A pending order from
 // that version can still be received without cancelling an unrelated visitor.
 function finishDoorstep(v,i){
+ rememberHolidayGuest(v,i);
  if(i<9||i===9&&scheduledVisitor(v)===9)v.guests.seen=v.day;
  delete v.guests.bell;
  if(i===9)courierNotices(v);
@@ -167,6 +178,7 @@ function clearDoorstep(v){
  const b=v.guests;
  if(!b)return;
  missFamilyParcel(v);
+ if(b.bell)rememberHolidayGuest(v,b.bell.i);
  delete b.bell;delete b.gone;delete b.revealed;
  if(b.leftAtDoor===-1)delete b.leftAtDoor;
 }
@@ -414,6 +426,7 @@ function validGuests(v){
  if(!b||!greeting(b.lastGreeting)||!int(b.next)||!int(b.seed)||!int(b.seen)||!Array.isArray(b.people)||b.people.length!==12||
   !b.people.every(person)||new Set(b.people.map(p=>p.type)).size!==12||!Array.isArray(b.past)||
   !b.past.every(h=>h&&int(h.day)&&homeIds.includes(h.home)&&person(h.person,5)))return false;
+ if(b.lastHolidayGuest!==undefined&&(!int(b.lastHolidayGuest)||!b.lastHolidayGuest||b.lastHolidayGuest>v.day))return false;
  if(![b.specialMeal,b.paper].every(n=>n===undefined||int(n)))return false;
  const q=b.bell;
  if(q!==undefined&&(!q||q.day!==v.day||q.day<1||!int(q.i)||q.i>11||q.i<9&&(q.day===1||b.seen===v.day)||

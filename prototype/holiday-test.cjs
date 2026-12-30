@@ -120,6 +120,42 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   assert.equal(holidayAdvance(v),'peer');assert.equal(workClock(v),840);
   assert.equal(holidayAdvance(v),'evening');assert.equal(workClock(v),1020);
  }
+ // Only a real holiday caller (answered or not) can quiet a second
+ // holiday. The choice is reproducible and does not affect deliveries.
+ {
+  const v=breakfast('2026-12-31');
+  night(v);Object.assign(v,{age:15,meal:'done',outcome:'stayed',remaining:0});
+  const book=ensureGuests(v);book.seed=6;
+  assert.equal(scheduledVisitor(v),0);
+  workAdvance(v,guestArrivalAt(v,0));tickDoorstep(v,.02);assert(book.bell);
+  for(const answered of [false,true]){
+   const x=copy(v);
+   if(answered){assert(startGuest(x,0));endGuest(x)}
+   else tickDoorstep(x,waitAtDoor(0));
+   assert.equal(x.guests.lastHolidayGuest,2);night(x);
+   assert.equal(x.guests.lastHolidayGuest,2);assert(valid(copy(x)));
+  }
+  night(v);assert.equal(book.lastHolidayGuest,2);
+  let eligible=0,quiet=0;
+  for(let seed=0;seed<2800;seed++){
+   book.seed=seed;delete book.lastHolidayGuest;
+   const usual=scheduledVisitor(v);
+   book.lastHolidayGuest=2;
+   const today=scheduledVisitor(v);
+   if(usual<0||usual===9){assert.equal(today,usual);continue}
+   eligible++;
+   if(today<0)quiet++;
+   else assert.equal(today,usual);
+   if(seed<56)assert.equal(today,scheduledVisitor(copy(v)));
+  }
+  assert(Math.abs(quiet/eligible-.5)<.03);
+  book.next=v.day;assert.equal(scheduledVisitor(v),5);
+  finishDoorstep(v,5);assert.equal(book.lastHolidayGuest,2);
+  night(v);assert.equal(book.lastHolidayGuest,2);
+  book.seed=12;assert.equal(scheduledVisitor(v),0);
+  finishDoorstep(v,0);night(v);assert(!holidayToday(v));
+  book.seed=12;assert.equal(scheduledVisitor(v),4);
+ }
  console.log('Holiday afternoons: 10:40 bell, meeting, lunch once, quiet nap, resumed cleanup and evening OK');
  const y=start('2026-12-30');
  assert.deepEqual(Array.from({length:7},(_,i)=>workPlan(y,i+1)),['在宅','出社','休日','休日','休日','在宅','出社']);

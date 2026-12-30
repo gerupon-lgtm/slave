@@ -392,6 +392,28 @@ function testWork(){
   companyCalendar(s,today);officeDay();
  }
  assert.equal(s.company.reports.length,30);assert(s.company.minutes.length>6);
+ // Distinguish the unread count from the archive size. Reading through the
+ // list crosses pages, skips read entries and wraps without marking a batch.
+ const oldReports=copy(s);
+ const reports=s.company.reports;
+ reports.forEach((r,i)=>r.read=![0,21,23,28,29].includes(i));
+ const report=i=>'report-'+reports[i].date;
+ assert.match(companyLinks(s),/日報　未読 5通/);
+ companyMenu();assert.match(html,/日報　未読 5通　全30通/);
+ office('reports');office(report(28));
+ assert.match(html,/次の未読へ/);
+ fail=true;office(report(23));assert(!s.company.reports[23].read);
+ fail=false;
+ for(const i of [23,21,0,29])office(report(i));
+ assert.doesNotMatch(html,/次の未読へ/);
+ assert(!s.company.reports.some(item=>!item.read));
+ assert.deepEqual(s.company.minutes,oldReports.company.minutes);
+ office('reports-0');office('menu');assert.match(html,/日報　全30通/);
+ for(const kind of ['care','home','office']){
+  const notes=Array.from({length:8},(_,i)=>companyReportNote({log:[]},{kind,day:i+1}));
+  for(const field of [0,1])assert.equal(new Set(notes.map(n=>n[field])).size,8);
+ }
+ s=oldReports;
  while(workInfo(s).place!=='在宅')officeDay();
  workMenu();click('start');click('seat-lap');assert.match(s.log.join(''),/膝に乗って/);
  assert.equal(s.company.week.kind,'lap');assert(s.company.week.naps>0);

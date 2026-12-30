@@ -877,6 +877,7 @@ function drawRoomInterior(s){
  const skid=s.life.phase==='rug-skid'?21*(smooth(s.life.time,.65,1.12)-smooth(s.life.time,2.3,3)):0;
  roomBase(s.residence,skid,s,homeTrace(s));hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);sofaAndPillow(s);storyRoom(s);drawGoods(s);
  if(typeof drawLivingDevices==='function')drawLivingDevices(s);
+ if(typeof drawSeasonUnit==='function')drawSeasonUnit(s);
  if(typeof drawSocialAwards==='function')drawSocialAwards(s);
  if(s.house.tatamiMarks)for(let i=0;i<3;i++){
   r(tatamiAt.x-23+i*2,tatamiAt.y-5+i*3,9,1,'#997740');
@@ -953,6 +954,7 @@ function paintRoom(s){
   return;
  }
  if(s.target&&!press?.stick&&!mediaFraming.has(g.canvas)){let a=s.target;r(a.x-5,a.y,12,3,cream);r(a.x,a.y-5,3,12,cream)}
+ if(typeof drawSeasonActors==='function'&&drawSeasonActors(s))return;
  if(l.phase==='wormTrap'){human(s);wormPose(s);return}
  if(l.phase==='lapDown'){
   seatedOwner(p.x,p.y,s.devoted??(!!s.diary&&progress(s.diary).level===titles.length),ownerGender(s));

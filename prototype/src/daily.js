@@ -64,7 +64,8 @@ const endings={
  bliss:'ひと吸いのしあわせ',zen:'無の境地',escape:'あと一歩だったのに',
  duck:'手を伸ばしただけなのに',slipOut:'猫は液体',cuddle:'腕の中のぬくもり',bellyHug:'おなかまでおまかせ',resist:'そろそろ下ろして',nose:'鼻ちょん',wash:'仕上げは自分で',
  lap:'動けません',belly:'ヘソ天',around:'回り込んだはずが',dashOut:'さっき掃除したところ',grit:'足の裏に一粒',
- checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦',awardCat:'表彰状の正しい使い方',awardBox:'特別賞の中身'
+ checkpoint:'関所',tail:'完全潜伏',caught:'現行犯',clue:'疑わしきは罰せず',sideJump:'横っ跳び',chase:'追いかけっこ',again:'延長戦',awardCat:'表彰状の正しい使い方',awardBox:'特別賞の中身',
+ wakeHeat:'暖房係、起床',heater:'ファンヒーターの守り神',heaterTop:'天板で香箱座り',fanOff:'節電担当大臣'
 };
 const albumSize=Object.keys(endings).length,discoverySeconds=4.2,noticeGap=.6;
 const albumJob=count=>'album'+String.fromCharCode(97+count/5);
@@ -190,7 +191,10 @@ function stampFrame(d,p){
  const u=a.t-stampBeat(a,index),position=p.points-n+index;
  const {level,cards,need}=rankAt(p.base,Math.floor(position/cardSize),d.priorCards);
  const slot=position%cardSize,filled=slot+(n&&u>=0?1:0);
- return {at,n,u,slot,filled,left:(need-cards)*20-filled,title:rankName(d,level),next:rankName(d,level+1),
+ // The printed paws arrive one by one. Display a multi-paw receipt's
+ // entire credit immediately, on the current sheet and then the next.
+ const total=n>1?Math.min(cardSize,slot+n-index):filled;
+ return {at,n,u,slot,filled,total,left:(need-cards)*cardSize-total,title:rankName(d,level),next:rankName(d,level+1),
   finished:a.t>=at,rank:p};
 }
 function stampFor(d,index){
@@ -515,13 +519,14 @@ function pose(s){
  // Snapshot only visible purchases. Never resolve an old clip against today's inventory.
  const goods=Object.fromEntries(Object.entries(displayedGoods(s)).filter(([,id])=>id));
  const opening=watchingParcel(s);
- const furnished=!!opening||Object.keys(goods).length>0;
+ const season=typeof seasonalShot==='function'&&seasonalShot(s);
+ const furnished=!!season||!!opening||Object.keys(goods).length>0;
  const reply=l.napReply?{kind:l.napReply.kind,t:n(l.napReply.t*100)/100}:null;
  return ['room',n(s.catTime*100),n(s.cat.x),n(s.cat.y),n(s.p.x),n(s.p.y),+s.look,+!!s.target,
   l.phase,n(l.time*100),+l.right,n(l.wand.x),n(l.wand.y),h.door,h.box,s.meal,n(s.remaining*100),
   s.prior,n(s.age*100),n((s.greeting??20)*100),+s.visiting,+!!s.cue,+!!s.holding,l.round,+h.water,+h.tray,+h.scuffs,packSpots(h.sand),
   +!!h.scatter,+!!h.invited,+(inLap(s)&&progress(d).level===titles.length),packPrints(s.kitchen?.prints),h.extraFood||0,
-  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100),...(opening.ship?[1]:[])]]:l.phase==='inspection'?[verdict(s)]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads||h.goodsBox||h.awardPaper||h.awardBox?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
+  ...(furnished?[flags,homeId(s),reply,goods,...(opening?[[opening.id,n(opening.watch*100),...(opening.ship?[1]:[])]]:l.phase==='inspection'?[verdict(s)]:season?[null]:[]),...(season?[season]:[])]:reply?[flags,homeId(s),reply]:homeId(s)!=='studio'||h.sofaPillow||h.sofaThreads||h.goodsBox||h.awardPaper||h.awardBox?[flags,homeId(s)]:l.phase==='relief'?[flags]:[])];
 }
 // Record what was actually on screen. For room, tray and kitchen shots keep
 // the regular replay frame so position, direction and remaining dirt survive.
@@ -585,7 +590,7 @@ function frameState(frame,day){
  if(frame[0]==='sniff')return {life:{right:!!frame[5]},diary:{ticket:frame[3],sniff:{t:frame[1]/100,tried:!!frame[2],nap:frame[4]}}};
  const [,time,x,y,px,py,look,move,phase,t,right,wx,wy,door,box,meal,remaining,prior,age,greeting,visiting,cue,holding,round]=frame;
  const opening=Array.isArray(frame[37])?frame[37]:null;
- return {day,...(opening?{deliveries:[{id:opening[0],...(opening[2]?{ship:true}:{}),previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
+ return {day,...(frame[38]?seasonReplay(frame[38]):{}),...(opening?{deliveries:[{id:opening[0],...(opening[2]?{ship:true}:{}),previous:frame[36]?.[goodsCatalog[opening[0]][0]],watch:opening[1]/100,elapsed:parcelClock(opening[1]/100)}]}:{previewVerdict:frame[37]}),residence:frame[34]??'studio',devoted:!!frame[30],kitchen:{prints:unpackPrints(frame[31])},catTime:time/100,cat:{x,y},p:{x:px,y:py},look:!!look,target:move?{x:px,y:py}:null,
   ...(frame[36]?{goods:{...frame[36]}}:frame[35]&&goodsEvents[phase]?{goods:{bed:goodsEvents[phase].item}}:{}),
   life:{phase,time:t/100,napReply:frame[35],right:!!right,wand:{x:wx,y:wy},round},house:{door,box,awardPaper:!!(frame[33]&32),awardBox:!!(frame[33]&64),goodsBox:!!(frame[33]&16),water:!!frame[24],tray:!!frame[25],scuffs:!!frame[26],sand:unpackSpots(frame[27]),scatter:!!frame[28],invited:!!frame[29],extraFood:frame[32]||0,sofaThreads:!!(frame[33]&8),sofaPillow:!!(frame[33]&4),highSeat:!!(frame[33]&1),afterSniff:!!(frame[33]&2)},meal,remaining:remaining/100,
   prior,age:age/100,greeting:greeting/100,visiting,cue,holding};
@@ -653,18 +658,20 @@ function witness(s,id){
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
-// A first promotion from feeding should survive even a long pause for
-// eye contact. Other jobs (e.g. an album discovery) keep their own timing.
-function firstMealPromotion(s){
- const d=s.diary;
- return d.stamp?.up&&mealInProgress(s)&&['food','service','returning'].includes(d.stamp.kind)&&progress(d).level===2;
+// A water change or a discovery can also cross the threshold during a
+// meal. Resume the same title and jingle after eating, at any level.
+function mealPromotion(s){
+ return s.diary.stamp?.up&&mealInProgress(s);
 }
 // The compact paw flight can share the screen with the cat inspecting
 // fresh litter. Keep the large certificate out of the way until it leaves.
 function canStamp(s){
  if(typeof holidayActive==='function'&&holidayActive(s))return false;
- // Only pause the title and jingle; the paws land as usual.
- if(firstMealPromotion(s)&&s.diary.stamp.t>=rankBeat(s.diary))return false;
+ // A short chime gets the caption first. The clock at the door keeps
+ // running. Answering it pauses the award until we return to the room.
+ if(s.guests?.bell&&doorNotice(s))return false;
+ // During a meal only pause the title and jingle; paws land as usual.
+ if(mealPromotion(s)&&s.diary.stamp.t>=rankBeat(s.diary))return false;
  return ownerRoom(s)&&!s.relocation&&!s.chore&&(!traySequence(s)||
   s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
@@ -713,7 +720,7 @@ function watchDiary(s,dt,obscured=false,captionBusy=false){
  if(s.flow)return;
  if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy){
   d.stamp.t+=dt;
-  if(firstMealPromotion(s))d.stamp.t=Math.min(d.stamp.t,rankBeat(d));
+  if(mealPromotion(s))d.stamp.t=Math.min(d.stamp.t,rankBeat(d));
   else if(d.stamp.t>stampDuration(d))advanceStamp(d);
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
@@ -780,7 +787,8 @@ function validRoomFrames(arr){
   // sub-frame boundary where a nap can change to a walk.
   const roomReply=validNapReply(f[35])&&
    ['bowlSleep','onLap','bellyUp','mat-curl','bed-chin','pillow-nap','new-pillow','sun-patch','veranda'].includes(f[8]);
-  const furnished=(f.length===37||f.length===38&&(f[8]==='inspection'&&inspectionResults.includes(f[37])||
+  const seasonal=f.length===39&&typeof seasonSnapshotValid==='function'&&seasonSnapshotValid(f[38]);
+  const furnished=(f.length===37||seasonal&&f[37]===null||(f.length===38||seasonal)&&(f[8]==='inspection'&&inspectionResults.includes(f[37])||
    f[8]==='rest'&&Array.isArray(f[37])&&(f[37].length===2||f[37].length===3&&f[37][2]===1)&&typeof f[37][0]==='string'&&Object.hasOwn(goodsCatalog,f[37][0])&&num(f[37][1],810)))&&(f[35]===null||roomReply)&&!!f[36]&&validGoods({goods:f[36]});
   const current=(f.length===32||(f.length===33||(f.length===34&&f[8]==='relief'||(f.length===35||f.length===36&&roomReply||furnished)&&homeIds.includes(f[34]))&&Number.isInteger(f[33])&&num(f[33],95))&&scoops(f[32]))&&[28,29,30].every(i=>bit(f[i]))&&prints(f[31]);
   return (f.length===24||(f.length===28||current)&&[24,25,26].every(i=>bit(f[i]))&&spots(f[27],spray.length))&&f[0]==='room'&&[1,9,18,23].every(i=>num(f[i],1e14))&&
@@ -795,6 +803,7 @@ function validDiary(s){
  const d=s.diary,h=s.house;
  if(d===undefined&&h===undefined)return s.day<=2&&!s.match&&!s.chore&&!extraPhases.includes(s.life?.phase)&&!['hug','sniff','match'].includes(s.scene)&&!housePhases.includes(s.life?.phase)&&!['door','box'].includes(s.action);
  if(!d||!h||!validMoments(s)||!validMatch(s))return false;
+ if(typeof validSeason==='function'&&!validSeason(h.season))return false;
  if(['door','box','tray','water','seat'].includes(s.action)&&(!(s.action==='tray'?canScoop(s):ownerRoom(s))||!s.target))return false;
  if(housePhases.includes(s.life?.phase)&&!['empty','done'].includes(s.meal))return false;
  const doors=['shut','open','through','pass'],boxes=['none','sealed','unpacked','placed','nest','ignore'];

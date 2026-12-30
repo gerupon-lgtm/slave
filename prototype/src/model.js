@@ -1213,6 +1213,7 @@ function tomorrow(s,continueHome=false){
   if(s.observations&&typeof observeDay==='function')observeDay(s,Date.now());
  }
  clawMorning(s);growOvernight(s);
+ if(typeof seasonMorning==='function')seasonMorning(s);
  if(s.guests?.paper===s.day)note(s,'来客　ご近所さんが約束の障子紙を届けてくれた。');
  return true;
 }
@@ -1479,6 +1480,7 @@ const flowLength={dusk:owlStart+owlLength+.32,dawn:4.25,focus:2.35,pour:4.15,bac
 const flowCut={focus:1.38,pour:3.08,back:.62};
 function beginFlow(s,kind){
  if(s.flow)return false;
+ if(kind==='dusk'&&typeof seasonClear==='function')seasonClear(s);
  s.flow={kind,t:0};
  if(['focus','pour','back'].includes(kind)&&s.meal!=='empty')s.flow.extra=true;
  return true;
@@ -1820,6 +1822,7 @@ function advanceHome(s,dt){
  s.age+=dt;s.cue=Math.max(0,s.cue-dt);
  tickCarton(s.life,dt);advanceParcel(s,dt);
  if(s.jigsaw)return;
+ if(typeof seasonTick==='function'&&seasonTick(s,dt))return;
  if(s.life.phase==='lapDown'){momentTick(s,dt);return}
  if(roomDodge(s,dt))return;
  if(!s.action&&s.life.phase==='rest')visitCleanTray(s);

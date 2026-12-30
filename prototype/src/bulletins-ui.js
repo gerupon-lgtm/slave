@@ -20,8 +20,9 @@ function readMatchingBulletins(matches){
 }
 function bulletinView(item,title,body){
  const when=gameLabel(gameDate(s,item.day));
+ const event=item.data?.kind==='post'?(item.source==='nyacktok'?'に受信':'に達成'):'';
  display('bulletin','<section class="bulletin">'+heading(esc(title))+
-  '<div class="briefDate">'+esc(when)+'　'+item.day+'日目</div>'+body+
+  '<div class="briefDate">'+esc(when)+'　'+item.day+'日目'+event+'</div>'+body+
   btn('inbox','お知らせに戻る','link')+'</section>',
   {key:'letter-'+item.seq,back:phoneSheet||phoneTrail.length?undefined:'inbox',
    privateChat:item.data?.peer===true&&s.company?.peer?.mode==='on',render:()=>openBulletin(item)});
@@ -40,7 +41,7 @@ function bulletinPost(item){
  bulletinView(item,socialSite(p.channel),
   (item.data.kind==='tv'?(item.data.peer?'<strong>'+esc(item.title)+'「御殿、見ましたよ！」</strong>':'<strong>ニャーチューブ御殿で紹介！</strong>'):'')+
   '<div class="social socialPosted">'+socialStrip(p,parts)+'</div>'+
-  '<div class="briefCard"><b>'+title+'</b><strong>'+stats+'</strong>'+
+  '<div class="briefCard"><b>'+p.day+'日目の投稿「'+title+'」</b><strong>'+stats+'</strong>'+
   (p.comment?'<p>「'+esc(p.comment)+'」</p>':'')+'</div>'+
   btn('bulletin-article-'+p.id,'投稿と反響を見る','mint'));
  socialPaint(p,parts);

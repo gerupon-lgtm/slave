@@ -150,6 +150,16 @@ function roomAnnouncement(visible,now){
  if(door!==feed.door){feed.door=door;feed.chime=''}
  if(door!==null){
   const chime=doorNotice(s);
+  // canStamp pauses during the chime. Use the door's own three-second
+  // clock so this line never replays after the promotion or a visit.
+  if(chime&&s.diary.stamp&&door>=0){
+   if(feed.chime===chime){
+    const queued=queue.findIndex(line=>line.text===chime);
+    if(queued>=0)queue.splice(queued,1);
+   }
+   feed.chime=chime;
+   return visible?chime:'';
+  }
   if(chime&&chime!==feed.chime){
    feed.chime=chime;
    announceRoom(chime,3,()=>feed.door===door);
@@ -414,7 +424,6 @@ function sceneSoundButton(){
 }
 function mealChoice(){
  display('mealChoice',heading('今日のごはんはどうする？')+
-  '<p>まだごはんを出していません。見送ると、明日の朝は食事中の接し方による変化がありません。</p>'+
   btn('goFeed','ごはんを用意する','mint')+
   btn('skipMeal','今日は食事を見送る')+btn('back','部屋に戻る','link'));
 }
@@ -426,11 +435,12 @@ function earlyNight(){
 }
 function reflection(){
  const today=s.day+'日目';
- const count=s.log.filter(line=>line.startsWith(today+'　')).length;
+ const entries=s.log.filter(line=>line.startsWith(today+'　')).map(line=>line.slice(today.length+1));
+ const count=entries.length;
  const afternoon=s.holidayPlay;
- const prompt=afternoon?.day===s.day&&afternoon.evening?holidayMemory(afternoon):s.day===1?'今日、心に残ったしぐさは？':
-  s.prior?'今朝の様子は昨日とどう違ったかな？　今日、いちばん印象に残ったしぐさは？':
-  '昨日は食事を見送ったね。今日はどんなしぐさが心に残った？';
+ const moment=entries.findLast(text=>text.length<=32&&['whim','play','rest','window','touch','gesture'].includes(topicFor(text)));
+ const prompt=afternoon?.day===s.day&&afternoon.evening?holidayMemory(afternoon):
+  moment||(entries.includes(records[s.outcome])?records[s.outcome]:'今日、心に残ったしぐさは？');
  const meal=s.meal==='empty'?'今日は食事を見送って、':'';
  display('day','<section class="nightReview"><div class="nightSummary">'+heading(today+'を振り返る')+
   '<div class="thread"><h3>'+esc(s.name)+'との一日</h3><p>'+esc(prompt)+'</p></div>'+
@@ -1390,7 +1400,7 @@ function hud(){
  // award already appears on the card and in close-ups. Never roll it back
  // to the subtotal on the old certificate when the room reappears.
  const latestSheet=pending&&pending.landed===undefined&&!pending.finished&&stampIndex(s.diary)===s.diary.jobs.length-1;
- const shown=latestSheet?pending:rank;
+ const shown=latestSheet?{title:pending.title,filled:pending.total}:rank;
  const zero=frame?.n===0;
  const receipt=room&&!s.flow&&!workDesk(s)&&!popup.open?stampReceipt(frame,noticeTime):'';
  const badge=updateStampBadge(shown,zero,receipt);
@@ -1531,8 +1541,9 @@ function hud(){
  $('skipGuide').hidden=!instruction||firstCue==='door';
  $('boxLater').hidden=$('boxOrder').hidden=!(s.scene==='boxStory'&&s.boxHome.phase==='phone')||(!started&&!trial);
  if(s.jigsaw)msg=jigCaption(s.jigsaw);
+ const seasonLine=roaming&&!frame&&!s.quizInvite&&!s.guests?.bell&&seasonCaption(s);
  const message=s.clip?clawCaption():s.scene==='boxStory'?boxCaption(s.boxHome):readingResume(s)?resumeCaption(msg):s.quiz?quizCaption(s):challenge?challengeText(challenge):s.relocation?relocationCaption(s):s.thrill?.kind==='race'&&s.thrill.t<thrillImpact?raceLines[raceOutcome(s.kitchen)]:s.thrill&&s.thrill.t>=thrillImpact?'……':reaction?flehmenCaption(reaction):
-  s.flow?flowCaption(s.flow):cleanTrayView(s)?msg:noticeTime<until?banner:notice||playTip||detail||instruction||msg;
+  s.flow?flowCaption(s.flow):cleanTrayView(s)?msg:noticeTime<until?banner:notice||playTip||seasonLine||detail||instruction||msg;
  const mode=s.flow?.kind||(s.thrill?.t>=thrillImpact?s.thrill.kind:'');
  const night=mode==='dusk'||mode==='dawn';
  const light=night?(mode==='dusk'?1-smooth(s.flow.t,.1,2.4):smooth(s.flow.t,2.6,4.2)):1;
@@ -1546,7 +1557,7 @@ function hud(){
  $('camera').disabled=!!mode&&!recording;
  $('stage').style.cursor=mode||s.quiz?'default':'pointer';
  const say=$('say');
- const roomRibbon=quiet&&s.life.phase!=='legLook'&&!spoken&&
+ const roomRibbon=quiet&&!seasonLine&&s.life.phase!=='legLook'&&!spoken&&
   !instruction&&!notice&&!playTip&&message&&!s.quizInvite&&(detail?message.length<=46:message.length<=23)&&!/[「」\n]|押|タップ|選|ドラッグ|引っ張|試して|してみ|見よう|見てみ|できます|しよう|歩こう|持ち手|替え|なぞ|引いて|へ。/.test(message)?message:'';
  $('roomTools').inert=guarding||!!mode;
  // A cat sound owns the frame. Keep instructions, scores and time-limited

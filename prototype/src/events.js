@@ -133,7 +133,13 @@ stage.onpointerdown=e=>{
  if(!popup.open)dismissResume();
  if(s.quiz||s.thrill||s.life.phase==='wormTrap')return;
  if(press||popup.open||s.flow||cleanTrayView(s))return;e.preventDefault();
- if(typeof holidayPointer==='function'&&holidayActive(s))return holidayPointer(e,'down');
+ if(typeof holidayPointer==='function'&&holidayActive(s)){
+  const pt=coord(e);
+  if(s.holidayPlay.phase!=='tidy'&&e.isPrimary!==false&&(e.button??0)===0&&seasonTap(s,pt.x,pt.y)){
+   draw(s);hud();save();return;
+  }
+  return holidayPointer(e,'down');
+ }
  if(s.clip)return clawPointer(coord(e));
  if(s.scene==='boxStory')return;
  if(s.jigsaw){
@@ -156,6 +162,9 @@ stage.onpointerdown=e=>{
  }
  if(s.scene==='room'){
   const {x,y}=coord(e),m=s.life.phase,control=storyControl(s);
+  if(e.isPrimary!==false&&(e.button??0)===0&&seasonTap(s,x,y)){
+   pendingTap=tapSeries=null;until=0;draw(s);hud();save();return;
+  }
   // Keep the visible dish, but give its surrounding padding to the active event.
   if(s.boxHome?.phase==='placed'&&Math.abs(x-boxSpot.x)<32&&y>boxSpot.y-57&&y<=boxSpot.y+3&&boxReady(s)){
    activate('box-visit');return;
@@ -572,15 +581,21 @@ function drawLive(now){
  else if(lastView&&view!==lastView&&!reduceMotion()){
   // Finger and pet are the same close-up. Keep hand motion in step with its button.
   const hand=view==='finger'&&lastView==='pet'||lastView==='finger'&&view==='pet';
-  const duration=hand?75:lastView==='tray'?trayFade*1000:view==='tray'?650:560;
-  blend={image:pictureOf(stage),start:now,duration};
+  // On leaving play, reveal only the room. A second cat or an old hand
+  // over the furniture makes it hard to tell where the player can tap.
+  const back=s.scene==='room'&&['toy','pet','finger','nap-close','sniff','hug','scent','match'].includes(lastView);
+  blend=back?{start:now,duration:150}:
+   {image:pictureOf(stage),start:now,duration:hand?75:lastView==='tray'?trayFade*1000:view==='tray'?650:560};
  }
  viewOwner=s;lastView=s.flow?'':view;
  draw(s);
  if(!blend)return;
  const alpha=1-smooth(now-blend.start,0,blend.duration);
  if(alpha<=0){blend=null;return}
- g.save();g.globalAlpha=alpha;g.drawImage(blend.image,0,0);g.restore();
+ g.save();
+ if(blend.image){g.globalAlpha=alpha;g.drawImage(blend.image,0,0)}
+ else{g.globalAlpha=.5*alpha;r(0,0,360,360,ink)}
+ g.restore();
 }
 function loop(now){
  if(typeof letterFrame==='function')letterFrame(now);

@@ -140,7 +140,7 @@ function workMenu(){
   if(c.manager)body+='<small>責任者　あと'+c.dutyLeft+'勤務日'+(c.report?'　今日は本社報告 −60分':'')+'</small>';
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
-  '<small>給与 '+w.salary+'　手当 '+w.extra+'　賞与 '+w.bonus+'（コイン）'+
+  '<small>給与 '+w.salary+'　手当 '+w.extra+'　<span class="ledgerGroup">賞与 '+w.bonus+'（コイン）</span>'+
   (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+' コイン</b>':'')+'</small>'+
   workButton('more','会社の手帳・その他　›','link');
  workPage('仕事',body,true);
@@ -456,6 +456,7 @@ function workFrame(dt,privateChat=false){
  const delta=Math.max(0,Math.min(dt*(waiting||lunch||d.watching||privateChat?30:180),60*limit-s.clock%86400));
  if(!waiting&&!lunch)workTimer(s,delta,Math.random,privateChat);
  s.clock+=delta;s.lead+=Math.max(0,delta-dt);s.catTime+=dt;
+ if(!d.office&&!privateChat&&typeof seasonTick==='function')seasonTick(s,dt);
  if(waiting&&workClock(s)>=540){
   workBegin(s);
   flash('おはようございます。業務を開始しました。',2);
@@ -579,6 +580,9 @@ if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('po
  e.preventDefault();e.stopImmediatePropagation();
  const pt=coord(e);
  if(s.work.phase==='ready'||!s.work.desk.office&&(s.guests?.bell?.i===9||typeof hasPackage==='function'&&hasPackage(s,'bell')))return;
+ if(!s.work.desk.office&&e.isPrimary!==false&&(e.button??0)===0&&seasonTap(s,pt.x,pt.y)){
+  draw(s);hud();save();return;
+ }
  if(s.work.desk.watching)workAction('work-back');
  else if(s.work.desk.office&&pt.x>=215&&pt.y>=250&&deskCamera(s)||!s.work.desk.office&&pt.y>177)workAction('work-watch');
 },true);
