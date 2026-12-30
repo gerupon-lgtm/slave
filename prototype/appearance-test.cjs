@@ -247,6 +247,16 @@ function checkVisitArt(run,pixels){
    }finally{g.drawImage=original}
   })`);
  }
+ // The fingers and palm stay visible between both paws while kicking.
+ for(const coat of run('Object.keys(catCoats)'))for(const right of [false,true]){
+  for(const time of [.4,.76,1.4]){
+   run(`withCatStyle('${coat}',()=>drawTrapClose({...s,cat:{x:209,y:232},life:{phase:'wormTrap',time:${time},right:${right}}}))`);
+   const hand=pixels(right?140:145,145,75,65);
+   let visible=0;
+   for(let i=0;i<hand.length;i+=4)if(hand.readUIntBE(i,3)===0xffd0a3)visible++;
+   assert(visible>1000,coat+' hidden hand at '+time+'s: '+visible);
+  }
+ }
  // The snack starts in the palm, reaches the mouth, and only disappears if eaten.
  const snack=(result,t,points)=>{
   run(`withCatStyle('silver',()=>drawVisit({...s,previewAge:'adult',
