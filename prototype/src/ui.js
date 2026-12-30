@@ -1,7 +1,7 @@
 const soundedHugs=new WeakSet();
 const $=id=>document.getElementById(id),stage=$('stage'),popup=$('popup');
 let g=stage.getContext('2d');
-const key=testEdition?'sikumilab.cat-days.run.1':'sikumilab.cat-days.home.1',config=key+'.options',backup=key+'.previous';
+const key=(typeof trialStorage==='undefined'?testEdition:trialStorage)?'sikumilab.cat-days.run.1':'sikumilab.cat-days.home.1',config=key+'.options',backup=key+'.previous';
 let s=fresh(),trial=null,normal=null,started=false,problem='',blocked=false,settings={keepScreen:true,sound:true,vibe:true,audioDefault:1};
 let last=0,savedAt=0,banner='',until=0,press=null,audio=null,menu='',lastPanel='',lastEvent='',keys=new Set();
 let cardTrial=false;
@@ -118,6 +118,12 @@ function close(){
  }
  viewing=null;menu='';hideDialog();last=0;lastPanel='';until=0;
  if(s.flow)draw(s);
+}
+const recentWords=new WeakMap();
+function recallWords(){
+ const lines=recentWords.get(s);
+ if(!lines?.length||popup.open||s.scene!=='room'||s.flow||s.chore||workDesk(s)||dojoOffer(s))return;
+ display('recall',heading('さっきのひと言')+lines.map(line=>'<p>'+esc(line).replaceAll('\n','<br>')+'</p>').join('')+btn('back','部屋に戻る','mint'));
 }
 function flash(msg,duration=1.65){banner=msg;until=performance.now()+1000*duration}
 // The room shares one caption. Keep announcements separate from immediate
@@ -646,7 +652,10 @@ function leaveScene(){
  cancelFlehmen(s);
  if(s.scene==='hug')finishHug(s);
  if(s.scene==='sniff'&&!finishSniff(s))return;
- if(['toy','pet','sniff','hug'].includes(s.scene))dayReadyAt=performance.now()+420;
+ if(['toy','pet','sniff','hug'].includes(s.scene)){
+  dayReadyAt=performance.now()+420;
+  if(!trial)s.house.inviteQuietUntil=s.age+18;
+ }
  if(s.napTouch)exitNap(s,s.napTouch.pet==='leave'||s.napTouch.pet==='bite');
  if(s.scene==='pet'&&s.touch.phase==='content')afterPet(s);
  stopBuzz();s.touch=newTouch();
@@ -985,7 +994,7 @@ function activate(id,style=''){
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
  case 'serve':if(s.scene==='food')beginFlow(s,'pour');break;
  case 'leave':if(s.scene==='room')return;if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
- case 'pet':if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
+ case 'pet':if(mealInProgress(s))flash('ちょっと、なでてもいい？',1.1);if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
   if(s.finger>0){cancelFlehmen(s);s.finger=0;stopShortSounds();break}
@@ -1119,8 +1128,7 @@ function gestureMenu(){
 }
 function dayActionLabel(){
  if(typeof holidayAvailable==='function'&&holidayAvailable(s))return '時間を進める';
- const early=s.gameStart&&workClock(s)<1020;
- const label=early?'今日のまとめ':'翌日へ';
+ const label='今日のまとめ';
  if(!mealInProgress(s))return label;
  return label+'<small>'+(s.meal==='eat'?'食事中':'ごはんの途中')+'</small>';
 }
@@ -1440,7 +1448,7 @@ function hud(){
   else if(s.meal==='eat'&&s.hearty&&s.remaining<=7)msg='夢中でぱくぱく。いい食べっぷり！';
   else if(s.meal==='eat'&&s.remaining>7)msg=s.house.water||settings.hints===false||s.day===1&&s.gameStart&&!trial?'カリカリ……。':'カリカリ……。\n水色の器をタップして水替え。';
   else if(end&&s.house.extraFood&&!s.life.round)msg='……足した分、そっくり残ってる。';
-  else if(end)msg=s.life.round?restingCaption():typeof holidayAvailable==='function'&&holidayAvailable(s)?'今日はお休み。のんびりしよう。':workClock(s)<1020&&s.gameStart?'「今日のまとめ」で一日を振り返れます。':'「翌日へ」で今日を振り返れます。';
+  else if(end)msg=s.life.round?restingCaption():typeof holidayAvailable==='function'&&holidayAvailable(s)?'今日はお休み。のんびりしよう。':'「今日のまとめ」で写真を選んで、おやすみなさい。';
  }
  if(room&&s.life.phase!=='rest'){
   const l=s.life;
@@ -1580,6 +1588,10 @@ function hud(){
  if(typeof showQuizInvite==='function')showQuizInvite(!!s.quizInvite&&!!detail&&message===detail&&!popup.open);
  say.classList?.toggle('besideCat',floating||inBubble);
  if(say.textContent!==caption){
+  if(caption&&s.scene==='room'&&!popup.open&&!s.flow&&!s.chore&&!instruction&&!workDesk(s)&&!challenge){
+   const words=recentWords.get(s)||[];
+   if(words.at(-1)!==caption)recentWords.set(s,[...words.slice(-2),caption]);
+  }
   if(jigDigit(s.jigsaw)&&caption===msg&&say.appendChild){
    say.textContent=caption.slice(0,-1);
    const digit=document.createElement('strong');

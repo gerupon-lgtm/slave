@@ -72,7 +72,7 @@ function restoreHolidayPlay(v){
  if(a?.turn!==undefined&&(!a.reply||![1,2,3].includes(a.turn)))delete a.turn;
 }
 function holidayResting(v){
- return holidayToday(v)&&v.age<(v.house.inviteQuietUntil||0);
+ return v.age<(v.house.inviteQuietUntil||0);
 }
 function holidayOdds(v,p){
  if(!holidayToday(v)||p<=0)return p;

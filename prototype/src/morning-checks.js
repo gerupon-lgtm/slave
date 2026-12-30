@@ -2,6 +2,7 @@
 // Use a disposable store in this tab. Nested opaque sandbox frames cannot
 // talk to the assignment frame, even when both pages use srcdoc.
 const morningTrial=(()=>{
+ if(typeof testEdition!=='undefined'&&!testEdition)return null;
  if(typeof location==='undefined'||!location.search)return null;
  const params=new URLSearchParams(location.search),mode=params.get('morning');
  const holiday=mode==='holiday',hobby=params.get('hobby');

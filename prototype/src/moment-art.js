@@ -405,6 +405,7 @@ function cleaningOwner(v,head,inside=false){
  shape([ex-2,ey-2,ex+2,ey+1],null,shirt.stripe,3);
  g.restore();
 }
+const vacuumPulse=new WeakMap();
 function floorTool(head,mop,house){
  const {x,y}=head,grip=(!mop&&cleaningSteps.get(house)?.hand)||visibleHandle(head);
  shape([x,y,grip.x,grip.y],null,midnight,8);
@@ -413,7 +414,12 @@ function floorTool(head,mop,house){
   block(x-25,y-11,50,23,'#9ff6df');r(x-19,y-9,3,19,aqua);r(x+16,y-9,3,19,aqua);
   r(x-12,y+5,25,3,'#4ab9ae');
  }else{
-  block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');r(x-17,y+5,33,2,midnight);
+  block(x-22,y-8,44,18,'#bd354c');r(x-17,y-5,33,4,'#ff8d79');const elapsed=s.catTime-vacuumPulse.get(house);
+  r(x-17,y+5,33,2,elapsed<.32?cream:midnight);
+  if(elapsed<.32)for(const offset of [-13,0,13]){
+   const py=y+18-Math.floor(elapsed*25);
+   r(x+offset-1,py,3,4,cream);r(x+offset-2,py+1,5,1,gold);
+  }
  }
  block(x-9,y-15,16,13,mop?aqua:'#b93340');
  g.save();g.translate(grip.x,grip.y);g.rotate(Math.atan2(grip.x-x,y-grip.y));

@@ -145,6 +145,7 @@ function phoneHome(all){
    Array.from({length:9},(_,i)=>'<rect x="'+(i%3*8+1)+'" y="'+(Math.floor(i/3)*8+1)+'" width="6" height="6" rx="1.3"/>').join('')+'</svg>';
   body='<div class="phoneMoment"><canvas id="phonePhoto" width="322" height="178" aria-label="'+esc(s.name)+'と下僕"></canvas>'+phoneCaption()+'</div>'+
    '<div class="phonePair">'+tile(phoneApps.find(a=>a[0]==='work-menu'),phoneWorkToday())+
+    (s.day>1&&s.social?.posts.length?tile(phoneApps.find(a=>a[0]==='social-menu'),'投稿・反響'):'')+
     tile(phoneApps.find(a=>a[0]==='notice-list'),count?(messages.length?'受信箱　未読'+count+'件':'暮らしの新着'+count+'件'):'新着なし')+'</div>'+
    btn('phoneAll',grid+'すべてのアプリ<i class="phoneChevron"></i>','openApps');
  }

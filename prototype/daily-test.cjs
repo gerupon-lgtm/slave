@@ -1184,7 +1184,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
     assert.match($('panel').innerHTML,/data-act="day"[^>]*>時間を進める/);
     activate('day');assert.equal(menu,'holiday');activate('holiday-review');
    }else{
-    assert.match($('panel').innerHTML,s.gameStart&&workClock(s)<1020?/data-act="day"[^>]*>今日のまとめ/:/data-act="day"[^>]*>翌日へ/);
+    assert.match($('panel').innerHTML,/data-act="day"[^>]*>今日のまとめ/);
     activate('day');
    }
    assert.equal(menu,'day');assert(popup.innerHTML.includes(s.day+'日目　今日のまとめ'));
@@ -1857,7 +1857,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(watch)assert(d.right&&!d.moving);
   step(.86);assert.equal(dist(s.cat,d.goal),0);done();
  }
- open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,5);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
+ open('vacuumTest');point(297,273);assert.equal(s.house.sand.length,3);point(326,177);resumeCopy();assert.equal(s.house.sand.length,3);
  for(const q of grains)if(s.chore)point(floorHandle(q).x,q.y-96);
  assert.equal(s.house.sand.length,0);assert(!s.chore);assert(!seen('grit'));assert.equal(progress(s.diary).points,5);done();
  {
@@ -3621,7 +3621,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  const toast=()=>$('albumToast').innerHTML||'';
  activate('jump-pour');prepareUntil(s,()=>s.meal==='eat'&&!s.diary.stamp);
  hud();const mealHint=$('say').textContent;assert.equal(mealHint.split('\n').length,2);
- assert.match(roomActions(),/data-act="day" disabled>翌日へ<small>食事中/);
+ assert.match(roomActions(),/data-act="day" disabled>今日のまとめ<small>食事中/);
  for(const id of Object.keys(endings)){
   witness(s,id);hud();checkCaption();
   if(s.diary.stamp){

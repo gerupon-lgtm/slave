@@ -356,24 +356,32 @@ async function check(url) {
           adopted.experience?.[key]!==0) throw Error('復元後の猫の気質・経験が異なります');
       }
       console.log('子猫の選択・命名・猫と下僕の性別・お迎え時の気質と経験を復元 OK');
-      await checkStampSearch(tab);
-      if (before!==await record()) throw Error('スタンプ0個の確認で元の記録が変わりました');
-      await action(tab,'lab');
-      await action(tab,'compareHome');
-      await tab.selectOption('#housePick','garden');
-      await tab.selectOption('#agePick','young');
-      await action(tab,'homeLogo');
-      await tab.locator('#sampleMark .homeLogo').waitFor({timeout:10000});
-      await action(tab,'tryHome');
-      await tab.locator('#phoneTool').click({timeout:10000});
-      await action(tab,'phoneAll');await action(tab,'phoneChat');
-      await tab.locator('#popup.inPhone [data-act="phoneClose"]').click({timeout:10000});
-      await tab.waitForFunction(()=>!popup.open&&!!trial);
-      await tab.locator('header [data-act="menu"]').click({timeout:10000});
-      await action(tab,'exit');
-      await tab.locator('#popup [data-act="continue"]').waitFor({timeout:10000});
-      if (!before || before!==await record()) throw Error('住まいの試遊で元の記録が変わりました');
-      console.log('若猫・和室のタイトルと試遊終了後の記録保護 OK');
+      if(custom){
+        if(await tab.evaluate(()=>testEdition || !!document.querySelector('#popup [data-act="lab"]')))
+          throw Error('本番のタイトルに検証導線が残っています');
+        await action(tab,'menu');
+        if(await tab.locator('#popup [data-act="lab"]').count())throw Error('本番の設定に検証導線が残っています');
+        console.log('本番タイトルと設定の検証メニュー非表示 OK');
+      }else{
+        await checkStampSearch(tab);
+        if (before!==await record()) throw Error('スタンプ0個の確認で元の記録が変わりました');
+        await action(tab,'lab');
+        await action(tab,'compareHome');
+        await tab.selectOption('#housePick','garden');
+        await tab.selectOption('#agePick','young');
+        await action(tab,'homeLogo');
+        await tab.locator('#sampleMark .homeLogo').waitFor({timeout:10000});
+        await action(tab,'tryHome');
+        await tab.locator('#phoneTool').click({timeout:10000});
+        await action(tab,'phoneAll');await action(tab,'phoneChat');
+        await tab.locator('#popup.inPhone [data-act="phoneClose"]').click({timeout:10000});
+        await tab.waitForFunction(()=>!popup.open&&!!trial);
+        await tab.locator('header [data-act="menu"]').click({timeout:10000});
+        await action(tab,'exit');
+        await tab.locator('#popup [data-act="continue"]').waitFor({timeout:10000});
+        if (!before || before!==await record()) throw Error('住まいの試遊で元の記録が変わりました');
+        console.log('若猫・和室のタイトルと試遊終了後の記録保護 OK');
+      }
     } finally { await other.close(); }
     console.log('入口・HTML一致・お迎え・書き出し・別環境での復元取消と復元 OK');
     await page.waitForFunction(() => navigator.serviceWorker?.controller, null, {timeout:60000});
@@ -473,8 +481,10 @@ async function check(url) {
       await checkWarningContrast(page);
       await checkToyCues(page);
     }
-    await checkRoomCues(page);
-    await checkBoardSize(page);
+    if(!custom){
+      await checkRoomCues(page);
+      await checkBoardSize(page);
+    }
     if (errors.length) throw Error(errors.join('\n'));
     console.log('v' + version, 'Service Worker・キャッシュ' + expected.length + '件・オフライン再読み込み OK');
   } finally {

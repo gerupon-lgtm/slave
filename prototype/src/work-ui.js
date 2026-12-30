@@ -330,6 +330,22 @@ function workAction(id){
  workMenu();
 }
 
+function deskPortrait(){
+ const photo=s.diary.photos?.find(x=>x.favorite)||s.diary.photos?.at(-1);
+ const title=photo?photo.day+'日目の写真':s.name+'の写真';
+ display('deskPortrait',heading(esc(title))+'<div class="deskPrint">'+
+  (photo?.frame?photoImage(photo):'<canvas width="180" height="150" id="deskCat"></canvas>')+
+  '</div>'+btn('back','机に戻る','mint'));
+ const canvas=$('deskCat');
+ if(canvas){
+  const original=g;
+  try{
+   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+   r(0,0,180,150,'#ffe5b6');r(0,111,180,39,'#de955b');
+   withCatStyle(s.coatId,()=>cat(90,126,0,1.65,false,ageOf(s)));
+  }finally{g=original}
+ }
+}
 function deskCamera(v){
  return watchUnit(v,v.work?.desk?.cam)||watchCameras(v)[0];
 }
@@ -584,5 +600,7 @@ if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('po
   draw(s);hud();save();return;
  }
  if(s.work.desk.watching)workAction('work-back');
- else if(s.work.desk.office&&pt.x>=215&&pt.y>=250&&deskCamera(s)||!s.work.desk.office&&pt.y>177)workAction('work-watch');
+ else if(s.work.desk.office&&pt.x>=215&&pt.y>=250){
+  if(deskCamera(s))workAction('work-watch');else deskPortrait();
+ }else if(!s.work.desk.office&&pt.y>177)workAction('work-watch');
 },true);

@@ -1842,7 +1842,10 @@ function advanceHome(s,dt){
   if(s.action==='food')beginFlow(s,'focus');
   else if(Object.hasOwn(fixtures,s.action))arrive(s,s.action);
   else if(['door','box'].includes(s.action))useObject(s,s.action);
-  else if(s.action==='pet'&&dist(s.p,s.cat)<82)beginPet(s);
+  else if(s.action==='pet'){
+   if(dist(s.p,s.cat)<82)beginPet(s);
+   else if(mealInProgress(s)&&typeof flash==='function')flash('今はごはんに夢中だ。');
+  }
   s.action='';
  }
  if(s.scene==='room'&&!s.flow)checkFloor(s);

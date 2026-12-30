@@ -49,7 +49,7 @@ function inviteDuel(s,phase){
 function passDuel(s,elapsed=false){
  const kind=dojoOffer(s);
  if(!kind)return;
- if(typeof holidayToday==='function'&&holidayToday(s))s.house.inviteQuietUntil=s.age+12;
+ s.house.inviteQuietUntil=s.age+12;
  if(elapsed)note(s,diaryLines.whim[kind]);
  if(kind==='wandMole'){delete s.toy.offer;changeToy(s.toy,'wiggle');return}
  if(kind==='kickDuel'){touchPhase(s.touch,'idle');return}

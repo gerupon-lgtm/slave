@@ -923,6 +923,7 @@ async function copyCheck(c){
  catch{input.focus();input.select();out.textContent='選択中のリンクをコピーしてください。'}
 }
 function openCheckLink(){
+ if(!testEdition)return;
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(recording||popup.open&&!['title','checks','checkInfo'].includes(menu))return;
  const h=location.hash||'';

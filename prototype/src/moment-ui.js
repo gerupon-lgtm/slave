@@ -270,9 +270,9 @@ function guideTool(pt,head){
  press.lastFloor=pt;
  // A tap on a grain or the nozzle can start a direct sweep. Grabbing the
  // yellow handle still keeps the usual offset until that finger is lifted.
- if(s.chore==='vacuum'&&lastPointer==='touch'&&(!settings.grips?.[inputLayout()]||settings.grips[inputLayout()]==='auto')){
+ if(s.chore==='vacuum'&&(!settings.grips?.[inputLayout()]||settings.grips[inputLayout()]==='auto')){
   press.direct??=dist(pt,floorHandle(head))>22&&
-   (dist(pt,head)<=19||s.house.sand.some(grain=>dist(pt,grain)<=15));
+   (dist(pt,head)<=25||s.house.sand.some(grain=>dist(pt,grain)<=21));
   if(press.direct)return {x:clamp(pt.x,23,337),y:clamp(pt.y,14,348)};
  }
  if(gripMode()!=='classic'){

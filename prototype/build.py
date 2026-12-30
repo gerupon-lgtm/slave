@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.135.0'
+version = '0.136.0'
 karuta_version = '0.10.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -111,7 +111,9 @@ if args.race:
             .replace('@HAND@',data('hand.png')).replace('@REACTIONS@',data('race-reactions.png'))
             .replace('@AUDIO@',json.dumps({k:data('music/'+k+'.mp3') for k in ('mole','win','lose')})))
     (race / 'index.html').write_text(page.replace('@VER@',version),encoding='utf-8')
-edition = 'const testEdition='+json.dumps(not args.normal)+';\n'
+# The mirrored site keeps its existing local saves, without the lab entry points.
+edition = ('const trialStorage='+json.dumps(not args.normal)+';\n'
+           'const testEdition=trialStorage&&(typeof location==="undefined"||location.hostname!=="cat-slave.sikumilab.com");\n')
 sales_bundle = run_path(str(src / 'sales/bundle.py'))['bundle'](src)
 checks = read('lab.js')+'\n'+read('morning-checks.js')+'\n'+read('career-fixture.js')+'\n'+read('branch-checks.js')+'\n'+read('sales-checks.js')+'\n'+read('clinic-checks.js')+'\n'+read('economy-checks.js')+'\n'+read('judgement.js')+'\n'+read('checks.js') if not args.normal else 'const currentCheck=null;function openCheckLink(){}function checkAction(){return false}'
 receive = read('receive.js').replace("'@RECEIVE_VIEW@'",json.dumps(read('receive.html'),ensure_ascii=False))

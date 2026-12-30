@@ -128,6 +128,9 @@ document.addEventListener('pointerdown',e=>{
 },true);
 function endToolPress(e){if(toolPointer===e.pointerId)toolPointer=null}
 for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,endToolPress,true);
+$('caption')?.addEventListener?.('click',e=>{
+ if(!e.target.closest('button,a,input'))recallWords();
+});
 stage.onpointerdown=e=>{
  if(toolPointer!=null)return;
  if(!popup.open)dismissResume();
@@ -165,7 +168,7 @@ stage.onpointerdown=e=>{
   // Require a short tap, not a drag across a rolling ball or a second finger.
   // Shrink the extra touch padding near the cat, keeping the yarn itself live.
   if(m==='rollBall'&&e.isPrimary!==false&&(e.button??0)===0&&
-     dist({x,y},rollBallPose(s))<=(dist({x,y},roomCatCenter())<22?12:21)){
+     dist({x,y},rollBallPose(s))<=(dist({x,y},roomCatCenter())<22?16:23)){
    pendingTap=tapSeries=null;
    press={x,y,id:e.pointerId,scene:s.scene,ballAt:e.timeStamp??last};
    stage.setPointerCapture(e.pointerId);return;

@@ -571,10 +571,13 @@ function drawYarnBall(x,y,angle,scale=1){
 // A tap follows the visible yarn, including the last tug under the paw.
 function rollBallPose(s){
  const {x,y}=s.cat,t=s.life.time,side=s.life.right?1:-1;
- const size=lifeSize(s),progress=smooth(t,.34,rollArrives),start=x+side*26*size;
+ const size=lifeSize(s),progress=smooth(t,.34,rollArrives),start=x+side*(18+18*size);
  const goal=rollGoal(s),walking=t>rollFetch&&dist(s.cat,goal)>1;
  const take=walking?0:smooth(t,rollReach+.34,challengeDuration-.35);
- const bx=start+(s.p.x-side*rollToe-start)*progress-side*11*size*take,by=y+(goal.y-y)*progress+6*take;
+ // Let the ball settle in front of the feet, clear of the cat's face.
+ const floor=Math.min(352,goal.y+22);
+ const bx=start+(s.p.x-side*rollToe-start)*progress-side*11*size*take;
+ const by=y+(floor-y)*progress+(goal.y+6-floor)*take;
  return {x:bx,y:by-10,angle:side*(4*Math.PI*progress-take),walking,goal};
 }
 function drawRollBall(s){
@@ -590,7 +593,12 @@ function drawRollBall(s){
   cat(x,y,frame,roomCatScale,walking?goal.x>x:s.life.right);
  }
  // Keep the yarn visible as it rolls under the near paw, even for a kitten.
- drawYarnBall(bx,ballY,angle,.82);
+ // A pale rim and two short glints keep the yarn distinct from the rug.
+ if(t>=rollArrives&&t<rollFetch){
+  const lift=Math.floor(1.5*Math.sin(t*4)),shine=bx+side*15;
+  r(shine-2,ballY-13+lift,5,2,cream);r(shine,ballY-15+lift,1,6,cream);
+ }
+ drawYarnBall(bx,ballY,angle,1);
  if(!walking&&effort>.8){
   g.save();g.translate(bx-side*5*size,by-11);g.scale(.54*size,.54*size);paw(0,0);g.restore();
  }

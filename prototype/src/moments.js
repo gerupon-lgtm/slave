@@ -201,10 +201,11 @@ function arrive(s,id){
   }
  }
 }
-function sweepHit(p,q,at,radius){
- const dx=q.x-p.x,dy=q.y-p.y;
- const k=clamp(((at.x-p.x)*dx+(at.y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);
- return Math.hypot(p.x+k*dx-at.x,p.y+k*dy-at.y)<=radius;
+function sweepHit(p,q,at,radius,width=radius){
+ const scale=radius/width,dx=(q.x-p.x)*scale,dy=q.y-p.y;
+ const x=(at.x-p.x)*scale,y=at.y-p.y;
+ const k=clamp((x*dx+y*dy)/(dx*dx+dy*dy||1),0,1);
+ return Math.hypot(k*dx-x,k*dy-y)<=radius;
 }
 // Only floor tools use this response. Measure the head, not the player's grip.
 const toolSamples=new WeakMap(),toolTrials=new WeakMap();
@@ -336,7 +337,9 @@ function cleanAt(s,pt,old){
    if(sweepHit(from,head,d,30)&&(dist(from,d)>30||
     (head.x-from.x)*(from.x-d.x)+(head.y-from.y)*(from.y-d.y)<0))return;
   }
-  h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18));h.head=head;
+  const count=h.sand.length;
+  h.sand=h.sand.filter(p=>!sweepHit(old,head,p,18,23));h.head=head;
+  if(h.sand.length<count&&typeof vacuumPulse!=='undefined')vacuumPulse.set(h,s.catTime);
   if(!h.sand.length){
    if(h.dodge?.reaction)delete h.dodge;
    note(s,diaryLines.care.vacuum);complete(s,'sand');delete s.chore;delete h.head;
