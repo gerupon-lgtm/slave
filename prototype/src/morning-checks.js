@@ -78,7 +78,10 @@ function prepareMorning(goToOffice,count){
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
    if(a.hobby==='tv'){
     const show=new URLSearchParams(location.search).get('sample');
-    if(show==='ekiden')holidayView(a).tvOffset=tvSportsSlot*9;
+    if(show==='ekiden'){
+     const view=holidayView(a);
+     view.tvOffset=tvRelaySlot(s,a,view,0)*9;
+    }
     if(show==='nekokichi'){
      const deck=s.tvDeck=tvShuffle(),i=deck.order.indexOf(tvFilms.findIndex(f=>f[0]==='ねずみ小僧 猫吉'));
      [deck.order[0],deck.order[i]]=[deck.order[i],deck.order[0]];

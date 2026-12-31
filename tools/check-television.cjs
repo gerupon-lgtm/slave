@@ -17,26 +17,27 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const a=s.holidayPlay,u=holidayView(a),frames=[],films=new Set(),ads=new Set();
    u.tvOffset=0;
    const probe={},view={t:0};
-   let last,prior;
+   let last,prior,previousSlot;
    for(let round=0;round<6;round++){
-    const phase=round%2?'evening':'noon',line=[];
+    const phase=round%4<2?'noon':'evening',line=[];
     for(let n=0;n<20;n++){
-     view.t=n*9+2;
+     view.t=(n+round%2*20)*9+2;
      const q=tvSchedule(probe,{...a,phase},view);
      if(q.title!==tvSchedule(probe,{...a,phase},view).title)throw Error('unstable frame');
      if(!n){
       if(!q.title.includes(phase==='noon'?'となりの猫の一日':'ニャーチューブ御殿'))throw Error('opening');
-     }else if(n===5){
-      if(q.title!=='ニューイヤー駅伝')throw Error('relay');
+     }else if(q.sport){
+      if(q.title!=='ニューイヤー駅伝'||previousSlot===n||n%2===0)throw Error('relay');
+      previousSlot=n;
      }else line.push(q.title);
      if(n===9){probe.tvDeck=JSON.parse(JSON.stringify(probe.tvDeck));delete view.tvNow}
     }
-    if(new Set(line).size!==18||last===line[0]||prior===line.join())throw Error('shuffle');
+    if(line.length!==18||new Set(line).size!==18||last===line[0]||prior===line.join())throw Error('shuffle');
     last=line.at(-1);prior=line.join();
    }
    // Locate each film by title in the first actual randomized cycle.
    delete u.tvNow;delete s.tvDeck;
-   const at=[];
+   const at=[];let relayTime;
 
    function frame(t){
     u.t=t;drawLive(performance.now());hud();
@@ -50,7 +51,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    frame(2);
    for(let i=1;i<=19;i++){
     const f=frame(i*9+2);
-    if(f.sport)continue;
+    if(f.sport){relayTime=i*9;continue}
     at[tvFilms.findIndex(row=>row[0]===f.title)]=i*9;
    }
    if(films.size!==18||s.tvDeck.next!==18)throw Error('missing film');
@@ -105,7 +106,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    }
    if(pawColors.join()!=="near,far,near,far")throw Error("digging paws "+pawColors);
    for(const t of at)moving(t+2);
-   moving(5*9+2);
+   moving(relayTime+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
    moving(at[12]+4.1);
    for(const time of [3.8,4.7,5.35,5.94]){seek(at[14]+time);frame(u.t)}

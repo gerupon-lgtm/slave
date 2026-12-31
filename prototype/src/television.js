@@ -32,7 +32,7 @@ function tvTile(i){
  g.drawImage(tvSheet,i%2*308,Math.floor(i/2)*120,308,120,0,0,154,60);
 }
 // Save the household's draw pile, not the elapsed time or the TV overlay.
-const tvSportsSlot=5,tvCycle=tvFilms.length+2;
+const tvCycle=tvFilms.length+2;
 function tvShuffle(last,random=Math.random){
  const order=tvFilms.map((_,i)=>i);
  for(let i=order.length-1;i>0;i--){
@@ -56,6 +56,17 @@ function tvFilmAt(v,a,u,slot){
  u.tvNow={slot,phase:a.phase,id};
  return id;
 }
+// Keep the opening, first and last films, and all ad breaks intact.
+function tvRelaySlot(v,a,u,slot){
+ const round=Math.floor(slot/tvCycle);
+ if(u.tvPlan?.round!==round||u.tvPlan.phase!==a.phase){
+  const slots=[3,5,7,9,11,13,15,17].filter(n=>n!==v.tvLastRelay);
+  const position=slots[Math.floor(Math.random()*slots.length)];
+  u.tvPlan={round,phase:a.phase,position};
+  v.tvLastRelay=position;
+ }
+ return u.tvPlan.position;
+}
 function tvSchedule(v,a,u){
  const elapsed=u.t+(u.tvOffset||0);
  const slot=Math.floor(elapsed/9),time=elapsed-slot*9;
@@ -72,7 +83,7 @@ function tvSchedule(v,a,u){
   }
  }
  if(!channel)return {title:a.phase==='noon'?'テレビ　となりの猫の一日':'テレビ　ニャーチューブ御殿',time};
- if(channel===tvSportsSlot)return {title:'ニューイヤー駅伝',sport:true,time,
+ if(channel===tvRelaySlot(v,a,u,slot))return {title:'ニューイヤー駅伝',sport:true,time,
   caption:time<4?'中継所に、先頭の茶トラが入ってきました！':'たすきを、渡すか……じゃれるか……！'};
  const id=tvFilmAt(v,a,u,slot);
  const [title,line,logo]=tvFilms[id],final=id===12&&time>=4;
@@ -569,10 +580,30 @@ function tvNekokichi(time){
 function tvEkiden(time){
  if(!tvRelay)tvTile(0);
  if(!tvRelay.naturalWidth)return;
- const t=Math.floor(time*18)/18,zoom=1+.22*smooth(t,1,5);
+ const t=Math.floor(time*18)/18;
  g.save();g.scale(.5,.5);
- const w=Math.round(308*zoom),h=Math.round(120*zoom);
- g.drawImage(tvRelay,Math.round((308-w)*.61),Math.round((120-h)*.54),w,h);
+ g.drawImage(tvRelay,0,0);
+ // Both cats keep hold after the exchange. Their weight shifts together.
+ const pull=smooth(t,3.4,4.4)*Math.sin((t-3.4)*4);
+ const close=smooth(t,0,3.4),step=Math.floor(t*10)%4;
+ function runner(coat,x,right,walking){
+  x=Math.round(x);
+  const i=walking?step:0;
+  shadow(x,105,36,5);
+  withCatStyle(coat,()=>cat(x,105,8+i,.8,right));
+  // Mouth position varies slightly across the four gait frames.
+  return [x+(right?1:-1)*[23,22,22,24][i],105-[21,24,27,30][i]];
+ }
+ const left=runner('monaka',27+85*close+2*pull,true,t<3.25);
+ const right=runner('silver',214-18*smooth(t,2,3.4)+2*pull,false,t>=2&&t<3.25);
+ const catchUp=smooth(t,2.6,3.4);
+ const x=left[0]+38+(right[0]-left[0]-38)*catchUp;
+ const y=left[1]+(12+3*Math.sin(t*9))*(1-catchUp);
+ g.beginPath();g.moveTo(...left);
+ g.quadraticCurveTo((left[0]+x)/2,109-11*Math.abs(pull),x,y);
+ for(const [width,color] of [[8,'#73301c'],[5,'#ffbd22'],[2,'#fff08a']]){
+  g.lineWidth=width;g.strokeStyle=color;g.stroke();
+ }
  r(4,4,73,19,'#112342');r(4,4,4,19,'#ef4239');
  g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';
  g.font='bold 15px monospace';
