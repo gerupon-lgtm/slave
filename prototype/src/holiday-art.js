@@ -22,6 +22,7 @@ function holidayObject(kind,x,y,frame){
   }
   r(-12,5,2,4,red);r(-9,4,1,3,aqua);
  }
+ if(kind==='wand')littleWand({x:-5,y:2},-1,.33);
  if(kind==='ball'){oval(0,5,5,5,'#ff8c42');r(-2,3,2,2,cream);r(-2,6,5,1,gold)}
  if(kind==='dojo'||kind==='karuta'){
   r(-4,0,8,11,ink);r(-3,1,6,9,cream);r(-2,2,4,3,red);r(-2,7,3,1,ink);
@@ -153,7 +154,7 @@ function drawHolidayRoom(v){
  const running=a.hobby==='read'&&a.mess&&a.phase==='evening';
  const x=holidayCatX(a,elapsed>=0?2:t)-52*sit,y=running?259-9*Math.abs(Math.sin(t*9)):240+29*sit;
  g.save();
- drawRoomInterior(v);
+ drawRoomInterior(v,tv&&u.pet?.mode==='offer'&&u.pet.item==='wand');
  if(a.phase==='tidy'){
   r(0,0,360,360,'#17152666');holidayTidy(a,u);g.restore();return;
  }
@@ -162,9 +163,10 @@ function drawHolidayRoom(v){
   if(a.standing){
    const goal=u.destination;
    if(goal){r(goal.x-5,goal.y,12,3,cream);r(goal.x,goal.y-5,3,12,cream)}
-   human({...v,catTime:t,cat:{x,y},target:goal,look:true,life:{phase:'rest'}});
+   human({...v,catTime:t,cat:tvCompanion(u),target:goal,look:true,life:{phase:'rest'}});
   }else seatedOwner(tvSeat.x,tvSeat.y,false,ownerGender(v));
   holidayTV(v,a,t);
+  drawTVCompanion(v,u);g.restore();return;
  }
  if(running)for(const [i,[ix,iy]] of holidaySpots.entries())holidayTidyItem(i,ix,iy-28);
  if(a.hobby==='stretch'&&elapsed>=0)holidayStretch(v,elapsed);
@@ -193,7 +195,7 @@ function drawHolidayRoom(v){
   g.save();g.translate(x,y);g.scale(lifeSize(v),lifeSize(v));
   wormPose({cat:{x:0,y:0},life:{phase:'wormRoll',time:Math.min(elapsed+.65,2.95),right:false}});
   g.restore();
- }else if(tv&&!walk&&noon||sit===1||elapsed>=0&&a.reply==='watch'){
+ }else if(sit===1||elapsed>=0&&a.reply==='watch'){
   g.save();g.translate(x,y);g.scale(roomCatScale,roomCatScale);
   seatedReader(t,1,t%4.5>4.25);g.restore();
  }else{
@@ -205,6 +207,31 @@ function drawHolidayRoom(v){
  }
  if(a.hobby==='song'&&!a.invite&&played){
   if(noon&&joining&&elapsed>.55&&elapsed<2.1||!noon&&a.reply==='watch'&&t<2.1)bubble('にゃ♪',x,151);
- }else if(!running&&!a.standing&&t>1.35&&t<4.5&&elapsed<0)bubble(noon?(a.invite?'やる？':tv?'じーっ':'んにゃ'):'……。',x,151);
+ }else if(!running&&!a.standing&&t>1.35&&t<4.5&&elapsed<0)bubble(noon?(a.invite?'やる？':'んにゃ'):'……。',x,151);
  g.restore();
+}
+function drawTVCompanion(v,u){
+ const c=tvCompanion(u),t=u.t,{x,y,mode,age}=c;
+ const moving=c.goal||mode==='approach';
+ if(!moving){
+  if(mode==='wash'){wash(x,y,age,false,roomCatScale);return}
+  if(mode==='warm'||mode==='rest'||mode==='lap'){
+   seasonSleep({cat:mode==='lap'?{x,y:y-8}:c},age+1.4);return;
+  }
+  if(mode==='watch'||mode==='block'){
+   g.save();g.translate(x,y);g.scale(roomCatScale,roomCatScale);
+   seatedReader(t,1,t%4.5>4.25);g.restore();
+   if(t>1.36&&t<4.5)bubble('じーっ',x,151);
+   return;
+  }
+ }
+ const frame=moving?8+Math.floor(t*11)%4:Math.floor(t*1.8)%4;
+ const right=mode==='offer'&&!moving?(c.left<1.6?!c.faceRight:c.faceRight):c.right;
+ shadow(x,y,25*lifeSize(v),5);
+ cat(x,y,frame,roomCatScale,right);
+ if(mode==='offer'){
+  g.save();if(right){g.translate(2*x,0);g.scale(-1,1)}
+  holidayObject(c.item,x,y,frame);g.restore();
+  if(!moving&&c.left>1.6)bubble(c.item==='wand'?'んにゃ':'やる？',x,y-76);
+ }
 }

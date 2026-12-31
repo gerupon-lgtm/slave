@@ -661,6 +661,7 @@ function loop(now){
    }
    resumeHold=null;dt=0;
   }
+  if(typeof tvResume==='function')tvResume(s);
   if(typeof holidayFrame==='function'&&holidayActive(s)){
    holidayFrame(dt);syncMusic();drawLive(now);hud();requestAnimationFrame(loop);return;
   }

@@ -194,10 +194,12 @@ function tvMotion(i,time){
   }
   g.restore();
  }
- function blink(x,y,w,h,c){
-  const f=Math.max(0,1-Math.abs(t%3-1.25)*5);
-  if(f){dot(x,y-h+h*f,w,h*f,c);if(f>.7)segment(x-w,y,x+w,y,2,dark)}
+ function path(d,fill,edge,width=2){
+  const outline=new Path2D(d);
+  if(fill){g.fillStyle=fill;g.fill(outline)}
+  if(edge){g.strokeStyle=edge;g.lineWidth=width;g.stroke(outline)}
  }
+ const blink=Math.abs(t%3-1.25)<.105;
  if(i===1){
   // Dune, distant ridge and tracks behind the moving traveller.
   const ease=n=>{const f=Math.max(0,Math.min(1,n));return f*f*(3-2*f)};
@@ -284,11 +286,13 @@ function tvMotion(i,time){
  }else if(i===13){
   const rise=Math.round(t*t*22);
   // Continue sky across the launch corridor before painting the moving rocket.
-  g.drawImage(tvSheet,308+110,720,35,76,151,0,49,76);
+  g.drawImage(tvSheet,308+147,720,4,58,151,0,49,80);
   const base=61-rise;
+  // The flame travels with the nozzle and clears the top edge with it.
   for(const dx of [-14,0,14]){
-   segment(174+dx,base,174+dx*1.5,98,14,'#ff9634');
-   segment(174+dx,base,174+dx*1.5,98,8+wave*2,white);
+   const x=174+dx,y=base+38+wave*4;
+   shape([x-7,base-3,x+7,base-3,x+dx*.32,y],'#ff9634',null);
+   shape([x-4,base-3,x+4,base-3,x+dx*.2,y-7],white,null);
   }
   layer('M153 64L154 44L162 36L162 19L173 1L185 18L186 36L195 47L195 64Z',0,-rise);
   for(let k=0;k<36;k++){
@@ -299,9 +303,12 @@ function tvMotion(i,time){
   g.save();g.translate(154,60);g.rotate(.041*wave);g.scale(1.12,1.12);g.translate(-154,-60);tvTileLarge(i);
   g.restore();
  }else if(i===2){
-  for(const [x,y] of [[108,77],[166,80],[226,78]]){
-   const h=1+Math.max(0,-wave)*7;
-   dot(x,y,5,h,dark);if(h>4)dot(x,y+2,3,2,'#f48a92');
+  // Individual muzzle patches stop below the nose and above the paws.
+  for(const [x,y,w] of [[108,84,4],[167,81,5],[226,89,4]]){
+   const opening=Math.max(0,-wave);
+   if(opening<.18)continue;
+   const h=Math.round((x===167?4:1)+opening*2);
+   dot(x,y,w,h,dark);dot(x,y+h-2,w-2,1,'#ed8495');
   }
   for(let k=0;k<6;k++)star(16+k*53,32+k%3*8,3*Math.sin(t*3+k));
  }else if(i===3){
@@ -315,27 +322,46 @@ function tvMotion(i,time){
    const y=(k*17+t*121)%120,x=(k*53+308-y*.3)%308;
    segment(x,y,x-2,y+7,1,'#a1cced');
   }
-  blink(153,41,12,7,'#8b6066');blink(198,32,11,7,'#8b6066');
-  // Slashes follow the three claw tips.
-  for(let k=0;k<3;k++){
-   const f=t%2;
-   if(f<.6)segment(213+k*23,70,213+k*23-72*f,70+55*f,2,white);
+  if(blink){
+   path('M136 28L169 38L163 49L149 51L138 44Z','#835e65');
+   path('M182 35L212 13L211 34L201 42L189 41Z','#87646a');
+   path('M138 34Q149 43 164 42M187 37Q199 36 209 24',null,'#292034',2);
+  }
+  const swipe=t%2;
+  if(swipe<.48){
+   g.save();g.globalAlpha*=1-swipe/.48;
+   for(const [x,y] of [[214,70],[237,76],[259,81]])
+    segment(x,y,x-80*swipe,y+56*swipe,2,white);
+   g.restore();
   }
  }else if(i===6){
   for(let k=0;k<17;k++)dot((k*67+t*24)%308,(k*43+t*23)%120,2,1+k%3,'#ffb9d5');
   star(138,27,4+3*wave);
  }else if(i===7){
   steam(52,92);steam(244,86);
-  for(const x of [135,167])blink(x,64,6,7,'#fff0df');
+  if(blink){
+   path('M120 70Q121 57 136 56L145 61V72Z','#fff2e9');
+   path('M158 61L167 56Q181 57 182 71H158Z','#fff2e9');
+   path('M125 65Q134 71 141 65M162 65Q170 71 178 65',null,dark);
+  }
  }else if(i===8){
-  const zoom=1+.12*(1-Math.cos(Math.min(t,3)*2));
-  g.save();g.translate(154,66);g.scale(zoom,zoom);g.translate(-154,-66);
+  // Rebuild the desk and both cuffs. Leave space below the raised paw.
+  const zoom=1+.055*(1-Math.cos(Math.min(t,3)*2));
+  g.save();g.translate(154,112);g.scale(zoom,zoom);g.translate(-154,-112);
   tvTileLarge(i);
-  const hit=Math.max(0,Math.sin(t*5));
-  r(85,108,55,12,'#ae5347');r(87,105,51,3,dark);
-  r(91,91,43,14,'#251b2b');
-  layer('M89 85L95 75L128 75L137 108L137 119H87Z',0,-hit*12);
-  if(hit<.1)for(const side of [-1,1])segment(111+side*28,109,111+side*38,101,3,'#fff29e');
+  const hit=Math.max(0,Math.sin(t*5)),lift=Math.round(hit*11);
+  g.drawImage(tvSheet,139,587,20,13,81,107,61,13);
+  path('M89 88L127 84L136 97V106H88Z','#251b2b');
+  path('M94 77Q88 90 90 101L127 101L129 86Z','#403351');
+  path('M201 84L221 71L231 77L230 91L207 97L203 95Z','#302641');
+  path('M204 84Q212 81 218 74Q231 82 224 91Q215 98 204 84Z','#fff1e8',dark);
+  path('M216 93L215 90M222 91L220 88',null,'#bd8280',1);
+  g.save();g.translate(0,-lift);
+  path('M90 93Q109 81 128 93L129 104H89Z','#f7d5d0',dark);
+  path('M90 109Q91 94 108 94Q126 94 128 109Q129 117 110 117Q90 117 90 109Z','#fff2ea',dark);
+  path('M102 116L103 110M115 116L114 110',null,'#ad7477',1.5);
+  g.restore();
+  if(!lift)for(const side of [-1,1])segment(110+side*23,110,110+side*31,102,3,'#fff29e');
   g.restore();
  }else if(i===9){
   // The illustration already has a paw under the chin and one on the table.
@@ -348,7 +374,22 @@ function tvMotion(i,time){
   steam(29,75);steam(244,65);
   g.restore();
  }else if(i===10){
-  for(let j=0;j<4;j++)r((j*83+308-t*230%308)%308,14+j*24,24,2,'#fff1ba');
+  // The chase stays inside the TV. Keep streaks behind the running cat.
+  const stride=Math.sin(t*12);
+  for(let j=0;j<4;j++)r(205+(j*83+660-t*70)%76,14+j*18,23,2,'#fff1ba');
+  // Ground shadow and alternately tucked hind feet.
+  g.save();
+  g.clip(new Path2D('M104 105L137 88L153 76L165 88L167 100L138 109L109 110Z'));
+  g.drawImage(tvSheet,112,704,42,7,104,75,64,36);g.restore();
+  dot(135,105,30,3,'#d28757');
+  for(const side of [-1,1]){
+   const x=137+side*(16+stride*7),y=100-Math.max(0,side*stride*9);
+   segment(137+side*9,85,x,y-3,18,dark);
+   segment(137+side*9,85,x,y-3,14,side<0?'#c8753f':'#f3923c');
+   dot(x,y,9,6,dark);dot(x,y,7,4,side<0?'#e3b2af':'#fff2ed');
+   r(x-3,y+2,1,2,'#ab7975');r(x+2,y+2,1,2,'#ab7975');
+  }
+  layer('M54 60L137 55L154 78L150 88L143 93L131 92L122 87L95 103L72 105Z');
   r(205,81,55,5,dark);r(206+t*66%41,82,13,3,'#5df9ff');
  }else if(i===11){
   const x=149+wave*43;

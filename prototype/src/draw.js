@@ -874,7 +874,7 @@ function drawRoom(s){
   }else paintRoom(s);
  }finally{roomCatScale=previous;roomAge=previousAge}
 }
-function drawRoomInterior(s){
+function drawRoomInterior(s,carryingWand=false){
  const {meal:m,catTime:t}=s;
  const skid=s.life.phase==='rug-skid'?21*(smooth(s.life.time,.65,1.12)-smooth(s.life.time,2.3,3)):0;
  roomBase(s.residence,skid,s,homeTrace(s));hallway(s.life.phase==='hallClosed'?{door:'shut'}:s.house);parcel(s.house);sofaAndPillow(s);storyRoom(s);drawGoods(s);
@@ -892,7 +892,7 @@ function drawRoomInterior(s){
  dish(54,148,.91,m==='empty'?0:s.remaining/13,s.house.extraFood);
  const l=s.life;
  sparrow(l,t,roomWindow(s));
- if(wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
+ if(!carryingWand&&wandOnFloor(s)&&l.phase!=='offer')drawFloorWand(s);
 }
 // Show a first stretch or yawn while the morning light comes in. Even
 // immediate feeding leaves a glimpse of the day off. Yesterday's meal
