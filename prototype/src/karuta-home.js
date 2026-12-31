@@ -20,6 +20,11 @@ function openKaruta(){
    if(!active())return;
    playing=true;unlockSongs('otetsuki');
   },
+  workTime(dt){
+   if(!active()||!playing||!homeShift(owner)||document.hidden)return '';
+   homeClock(owner,dt*wallRate,true);
+   return clockMark(owner.clock)+'　'+homeLabel(owner);
+  },
   finish(me,cat){
    if(!active()||!playing||me+cat!==9)return false;
    playing=false;

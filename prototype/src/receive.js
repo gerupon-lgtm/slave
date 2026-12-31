@@ -1137,7 +1137,13 @@ function paint(now){
  if($('rules').open)return;
  if(stage==='end'){paintResult(dt);return}
  if(!paused&&dt>0){
- if(stage!=='ready'&&!preview)tick(owner,dt);
+ if(stage!=='ready'&&!preview){
+  tick(owner,dt);
+  if(!standalone&&typeof homeShift==='function'&&homeShift(owner)){
+   const label=workLunch(owner)?'昼休み':homeLabel(owner).replace('サボり中　','サボり ');
+   if($('rule').textContent!==label)$('rule').textContent=label;
+  }
+ }
  let rem=dt*(stage==='ready'||stage==='hiss'||preview||afterScore()>=0?1:speed);
  while(stage!=='end'&&rem>.000001){let n=min(rem,1/120);advance(n);rem-=n}
  frame()

@@ -1834,6 +1834,10 @@ function loop(now){
   if(phase==='prepare'&&waitingForOutput(now)){
    last=now;requestAnimationFrame(loop);return
   }
+  if(host?.workTime&&phase!=='result'){
+   const label=host.workTime(delta/1000),foot=document.querySelector('footer');
+   if(label&&foot&&foot.textContent!==label)foot.textContent=label;
+  }
   remaining-=delta;
   if(phase==='ready'&&remaining>0&&$('count'))countBeat();
   if(phase==='read'){

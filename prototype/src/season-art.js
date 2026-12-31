@@ -92,7 +92,7 @@ function drawSeasonActors(v){
  const goal=seasonMotion(v,a),moving=goal&&dist(goal,v.cat)>1;
  const person=()=>{
   if(mediaFraming.get(g.canvas)==='crop')return;
-  if(workDesk(v))return;
+  if(workDesk(v)&&!homeRoom(v))return;
   if(m==='bed'||m==='doze')seasonBed(v,m==='doze'?1:t);
   else human(v);
  };

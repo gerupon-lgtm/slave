@@ -1773,6 +1773,15 @@ function validReview(v){
 }
 
 function tick(s,dt,obscured=false,captionBusy=false){
+ if(typeof homeRoom!=='function'||!homeRoom(s))return tickWorld(s,dt,obscured,captionBusy);
+ const personal=homePrivate(s),before=s.clock;
+ tickWorld(s,dt,obscured,captionBusy);
+ // The game, visits and transitions each have their own animation clocks.
+ // Use a single wall clock for all of them, including the full-screen rally.
+ s.clock=before;
+ homeClock(s,dt*wallRate,personal);
+}
+function tickWorld(s,dt,obscured=false,captionBusy=false){
  if(s.scene==='clipping'){s.catTime+=dt;tickClaws(s,dt);return}
  if(s.scene==='boxStory'){s.catTime+=dt;tickBoxStory(s,dt);return}
  if(s.boxHome&&!obscured&&s.scene==='room'&&boxIdle(s,dt))return;

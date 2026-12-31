@@ -155,6 +155,8 @@ function digTick(s,t,dt){
  }
  if(t>=digEnd){
   note(s,h.sand.length?diaryLines.care.spill:diaryLines.care.clean);
+  // A spontaneous visit must not count as the owner's daily cleaning.
+  if(!h.tray){restCat(s,4);return}
   const route=h.trayRoute??=afterTrayRoute(Math.random());
   if(route==='direct'||route==='viaDash')h.bowlNap??=Math.random()<.4;
   roomPhase(s.life,route==='wash'?'toGroom':route==='direct'?'toScratchBowl':'dashOut');
@@ -741,7 +743,8 @@ function validMoments(s){
  if(['vacuum','mop'].includes(s.chore)?!spot(h.head):h.head!==undefined)return false;
  const mask=n=>Number.isInteger(n)&&n>=0&&n<=7;
  if((s.chore==='scoop'||h.bits!==undefined||h.raked!==undefined)&&(h.tray||!mask(h.bits)||!mask(h.raked)))return false;
- if(['toTray','relief','digging','dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ if(['dashOut','toGroom'].includes(p)&&!h.tray)return false;
+ if(['toTray','relief','digging'].includes(p)&&!h.tray&&!s.work?.desk)return false;
  if(roomChallenges.includes(p)&&(s.chore||s.action||s.target||s.relocation||s.scene!=='room'))return false;
  if(Object.hasOwn(roomStories,p)&&!storyFits(s,p))return false;
  if(h.afterPillow!==undefined&&(!h.sofaPillow||!['new-boxes','new-race'].includes(h.afterPillow)))return false;

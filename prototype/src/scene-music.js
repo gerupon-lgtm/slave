@@ -251,7 +251,7 @@ function welcoming(page){
  return page==='meet'||page==='naming'||(page==='tutorial'&&s.flow?.kind==='dawn');
 }
 function careSong(v){
- if(typeof workDesk==='function'&&workDesk(v)&&!workLunch(v))return 'office';
+ if(typeof workDesk==='function'&&workDesk(v)&&!workLunch(v)&&!homeRoom(v))return 'office';
  return ['sniff','hug'].includes(v.scene)?'pet':v.scene==='toy'||v.scene==='pet'?v.scene:
   (v.scene==='search'||(v.life&&isHidden(v))||(trial&&v.searchMusic&&v.scene==='room'))?'search':'room';
 }

@@ -577,7 +577,7 @@ function workShowVisitor(d,v){
 function drawRemoteDesk(v,time,watching,visiting=false){
  const t=v.catTime;
  drawRoomInterior(v);
- const lap=watching||workCatOnLap(v,time);
+ const lap=watching||workCatOnLap(v,time)&&v.life.phase==='rest';
  drawWFH(g,peopleSheet,259,359,watching?'pet':lap?'lap':'type',t);
  if(visiting)return;
  if(lap){
@@ -588,12 +588,15 @@ function drawRemoteDesk(v,time,watching,visiting=false){
   const scale=roomCatScale,age=roomAge;
   roomCatScale=.54*lifeSize(v);roomAge=ageOf(v);
   try{
-   if(!drawSeasonActors(v))cat(169,242,Math.floor(t*2)%8,roomCatScale,true,roomAge);
+   if(!drawSeasonActors(v)){
+    if(v.life.phase!=='rest')drawLivingCat(v);
+    else cat(v.cat.x,v.cat.y,Math.floor(t*2)%8,roomCatScale,v.life.right,roomAge);
+   }
   }finally{roomCatScale=scale;roomAge=age}
  }
 }
 function workDraw(v){
- if(!workDesk(v))return false;
+ if(!workDesk(v)||homeRoom(v))return false;
  const w=v.work,d=w.desk,time=workClock(v),t=v.catTime;
  g.save();
  try{

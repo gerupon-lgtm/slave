@@ -118,6 +118,43 @@ function workDesk(v){
  return !!(w?.desk&&(w.phase==='ready'&&w.desk.office||w.phase==='shift'||w.phase==='reply'));
 }
 function workLunch(v){return workClock(v)>=720&&workClock(v)<780}
+// Remain on the same shift while the normal room or a game owns input.
+function homeShift(v){
+ return workDesk(v)&&!v.work.desk.office;
+}
+function homeBusy(v){
+ return v.scene!=='room'||v.flow||v.visit||v.chore||v.thrill||v.quiz||v.relocation||v.jigsaw||
+  v.action||v.target||v.holding||v.house.flehmen||inLap(v)||mealInProgress(v);
+}
+function homeRoom(v){
+ return !!(homeShift(v)&&(workLunch(v)||homeBusy(v)||dojoOffer(v)));
+}
+function homePrivate(v){
+ // An invitation or a cat eating alone never starts the meter.
+ return !!(v.scene!=='room'||v.flow||v.visit||v.chore||v.jigsaw||v.action);
+}
+function homeClock(v,seconds,personal){
+ const d=v.work.desk;
+ // Work in game seconds. Split the step even when a frame straddles 13:00.
+ const before=v.clock%86400;
+ const elapsed=Math.max(0,Math.min(seconds,64800-before));
+ if(before<43200)workTimer(v,Math.min(elapsed,43200-before),Math.random,personal);
+ if(before<43200&&before+elapsed>=43200||before<46800&&before+elapsed>=46800){
+  workClearTimer(d);d.watching=false;
+ }
+ const charged=Math.max(0,before+elapsed-Math.max(before,46800));
+ v.clock+=elapsed;
+ if(charged>0)workTimer(v,charged,Math.random,personal);
+ if(workClock(v)>=1080&&workEnd(v))note(v,'仕事　'+workScene(workInfo(v),v));
+}
+function homeLabel(v){
+ if(!homeShift(v))return '勤務終了';
+ if(workLunch(v))return '昼休み　13時まで';
+ const d=v.work.desk;
+ const seconds=Math.floor(d.risk);
+ if(d.visitor==='boss'&&workSeconds(v)-d.at<90)return '上司「猫と遊んでた？」';
+ return 'サボり中　'+Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒';
+}
 function workClearTimer(d){
  d.focus=0;d.risk=0;d.visits=0;d.visitor='';d.at=0;
 }
@@ -657,7 +694,9 @@ function validWork(v){
      p.day<=3000000&&p.day>(i?w.plans[i-1].day:v.day)&&((w.slot+(p.day-v.day)%7)%7<5||v.gameStart&&!workRest(workDay(v,p.day)))&&['personal','cat','clinic'].includes(p.reason))))return false;
  if(w.desk!==undefined){
   const d=w.desk;
-  if(!d||Object.keys(d).length!==Object.keys(workLog({})).length+Number(d.migrated===true)||
+  if(!d||Object.keys(d).length!==Object.keys(workLog({})).length+Number(d.migrated===true)+Number(Object.hasOwn(d,'catAt'))+Number(Object.hasOwn(d,'inviteAt'))||
+     Object.hasOwn(d,'catAt')&&(!Number.isFinite(d.catAt)||d.catAt<0)||
+     Object.hasOwn(d,'inviteAt')&&!whole(d.inviteAt,779)||
      d.migrated!==undefined&&(d.migrated!==true||w.phase!=='ready')||
      ![d.office,d.watching,d.warned].every(x=>typeof x==='boolean')||
      !whole(d.cam,Number.MAX_SAFE_INTEGER)||!whole(d.visits,2)||!whole(d.at,86400)||

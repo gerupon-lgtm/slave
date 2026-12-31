@@ -174,6 +174,16 @@ function testWork(){
   assert.equal(workDeduction(12,{late:86400}),12);
  }
  {
+  const v=legacy();assert(workBegin(v,true));assert(homeShift(v));
+  const d=v.work.desk;
+  v.clock=43199;homeClock(v,2,true);assert.equal(d.risk,0);
+  homeClock(v,3598.5,true);assert.equal(d.risk,0);
+  homeClock(v,1,true);assert.equal(d.risk,.5);
+  homeClock(v,15,false);assert.equal(d.risk,.5);
+  homeClock(v,299.5,true);assert.equal(d.caught,300);assert.equal(d.risk,0);
+  assert(validWork(v));
+ }
+ {
   const v=legacy();act(v,'change');assert(workBegin(v,true));
   const d=v.work.desk;d.watching=true;
   workTimer(v,300,()=>0.52);assert.equal(d.visitor,'junior');

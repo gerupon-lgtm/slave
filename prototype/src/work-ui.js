@@ -386,7 +386,7 @@ function workDeskAction(action,selected=0){
   }
   if(!['shift','reply'].includes(w.phase))return false;
   if(action==='lunch'&&workLunch(v)){
-   workAdvance(v,780);d.watching=false;
+   workAdvance(v,780);workClearTimer(d);d.watching=false;
    return true;
   }
   if(op==='overtime'&&workOvertime(v)){
@@ -425,8 +425,49 @@ function workOvertime(v){
  return workClock(v)>=1050&&workClock(v)<1080&&!w.desk.extra&&
   (v.day+w.slot)%3===1&&!w.job&&workInfo(v).remaining>=60;
 }
+// The cat uses the room's existing poses and routes. Make one decision
+// per quiet interval, independent of the display frame rate and desk clock.
+function deskCat(v,dt,roll=Math.random){
+ const d=v.work.desk,l=v.life,h=v.house;
+ if(d.watching||d.visitor==='boss'&&workSeconds(v)-d.at<540||workCatOnLap(v)&&l.phase==='rest'||h.season?.scene||h.dodge||v.guests?.bell||h.reply)return;
+ v.age+=dt;
+ if(v.greeting!=null)v.greeting=Math.min(20,v.greeting+dt);
+ if(l.phase!=='rest'){
+  if(['zoom','dash','stare','notice','window','chatter','watchSky','droop','wash','returnBowl'].includes(l.phase)){
+   living(v,dt);
+   if(l.phase==='seekOwner')restCat(v,4);
+  }else if(!momentTick(v,dt)&&!tickTap(v,dt)&&!checkRoom(v,dt))living(v,dt);
+  return;
+ }
+ d.catAt??=v.catTime+6+roll()*15;
+ if(v.catTime<d.catAt)return;
+ d.catAt=v.catTime+15+roll()*23;
+ const n=roll();
+ if(n<.23){
+  if(v.age>=(h.inviteQuietUntil||0)){
+   v.p={x:255,y:283};inviteDuel(v,'rollBall');
+  }
+ }else if(n<.43){
+  l.goal={x:v.cat.x<180?281:82,y:207};roomPhase(l,'zoom');
+ }else if(n<.63){
+  l.birdIn=laterBird();roomPhase(l,'notice');
+ }else if(n<.79&&!h.sand.length&&h.bits===undefined){
+  roomPhase(l,'toTray');l.time=trayHold;
+ }else if(n<.9)roomPhase(l,'wash');
+}
+function lunchInvitation(v,roll=Math.random){
+ const d=v.work.desk;
+ d.inviteAt??=roll()<.38?772+Math.floor(roll()*7):0;
+ if(!d.inviteAt||workClock(v)<d.inviteAt||homeBusy(v)||v.life.phase!=='rest'||v.house.season?.scene||
+    v.age<(v.house.inviteQuietUntil||0)||v.quizInvite||v.guests?.bell)return;
+ d.inviteAt=0;inviteDuel(v,'rollBall');
+}
 // The desk, camera and private chats share one clock. Ordinary dialogs pause.
 function workFrame(dt,privateChat=false){
+ if(!privateChat&&homeRoom(s)&&workClock(s)<1080){
+  if(workLunch(s))lunchInvitation(s);
+  return false;
+ }
  if(s.flow||s.visit||s.relocation||s.thrill||s.quiz||s.intro||s.chore||s.clip||s.jigsaw||s.match||recording||s.clinic&&clinicAway(s))return false;
  const now=workClock(s),w=s.work;
  if(!workDesk(s)){
@@ -472,7 +513,10 @@ function workFrame(dt,privateChat=false){
  const delta=Math.max(0,Math.min(dt*(waiting||lunch||d.watching||privateChat?30:180),60*limit-s.clock%86400));
  if(!waiting&&!lunch)workTimer(s,delta,Math.random,privateChat);
  s.clock+=delta;s.lead+=Math.max(0,delta-dt);s.catTime+=dt;
- if(!d.office&&!privateChat&&typeof seasonTick==='function')seasonTick(s,dt);
+ if(!d.office&&!privateChat){
+  if(typeof seasonTick==='function')seasonTick(s,dt);
+  if(!workLunch(s)&&workClock(s)<1080&&s.life)deskCat(s,dt);
+ }
  if(waiting&&workClock(s)>=540){
   workBegin(s);
   flash('おはようございます。業務を開始しました。',2);
@@ -484,6 +528,11 @@ function workFrame(dt,privateChat=false){
   if(cam)watchDiscover(s,watchLive(s,cam));
  }
  if(workLunch(s)!==lunch){
+  if(!d.office&&workLunch(s)){
+   s.p={x:255,y:283};lastPanel='';
+   // Start a fresh quiet interval on returning to the desk.
+   delete d.catAt;
+  }
   workClearTimer(d);d.watching=false;
   flash(lunch?'午後の業務を始めよう。':'お昼休み。13時までひと息。');
  }
@@ -515,6 +564,8 @@ function deskMessage(w,d,lunch){
  if(typeof hasPackage==='function'&&!d.office&&hasPackage(s,'bell'))return 'シロネコ急便「お届けものです！」';
  if(w.phase==='ready')return '会社に到着。９時から業務開始です。';
  if(lunch)return '13時まで昼休み。今ならゆっくり見られます。';
+ if(!d.office&&!d.watching&&s.life?.phase==='digging')return 'ザッ、ザッ、ザッ……。マイク、切ってたっけ。';
+ if(!d.office&&!d.watching&&s.life?.phase==='dash')return '上司「……今日も元気ですね」';
  if(d.visitor&&workSeconds(s)-d.at<540)return {
   boss:d.office?'上司「……今、何を見てたのかな？」':'上司「……今、猫と遊んでた？」',
   junior:'後輩「あ、今、寝返りしましたよ！」',peer:'同僚「そろそろ課長が来るよ」',pass:'足音が遠ざかった。'
@@ -539,6 +590,10 @@ function deskMessage(w,d,lunch){
 }
 function workHud(){
  if(!workDesk(s))return false;
+ if(homeRoom(s)){
+  $('status').textContent=workLunch(s)||homePrivate(s)?homeLabel(s):'在宅勤務';
+  return false;
+ }
  const w=s.work,d=w.desk,waiting=w.phase==='ready',lunch=workLunch(s);
  const cam=d.office&&deskCamera(s),multiple=cam&&watchCameras(s).length>1;
  const message=deskMessage(w,d,lunch);
@@ -592,7 +647,7 @@ function workHud(){
  return true;
 }
 if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('pointerdown',e=>{
- if(!workDesk(s)||popup.open)return;
+ if(!workDesk(s)||homeRoom(s)||popup.open)return;
  e.preventDefault();e.stopImmediatePropagation();
  const pt=coord(e);
  if(s.work.phase==='ready'||!s.work.desk.office&&(s.guests?.bell?.i===9||typeof hasPackage==='function'&&hasPackage(s,'bell')))return;
