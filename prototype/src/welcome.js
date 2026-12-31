@@ -112,7 +112,7 @@ function title(){
   '<div class="welcomeBody">'+status+
   '<div class="row titleActions">'+btn('menu','設定・復元')+'<a href="guide.html">はじめてガイド</a></div>'+
   '<div class="row">'+sceneSoundButton()+'</div>'+
-  '<div class="titleFoot"><small>シクミラボ</small>'+(testEdition?btn('lab','検証メニュー　›','link'):'')+'</div></div>');
+  '<div class="titleFoot"><small>シクミラボ <bdi>v@VER@</bdi></small>'+(testEdition?btn('lab','検証メニュー　›','link'):'')+'</div></div>');
 }
 // Keep the first meeting in this edition's preferences until a home exists.
 // The adopted cat carries its own sex across exports, imports and coat changes.
