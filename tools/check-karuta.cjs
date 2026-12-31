@@ -460,7 +460,7 @@ async function checkMusic(p){
   await p.waitForFunction(()=>$('score').dataset.giving==='received');
   assert(await p.evaluate(()=>$('gift').hidden&&$('me').textContent==='0'&&$('cat').textContent==='2'));
   await shot('received');
-  await phaseIs('read');await p.evaluate(()=>{remaining=20;choose(target)});
+  await phaseIs('read');await p.evaluate(()=>{last=performance.now();remaining=20;choose(target)});
   assert(await p.evaluate(()=>!$('score').dataset.giving&&$('gift').hidden));
   assert.match(await p.locator('#note').textContent(),/同時/);
   assert(await p.evaluate(()=>$('note').dataset.rule==='猫の特権'&&buttons[target].dataset.mark==='同時取り'&&theirs.at(-1)===target));
@@ -494,7 +494,7 @@ async function checkMusic(p){
   assert(await p.evaluate(waitingTop=>duration>=300&&duration<=550&&$('table').classList.contains('duel')&&
    $('verse').innerText.includes(deck[target][1])&&getComputedStyle(buttons[target]).outlineColor==='rgb(255, 218, 116)'&&
    Math.abs($('table').getBoundingClientRect().top-waitingTop)<1,waitingTop));
-  await shot('duel');await tap(false);
+  await shot('duel');await p.evaluate(()=>buttons[target].dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,button:0})));
   await phaseIs('result');assert(await p.isDisabled('#go'));await shot('result');
   assert(await choices.first().isVisible()&&await choices.first().isDisabled());
   assert(await p.evaluate(()=>mine.length===5&&theirs.length===4&&new Set([...mine,...theirs]).size===9));
