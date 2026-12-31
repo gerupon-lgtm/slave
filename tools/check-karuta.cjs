@@ -301,7 +301,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/?"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.11.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.11.1');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
