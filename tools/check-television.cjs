@@ -39,6 +39,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     const first=sample(0);
     if(first===sample(.67)&&first===sample(1.23))throw Error('static TV at '+t);
    }
+   // Each ident must brighten in place without a moving glint.
+   const logo=document.createElement('canvas');logo.width=308;logo.height=120;
+   const pixels=logo.getContext('2d',{willReadFrequently:true});
+   for(const start of [9,18,117]){
+    let previous;
+    for(const dt of [0,.3,.6,.9,1.2,1.5]){
+     u.t=start+dt;drawLive(performance.now());pixels.drawImage(stage,-386,-64);
+     const data=pixels.getImageData(0,0,308,120).data;
+     let sum=0;
+     for(let k=0;k<data.length;k+=4){
+      sum+=data[k];
+      if(previous&&(data[k]<previous[k]||dt>1.2&&data[k]!==previous[k]))throw Error('TV logo moved at '+start);
+     }
+     if(dt===0?sum:sum<100000)throw Error('TV fade missing at '+start);
+     previous=data;
+    }
+   }
+   moving(21.4);
    for(let i=1;i<=13;i++)moving(i*9+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
    moving(13*9+4.1);

@@ -161,6 +161,13 @@ function tvSpot(cm,u){
 
 // Keep the broadcast clock independent of the room. Coordinates are native TV pixels.
 function tvMotion(i,time){
+ if(i>=18&&i<=20){
+  // Fade title cards in place without a moving glint.
+  const f=Math.min(1,Math.max(0,time/(i===19?1.2:.7)));
+  r(0,0,154,60,'#000');
+  g.save();g.globalAlpha*=f*f*(3-2*f);tvTile(i);g.restore();
+  return;
+ }
  tvTile(i);
  if(!tvSheet.naturalWidth)return;
  g.save();g.scale(.5,.5);
@@ -193,10 +200,16 @@ function tvMotion(i,time){
  }
  if(i===1){
   // Dune, distant ridge and tracks behind the moving traveller.
-  const walk=Math.min(1,t/1.55),dig=Math.max(0,t-1.87),phase=dig*2.45%1;
-  const x=Math.round(64*walk)-47,step=t*4*Math.PI;
-  const lean=Math.min(1,Math.max(0,(t-1.55)*3.4));
-  const bob=Math.round(lean*(1-2*Math.cos(phase*6.28))-(1-walk)*3*Math.abs(Math.sin(step)));
+  const ease=n=>{const f=Math.max(0,Math.min(1,n));return f*f*(3-2*f)};
+  const walk=Math.min(1,t/1.25),x=Math.round(64*walk)-47,step=t*4*Math.PI;
+  const lean=ease((t-1.25)/.48),zoom=1+.43*ease((t-1.15)/.65);
+  g.translate(154,94);g.scale(zoom,zoom);g.translate(-154,-94);
+  tvTileLarge(i);
+  // A stroke takes 14 frames. Reach, press into the ground, then rake backwards.
+  const beats=Math.max(0,(Math.round(t*18)-31)/14),phase=beats%1;
+  const out=ease(phase/.26),press=ease((phase-.24)/.18);
+  const pull=ease((phase-.42)/.29),lift=ease((phase-.71)/.29);
+  const bob=lean*(1+3*(press-pull))-(1-walk)*3*Math.abs(Math.sin(step));
   // Reuse the unoccupied dunes on the left and keep the original foreground ridge.
   g.save();g.clip(new Path2D('M0 34H151L186 54L204 64L224 70L251 82L149 120H0Z'));
   g.drawImage(tvSheet,308,30,78,65,0,34,114,65);
@@ -212,26 +225,51 @@ function tvMotion(i,time){
   for(let k=0;k<5+walk*4;k++)dot(k*14+3,115-1.6*k+2*(k%2),4,2,'#ae5440');
   g.translate(x,0);
   dot(135,100,26,3,'#a15039');
-  const pit=Math.min(1,dig*.8);
-  if(pit)dot(166,100,16*pit,4*pit,'#bc6035');
+  const scoops=Math.floor(beats)+pull;
+  const pit=Math.min(1,scoops/3);
   if(pit){
-   dot(67,101,15*pit,5*pit,'#dc7335');
-   dot(69,99,13*pit,4*pit,'#ffbd57');
+   dot(171,102,24*pit,7*pit,'#fce090');
+   dot(171,100,23*pit,6*pit,'#ac4c2c');
+   dot(171,99,18*pit,4*pit,'#682c28');
   }
-  for(let k=0;k<14;k++){
-   const p=phase-.39-k*.011;
-   if(p>0&&dig)r(159-p*(171+k*7),100-(124+k%5*23)*p*(.6-p),3+k%3,3,k%2?'#e88421':'#ffdc6d');
+  const pile=Math.min(1,Math.max(0,beats-1)/3);
+  if(pile){
+   dot(63,102,26*pile,5*pile,'#b14d2e');
+   shape([63-26*pile,101,63-9*pile,101-11*pile,63,101-16*pile,63+24*pile,101],'#e67d2e',null);
+   shape([63-26*pile,101,63-9*pile,101-11*pile,63,101-16*pile,63+9*pile,101-10*pile,63,101-11*pile],'#ffdc75',null);
+  }
+  // A spray continues past the end of the paw stroke, behind the traveller.
+  for(let k=0;k<23;k++){
+   const age=beats-.55-k*.008;
+   if(age<0)continue;
+   const f=(age%1)/.66;
+   if(f>1)continue;
+   const sx=164-(85+k%9*4)*f, sy=100-(22+k*17%28)*4*f*(1-f)-pile*f*10;
+   const size=1+k%2;
+   dot(sx,sy,size+1,size,'#bf5828');dot(sx,sy-1,size,size,'#ffdf71');
   }
   function leg(ax,ay,bx,by,c){
    segment(ax,ay,bx,by,10,dark);segment(ax,ay,bx,by,6,c);
    dot(bx+2,by,6,4,dark);dot(bx+2,by-1,4,2,white);
   }
   const stride=walk<1?Math.sin(step):0;
-  for(const side of [-1,1])leg(127+side*6,86,126+side*(6+stride*8),97-Math.max(0,side*stride*5),'#d67739');
+  for(const side of [-1,1])leg(127+side*5,82+bob,126+side*(6+stride*8),97-Math.max(0,side*stride*5),'#d67739');
   leg(150,80+bob,148-7*stride,97-Math.max(0,-stride*5),'#ad4e2c');
+  g.save();g.translate(126,84);g.rotate(lean*(.27+.08*(press-pull)));g.translate(-126,-84);
   layer('M81 65L97 66L116 60L127 61L130 42L139 47L150 36L160 47L167 51L171 63L169 72L155 78L151 87L139 93L119 89L117 78L103 76L89 71Z',0,bob);
-  const reach=dig?Math.sin(phase*6.28):0;
-  leg(149,79+bob,159+stride*8+lean*(5+reach*10),97-Math.max(0,stride*5)+lean*(2-12*Math.max(0,Math.cos(phase*6.28))),'#f59649');
+  g.restore();
+  const pawX=159+stride*8+lean*(-6+26*out-32*pull+6*lift);
+  const pawY=97-Math.max(0,stride*5)+lean*(-5-2*out+12*press-2*pull-8*lift);
+  const shoulder=79+bob+lean*6;
+  const elbowX=(149+pawX)/2-lean*4,elbowY=(shoulder+pawY)/2+lean*3;
+  for(const [width,fur] of [[10,dark],[6,'#f59649']]){
+   segment(149,shoulder,elbowX,elbowY,width,fur);
+   segment(elbowX,elbowY,pawX,pawY,width,fur);
+  }
+  dot(pawX+2,pawY,6,4,dark);dot(pawX+2,pawY-1,4,2,white);
+  if(press>pull&&pawY>98){
+   for(let k=0;k<6;k++)dot(pawX+6-k*2,pawY+3-k%2,2,1,'#ffd673');
+  }
  }else if(i===13){
   const rise=Math.round(t*t*22);
   // Continue sky across the launch corridor before painting the moving rocket.
@@ -248,11 +286,7 @@ function tvMotion(i,time){
   }
  }else if(i===0){
   g.save();g.translate(154,60);g.rotate(.041*wave);g.scale(1.12,1.12);g.translate(-154,-60);tvTileLarge(i);
-  for(let k=0;k<9;k++){
-   const x=(k*59+308-t*100%308)%308;
-   if(x<37||x>251)r(x,k*37%110,16,2,'#d4eeff');
-  }
-  star(103+t*56%70,49-10*Math.sin(t*2),4);g.restore();
+  g.restore();
  }else if(i===2){
   for(const [x,y] of [[108,77],[166,80],[226,78]]){
    const h=1+Math.max(0,-wave)*7;
@@ -260,11 +294,8 @@ function tvMotion(i,time){
   }
   for(let k=0;k<6;k++)star(16+k*53,32+k%3*8,3*Math.sin(t*3+k));
  }else if(i===3){
-  for(let j=0;j<2;j++){
-   const x=(t*104+j*144)%308;
-   star(x,44+x*.21,4,'#ff9489');star(308-x,44+x*.21,3);
-  }
-  star(160,106,3+wave*2);
+  // Pulse the laser emitters in place.
+  for(const x of [21,286])dot(x,44,3+2*wave,3+2*wave,'#ffdbcd');
  }else if(i===4){
   for(let k=0;k<16;k++)r(214+(k*43+t*23)%94,86+k*11%34,5+k%11,2,white);
   for(const y of [44,50])segment(179,y,209,y-3+wave*4,1,white);
@@ -310,7 +341,7 @@ function tvMotion(i,time){
  }else if(i===11){
   const x=149+wave*43;
   g.save();g.globalAlpha=.38;dot(x,109,16,8,'#81ffff');g.restore();
-  star(x,105,5);
+
  }else if(i===12||i===17){
   const x=i===12?151:127,y=i===12?46:39;
   for(let k=0;k<3;k++){
@@ -318,10 +349,10 @@ function tvMotion(i,time){
    g.fillStyle=white;g.font='bold '+Math.round(9+8*f)+'px sans-serif';g.fillText('z',x+f*19,y-f*32);
   }
  }else if(i===14){
-  for(let k=0;k<6;k++)star(229+k*12,100-(t*32+19*k)%94,3*Math.sin(t*4+k));
+  for(let k=0;k<6;k++)star(229+k*12,100-(19*k)%94,3*Math.sin(t*4+k));
  }else if(i===15||i===16){
   for(let k=0;k<3;k++)star(73+k*14,35+10*k,4*Math.sin(t*5+k));
- }else star(32+t*157,40,5);
+ }
  g.restore();
 }
 function tvTileLarge(i){
