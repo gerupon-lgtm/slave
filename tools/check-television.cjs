@@ -28,6 +28,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    frame(2);
    for(let i=1;i<=13;i++){if([1,2,13].includes(i))frame(i*9+.8);frame(i*9+2);if(i===13)frame(i*9+5)}
    for(let i=0;i<6;i++)frame(i*18+(i===0?4.4:7.5));
+   function moving(t){
+    const screen=document.createElement('canvas');screen.width=308;screen.height=120;
+    const ctx=screen.getContext('2d');
+    function sample(dt){
+     u.t=t+dt;drawLive(performance.now());
+     ctx.drawImage(stage,-386,-64);
+     return screen.toDataURL();
+    }
+    const first=sample(0);
+    if(first===sample(.67)&&first===sample(1.23))throw Error('static TV at '+t);
+   }
+   for(let i=1;i<=13;i++)moving(i*9+2);
+   for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
+   moving(13*9+4.1);
    const original=s.offer;
    s.offer={history:[{catId:residentId(s),kind:'cm',reason:'released',ended:s.day,coat:'silver'}]};
    if(!tvSchedule(s,a,{t:4}).own)throw Error('released CM missing');
