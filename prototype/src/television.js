@@ -16,11 +16,13 @@ const tvFilms=[
  ['バック・トゥ・ザ・ニャーニャー','はかせ「戻るのは、ごはんの５分前でいいかね？」'],
  ['必殺仕事猫','今宵の仕事は、ねずみ退治。'],
  ['ねこ黄門','この肉球が目に入らぬか。'],
- ['私は猫になりたい','あの子のいる家に、帰りたい。']
+ ['私は猫になりたい','あの子のいる家に、帰りたい。'],
+ ['ねずみ小僧 猫吉','盗んだかつお節は、貧しい猫たちに。\n……配る前に、ひと口だけ。']
 ];
-let tvSheet,tvPixels,tvSpecial;
+let tvSheet,tvPixels,tvSpecial,tvThief;
 function tvTile(i){
  if(!tvSheet){
+  tvThief=new Image();tvThief.src='data:image/png;base64,@NEKOKICHI@';
   tvSpecial=new Image();tvSpecial.src='data:image/webp;base64,@TV_SPECIAL@';
   tvSheet=new Image();
   tvSheet.src='data:image/webp;base64,@TV_SHEET@';
@@ -37,7 +39,7 @@ function tvSchedule(v,a,u){
  if(channel%2===0){
   const start=channel?6.2:3;
   if(time>=start&&time<start+2.8){
-   const n=slot/2;
+   const n=Math.floor(slot/(tvFilms.length+1))*Math.ceil((tvFilms.length+1)/2)+channel/2;
    const cm=(seed+n)%holidayClips.length;
    const own=slot===0&&a.cm===0&&v.offer?.history.findLast(q=>q.kind==='cm'&&q.reason==='released'&&q.ended<=v.day&&q.catId===residentId(v));
    const [name,caption]=own?['お昼寝クッション','よく見ると、うちの子だ。']:holidayClips[cm];
@@ -204,6 +206,7 @@ function tvPremiere(i,time){
  g.restore();
 }
 function tvMotion(i,time){
+ if(i===25)return tvNekokichi(time);
  if(i>=21)return tvPremiere(i,time);
  if(i>=18&&i<=20){
   // Fade title cards in place without a moving glint.
@@ -501,4 +504,35 @@ function tvMouseHunt(t){
    limbLayer(X+43*d,Y+8,X+61*d,Y+8,2,'#ffde72');
   }
  }
+}
+
+// A silent monochrome title. Keep the brush lettering and face still.
+function tvNekokichi(time){
+ if(!tvThief)tvTile(0);
+ if(!tvThief.naturalWidth)return;
+ const t=Math.floor(time*18)/18;
+ g.save();g.scale(.5,.5);
+ g.drawImage(tvThief,0,0);
+ // Wisps cross the moon, clear of both the lettering and the ears.
+ g.save();g.beginPath();g.rect(85,0,90,50);g.clip();
+ for(const [y,x,w] of [[19,158,33],[23,176,26],[11,201,17]]){
+  const left=Math.round(x-t*12);
+  r(left,y,w,2,'#30303080');r(left+6,y-2,w-11,2,'#38383877');
+  r(left+10,y-3,6,1,'#44444455');
+ }
+ g.restore();
+ // The bell rocks on its ring, briefly giving the thief away.
+ const beat=(t+1.1)%3.6;
+ if(beat<1.6){
+  const turn=.56*Math.sin(beat*13)*Math.pow(1-beat/1.6,2);
+  g.fillStyle='#101010';g.beginPath();g.arc(216,96,7.4,0,Math.PI*2);g.fill();
+  g.save();g.translate(216,87);g.rotate(turn);
+  g.beginPath();g.arc(0,9,7.25,0,Math.PI*2);g.clip();
+  g.drawImage(tvThief,208,88,16,16,-8,1,16,16);g.restore();
+  if(beat<.56){
+   const n=Math.round(Math.sin(beat*5.6)*5);
+   r(224-n,90,n*2+1,1,'#fff');r(224,90-n,1,n*2+1,'#fff');
+  }
+ }
+ g.restore();
 }

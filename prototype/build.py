@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.143.1'
+version = '0.144.0'
 karuta_version = '0.11.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -64,7 +64,7 @@ holiday_table = json.dumps(holidays['holidays'], ensure_ascii=False, separators=
 model = 'const jpHolidays='+holiday_table+';\n'+read('diary.js')+'\n'+read('company.js')+'\n'+read('watch.js')+'\n'+read('calendar.js')+'\n'+read('social.js')+'\n'+read('offer.js')+'\n'+read('fan-mail.js')+'\n'+read('privacy.js')+'\n'+read('nyasa.js')+'\n'+read('fire.js')+'\n'+read('clinic.js')+'\n'+read('finance.js')+'\n'+read('work.js')+'\n'+read('sales-data.js')+'\n'+read('living.js')+'\n'+read('cat-appearance.js')+'\n'+read('jigsaw.js')+'\n'+read('claws.js')+'\n'+read('match.js')+'\n'+read('housing.js')+'\n'+read('branch.js')+'\n'+read('goods.js')+'\n'+read('room-stories.js')+'\n'+read('quiz.js')+'\n'+read('guests.js')+'\n'+read('moments.js')+'\n'+read('daily.js')+'\n'+read('model.js')+'\n'+read('kitchen.js')
 drawing = read('cat-expression.js')+'\n'+read('draw.js')+'\n'+read('daily-draw.js')+'\n'+read('stamp-art.js')+'\n'+read('housing-art.js')+'\n'+read('goods-art.js')+'\n'+read('story-art.js')+'\n'+read('quiz-art.js')+'\n'+read('scratch-art.js')+'\n'+read('moment-art.js')+'\n'+read('guest-art.js')+'\n'+read('jigsaw-art.js')+'\n'+read('claw-art.js')+'\n'+read('plane-art.js')+'\n'+read('box-art.js')+'\n'+read('match-art.js')+'\n'+read('kitchen-art.js')
 model += ''.join('\n'+read(name+'.js') for name in ('inbox','bulletins','holiday-play','seasons'))
-drawing += '\n'+read('television.js').replace('@TV_SPECIAL@',data('television-special.webp')).replace('@TV_SHEET@',data('television.webp'))+'\n'+read('holiday-art.js')+'\n'+read('season-art.js')
+drawing += '\n'+read('television.js').replace('@NEKOKICHI@',data('nekokichi.png')).replace('@TV_SPECIAL@',data('television-special.webp')).replace('@TV_SHEET@',data('television.webp'))+'\n'+read('holiday-art.js')+'\n'+read('season-art.js')
 phone_and_leisure = '\n'.join(read(name+'.css') for name in ('inbox','bulletins','holiday','jigsaw'))
 phone_and_leisure_ui = '\n'.join(read(name+'-ui.js') for name in ('inbox','bulletins','holiday'))
 def karuta_page(home=False):

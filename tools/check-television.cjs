@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const url=process.argv[2]||'http://localhost/';
   if(!process.argv[2])await p.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(__dirname,'../prototype/dist/index.html')}):r.abort());
   await p.goto(url+'?morning=holiday&hobby=tv');
-  await p.waitForFunction(()=>typeof tvSheet!=='undefined'&&tvSheet?.naturalWidth&&stage.width===720,null,{timeout:15000});
+  await p.waitForFunction(()=>typeof tvSheet!=='undefined'&&tvSheet?.naturalWidth&&tvThief?.naturalWidth&&stage.width===720,null,{timeout:15000});
   const box=await p.locator('#stage').boundingBox();
   await p.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.14);
   await p.waitForFunction(()=>holidayView(s.holidayPlay).tvOffset>0);
@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     frames.push(c.toDataURL());return f;
    }
    frame(2);
-   for(let i=1;i<=17;i++){if([1,2,13].includes(i))frame(i*9+.8);frame(i*9+2);if(i===13)frame(i*9+5)}
+   for(let i=1;i<=18;i++){if([1,2,13].includes(i))frame(i*9+.8);frame(i*9+2);if(i===13)frame(i*9+5)}
    for(let i=0;i<6;i++)frame(i*18+(i===0?4.4:7.5));
    function moving(t){
     const screen=document.createElement('canvas');screen.width=308;screen.height=120;
@@ -71,11 +71,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     pawColors.push(near>far?"near":far>near?"far":"none");
    }
    if(pawColors.join()!=="near,far,near,far")throw Error("digging paws "+pawColors);
-   for(let i=1;i<=17;i++)moving(i*9+2);
+   for(let i=1;i<=18;i++)moving(i*9+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
    moving(13*9+4.1);
    for(const time of [3.8,4.7,5.35,5.94])frame(15*9+time);
    moving(15*9+3.8);
+   for(let round=0;round<3;round++)for(let ch=0;ch<=18;ch+=2){
+    const t=(round*19+ch)*9+(ch?7:4);
+    if(!Number.isInteger(tvSchedule(s,a,{t}).cm))throw Error("missing CM at "+t);
+   }
    const original=s.offer;
    s.offer={history:[{catId:residentId(s),kind:'cm',reason:'released',ended:s.day,coat:'silver'}]};
    if(!tvSchedule(s,a,{t:4}).own)throw Error('released CM missing');
@@ -86,10 +90,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    return {frames,films:films.size,ads:ads.size,valid:valid(s)};
   });
   if(process.env.TV_SHOTS)result.frames.forEach((f,i)=>fs.writeFileSync(path.join(process.env.TV_SHOTS,String(i).padStart(2,'0')+'.png'),Buffer.from(f.split(',')[1],'base64')));
-  assert.equal(result.films,17);assert.equal(result.ads,6);assert(result.valid);
+  assert.equal(result.films,18);assert.equal(result.ads,6);assert(result.valid);
   await p.locator('[data-act=holiday-room]').tap();
   await p.waitForFunction(()=>stage.width===360&&!holidayActive(s));
   assert.deepEqual(errors,[]);
-  console.log('TV: 17 titles, 6 spots, tap, save validation, exit OK');
+  console.log('TV: 18 titles, 6 spots, tap, save validation, exit OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

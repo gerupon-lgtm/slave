@@ -76,6 +76,7 @@ function prepareMorning(goToOffice,count){
    a.book=a.hobby==='read'&&new URLSearchParams(location.search).get('book')==='rent'?3:4;
    a.mess=a.hobby==='read'&&a.book===4;
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
+   if(a.hobby==='tv'&&new URLSearchParams(location.search).get('sample')==='nekokichi')holidayView(a).tvOffset=18*9;
    if(tvMail){workAdvance(s,1014);mealPlan(s).next=s.clock+540;tvCompanion(holidayView(a)).quiet=24}
   }
   // The navigation sample uses this tab's temporary home, never a real save.
