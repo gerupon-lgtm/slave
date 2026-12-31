@@ -1432,6 +1432,19 @@ function standingBody(){
 }
 function standingCloseup(dx,dy,closed,angle,jaw=0){
  standingBody();
+ // The cut atlas starts the far foreleg at y=-30. Carry the throat
+ // from behind the moving chin down to the fixed chest, below the face.
+ const x=-27+Math.round(dx),y=-44+Math.round(dy);
+ g.save();
+ shape([x-11,y+6,x+13,y+5,-10,-31,-20,-24,-28,-23,-34,-28],catStyle.fur,null);
+ shape([x-11,y+6,-34,-28,-34,-24],null,ink,1.7);
+ shape([x-10,y+8,x+4,y+10,-24,-24,-30,-25,-33,-29],catStyle.bib,null);
+ const rim=Math.min(-24,y+21);
+ const band=[x-15,rim-6,x-4,rim,x+4,rim-1,x+13,rim-6];
+ shape(band,null,ink,5);
+ shape(band,null,red,2.5);
+ oval(x-4,rim+2,3.5,3.5,gold);
+ g.restore();
  face(-27+dx,-44+dy,closed,angle,0,jaw);
 }
 // The nose on the cat sheet is just left of the middle of the muzzle.
