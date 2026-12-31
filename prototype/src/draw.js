@@ -1749,9 +1749,9 @@ function patHead(cx,cy,lift,lick,shut,turn){
   g.save();g.scale(d===1?1-.54*turn:-1,1);
   const open=(1-lift)*(1-lift)*6.7+(shut?0:2.6);
   if(open>1){
-   scratchOval(18,-2,9.5,open,b.iris,ink,2);
-   scratchOval(17-1.5*d,-2,6.8,open,ink);
-   if(open>2)scratchOval(17-3*d,-2-open*.44,1.9,1.8,cream);
+   g.scale(d,1);
+   closeEye(18*d,-2,20,2*open);
+   g.scale(d,1);
   }
   if(open<4)scratchPath([[8,-2],[13,-6,23,-4,29,-4]],null,ink,3.2);
   for(let k=0;k<2;k++)scratchPath([[22,10+7*k],[53+k*3,7+11*k]],null,ink,1.8);
@@ -2351,7 +2351,7 @@ function sideFace(){
  shape([-21,4,-10,6,-20,9],c.stripe,null)
  }
  if(c.muzzle!==c.fur)shape([-20,7,-15,6,-15,4,-10,4,-10,3,-6,3,-6,2,2,2,2,1,10,1,14,-2,16,-6,17,-4,18,-2,20,1,25,6,23,12,16,18,6,19,-7,15,-19,11],c.muzzle,null)
- oval(9,-2,5,5,c.iris);oval(11,-3,3,4,ink,ink);r(10,-6,3,3,'white')
+ closeEye(9,-2,11,11,1,-1)
  r(22,4,5,4,ink);r(21,7,2,3,ink);r(16,10,6,2,ink)
  r(4,8,2,1,ink);r(8,10,2,1,ink)
  shape([4,10,-15,9],null,ink,2);shape([4,13,-10,16],null,ink,2)

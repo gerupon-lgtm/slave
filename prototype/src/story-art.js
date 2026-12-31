@@ -205,7 +205,7 @@ function storyCat(s){
   if(peek>0){
    g.save();g.globalAlpha*=peek;g.translate(100,72);
    if(head){g.scale(z,z);face(0,0,false,.18*Math.sin(t*5))}
-   else{oval(0,0,4,4,catStyle.iris);r(-1,-3,2,6,ink);r(-2,-2,2,2,cream)}
+   else closeEye(0,0,9);
    g.restore();
   }
   return;

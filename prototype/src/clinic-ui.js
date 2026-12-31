@@ -130,7 +130,7 @@ function clinicRoom(v,a,t){
   for(const x of [7,134])block(x,84,18,36,'#67a1b1');
   if(m==='hide'){
    if(a.spot==='sofa'){
-    for(const x of [49,66]){r(x,115,8,5,catStyle.iris);r(x+3,115,3,5,ink)}
+    for(const x of [53,70])closeEye(x,117,9,6);
    }else cat(236,128,16,.62);
   }
   block(176,97,114,36,'#d17c48');r(224,99,15,31,'#ffdd92');

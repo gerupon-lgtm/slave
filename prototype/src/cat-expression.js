@@ -1,27 +1,50 @@
+// Frame 0 of the room atlas, excluding the whisker touching the lower lid.
+// Cache the 11px eye at native resolution so rotation cannot split its pixels.
+const closeEyeTiles=new Map();
+function closeEye(x,y,width=11,height=width,lookX=-1,lookY=0,dilate=false){
+ const dx=Math.round(lookX),dy=Math.round(lookY);
+ const key=[catStyle.iris,catStyle.atlasMuzzle,dx,dy,dilate].join('/');
+ let tile=closeEyeTiles.get(key);
+ if(!tile){
+  tile=document.createElement('canvas');tile.width=tile.height=11;
+  const ctx=tile.getContext('2d'),rim='#271c32';
+  const rows=[2,3,4,5,5,5,5,5,4,3,2];
+  const crescent=[0,1,2,1,2,2,2,1,2,1,0];
+  for(let i=0;i<11;i++){
+   const w=rows[i];
+   ctx.fillStyle=rim;ctx.fillRect(5-w,i,2*w+1,1);
+   if(i===0||i===10)continue;
+   ctx.fillStyle=catStyle.iris;
+   if(dx===-1&&!dy&&!dilate){
+    ctx.fillRect(5+w-crescent[i],i,crescent[i],1);
+   }else{
+    for(let u=1-w;u<w;u++){
+     if((u-dx)**2+(i-5-dy)**2>(dilate?21:15))ctx.fillRect(5+u,i,1,1);
+    }
+   }
+  }
+  ctx.fillStyle=catStyle.atlasMuzzle;
+  ctx.fillRect(Math.max(2,3+dx),Math.max(2,2+dy),2,2);
+  closeEyeTiles.set(key,tile);
+ }
+ g.save();g.imageSmoothingEnabled=false;
+ g.drawImage(tile,x-width/2,y-height/2,width,height);
+ g.restore();
+}
 // Expression overlays use local coordinates. Movement supplies the pose and timing.
-function face(x,y,closed,angle,lick=0,jaw=0,ear=0,peek=false){
+function face(x,y,closed,angle,lick=0,jaw=0,ear=0,peek=false,gazeX=-1,gazeY=0){
  g.save();g.translate(Math.round(x),Math.round(y));g.rotate(angle);
  // Match the nose and eye centres of the room poses without cropping a sprite.
  g.translate(-3,0);g.scale(1.1,1.15);
- careHead(0,0,peek?.76:closed,0,lick,ear);
+ careHead(0,0,peek?.76:closed,0,lick,ear,gazeX,gazeY-smooth(jaw,.12,.8));
  g.restore();
  if(jaw>.04){
   g.save();g.translate(x,y);g.rotate(angle);flehmenFace(jaw);g.restore();
  }
 }
 function flehmenFace(jaw){
- // E3 keeps the round eyes and a shared, slightly elevated gaze.
+ // The eyes move with the head. Only the mouth is overlaid.
  const lip=catStyle.muzzle;
- if(jaw>.12){
-  const d=smooth(jaw,.12,.8),rim='#271c32',iris=catStyle.iris;
-  for(const x of [-13,6]){
-   g.save();g.globalAlpha*=d;
-   r(x-4,-1,9,5,iris);r(x-3,-2,7,7,iris);r(x-2,-3,5,9,iris);
-   r(x-4,-2,7,5,rim);r(x-3,-3,5,7,rim);r(x-3,-4,4,9,rim);
-   r(x-3,-3,2,2,'#fff5d6');
-   g.restore();
-  }
- }
  const h=Math.ceil(6*jaw);
  r(-8,9,11,3,lip);
  r(-3,8,1,2,ink);
@@ -49,12 +72,6 @@ function biteFace(x,gentle){
  r(x-1,223,2,4,ink);
  oval(x,229,gentle?10:12,gentle?3:5,ink);
  for(const side of [-1,1])canine(r,x+side*spread,gentle?228:227,gentle,side);
-}
-
-function upwardEyes(){
-  for(const x of [-13,6]){
-   oval(x,0,6,6,catStyle.iris);oval(x-1,-2,4,4,ink,ink);r(x-3,-5,2,2,'white');
-  }
 }
 
 function replyBlink(t,linger=false){
@@ -129,9 +146,9 @@ function clerkFace(smile){
   if(smile)shape([9,-1,14,-7,21,-9,27,-8,33,-2],null,midnight,3);
   else{
    shape([12,-12,24,-19],null,midnight,3);
-   shape([11,-5,16,-11,23,-12,29,-7,30,2,26,9,19,11,13,8,11,4],catStyle.cardIris,midnight,2.3);
-   shape([12,-2,16,-5,21,-4,24,1,23,7,20,10,15,9,12,6],midnight,null);
-   r(17,-3,4,4,'white');
+   g.scale(d,1);
+   closeEye(20*d,0,21,23);
+   g.scale(d,1);
   }
   shape([32,9,41,7,51,9],null,midnight,2);shape([31,14,39,15,48,20],null,midnight,2);
   g.restore();

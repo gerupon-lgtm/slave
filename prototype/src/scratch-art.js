@@ -163,9 +163,7 @@ function sofaProfile(blink,turn=1){
    [36,5,54,2,76,7],[70,29],[-4,29]],b.muzzle,null);
   if(blink)scratchPath([[20,-8],[26,-2,34,-8]],null,ink,2.3);
   else{
-   scratchOval(27,-8,7.6,8.1,b.iris,ink,2);
-   scratchOval(25,-8,5.3,7,ink);
-   scratchOval(23.5,-11.5,1.85,1.85,'#fff');
+   closeEye(27,-8,17,18);
   }
   scratchPath([[-1,-2],[9,-2],[4,4]],ink,null);
   scratchPath([[4,3],[6,9,13,5]],null,ink,1.8);

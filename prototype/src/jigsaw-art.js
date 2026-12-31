@@ -354,9 +354,7 @@ function jigCat(a,h,m){
   const gaze=Math.atan2(q.y-m.y+10,q.x-m.x);
   for(const dx of [-11,11]){
    const u=m.x+dx,w=m.y-9;
-   oval(u,w,6,6,catStyle.iris);
-   oval(u+2*Math.cos(gaze),w+2*Math.sin(gaze),a.risk>.28?5:3,5,ink);
-   r(u,w-3,2,2,cream);
+   closeEye(u,w,13,13,2*Math.cos(gaze),2*Math.sin(gaze),a.risk>.28);
   }
  }
  const cue=busy?(a.drop?'離して！':h.held>=jigReleaseAt?'今！':'ウー…'):

@@ -592,7 +592,7 @@ function trapArm(s){
 }
 // Local profile for the care close-ups. Project the far cheek and ear around
 // the skull as the nose turns. The collar belongs to the shoulders, not the jaw.
-function careHead(turn,down,shut,t,lick=0,ear=0){
+function careHead(turn,down,shut,t,lick=0,ear=0,gazeX=-1,gazeY=0){
  const c=catStyle, line=ink, nx=8*turn, ny=down*3;
  const edge=1.65;
  // Ears swivel at their roots. Keep the nearer ear visible above the temple.
@@ -627,7 +627,7 @@ function careHead(turn,down,shut,t,lick=0,ear=0){
    shape([-4,-.6,-2,1,1,1.3,4,-.6],null,line,1.8);
   }else{
    if(shut)g.scale(1,1-shut);
-   oval(0,0,5,5,c.iris,line);oval(0,0,3,4,line,line);r(-2,-3,2,2,cream);
+   closeEye(0,0,10,10,gazeX,gazeY);
   }
   g.restore();
   for(const h of [0,1]){
@@ -1096,10 +1096,7 @@ function drawDigging(s){
  oval(-10,-34,17,16,catStyle.fur);
  oval(-14,-29,10,5,red);oval(-15,-25,4,4,gold);
  g.translate(-20,-33+bob);g.rotate(.16-.43*look);g.translate(-3,-15);
- face(0,0,false,0);
- if(look>.5){
-  upwardEyes();
- }
+ face(0,0,false,0,0,0,0,false,-1,look>.5?-2:0);
  g.restore();
  if(t<1.7)rainbowPatch(t,smooth(t,.15,1.65));
  trayRim();

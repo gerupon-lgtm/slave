@@ -356,11 +356,7 @@ function drawMole(s,drawSulk){
  }
  function gaze(x,y,dir,z){
   g.save();g.translate(x,y);g.scale(z,z);g.rotate(dir*.12);
-  face(0,0,false,0);
-  for(const dx of [-13,6]){
-   oval(dx,0,6,6,catStyle.iris);
-   oval(dx+dir*2,2,3,4,ink);r(dx+dir*2-1,0,2,2,cream);
-  }
+  face(0,0,false,0,0,0,0,false,dir*2,2);
   g.restore();
  }
  r(0,0,360,360,'#185362');
