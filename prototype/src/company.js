@@ -32,6 +32,96 @@ function companyMail(v){
  p.message={open:p.box?'box':'cat',curious:'dinner',friends:'mug',quiet:'hello',close:'walk'}[p.stage];
  return true;
 }
+const personalNotes={
+ care:['うちの子とひと休み','あの子と過ごせた日。今日はこっちから、遊びに誘ってみようかな。'],
+ office:['会社に持っていくもの','出社の日の朝は鞄に空きがあるか確認。小さなお客さんが入っていないかも。'],
+ home:['机のまわり','家で仕事をしていたら、猫の通り道が気になった。次は、ここを少し空けてみよう。'],
+};
+// Leave more than one page between repeats, even on a run of quiet days.
+// Index by the original day so dropping an old report never changes another.
+const personalRoutine={
+ care:[personalNotes.care,
+  ['猫の予定表','次のお休みは何をしよう。まずは、あの子の予定を聞いておかないと。'],
+  ['休憩のお手本','休み方なら、あの子に教わるのが一番かもしれない。'],
+  ['ふたりの時間','一緒に過ごす時間は、どうしてこんなに短いんだろう。'],
+  ['猫語の勉強','「にゃ」の意味がわかる辞書がほしい。できれば、うちの子専用の。'],
+  ['特等席の予約','膝の上、いつでも空いてます。ご予約は前足でどうぞ。'],
+  ['次の一枚','今度はあくびの瞬間を撮りたい。見てると、こっちも出そう。'],
+  ['遊びのお誘い','もし私がじゃらしをくわえて行ったら、遊んでもらえるかな。']],
+ office:[personalNotes.office,
+  ['帰り道の楽しみ','玄関を開けたら、どんな顔をするかな。帰りはつい早足になる。'],
+  ['鞄の中身','忘れ物はないかな。じゃらしは……家に置いておこう。'],
+  ['合鍵のかわり','ただいまの声と、鍵の音。どっちで私だとわかるんだろう。'],
+  ['お昼の想像','今ごろ、どこで寝てるかな。窓辺に一票。'],
+  ['お土産の候補','帰りのお土産、何にしよう。中身より紙袋が喜ばれる気もする。'],
+  ['上着の点検','毛取りのローラー、玄関と会社にひとつずつ置こうかな。'],
+  ['家まであと少し','猫の足なら、駅から家まで何歩だろう。寄り道が多そうだ。']],
+ home:[personalNotes.home,
+  ['机の下の特等席','次は、足もとに座布団を置いてみよう。来てくれるかな。'],
+  ['空き箱の使い道','机の横に箱を置いたら、キーボードの上は空くかな。'],
+  ['音声チェック','マイクのテスト、あの子にも頼みたい。ひと声だけでいいんだけど。'],
+  ['午後の席替え','椅子を取られたら、私が猫用ベッドに座るしかないか。'],
+  ['机の配置','窓が見える方に机を向けたら、ふたりで外を眺められそう。'],
+  ['在宅の休憩室','仕事の合間に顔を見に行ける。たとえ寝顔ばっかりでも。'],
+  ['終業の合図','パソコンを閉じる音、あの子には遊びの合図に聞こえるかな。']]
+};
+function personalNote(v,item){
+ const kind=item.kind;
+ const routine=personalRoutine[kind];
+ if(!routine)return null;
+ const prefix=item.day+'日目　';
+ const lines=new Set(v.log.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length)));
+ if(kind==='office'){
+  const trace=[...lines].find(line=>line.startsWith('ただいま。'));
+  if(trace){
+   const clues={roll:'布団のしわに１本',pillow:'枕のくぼみ',nap:'まあるい毛の跡',hide:'ふくらんだ服',dash:'ずれたマット',wait:'鍵の音とひと声'};
+   const event=typeof watchEvents!=='undefined'&&Object.keys(clues).find(id=>trace==='ただいま。'+watchEvents[id][2]);
+   return [clues[event]||'留守番のあとで',trace];
+  }
+ }
+ if(kind==='care'&&typeof seasonMemories!=='undefined'){
+  // A favourite spot can be occupied every morning. Tell that story once
+  // in a six-day run, leaving room for the other things the cat did.
+  for(const [id,memory] of Object.entries(seasonMemories)){
+   const event='季節　'+memory;
+   if(!lines.has(event))continue;
+   let recent=false;
+   for(let i=1;i<6;i++)if(v.log.includes((item.day-i)+'日目　'+event)){recent=true;break}
+   if(!recent)return [endings[id],memory];
+  }
+ }
+ if(kind==='care'&&typeof holidayMemory==='function'){
+  const hobbies={read:'本選びは猫まかせ',puzzle:'行方不明の１枚',plane:'箱と飛行機',tv:'猫の好きな番組',
+   photo:'選べない写真',sketch:'うちのモデルさん',song:'鼻歌と合いの手',stretch:'ストレッチの先生'};
+  for(const [hobby,title] of Object.entries(hobbies)){
+   for(const reply of ['watch','join','']){
+    const memory=holidayMemory({hobby,reply,mess:hobby==='read'&&!reply});
+    if(lines.has(memory))return [title,memory];
+   }
+  }
+  for(const [quietReason,title] of [['sleep','お昼寝につられて'],['hide','お茶の時間'],['','ごろごろ日和']]){
+   const memory=holidayMemory({hobby:'quiet',quietReason});
+   if(lines.has(memory))return [title,memory];
+  }
+ }
+ return routine[(item.day-1)%routine.length];
+}
+
+function workReports(c){return c.reports.filter(r=>r.kind!=='care')}
+// Keep the original game day even if the calendar has already advanced.
+// A holiday or return-home observation may be in the diary verbatim.
+function personalLine(v,item){
+ if(!personalRoutine[item.kind])return;
+ const prefix=item.day+'日目　',label=prefix+'下僕のひとこと　';
+ if(v.log.some(x=>x.startsWith(label)))return;
+ const [title,body]=personalNote(v,item);
+ if(v.log.some(x=>x.startsWith(prefix)&&x.slice(prefix.length).endsWith(body)))return;
+ return label+title+'　'+body;
+}
+function keepPersonal(v,item){
+ const line=personalLine(v,item);
+ if(line)v.log.push(line);
+}
 // Record only weeks we actually played. Advancing several weeks produces
 // at most one report, one sheet of minutes and one unanswered message.
 function companyCalendar(v,localDate){
@@ -42,9 +132,15 @@ function companyCalendar(v,localDate){
   if(c.week&&c.week.monday<companyMonday(localDate)){
    c.minutes.push(c.week);c.week=null;
   }
+  // Older saves can contain private notes in the report queue.
+  for(const old of c.reports)if(old.kind==='care')keepPersonal(v,old);
+  c.reports=workReports(c);
   if(c.topic){
-   c.reports.push({...c.topic,date:localDate,read:false});
-   if(c.reports.length>30)c.reports.shift();
+   keepPersonal(v,c.topic);
+   if(c.topic.kind!=='care'){
+    c.reports.push({...c.topic,date:localDate,read:false});
+    if(c.reports.length>30)keepPersonal(v,c.reports.shift());
+   }
    c.topic=null;
   }
   c.date=localDate;
@@ -145,7 +241,7 @@ function companyChange(v,action){
  if(!c)return false;
  if(action.startsWith('report-')||action.startsWith('week-')){
   const report=action.startsWith('report-');
-  const item=(report?c.reports:c.minutes).find(x=>(report?'report-'+x.date:'week-'+x.monday)===action);
+  const item=(report?workReports(c):c.minutes).find(x=>(report?'report-'+x.date:'week-'+x.monday)===action);
   if(!item||item.read)return false;
   item.read=true;return true;
  }

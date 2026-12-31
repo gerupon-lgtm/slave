@@ -323,7 +323,7 @@ function testWork(){
  assert(!companyCalendar(s,today));assert(!s.company);
  workEngaged(s);assert(!s.company.peer);assert(!s.company.week);
  assert(companyCalendar(s,'2026-12-07'));
- assert.equal(s.company.reports[0].kind,'care');
+ assert.equal(s.company.reports.length,0);assert.match(s.log.at(-1),/^400日目　下僕のひとこと/);
  assert.equal(s.company.minutes.length,0);
  assert.equal(companyMonday('2027-01-01'),'2026-12-28');
  for(const date of ['2026-11-27','2026-12-07','2026-02-30','2026-1-3','',null])assert(!companyCalendar(s,date));
@@ -420,7 +420,7 @@ function testWork(){
  assert.deepEqual(s.company.minutes,oldReports.company.minutes);
  office('reports-0');office('menu');assert.match(html,/日報　全30通/);
  for(const kind of ['care','home','office']){
-  const notes=Array.from({length:8},(_,i)=>companyReportNote({log:[]},{kind,day:i+1}));
+  const notes=Array.from({length:8},(_,i)=>personalNote({log:[]},{kind,day:i+1}));
   for(const field of [0,1])assert.equal(new Set(notes.map(n=>n[field])).size,8);
  }
  s=oldReports;

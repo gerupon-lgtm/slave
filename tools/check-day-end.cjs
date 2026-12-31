@@ -38,11 +38,25 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await p.setViewportSize({width:412,height:784});
   await tap('prefs-display');await tap('back');await tap('back');
   assert(await p.evaluate(()=>menu==='title'&&!$('titleBehind')));
-  // Both the title and the story come from the game day of the report.
+  // A six-day save with an older delivery must show the original day.
+  assert.deepEqual(await p.evaluate(()=>{
+   const care={day:4,date:'2026-12-28',kind:'care',read:false,title:'猫'};
+   const v={day:6,gameStart:'2026-12-23',log:[],company:{date:care.date,reports:[care],topic:null}};
+   const rows=()=>indexJournal(v).days.get(4).map(x=>x.text);
+   const first=rows();
+   if(workReports(v.company).length||v.log.length||companyChange(v,'report-'+care.date))throw Error('private report');
+   companyCalendar(v,'2026-12-29');
+   companyCalendar(v,'2026-12-30');
+   const job={...care,kind:'office'};
+   v.log.push('4日目　営業部　チラシ　成功 ＋2点','4日目　営業部　校正　自動対応 0点');
+   return [first.length,first[0].includes('ふたりの時間'),rows().filter(x=>x===first[0]).length,
+    v.company.reports.length,reportDay(v,job),companyReportNote(v,job)[1]];
+  }),[1,true,1,0,'2026-12-26　4日目','出社して勤務。営業部の依頼は担当1件、委任1件。']);
+  // Both the title and the story come from the game day of the note.
   // A newer event must not change a page already written.
   const reports=await p.evaluate(()=>{
    const v={log:['3日目　'+holidayMemory({hobby:'puzzle'}),'4日目　'+holidayMemory({hobby:'quiet',quietReason:'sleep'})]};
-   return [1,2,3,4].map(day=>companyReportNote(v,{kind:'care',day}));
+   return [1,2,3,4].map(day=>personalNote(v,{kind:'care',day}));
   });
   assert.equal(new Set(reports.map(([title])=>title)).size,4);
   assert.match(reports[2][1],/運んできた/);
@@ -50,7 +64,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.deepEqual(await p.evaluate(()=>{
    const v={log:['1日目　季節　'+seasonMemories.wakeHeat,'2日目　季節　'+seasonMemories.wakeHeat,
     '3日目　季節　'+seasonMemories.fanOff]};
-   return [1,2,3,4].map(day=>companyReportNote(v,{day,kind:'care'})[0]);
+   return [1,2,3,4].map(day=>personalNote(v,{day,kind:'care'})[0]);
   }),['暖房係、起床','猫の予定表','節電担当大臣','ふたりの時間']);
   await p.evaluate(()=>{
    close();started=true;fromTitle=false;settings.sound=false;settings.hints=false;
@@ -85,6 +99,8 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.deepEqual(await inbox(),[1,1,true,true]);await tap('notice-list');
   assert.match(await p.locator('[data-act="notice-read-courier"]').textContent(),/確認済み/);
   await tap('office-menu');await tap('office-reports');await tap('office-report-2026-12-30');
+  assert.match(await p.locator('#popup').innerText(),/2026-12-29\s+1日目 の日報/);
+  assert.doesNotMatch(await p.locator('#popup').innerText(),/日目の続き/);
   assert.deepEqual(await inbox(),[1,0,true,true]);await tap('phoneClose');await tick(400);
   assert.equal(await p.locator('#phoneTool').getAttribute('data-unread'),'1');
   await tap('#phoneTool');await tap('notice-list');

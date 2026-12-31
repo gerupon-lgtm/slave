@@ -1,7 +1,7 @@
 // A read-only index over the existing save. Unknown observations must remain
 // readable, including older wording and records imported without a date.
 const topics={
- whim:'気まぐれ',
+ personal:'下僕のひとこと',whim:'気まぐれ',
  kitchen:'台所・お風呂',
  food:'ごはん・水',touch:'ふれあい',play:'遊び',rest:'ひざ・休憩',care:'トイレ・掃除',
  room:'部屋・箱',window:'窓辺',guests:'来客・配達',gesture:'しぐさ',dojo:'道場',clinic:'通院',company:'仕事・家計',media:'SNS・猫の仕事',other:'その他'
@@ -16,6 +16,7 @@ for(const id of Object.keys(carrierTools))for(const won of [true,false])topicByT
 for(const job of Object.values(offerTypes))for(const result of Object.values(offerResults))topicByText.set(job.name+'　'+result,'media');
 for(const [gift,,line] of Object.values(fanGifts))topicByText.set(gift+'　'+line,'media');
 function topicFor(text){
+ if(text.startsWith('下僕のひとこと　'))return 'personal';
  if(/^\d+コインで/.test(text)&&text.endsWith('を置いた。'))return 'room';
  if(text.startsWith('季節　')||text.startsWith('休日　'))return 'room';
  if(text.startsWith('通院　'))return 'clinic';
@@ -29,7 +30,9 @@ function topicFor(text){
 function indexJournal(v){
  const days=new Map([[v.day,[]]]),kinds=new Map();
  if(v.day>1)days.set(v.day-1,[]);
- for(const raw of v.log){
+ // Old reports are readable immediately, even before the first new morning.
+ const older=(v.company?.reports||[]).map(item=>personalLine(v,item)).filter(Boolean);
+ for(const raw of older.length?v.log.concat(older):v.log){
   const m=/^([1-9]\d*)日目　/.exec(raw);
   const day=m&&Number(m[1])<=v.day?Number(m[1]):0;
   const text=day?raw.slice(m[0].length):raw;
@@ -127,7 +130,7 @@ function journalRows(i,start=0){
    html+=btn('journal-mark-'+day,'NYASA　'+labels[0]+(labels.length>1?' ほか'+(labels.length-1)+'件':'')+'　›','journalMark');
    continue;
   }
-  const body=kind==='clinic'?text.replace(/^通院　/,''):text;
+  const body=kind==='personal'?text.replace(/^下僕のひとこと　/,''):kind==='clinic'?text.replace(/^通院　/,''):text;
   html+='<p>'+(byKind?'':'<small>'+topics[kind]+'</small>')+'<span>'+journalSentence(body)+'</span></p>';
  }
  if(stop<rows.length)html+=btn('journal-more-'+i+'-'+stop,'続きを読む（残り'+(rows.length-stop)+'件）','journalMore');
