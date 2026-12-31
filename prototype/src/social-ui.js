@@ -462,7 +462,7 @@ function socialAction(id){
  if(command==='case')return socialCase(n);
  if(['argue','explain','withdraw','appeal'].includes(command))
   return change(v=>socialRespond(v,n,command),()=>command==='argue'?socialCase(n):
-   socialMenu(({explain:s.social.channels[n].case.kind==='masked'?'説明して投稿を取り下げました。':'見出しを訂正して説明しました。騒ぎが収まってきました。',withdraw:'投稿を非公開にしました。',appeal:'申し立てが認められました。投稿を再開できます。'})[command]));
+   socialMenu(({explain:s.social.channels[n].case.kind==='ordinary'?'前後の様子が伝わりました。投稿は公開中です。':s.social.channels[n].case.kind==='masked'?'説明して投稿を取り下げました。':'見出しを訂正して説明しました。騒ぎが収まってきました。',withdraw:'投稿を非公開にしました。',appeal:'申し立てが認められました。投稿を再開できます。'})[command]));
  if(command==='bait')return change(v=>{socialDraft(v,n).headline=3;return true},edit);
  if(command==='new'&&channelState(s,n))return socialCase(n);
  if(command==='drafts')return socialDrafts();
@@ -618,11 +618,11 @@ function socialCase(i){
  const c=s.social.channels[i]?.case;
  if(!c)return socialMenu();
  const stage=channelState(s,i),p=socialPost(s,c.post);
- const paper=c.kind==='work',masked=c.kind==='masked';
- const why=masked?'「隠してあっても、会社の書類を載せていいの？」':paper?'「社外秘の資料がそのまま写っています」':'「衝撃の展開って、どこ？」「最後まで見たのに……」';
+ const paper=c.kind==='work',masked=c.kind==='masked',ordinary=c.kind==='ordinary';
+ const why=ordinary?'「猫、嫌がってない？」「この前後の様子も気になる」':masked?'「隠してあっても、会社の書類を載せていいの？」':paper?'「社外秘の資料がそのまま写っています」':'「衝撃の展開って、どこ？」「最後まで見たのに……」';
  const first=stage==='fire';
- const body=first?(masked?'<p>依頼票の撮影に批判が集まっています。どうする？</p>':'<p>大げさな見出しに批判が集まっています。どうする？</p>')+
-  socialButton('explain-'+i,masked?'事情を説明して取り下げる':'見出しを直して説明する','mint')+socialButton('withdraw-'+i,'非公開にする')+
+ const body=first?(ordinary?'<p>一場面だけが広まり、心配の声から議論が広がっています。</p>':masked?'<p>依頼票の撮影に批判が集まっています。どうする？</p>':'<p>大げさな見出しに批判が集まっています。どうする？</p>')+
+  socialButton('explain-'+i,ordinary?'前後の様子を説明する':masked?'事情を説明して取り下げる':'見出しを直して説明する','mint')+socialButton('withdraw-'+i,'非公開にする')+
   '<small>強く言い返すと、投稿を停止される恐れがあります。</small>'+socialButton('argue-'+i,'「見たのはそっちでしょ」と反論'):
   stage==='time'||stage==='ban'?'<p>炎上を受け、運営が投稿を非公開にしました。'+(paper?'社外秘の公開':'反論による騒ぎの拡大')+'が理由です。他の媒体は使えます。</p>'+
    (stage==='time'?'<p>３日間の投稿停止です。再び処分を受けるとアカウントが凍結されます。</p>':

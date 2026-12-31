@@ -590,7 +590,7 @@ GitHub Pages は **`gerupon-lgtm/sikumilab-tests` の `gh-pages` ブランチ直
 
 本番の固定URLは [HTML](https://cat-slave.sikumilab.com/guide.html) と [PDF](https://cat-slave.sikumilab.com/guide.pdf)。LPからはHTMLを推奨。原本は prototype/guide/ に置き、build.py で dist/ 直下へ両方コピーする。タイトルとガイド内のリンクは相対指定で、検証室からは検証室へ戻る。ガイドはオンライン閲覧用で、ゲームのオフライン用キャッシュには含めない。
 
-本番の Cloudflare Worker「cat-slave」は guide.html と guide.pdf の２パスを許可済み。中身の更新で Worker の再配布は不要。ファイル名を変える場合は配信許可とリンクを併せて確認する。tools/check-pages.cjs は本番・検証室それぞれでタイトルのリンクと両ファイルの一致を検査する。
+本番の Cloudflare Worker「cat-slave」は guide.html、guide.pdf、bonus 配下の index・nyasa・sns・work・life の各 HTML を許可済み。中身の更新で Worker の再配布は不要。ファイル名を変える場合は配信許可とリンクを併せて確認する。tools/check-pages.cjs は本番・検証室それぞれでタイトルのリンクと両ファイルの一致を検査する。
 
 ### 配布物を準備する
 

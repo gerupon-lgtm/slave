@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.139.0'
+version = '0.139.1'
 karuta_version = '0.11.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')

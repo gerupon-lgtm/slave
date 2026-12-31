@@ -134,7 +134,7 @@ const socialRisk=d=>hasRequest(d)&&!d.hidden?'work':d.headline===3?'bait':'';
 // Exposure is per account, measured before the post earns any followers.
 function socialFireChance(kind,followers){
  const reach=Math.min(1,Math.log10(1+followers/100)/4);
- return kind==='work'?1:kind==='bait' ? .08+.52*reach:kind==='masked' ? .02+.18*reach:0;
+ return kind==='work'?1:kind==='bait' ? .08+.52*reach:kind==='masked' ? .02+.18*reach:kind==='ordinary' ? .0005+.0095*reach:0;
 }
 function channelState(v,i){
  const c=v.social?.channels[i]?.case;
@@ -170,6 +170,8 @@ function socialRespond(v,i,action){
   if(action==='withdraw')return socialVisibility(v,p.id,'private');
   if(c.kind==='masked'){
    socialVisibility(v,p.id,'private');
+  }else if(c.kind==='ordinary'){
+   p.comment='前後の様子まで教えてくれてありがとう。安心しました。';
   }else{p.headline=0;p.comment='説明ありがとう。やっと話がつながった。'}
   c.stage='closed';
  }
@@ -386,7 +388,7 @@ function socialPublish(v,id,roll=Math.random,choice,accepted=false){
  if(!d||d.left||!socialReady(v,d)||!socialAvailable(v)||socialDuplicate(v,d))return false;
  const explicit=socialRisk(d);
  if(channelState(v,d.channel)||explicit&&!accepted)return false;
- const hazard=explicit||(hasRequest(d)&&d.hidden?'masked':'');
+ const hazard=explicit||(hasRequest(d)&&d.hidden?'masked':'ordinary');
  const risk=hazard&&(hazard==='work'||roll()<socialFireChance(hazard,a.channels[d.channel].followers))?hazard:'';
  const i=d.channel,c=a.channels[i],parts=socialParts(v,d),first=parts[0],last=parts.at(-1);
  const live=socialPublic(v,i),recent=live.slice(-3);
@@ -407,8 +409,8 @@ function socialPublish(v,id,roll=Math.random,choice,accepted=false){
  if(d.refs.some(ref=>ref[0]==='o')&&!offerPublish(v,p))return false;
  a.posts.push(p);a.drafts.splice(a.drafts.indexOf(d),1);
  if(risk){
-  p.comment=risk==='masked'?'隠してあっても、会社の書類を載せていいの？':risk==='work'?'これ、社外秘って書いてありますよ。':'衝撃の展開、どこ？　最後まで見たのに。';
-  p.plan=risk==='work'?[32,32,32,32,32]:[80,250,350,400,450];
+  p.comment=risk==='ordinary'?'この一場面だけだと、猫が嫌がっていないか心配です。':risk==='masked'?'隠してあっても、会社の書類を載せていいの？':risk==='work'?'これ、社外秘って書いてありますよ。':'衝撃の展開、どこ？　最後まで見たのに。';
+  if(risk!=='ordinary')p.plan=risk==='work'?[32,32,32,32,32]:[80,250,350,400,450];
  }
  socialLocks(v);socialGain(v,p,p.plan[0],a.date);
  if(risk)socialIncident(v,p,risk);
@@ -426,7 +428,7 @@ function socialVisibility(v,id,action){
  if(action!=='deleted'&&!(action==='private'&&p.status==='public'))return false;
  const incident=a.channels[p.channel].case;
  if(incident?.post===id&&incident.stage==='fire'){
-  incident.stage='closed';p.headline=0;
+  incident.stage='closed';if(p.headline===3)p.headline=0;
  }
  p.status=action;
  for(const r of [a.pending,a.report])if(r?.comment===p.comment)r.comment='';
@@ -617,9 +619,9 @@ function validSocial(v){
   if(Object.hasOwn(c,'case')){
    const r=c.case;
    if(!fields(r,['post','kind','stage','strikes','until'])||!nat(r.post,1)||!nat(r.until)||
-      !nat(r.strikes,0,2)||!['bait','work','masked'].includes(r.kind)||!['fire','time','ban','closed'].includes(r.stage))return false;
+      !nat(r.strikes,0,2)||!['bait','work','masked','ordinary'].includes(r.kind)||!['fire','time','ban','closed'].includes(r.stage))return false;
    const p=socialPost(v,r.post);
-   if(!p||p.channel!==i||(r.stage==='fire'&&(p.status!=='public'||(r.kind==='masked'?!p.hidden||!hasRequest(p):p.headline!==3||r.kind!=='bait')))||
+   if(!p||p.channel!==i||(r.stage==='fire'&&(p.status!=='public'||(r.kind==='ordinary'?hasRequest(p)||p.headline===3:r.kind==='masked'?!p.hidden||!hasRequest(p):p.headline!==3||r.kind!=='bait')))||
       (r.stage==='time'||r.stage==='ban'?(r.strikes!==(r.stage==='time'?1:2)||r.until!==p.day+(r.stage==='time'?3:7)&&r.kind==='work'):r.until!==0))return false;
   }
   for(const [k,g] of c.awards.entries()){

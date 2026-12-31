@@ -58,9 +58,22 @@ function verify(){
  // A disputed headline is opt-in. Only the affected account is suspended.
  {
   const v=game();
-  for(const kind of ['masked','bait']){
+  for(const kind of ['ordinary','masked','bait']){
    const chance=n=>socialFireChance(kind,n);
    assert(chance(0)>0&&chance(0)<chance(1000)&&chance(1000)<chance(100000)&&chance(100000)<chance(1000000));
+  }
+  for(const i of [0,1,2,3]){
+   const cat=game();
+   if(i===1)capture(cat);
+   const post=publish(cat,i,'rest',()=>.0001);
+   assert.equal(channelState(cat,i),'fire');
+   assert.equal(cat.social.channels[i].case.kind,'ordinary');
+   assert(validSocial(cat));
+   const quiet=copy(cat);
+   assert(socialRespond(quiet,i,'withdraw'));
+   assert.equal(socialPost(quiet,post.id).status,'private');
+   assert(socialRespond(cat,i,'explain'));assert.equal(post.status,'public');
+   assert(!channelState(cat,i));assert(validSocial(cat));
   }
   function dispute(action){
    capture(v,action);

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
-async function check(browser,crop){
+async function check(browser,crop,ordinary=false){
  const page=await browser.newPage({viewport:{width:412,height:784},isMobile:true,hasTouch:true,locale:'ja-JP',
   reducedMotion:'reduce',serviceWorkers:'block'});
  const errors=[];
@@ -118,7 +118,17 @@ async function check(browser,crop){
  assert.deepEqual(diff,[true,crop,false],'bubble, owner, cat');
  const frame=()=>page.evaluate(()=>$('socialFrame0').toDataURL());
  const preview=await frame();
+ // Force the rare response in a dedicated run. Keep layout checks deterministic.
+ await page.evaluate(fire=>{Math.random=()=>fire ? .0001 : .6},ordinary);
  await tap('social-publish-1');
+ if(ordinary){
+  await page.waitForFunction(()=>channelState(s,0)==='fire');
+  await snap('ordinary');
+  await tap('social-explain-0');
+  await page.waitForFunction(()=>!channelState(s,0));
+  assert(await page.evaluate(()=>valid(s)&&s.social.posts[0].status==='public'&&save(true)));
+  assert.deepEqual(errors,[]);await page.close();console.log('PASS ordinary explanation');return;
+ }
  assert.deepEqual(await page.evaluate(()=>[s.social.posts.length,s.social.drafts.length,s.social.posts[0].hidden,s.clock,workInfo(s).remaining]),[1,0,crop,start,170]);
  assert.equal(await frame(),preview,'receipt');
  await fits('social-post-1',true);
@@ -221,5 +231,5 @@ async function check(browser,crop){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
- try{await check(browser,false);await check(browser,true)}finally{await browser.close()}
+ try{await check(browser,true,true);await check(browser,false);await check(browser,true)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
