@@ -12,11 +12,16 @@ const tvFilms=[
  ['孤独のニャルメ','ごちそうを前に、いつものカリカリを頼む。'],
  ['逃げるは恥だが猫がいる','契約結婚の条件は、掃除機を止めること。'],
  ['科捜研の猫','「この足跡……」鑑定結果は本人と一致。'],
- ['下僕ロケット','第１話　町工場の夢が、空へ。',20]
+ ['下僕ロケット','第１話　町工場の夢が、空へ。',20],
+ ['バック・トゥ・ザ・ニャーニャー','はかせ「戻るのは、ごはんの５分前でいいかね？」'],
+ ['必殺仕事猫','今宵の仕事は、障子にひと穴。'],
+ ['ねこ黄門','この肉球が目に入らぬか。'],
+ ['私は猫になりたい','あの子のいる家に、帰りたい。']
 ];
-let tvSheet,tvPixels;
+let tvSheet,tvPixels,tvSpecial;
 function tvTile(i){
  if(!tvSheet){
+  tvSpecial=new Image();tvSpecial.src='data:image/webp;base64,@TV_SPECIAL@';
   tvSheet=new Image();
   tvSheet.src='data:image/webp;base64,@TV_SHEET@';
  }
@@ -43,7 +48,7 @@ function tvSchedule(v,a,u){
  const id=(channel-1+(a.day-1)*5+(a.phase==='evening'?7:0))%tvFilms.length;
  const [title,line,logo]=tvFilms[id],final=id===12&&time>=4;
  return {title,caption:final?'最終話　選ばれたのは、段ボール。':line,
-  tile:time<1.6&&logo!==undefined?logo:id===12&&!final?13:id,time};
+  tile:id>=13?id+8:time<1.6&&logo!==undefined?logo:id===12&&!final?13:id,time};
 }
 function holidayTV(v,a,t){
  const show=tvSchedule(v,a,holidayView(a));
@@ -160,7 +165,44 @@ function tvSpot(cm,u){
 }
 
 // Keep the broadcast clock independent of the room. Coordinates are native TV pixels.
+// Additional films occupy their own strip. Keep the existing logos and
+// coat-specific shots at their original indices.
+function tvPremiere(i,time){
+ if(!tvSpecial)tvTile(0);
+ if(!tvSpecial.naturalWidth)return;
+ const t=Math.floor(time*18)/18;
+ g.save();g.scale(.5,.5);
+ const shot=(row,zoom=1)=>{
+  const w=Math.round(308*zoom),h=Math.round(120*zoom);
+  g.drawImage(tvSpecial,0,row*120,308,120,Math.round((308-w)/2),120-h,w,h);
+ };
+ if(i===21){
+  shot(0);
+  // The actual visitor, including his blinking frame.
+  g.save();g.translate(48,120);g.scale(1.48,1.48);
+  guestSprite({visit:{i:7,t:t+2}},0,0);g.restore();
+  for(let k=0;k<10;k++){
+   const f=(t*1.4+k*.31)%1;
+   r(146-54*f,70+k*5,2+f*7,2,k%2?'#ffe77f':'#fff8dd');
+  }
+ }else if(i===24){
+  shot(4);
+  for(let k=0;k<17;k++){
+   const a=Math.sin(t*2+k*7);
+   if(a>0)r(192+(k*47)%108,75+(k*13)%39,2+4*a,1,'#fffce7');
+  }
+ }else{
+  const seal=i===23,zoom=1+(seal?.095:.047)*(1-Math.cos(Math.min(1,t/2.4)*Math.PI))/2;
+  shot(i-21,zoom);
+  const x=Math.round(154+((seal?109:139)-154)*zoom);
+  const y=Math.round(120+((seal?36:19)-120)*zoom);
+  const size=Math.max(0,Math.round(10*Math.cos(t*4)));
+  if(size){r(x-size,y,size*2,2,'#fff6b2');r(x,y-size,2,size*2,'#fff');}
+ }
+ g.restore();
+}
 function tvMotion(i,time){
+ if(i>=21)return tvPremiere(i,time);
  if(i>=18&&i<=20){
   // Fade title cards in place without a moving glint.
   const f=Math.min(1,Math.max(0,time/(i===19?1.2:.7)));

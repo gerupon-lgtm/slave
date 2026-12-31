@@ -27,9 +27,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    if(process.env.TV_SHOTS)fs.writeFileSync(path.join(process.env.TV_SHOTS,mode+'.png'),Buffer.from(data.shot.split(',')[1],'base64'));
    return data;
   };
-  const clock=await p.evaluate(()=>s.clock);
+  const clock=await p.evaluate(()=>{mealPlan(s).next=s.clock+14400;return s.clock});
   for(const mode of ['watch','wash','block','lap','roam','rest','remote'])assert.equal((await plot(mode)).mode,mode);
-  assert.equal(await p.evaluate(()=>s.clock),clock);
+  assert(await p.evaluate(()=>s.clock)>clock);
   for(const game of ['wand','ball','karuta']){
    if(game==='karuta')await p.evaluate(()=>{s.diary.games=['karuta']});
    const state=await plot(game);

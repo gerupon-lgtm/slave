@@ -10,6 +10,9 @@ function financeCommit(change,errorMenu='financeError'){
   return false;
  }
  for(const k of Object.keys(s))if(!Object.hasOwn(draft,k))delete s[k];
+ if(typeof holidayViews!=='undefined'&&s.holidayPlay?.hobby==='tv'&&holidayActive(s)&&
+    draft.holidayPlay?.hobby==='tv'&&draft.day===s.day&&holidayActive(draft))
+  holidayViews.set(draft.holidayPlay,holidayView(s.holidayPlay));
  Object.assign(s,draft);
  return true;
 }

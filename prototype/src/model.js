@@ -1681,6 +1681,14 @@ function tryKaruta(v,random=Math.random){
  roomPhase(v.life,'findKaruta');
  return true;
 }
+function requestFood(v,p){
+ ensureNature(v);
+ const level=p.tries++%5,active=v.nature==='playful',careful=v.nature==='sensitive';
+ p.asking=true;
+ // Pause between visits. A shy cat retreats for longer after looking up.
+ p.next=v.clock+(active?(level===4?2400:780):careful?(level%2?3360:2100):2400);
+ return {level,active,careful};
+}
 function tickPace(v){
  if(pendingDeliveries(v).length||v.life.cartonLeft)return;
  const h=v.house;
@@ -1692,11 +1700,7 @@ function tickPace(v){
   if(h.extraFood){
    h.extraFood--;anotherMeal(v);note(v,'器に残っていたごはんを食べ始めた。');return;
   }
-  ensureNature(v);
-  const level=p.tries++%5,active=v.nature==='playful',careful=v.nature==='sensitive';
-  p.asking=true;
-  // Pause between visits. A shy cat retreats for longer after looking up.
-  p.next=v.clock+(active?(level===4?2400:780):careful?(level%2?3360:2100):2400);
+  const {level,active,careful}=requestFood(v,p);
   if(active&&(level>=2||level===1&&Math.random()<.45)){
    v.holding=level<=2?3:5;
    note(v,level<=2?'ごはんを待ちきれず、足もとまで呼びに来た。':'ごはんの時間。足もとにまとわりついている。');

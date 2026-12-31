@@ -26,7 +26,8 @@ function prepareMorning(goToOffice,count){
   // The second game day is eligible for an at-home photo. Let the live
   // work clock deliver it, just as it does for the office sample.
   const restMorning=morningTrial.holiday&&morningTrial.hobby==='morning';
-  if(homePhoto||restMorning){s.day=2;s.clock+=86400;s.diary.mornings=1}
+  const tvMail=morningTrial.holiday&&morningTrial.hobby==='tv'&&new URLSearchParams(location.search).get('sample')==='tv';
+  if(homePhoto||restMorning||tvMail){s.day=2;s.clock+=86400;s.diary.mornings=1}
   if(restMorning){s.cat={...bowl};s.prior='stayed';roomFeed().morning=true}
   const preset=restMorning&&({winter:'2026-12-11',summer:'2026-07-10',spring:'2027-03-31',top:'2026-12-11'})[morningTrial.season];
   if(!chooseStart(s,preset||(morningTrial.holiday?'2026-04-11':homePhoto?'2026-04-05':'2026-04-06')))throw Error('date');
@@ -68,12 +69,14 @@ function prepareMorning(goToOffice,count){
   if(morningTrial.holiday&&!restMorning){
    Object.assign(s,{age:20,greeting:4,meal:'done',outcome:'stayed',remaining:0});
    roomFeed().morning=true;restCat(s,100);
+   if(tvMail)ensureGuests(s).seed=28; // Quiet day for this temporary TV sample.
    const a=holidayChoose(s,()=>0);
    if(['read','tv','puzzle','plane','sketch','stretch','song','photo'].includes(morningTrial.hobby))a.hobby=morningTrial.hobby;
    // A fixed page for testing the round-trip without changing the random books.
    a.book=a.hobby==='read'&&new URLSearchParams(location.search).get('book')==='rent'?3:4;
    a.mess=a.hobby==='read'&&a.book===4;
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
+   if(tvMail){workAdvance(s,1014);mealPlan(s).next=s.clock+540;tvCompanion(holidayView(a)).quiet=24}
   }
   // The navigation sample uses this tab's temporary home, never a real save.
   const sample=morningTrial.sample==='journal';

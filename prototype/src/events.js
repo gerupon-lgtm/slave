@@ -663,7 +663,9 @@ function loop(now){
   }
   if(typeof tvResume==='function')tvResume(s);
   if(typeof holidayFrame==='function'&&holidayActive(s)){
-   holidayFrame(dt);syncMusic();drawLive(now);hud();requestAnimationFrame(loop);return;
+   holidayFrame(dt);
+   if(s.holidayPlay.hobby==='tv'&&now-savedAt>2500){save();savedAt=now}
+   syncMusic();drawLive(now);hud();requestAnimationFrame(loop);return;
   }
   if((livingDay||trial&&currentCheck?.id.startsWith('job-'))&&typeof workFrame==='function'&&workFrame(dt)){
    if(typeof salesPlaying!=='undefined'&&salesPlaying){last=0;requestAnimationFrame(loop);return}

@@ -229,6 +229,7 @@ function drawTVCompanion(v,u){
  const right=mode==='offer'&&!moving?(c.left<1.6?!c.faceRight:c.faceRight):c.right;
  shadow(x,y,25*lifeSize(v),5);
  cat(x,y,frame,roomCatScale,right);
+ if(mode==='hungry'&&!moving)bubble('にゃ〜',x,y-63);
  if(mode==='offer'){
   g.save();if(right){g.translate(2*x,0);g.scale(-1,1)}
   holidayObject(c.item,x,y,frame);g.restore();

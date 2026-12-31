@@ -37,6 +37,8 @@ function holidayFrame(dt){
   delete u.meowAt;touchSound('meow');
  }
  if(a.hobby!=='tv')return;
+ tvClock(s,a,u,dt);
+ if(!holidayActive(s))return;
  tvPetTick(s,u,dt);
  const dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
  const dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
@@ -144,6 +146,7 @@ function holidayAction(id){
  }
  if(!holidayActive(s)||popup.open)return;
  const a=s.holidayPlay;
+ if(id==='tv-food'&&a.hobby==='tv')return tvFeed(a,holidayView(a));
  if(id==='tv-play'&&a.hobby==='tv')return tvAccept(a,holidayView(a));
  if(id==='try'){
   const u=holidayView(a);
@@ -211,6 +214,7 @@ function holidayPointer(e,kind){
   if(a.hobby==='tv'){
    const c=tvCompanion(u);
    const near=Math.hypot(c.x-pt.x,c.y-16-pt.y)<32;
+   if(Math.hypot(pt.x-54,pt.y-149)<22||near&&c.mode==='hungry')return tvFeed(a,u);
    const prop=c.item==='wand'&&Math.hypot(c.x+(c.faceRight?39:-39)-pt.x,c.y-11-pt.y)<24;
    if(tvOffer(u)&&(near||prop||Math.hypot(c.x-pt.x,c.y-70-pt.y)<28))return tvAccept(a,u);
    if(pt.x>=191&&pt.x<349&&pt.y>=11&&pt.y<96){
@@ -244,6 +248,7 @@ function holidayText(v,a,u){
  if(a.invite&&noon)return 'あれ？　'+v.name+'が'+({ball:'ボール',karuta:'絵札',dojo:'しおり',puzzle:'ピース',plane:'翼'})[a.invite]+'をくわえてきた。';
  if(a.hobby==='tv'){
   const c=u.pet;
+  if(c?.mode==='hungry')return c.goal?'器のほうへ、とことこ。':v.name+'が器の前で、じーっ。';
   if(tvOffer(u))return c.left<1.6?'……。':v.name+'が'+({wand:'猫じゃらし',ball:'ボール',karuta:'絵札'})[c.item]+'を持ってきた。';
   if(c?.mode==='remote'&&!c.goal)return 'あっ、今いいところだったのに。';
   if(c?.mode==='block'&&!c.goal)return 'そこ、見えないんだけど。';
@@ -268,7 +273,7 @@ function holidayHud(){
  const clean=a.phase==='tidy',done=a.phase==='done',mess=a.phase==='evening'&&a.mess;
  const label=clean||done?'お片づけ　'+[1,2,4].filter(bit=>a.tidy&bit).length+' / 3':
   (noon?'お昼':'夕方')+'　'+holidayNames[a.hobby];
- $('topControls').inert=true;$('camera').disabled=false;
+ $('topControls').inert=a.hobby!=='tv';$('camera').disabled=false;
  $('skipGuide').hidden=$('reviewInvite').hidden=true;
  $('roomTools').hidden=$('ribbon').hidden=true;
  $('transferToast').hidden=$('bonusToast').hidden=$('albumToast').hidden=true;
@@ -278,7 +283,7 @@ function holidayHud(){
  if(changed){say.textContent=message;fitCaption(say)}
  panel.inert=false;panel.style.opacity='1';
  const busy=noon&&holidayBusy(a,u);
- const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase,tvOffer(u)].join();
+ const key=['holiday',label,a.page,a.invite,u.pick,a.tidy,a.phase,tvOffer(u),a.hobby==='tv'&&asksForSeconds(s)].join();
  // A reply only changes the hobby button. Keep the other touch targets
  // connected even if a fingertip is down when the animation ends.
  const trying=noon&&!a.invite&&holidayPastimes[a.hobby];
@@ -297,6 +302,7 @@ function holidayHud(){
  const button=(id,text,style='')=>btn('holiday-'+id,text,style);
  let extra='';
  if(tvOffer(u))extra=button('tv-play',holidayInvites[tvOffer(u)]||'猫じゃらしで遊ぶ','mint');
+
  else if(clean)extra=button('pick',u.pick<0?'１つ持つ':'元に戻す','mint');
  else if(done)extra=button('accept','パズルを始める','mint');
  else if(mess)extra=button('clean','自分で片づける','mint');
@@ -307,13 +313,49 @@ function holidayHud(){
   if(noon&&a.page==='page')extra=button('read','続きを読む','mint');
   else if(title)extra=button('more',title,'mint');
  }else if(!noon&&['photo','tv'].includes(a.hobby))extra=button('more','SNSを見る','mint');
+ if(a.hobby==='tv'&&asksForSeconds(s))extra=button('tv-food','ごはんを用意する','mint')+extra;
  panel.innerHTML='<div class="holidayHeading">'+label+'</div>'+
   (extra?row(extra):'')+
   row(noon?button('next','夕方まで進む',extra?'':'sun'):'',button('room',clean||mess?'おまかせ':'部屋に戻る'));
  if(trying&&busy)panel.querySelector('[data-act="holiday-try"]').disabled=true;
 }
-// A TV companion lives only in the viewing session. It never advances the
-// household clock, consumes a regular room invitation or writes a room pose.
+// The TV supplies the cat pose. Keep one wall clock, without a second room AI.
+function tvClock(v,a,u,dt){
+ advanceWallTime(v,dt);v.age+=dt;v.catTime+=dt;v.cue=Math.max(0,v.cue-dt);
+ const minute=workClock(v),c=tvCompanion(u),p=mealPlan(v);
+ if(a.phase==='noon'&&minute>=1020){
+  a.phase='evening';a.evening=true;u.tvOffset=-u.t;
+  holidayTelecast(v,holidayFeature(v));note(v,holidayMemory(a));save();
+ }
+ // A paw stamp sometimes arrives from the other end of the same room.
+ const seed=((v.guests?.seed||0)^Math.imul(v.day,0x45d9f3b))>>>0;
+ if(u.t>=3&&v.day>1&&v.day%4===2&&minute>=765+seed%91&&minute<1020&&
+    !v.inbox?.pending&&(!v.inbox?.lastAuto||v.day-v.inbox.lastAuto>=2)){
+  inboxState(v).lastAuto=v.day;catNote(v,'paw','肉球スタンプ');save();
+ }
+ if(c.mode==='fetch'||c.mode==='offer'||c.mode==='hungry'||u.t<4)return;
+ if(v.clock>=p.next){
+  if(v.house.extraFood){
+   tvMealBreak(a,u);v.house.extraFood--;anotherMeal(v);
+   note(v,'器に残っていたごはんを食べ始めた。');save();return;
+  }
+  requestFood(v,p);u.asked=false;
+ }
+ if(asksForSeconds(v)&&!u.asked){
+  u.asked=true;tvPlan(v,u,'hungry');
+ }
+}
+function tvMealBreak(a,u){
+ tvPlayBack.set(s,{a,phase:a.phase,standing:true,u,day:s.day,clock:s.clock,meal:true});
+ if(!a.standing)s.p={...tvSeat};
+ holidayExit();
+}
+function tvFeed(a,u){
+ const c=tvCompanion(u);
+ Object.assign(s.cat,{x:c.x,y:c.y});
+ tvMealBreak(a,u);activate('food','dish');save();hud();
+}
+// The companion belongs only to the current viewing session.
 function tvCompanion(u){
  return u.pet??={x:296,y:240,mode:'approach',left:0,quiet:10,age:0,last:''};
 }
@@ -338,7 +380,7 @@ function tvPlan(v,u,mode){
  const player=v.holidayPlay.standing?v.p:tvSeat;
  const spot=seasonalSpot(v);
  const targets={
-  watch:[202,240],wash:[203,215],roam:[52,150],rest:[227,265],
+  hungry:[bowl.x+10,bowl.y+13],watch:[202,240],wash:[203,215],roam:[52,150],rest:[227,265],
   block:[254,109],remote:[163,257],lap:[128,230],warm:[spot.x,spot.y+42],
   fetch:mode==='wand'&&wandOnFloor(v)?[clamp(v.life.wand.x+16,40,326),clamp(v.life.wand.y+17,126,290)]:[311,188],retreat:[296,191]
  };
@@ -365,6 +407,7 @@ function tvPetTick(v,u,dt){
   if(c.mode==='fetch'){
    const item=c.item;tvPlan(v,u,'offer');c.item=item;c.right=c.goal.x>c.x;return;
   }
+  if(c.mode==='hungry'){c.right=false;touchSound('meow');c.left=10;return}
   if(c.mode==='remote'){tvNextChannel(u);touchSound('meow')}
   if(c.mode==='offer'){touchSound('meow');c.left=13;return}
   c.left=c.mode==='remote'?1.6:c.mode==='block'?3.6:4+Math.random()*6;
@@ -403,9 +446,16 @@ function tvAccept(a,u){
 function tvResume(v){
  const back=tvPlayBack.get(v);
  if(!back||v.scene!=='room'||v.flow||popup.open)return;
+ if(back.meal&&v.day===back.day&&v.holidayPlay===back.a&&
+    (v.action==='food'||mealInProgress(v)))return;
  tvPlayBack.delete(v);
  const {a,phase,standing,u,day,clock}=back;
  if(v.holidayPlay!==a||day!==v.day||v.clock<clock||a.phase||v.visit||v.quiz||v.relocation||v.thrill||v.chore||v.quizInvite||v.guests?.bell||!freeRoom(v))return;
+ if(back.meal){
+  delete u.destination;
+  Object.assign(tvCompanion(u),{x:v.cat.x,y:v.cat.y,quiet:15});
+  tvPlan(v,u,'wash');
+ }
  a.phase=phase;if(standing)a.standing=true;
  holidayViews.set(a,u);lastPanel='';save();
 }

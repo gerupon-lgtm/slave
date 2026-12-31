@@ -205,7 +205,7 @@ function letterRoomClear(){
   !press&&!pendingTap&&!signalDown&&!s.intro&&s.scene==='room'&&!s.flow&&!s.action&&!s.visit&&!s.chore&&!s.match&&!s.clip&&
   !s.relocation&&!s.thrill&&!s.quiz&&!s.quizInvite&&!s.guests?.bell&&
   (desk||!s.diary.stamp&&!s.diary.discovery&&!s.house.reply)&&
-  !mealInProgress(s)&&!holidayMorning(s)&&!holidayActive(s)&&!hasPackage(s,'bell')&&!salesPlaying&&
+  !mealInProgress(s)&&!holidayMorning(s)&&(!holidayActive(s)||s.holidayPlay.hobby==='tv')&&!hasPackage(s,'bell')&&!salesPlaying&&
   !s.work?.desk?.watching&&!s.target&&!$('topControls').inert&&
   !$('phoneTool').disabled&&!['bonusToast','transferToast','albumToast'].some(key=>$(key)&&!$(key).hidden);
 }
@@ -345,7 +345,7 @@ function letterFrame(now){
  if(!waitingLetter||liveLetter)return;
  const m=box.items.find(m=>m.seq===waitingLetter);
  if(!m||m.read||m.day<s.day-1||m.day<s.day&&!bulletinMedia.includes(m.source)){waitingLetter=0;return}
- if(now<quietUntil||!letterRoomClear()||now<until||!workDesk(s)&&roomFeed().queue.length)return;
+ if(now<quietUntil||!letterRoomClear()||now<until||!workDesk(s)&&!holidayActive(s)&&roomFeed().queue.length)return;
  waitingLetter=0;quietUntil=now+7000;
  showLetterBanner(m,now);
 }
