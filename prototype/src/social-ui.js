@@ -35,17 +35,17 @@ function socialCaptureLink(){
 }
 function socialMenu(message='',firstVisit=false){
  const a=s.social,available=socialAvailable(s);
- const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><span>'+m.minutes+'分</span>'+
+ const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><span>'+m.minutes+'分</span>'+
   '<small>'+m.format+'　・　'+socialNumber(a.channels[i].followers)+'人</small>','socialChoice')).join('');
  const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
   (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
  const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
  if(!trial&&s.gameStart||typeof phoneSheet!=='undefined'&&phoneSheet?.owner===s){
   const topic=s.inbox?.items.findLast(m=>m.data?.kind==='trend'&&!m.data.peer&&socialWeek(gameDate(s,m.day))===socialWeek(a.date));
-  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>',
+  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>',
    topic?.data.channel===i?'weeklyChannel':'')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
-   socialCounter(s)+socialNotice(message)+
+   socialCounter(s)+socialNotice(message)+socialDeskLinks()+
    (typeof bulletinLatest==='function'?bulletinLatest():'')+
    (available?'':'<small>明日以降の投稿を準備できます。</small>')+
    '<div class="socialGrid">'+items+'</div>'+
@@ -57,7 +57,7 @@ function socialMenu(message='',firstVisit=false){
    row(socialButton('drafts','下書き　'+a.drafts.length),socialButton('posts-0','投稿と反響','mint'))+
    row(socialButton('profile','プロフィール'),socialButton('more','お仕事・特典'))+'</section>',socialMenu);
  }
- socialPage('ゲーム内SNS',socialCounter(s)+socialNotice(message)+
+ socialPage('ゲーム内SNS',socialCounter(s)+socialNotice(message)+socialDeskLinks()+
   '<div class="socialId"><b>'+esc(socialName(s))+'</b><small>今週の話題　'+socialTopics[socialTrend(a.date)]+'</small></div>'+
   row(socialButton('profile','プロフィール'),socialButton('posts-0','投稿と反響','mint'))+
   btn('cash-reports','反響と入金を見る')+
@@ -75,7 +75,7 @@ function socialProfile(){
  const a=s.social;
  const cards=a.channels.map((c,i)=>{
   const hits=socialPublic(s,i).filter(p=>p.views>=10000).length;
-  return socialBox('<h3>'+socialSite(i)+'</h3><b>'+socialNumber(c.followers)+'人</b>　１万ビュー以上 '+hits+'本'+
+  return socialBox('<h3>'+socialBrand(i)+socialSite(i)+'</h3><b>'+socialNumber(c.followers)+'人</b>　１万ビュー以上 '+hits+'本'+
    (c.certified?'<p class="socialGold">'+c.certified+'　インフルエンサー認定</p>':'')+
    (c.nickname?'<small>常連が「下僕さん」と呼ぶようになりました。</small>':''));
  }).join('');
@@ -103,7 +103,7 @@ function socialCropStyle(x,f){
 function socialStrip(d,parts){
  return '<div class="socialStrip'+(parts.length===1?' single':'')+'">'+parts.map((x,i)=>{
   const clip=x.video&&d.channel>=2,f=clip?x.frames[Math.floor((x.frames.length-1)*[0,.5,.86][d.focus])]:x.frames.at(-1);
-  const cover=d.hidden?' class="socialCrop" style="'+socialCropStyle(x,f)+'"':'';
+  const cover=d.hidden&&x.ref[0]!=='j'?' class="socialCrop" style="'+socialCropStyle(x,f)+'"':'';
   const id='socialFrame'+i;
   const canvas=x.ref[0]==='w'?watchCanvas(x.m,id):x.ref[0]==='o'?offerCanvas(id):
    x.ref[0]==='f'?fanCanvas(x,id):'<canvas id="'+id+'" width="360" height="360" aria-label="'+esc(x.label)+'"></canvas>';
@@ -114,6 +114,7 @@ function socialPaint(d,parts){
  for(const [i,x] of parts.entries()){
   const id='socialFrame'+i,canvas=$(id);
   if(!canvas)continue;
+  if(x.ref[0]==='j'){paintRequest(canvas,x,d.hidden);continue}
   mediaFraming.set(canvas,d.hidden?'crop':'full');
   const video=d.channel>=2&&x.video;
   const offset=video?[0,.5,.86][d.focus]:1;
@@ -210,7 +211,7 @@ function socialEditor(id){
  const controls=parts.map((x,k)=>'<div class="socialScene">'+(parts.length>1?'<strong>'+(k+1)+'　'+esc(x.label)+'</strong>':'')+
   row(x.ref[0]==='o'?'<small>PRの素材</small>':socialButton('pick-'+id+'-'+k+'-0',parts.length===1?'素材を差し替える':'差し替え'),k?socialButton('up-'+id+'-'+k,'↑ 前へ'):'',
    parts.length>1&&x.ref[0]!=='o'?socialButton('cut-'+id+'-'+k,'外す'):'')+'</div>').join('');
- const titles=socialTitles(s,d).map((t,k)=>socialButton('title-'+id+'-'+k,(k===d.headline?'✓ ':'')+esc(t),k===d.headline?'mint':'')).join('');
+ const titles=socialTitles(s,d).slice(0,3).map((t,k)=>socialButton('title-'+id+'-'+k,(k===d.headline?'✓ ':'')+esc(t),k===d.headline?'mint':'')).join('');
  const focus=d.channel<2?'':'<h3>動画の見せ場</h3>'+row(...['冒頭','途中','結末'].map((x,k)=>
   socialButton('focus-'+id+'-'+k,(k===d.focus?'✓ ':'')+x,k===d.focus?'mint':'')));
  const progress=d.left?(available?'自由時間で編集　残り':m.name+'　完成まで')+' <b>'+d.left+'分</b>':
@@ -227,7 +228,7 @@ function socialEditor(id){
   '<div class="socialMake"><p>'+progress+'</p>'+
   socialStrip(d,parts)+'</div>'+controls+
   (parts.length<m.max?socialButton('pick-'+id+'-'+parts.length+'-0','＋ 場面を追加','mint'):'')+
-  '<div class="draftTitles"><h3>見出し</h3>'+titles+'</div>'+focus+
+  '<div class="draftTitles"><h3>見出し</h3>'+titles+(d.refs.some(r=>r[0]==='o')?'':socialButton('bait-'+id,(d.headline===3?'✓ ':'')+socialTitles(s,d)[3],d.headline===3?'mint':'link'))+'</div>'+focus+
   '<div class="draftText"><label for="socialLine">ひと言 <small id="draftLimit" role="status">任意・40文字まで・自動保存</small></label>'+
   '<input type="text" id="socialLine" data-draft-id="'+id+'" autocomplete="off" value="'+esc(d.text)+'">'+
   socialButton('erase-'+id,'下書きを消す','link')+'</div></div>'+
@@ -279,8 +280,9 @@ function socialPicker(id,index,page){
  const d=socialDraft(s,id);
  if(!d)return socialMenu();
  const list=socialSources(s,d.channel),used=socialParts(s,d).map(x=>x.key);
+ if(requestPhoto(s)&&d.channel!==2&&!d.refs.some(r=>r[0]==='o'))list.unshift(socialSource(s,requestPhoto(s)));
  const cards=list.slice(page*6,page*6+6).map(x=>{
-  const label=({w:'撮影素材',p:'今日の一枚',a:'図鑑',f:'ファンの品'}[x.ref[0]])+' ・ '+x.day+'日目　'+(x.video?'動画':'写真');
+  const label=({j:'社外秘',w:'撮影素材',p:'今日の一枚',a:'図鑑',f:'ファンの品'}[x.ref[0]])+' ・ '+x.day+'日目　'+(x.video?'動画':'写真');
   return used.includes(x.key)?'<p>選択中　'+esc(x.label)+'</p>':
    socialButton('choose-'+id+'-'+index+'-'+x.ref,'<b>'+esc(x.label)+'</b><small>'+label+'</small>','socialChoice');
  }).join('');
@@ -301,8 +303,9 @@ function socialPreview(id){
   '<div class="socialSummary"><b>'+esc(socialTitles(s,d)[d.headline])+'</b>'+
   (d.text?'<p>'+esc(d.text)+'</p>':'')+'<small>'+esc(socialName(s))+'</small></div>'+
   '<div class="socialFinish">'+
-  (available?'<div class="row">'+choice(true,socialCropLabel(d,parts))+choice(false,'背景を残す')+'</div>'+
-    privacyLinks(s,d,parts):'<p class="draftReady">明日以降、SNSの「下書き」から<br>'+socialSite(d.channel)+'に投稿できます。</p>')+
+  (available?'<div class="row">'+choice(true,hasRequest(d)?'情報を隠す':socialCropLabel(d,parts))+choice(false,hasRequest(d)?'原本のまま':'背景を残す')+'</div>'+
+    (channelState(s,d.channel)?socialButton('case-'+d.channel,caseLabel(d.channel)):
+     socialRisk(d)&&['confirm','read'].includes(privacyPreview(s,d,parts).kind)?'<small>背景を隠すか、素材を見直してください。</small>':privacyLinks(s,d,parts)):'<p class="draftReady">明日以降、SNSの「下書き」から<br>'+socialSite(d.channel)+'に投稿できます。</p>')+
   '<div class="row">'+socialButton('edit-'+id,'下書きに戻る','link')+(welcomePost?.id===id?welcomeBack('link'):socialBack())+'</div>'+
   btn('back','部屋に戻る','link')+'</div></section>',{back:'social-edit-'+id});
  // On a short phone, the next tap at the same spot can hit Publish.
@@ -335,6 +338,7 @@ function socialPublished(id,message=''){
  const p=socialPost(s,id);
  if(!p||p.status==='deleted')return socialPosts();
  const parts=socialParts(s,p);
+ if(channelState(s,p.channel))return socialCase(p.channel);
  const welcome=welcomePost?.id===id;
  const brag=['うちの子、優勝！','何度見てもかわいい。','やっぱり天才だ。'];
  display('social','<section class="estate social socialFinal socialReceipt">'+heading(socialSite(p.channel))+
@@ -385,7 +389,9 @@ function socialManage(id){
   '<h3>'+esc(socialTitles(s,p)[p.headline])+'</h3>'+
   socialTextField(p)+(p.hidden?'<small>背景を隠しています。</small>':socialButton('crop-'+id,'背景を隠す（元に戻せません）'))+
   '<p>無料で変更できます。非公開の間は反響が止まります。戻しても投稿枠は使いません。</p>'+
-  socialButton((live?'private-':'recheck-')+id,live?'非公開にする':'再公開前に背景を確認')+socialButton('erase-'+id,'作品を削除する','link')+
+  (!live&&channelState(s,p.channel)?socialButton('case-'+p.channel,caseLabel(p.channel)):
+   !live&&socialRisk(p)==='work'?'<small>社外秘の情報を隠してから再公開してください。</small>':
+   socialButton((live?'private-':'recheck-')+id,live?'非公開にする':'再公開前に背景を確認'))+socialButton('erase-'+id,'作品を削除する','link')+
   socialButton('post-'+id,'投稿に戻る','mint')+'</section>',{back:'social-post-'+id});
 }
 
@@ -447,6 +453,18 @@ function socialAction(id){
  const [,command,key,arg,extra,source]=id.split('-'),n=Number(key),k=Number(arg);
  const edit=()=>socialEditor(n),article=()=>socialArticle(n);
  function change(fn,after){if(socialCommit(fn))after()}
+ if(command==='request')return requestCamera();
+ if(command==='shoot'){
+  if(!requestPhoto(s)||s.social.drafts.length>=5)return socialMenu('依頼か下書きの空きを確認してください。');
+  let created;
+  return change(v=>!!(created=socialCreate(v,n,requestPhoto(v))),()=>socialEditor(created));
+ }
+ if(command==='case')return socialCase(n);
+ if(['argue','explain','withdraw','appeal'].includes(command))
+  return change(v=>socialRespond(v,n,command),()=>command==='argue'?socialCase(n):
+   socialMenu(({explain:s.social.channels[n].case.kind==='masked'?'説明して投稿を取り下げました。':'見出しを訂正して説明しました。騒ぎが収まってきました。',withdraw:'投稿を非公開にしました。',appeal:'申し立てが認められました。投稿を再開できます。'})[command]));
+ if(command==='bait')return change(v=>{socialDraft(v,n).headline=3;return true},edit);
+ if(command==='new'&&channelState(s,n))return socialCase(n);
  if(command==='drafts')return socialDrafts();
  if(command==='more')return socialMore();
  if(command==='rates')return socialPage('ビュー報酬の目安','<p>ゲームの翌朝、増えた分だけ入金。額は作品ごとの累計です。</p>'+
@@ -490,7 +508,13 @@ function socialAction(id){
  if(command==='spend')return change(v=>socialSpend(v,n,k,Number(extra)),
   ()=>socialDraft(s,n).left?edit():socialPreview(n));
  if(command==='preview')return socialPreview(n);
- if(command==='publish')return change(v=>socialPublish(v,n),()=>socialPublished(n));
+ if(command==='publish'||command==='confirmrisk'){
+  const d=socialDraft(s,n);
+  if(!d)return socialMenu();
+  if(channelState(s,d.channel))return socialCase(d.channel);
+  if(command==='publish'&&socialRisk(d))return socialWarning(d);
+  return change(v=>socialPublish(v,n,Math.random,undefined,command==='confirmrisk'),()=>socialPublished(n));
+ }
  if(command==='posts')return socialPosts(n);
  if(command==='post')return article();
  if(command==='manage')return socialManage(n);
@@ -540,4 +564,78 @@ function drawSocialAwards(v){
   }
   if(gift.wear==='bite'){r(x+17,y,5,3,ink);r(x+20,y+3,3,3,ink)}
  }
+}
+
+// A work photo is a local still. Redraw from immutable details, including
+// in older posts; masking replaces the print itself, not just a CSS overlay.
+function paintRequest(canvas,x,hidden){
+ const ctx=canvas.getContext('2d'),{job,day,at}=x.m;
+ const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ const line=(text,x,y,size,color='#252743')=>{
+  ctx.fillStyle=color;ctx.font='bold '+size+'px sans-serif';ctx.fillText(text,x,y,280);
+ };
+ rect(0,0,360,360,'#ce8c57');
+ for(let i=0;i<8;i++)rect(0,47*i,360,3,'#a36344');
+ ctx.save();ctx.translate(13,-5);ctx.rotate(.045);
+ rect(36,33,290,310,'#905437');rect(29,26,290,310,'#fff6da');
+ rect(29,26,290,53,'#283258');line('業務依頼票',47,61,27,'white');
+ rect(219,35,86,34,hidden?'#358577':'#b92e40');
+ line(hidden?'加工済':'社外秘',228,60,22,'white');
+ if(!hidden){
+  line(day+'日目　'+workAt(at),49,116,20);
+  line(salesTitles[job],49,163,27);
+  line('取扱　社内限定',49,212,22,'#b92e40');
+  line('管理番号　'+day+'−'+at,49,255,19);
+ }else for(const [i,w] of [168,235,191,215].entries())rect(48,96+i*45,w,23,'#36394b');
+ rect(48,278,243,3,'#bbad98');line('営業部',48,311,20);
+ ctx.restore();
+ const paw=(x,y,r)=>{ctx.fillStyle='#b14538';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
+ paw(264,298,14);for(let k=0;k<4;k++)paw(244+13*k,274+(k===0||k===3?9:0),5);
+}
+function socialBrand(i){
+ return typeof letterIcon==='function'?letterIcon(['nyatter','nyansta','nyacktok','nyatube'][i]):'';
+}
+function socialDeskLinks(){
+ const links=s.social.channels.map((c,i)=>channelState(s,i)?
+  socialButton('case-'+i,socialSite(i)+'　'+caseLabel(i),'sun'):'').join('');
+ return links+(requestPhoto(s)?socialButton('request','仕事の依頼票を撮影する','mint'):'');
+}
+function requestCamera(){
+ const ref=requestPhoto(s);
+ if(!ref)return socialMenu('今日の依頼はまだ届いていません。');
+ const photo=requestSource(s,ref);
+ socialPage('依頼票の撮影','<div class="socialStrip single"><figure><canvas id="jobShot" width="360" height="360"></canvas></figure></div>'+
+  '<p>社外秘です。情報を隠しても、撮影自体が問題になることがあります。</p>'+
+  [0,1,3].map(i=>socialButton('shoot-'+i,socialSite(i)+'　'+socialMedia[i].format)).join('')+
+  '<small>ニャックトックは動画専用です。</small>');
+ paintRequest($('jobShot'),photo,false);
+}
+function caseLabel(i){
+ const c=s.social.channels[i].case;
+ return {fire:'炎上中・対応する',time:'一時BAN　'+c.until+'日目に解除',ban:'アカウントBAN',closed:'対応済み'}[channelState(s,i)]||'利用再開';
+}
+function socialCase(i){
+ const c=s.social.channels[i]?.case;
+ if(!c)return socialMenu();
+ const stage=channelState(s,i),p=socialPost(s,c.post);
+ const paper=c.kind==='work',masked=c.kind==='masked';
+ const why=masked?'「隠してあっても、会社の書類を載せていいの？」':paper?'「社外秘の資料がそのまま写っています」':'「衝撃の展開って、どこ？」「最後まで見たのに……」';
+ const first=stage==='fire';
+ const body=first?(masked?'<p>依頼票の撮影に批判が集まっています。どうする？</p>':'<p>大げさな見出しに批判が集まっています。どうする？</p>')+
+  socialButton('explain-'+i,masked?'事情を説明して取り下げる':'見出しを直して説明する','mint')+socialButton('withdraw-'+i,'非公開にする')+
+  '<small>強く言い返すと、投稿を停止される恐れがあります。</small>'+socialButton('argue-'+i,'「見たのはそっちでしょ」と反論'):
+  stage==='time'||stage==='ban'?'<p>炎上を受け、運営が投稿を非公開にしました。'+(paper?'社外秘の公開':'反論による騒ぎの拡大')+'が理由です。他の媒体は使えます。</p>'+
+   (stage==='time'?'<p>３日間の投稿停止です。再び処分を受けるとアカウントが凍結されます。</p>':
+    '<p>繰り返しのため凍結されました。自動解除はありません。</p>'+
+    (s.day<c.until?'<p>'+c.until+'日目から異議申し立てができます。</p>':socialButton('appeal-'+i,'再発防止を約束し、異議を申し立てる','mint'))):
+   '<p>投稿できるようになりました。公開前にもう一度内容を確認しましょう。</p>';
+ socialPage(socialSite(i),socialBox('<b>'+caseLabel(i)+'</b><p>'+p.day+'日目の投稿に寄せられた声</p>'+why)+body+
+  (p.status==='deleted'?'':socialButton('post-'+p.id,'対象の投稿を見る')));
+}
+function socialWarning(d){
+ const paper=socialRisk(d)==='work';
+ socialPage('公開前の確認',socialBox(paper?'<b>社外秘の文字が読めます。</b><p>勤務が終わっても社外秘です。公開すると投稿停止の対象になります。</p>':
+  '<b>見出しと内容は合っていますか？</b><p>期待をあおる見出しは、見た人の反感を買うことがあります。</p>')+
+  (paper?socialButton('crop-'+d.id,'情報を隠して見直す','mint'):socialButton('edit-'+d.id,'見出しを選び直す','mint'))+
+  socialButton('confirmrisk-'+d.id,'このままゲーム内に投稿する'));
 }

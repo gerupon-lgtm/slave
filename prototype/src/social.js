@@ -1,6 +1,6 @@
 // The audience clock advances once per successful game sleep. Old elapsed counters remain readable.
 const socialMedia=[
- {name:'ニャッター',minutes:10,min:1,max:1,format:'写真１枚とひと言',gifts:['ひと言マグネット','下僕語録の日めくり','名言のれん']},
+ {name:'ニヤッター',minutes:10,min:1,max:1,format:'写真１枚とひと言',gifts:['ひと言マグネット','下僕語録の日めくり','名言のれん']},
  {name:'にゃんすた',minutes:30,min:2,max:4,format:'写真２〜４枚',gifts:['記念フォトフレーム','成長アルバム','等身大パネル']},
  {name:'ニャックトック',minutes:60,min:1,max:1,format:'短い動画１本',gifts:['動くスタンプ','パラパラ絵本','からくり時計']},
  {name:'ニャーチューブ',minutes:180,min:1,max:4,format:'動画を含む１〜４場面',gifts:['段ボールの盾','強化段ボールの盾','プラスチック段ボールの盾','銀色の段ボールの盾','金色の段ボールの盾']}
@@ -114,7 +114,69 @@ function socialLocks(v){
 }
 // An album item, watch clip and camera still may all contain the same moment.
 // Use the recorded frame time, never a caption or the medium, for duplicates.
+// Only an explicit choice can attach a request. Store the day's immutable
+// illustration parameters, never a browser screenshot or the active task.
+function requestPhoto(v){
+ const a=v.work?.sales,j=a?.job;
+ if(!j||a.plannedDay!==v.day||!['offered','done'].includes(j.status))return '';
+ return 'j'+v.day+'_'+j.id+'_'+j.at+'_'+(v.catId||1);
+}
+function requestSource(v,ref){
+ const match=/^j([1-9]\d*)_([a-z]+)_([1-9]\d*)_([1-9]\d*)$/.exec(ref);
+ if(!match||typeof salesTitles==='undefined'||!Object.hasOwn(salesTitles,match[2]))return null;
+ const [,date,job,time,who]=match,day=Number(date),at=Number(time),cat=Number(who);
+ if(day>v.day||at<540||at>=1080||!Number.isSafeInteger(cat))return null;
+ return {ref,day,cat,m:{job,day,at,kind:'request'},key:ref,video:false,frames:[],
+  label:'仕事の依頼票',stage:'adult',trust:0,action:'request'};
+}
+const hasRequest=d=>d.refs.some(r=>r[0]==='j');
+const socialRisk=d=>hasRequest(d)&&!d.hidden?'work':d.headline===3?'bait':'';
+// Exposure is per account, measured before the post earns any followers.
+function socialFireChance(kind,followers){
+ const reach=Math.min(1,Math.log10(1+followers/100)/4);
+ return kind==='work'?1:kind==='bait' ? .08+.52*reach:kind==='masked' ? .02+.18*reach:0;
+}
+function channelState(v,i){
+ const c=v.social?.channels[i]?.case;
+ return !c||c.stage==='closed'||c.stage==='time'&&v.day>=c.until?'':c.stage;
+}
+function socialIncident(v,p,kind){
+ if(!kind)return;
+ const channel=v.social.channels[p.channel];
+ const strikes=channel.case?.strikes||0;
+ channel.case={post:p.id,kind,strikes,stage:'fire',until:0};
+ if(kind==='work')socialSuspend(v,p.channel);
+}
+function socialSuspend(v,i){
+ const c=v.social.channels[i].case;
+ const p=socialPost(v,c.post);
+ if(p.status==='public')socialVisibility(v,p.id,'private');
+ c.strikes=Math.min(2,c.strikes+1);
+ c.stage=c.strikes===2?'ban':'time';
+ c.until=v.day+(c.stage==='ban'?7:3);
+ if(typeof note==='function')note(v,socialMedia[i].name+(c.stage==='ban'?'のアカウントが停止された。':'の投稿が３日間止まった。')+'猫はいつも通りだった。');
+}
+function socialRespond(v,i,action){
+ const channel=v.social.channels[i],c=channel?.case;
+ if(!c)return false;
+ if(c.stage==='ban'&&action==='appeal'&&v.day>=c.until){
+  c.stage='closed';c.until=0;
+  return true;
+ }
+ if(c.stage!=='fire'||!['explain','withdraw','argue'].includes(action))return false;
+ if(action==='argue')socialSuspend(v,i);
+ else{
+  const p=socialPost(v,c.post);
+  if(action==='withdraw')return socialVisibility(v,p.id,'private');
+  if(c.kind==='masked'){
+   socialVisibility(v,p.id,'private');
+  }else{p.headline=0;p.comment='説明ありがとう。やっと話がつながった。'}
+  c.stage='closed';
+ }
+ return true;
+}
 function socialSource(v,ref,photos){
+ if(ref[0]==='j')return requestSource(v,ref);
  if(ref[0]==='o'&&typeof offerSource==='function')return offerSource(v,ref);
  if(ref[0]==='f'&&typeof fanSource==='function'){
   const m=Array.isArray(v.fan?.mail)&&fanLetter(v,Number(ref.slice(1)));
@@ -186,7 +248,7 @@ function socialCreate(v,channel,chosen,fromTopic=false){
   if(!selected||channel===2)return false;
   if(chosen[0]==='w'){
    if(!selected.m.photo||socialUnseen(v,selected.m))return false;
-  }else if(selected.m.kind!=='snapshot')return false;
+  }else if(chosen[0]==='j'?chosen!==requestPhoto(v):selected.m.kind!=='snapshot')return false;
   // Starting from the album never attaches an unrelated suggested scene.
   choices.push(selected);
  }
@@ -205,7 +267,7 @@ function socialCreate(v,channel,chosen,fromTopic=false){
 }
 function socialChangeSource(v,id,ref,index){
  const d=socialDraft(v,id),x=socialSource(v,ref);
- if(!d||!x||ref[0]==='w'&&socialUnseen(v,x.m)||ref[0]==='o'||d.refs[index]?.[0]==='o'||d.channel===2&&!x.video||!Number.isInteger(index)||index<0||index>d.refs.length||
+ if(!d||!x||ref[0]==='j'&&(requestPhoto(v)!==ref||d.refs.some(r=>r[0]==='o'))||ref[0]==='w'&&socialUnseen(v,x.m)||ref[0]==='o'||d.refs[index]?.[0]==='o'||d.channel===2&&!x.video||!Number.isInteger(index)||index<0||index>d.refs.length||
   index>=socialMedia[d.channel].max||socialParts(v,d).some((p,i)=>i!==index&&p.key===x.key))return false;
  d.refs[index]=ref;socialLocks(v);return true;
 }
@@ -246,9 +308,9 @@ function socialTopic(x){
 const socialGaveWay=x=>/^(onLap|lap|bellyUp|roll|pillow|nap|dish-ask|doorWait|through|pass|stayed|called|ear|wormRoll|cuddle|belly|headRub|wait)$/.test(x.action);
 function socialTitles(v,d){
  const items=socialParts(v,d),first=items[0],last=items.at(-1);
- const title=last.label;
+ const title=hasRequest(d)?'仕事中のひとこま':last.label;
  const prefix=d.refs.some(ref=>ref[0]==='o')?'【PR】':'';
- return [title,items.length>1?'そして、'+title:'今日も主役は猫でした',first.day!==last.day?'あの頃と、今。':'この時間が好き。'].map(t=>prefix+t);
+ return [title,items.length>1?'そして、'+title:'今日も主役は猫でした',first.day!==last.day?'あの頃と、今。':'この時間が好き。','【緊急】このあと衝撃の展開が…'].map(t=>prefix+t);
 }
 function socialComment(x,mode,role){
  if(mode==='story')return '前の１枚と見比べたくなるね。';
@@ -319,9 +381,13 @@ function socialCurve(plan,elapsed){
  }
  return plan.at(-1);
 }
-function socialPublish(v,id,roll=Math.random,choice){
+function socialPublish(v,id,roll=Math.random,choice,accepted=false){
  const a=v.social,d=socialDraft(v,id);
  if(!d||d.left||!socialReady(v,d)||!socialAvailable(v)||socialDuplicate(v,d))return false;
+ const explicit=socialRisk(d);
+ if(channelState(v,d.channel)||explicit&&!accepted)return false;
+ const hazard=explicit||(hasRequest(d)&&d.hidden?'masked':'');
+ const risk=hazard&&(hazard==='work'||roll()<socialFireChance(hazard,a.channels[d.channel].followers))?hazard:'';
  const i=d.channel,c=a.channels[i],parts=socialParts(v,d),first=parts[0],last=parts.at(-1);
  const live=socialPublic(v,i),recent=live.slice(-3);
  const topic=socialTopic(last),trend=socialTrend(a.date);
@@ -340,7 +406,12 @@ function socialPublish(v,id,roll=Math.random,choice){
  if(typeof privacyPublish==='function'&&!privacyPublish(v,p,parts,d.hidden?'crop':choice??'full'))return false;
  if(d.refs.some(ref=>ref[0]==='o')&&!offerPublish(v,p))return false;
  a.posts.push(p);a.drafts.splice(a.drafts.indexOf(d),1);
- socialLocks(v);socialGain(v,p,plan[0],a.date);
+ if(risk){
+  p.comment=risk==='masked'?'隠してあっても、会社の書類を載せていいの？':risk==='work'?'これ、社外秘って書いてありますよ。':'衝撃の展開、どこ？　最後まで見たのに。';
+  p.plan=risk==='work'?[32,32,32,32,32]:[80,250,350,400,450];
+ }
+ socialLocks(v);socialGain(v,p,p.plan[0],a.date);
+ if(risk)socialIncident(v,p,risk);
  socialRevive(v,a.date,parts.map(x=>x.key));
  return true;
 }
@@ -349,9 +420,14 @@ function socialVisibility(v,id,action){
  if(!p||p.status==='deleted')return false;
  if(action==='crop'&&!p.hidden){p.hidden=true;return true}
  if(action==='public'&&p.status==='private'){
+  if(channelState(v,p.channel)||socialRisk(p)==='work')return false;
   p.status='public';socialMilestones(v,p.channel,a.date);return true;
  }
  if(action!=='deleted'&&!(action==='private'&&p.status==='public'))return false;
+ const incident=a.channels[p.channel].case;
+ if(incident?.post===id&&incident.stage==='fire'){
+  incident.stage='closed';p.headline=0;
+ }
  p.status=action;
  for(const r of [a.pending,a.report])if(r?.comment===p.comment)r.comment='';
  if(action==='deleted'){
@@ -502,7 +578,7 @@ function validSocial(v){
   seen.add(x.id);return true;
  }
  function content(d,set){
-  if(!nat(d.headline,0,2)||!nat(d.focus,0,d.channel<2?0:2)||typeof d.hidden!=='boolean'||
+  if(!nat(d.headline,0,3)||!nat(d.focus,0,d.channel<2?0:2)||typeof d.hidden!=='boolean'||
    typeof d.text!=='string'||socialLength(d.text)>40||!nat(d.refs.length,1,socialMedia[d.channel].max)||
    !d.refs.every(r=>text(r,60)))return false;
   const parts=socialParts(v,d);
@@ -534,10 +610,18 @@ function validSocial(v){
  }
  if(photoKeys.size)return false;
  for(const [i,c] of a.channels.entries()){
-  if(!fields(c,['followers','certified','nickname','awards'])||!nat(c.followers)||!nat(c.nickname)||
+  if(!fields(c,['followers','certified','nickname','awards',...(Object.hasOwn(c||{},'case')?['case']:[])])||!nat(c.followers)||!nat(c.nickname)||
    c.nickname&&socialPost(v,c.nickname)?.channel!==i||c.certified!==''&&!date(c.certified)||
    !c.certified&&c.followers>=10000&&totals[i]>=3||!list(c.awards)||c.awards.length>socialThresholds(i).length||
    c.followers>=socialThresholds(i)[c.awards.length])return false;
+  if(Object.hasOwn(c,'case')){
+   const r=c.case;
+   if(!fields(r,['post','kind','stage','strikes','until'])||!nat(r.post,1)||!nat(r.until)||
+      !nat(r.strikes,0,2)||!['bait','work','masked'].includes(r.kind)||!['fire','time','ban','closed'].includes(r.stage))return false;
+   const p=socialPost(v,r.post);
+   if(!p||p.channel!==i||(r.stage==='fire'&&(p.status!=='public'||(r.kind==='masked'?!p.hidden||!hasRequest(p):p.headline!==3||r.kind!=='bait')))||
+      (r.stage==='time'||r.stage==='ban'?(r.strikes!==(r.stage==='time'?1:2)||r.until!==p.day+(r.stage==='time'?3:7)&&r.kind==='work'):r.until!==0))return false;
+  }
   for(const [k,g] of c.awards.entries()){
    if(!fields(g,['date','state','source','wear'])||!date(g.date)||!nat(g.source)||
     !['new','ok','bite','worn','fixed'].includes(g.wear)||g.wear!=='new'&&!['stored','display'].includes(g.state)||

@@ -63,7 +63,7 @@ function bulletinTopic(item){
  let tools=latest?btn('bulletin-edit-'+latest.id,latest.left?'編集の続きへ　残り'+latest.left+'分':'完成した下書きを見る','mint'):'';
  if(full)tools+='<small>下書きは５本までです。</small>'+btn('bulletin-drafts','下書き一覧へ');
  else if(material.length)tools+=btn('bulletin-pick-'+channel+'-0',(peer?'投稿用の':'')+medium+'を選ぶ',latest?'':'mint');
- else if(channel===3&&bulletinMaterial(s,0).length)tools+='<small>動画はまだありません。</small>'+btn('bulletin-pick-0-0','写真を選んでニャッターへ','mint');
+ else if(channel===3&&bulletinMaterial(s,0).length)tools+='<small>動画はまだありません。</small>'+btn('bulletin-pick-0-0','写真を選んでニヤッターへ','mint');
  else tools+='<small>「撮影」で'+medium+'を残すと、ここから選べます。</small>'+btn('phoneClose',watchOffice(s)?'仕事に戻る':'部屋に戻る','mint');
  if(peer)tools+=officeButton('photo',companyPeer(s)+'にだけ送る')+btn('phoneClose','またあとで','link');
  const prompt=socialWeek(gameDate(s,item.day))===socialWeek(gameDate(s))?

@@ -1,10 +1,10 @@
 // Pixel icons from the approved in-game phone mockup.
 const letterMarks={
  talk:['#67d99a','#11653f','<path fill="#fffcf1" d="M1 4h2V2h2v1h1v1h4V3h1V2h2v2h2v7h-2v2H8v1H6v1H4v-3H2v-1H1Z"/><path fill="#173c3e" d="M4 6h2v2H4zm6 0h2v2h-2zM7 9h2v1H7z"/><path fill="#ff927f" d="M3 9h2v1H3zm8 0h2v1h-2z"/>'],
- tweet:['#81d2f5','#175679','<path fill="#fffbea" d="M1 4h3v1h2v1h1V4h1V3h1V2h4v1h1v2h2v1h-2v1h-1v3h-1v1h-1v1H9v1H6v1H1v-1h2v-1h2v-1H3v-1h1V9H2V8H1V7h2V6H2V5H1Z"/><path fill="#20375b" d="M10 4h2v2h-2z"/><path fill="#ffb02e" d="M13 5h3v1h-3z"/>'],
- inst:['#f58ba7','#9a3455','<path fill="#ffedb5" d="M1 6h2V4h2V3h6v1h2v2h2v7h-2v1H3v-1H1Z"/><path fill="#463059" d="M4 7h1V6h1V5h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4Z"/><path fill="#96eef5" d="M6 7h4v4H6z"/><path fill="white" d="M6 7h2v2H6zm6-1h2v2h-2z"/>'],
- clip:['#413463','#503789','<path fill="#ff779f" d="M7 2h4v1h1v1h2v3h-3V6h-1v6H9v1H8v1H4v-1H3v-1H2V9h1V8h1V7h3Z"/><path fill="#78f3ef" transform="translate(-1,-1)" d="M7 2h4v1h1v1h2v3h-3V6h-1v6H9v1H8v1H4v-1H3v-1H2V9h1V8h1V7h3Z"/><path fill="#fffbec" d="M7 2h2v1h1v1h1v1h2v1h-2V5H9v6H8v1H7v1H4v-1H3V9h1V8h1V7h1v2H5v2h2z"/>'],
- tube:['#f06657','#a7322b','<path fill="#fff7e3" d="M3 3h10v1h2v8h-2v1H3v-1H1V4h2z"/><path fill="#d33b40" d="M6 5h1v1h2v1h2v2H9v1H7v1H6Z"/>'],
+ tweet:['#009ff3','#175679','<path fill="white" d="M7 187Q36 197 69 173Q29 182 6 151Q42 157 71 135Q43 132 30 100Q47 109 64 103Q27 87 34 46Q71 76 111 85Q107 65 115 53L118 23Q118 17 124 20L144 36L161 35L171 15Q174 8 178 14L190 41Q211 48 213 70C211 152 91 228 7 187Z"/><path fill="#009ff3" d="M146 65Q164 41 182 61Q164 54 146 65M192 62l10-2-3 7q-4 1-7-5"/><g fill="none" stroke-linecap="round" stroke-width="4"><path stroke="#009ff3" d="M177 76Q192 90 199 67"/><path stroke="white" d="M210 67l14-8M211 73l15-1"/></g>','230 210'],
+ inst:['linear-gradient(145deg,#6417ca,#ec0079 48%,#ffa300 91%)','#9a3455','<g fill="none" stroke="white" stroke-width="5" stroke-linejoin="round"><path d="M27 25L34 10L46 21H56L67 10L75 25Q89 28 89 45V72Q89 88 72 88H29Q11 88 11 71V44Q11 28 27 25Z"/><circle cx="50" cy="55" r="21"/></g><g fill="white"><circle cx="75" cy="37" r="5"/><path d="M71 102L48 81Q31 67 44 58Q45 44 58 46Q69 36 77 49Q91 48 91 63L104 83L104 104Z"/></g><g fill="#f04459" transform="rotate(-24 67 65)"><ellipse cx="48" cy="62" rx="4" ry="5"/><ellipse cx="59" cy="53" rx="4" ry="5"/><ellipse cx="72" cy="53" rx="4" ry="5"/><ellipse cx="83" cy="62" rx="4" ry="5"/><path d="M55 75Q65 50 77 75Q81 84 66 81Q50 84 55 75"/></g>','100 100'],
+ clip:['#090515','#503789',['#25f4ee','#fe0050','white'].map((c,i)=>'<path fill="'+c+'" transform="translate('+[-3,3,0][i]+' '+[-2,2,0][i]+')" d="M13 70L20 65Q21 55 31 49L35 36L46 47H51V26Q52 5 70 5Q85 5 86 19Q86 34 73 27Q67 21 66 32V66Q65 94 41 94Q19 94 13 70Z"/>').join('')+'<path d="M27 66Q32 56 37 66M43 66L52 64M43 71L51 74" stroke="#090515" fill="none" stroke-width="3" stroke-linecap="round"/>','100 100'],
+ tube:['#fff','#a7322b','<rect x="7" y="39" width="86" height="52" rx="12" fill="#e60009"/><path fill="white" d="M42 52L66 65L42 78Z"/><g fill="white" stroke="#e60009" stroke-width="3" stroke-linejoin="round"><path d="M19 43Q12 34 17 15L32 19Q39 17 45 19L55 10L62 25Q83 12 91 32Q98 53 73 45L67 55Q57 62 55 51L58 41Q42 48 28 43Q28 54 13 51Q5 46 14 40Z"/></g><path stroke="#321827" stroke-width="2.8" stroke-linecap="round" fill="none" d="M23 31q4 5 8 0M43 29q4 5 8 0M33 36q3 3 5-1q3 3 5 0"/>','100 100'],
  fund:['#bdabea','#49357f','<path fill="#fff6d7" d="M2 10h3v4H2zm5-3h3v7H7zm5-4h3v11h-3z"/><path fill="#473367" d="M1 8h3V6h2V4h3V2H8V1h4v4h-1V4h-1v2H7v2H5v2H1z"/>']
 };
 function letterApp(m){
@@ -15,7 +15,8 @@ function letterMark(source){
  return letterMarks[({nyatter:'tweet',nyansta:'inst',nyacktok:'clip',nyatube:'tube',nyasa:'fund'})[source]||'talk'];
 }
 function letterIcon(source){
- const [color,,art]=letterMark(source);
+ const [color,,art,box]=letterMark(source);
+ if(box)return '<span class="mailIcon mediaLogo" style="background:'+color+'"><svg viewBox="0 0 '+box+'" aria-hidden="true">'+art+'</svg></span>';
  return '<span class="mailIcon" style="background:'+color+'"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'+art+'</svg></span>';
 }
 function updateLetterBadge(device){

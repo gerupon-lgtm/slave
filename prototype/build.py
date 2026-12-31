@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.138.0'
+version = '0.139.0'
 karuta_version = '0.11.1'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
@@ -25,6 +25,7 @@ if len(set(outputs)) != len(outputs):
 dest.mkdir(exist_ok=True, parents=True)
 for guide in ('guide.html','guide.pdf'):
     shutil.copyfile(root / 'guide' / guide, dest / guide)
+shutil.copytree(root / 'guide' / 'bonus', dest / 'bonus', dirs_exist_ok=True)
 
 def read(file):
     return (src / file).read_text(encoding='utf-8')

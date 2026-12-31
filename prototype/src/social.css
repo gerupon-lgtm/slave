@@ -192,3 +192,10 @@
  #popup.inPhone .socialArticle .postByline button{font-size:13px}
  #popup.inPhone .socialArticle .socialCard p{font-size:12px}
 }
+.mailIcon.mediaLogo{overflow:hidden;border-radius:23%;display:inline-grid;place-items:center;vertical-align:middle;flex:none}
+.mailIcon.mediaLogo svg{width:100%;height:100%}
+#popup .social .mediaLogo{width:26px;height:26px;margin-right:5px}
+#popup.inPhone .socialGrid button b{display:block;font-size:clamp(12px,3.6vw,16px)}
+@media(max-width:375px),(orientation:landscape) and (max-height:480px){
+ #popup.inPhone .socialGrid .mediaLogo{width:20px;height:20px;margin-right:3px}
+}

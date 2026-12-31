@@ -55,6 +55,45 @@ function verify(){
   return socialPost(v,id);
  }
  function advance(v,n){return socialAdvance(v,start+n*day,financeDate(start+n*day))}
+ // A disputed headline is opt-in. Only the affected account is suspended.
+ {
+  const v=game();
+  for(const kind of ['masked','bait']){
+   const chance=n=>socialFireChance(kind,n);
+   assert(chance(0)>0&&chance(0)<chance(1000)&&chance(1000)<chance(100000)&&chance(100000)<chance(1000000));
+  }
+  function dispute(action){
+   capture(v,action);
+   const id=socialCreate(v,0),d=socialDraft(v,id);
+   d.headline=3;
+   assert(socialSpend(v,id,d.left,d.left));
+   assert(!socialPublish(v,id));
+   assert(socialPublish(v,id,()=>.01,undefined,true));
+   assert.equal(channelState(v,0),'fire');
+   assert(validSocial(v));
+  }
+  dispute('rest');
+  for(const response of ['explain','withdraw']){
+   const other=copy(v);
+   assert(socialRespond(other,0,response));
+   assert.equal(channelState(other,0),'');
+   assert(validSocial(other));
+  }
+  for(const stage of ['time','ban']){
+   assert(socialRespond(v,0,'argue'));
+   assert.equal(channelState(v,0),stage);
+   assert.equal(channelState(v,1),'');
+   assert(validSocial(v));
+   assert(!socialRespond(v,0,'appeal'));
+   if(stage==='time'){
+    v.day+=2;assert.equal(channelState(v,0),'time');
+    v.day++;assert.equal(channelState(v,0),'');
+    dispute('rest');
+   }
+  }
+  v.day+=7;assert.equal(channelState(v,0),'ban');
+  assert(socialRespond(v,0,'appeal'));assert.equal(channelState(v,0),'');assert(validSocial(v));
+ }
  // T188, T359. Separate role and cat identity, frozen signatures, no
  // automatic profiles from trials, no retroactive trust bonus.
  {
