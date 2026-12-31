@@ -205,10 +205,10 @@ function tvMotion(i,time){
   const lean=ease((t-1.25)/.48),zoom=1+.43*ease((t-1.15)/.65);
   g.translate(154,94);g.scale(zoom,zoom);g.translate(-154,-94);
   tvTileLarge(i);
-  // A stroke takes 14 frames. Reach, press into the ground, then rake backwards.
-  const beats=Math.max(0,(Math.round(t*18)-31)/14),phase=beats%1;
-  const out=ease(phase/.26),press=ease((phase-.24)/.18);
-  const pull=ease((phase-.42)/.29),lift=ease((phase-.71)/.29);
+  // One scrape every ten frames. Each paw takes a full twenty frames to
+  // return, reaching forward while the opposite paw drags through the sand.
+  const beats=Math.max(0,(Math.round(t*18)-31)/10),phase=beats%1;
+  const press=ease((phase-.23)/.19),pull=ease((phase-.42)/.51);
   const bob=lean*(1+3*(press-pull))-(1-walk)*3*Math.abs(Math.sin(step));
   // Reuse the unoccupied dunes on the left and keep the original foreground ridge.
   g.save();g.clip(new Path2D('M0 34H151L186 54L204 64L224 70L251 82L149 120H0Z'));
@@ -240,11 +240,11 @@ function tvMotion(i,time){
   }
   // A spray continues past the end of the paw stroke, behind the traveller.
   for(let k=0;k<23;k++){
-   const age=beats-.55-k*.008;
+   const age=beats-.64-k*.007;
    if(age<0)continue;
    const f=(age%1)/.66;
    if(f>1)continue;
-   const sx=164-(85+k%9*4)*f, sy=100-(22+k*17%28)*4*f*(1-f)-pile*f*10;
+   const sx=(Math.floor(age)%2?169:164)-(85+k%9*4)*f, sy=100-(22+k*17%28)*4*f*(1-f)-pile*f*10;
    const size=1+k%2;
    dot(sx,sy,size+1,size,'#bf5828');dot(sx,sy-1,size,size,'#ffdf71');
   }
@@ -254,22 +254,33 @@ function tvMotion(i,time){
   }
   const stride=walk<1?Math.sin(step):0;
   for(const side of [-1,1])leg(127+side*5,82+bob,126+side*(6+stride*8),97-Math.max(0,side*stride*5),'#d67739');
-  leg(150,80+bob,148-7*stride,97-Math.max(0,-stride*5),'#ad4e2c');
+  function foreleg(far){
+   const cycle=(beats+(far?1:0))%2;
+   const reach=ease(cycle/.32),down=ease((cycle-.25)/.19);
+   const rake=ease((cycle-.42)/.51),recover=ease((cycle-1)/.63);
+   const rest=far?148-7*stride:159+8*stride;
+   const target=(far?160:151)+24*reach-31*rake+7*recover;
+   const ground=far?97:103;
+   const height=ground-11-2*reach+13*down-2*rake-9*recover+(far?6*(1-down+recover):0);
+   const pawX=rest+(target-rest)*lean;
+   const foot=97-Math.max(0,(far?-1:1)*stride*5);
+   const pawY=foot+(height-foot)*lean;
+   const shoulder=79+bob+lean*(far?3:6),ax=far?154:149;
+   const elbowX=(ax+pawX)/2-lean*4,elbowY=(shoulder+pawY)/2+lean*3;
+   for(const [width,fur] of [[10,dark],[6,far?'#ae502c':'#f59649']]){
+    segment(ax,shoulder,elbowX,elbowY,width,fur);
+    segment(elbowX,elbowY,pawX,pawY,width,fur);
+   }
+   dot(pawX+2,pawY,6,4,dark);dot(pawX+2,pawY-1,4,2,far?'#f8c699':white);
+   if(down>rake&&pawY>ground-2&&beats>0){
+    for(let k=0;k<6;k++)dot(pawX+6-k*2,pawY+3-k%2,2,1,'#ffd673');
+   }
+  }
+  foreleg(true);
   g.save();g.translate(126,84);g.rotate(lean*(.27+.08*(press-pull)));g.translate(-126,-84);
   layer('M81 65L97 66L116 60L127 61L130 42L139 47L150 36L160 47L167 51L171 63L169 72L155 78L151 87L139 93L119 89L117 78L103 76L89 71Z',0,bob);
   g.restore();
-  const pawX=159+stride*8+lean*(-6+26*out-32*pull+6*lift);
-  const pawY=97-Math.max(0,stride*5)+lean*(-5-2*out+12*press-2*pull-8*lift);
-  const shoulder=79+bob+lean*6;
-  const elbowX=(149+pawX)/2-lean*4,elbowY=(shoulder+pawY)/2+lean*3;
-  for(const [width,fur] of [[10,dark],[6,'#f59649']]){
-   segment(149,shoulder,elbowX,elbowY,width,fur);
-   segment(elbowX,elbowY,pawX,pawY,width,fur);
-  }
-  dot(pawX+2,pawY,6,4,dark);dot(pawX+2,pawY-1,4,2,white);
-  if(press>pull&&pawY>98){
-   for(let k=0;k<6;k++)dot(pawX+6-k*2,pawY+3-k%2,2,1,'#ffd673');
-  }
+  foreleg(false);
  }else if(i===13){
   const rise=Math.round(t*t*22);
   // Continue sky across the launch corridor before painting the moving rocket.
@@ -327,14 +338,15 @@ function tvMotion(i,time){
   if(hit<.1)for(const side of [-1,1])segment(111+side*28,109,111+side*38,101,3,'#fff29e');
   g.restore();
  }else if(i===9){
+  // The illustration already has a paw under the chin and one on the table.
+  // Let the camera linger on the decision, then settle on the plain bowl.
+  const pan=Math.min(1,Math.max(0,(t-3.2)/1.8));
+  const focus=37+49*pan*pan*(3-2*pan);
+  const zoom=1+.079*(1-Math.cos(Math.PI*Math.min(t/5,1)));
+  g.save();g.translate(154,focus);g.scale(zoom,zoom);g.translate(-154,-focus);
+  tvTileLarge(i);
   steam(29,75);steam(244,65);
-  const bite=(t%1.5)/1.5;
-  if(bite<.8){
-   const y=92-65*bite;
-   dot(158,y,5,4,dark);dot(158,y-1,3,2,'#d58936');
-   segment(151,79,155,y+6,16,dark);segment(151,79,155,y+6,12,white);
-   dot(155,y+6,9,6,white);
-  }else dot(158,44,4,2,dark);
+  g.restore();
  }else if(i===10){
   for(let j=0;j<4;j++)r((j*83+308-t*230%308)%308,14+j*24,24,2,'#fff1ba');
   r(205,81,55,5,dark);r(206+t*66%41,82,13,3,'#5df9ff');

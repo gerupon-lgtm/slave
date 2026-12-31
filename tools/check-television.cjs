@@ -57,6 +57,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     }
    }
    moving(21.4);
+   // Successive scoops must put different forepaws at the front.
+   const pawColors=[];
+   for(const tick of [36,46,56,66]){
+    u.t=19.6+(tick+.1)/18;drawLive(performance.now());
+    pixels.drawImage(stage,-386,-64);
+    const roi=pixels.getImageData(199,89,37,25).data;
+    let near=0,far=0;
+    for(let k=0;k<roi.length;k+=4){
+     if(roi[k]===245&&roi[k+1]===150&&roi[k+2]===73)near++;
+     if(roi[k]===174&&roi[k+1]===80&&roi[k+2]===44)far++;
+    }
+    pawColors.push(near>far?"near":far>near?"far":"none");
+   }
+   if(pawColors.join()!=="near,far,near,far")throw Error("digging paws "+pawColors);
    for(let i=1;i<=13;i++)moving(i*9+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
    moving(13*9+4.1);
