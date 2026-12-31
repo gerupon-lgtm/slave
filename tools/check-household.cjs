@@ -51,7 +51,7 @@ async function run(browser,width){
   await page.locator('#panel [data-act="work-finish"]').click();
   if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
-  await page.evaluate(()=>workMenu());await click('work-more');
+  await page.evaluate(()=>workMenu());
   await click('work-after');await click('work-do-home');await click('work-tick-home-20');
   await click('work-tick-home-40');
   assert.equal(await page.evaluate(()=>workInfo(s).remaining),120);

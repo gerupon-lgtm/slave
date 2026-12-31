@@ -305,8 +305,8 @@ function testWork(){
  click('switch');click('change');assert.match(html,/在宅勤務にしますか/);
  click('switch');assert.equal(workInfo(s).place,'在宅');
  click('change');click('switch');click('start');click('scene');click('finish');assert.match(s.log.join(''),/ただいま/);
- click('more');click('after');click('do-overtime');click('tick-overtime-20');workMenu();click('more');click('do-overtime');click('tick-overtime-60');
- click('stop');click('more');click('do-study');click('tick-study-10');workMenu();click('more');click('do-study');click('tick-study-50');
+ click('after');click('do-overtime');click('tick-overtime-20');workMenu();click('do-overtime');click('tick-overtime-60');
+ click('stop');click('do-study');click('tick-study-10');workMenu();click('do-study');click('tick-study-50');
  assert.equal(workInfo(s).remaining,40);assert.match(s.log.join(''),/勉強/);
  s=employed(9);s.name='<猫>';workMenu();click('start');click('scene');click('finish');
  assert(!html.includes('<猫>'));assert.equal(workInfo(s).promotion,'主任');
@@ -349,7 +349,7 @@ function testWork(){
  assert(companyCalendar(s,today));assert.equal(s.day,priorDay);
  assert.equal(s.company.minutes[0].count,2);assert.equal(s.company.minutes[0].title,'みかん検品主任');
  assert.equal(s.company.reports.length,1);assert.equal(s.company.reports[0].kind,'box');
- workMenu();click('more');office('menu');office('reports');assert(!s.company.reports[0].read);
+ workMenu();office('menu');office('reports');assert(!s.company.reports[0].read);
  fail=true;office('report-2026-12-07');assert(!s.company.reports[0].read);
  fail=false;office('report-2026-12-07');assert(s.company.reports[0].read);
  office('menu');office('minutes');assert(!s.company.minutes[0].read);
@@ -360,15 +360,15 @@ function testWork(){
  assert.equal(s.company.reports.length,1);assert.equal(s.company.minutes.length,1);
  assert.deepEqual(s.company.peer,first.company.peer);
  // T152–153, T388. View and reply are different actions, including across a restore.
- today='2026-12-06';s=copy(first);workMenu();click('more');office('menu');office('mail');
+ today='2026-12-06';s=copy(first);workMenu();office('menu');office('mail');
  assert(s.company.peer.pending&&s.company.peer.read);
  office('menu');s=copy(s);office('mail');office('pass');
  assert.equal(s.company.peer.stage,'quiet');assert(!s.company.peer.pending);
- s=copy(first);workMenu();click('more');office('menu');office('mail');office('ask');
+ s=copy(first);workMenu();office('menu');office('mail');office('ask');
  officeDay();officeDay();assert(!s.company.peer.pending); // no second letter on the same local date
  today='2026-12-07';companyCalendar(s,today);
  assert.equal(s.company.peer.message,'dinner');assert(s.company.peer.pending);
- workMenu();click('more');office('menu');office('mail');
+ workMenu();office('menu');office('mail');
  const invited=copy(s);office('decline');assert.equal(s.company.peer.stage,'friends');
  s=copy(invited);companyInbox();office('accept');
  assert.equal(s.company.peer.stage,'meal');assert(!s.company.peer.visit);

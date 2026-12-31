@@ -53,12 +53,18 @@ async function run(browser,width){
   await click('nyasa-preview-save-3');await click('nyasa-execute');
   await page.evaluate(()=>cashBook());await click('fire-menu');await snapshot('fire');
   await click('fire-schedule');await click('fire-apply');
+  await page.evaluate(()=>workMenu());
+  await click('fire-schedule');
+  assert.match(await page.locator('#popup').innerText(),/退職までの予定/);
   await page.evaluate(()=>{
    if(!chooseStart(s,'2024-02-29')||!tomorrow(s,true)||!save(true))throw Error(problem||'retirement');
    cashBook();
   });
   assert.equal(await page.evaluate(()=>s.fire.mode),'off');
-  await click('fire-menu');await click('fire-return');await click('fire-book-0');
+  await click('fire-menu');await click('fire-return');
+  await page.evaluate(()=>workMenu());await click('fire-return');await click('fire-book-0');
+  await page.evaluate(()=>workMenu());
+  assert.match(await page.locator('#popup').innerText(),/明日から復職/);
   await page.evaluate(()=>{
    if(!tomorrow(s,true)||!save(true))throw Error(problem||'return');
    const before=JSON.stringify([s.finance,s.social,s.nyasa,s.work]);

@@ -3,13 +3,13 @@ function companyUnread(items,unit){
  const n=items.filter(x=>!x.read).length;
  return n?'　未読 '+n+unit:'';
 }
-function companyLinks(v){
+function companyLinks(v,fromWork=false){
  const c=v.company;
- if(!c)return '';
+ if(!c)return fromWork?officeButton('menu','会社の手帳　›'):'';
  const reports=companyUnread(workReports(c),'通'),minutes=companyUnread(c.minutes,'枚');
  const news=[reports&&'日報'+reports,minutes&&'議事録'+minutes].filter(Boolean).join('・');
  const mail=c.peer?.mode==='on'&&c.peer.pending&&!c.peer.read;
- return officeButton('menu','会社の手帳'+(mail?'　私信あり':'')+(news?'<small>'+news+'</small>':''),news||mail?'mint':'');
+ return officeButton('menu','会社の手帳'+(mail?'　私信あり':'')+(fromWork?'　›':'')+(news?'<small>'+news+'</small>':''),news||mail?'mint':'');
 }
 function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
@@ -30,7 +30,7 @@ const companyNotes={
 };
 function companyMenu(){
  const c=s.company;
- if(!c)return workMenu();
+ if(!c)return companyPage('会社の手帳','<p>勤務した翌朝に日報が届きます。</p><p>猫がWeb会議に参加した週の議事録は、翌週の月曜に届きます。</p>',true);
  const p=c.peer,w=workInfo(s),reports=workReports(c);
  const info=w.seen?'社内では '+esc(workCatTitle(w,s.name)):'いつか会議で会えるかな';
  let html='<div class="workTop">'+workBadge()+'<div><b>'+info+'</b><span>今週の会議に '+(c.week?.count??0)+' 回出席</span></div></div>';

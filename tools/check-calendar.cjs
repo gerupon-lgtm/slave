@@ -108,7 +108,7 @@ async function run(browser,width){
   await page.locator('#panel [data-act="work-finish"]').click();
   if(await page.locator('#popup [data-act="work-delegate"]').isVisible())await click('work-delegate');
   assert.equal(await page.evaluate(()=>s.work.phase),'done');
-  await page.evaluate(()=>workMenu());await click('work-more');
+  await page.evaluate(()=>workMenu());
   await click('office-menu');await snapshot('company');
   await page.evaluate(()=>{
    if(!tomorrow(s,true)||!save(true))throw Error(problem);
@@ -131,7 +131,7 @@ async function run(browser,width){
    if(!companyChange(s,'visit-3')||!tomorrow(s,true)||!save(true))throw Error(problem);
    workMenu();
   });
-  await click('work-more');await click('office-menu');await click('office-mail');await snapshot('mail');
+  await click('office-menu');await click('office-mail');await snapshot('mail');
   await page.locator('[data-act="office-welcome"]').click();
   await page.waitForFunction(()=>s.visit?.colleague);
   assert.equal(await page.evaluate(()=>guestName(s,0)),'後輩');

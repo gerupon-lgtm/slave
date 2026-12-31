@@ -119,9 +119,10 @@ function workMenu(){
  if(w.promotion||w.grant)body+='<p class="workHint">明朝　'+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
   // The phone pauses the room. Let the player return directly to the meal.
-  body+=row(workButton('change',w.place==='在宅'?'出社に変更':'在宅に変更'),
-   w.leave&&employed?workButton('leave','今日の急な休み'):'')+
-   (eating?btn('back',(s.meal==='eat'?esc(s.name)+'が食事中':'ごはんの途中')+'　部屋に戻る'):workButton('start','始業まで進める','sun'));
+  const change=workButton('change',w.place==='在宅'?'出社に変更':'在宅に変更');
+  const leave=w.leave&&employed?workButton('leave','今日の急な休み'):'';
+  const start=eating?btn('back',(s.meal==='eat'?esc(s.name)+'が食事中':'ごはんの途中')+'　部屋に戻る'):workButton('start','始業まで進める','sun');
+  body+=leave||eating?row(change,leave)+start:row(change,start);
  }
  else if(shift){
   if(w.phase==='shift'&&w.place==='在宅'&&w.seen===5)
@@ -132,8 +133,15 @@ function workMenu(){
  else if(w.duty)body+='<p class="workHint">'+workToday(s,w).hint+'</p>';
  else if(w.automatic)body+='<p>退職前の有休消化中です。</p>';
  else if(w.reason)body+='<p>上司'+workReply(w.reason)+'</p>';
- if(employed)body+=workButton('plans','勤務予定・有休の申請　›')+
+ const notebook=typeof companyLinks==='function'?companyLinks(s,true):'';
+ if(employed)body+=row(workButton('plans','勤務予定・有休の申請'),notebook)+
   '<small>使える有休 '+w.leave+'日　申請済み '+w.booked+'日</small>';
+ else {
+  body+=notebook;
+  if(s.fire.mode==='request'||s.fire.mode==='leave')body+=btn('fire-schedule','退職までの予定　›');
+  if(s.fire.mode==='off')body+=btn('fire-return','復職するには　›');
+  if(s.fire.mode==='return')body+='<p class="workHint">明日から復職します。</p>';
+ }
  if(typeof salesReviews==='function'){
   const c=careerInfo(s);
   body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　'+(c.untilReview===1&&w.duty?'今夜の査定':'査定まで'+c.untilReview+'勤務日')+' ›');
@@ -141,23 +149,17 @@ function workMenu(){
  }
  body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
   '<small>給与 '+w.salary+'　手当 '+w.extra+'　<span class="ledgerGroup">賞与 '+w.bonus+'（コイン）</span>'+
-  (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+'コイン</b>':'')+'</small>'+
-  workButton('more','会社の手帳・その他　›','link');
- workPage('仕事',body,true);
-}
-function workMore(){
- const w=workInfo(s);
- let body='';
- if(!['shift','reply'].includes(w.phase)){
+  (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+'コイン</b>':'')+'</small>';
+ let study='';
+ if(!shift){
   if(w.duty&&w.phase==='done'&&!w.job)body+=workButton('after','定時後の仕事を選ぶ');
   if(w.job&&!w.stopped&&w.minutes<workJobs[w.job])body+=workButton('do-'+w.job,'追加勤務の続き');
-  if(w.remaining>=60-w.study%60)body+=workButton('do-study',w.study%60?'勉強の続き':'勉強する');
+  if(w.remaining>=60-w.study%60)study=workButton('do-study',w.study%60?'勉強の続き':'勉強する');
  }
- if(typeof companyLinks==='function')body+=companyLinks(s);
- if(typeof fireLinks==='function')body+=fireLinks(s);
- if(!workDesk(s))body+=btn('watch-menu','機材と見守り');
+ const gear=workDesk(s)?'':btn('watch-menu','機材と見守り');
+ if(study||gear)body+=row(study,gear);
  if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
- workPage('会社の手帳・その他',body,false,'menu',workMore);
+ workPage('仕事',body,true);
 }
 function workHistory(){
  const w=workInfo(s);
@@ -287,7 +289,6 @@ function workAction(id){
  }
  if(['assignment','reviews','period','honors','delegate','criteria'].includes(op))return salesAction(op,Number(a));
  if(action==='menu')return workMenu();
- if(action==='more')return workMore();
  if(action==='history')return workHistory();
  if(op==='letter')return workLetter(Number(a));
  if(action==='leave')return workLeave();

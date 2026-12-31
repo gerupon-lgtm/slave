@@ -35,7 +35,7 @@ async function run(browser,mode){
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{layoutPhone();resolve()}))));
   if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,'work-top-'+mode+'-320.png')});
-  assert(await page.locator('#popup [data-act="work-more"]').isVisible(),'company shortcuts on first page');
+  assert(await page.locator('#popup [data-act="office-menu"]').isVisible(),'company shortcuts on first page');
   assert.match(await page.locator('#popup').innerText(),/給与/);
   await page.setViewportSize({width:360,height:640});
   await tap('work-start');
