@@ -14,7 +14,7 @@ const tvFilms=[
  ['科捜研の猫','「この足跡……」鑑定結果は本人と一致。'],
  ['下僕ロケット','第１話　町工場の夢が、空へ。',20],
  ['バック・トゥ・ザ・ニャーニャー','はかせ「戻るのは、ごはんの５分前でいいかね？」'],
- ['必殺仕事猫','今宵の仕事は、障子にひと穴。'],
+ ['必殺仕事猫','今宵の仕事は、ねずみ退治。'],
  ['ねこ黄門','この肉球が目に入らぬか。'],
  ['私は猫になりたい','あの子のいる家に、帰りたい。']
 ];
@@ -185,6 +185,8 @@ function tvPremiere(i,time){
    const f=(t*1.4+k*.31)%1;
    r(146-54*f,70+k*5,2+f*7,2,k%2?'#ffe77f':'#fff8dd');
   }
+ }else if(i===22&&t>=2.75){
+  tvMouseHunt(t-2.75);
  }else if(i===24){
   shot(4);
   for(let k=0;k<17;k++){
@@ -454,4 +456,49 @@ function tvMotion(i,time){
 }
 function tvTileLarge(i){
  g.drawImage(tvSheet,i%2*308,(i>>1)*120,308,120,0,0,308,120);
+}
+
+// Cut from the needle glint to an ordinary night's work on the roof.
+function tvMouseHunt(t){
+ const night='#17132c',fur='#bbb1cb',pink='#f58a9b',white='#fff3dc';
+ g.drawImage(tvSpecial,0,121,112,51,0,-4,308,113);
+ for(let y=74;y<135;y+=23){
+  r(0,y,308,23,night);
+  for(let i=-1;i<10;i++){
+   const x=i*39+(y-74)*.35;
+   r(x,y,37,19,'#393b68');r(x,y,37,3,'#8792ba');
+   r(x+4,y+4,26,12,'#292a52');r(x+29,y,6,20,'#555e91');
+   r(x+29,y,3,18,'#9399b9');r(x+4,y+13,25,2,'#464879');
+   r(x+8,y+7,18,1,'#393958');r(x+30,y+1,5,3,'#bbc2dc');
+  }
+ }
+ const run=smooth(t,0,1.25),rush=smooth(t,1.7,2.45);
+ const x=Math.round(-28+143*run+52*rush);
+ const y=80-Math.round((run===1&&rush===0?0:4)*Math.abs(Math.sin(t*13)));
+ const down=smooth(t,2.13,2.49);
+ oval(x,94,27,5,night);
+ // The tail stays outside the paw.
+ g.beginPath();g.moveTo(x-12,y);
+ g.bezierCurveTo(x-34,y-7,x-38,103,x-61,77+9*Math.sin(10*t));
+ g.lineCap='round';g.lineWidth=6;g.strokeStyle=night;g.stroke();
+ g.lineWidth=3;g.strokeStyle=pink;g.stroke();
+ if(down<1){
+  for(const d of [-1,1])oval(x+d*10+3*Math.sin(t*15),y+11,6,3,pink);
+  oval(x-4,y,20,14,fur);oval(x+11,y-3,13,11,fur);
+  oval(x+5,y-14,8,8,fur);oval(x+5,y-14,4,4,pink,pink);
+  oval(x-8,y-6,10,3,'#e4d5de','#e4d5de');oval(x+15,y-6,3,3,night);r(x+15,y-7,1,1,white);oval(x+24,y-2,3,3,pink);
+ }
+ const X=Math.round(247-78*down),Y=Math.round(-40+112*down);
+ if(Y>-30){
+  limb(262,-40,X,Y,31,'#33263f');
+  limbLayer(245,-40,X-10,Y-9,10,'#493550');
+  oval(X,Y,37,25,'#dfbcb1');
+  oval(X,Y-3,34,20,white,white);
+  for(const d of [-1,0,1])oval(X+20*d,Y+10,12,11,white,white);
+  for(const d of [-1,1])r(X+11*d,Y+12,2,10,'#9e726d');
+  if(t<2.73)for(const d of [-1,1]){
+   limbLayer(X+42*d,Y-3,X+54*d,Y-10,2,'#ffde72');
+   limbLayer(X+43*d,Y+8,X+61*d,Y+8,2,'#ffde72');
+  }
+ }
 }

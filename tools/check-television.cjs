@@ -74,6 +74,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    for(let i=1;i<=17;i++)moving(i*9+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
    moving(13*9+4.1);
+   for(const time of [3.8,4.7,5.35,5.94])frame(15*9+time);
+   moving(15*9+3.8);
    const original=s.offer;
    s.offer={history:[{catId:residentId(s),kind:'cm',reason:'released',ended:s.day,coat:'silver'}]};
    if(!tvSchedule(s,a,{t:4}).own)throw Error('released CM missing');
