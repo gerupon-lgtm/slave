@@ -213,7 +213,7 @@ function fitsSave(v,raw=JSON.stringify(v)){
  const digits=resumeNumbers.reduce((n,k)=>n+String(v[k]).length,0);
  const media=typeof watchStorageSize==='function'?watchStorageSize(v):watchMediaSize(v);
  if(media>watchLimit||raw.length-digits-media/2>saveLimit+householdLimit+(v.observations?Math.min(observationLimit,JSON.stringify(v.observations).length):0))return false;
- const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,social,nyasa,fan,privacy,offer,fire,clinic,firstMeeting,observations,gameStart,legacyDates,inbox,bulletins,holidayPlay,puzzleResume,...base}=v;
+ const {finance,work,freeBonus,living,closet,company,watch,notices,reunion,calendar,editSpent,social,nyasa,fan,privacy,offer,fire,clinic,firstMeeting,observations,gameStart,legacyDates,inbox,bulletins,holidayPlay,tvDeck,puzzleResume,...base}=v;
  return JSON.stringify(base).length-digits<=saveLimit;
 }
 // A finite JS number takes at most 25 characters. Only exports carry songs.

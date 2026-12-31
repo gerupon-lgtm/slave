@@ -9,13 +9,35 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const url=process.argv[2]||'http://localhost/';
   if(!process.argv[2])await p.route('**/*',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:path.join(__dirname,'../prototype/dist/index.html')}):r.abort());
   await p.goto(url+'?morning=holiday&hobby=tv');
-  await p.waitForFunction(()=>typeof tvSheet!=='undefined'&&tvSheet?.naturalWidth&&tvThief?.naturalWidth&&stage.width===720,null,{timeout:15000});
+  await p.waitForFunction(()=>typeof tvSheet!=='undefined'&&tvSheet?.naturalWidth&&tvThief?.naturalWidth&&tvRelay?.naturalWidth&&stage.width===720,null,{timeout:15000});
   const box=await p.locator('#stage').boundingBox();
   await p.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.14);
   await p.waitForFunction(()=>holidayView(s.holidayPlay).tvOffset>0);
   const result=await p.evaluate(()=>{
    const a=s.holidayPlay,u=holidayView(a),frames=[],films=new Set(),ads=new Set();
    u.tvOffset=0;
+   const probe={},view={t:0};
+   let last,prior;
+   for(let round=0;round<6;round++){
+    const phase=round%2?'evening':'noon',line=[];
+    for(let n=0;n<20;n++){
+     view.t=n*9+2;
+     const q=tvSchedule(probe,{...a,phase},view);
+     if(q.title!==tvSchedule(probe,{...a,phase},view).title)throw Error('unstable frame');
+     if(!n){
+      if(!q.title.includes(phase==='noon'?'となりの猫の一日':'ニャーチューブ御殿'))throw Error('opening');
+     }else if(n===5){
+      if(q.title!=='ニューイヤー駅伝')throw Error('relay');
+     }else line.push(q.title);
+     if(n===9){probe.tvDeck=JSON.parse(JSON.stringify(probe.tvDeck));delete view.tvNow}
+    }
+    if(new Set(line).size!==18||last===line[0]||prior===line.join())throw Error('shuffle');
+    last=line.at(-1);prior=line.join();
+   }
+   // Locate each film by title in the first actual randomized cycle.
+   delete u.tvNow;delete s.tvDeck;
+   const at=[];
+
    function frame(t){
     u.t=t;drawLive(performance.now());hud();
     const f=tvSchedule(s,a,u);
@@ -26,13 +48,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     frames.push(c.toDataURL());return f;
    }
    frame(2);
-   for(let i=1;i<=18;i++){if([1,2,13].includes(i))frame(i*9+.8);frame(i*9+2);if(i===13)frame(i*9+5)}
+   for(let i=1;i<=19;i++){
+    const f=frame(i*9+2);
+    if(f.sport)continue;
+    at[tvFilms.findIndex(row=>row[0]===f.title)]=i*9;
+   }
+   if(films.size!==18||s.tvDeck.next!==18)throw Error('missing film');
+   // Seek within the recorded cycle without drawing new cards.
+   function seek(t){
+    u.t=t;
+    const slot=Math.floor(t/9),id=at.indexOf(slot*9);
+    if(id>=0)u.tvNow={slot,phase:a.phase,id};
+   }
    for(let i=0;i<6;i++)frame(i*18+(i===0?4.4:7.5));
    function moving(t){
     const screen=document.createElement('canvas');screen.width=308;screen.height=120;
     const ctx=screen.getContext('2d');
     function sample(dt){
-     u.t=t+dt;drawLive(performance.now());
+     seek(t+dt);drawLive(performance.now());
      ctx.drawImage(stage,-386,-64);
      return screen.toDataURL();
     }
@@ -42,10 +75,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    // Each ident must brighten in place without a moving glint.
    const logo=document.createElement('canvas');logo.width=308;logo.height=120;
    const pixels=logo.getContext('2d',{willReadFrequently:true});
-   for(const start of [9,18,117]){
+   for(const start of [at[0],at[1],at[12]]){
     let previous;
     for(const dt of [0,.3,.6,.9,1.2,1.5]){
-     u.t=start+dt;drawLive(performance.now());pixels.drawImage(stage,-386,-64);
+     seek(start+dt);drawLive(performance.now());pixels.drawImage(stage,-386,-64);
      const data=pixels.getImageData(0,0,308,120).data;
      let sum=0;
      for(let k=0;k<data.length;k+=4){
@@ -56,11 +89,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      previous=data;
     }
    }
-   moving(21.4);
+   moving(at[1]+3.4);
    // Successive scoops must put different forepaws at the front.
    const pawColors=[];
    for(const tick of [36,46,56,66]){
-    u.t=19.6+(tick+.1)/18;drawLive(performance.now());
+    seek(at[1]+1.6+(tick+.1)/18);drawLive(performance.now());
     pixels.drawImage(stage,-386,-64);
     const roi=pixels.getImageData(199,89,37,25).data;
     let near=0,far=0;
@@ -71,13 +104,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     pawColors.push(near>far?"near":far>near?"far":"none");
    }
    if(pawColors.join()!=="near,far,near,far")throw Error("digging paws "+pawColors);
-   for(let i=1;i<=18;i++)moving(i*9+2);
+   for(const t of at)moving(t+2);
+   moving(5*9+2);
    for(let i=0;i<6;i++)moving(i*18+(i===0?3.1:6.3));
-   moving(13*9+4.1);
-   for(const time of [3.8,4.7,5.35,5.94])frame(15*9+time);
-   moving(15*9+3.8);
+   moving(at[12]+4.1);
+   for(const time of [3.8,4.7,5.35,5.94]){seek(at[14]+time);frame(u.t)}
+   moving(at[14]+3.8);
    for(let round=0;round<3;round++)for(let ch=0;ch<=18;ch+=2){
-    const t=(round*19+ch)*9+(ch?7:4);
+    const t=(round*20+ch)*9+(ch?7:4);
     if(!Number.isInteger(tvSchedule(s,a,{t}).cm))throw Error("missing CM at "+t);
    }
    const original=s.offer;
@@ -94,6 +128,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.locator('[data-act=holiday-room]').tap();
   await p.waitForFunction(()=>stage.width===360&&!holidayActive(s));
   assert.deepEqual(errors,[]);
-  console.log('TV: 18 titles, 6 spots, tap, save validation, exit OK');
+  console.log('TV: 6 shuffled rounds, 18 titles, relay, 6 spots, tap, save validation, exit OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

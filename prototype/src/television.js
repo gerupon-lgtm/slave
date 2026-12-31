@@ -19,9 +19,10 @@ const tvFilms=[
  ['私は猫になりたい','あの子のいる家に、帰りたい。'],
  ['ねずみ小僧 猫吉','盗んだかつお節は、貧しい猫たちに。\n……配る前に、ひと口だけ。']
 ];
-let tvSheet,tvPixels,tvSpecial,tvThief;
+let tvSheet,tvPixels,tvSpecial,tvThief,tvRelay;
 function tvTile(i){
  if(!tvSheet){
+  tvRelay=new Image();tvRelay.src='data:image/webp;base64,@EKIDEN@';
   tvThief=new Image();tvThief.src='data:image/png;base64,@NEKOKICHI@';
   tvSpecial=new Image();tvSpecial.src='data:image/webp;base64,@TV_SPECIAL@';
   tvSheet=new Image();
@@ -30,16 +31,40 @@ function tvTile(i){
  if(!tvSheet.naturalWidth)return;
  g.drawImage(tvSheet,i%2*308,Math.floor(i/2)*120,308,120,0,0,154,60);
 }
-// Real viewing time only. The save retains the original 0–4 seed shared with jigsaws.
+// Save the household's draw pile, not the elapsed time or the TV overlay.
+const tvSportsSlot=5,tvCycle=tvFilms.length+2;
+function tvShuffle(last,random=Math.random){
+ const order=tvFilms.map((_,i)=>i);
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1));
+  [order[i],order[j]]=[order[j],order[i]];
+ }
+ if(order[0]===last){
+  const j=1+Math.floor(random()*(order.length-1));
+  [order[0],order[j]]=[order[j],order[0]];
+ }
+ return {order,next:0};
+}
+function tvFilmAt(v,a,u,slot){
+ // Caption, cat and screen query the same slot many times per frame.
+ if(u.tvNow?.slot===slot&&u.tvNow.phase===a.phase)return u.tvNow.id;
+ const d=v.tvDeck,n=tvFilms.length;
+ const valid=d&&Array.isArray(d.order)&&d.order.length===n&&new Set(d.order).size===n&&
+  d.order.every(i=>Number.isInteger(i)&&i>=0&&i<n)&&Number.isInteger(d.next)&&d.next>=0&&d.next<=n;
+ if(!valid||d.next===n)v.tvDeck=tvShuffle(valid?d.order[n-1]:null);
+ const id=v.tvDeck.order[v.tvDeck.next++];
+ u.tvNow={slot,phase:a.phase,id};
+ return id;
+}
 function tvSchedule(v,a,u){
  const elapsed=u.t+(u.tvOffset||0);
  const slot=Math.floor(elapsed/9),time=elapsed-slot*9;
- const channel=slot%(tvFilms.length+1);
+ const channel=slot%tvCycle;
  const seed=a.cm+a.day-1+(a.phase==='evening'?1:0);
  if(channel%2===0){
   const start=channel?6.2:3;
   if(time>=start&&time<start+2.8){
-   const n=Math.floor(slot/(tvFilms.length+1))*Math.ceil((tvFilms.length+1)/2)+channel/2;
+   const n=slot/2;
    const cm=(seed+n)%holidayClips.length;
    const own=slot===0&&a.cm===0&&v.offer?.history.findLast(q=>q.kind==='cm'&&q.reason==='released'&&q.ended<=v.day&&q.catId===residentId(v));
    const [name,caption]=own?['お昼寝クッション','よく見ると、うちの子だ。']:holidayClips[cm];
@@ -47,7 +72,9 @@ function tvSchedule(v,a,u){
   }
  }
  if(!channel)return {title:a.phase==='noon'?'テレビ　となりの猫の一日':'テレビ　ニャーチューブ御殿',time};
- const id=(channel-1+(a.day-1)*5+(a.phase==='evening'?7:0))%tvFilms.length;
+ if(channel===tvSportsSlot)return {title:'ニューイヤー駅伝',sport:true,time,
+  caption:time<4?'中継所に、先頭の茶トラが入ってきました！':'たすきを、渡すか……じゃれるか……！'};
+ const id=tvFilmAt(v,a,u,slot);
  const [title,line,logo]=tvFilms[id],final=id===12&&time>=4;
  return {title,caption:final?'最終話　選ばれたのは、段ボール。':line,
   tile:id>=13?id+8:time<1.6&&logo!==undefined?logo:id===12&&!final?13:id,time};
@@ -58,6 +85,7 @@ function holidayTV(v,a,t){
  workCard(193,32,154,show.title,()=>{
   g.imageSmoothingEnabled=false;
   r(0,0,154,60,ink);
+  if(show.sport)return tvEkiden(show.time);
   if(show.tile!==undefined){
    tvMotion(show.tile,show.time-(show.tile<18&&[0,1,13].includes(show.tile)?1.6:0));
    return;
@@ -534,5 +562,22 @@ function tvNekokichi(time){
    r(224-n,90,n*2+1,1,'#fff');r(224,90-n,1,n*2+1,'#fff');
   }
  }
+ g.restore();
+}
+
+// The race clock belongs to the broadcast, independent of the room clock.
+function tvEkiden(time){
+ if(!tvRelay)tvTile(0);
+ if(!tvRelay.naturalWidth)return;
+ const t=Math.floor(time*18)/18,zoom=1+.22*smooth(t,1,5);
+ g.save();g.scale(.5,.5);
+ const w=Math.round(308*zoom),h=Math.round(120*zoom);
+ g.drawImage(tvRelay,Math.round((308-w)*.61),Math.round((120-h)*.54),w,h);
+ r(4,4,73,19,'#112342');r(4,4,4,19,'#ef4239');
+ g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';
+ g.font='bold 15px monospace';
+ g.fillText('1:42:'+Math.floor(31+t),43,14);
+ r(4,23,47,19,'#feecab');g.fillStyle='#151d34';g.font='bold 14px sans-serif';
+ g.fillText('３区',27,33);
  g.restore();
 }

@@ -76,7 +76,15 @@ function prepareMorning(goToOffice,count){
    a.book=a.hobby==='read'&&new URLSearchParams(location.search).get('book')==='rent'?3:4;
    a.mess=a.hobby==='read'&&a.book===4;
    if(holidayAdvance(s)!=='noon')throw Error('holiday');
-   if(a.hobby==='tv'&&new URLSearchParams(location.search).get('sample')==='nekokichi')holidayView(a).tvOffset=18*9;
+   if(a.hobby==='tv'){
+    const show=new URLSearchParams(location.search).get('sample');
+    if(show==='ekiden')holidayView(a).tvOffset=tvSportsSlot*9;
+    if(show==='nekokichi'){
+     const deck=s.tvDeck=tvShuffle(),i=deck.order.indexOf(tvFilms.findIndex(f=>f[0]==='ねずみ小僧 猫吉'));
+     [deck.order[0],deck.order[i]]=[deck.order[i],deck.order[0]];
+     holidayView(a).tvOffset=9;
+    }
+   }
    if(tvMail){workAdvance(s,1014);mealPlan(s).next=s.clock+540;tvCompanion(holidayView(a)).quiet=24}
   }
   // The navigation sample uses this tab's temporary home, never a real save.
