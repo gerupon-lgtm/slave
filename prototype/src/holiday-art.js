@@ -67,51 +67,6 @@ function holidayBook(x,y,page){
  }
  r(x+(page?7:-13),y-9,4,15,'#e78443');
 }
-function holidayAd(a,t){return a.hobby==='tv'&&t>=3&&t<5.8}
-function holidayClip(v,a){
- // A sponsored clip must have aired before it can be shown again.
- const own=v.offer?.history.findLast(q=>q.kind==='cm'&&q.reason==='released'&&q.ended<=v.day&&q.catId===residentId(v));
- if(own&&a.cm===0)return ['お昼寝クッション','よく見ると、うちの子だ。',own];
- return holidayClips[a.cm];
-}
-function holidayTV(v,a,t){
- const ad=holidayAd(a,t),[name,,own]=holidayClip(v,a),noon=a.phase==='noon';
- const title=ad?'CM　'+name:noon?'テレビ　となりの猫の一日':'テレビ　ニャーチューブ御殿';
- const u=(t-3)/2.8;
- g.save();g.textBaseline='alphabetic';
- workCard(193,32,154,title,()=>{
-  r(0,0,154,60,'#8ddad1');r(0,36,154,26,'#e3a15d');
-  if(ad&&!own){
-   r(0,0,154,60,'#263650');
-   if(a.cm===0){
-    for(let i=0;i<8;i++)block(i*20,20+i*4,22,9,aqua);
-    oval(Math.round(165*u),12+u*32-6*Math.abs(Math.sin(u*18)),7,7,gold);
-   }else if(a.cm===1){
-    shape([0,12,47,12,82,48,117,12,144,12],null,'#fff582',4);
-    for(const [x,y] of [[47,12],[82,48],[117,12]])oval(x,y,6,5,'#67dbed');
-    oval(143,12,8,9,gold);r(133,16,21,4,gold);
-   }else if(a.cm===2){
-    r(0,37,86,11,aqua);r(77,25,10,19,aqua);
-    for(let k=0;k<8;k++)oval(83+Math.sin(k)*u*36,26-u*(14+k)+5*Math.sin(t*10+k),3,4,'#72e4ff');
-   }else if(a.cm===3){
-    for(let i=0;i<5;i++)r(0,15+i*6,154,1,'#70869a');
-    for(let i=0;i<6*u;i++){const x=20+i*22,y=38-(i%3)*6;oval(x,y,6,4,gold);r(x+4,y-18,2,18,gold)}
-   }else{
-    r(0,0,154,60,'#ef9766');oval(80,12+u*36,15,15,gold);r(0,37,154,26,'#3c6276');
-    for(let i=0;i<4;i++)r(69+i*3,39+i*5,28-i*6,2,gold);
-   }
-  }else{
-   block(34,30,88,28,own?'#eb8291':noon?'#ffc861':'#df8c47');
-   if(!noon&&!own){r(38,21,81,23,'#824443');r(36,43,84,13,'#e79c50')}
-   const featured=holidayFeature(v);
-   if(own)withCatStyle(own.coat,()=>cat(77,47,20,.44,true,own.stage));
-   else if(noon||!featured)withCatStyle((v.coatId??defaultCoat)===defaultCoat?'silver':defaultCoat,()=>cat(80,45,Math.floor(t*1.8)%4,.43,true));
-   else cat(80,45,Math.floor(t*1.8)%4,.43,true,ageOf(v));
-   if(!noon&&!own)heart(120,4);
-  }
- });
- g.restore();
-}
 function holidayTidyItem(i,x,y){
  if(i===0){
   block(x-14,y-17,30,35,cream);r(x-9,y-12,13,5,'#f2954c');

@@ -309,6 +309,8 @@ async function check(url) {
     if (await page.locator('.welcomeBody p b').textContent() !== kittenLabel) throw Error('命名時の性別が異なります');
     await page.locator('#catname').fill('うみ');
     await page.selectOption('#playerGender','female');
+    // The local walkthrough below expects two consecutive workdays.
+    if(local)await page.locator('#startDate').fill('2026-04-07');
     await page.locator('[data-act="begin"]').click({timeout:10000});
     const starts = await page.evaluate(() => window.musicStarts);
     const opening = starts.filter(t => !t.loop && Math.abs(t.duration-3.55)<.06);

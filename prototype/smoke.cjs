@@ -95,6 +95,8 @@ setImmediate(()=>vm.runInContext('('+async function check(){
  $('catname').value='  ';activate('begin');assert(!started&&!localStorage.getItem(key));
  $('catname').value='もなか';$('catname').oninput();activate('meet');activate('choose-lace');
  assert.match(popup.innerHTML,/女の子/);
+ // This path asserts the workday summary, including when run on a holiday.
+ $("startDate").value="2026-04-07";
  assert.match(popup.innerHTML,/もなか/);activate('begin');
  assert.equal(s.adoption.id,'lace');assert.equal(s.adoption.catSex,'female');assert.equal(s.residence,'studio');
  assert.deepEqual(s.firstMeeting,litters[0]);

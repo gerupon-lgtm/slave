@@ -6,7 +6,8 @@ const holidayClips=[
  ['プリズム・ノーツ','そこで押さえたら、光が……。'],
  ['アクア・ノーツ','水のお皿と見比べている。'],
  ['NotePort','最後の一音は、にゃ。'],
- ['いまここインフォ','下僕「次の暖房、僕か」']
+ ['いまここインフォ','最寄り駅を調べた。猫は、玄関で通せんぼ。'],
+ ['サクズ','下僕「ここに猫タワーを置くと……」']
 ];
 const holidaySpots=[[64,224],[183,235],[296,216]],holidayHomes=[[54,82],[178,82],[306,82]];
 // Drag state and animation time have no meaning after a reload.
@@ -206,6 +207,11 @@ function holidayPointer(e,kind){
  if(kind==='down'){
   if(u.drag!==null)return;
   if(a.hobby==='tv'){
+   if(pt.x>=191&&pt.x<349&&pt.y>=11&&pt.y<96){
+    const next=Math.floor((u.t+(u.tvOffset||0))/9)+1;
+    u.tvOffset=next*9-u.t;
+    return;
+   }
    const beside=Math.hypot(holidayCatX(a,u.t)-pt.x,224-pt.y)<32||Math.hypot(tvSeat.x-pt.x,tvSeat.y-pt.y)<24;
    if(beside||pt.y>=106)tvWalk(a,u,pt.x,pt.y,beside);
   }else if(a.phase==='tidy'){
@@ -232,9 +238,10 @@ function holidayText(v,a,u){
  }
  if(a.invite&&noon)return 'あれ？　'+v.name+'が'+({ball:'ボール',karuta:'絵札',dojo:'しおり',puzzle:'ピース',plane:'翼'})[a.invite]+'をくわえてきた。';
  if(a.hobby==='tv'){
-  if(holidayAd(a,u.t))return holidayClip(v,a)[1];
+  const show=tvSchedule(v,a,u);
+  if(show.caption)return show.caption;
   if(a.standing&&settings.hints!==false)return 'テレビはつけたまま。\n猫をタップすると、隣に座ります。';
-  if(u.t>=5.8&&u.t<10&&settings.hints!==false)return 'テレビを見ながら、床をタップで移動。';
+  if(u.t>=5.8&&u.t<10&&settings.hints!==false)return 'テレビをタップで次の番組へ。\n床をタップで移動。';
   if(noon)return 'リモコンを踏んだのは誰？\n猫の番組のときだけ、正座。';
   return holidayFeature(v)?'あれ？　うちの動画だ！':'タワーより、空き箱が人気らしい。';
  }
@@ -266,7 +273,7 @@ function holidayHud(){
  // connected even if a fingertip is down when the animation ends.
  const trying=noon&&!a.invite&&holidayPastimes[a.hobby];
  const attemptLabel=trying&&(busy&&a.hobby==='song'?'● 録音中':trying.turns[(busy?a.turn:holidayNextTurn(a))-1][0]);
- if(changed||lastPanel!==key)stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' 床を押して移動、猫を押して隣に座る。':''));
+ if(changed||lastPanel!==key)stage.setAttribute('aria-label',label+'。'+message+(a.hobby==='tv'?' テレビを押して次の番組へ。床を押して移動、猫を押して隣に座る。':''));
  if(lastPanel===key){
   if(trying){
    const action=panel.querySelector('[data-act="holiday-try"]');

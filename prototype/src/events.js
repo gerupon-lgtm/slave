@@ -603,6 +603,13 @@ function cameraView(v){
 let lastView='',viewOwner,blend;
 function drawLive(now){
  const view=cameraView(s);
+ // Keep the 360-unit hit grid. Only television needs the double-density buffer.
+ const size=typeof holidayActive==='function'&&holidayActive(s)&&s.holidayPlay.hobby==='tv'?720:360;
+ if(stage.width!==size){
+  stage.width=stage.height=size;
+  g.scale(size/360,size/360);g.imageSmoothingEnabled=false;
+  blend=null;lastView='';
+ }
  // A kit has labels baked into the canvas. Don't blend them over the room.
  if(viewOwner!==s||s.flow||s.visit||view==='jigsaw'||view==='boxStory'||lastView==='jigsaw'||lastView==='boxStory')blend=null;
  else if(lastView&&view!==lastView&&!reduceMotion()){

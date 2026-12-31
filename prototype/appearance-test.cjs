@@ -493,7 +493,8 @@ async function checkLayouts(){
   const pixel=(x,y)=>pixels(x,y,1,1).subarray(0,3);
   assert(pixel(95,136).equals(rgb('muzzle')),'missing forehead blaze '+coat);
   assert(pixel(110,129).equals(rgb('fur')),'forehead stripe crosses eye '+coat);
-  assert(pixel(105,141).equals(Buffer.from(run('ink').slice(1),'hex')),'missing pupil '+coat);
+  // closeEye uses the room atlas pupil, distinct from the furniture outline.
+  assert(pixel(105,141).equals(Buffer.from('271c32','hex')),'missing pupil '+coat);
  }
  // The white coat has no rings to mask an outline across the root.
  for(const t of [0,.25,1.55]){
