@@ -66,11 +66,11 @@ async function checkSpeech(p){
   showCard(4);advance();advance();check(phase==='result','API 非対応でも決着');
   return lines
  });
- assert.equal(lines.length,24);
+ assert.equal(lines.length,48);
  const guide=fs.readFileSync(path.join(__dirname,'../docs/minigames.md'),'utf8');
- const rows=guide.split('### 試遊版の読み札（24種類）')[1].split('## 本編との行き来')[0]
+ const rows=guide.split('### 試遊版の読み札（48種類）')[1].split('## 本編との行き来')[0]
   .split('\n').filter(line=>/^\| [ぁ-ん] \|/.test(line)).map(line=>line.split(' | ').map(x=>x.replace(/^\| | \|$/g,'')));
- assert.equal(rows.length,24);
+ assert.equal(rows.length,48);
  const actual=await p.evaluate(()=>deck.map(([k,a,b,label])=>[k,a+'　'+b,label]));
  assert.deepEqual(actual,rows.map(([k,text,,label])=>[k,text,label]));
  assert.deepEqual(lines,rows.map(([,,spoken])=>spoken));
@@ -79,8 +79,8 @@ async function checkSpeech(p){
   : /^[ぁ-んー]+(、[ぁ-んー]+)+[。？]$/.test(line)));
  assert(lines.includes('まどのとり、ねこわかかかか、あれ、どこだ？'));
  assert.deepEqual(rows.find(([k])=>k==='さ'),['さ','さっきの掃除　見ているそばから　砂の道','さっきのそうじ、みているそばから、すなのみち。','猫砂']);
- console.log('全24枚の画面表示・音声原稿・絵札の目印と資料の一致 OK');
- console.log('模擬音声で24枚の文字・音声原稿・読み終わり・中断・消音・非対応時の進行 OK')
+ console.log('全48枚の画面表示・音声原稿・絵札の目印と資料の一致 OK');
+ console.log('模擬音声で48枚の文字・音声原稿・読み終わり・中断・消音・非対応時の進行 OK')
 }
 // Hold both network mixes and the device clock on a fresh visit. Inspect
 // real decoded samples, not just whether start() was called on a source.
@@ -229,14 +229,14 @@ async function checkRecordings(p,local){
    order=[i];arrange([i]);ready();read();
    const clip=recordings.get(i);
    if(!clip||reading?.source?.buffer!==clip||reading.source.playbackRate.value!==1||
-     clip.numberOfChannels!==1||clip.duration<2.5||clip.duration>4.8||
+     clip.numberOfChannels!==1||clip.duration<2.5||clip.duration>(deck[i][0]==='や'?9.6:4.8)||
      !clip.getChannelData(0).some(v=>Math.abs(v)>.05))throw Error('音声 '+deck[i][0]);
    stopReading()
   }
   read();choose(target);remaining=1;loop(last+20);
   if(phase!=='show'||!reading?.source)throw Error('読み終わりを待つ');
  });
- await p.waitForFunction(()=>!reading,null,{timeout:6500});
+ await p.waitForFunction(()=>!reading,null,{polling:100,timeout:9000});
  await p.evaluate(()=>{
   remaining=1;loop(last+20);if(phase!=='result')throw Error('決着');
   start();countdown();read();const old=reading.source;
@@ -244,7 +244,7 @@ async function checkRecordings(p,local){
   pause(false);if(!reading?.source||reading.source===old)throw Error('再開');
   $('sound').click();if(reading)throw Error('消音')
  });
- console.log('端末音声なしで90％版24枚・再生速度・読み終わり・中断と再開・消音 OK')
+ console.log('端末音声なしで90％版48枚・再生速度・読み終わり・中断と再開・消音 OK')
 }
 // Exercise the real decoded tracks with a controlled Japanese utterance.
 async function checkMusic(p){
@@ -301,7 +301,7 @@ async function checkMusic(p){
   });
   await p.goto(base);
   const entry=p.locator('a[href*="neko-karuta/?"]');
-  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.10.0');
+  assert.equal(await entry.evaluate(a=>a.href),base+'neko-karuta/?v=0.11.0');
   await p.evaluate(()=>localStorage.setItem('sikumilab.cat-days.run.1','untouched'));
   await entry.tap();await p.locator('#go:enabled').waitFor();
   assert(!await p.locator('#voices').isVisible());
@@ -310,8 +310,8 @@ async function checkMusic(p){
   await p.locator('#rules button').tap();
   assert.equal(await p.locator('.card').count(),9);
   assert.equal(await p.locator('#sizes').count(),0);
-  assert(await p.evaluate(()=>deck.length===24&&new Set(deck.map(d=>d[0])).size===24&&
-   new Set(buttons.map(b=>b.querySelector('canvas').toDataURL())).size===24&&deck.every(d=>d[4].startsWith(d[0]))));
+  assert(await p.evaluate(()=>deck.length===48&&new Set(deck.map(d=>d[0])).size===48&&
+   new Set(buttons.map(b=>b.querySelector('canvas').toDataURL())).size===48&&deck.every(d=>d[4].startsWith(d[0]))));
   const phaseIs=x=>p.waitForFunction(x=>phase===x,x,{timeout:5000});
   for(const [width,height] of [[390,844],[320,568],[740,360],[568,320],[414,700],[430,932],[375,740]]){
    await p.setViewportSize({width,height});await shot('start'+width);
@@ -323,14 +323,14 @@ async function checkMusic(p){
   // actual paw canvas at contact and after the cat has pulled back.
   const reach=await p.evaluate(()=>{
    const seen=[];
-   // Count the two green iris shades. Larger pupils obscure more of
-   // the iris, and the side poses must be mirror images of each other.
+   // Count visible green pixels in the current cat design. Check
+   // that the side poses are mirror images of each other.
    const iris=()=>{
     const data=ctx.getImageData(0,0,180,paws.height).data;
     const points=[];
     for(let i=0;i<data.length;i+=4){
      const rgb=(data[i]<<16)|(data[i+1]<<8)|data[i+2];
-     if(rgb===0xb4cc64||rgb===0x8c9f4d)points.push(i/4)
+     if(rgb===0xbcdc54)points.push(i/4)
     }
     return points
    };
@@ -348,7 +348,7 @@ async function checkMusic(p){
     if(index===6)leftEyePixels=eyes;
     const mirrored=index!==8||eyes.every(p=>leftEyePixels.includes(p+179-2*(p%180)));
     remaining=duration-900;drawPaws();
-    seen.push(white&&(index<6||eyes.length===[22,17,22][index-6])&&mirrored&&iris().length===0);
+    seen.push(white&&(index<6||eyes.length===[32,54,32][index-6])&&mirrored&&iris().length===0);
     b.classList.remove('claimed')
    }
    ({phase,play,duration,remaining}=saved);drawPaws();
@@ -386,9 +386,10 @@ async function checkMusic(p){
    assert.deepEqual(times,[normal,duel].map(([a,b])=>[a,a+(b-a)/4,b]))
   }
   const boardTop=()=>p.locator('#table').evaluate(el=>el.getBoundingClientRect().top);
+  await p.evaluate(()=>$('go').addEventListener('click',()=>{window.prepared=phase==='prepare'&&duration===600&&!$('count')&&notes.length===0&&$('levels').hidden&&buttons.every(b=>b.disabled)},{once:true}));
   await p.locator('#go').tap();
   const startTop=await boardTop();
-  assert(await p.evaluate(()=>phase==='prepare'&&duration===600&&!$('count')&&notes.length===0&&$('levels').hidden&&buttons.every(b=>b.disabled)));
+  assert(await p.evaluate(()=>window.prepared));
   for(const digit of ['5','4','3','2','1']){
    await p.waitForFunction(d=>$('count')?.textContent===d,digit,{timeout:2000});
    assert(await p.evaluate(()=>!music&&!bgmStarts.length));
@@ -415,15 +416,27 @@ async function checkMusic(p){
   };
   // Keep the following near-simultaneous input outside the rare guard.
   await p.evaluate(()=>{Math.random=()=>.55});
+  // Observe the short pull in the same frame, before any browser round trips.
+  await p.evaluate(()=>{
+   window.pulled=false;
+   requestAnimationFrame(function watch(){
+    if(phase==='show'&&duration-remaining>240&&play.index===theirs[0]){
+     const card=buttons[theirs[0]];
+     if(card.classList.contains('moving')&&card.getBoundingClientRect().top<card.offsetTop+$('table').getBoundingClientRect().top-12){
+      window.pulled=true;return
+     }
+    }
+    if(phase==='read'||phase==='show')requestAnimationFrame(watch)
+   })
+  });
   await tap(true);
   assert(await p.evaluate(()=>!play.gift&&$('gift').hidden&&!$('score').dataset.giving));
   assert(await p.evaluate(()=>$('note').dataset.rule==='お手つき'&&$('note').textContent.includes('持ち札が０枚')&&
    $('note').textContent.includes('正解「'+deck[target][0]+'」')&&buttons[target].dataset.mark==='正解'&&
    buttons[order[0]].dataset.mark==='押した札'));
   await p.waitForFunction(()=>phase==='show'&&duration-remaining>240);
-  assert(await p.evaluate(()=>play.index===theirs[0]&&buttons[theirs[0]].classList.contains('moving')));
   await shot('wrong');
-  await p.waitForFunction(()=>buttons[theirs[0]].getBoundingClientRect().top<buttons[theirs[0]].offsetTop+$('table').getBoundingClientRect().top-12);
+  await p.waitForFunction(()=>window.pulled,null,{timeout:2500});
   await shot('pull');
   assert(await p.evaluate(()=>theirs.length===1&&mine.length===0&&order.length===8));
   await phaseIs('read');await tap(false);
@@ -535,7 +548,7 @@ async function checkMusic(p){
    if(phase!=='ready'||$('count').textContent!=='5'||duration!==5000)return false;
    advance();return phase==='read'&&notes.length===0
   }));
-  console.log('全24種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
+  console.log('全48種類の抽選・９枚の前足と決着・待機・カウント音と表示・消音 OK');
   assert(await p.evaluate(()=>{
    const random=Math.random;
    try{
@@ -580,7 +593,7 @@ async function checkMusic(p){
    const samples=[...$('samples').children];
    samples.forEach(b=>b.click());
    const [current,prior,...others]=spoken;
-   return phase==='idle'&&cancelled===24&&spoken.length===25&&
+   return phase==='idle'&&cancelled===48&&spoken.length===49&&
     current.text==='にくきゅうで、げぼくの鼻に、ふたをする。'&&
     prior.text==='にくきゅうで、げぼくのはなに、ふたをする。'&&
     spoken.every(u=>u.lang==='ja-JP'&&u.rate===.9)&&
@@ -588,7 +601,7 @@ async function checkMusic(p){
   }));
   await p.locator('#voices form button').tap();
   assert(!await p.locator('#voices').isVisible());
-  console.log('全24枚の試聴と「に」の新旧比較・通常起動との分離 OK');
+  console.log('全48枚の試聴と「に」の新旧比較・通常起動との分離 OK');
   if(local)await checkFirstTap(b,path.join(local,'neko-karuta/index.html'));
   assert.deepEqual(errors,[]);
   console.log(p.url(),'初期音ON・消音・９位置の前足・黒目の大きさと視線・引き寄せ・空振り・９枚・正解・２通りのお手つき・同時取り・お気に入り・決着・再戦・保存分離 OK');

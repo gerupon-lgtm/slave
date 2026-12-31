@@ -76,7 +76,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert(await run("s.scene==='toy'&&!s.intro&&valid(s)&&!problem"));
   await tap('leave');await p.waitForTimeout(350);
   await run(`s.coatId='silver';
-   Object.assign(s,{meal:'done',remaining:0,outcome:'stayed',age:10,cat:{x:174,y:226}});
+   Object.assign(s,{meal:'done',remaining:0,outcome:'stayed',age:Math.max(10,s.house.inviteQuietUntil||0),cat:{x:174,y:226}});
    for(const id of Object.keys(endings).slice(0,51))witness(s,id);
    s.diary.stamp=s.diary.discovery=null;s.diary.karutaDay=1;
    settings.sound=false;openKaruta();hud()`);
@@ -96,7 +96,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    });
    host.ownerColumn=old;
    return deck.filter((_,i)=>new Set(versions.map(v=>v[i])).size===3).map(d=>d[0]).sort()
-  }),Array.from('すせにひふ'));
+  }),Array.from('じすせにひふめらる').sort());
   assert.equal(await f.evaluate("petName+' '+coat.label+' '+on"),'くるみ サバトラ false');
   assert.equal(await f.evaluate("deck.find(d=>d[0]==='に')[4]"),'にくきゅうで、げぼくの鼻に、ふたをする。');
   await shot('before');await f.tap('#sound');await f.tap('#go');

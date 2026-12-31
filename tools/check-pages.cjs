@@ -285,6 +285,8 @@ async function check(url) {
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
     const firstGuide = page.locator('#popup .titleActions a[href="guide.html"]');
     await firstGuide.waitFor({state:'visible',timeout:8000});
+    const titleVersion=page.locator("#popup .titleFoot bdi");
+    if(!await titleVersion.isVisible() || await titleVersion.textContent()!=="v"+version)throw Error("タイトルの版表示が異なります");
     for(const file of ['guide.html','guide.pdf']){
       const hash = await page.evaluate(async path=>{
         const response=await fetch(path,{cache:'no-store'});

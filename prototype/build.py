@@ -8,8 +8,8 @@ import re
 
 root = Path(__file__).resolve().parent
 src = root / 'src'
-version = '0.136.7'
-karuta_version = '0.10.0'
+version = '0.137.0'
+karuta_version = '0.11.0'
 parser = argparse.ArgumentParser()
 parser.add_argument('dest', type=Path, nargs='?', default=root / 'dist')
 parser.add_argument('embedded', type=Path, nargs='?')
