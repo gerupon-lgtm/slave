@@ -39,7 +39,7 @@ function workWeekBar(w){
   const weekday=date?'日月火水木金土'[new Date(date+'T00:00:00Z').getUTCDay()]:'';
   return '<li'+(!i?' aria-current="date"':'')+(holiday?' class="holiday"':'')+
    ' aria-label="'+workShortDate(s,day)+' '+place+(holiday?' '+esc(holiday):'')+'">'+
-   '<small>'+label+'</small>'+(weekday?'<span>'+weekday+'</span>':'')+text+'</li>';
+   '<button type="button" data-act="work-week-'+day+'"><small>'+label+'</small>'+(weekday?'<span>'+weekday+'</span>':'')+text+'</button></li>';
  }).join('')+'</ol>';
 }
 function workScene(w,v=s){
@@ -104,67 +104,76 @@ function workToday(v,w=workInfo(v)){
  const action=w.place==='出社'&&!w.desk?.office?'出発':'始業';
  return {label:w.place+'　始業待ち',hint:'<b>始業待ち</b><br>'+after+'自動で'+action+'します。'};
 }
-function workMenu(){
+function workMenu(message=''){
  const w=workInfo(s),before=!!workScheduleChange(s),shift=['shift','reply'].includes(w.phase);
  const employed=!s.fire||s.fire.mode==='on';
- const eating=before&&typeof mealInProgress==='function'&&mealInProgress(s);
+ const eating=typeof mealInProgress==='function'&&mealInProgress(s);
  const away=w.place==='出社'&&!w.desk?.office;
- const hint=eating?(away?(workClock(s)<510?'8:30に自動出発。食事中は待ちます。':'食べ終わったら自動で出発します。'):
+ const hint=before&&eating?(away?(workClock(s)<510?'8:30に自動出発。食事中は待ちます。':'食べ終わったら自動で出発します。'):
    '9:00に自動始業。食事中は待ちます。'):
-  w.place==='休日'&&w.holiday?esc(w.holiday)+'　基本給は満額です。':'時計とは別に、SNSや勉強に使えます。';
- let body='<div class="workTop">'+workBadge()+'<div><b>'+workShortDate(s,s.day)+'　'+w.place+'</b>'+
+  w.place==='休日'&&w.holiday?esc(w.holiday)+'　基本給は満額です。':'時計とは別に、SNS・勉強・追加勤務に使用。';
+ let body='<div class="workTop">'+workBadge()+'<div><b>'+workShortDate(s,s.day)+'　'+esc(workToday(s,w).label)+'</b>'+
   '<span>今日の自由時間　残り '+w.remaining+'分</span></div></div>'+
-  '<small class="workBudget">'+hint+'</small>'+workWeekBar(w);
- if(typeof wallet==='function'&&wallet(s).offer)body+=btn('estate-transfer','上司から転勤の相談',before||shift?'mint':'sun');
+  '<small class="workBudget">'+hint+'</small>';
+ if(typeof message==='string'&&message)body+='<p class="workHint">'+esc(message)+'</p>';
+ const hungry=before&&s.meal==='empty'&&!w.desk?.office;
+ if(hungry)body+='<small>'+esc(s.name)+'が空の器をちらり。</small>';
  if(w.promotion||w.grant)body+='<p class="workHint">明朝　'+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
   // The phone pauses the room. Let the player return directly to the meal.
-  const change=workButton('change',w.place==='在宅'?'出社に変更':'在宅に変更');
+  const change=workButton('change',w.place==='在宅'?'出社に変更':w.desk?.office?'帰宅して在宅に変更':'在宅に変更');
   const leave=w.leave&&employed?workButton('leave','今日の急な休み'):'';
   const start=eating?btn('back',(s.meal==='eat'?esc(s.name)+'が食事中':'ごはんの途中')+'　部屋に戻る'):workButton('start','始業まで進める','sun');
   body+=leave||eating?row(change,leave)+start:row(change,start);
  }
  else if(shift){
+  const plan=w.sales?.job;
+  if(workLunch(s))body+=workButton('lunch','13時の業務再開へ','sun');
+  else if(plan&&plan.status!=='done'){
+   const pending=typeof salesAvailable==='function'&&salesAvailable(s);
+   if(pending)body+=workButton('assignment',salesTitle(s,pending),'sun');
+   else if(plan.status==='planned'&&!w.desk.watching)body+=workButton('fast',workAt(plan.at)+'の依頼へ','sun');
+   body+='<small>未対応で終業すると自動対応（業績 −1点）</small>';
+  }
   if(w.phase==='shift'&&w.place==='在宅'&&w.seen===5)
    body+=row(workButton('seat-box','空き箱'),workButton('seat-lap','膝の上'),workButton('seat-bed','寝床'));
   body+=row(w.phase==='shift'?workButton('scene',w.place==='在宅'?'会議で猫を紹介':'仕事に集中'):'',
    workButton('finish','終業まで進む'));
  }
- else if(w.duty)body+='<p class="workHint">'+workToday(s,w).hint+'</p>';
+ else if(w.duty&&w.phase!=='done')body+='<p class="workHint">'+workToday(s,w).hint+'</p>';
  else if(w.automatic)body+='<p>退職前の有休消化中です。</p>';
  else if(w.reason)body+='<p>上司'+workReply(w.reason)+'</p>';
  const notebook=typeof companyLinks==='function'?companyLinks(s,true):'';
- if(employed)body+=row(workButton('plans','勤務予定・有休の申請'),notebook)+
-  '<small>使える有休 '+w.leave+'日　申請済み '+w.booked+'日</small>';
+ if(!shift){
+  if(w.duty&&w.phase==='done'&&!w.job)body+=workButton('after','今夜、追加で働く？');
+  if(w.job&&!w.stopped&&w.minutes<workJobs[w.job])body+=workButton('do-'+w.job,'追加勤務の続き');
+  const study=w.remaining>=60-w.study%60?workButton('do-study',w.study%60?'勉強の続き':'勉強する'):'';
+  const gear=workDesk(s)?'':btn('watch-menu',typeof watchCameras==='function'&&watchCameras(s).length?'見守りカメラ':'機材と見守り');
+  if(study||gear)body+=row(study,gear);
+ }
+ if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
+ if(typeof wallet==='function'&&wallet(s).offer){
+  const b=wallet(s),t=b.branch;
+  body+=btn('estate-transfer','転勤の相談'+(b.heldOffer===b.offer||t&&t.step!=='intro'?'（保留中）':'')+'　期限なし ›','link');
+ }
+ if(employed)body+='<small>明日　'+w.tomorrow+'　／　使える有休 '+w.leave+'日</small>'+
+  row(workButton('plans','勤務予定・有休'),notebook);
  else {
   body+=notebook;
   if(s.fire.mode==='request'||s.fire.mode==='leave')body+=btn('fire-schedule','退職までの予定　›');
   if(s.fire.mode==='off')body+=btn('fire-return','復職するには　›');
   if(s.fire.mode==='return')body+='<p class="workHint">明日から復職します。</p>';
  }
- if(typeof salesReviews==='function'){
-  const c=careerInfo(s);
-  body+=workButton('reviews','業績 '+salesPoints(c.score)+'点　'+(c.untilReview===1&&w.duty?'今夜の査定':'査定まで'+c.untilReview+'勤務日')+' ›');
-  if(c.manager)body+='<small>責任者　あと'+c.dutyLeft+'勤務日'+(c.report?'　今日は本社報告 −60分':'')+'</small>';
- }
- body+=workButton('history',w.rank+'　勤務実績 '+w.service+'日　›')+
-  '<small>給与 '+w.salary+'　手当 '+w.extra+'　<span class="ledgerGroup">賞与 '+w.bonus+'（コイン）</span>'+
-  (w.deduction?'<br><b class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+'コイン</b>':'')+'</small>';
- let study='';
- if(!shift){
-  if(w.duty&&w.phase==='done'&&!w.job)body+=workButton('after','定時後の仕事を選ぶ');
-  if(w.job&&!w.stopped&&w.minutes<workJobs[w.job])body+=workButton('do-'+w.job,'追加勤務の続き');
-  if(w.remaining>=60-w.study%60)study=workButton('do-study',w.study%60?'勉強の続き':'勉強する');
- }
- const gear=workDesk(s)?'':btn('watch-menu','機材と見守り');
- if(study||gear)body+=row(study,gear);
- if(w.place==='出社'&&typeof watchLinks==='function')body+=watchLinks(s);
+ const reviews=typeof salesReviews==='function';
+ body+=workButton(reviews?'reviews':'history',w.rank+'　業績・給与・勤務記録 ›');
+ if(w.deduction)body+='<small class="bill">'+[w.desk.late&&'遅刻',w.desk.caught&&'私用'].filter(Boolean).join('・')+'で給与 −'+w.deduction+'コイン</small>';
  workPage('仕事',body,true);
 }
 function workHistory(){
  const w=workInfo(s);
- workPage('勤務記録','<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
+ workPage('勤務記録',(typeof salesReviews==='function'?workButton('reviews','業績・査定へ ›'):'')+'<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
   '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+'コイン／日</span></div></div>'+
+  '<small>日給 '+w.salary+'コイン　手当 '+w.extra+'コイン　賞与 '+w.bonus+'コイン<br>給与と勤務実績は翌朝に更新</small>'+
   (w.seen?'<p>社内の愛称　'+esc(workCatTitle(w,s.name))+'</p>':'')+
   '<p>'+(w.nextRank?workRankLabel(w)+'<br>':'')+
   (w.phase==='done'&&w.bonus?'明朝の賞与 '+w.bonus+'コイン':'賞与まで あと'+w.untilBonus+'勤務日')+
@@ -197,7 +206,8 @@ function workLeave(){
 }
 function workDates(offset=1,from=0){
  const w=workInfo(s),page=4;
- let body='<small>使える有休 '+w.leave+'日　申請済み '+w.booked+'日</small>';
+ let body=(!from&&offset===1?workWeekBar(w):'')+
+  '<small>使える有休 '+w.leave+'日　申請済み '+w.booked+'日'+(!w.leave?'<br>次の付与まで '+w.untilLeave+'勤務日':'')+'<br>出社・在宅の変更は当日９時前まで。</small>';
  for(let i=offset;i<offset+page;i++){
   const day=s.day+i,place=workPlan(s,day);
   const holiday=place==='休日'&&workDay(s,day).holiday;
@@ -228,6 +238,7 @@ function workPlanPage(day,from=0,reason='personal'){
   if(!from)body+='<small>理由は任意です。</small>'+row(...['personal','cat','clinic'].map((r,i)=>workButton('plan-'+day+'-0-'+r,['なし','猫と過ごす','通院'][i],reason===r?'mint':'')));
   body+=workButton('book-'+day+'-'+from+'-'+reason,from?'変更を確定':day+'日目の有休を申請','sun');
  }
+ body+='<small>出社・在宅の変更は当日の９時前まで。</small>';
  const back='dates-'+(1+4*Math.floor((day-s.day-1)/4))+'-'+from;
  workPage(reserved?'申請済みの有休':'有休の申請',body,false,back);
 }
@@ -240,17 +251,19 @@ function workPlacePage(){
  workPage('勤務地の変更','<p>'+question+'</p><div class="workScene">'+
    (p.place==='出社'||s.work?.desk?.office?(p.place==='出社'?'到着':'帰宅')+'予定　'+workAt(p.move)+'<br>':'')+
    '始業予定　'+workAt(p.begin)+(p.late?'<br>'+p.late+'分の遅刻になります。':'')+'</div>'+
-   '<small class="workChangeNote">出社も在宅も基本給は同じです。<br>'+timing+'</small>'+
+   '<small class="workChangeNote">出社も在宅も基本給は同じです。<br>'+timing+'<br>自由時間は共通。出社は見守り、在宅は猫の飛び入りあり。</small>'+
    workButton('switch',p.place+'に変更する','sun')+workButton('menu','変更しない'));
 }
 function workAfter(){
  const w=workInfo(s);
  if(!w.duty||w.job)return workMenu();
- workPage('定時で終える？','<p>残り '+workTime(w.remaining)+'。定時でも基本給は満額です。</p>'+
-  workButton('do-home','家で追加１件　60分　＋１','mint')+workButton('do-overtime','残業２件　120分　＋２')+
+ workPage('今夜、追加で働く？','<p>自由時間　残り '+w.remaining+'分'+'。定時でも基本給は満額です。</p>'+
+  workButton('do-home','家で追加１件　60分　翌朝＋1コイン')+workButton('do-overtime','残業２件　120分　翌朝＋2コイン')+btn('back','今日はここまで','sun')+
   '<small>追加はどちらか１種類。進めた時間だけ使い、完了した60分ごとに翌朝１コイン。</small>');
 }
-function workTask(kind){
+function workTask(kind,all=false){
+ if(kind==='study'&&typeof mealInProgress==='function'&&mealInProgress(s))
+  return workPage('勉強','<p>食事が済んだら勉強できます。</p>'+btn('back','部屋に戻る','sun'));
  const w=workInfo(s),study=kind==='study',limit=workJobs[kind];
  if(!study&&(!w.duty||w.stopped||w.job&&w.job!==kind))return workMenu();
  const done=study?w.study%60:w.minutes,left=limit-done;
@@ -259,7 +272,7 @@ function workTask(kind){
  const desk=kind!=='overtime'||w.place==='在宅'||w.phase==='done';
  const text=desk?(done?s.name+'が足元でひと声。少し休もうかな。':'机を空けたら、すかさず'+s.name+'が前足を置いた。'):
   (done?'鞄の中に猫じゃらし。朝、しまってくれたのかな。':'会社で資料を仕上げてから帰ろう。');
- let body='<p class="workScene">'+esc(text)+'</p><p>自由時間　残り '+workTime(w.remaining)+
+ let body='<p class="workScene">'+esc(text)+'</p><p>自由時間　残り '+w.remaining+'分'+
   '<br>'+label+'　'+done+'／'+limit+'分</p>'+
   '<small>'+(study?'勉強は手当・実績の対象外。':'手当は完了した60分ごとに＋１。')+
   '途中で休めます。やり残しは就寝まで。</small>';
@@ -268,8 +281,9 @@ function workTask(kind){
  else{
   const amounts=[10,20,30,40,50,60].filter(n=>n<=left&&n<=w.remaining);
   if(left>60&&left<=w.remaining)amounts.push(left);
-  body+='<h3>どれだけ進める？</h3><div class="workTimes">'+amounts.map(n=>workButton('tick-'+kind+'-'+n,n+'分',n===left?'mint':'')).join('')+'</div>';
+  body+='<h3>どれだけ進める？</h3><div class="workTimes">'+amounts.filter(n=>!study||all||w.remaining<left||n===10||n===30||n===left).map(n=>workButton('tick-'+kind+'-'+n,n+'分',n===left?'mint':'')).join('')+'</div>';
  }
+ if(study&&!all&&left>20&&w.remaining>=20&&w.remaining>=left)body+=workButton('durations','ほかの時間を選ぶ','link');
  if(done&&!study)body+=workButton('stop','今日はここまでにする');
  workPage(label,body);
 }
@@ -293,8 +307,15 @@ function workAction(id){
  if(op==='letter')return workLetter(Number(a));
  if(action==='leave')return workLeave();
  if(action==='change')return workPlacePage();
+ if(op==='durations')return workTask('study',true);
  if(action==='after')return workAfter();
  if(action==='plans')return workDates();
+ if(op==='week'){
+  const day=Number(a);
+  if(day===s.day)return workMenu();
+  if(workPlan(s,day)==='休日')return workPage('勤務予定','<p>'+workShortDate(s,day)+'　'+esc(workDay(s,day).holiday||'休日')+'</p>'+workButton('plans','勤務予定に戻る'),false,'plans');
+  return workPlanPage(day);
+ }
  if(op==='dates')return workDates(Number(a),Number(b)||0);
  if(op==='plan')return workPlanPage(Number(a),Number(b)||0,c);
  if(op==='inquiry')return offerCurrent();
@@ -328,7 +349,7 @@ function workAction(id){
  }))return;
  if(action==='switch'&&workDesk(s)&&typeof close==='function')return close();
  if(step==='study'&&s.work.study%60||step&&step!=='study'&&s.work.minutes<workJobs[step])return workTask(step);
- workMenu();
+ workMenu(step==='study'?'勉強を60分終えました。今日の計'+s.work.study+'分を日記に記録。':'');
 }
 
 function deskPortrait(){
@@ -444,8 +465,9 @@ function deskCat(v,dt,roll=Math.random){
  if(v.catTime<d.catAt)return;
  d.catAt=v.catTime+15+roll()*23;
  const n=roll();
- if(n<.23){
-  if(v.age>=(h.inviteQuietUntil||0)){
+ if(v.meal==='empty'&&n>.86)roomPhase(l,'returnBowl');
+ else if(n<.16){
+  if(v.age>=Math.max(h.inviteQuietUntil||0,h.ballAt||0)){
    v.p={x:255,y:283};inviteDuel(v,'rollBall');
   }
  }else if(n<.43){
@@ -460,7 +482,7 @@ function lunchInvitation(v,roll=Math.random){
  const d=v.work.desk;
  d.inviteAt??=roll()<.38?772+Math.floor(roll()*7):0;
  if(!d.inviteAt||workClock(v)<d.inviteAt||homeBusy(v)||v.life.phase!=='rest'||v.house.season?.scene||
-    v.age<(v.house.inviteQuietUntil||0)||v.quizInvite||v.guests?.bell)return;
+    v.age<Math.max(v.house.inviteQuietUntil||0,v.house.ballAt||0)||v.quizInvite||v.guests?.bell)return;
  d.inviteAt=0;inviteDuel(v,'rollBall');
 }
 // The desk, camera and private chats share one clock. Ordinary dialogs pause.

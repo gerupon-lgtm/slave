@@ -1712,7 +1712,7 @@ function tickPace(v){
    if(careful)v.life.i2Shy=true;
   }
  }else if(!(typeof holidayResting==='function'&&holidayResting(v))&&!tryKaruta(v)&&v.age>(h.ballAt??65)&&!v.diary.stamp&&!v.diary.discovery&&!v.playHint){
-  h.ballAt=v.age+160+Math.random()*90;
+  h.ballAt=v.age+300+Math.random()*150;
   inviteDuel(v,'rollBall');
  }
 }

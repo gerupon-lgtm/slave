@@ -993,9 +993,9 @@ function activate(id,style=''){
  case 'desk':move(s,desk.x,desk.y);break;
  case 'turn':s.look=!s.look;flash(s.look?'目を向けた。':'そっと 目をそらした。',.8);break;
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
- case 'serve':if(s.scene==='food')beginFlow(s,'pour');break;
+ case 'serve':if(s.scene==='food'){beginFlow(s,'pour');flash('器に、かりかり。',1.1)}break;
  case 'leave':if(s.scene==='room')return;if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
- case 'pet':if(mealInProgress(s))flash('ちょっと、なでてもいい？',1.1);if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
+ case 'pet':if(s.scene==='room'&&isHidden(s)){flash('ソファの下で、もぞもぞ。',2);break}if(mealInProgress(s))flash('ちょっと、なでてもいい？',1.1);if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
   if(s.scene==='pet'&&petLocked(s.touch))return;
   if(s.finger>0){cancelFlehmen(s);s.finger=0;stopShortSounds();break}
@@ -1144,10 +1144,10 @@ function roomActions(){
  const action=(id,label,style='mint',disabled=false)=>disabled||locked?'<button data-act="'+id+'" disabled>'+label+'</button>':btn(id,label,style);
  const eating=s.meal==='eat'&&canTopUp();
  const meal=s.meal==='empty'?'ごはん':s.meal==='done'?'おかわり':eating?'食事中':canTopUp()?'器を見る':'器のそばへ';
- const desk=wallet(s).offer?'mint transferPending':'mint';
+ const desk='mint';
  return '<div class="row choices">'+
   action('food',roomIcon('food')+meal,s.meal==='empty'&&!canWarn(s)?'sun':'mint',s.action==='food'||eating)+
-  action('pet',roomIcon('pet')+'なでる')+
+  action('pet',roomIcon('pet')+(isHidden(s)?'探す':'なでる'))+
   action('playMenu',roomIcon('toy')+'あそぶ',s.playHint?'mint discovered':'mint')+'</div>'+
   row(action('visit-menu','お世話',desk),action('gestureMenu','しぐさ'),
    homeShift(s)?action('work-lunch',dayActionLabel(),'sun',!workLunch(s)||!!homeBusy(s)):
@@ -1593,7 +1593,7 @@ function hud(){
  if(say.textContent!==caption){
   if(caption&&s.scene==='room'&&!popup.open&&!s.flow&&!s.chore&&!instruction&&!workDesk(s)&&!challenge){
    const words=recentWords.get(s)||[];
-   if(words.at(-1)!==caption)recentWords.set(s,[...words.slice(-2),caption]);
+   if(words.at(-1)!==caption)recentWords.set(s,[...words.filter(x=>x.replace(/\s/g,'')!==caption.replace(/\s/g,'')).slice(-2),caption]);
   }
   if(jigDigit(s.jigsaw)&&caption===msg&&say.appendChild){
    say.textContent=caption.slice(0,-1);
@@ -1617,7 +1617,7 @@ function hud(){
  const canHug=s.scene==='pet'&&!s.finger&&!petLocked(s.touch)&&(empty||end);
  const canSniff=canHug&&rank.available>0;
  const sniffHelp=btn('sniffHelp','猫吸い０回\n増やし方','sniff link');
- let panelKey=[room&&dayActionLabel(),room&&homeShift(s)&&!!homeBusy(s),room&&hasPackage(s,'bell'),room&&hasPackage(s,'out'),room&&livingLureReady(s),s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.meal==='eat',s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
+ let panelKey=[room&&isHidden(s),room&&dayActionLabel(),room&&homeShift(s)&&!!homeBusy(s),room&&hasPackage(s,'bell'),room&&hasPackage(s,'out'),room&&livingLureReady(s),s.clip?.phase,s.clip?.paw,clawOffer(),clawCount(s),s.boxHome?.phase,s.jigsaw?.phase,!!s.playHint,room&&replayChoices().length,s.action==='food',atDoor(s),!!s.visit?.entering,!!s.visit?.leaving,s.visit?.kind,s.visit?.phase,room&&canVisit(s),canWarn(s),s.quiz?.phase,challenge,s.relocation?.other,readyForBoxes(s.relocation),s.relocation?.stage,s.relocation?.treats,s.relocation?.blanket,wallet(s).offer,room&&storyControl(s),room&&doorControl(s),outside(s.life.phase),offerVacuum(),!!s.scent,!!s.scent?.part&&s.scent.t<scentEnd,s.life.phase==='wormTrap',!s.match&&gripMode(),s.napTouch?.pet,!!sniff&&sniffDone(sniff),room&&canTopUp(),s.meal==='eat',s.scene==='kitchen'?kitchenPanelKey(s.kitchen):'',s.match?.speed,(s.match?.ball||s.match?.mole)&&s.match.phase,s.match&&((reviewing(s.match)||['end','leave','ready'].includes(s.match.phase))?s.match.phase:'play'),s.match&&matchLocked(s.match),cleanTrayView(s)?'tray-finished':s.chore,inLap(s),s.diary.hug?.t>.8,canHug,canSniff,s.diary.hug?.t>.56,s.diary.hug?.t>=.8,s.diary.hug?.t>2.12,s.diary.hug?.t>=1.5,s.diary.hug?.t>=3.97,!!sniff?.tried,sniff?.t>=1.25,sniff?.t>=1.95,s.scene,s.day,dayEnabled(),empty,end,s.look,petLocked(s.touch),s.touch.phase==='content',!!s.finger,!!trial,!!s.intro].join();
  if(taskLabel&&stage.getAttribute?.('aria-label')!==taskLabel)stage.setAttribute('aria-label',taskLabel);
  if(lastPanel===panelKey){if(s.match)updateHandPad(s.match);return}
  lastPanel=panelKey;

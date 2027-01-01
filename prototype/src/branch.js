@@ -20,7 +20,7 @@ function branchCheck(v){
  const kind=b.rural?'':careerRecommendation(v);
  if(kind){
   v.budget={...b,offer:v.day,branch:branchStart(kind)};
- }else if(!b.offer){
+ }else if(!b.offer&&(b.nextOffer||b.count||workInfo(v).service>=2)){
   v.budget={...b,offer:v.day};
  }
 }
@@ -83,6 +83,7 @@ function branchArrive(v,j){
 }
 function validBranch(v){
  const b=wallet(v),t=b.branch,j=v.relocation;
+ if(b.heldOffer!==undefined&&(!Number.isInteger(b.heldOffer)||b.heldOffer<1||b.heldOffer>v.day))return false;
  if(b.rural!==undefined&&b.rural!==true)return false;
  if(b.companyHouse!==undefined&&(!b.rural||b.companyHouse!==true||homeId(v)!=='house'))return false;
  if(t===undefined)return true;

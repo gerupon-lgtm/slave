@@ -403,6 +403,7 @@ function tickGuest(v,dt){
   }
   return;
  }
+ if(a.phase==='hide'&&a.t>=16+8*a.roll)return guestStep(v,String(a.spot));
  if(a.phase==='hold'){
   a.held=a.t;
   const slips=a.roll>.39+a.trust*.025||[1,5].includes(p.type);

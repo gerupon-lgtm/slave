@@ -25,10 +25,10 @@ async function trial(browser,width,height){
   await start('2026-05-04');
   assert.equal(await p.locator('#popup [data-act="work-menu"] small').innerText(),'祝日　みどりの日');
   await tap('work-menu');await snap('holiday');
-  assert.equal(await p.locator('.workWeek li.holiday').count(),3);
   assert.match(await p.locator('#popup').innerText(),/360分/);
   assert.equal(await p.locator('[data-act="work-start"],[data-act="work-change"],[data-act="work-leave"]').count(),0);
   await tap('work-plans');await snap('leave');
+  assert.equal(await p.locator(".workWeek li.holiday").count(),3);
   assert.match(await p.locator('#popup').innerText(),/こどもの日[\s\S]*振替休日/);
   assert.equal(await p.locator('#popup .workRest').count(),2);
   await start('2026-09-22');await tap('work-menu');await snap('bridge');

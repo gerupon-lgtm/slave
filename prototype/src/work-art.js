@@ -630,7 +630,7 @@ function workDraw(v){
     }
    }else{
     drawRemoteDesk(v,time,d.watching);
-    if(!workLunch(v))workCard(10,113,101,'Web会議中　上司',()=>{
+    if(!workLunch(v))workCard(v.cat.x<155&&v.cat.y<235?241:10,113,101,'Web会議中　上司',()=>{
      g.scale(101/80,1);drawCaller(g,peopleSheet,'boss',t);
     });
    }

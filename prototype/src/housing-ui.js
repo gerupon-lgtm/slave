@@ -9,7 +9,7 @@ function transferToast(now){
   if(notice?.until>now)transferNotices.delete(s);
   el.hidden=true;return false;
  }
- const available=offer&&(trial||started&&!fromTitle)&&!popup.open&&!document.hidden&&
+ const available=offer&&wallet(s).heldOffer!==offer&&(trial||started&&!fromTitle)&&!popup.open&&!document.hidden&&
   ownerRoom(s)&&!s.intro&&!s.quiz&&!s.relocation&&!s.thrill&&!s.chore&&!cleanTrayView(s)&&
   !holidayMorning(s)&&!mealInProgress(s)&&
   !s.house.flehmen&&!readingResume(s)&&!s.diary.discovery&&!s.diary.stamp&&!dojoOffer(s)&&

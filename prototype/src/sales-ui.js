@@ -185,7 +185,7 @@ function salesRate(a){
   }else if(need<=a.pending)goals.push(label+'まであと'+need+'点');
  }
  const caption=!a.last?'優秀賞 75％　特別賞 90％':goals.join('　');
- return '<div class="salesRate"><div><b>'+(a.last?'':'暫定')+'達成率 '+a.percent+'％</b><span>'+
+ return '<div class="salesRate"><div><b>'+(a.last?'':'暫定')+'達成率 '+Math.max(0,a.percent)+'％</b><span>'+
   '今期 '+a.score+' / '+a.max+'点</span></div>'+
   '<progress value="'+Math.max(0,a.score)+'" max="'+a.max+'" aria-label="業績達成率"></progress>'+
   (caption?'<small>'+caption+'</small>':'')+'</div>';
@@ -206,13 +206,13 @@ function salesReviews(){
  const history=c.history.slice(-3).reverse().map((h,i)=>workButton('period-'+(c.history.length-1-i),
   '<span>'+h.service+'勤務日目</span><span>'+h.grade+'　'+salesPoints(h.score)+'点</span>'+
   (h.recovered?'　延期解消':'')+(careerHonors(c.history,c.history.length-1-i)?'　表彰':'')+' ›')).join('');
- workPage('営業部の業績','<div class="workTop salesSummary">'+workBadge()+'<div>'+
+ workPage('営業部の業績',workButton('history','給与・勤務記録へ ›')+'<div class="workTop salesSummary">'+workBadge()+'<div>'+
   (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
   '<span>'+salesDeadline(c,w)+'</span><span>'+basis+'　仮評価 '+a.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
   '<div class="reviewActions">'+workButton('period-'+c.history.length,'内訳　担当 '+c.handled+'／'+(c.count+Number(!!a.pending))+'件','mint')+
   workButton('criteria','査定のしくみ')+'</div>'+
   progress+(w.phase==='done'&&w.bonus?'<p>明朝の賞与 '+w.bonus+'コイン</p>':
-   '<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+' コイン　確定済みの査定を反映</small></p>')+
+   '<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+'コイン　確定済みの査定を反映</small></p>')+
   (history?'<h3>前回までの査定</h3><div class="salesHistory">'+history+'</div>':'')+
   (showGifts?workButton('gifts','記念品を飾る　›','mint'):''),false,'menu',salesReviews);
 }
@@ -226,7 +226,7 @@ function salesPeriod(n){
  workPage(title,'<div class="workTop salesPeriod">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||a).grade+
    '　'+salesPoints((h||c).score)+'点</b><span>'+(h?'賞与 '+salesPoints(h.adjust)+' コイン'+(h.recovered?'　延期１日解消':''):
     salesDeadline(c,workInfo(s)))+'</span>'+
-   (a.max?'<small>'+(h?'':'暫定')+'達成率 '+a.percent+'％　'+a.score+' / '+a.max+'点</small>':'')+'</div></div>'+
+   (a.max?'<small>'+(h?'':'暫定')+'達成率 '+Math.max(0,a.percent)+'％　'+a.score+' / '+a.max+'点</small>':'')+'</div></div>'+
    (honors?workButton('honors-'+n,'賞状を見る　'+honors.titles[0]+'　›','mint'):'')+
    (h?'<p>上司「'+careerComment[h.grade]+'」</p>':'')+
    (detail||(!a.pending?'<p>今期の依頼はまだありません。</p>':''))+
@@ -250,7 +250,7 @@ function salesCertificate(n){
  const {history}=careerInfo(s),h=history[n],a=careerHonors(history,n);
  if(!a)return salesReviews();
  const [main,...other]=a.titles;
- const result=h.jobs.filter(j=>!j.delegated).length+'件担当　'+h.score+' / '+a.achievement.max+'点　'+a.achievement.percent+'％';
+ const result=h.jobs.filter(j=>!j.delegated).length+'件担当　'+h.score+' / '+a.achievement.max+'点　'+Math.max(0,a.achievement.percent)+'％';
  workPage('営業部の表彰','<div class="salesCeremony"><div aria-hidden="true" class="salesPeek">'+workBadge()+'</div>'+
   '<article class="workLetter salesCertificate">'+
   '<small>'+h.service+'勤務日目　査定 '+h.grade+'</small><h3>表 彰 状</h3>'+

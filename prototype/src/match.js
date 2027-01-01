@@ -43,6 +43,7 @@ function inviteDuel(s,phase){
  // Preserve a walking destination while the cat blocks the way.
  l.goal={...(s.target||s.p)};s.target=null;l.right=s.p.x>s.cat.x;
  // Make space for the ball and the cat even against a side wall.
+ if(phase==='rollBall'&&s.house)s.house.ballAt=Math.max(s.house.ballAt||0,s.age+270);
  if(phase==='rollBall')l.right=s.p.x>286||s.p.x>=74&&l.right;
  roomPhase(l,phase);
 }

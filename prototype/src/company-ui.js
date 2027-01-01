@@ -9,7 +9,7 @@ function companyLinks(v,fromWork=false){
  const reports=companyUnread(workReports(c),'通'),minutes=companyUnread(c.minutes,'枚');
  const news=[reports&&'日報'+reports,minutes&&'議事録'+minutes].filter(Boolean).join('・');
  const mail=c.peer?.mode==='on'&&c.peer.pending&&!c.peer.read;
- return officeButton('menu','会社の手帳'+(mail?'　私信あり':'')+(fromWork?'　›':'')+(news?'<small>'+news+'</small>':''),news||mail?'mint':'');
+ return officeButton('menu','会社の手帳'+(mail?'　私信あり':'')+(fromWork?'　›':'')+(news?'<small>'+news+'</small>':''),!fromWork&&(news||mail)?'mint':'');
 }
 function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):

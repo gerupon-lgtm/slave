@@ -61,7 +61,11 @@ async function run(browser,mode){
    await tap('work-assignment');
    await page.getByText('勤務に戻る',{exact:true}).tap();
    await tap('work-assignment');
-  }else await tap('work-fast');
+  }else {
+   await tap('phone');await tap('work-menu');
+   assert.match(await page.locator('#popup').innerText(),/未対応で終業すると自動対応/);
+   await page.locator('#popup [data-act=work-fast]').tap();
+  }
   await game.locator('.readycard').waitFor();
   // The office case returned to the running clock after the blocked iframe.
   if(mode==='home')assert.equal(await page.evaluate(()=>workAt(workClock(s))),at);

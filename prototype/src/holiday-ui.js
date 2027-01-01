@@ -67,7 +67,7 @@ function holidayMenu(){
   pendingDeliveries(s).length?'先に、届いた荷物を確認しよう。':
   !holidayEligible(s)?'今の用事が終わったら、のんびりしよう。':'';
  display('holiday',heading('お休み、どう過ごす？')+
-  (blocked?'<p>'+blocked+'</p>':btn('holiday-next',holidayNoonAhead(s)?'のんびり過ごす':'夕方まで進む','mint'))+
+  (blocked?'<p>'+blocked+'</p>':btn('holiday-next',holidayNoonAhead(s)?'のんびり過ごす（17時まで・途中でひと休み）':'夕方（17時）まで進む','mint'))+
   btn('holiday-review','今日のまとめ')+btn('back','部屋に戻る','link'));
 }
 function holidayAdvanceRoom(){
@@ -371,7 +371,7 @@ function tvChoices(v,u){
  if(c.quiet<=0&&freeRoom(v)&&!v.finger&&!inLap(v)&&!v.chore&&!v.quizInvite&&!v.thrill){
   const games=wandOnFloor(v)?['wand','ball']:['ball'];
   if(experiencedGames(v).includes('karuta'))games.push('karuta');
-  choices.push(...games,...games);
+  choices.push(...games.filter(g=>g!=='ball'||v.age>=(v.house.ballAt||0)),...games.filter(g=>g!=='ball'));
  }
  return choices.filter(k=>k!==c.mode&&k!==c.last);
 }

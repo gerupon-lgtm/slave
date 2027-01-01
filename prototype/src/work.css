@@ -225,3 +225,11 @@
  #popup.inPhone .giftChoice svg{height:27px}
  #popup.inPhone .giftChoice button{min-height:40px}
 }
+#popup.inPhone .work .workWeek li{padding:0}
+#popup.inPhone .work .workWeek li button{
+ display:block;width:100%;min-width:0;height:100%;padding:4px 0;margin:0;
+ font:inherit;color:inherit;background:transparent;border:0;box-shadow:none
+}
+#popup.inPhone .work .workWeek li button small{display:block;color:inherit}
+#popup.inPhone .work button{line-break:strict;text-wrap:balance}
+#popup.inPhone .work[data-phone-back=phone] .workBudget{margin:4px 0}

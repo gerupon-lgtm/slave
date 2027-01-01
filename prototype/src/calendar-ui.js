@@ -49,7 +49,7 @@ function noticeList(){
   (list.length?'<h3 class="noticeGroup">暮らしの案内</h3>'+list.map(x=>btn('notice-read-'+x.key,
    (!x.active?'終了　':x.read?'確認済み　':'')+noticeText(x.key),x.active&&!x.read?'mint':'')).join(''):mail?'':'<p>新しいお知らせはありません。</p>')+
   '<h3 class="noticeGroup">仕事と家計</h3>'+
-  row(btn('work-menu','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
+  row(btn('work-plans','勤務予定'),btn('cash-book','家計簿'))+companyLinks(s)+btn('back','部屋に戻る','link'),noticeList);
  if(typeof drawLetterFaces==='function')drawLetterFaces();
 }
 function noticeAction(id){
@@ -75,7 +75,7 @@ function noticeAction(id){
    x.key.startsWith('nyasa-')?btn('nyasa-plan-'+x.key.slice(6),'積立額と優先順位を見る','mint'):
    x.key==='fire'&&x.active?btn('fire-menu','退職後の家計を試算する','mint'):
    x.key==='return'?btn('cash-book','家計簿を開く','mint'):'')+
-  (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-menu','勤務予定を確認する','mint'):'')+
+  (x.key==='leave'?'<p>残り'+workInfo(s).leave+'日。勤務を始めた後は、先の勤務日を選び、前日までに申請できます。</p>'+btn('work-plans','勤務予定を確認する','mint'):'')+
   btn('notice-list','一覧へ')+btn('back','部屋に戻る','link'));
 }
 function companyVisitLinks(v){

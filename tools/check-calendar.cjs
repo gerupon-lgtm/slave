@@ -102,7 +102,7 @@ async function run(browser,width){
   if(process.env.CAT_SNAPSHOTS)await page.screenshot({path:path.join(process.env.CAT_SNAPSHOTS,tag+'-'+width+'.png')});
  };
  try{
-  await click('notice-list');await click('work-menu');
+  await click('notice-list');await click('work-plans');await click('work-menu');
   await click('work-start');
   await page.locator('#panel [data-act="work-scene"]').click();
   await page.locator('#panel [data-act="work-finish"]').click();
@@ -143,7 +143,7 @@ async function run(browser,width){
   });
   await click('notice-list');await snapshot('bell');
   assert.deepEqual(await page.evaluate(()=>s.notices.list.filter(x=>x.key==='leave').map(x=>[x.fresh,x.read])),[[false,false]]);
-  await click('notice-read-leave');await click('work-menu');
+  await click('notice-read-leave');await click('work-plans');
   assert.deepEqual(await page.evaluate(()=>s.notices.list.filter(x=>x.key==='leave').map(x=>[x.fresh,x.read])),[[false,true]]);
   assert.equal(await page.evaluate(()=>workInfo(s).leave),1);
   await page.reload();await page.waitForFunction(()=>menu==='title'&&started);
