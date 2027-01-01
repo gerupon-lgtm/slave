@@ -101,8 +101,8 @@ function testWork(){
   for(let i=0;i<5;i++)night(v);
   assert.equal(workInfo(v).remaining,360+freeBonus);
  }
- for(const [plan,cash,time] of [[{},34,900],[{2:'overtime',3:'home'},37,720],
-   [{1:'overtime',2:'overtime',3:'overtime',4:'overtime',5:'overtime'},44,300]]){
+ for(const [plan,cash,time] of [[{},38,900],[{2:'overtime',3:'home'},41,720],
+   [{1:'overtime',2:'overtime',3:'overtime',4:'overtime',5:'overtime'},48,300]]){
   const v=employed(9);while(v.work.slot)night(v);
   let total=0,minutes=0;
   for(let i=1;i<=5;i++){
@@ -125,9 +125,9 @@ function testWork(){
     rejected(v,'tick-home-10');rejected(v,'start');rejected(v,'approve-cat');rejected(v,'change');
    }
    const q=night(v);coins+=q.paid-2;time+=q.remaining;
-   assert.equal(q.bonus,i===1?18:0);
+   assert.equal(q.bonus,i===1?20:0);
   }
-  assert.equal(coins,67);assert.equal(time,leave?1800:1620);
+  assert.equal(coins,76);assert.equal(time,leave?1800:1620);
   assert.equal(v.work.service,leave?23:24);assert.equal(v.work.leave,leave?1:2);
  }
  const employee=legacy(),milestones=[];
@@ -136,8 +136,8 @@ function testWork(){
   const p=night(employee);
   if(p.bonus||p.promotion)milestones.push([p.service+1,p.salary,p.bonus,p.promotion]);
  }
- assert.deepEqual(milestones,[[10,8,0,'主任'],[20,9,18,''],[30,9,0,'係長'],[40,10,20,''],
-  [60,10,20,'課長'],[80,11,22,''],[100,11,22,'部長'],[120,12,24,'']]);
+ assert.deepEqual(milestones,[[10,8,0,'主任'],[20,10,20,''],[30,10,0,'係長'],[40,12,24,''],
+  [60,12,24,'課長'],[80,15,30,''],[100,15,30,'部長'],[120,18,36,'']]);
  assert.equal(employee.work.leave,3);assert.equal(employee.work.accrued,0);
  while(!workInfo(employee).duty)night(employee);
  act(employee,'tick-study-30');act(employee,'approve-emergency');

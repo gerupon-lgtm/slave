@@ -35,14 +35,14 @@ function socialCaptureLink(){
 }
 function socialMenu(message='',firstVisit=false){
  const a=s.social,available=socialAvailable(s);
- const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><span>'+m.minutes+'分</span>'+
+ const media=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><span>'+editTime(s,i)+'分</span>'+
   '<small>'+m.format+'　・　'+socialNumber(a.channels[i].followers)+'人</small>','socialChoice')).join('');
  const drafts=a.drafts.map(d=>socialButton('edit-'+d.id,'<b>'+socialSite(d.channel)+'</b><span>'+
   (d.left?'残り'+d.left+'分':'完成')+'</span><small>'+esc(socialTitles(s,d)[d.headline])+'</small>','socialChoice')).join('');
  const awards=a.channels.reduce((n,c)=>n+c.awards.length,0);
  if(!trial&&s.gameStart||typeof phoneSheet!=='undefined'&&phoneSheet?.owner===s){
   const topic=s.inbox?.items.findLast(m=>m.data?.kind==='trend'&&!m.data.peer&&socialWeek(gameDate(s,m.day))===socialWeek(a.date));
-  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><small>'+m.minutes+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>',
+  const items=socialMedia.map((m,i)=>socialButton('new-'+i,'<b>'+socialBrand(i)+m.name+'</b><small>'+editTime(s,i)+'分 ・ '+socialNumber(a.channels[i].followers)+'人</small>',
    topic?.data.channel===i?'weeklyChannel':'')).join('');
   return display('social','<section class="estate social">'+heading(esc(socialName(s))+'のSNS')+
    socialCounter(s)+socialNotice(message)+socialDeskLinks()+
@@ -254,7 +254,7 @@ function socialFromDiary(shot,index){
  const ref=shot.watch?'w'+shot.watch:socialPhotoKey(socialSnapshots(s).get(shot));
  const full=s.social?.drafts.length>=5;
  const choices=[0,1,3].map(i=>socialButton('startphoto-'+i+'-'+ref,
-  '<b>'+socialSite(i)+'</b><small>'+['写真１枚','写真２〜４枚','','動画も必要'][i]+' ・ '+socialMedia[i].minutes+'分</small>')).join('');
+  '<b>'+socialSite(i)+'</b><small>'+['写真１枚','写真２〜４枚','','動画も必要'][i]+' ・ '+editTime(s,i)+'分</small>')).join('');
  const back='journal-memory-reopen';
  display('social','<section class="social diaryDraft">'+heading('この写真で下書き')+
   '<div class="draftPhoto">'+diaryPrint(albumPages(s)[index],shot)+'</div>'+
@@ -292,6 +292,14 @@ function socialPicker(id,index,page){
 function socialPager(prefix,count,page){
  return count>6?row(page?socialButton(prefix+(page-1),'前の６件'):'',(page+1)*6<count?socialButton(prefix+(page+1),'次の６件'):''):'';
 }
+function socialStudyMemo(d){
+ if(typeof studyLevel!=='function'||!studyLevel(s,2))return '';
+ const kind=socialRisk(d)||(hasRequest(d)?'masked':'ordinary');
+ const copy={work:'資料の公開許可を確認。',masked:'情報を隠しても依頼票と分かります。',bait:'見出しが実際の内容と合っていますか？',ordinary:'背景と公開範囲を確認。'};
+ const followers=s.social.channels[d.channel].followers;
+ const detail=licensed(s,3)?'　読者'+socialNumber(followers)+'人・炎上リスク'+(kind==='work'?'極めて高い':socialFireChance(kind,followers)>=.1?'高め':kind==='ordinary'?'ごくまれ':'要注意'):'';
+ return '<small>広報メモ　'+copy[kind]+detail+'</small>';
+}
 function socialPreview(id){
  const d=socialDraft(s,id);
  if(!d||d.left||!socialReady(s,d)||socialDuplicate(s,d))return socialEditor(id);
@@ -302,6 +310,7 @@ function socialPreview(id){
   '<div class="socialArtwork">'+socialStrip(d,parts)+'</div>'+
   '<div class="socialSummary"><b>'+esc(socialTitles(s,d)[d.headline])+'</b>'+
   (d.text?'<p>'+esc(d.text)+'</p>':'')+'<small>'+esc(socialName(s))+'</small></div>'+
+  socialStudyMemo(d)+
   '<div class="socialFinish">'+
   (available?'<div class="row">'+choice(true,hasRequest(d)?'情報を隠す':socialCropLabel(d,parts))+choice(false,hasRequest(d)?'原本のまま':'背景を残す')+'</div>'+
     (channelState(s,d.channel)?socialButton('case-'+d.channel,caseLabel(d.channel)):

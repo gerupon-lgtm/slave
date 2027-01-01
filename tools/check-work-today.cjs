@@ -30,10 +30,13 @@ async function trial(browser,width,height){
   await tap('work-week-2-0');await snap('future');
   assert.match(await p.locator('#popup').innerText(),/使える有休がありません/);
   await tap('phoneClose');await open('phone');await tap('work-menu');await tap('work-do-study');
-  await tap('work-durations');await tap('work-tick-study-20');await tap('work-tick-study-40');
+  await tap('work-durations');await tap('work-tick-study-20');
+  if(await p.locator('#studyCat').count())await tap('work-do-study');
+  await tap('work-tick-study-40');
   await snap('study');
   assert.match(await p.locator('#popup').innerText(),/勉強を60分/);
   assert(await p.evaluate(()=>workInfo(s).remaining===120&&valid(s)));
+  if(await p.locator('#popup [data-act=work-menu]:visible').count())await tap('work-menu');
   await tap('work-start');await open('phone');await tap('work-menu');await snap('onshift');
   if(await p.locator('#popup [data-act=work-fast]').isVisible()){
    await tap('work-fast');await snap('assignment');

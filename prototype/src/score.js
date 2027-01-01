@@ -69,6 +69,10 @@ function syncScore(f){
  const cue=currentScore={flow:f};
  try{
   const a=scoreSamples(f.kind),b=audio.createBuffer(1,a.length,cueRate);
+  if(f.kind==="dawn"&&typeof s!=="undefined"&&s?.work?.letters?.at(-1)?.day===s.day){
+   const wave=careerWave("rank"),at=Math.floor(2.5*cueRate);
+   for(let i=0;i<wave.length&&i+at<a.length;i++)a[at+i]+=wave[i];
+  }
   b.copyToChannel(a,0);
   const src=cue.src=audio.createBufferSource();
   cue.gain=audio.createGain();
@@ -161,4 +165,32 @@ async function playOpening(gesture=false){
   openingDownbeat=start+buffer.duration+.015;
   src.start(start);
  }catch{stopOpening()}
+}
+
+// Office cues share the bell timbre of the room. Times in milliseconds.
+// Each row contains onset, MIDI pitch, release length and amplitude.
+const careerNotes={
+ pass:[[0,71,240,.15],[96,76,300,.14],[192,78,270,.14],[345,83,650,.14],[345,68,570,.078],[345,76,720,.1],[512,85,460,.06]],
+ rank:[[0,50,440,.13],[0,66,270,.14],[134,69,225,.13],[268,74,310,.15],[460,71,260,.14],[460,55,310,.11],[598,76,230,.12],[770,57,680,.105],[770,69,760,.11],[770,73,720,.1],[770,78,850,.135]]
+};
+function careerWave(kind){
+ const wave=new Float32Array(cueRate*(kind==='rank'?1.7:1.1));
+ for(const [at,key,len,gain] of careerNotes[kind]){
+  const hz=440*2**((key-69)/12),start=at*24;
+  for(let i=0;i<len*24;i++){
+   const t=i/cueRate,x=i/(24*len),a=2*Math.PI*hz*t;
+   wave[start+i]+=gain*Math.min(1,t/.008)*(1-x*x)*Math.exp(-3*x)*
+    (Math.sin(a)+.25*Math.exp(-5*x)*Math.sin(2.003*a)+.1*Math.sin(3*a));
+  }
+ }
+ return wave;
+}
+function careerChime(kind){
+ if(!effectsEnabled()||!audio)return;
+ try{
+  const wave=careerWave(kind),buffer=audio.createBuffer(1,wave.length,cueRate);
+  buffer.copyToChannel(wave,0);
+  const source=audio.createBufferSource();
+  source.buffer=buffer;source.connect(gameOutput());playShort(source,audio.currentTime,buffer.duration);
+ }catch{} // Keep certificates available if the audio device is unavailable.
 }

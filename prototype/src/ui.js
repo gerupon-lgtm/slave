@@ -436,8 +436,8 @@ function mealChoice(){
   btn('skipMeal','今日は食事を見送る')+btn('back','部屋に戻る','link'));
 }
 function earlyNight(){
- const now=workClock(s),w=workInfo(s);
- const work=w.duty?'<p>給与 '+(w.salary?'あり':'なし')+'　勤務実績 '+(w.credit?'＋1日':'加算なし')+'</p>':'';
+ const now=workClock(s),w=eveningInfo(s);
+ const work=w.duty?'<p>給与 '+(w.salary?'あり':'なし')+'　勤務実績 '+(w.credit?'＋1日':'加算なし')+'</p>'+(s.work?.phase==='ready'?'<small>定時まで自動勤務。依頼があれば自動対応（−１点）です。</small>':''):'';
  display('earlyNight',heading('もう寝ますか？')+
   '<p>'+(now<720?'まだ朝の ':'いまは ')+workAt(now)+' です。<br>ここから翌朝まで進みます。</p>'+work+
   btn('back','もう少し過ごす','sun')+btn('sleepEarly','今日を終える'));
@@ -974,15 +974,28 @@ function activate(id,style=''){
    '<p>ごはん、水替え、扉を開けるなど、違う種類のお世話を２つすると、猫吸いが１回増えます。スタンプの個数は関係ありません。</p>'+sniffGuide(progress(s.diary))+
    '<p>食事の前後に「なでる」から試せます。顔を寄せると１回使います。「匂いをかぐ」は０回でも遊べます。</p>'+btn('back','なでる画面に戻る','mint'));
   return;
+ case 'acceptRank':
+ case 'declineRank':
  case 'sleepEarly':
  case 'next':
-  if(!popup.open||menu!==(id==='next'?'day':'earlyNight')||s.flow||s.quiz||s.relocation||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
+  if(!popup.open||menu!==(id==='next'?'day':id==='sleepEarly'?'earlyNight':'rankOffer')||s.flow||s.quiz||s.relocation||s.scene!=='room'||!['done','empty'].includes(s.meal))return;
   if(id==='next'&&s.gameStart&&workClock(s)<1020)return earlyNight();
   if(privacyDue(s))return privacyMenu();
   if(!trial&&calendarTick(s,Date.now())&&!save(true))return errorPage(problem);
   if(typeof fireNeedsHelp==='function'&&fireNeedsHelp(s)){
    if(nyShouldHold(s)&&!financeCommit(nyHold))return;
    return fireRentMenu();
+  }
+  {
+   const w=eveningInfo(s);
+   if(w.promotion&&menu!=='rankOffer'){
+    display('rankOffer',heading('上司から昇進の打診')+'<p>「明日から'+w.promotion+'、お願いできるかな」</p>'+
+     '<p>日給 '+w.base+' → '+gradePay(w,w.gradeIndex+1)+'コイン</p>'+
+     btn('acceptRank','お引き受けします','sun')+btn('declineRank','今の役職を続けます')+
+     '<small>辞退しても勤務実績と有休はそのまま。「勤務記録」でいつでも希望を変えられます。</small>'+btn('back','部屋に戻る','link'));
+    return;
+   }
+   if(id==='declineRank'&&!financeCommit(v=>setPromotionChoice(v,true)))return;
   }
   beginFlow(s,'dusk');close();break;
  case 'food':

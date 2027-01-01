@@ -32,7 +32,7 @@ function noticeText(key){
   const h=s.work?.career?.history.at(-1);
   if(h){
    const promoted=s.work.letters.at(-1)?.day===s.notices?.list.find(x=>x.key==='review')?.day;
-   const bonus=h.adjust?'賞与に'+salesPoints(h.adjust):'賞与の増減なし';
+   const bonus=bonusLabel(h);
    return '査定 '+h.grade+'　'+(h.recovered?'延期１日解消':bonus)+
     (promoted&&s.work.letters.length?'　'+workRanks[careerGradeIndex(s.work)]+'に昇進':'');
   }

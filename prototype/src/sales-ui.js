@@ -91,7 +91,7 @@ function openSales(){
   id:j.id,name:s.name,seed:j.seed,home:!w.desk.office,day:s.day,start:j.start||workClock(s),
   caseId:j.caseId,client:j.client,reorder:j.reorder,
   manager:careerManaging(w),order:j.follow?p.chain:null,warning:!!j.warning,
-  trial:!!trial,level:j.level??0,legacy:j.level===undefined&&j.status==='active',
+  study:studyLevel(s,0),trial:!!trial,level:j.level??0,legacy:j.level===undefined&&j.status==='active',
   // Keep the same helper on a resumed seed. A friendly cat offers a hint more often.
   helper:(j.seed%100)<10+40*(s.contact?.trust??0),record:p.practice?.[j.id],
   cameo:j.cameo,special:j.special,saved:j.saved,speed:p.speed,
@@ -223,7 +223,7 @@ function salesPeriod(n){
  const detail=jobs.map(j=>'<p class="salesDetail">'+j.day+'日目　'+salesTitles[j.kind]+'　'+
   (j.delegated?'自動対応 ':'')+salesPoints(j.points)+'点'+'</p>').join('');
  workPage(title,'<div class="workTop salesPeriod">'+workBadge()+'<div><b>'+(h?'査定 ':'仮評価 ')+(h||a).grade+
-   '　'+salesPoints((h||c).score)+'点</b><span>'+(h?'賞与 '+salesPoints(h.adjust)+' コイン'+(h.recovered?'　延期１日解消':''):
+   '　'+salesPoints((h||c).score)+'点</b><span>'+(h?bonusLabel(h)+(h.recovered?'　延期１日解消':''):
     salesDeadline(c,workInfo(s)))+'</span>'+
    (a.max?'<small>'+(h?'':'暫定')+'達成率 '+Math.max(0,a.percent)+'％　'+a.score+' / '+a.max+'点</small>':'')+'</div></div>'+
    (honors?workButton('honors-'+n,'賞状を見る　'+honors.titles[0]+'　›','mint'):'')+
@@ -231,7 +231,7 @@ function salesPeriod(n){
    (detail||(!a.pending?'<p>今期の依頼はまだありません。</p>':''))+
    (a.pending?'<p class="salesDetail">未対応　'+salesTitles[s.work.sales.job.id]+'　最大＋'+a.pending+'点</p>':'')+
    (h?'':'<small>部分正解 ＋１点、成果なしの時間切れ・自動対応 −１点。'+(c.handled?'':'<br>４件以上すべて自動対応ならＤです。')+'</small>')+
-   '<small class="reviewGuide">'+(h&&h.awardVersion!==3?'当時の査定は点数のみ。Ａ５点、Ｓ８点から。':
+   '<small class="reviewGuide">'+(h&&!(h.awardVersion>=3)?'当時の査定は点数のみ。Ａ５点、Ｓ８点から。':
     'Ａ５点・Ｓ８点から。自分で２件以上担当すると、達成率50％でＡ、75％でＳも対象。')+'</small>'+
    row(n>0?workButton('period-'+(n-1),'前の期'):'',h?workButton('period-'+(n+1),'次の期'):''),
    false,'reviews',()=>salesPeriod(n));

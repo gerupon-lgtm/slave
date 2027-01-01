@@ -64,7 +64,7 @@ new Function('assert',code+'\n('+function check(){
  assert.equal(workInfo(cancel).rank,'主任');assert.equal(dwelling(cancel).rent,6);
  const retired=copy(late);assert(fireChoice(retired,'cancel-transfer'));ensure(retired);
  assert(!retired.budget.branch&&!retired.relocation);
- arrive(late);assert.equal(dwelling(late).rent,1);assert.equal(workInfo(late).rank,'課長');assert.equal(workInfo(late).base,11);
+ arrive(late);assert.equal(dwelling(late).rent,1);assert.equal(workInfo(late).rank,'課長');assert.equal(workInfo(late).base,15);
  assert.equal(late.work.service,20);assert.equal(careerInfo(late).dutyLeft,20);
  late.budget.nextOffer=late.day;checkTransfer(late);assert(!late.budget.offer);
  const order=v=>installGoods(v,'basket','',()=>.9,0,'packed',null,true);

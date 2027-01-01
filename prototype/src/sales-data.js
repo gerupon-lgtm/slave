@@ -237,7 +237,7 @@ function validSales(v){
  if(j.saved===null)return true;
  const b=j.saved;
  return j.status==='active'&&plain(b)&&b.v===1&&b.id===j.id&&range(b.speed,0,2)&&
-  (b.played===undefined||Number.isFinite(b.played)&&b.played>=0&&b.played<=121)&&bool(b.visited)&&(b.visitMs===null||Number.isFinite(b.visitMs)&&b.visitMs>=0)&&
+  (b.played===undefined||Number.isFinite(b.played)&&b.played>=0&&b.played<=121+6*studyLevel(v,0))&&bool(b.visited)&&(b.visitMs===null||Number.isFinite(b.visitMs)&&b.visitMs>=0)&&
   Number.isFinite(b.elapsed)&&b.elapsed>=0&&b.elapsed<=60&&Array.isArray(b.actions)&&b.actions.length<=800&&
   b.actions.every(a=>Array.isArray(a)&&Number.isFinite(a[0])&&a[0]>=0&&a[0]<=b.elapsed&&typeof a[1]==='string'&&a[1].length<=96)&&
   JSON.stringify(b).length<=40960;

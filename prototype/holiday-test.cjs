@@ -196,7 +196,7 @@ new Function('assert','jpHolidays',source+'\n('+function verify(){
   assert.equal(workInfo(may).place,'休日');assert.equal(workInfo(may).booked,1);
  }
  night(may);night(leave);assert.equal(workInfo(may).place,'有休');assert(workInfo(leave).automatic);
- night(leave);assert.equal(leave.fire.mode,'off');assert.equal(leave.work.service,10);
+ night(leave);assert.equal(leave.fire.mode,'off');assert.equal(leave.work.service,11);
  // Reinstatement starts on schedule. The first Web meeting waits until Thursday.
  const back=start('2026-04-30');assert(fireChoice(back,'apply'));night(back);
  assert(fireChoice(back,'return'));assert.equal(workPlan(back,back.day+6),'在宅');

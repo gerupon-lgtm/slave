@@ -20,7 +20,7 @@ function verify(){
  const list=[],copy=v=>JSON.parse(JSON.stringify(v)),original=copy(normal);
  const expect={
   wallet:['finance','自動振り分け'],earnings:['finance','初めて下僕の月収を超えた'],
-  leave:['work','有休の申請'],promotion:['work','課長'],watch:['watch','仕事に戻る'],
+  leave:['work','勤務予定・有休'],study:['work','受験できます'],promotion:['work','課長'],watch:['watch','仕事に戻る'],
   camera:['watch','写真と動画'],video:['social','残り <b>120分'],awards:['social','段ボールの盾'],
   house:['offer','第２号の開発'],meeting:['offer','この日の有休を申請'],cm:['offer','監督と確認'],
   warning:['privacy','連絡を読む'],move:['social','費用を確認する'],
@@ -68,7 +68,7 @@ function verify(){
     assert.equal(workInfo(s).leave,1);assert(planLeave(s,s.day+1,'cat'));assert.equal(workInfo(s).tomorrow,'有休');assert(tomorrow(s,true));assert.equal(workInfo(s).tomorrow,'休日');
    }
    if(key==='promotion'){
-    assert.equal(workInfo(s).bonus,20);assert(tomorrow(s,true));assert.equal(workInfo(s).rank,'課長');
+    assert.equal(workInfo(s).bonus,24);assert(tomorrow(s,true));assert.equal(workInfo(s).rank,'課長');
    }
    if(key==='watch'){
     assert.equal(s.watch.shift.request,'');assert.equal(watchNow(s.watch.shift).event,'roll');
@@ -158,7 +158,7 @@ function verify(){
     assert.equal(workInfo(s).rank,'主任');assert.equal(workInfo(s).place,'在宅');
     assert.equal(workInfo(s).remaining,180);assert.equal(wallet(s).coins,0);
     assert(workChange(s,'start'));assert(workChange(s,'finish'));assert(tomorrow(s,true));
-    assert.equal(wallet(s).coins,7);assert.equal(workInfo(s).service,24);
+    assert.equal(wallet(s).coins,8);assert.equal(workInfo(s).service,24);
    }
    assert(valid(copy(s)),'bad restored snapshot after first action');
    assert.deepEqual(normal,original);assert.equal(settings.sound,true);

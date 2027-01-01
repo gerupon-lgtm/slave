@@ -2,6 +2,12 @@
 // calendar updates. Undated homes and isolated scenarios retain their own slots.
 const workWeek=['在宅','出社','在宅','出社','在宅','休日','休日'];
 const workMilestones=[10,30,60,100];
+const workPay=[8,10,12,15,18];
+function certificationPay(w){
+ const badges=w.learn?.badges||0;
+ return (badges&2?2:badges&1?1:0)+Number(!!(badges&4));
+}
+function gradePay(w,grade){return workPay[grade]+certificationPay(w)}
 const workRanks=['平社員','主任','係長','課長','部長'];
 const workJobs={home:60,overtime:120,study:60};
 const workReasons={personal:'理由なし',cat:'猫と過ごす',clinic:'通院に付き添う',emergency:'急病・急な通院'};
@@ -339,7 +345,7 @@ function careerHonors(history,index=history.length-1,previousBest=careerBest(his
    titles[0]==='パーフェクト賞'?'全件成功、お見事！':titles[0]==='皆勤対応賞'?'全部引き受けてくれて助かったよ。':'自己最高だね。おめでとう！'};
 }
 function careerGradeIndex(w){
- return Math.max(w.career?.appointment?.grade??0,workRankIndex(w.service-(w.delayed||0)));
+ return Math.max(w.career?.appointment?.grade??0,workRankIndex(w.service-(w.delayed||0)-(w.pausedDays||0)));
 }
 function careerDutyLeft(w){
  const a=w.career?.appointment;
@@ -353,9 +359,15 @@ function careerReport(w){
 }
 // Bonus projections use only already closed periods in this particular
 // twenty-day window. The second half is added when its final shift closes.
-function careerFirstHalf(w){
+// v3 and older already promised a fixed adjustment. Keep that half intact.
+const bonusFactors={S:2,A:1.5,B:1,C:0.5,D:0};
+function bonusDelta(h,rate){return h.awardVersion===4?rate*(bonusFactors[h.grade]-1):h.adjust}
+function bonusLabel(h){
+ return h.awardVersion===4?'賞与　役職給×'+bonusFactors[h.grade]:'賞与の調整 '+(h.adjust>0?'＋':'')+h.adjust+'コイン';
+}
+function careerFirstHalf(w,rate){
  const last=w.career?.history?.at(-1);
- return w.service%20>=10&&last?.service===w.service-w.service%10?last.adjust:0;
+ return w.service%20>=10&&last?.service===w.service-w.service%10?bonusDelta(last,rate):0;
 }
 function careerInfo(v){
  const w=v.work??freshWork();
@@ -363,7 +375,7 @@ function careerInfo(v){
  const duty=workDuty(v,w);
  return {jobs,history,personal,late,unknown:(w.delayed||0)-personal-late,
   ...careerTally(jobs),untilReview:10-w.service%10,
-  bonusEstimate:2*(8+careerGradeIndex(w))+careerFirstHalf(w),
+  bonusEstimate:Math.round(2*workPay[careerGradeIndex(w)]+careerFirstHalf(w,workPay[careerGradeIndex(w)])),
   manager:careerManaging(w),report:duty&&careerReport(w),dutyLeft:careerDutyLeft(w)};
 }
 function careerRecommendation(v){
@@ -411,7 +423,7 @@ function careerClosing(w,credit,deduction,grade){
  if(credit&&service%10===0){
   const {score,grade,adjust}=careerTally(c.jobs);
   const recovered=Number(adjust>0&&personal>0);
-  review={service,score,grade,adjust,recovered,jobs:c.jobs,awardVersion:3};
+  review={service,score,grade,adjust,recovered,jobs:c.jobs,awardVersion:4};
  }
  const recovery=review?.recovered??0;
  return {personal:personal-recovery,late,review,delayed:(w.delayed||0)+Number(held)-recovery};
@@ -437,21 +449,26 @@ function workInfo(v){
  const mode=v.fire?.mode,retired=mode==='off'||mode==='return',automatic=mode==='leave'&&!workRest(w);
  const place=retired?'退職中':automatic?'有休':workPlace(w);
  const duty=workDuty(v,w),credit=duty&&w.engaged;
- const eligible=service-(w.delayed||0),grade=careerGradeIndex(w),a=w.career?.appointment;
- const base=retired?0:8+(a&&a.start>service?a.from:grade);
+ const eligible=service-(w.delayed||0)-(w.pausedDays||0),grade=careerGradeIndex(w),a=w.career?.appointment;
+ const rate=workPay[a&&a.start>service?a.from:grade],allowance=retired?0:certificationPay(w);
+ const base=retired?0:rate+allowance;
  const deduction=workDeduction(base,w.desk),salary=base-deduction;
  const booked=w.plans?.length||0;
  const closing=careerClosing(w,credit,deduction,grade);
- const extra=Math.floor(minutes/60),bonus=credit&&(service+1)%20===0?
-  base*2+careerFirstHalf(w)+closing.review.adjust:0;
- const promotion=credit&&service+1-closing.delayed>=workMilestones[grade]?workRanks[grade+1]:'';
+ const bonusDay=credit&&(service+1)%20===0;
+ const extra=Math.floor(minutes/60),bonus=bonusDay?
+  Math.round(rate*2+careerFirstHalf(w,rate)+bonusDelta(closing.review,rate)):0;
+ const pausedDays=(w.pausedDays||0);
+ // Voluntary deferrals never affect service, leave or review periods.
+ const pause=credit&&w.holdRank&&grade<4?Math.max(0,service+1-closing.delayed-pausedDays-workMilestones[grade]+1):0;
+ const promotion=credit&&!w.holdRank&&service+1-closing.delayed-pausedDays>=workMilestones[grade]?workRanks[grade+1]:'';
  const grant=credit&&accrued===9&&leave+booked<3?1:0;
  const available=workAvailable(v,duty),editSpent=v.editSpent??0;
  const relief=retired&&!fireNeedsHelp(v)?fireShort(v):0;
  const tomorrow=workFuture(v,v.day+1,{...w,grant,automatic,retired});
  return {...w,place,duty,credit,available,editSpent,remaining:Math.max(0,available-minutes-study-editSpent),
   relief,rentHelp:mode==='off'?relief*60:0,retired,automatic,
-  gradeIndex:grade,closing,base,deduction,booked,salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
+  gradeIndex:grade,rate,allowance,bonusDay,pause,closing,base,deduction,booked,salary,extra,bonus,paid:salary+extra+bonus,rank:workRanks[grade],promotion,grant,
   untilLeave:retired?10:10-accrued,untilBonus:20-service%20,
   nextRank:workRanks[grade+1]||'',untilRank:(workMilestones[grade]??eligible)-eligible,
   tomorrow};
@@ -465,10 +482,10 @@ function workSpend(v,n){
  v.editSpent=w.editSpent+n;
  return true;
 }
-function workEngaged(v){
+function workEngaged(v,care=false){
  if(['leave','off','return'].includes(v.fire?.mode))return;
  const w=v.work??freshWork();
- if(workRest(w)||w.reason){
+ if(workRest(w)||w.reason||care&&v.gameStart){
   if(!v.company?.topic&&typeof companyRecord==='function')companyRecord(v,'care');
   return;
  }
@@ -489,6 +506,9 @@ function nextWork(v){
  const next={...freshWork(),...plan,service:w.service+Number(w.credit),
   switched:w.tomorrow==='在宅'&&workWeek[plan.slot]==='出社',
   delayed:w.closing.delayed,
+  ...(w.learn||w.study?{learn:JSON.parse(JSON.stringify(studyState(w)))}:{}),
+  ...(w.holdRank?{holdRank:true}:{}),
+  ...((w.pausedDays||w.pause)?{pausedDays:(w.pausedDays||0)+w.pause}:{}),
   reason:booked?.reason||'',plans:plans.filter(p=>p.day>v.day+1).map(x=>({...x})),
   leave:w.leave+w.grant-Number(w.automatic),accrued:w.retired?0:(w.accrued+Number(w.credit))%10,seen:w.seen,letters};
  if(w.credit||w.career){
@@ -584,9 +604,13 @@ function workChange(v,action){
   if(studying){
    if(['shift','reply'].includes(w.phase))return false;
   }else if(!info.duty||w.stopped||w.job&&w.job!==kind)return false;
-  const left=workJobs[kind]-(studying?w.study%60:w.minutes);
-  if(add>left||add>info.remaining||left>info.remaining&&left===workJobs[kind])return false;
-  if(studying)w.study+=add;
+  const left=workJobs[kind]-(studying?studyState(w).minutes[studyState(w).subject]%60:w.minutes);
+  if(add>left||add>info.remaining||!studying&&left>info.remaining&&left===workJobs[kind])return false;
+  if(studying){
+   const l=learning(w);
+   l.minutes[l.subject]+=add;
+   w.study+=add;
+  }
   else{
    w.phase='done';w.engaged=true;w.job=kind;w.minutes+=add;
   }
@@ -637,9 +661,9 @@ function validCareer(v){
   // Unmarked and v2 settlements used point-only grades. Never regrade or
   // replay their bonus, promotion recovery or transfer on a later restore.
   if(!shape(entry,entry?.awardVersion===undefined?6:7)||
-     ![undefined,2,3].includes(entry.awardVersion)||entry.service!==service||
+     ![undefined,2,3,4].includes(entry.awardVersion)||entry.service!==service||
      !jobsOK(entry.jobs,10)||!nat(entry.recovered,1))return false;
-  const t=careerTally(entry.jobs,entry.awardVersion===3);
+  const t=careerTally(entry.jobs,entry.awardVersion>=3);
   if(entry.score!==t.score||entry.grade!==t.grade||entry.adjust!==t.adjust||entry.recovered&&t.adjust<=0)return false;
  }
  if(day>=v.day||!jobsOK(c.jobs,w.service%10+Number(w.engaged)))return false;
@@ -675,7 +699,7 @@ function validWork(v){
  if(!workTimeFields(v)||v.fire!==undefined&&(typeof validFire!=='function'||!validFire(v)))return false;
  if(w===undefined)return v.company===undefined&&(v.editSpent??0)<=workAvailable(v,true);
  if(!w||typeof w!=='object'||Array.isArray(w)||!Number.isSafeInteger(v.day))return false;
- const keys=Object.keys(freshWork()).concat(['holiday','delayed','plans','desk','career','sales'].filter(k=>Object.hasOwn(w,k)));
+ const keys=Object.keys(freshWork()).concat(['holiday','delayed','plans','desk','career','sales','learn','holdRank','pausedDays'].filter(k=>Object.hasOwn(w,k)));
  if(Object.keys(w).length!==keys.length||!keys.every(key=>Object.hasOwn(w,key)))return false;
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
  if(!whole(w.slot,6)||!whole(w.service,v.day-1)||!whole(w.accrued,9)||w.accrued>w.service||
@@ -686,6 +710,8 @@ function validWork(v){
   typeof w.reason!=='string'||w.reason!==''&&!Object.hasOwn(workReasons,w.reason))return false;
  if(Object.hasOwn(w,'holiday')&&(!v.gameStart||!w.holiday||workDay(v,v.day).holiday!==w.holiday))return false;
  if(w.delayed!==undefined&&!whole(w.delayed,w.service))return false;
+ if(w.holdRank!==undefined&&w.holdRank!==true||w.pausedDays!==undefined&&!whole(w.pausedDays,w.service-(w.delayed||0))||
+    w.learn!==undefined&&!validLearning(w.learn))return false;
  if(!validCareer(v)||!validWorkLetters(v))return false;
  if(w.sales!==undefined&&(typeof validSales!=='function'||!validSales(v)))return false;
  if(w.plans!==undefined&&(!Array.isArray(w.plans)||w.plans.length+w.leave>3||
@@ -720,4 +746,90 @@ function validWork(v){
   w.stopped&&(!w.job||w.minutes>=workJobs[w.job])||
   spent>workAvailable(v,duty)&&!beforeReport)return false;
  return v.company===undefined||typeof validCompany==='function'&&validCompany(v);
+}
+
+// Free time is daily. Subject totals and an unfinished paid exam travel with the employee.
+const subjects=['業務知識','IT・パソコン','SNS・広報','金融・資産運用','猫の生態'];
+const studyHours=[3,10,25,50,100];
+const studyLevels=['はじめたて','入門','初級','中級','上級','専門'];
+const licenses=[
+ ['営業実務検定',0,10,'資格手当 ＋1コイン／日'],
+ ['上級営業実務検定',0,50,'営業の手当が合計＋2コイン／日'],
+ ['情報処理技能認定',1,25,'資格手当 ＋1コイン／日'],
+ ['SNS広報管理士',2,25,'投稿前に反響リスクの内訳を確認'],
+ ['マネープランナー',3,25,'NYASAで家賃の備えを試算'],
+ ['愛玩猫飼養管理士',4,25,'猫の観察ノートに補足を追加']
+];
+function studyState(w){
+ return w?.learn||{subject:0,minutes:[w?.study||0,0,0,0,0],badges:0,exam:null};
+}
+function learning(w){return w.learn??=studyState(w)}
+function studyLevel(v,i){return studyHours.filter(h=>studyState(v.work).minutes[i]>=h*60).length}
+function licensed(v,id){return !!(v.work?.learn?.badges&(1<<id))}
+function validLearning(l){
+ const idx=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
+ if(!l||Object.keys(l).length!==4||!idx(l.subject,5)||!idx(l.badges,64)||
+  !Array.isArray(l.minutes)||l.minutes.length!==5||!l.minutes.every(n=>Number.isSafeInteger(n)&&n>=0&&n%10===0))return false;
+ const eligible=id=>l.minutes[licenses[id][1]]>=60*licenses[id][2]&&(id!==1||!!(l.badges&1));
+ if(!licenses.every((_,i)=>!(l.badges&(1<<i))||eligible(i)))return false;
+ const e=l.exam;
+ return e===null||!!(e&&Object.keys(e).length===4&&idx(e.id,6)&&eligible(e.id)&&!(l.badges&(1<<e.id))&&
+  idx(e.step,3)&&idx(e.correct,e.step+1)&&idx(e.order,8));
+}
+function startTest(v,id){
+ const w=v.work;
+ if(!w||!Number.isInteger(id)||!licenses[id]||licensed(v,id)||w.learn?.exam||['shift','reply'].includes(w.phase))return false;
+ const [name,i,h]=licenses[id];
+ if(studyState(w).minutes[i]<h*60||id===1&&!licensed(v,0)||!payCoins(v,1,name+' 受験料'))return false;
+ learning(w).exam={id,step:0,correct:0,order:Math.floor(Math.random()*8)};
+ return true;
+}
+function markTest(v,id,step,choice){
+ const l=v.work?.learn,e=l?.exam;
+ if(!e||e.id!==id||step!==e.step||![0,1].includes(choice)||['shift','reply'].includes(v.work.phase))return false;
+ const right=choice===((e.order>>step)&1);
+ e.correct+=Number(right);
+ if(++e.step===3){
+  l.exam=null;
+  const name=licenses[id][0];
+  if(e.correct>=2){
+   l.badges|=1<<id;
+   note(v,name+'に合格。'+(id===5?'資格手当を申請した。却下された。':'証書のすみに、肉球の印。'));
+  }else note(v,name+'は不合格。教科書を開き直した。猫が乗った。');
+ }
+ return {right,correct:e.correct,done:!l.exam};
+}
+
+// Preview and settlement use identical draws. Looking at the summary never accepts a job.
+function autoShift(v){
+ const w=v.work;
+ if(!v.gameStart||!w||!workDuty(v,w)||w.phase==='done'||w.sales?.job?.status==='active')return;
+ const skipped=w.phase==='ready';
+ if(skipped){
+  w.phase='shift';w.engaged=true;
+  workLog(w).office=workPlace(w)==='出社';
+ }
+ let seed=(v.day*7919+w.service*71+17)>>>0;
+ const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ if(typeof salesPlan==='function'){
+  const j=w.sales?.job||salesPlan({...v,clock:540*60},roll);
+  if(j?.status==='planned')salesOffer(v);
+  if(j?.status==='offered')salesResolve(v);
+ }
+ w.phase='done';
+ if(skipped)note(v,'仕事　今日は定時まで自動勤務。');
+}
+function eveningInfo(v){
+ if(!v.gameStart||!v.work||!workDuty(v,v.work)||v.work.phase==='done')return workInfo(v);
+ const draft={...v,observations:undefined,work:JSON.parse(JSON.stringify(v.work)),log:[...(v.log||[])]};
+ autoShift(draft);
+ return workInfo(draft);
+}
+function setPromotionChoice(v,hold){
+ const w=v.work;
+ if(!w||!workInfo(v).nextRank||hold===!!w.holdRank)return false;
+ if(hold)w.holdRank=true;
+ else delete w.holdRank;
+ note(v,hold?'仕事　昇進を辞退。「家に猫がいますので」「……そうか」':'仕事　次の昇進を希望した。');
+ return true;
 }

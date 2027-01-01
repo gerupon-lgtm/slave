@@ -380,7 +380,7 @@ function stroke(s,travel,point){
  if(s.napTouch)return napStroke(s,travel,point);
  const c=s.touch;
  if(!travel||petLocked(c)||s.finger>0)return false;
- workEngaged(s);
+ workEngaged(s,true);
  if(!c.mood)beginPet(s);
  const a=s.touch;
  const again=a.phase==='ask';
@@ -658,7 +658,7 @@ function hitsWand(s,pt){
  return distance<18&&distance<dist(pt,{x:s.cat.x,y:s.cat.y-16})-4;
 }
 function takeWand(s){
- workEngaged(s);
+ workEngaged(s,true);
  finishShownStamp(s.diary);
  const l=s.life;
  stopTease(s,'play');
@@ -1172,6 +1172,7 @@ function tomorrow(s,continueHome=false){
  if(privacyDue(s)||typeof fireNeedsHelp==='function'&&fireNeedsHelp(s))return false;
  // A skipped daytime delivery remains outside, never lost at the day boundary.
  if(s.gameStart&&typeof advanceOrders==='function')advanceOrders(s,'home');
+ if(typeof autoShift==="function")autoShift(s);
  const closingDate=s.gameStart?gameDate(s):financeDate();
  const closing=s.gameStart?{before:coinsOnHand(s),from:ledgerInfo(s).last,date:closingDate,day:s.day}:null;
  const socialPay=s.gameStart?closeGamePosts(s,closingDate):0;

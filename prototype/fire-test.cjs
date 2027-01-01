@@ -122,7 +122,7 @@ new Function('assert',model+'\n('+function verify(){
  // T180–181, T289: the application day's promotion, bonus and new leave survive.
  v=worker(59);v.work.leave=0;workEngaged(v);
  const before=v.budget.coins;retire(v);
- assert.equal(v.budget.coins-before,55); // 10+20-2, then two holidays and one paid leave at 11-2.
+ assert.equal(v.budget.coins-before,73); // 12+24-2, then two holidays and one paid leave at 15-2.
  assert.equal(workInfo(v).rank,'課長');assert.equal(v.work.service,60);
  for(const leaves of [0,1,2,3]){
   const a=worker(33);a.work.leave=leaves;
@@ -147,12 +147,12 @@ new Function('assert',model+'\n('+function verify(){
  assert.equal(house.nyasa.days.at(-1)[3],6);
  const back=copy(v);assert(fireChoice(back,'return',2));assert(!fireChoice(back,'return',2));night(back);
  assert.equal(back.fire.returns,1);assert.equal(back.work.service,23);assert.equal(back.work.accrued,0);
- assert.equal(workInfo(back).place,'在宅');assert.equal(workInfo(back).salary,9);assert.equal(back.budget.coins,0);
+ assert.equal(workInfo(back).place,'在宅');assert.equal(workInfo(back).salary,10);assert.equal(back.budget.coins,0);
  assert.equal(workInfo(back).untilRank,7);assert.equal(workInfo(back).untilLeave,10);
  const commute=copy(back);assert(workChange(commute,'change'));assert(workChange(commute,'tick-overtime-120'));
- night(commute);assert.equal(commute.work.service,24);assert.equal(commute.budget.coins,9);
+ night(commute);assert.equal(commute.work.service,24);assert.equal(commute.budget.coins,10);
  for(let i=0;i<7;i++){workEngaged(back);night(back)}
- assert.equal(back.budget.coins,49);assert.equal(back.work.service,28);
+ assert.equal(back.budget.coins,56);assert.equal(back.work.service,28);
  assert.equal(workInfo(back).untilLeave,5);retire(back);
  assert(fireChoice(back,'return'));night(back);assert.equal(workInfo(back).untilLeave,10);
  workEngaged(back);night(back);workEngaged(back);night(back);

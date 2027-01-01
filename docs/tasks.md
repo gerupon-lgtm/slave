@@ -1,5 +1,15 @@
 # 作業と確認の対応　基本設計 0.7
 
+## v0.148.0　下僕の勉強と給与
+
+| 内容 | 確認方法 |
+|---|---|
+| 役職給・賞与25通り・新旧の査定履歴・特進・有休・復職 | work-test、career-test、branch-test、fire-test、holiday-test |
+| 始業前の就寝、勤務実績と猫のお世話の区別、６試験、給与上限、累積、辞退と再希望 | learning-test |
+| 試験再開、合格証、机の４場面の縦横比、昇進の選択 | tools/check-learning.cjs、tools/check-work-today.cjs |
+| 検証室で試す | #event=eco-study、#event=eco-promotion |
+| オリジナルの合格音・昇進音 | prototype/src/score.js の音列から node tools/render-career.cjs /tmp で WAV と references/audio の SMF を出力 |
+
 ## v0.147.0　４人の試遊を受けた26項目
 
 | 番号 | 内容 | 確認方法 |

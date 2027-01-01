@@ -8,7 +8,7 @@ function workButton(action,label,style=''){
 function workPage(title,body,home=false,back='menu',route){
  const parent=home?'phone':'work-'+back;
  const phone=typeof phoneSheet!=='undefined'&&phoneSheet;
- const label=back==='reviews'?'業績に戻る':back.startsWith('honors-')?'賞状に戻る':back.startsWith('period-')?'査定に戻る':(back.startsWith('dates-')||back.startsWith('week-'))?'勤務予定に戻る':'仕事のトップへ';
+ const label=back==='do-study'?'勉強に戻る':back==='tests'?'資格一覧へ':back==='reviews'?'業績に戻る':back.startsWith('honors-')?'賞状に戻る':back.startsWith('period-')?'査定に戻る':(back.startsWith('dates-')||back.startsWith('week-'))?'勤務予定に戻る':'仕事のトップへ';
  const direct=!home&&(!phone||back!=='menu'||phone.menu!=='work')?workButton(back,label,'link'):'';
  const links=phone?(direct&&!back.startsWith("honors-")?row(direct):direct):row(direct,btn('back','スマホを閉じる','link'));
  display('work','<section class="work phoneBody" data-phone-back="'+parent+'">'+heading(title)+body+links+'</section>',home?workMenu:route);
@@ -47,6 +47,10 @@ function workWeekBar(w,offset=0,selected=s.day,from=0){
 }
 function workScene(w,v=s){
  const name=v.name;
+ if(w.phase==='reply'&&w.gradeIndex&&w.place==='出社'&&v.day%2===0)return [
+  '', '後輩「先輩、資料のこの足跡も印刷しますか？」','後輩の見積書を確認。単位が一か所だけ「匹」だった。',
+  '課の打ち合わせ。部下の画面に猫がいる。','経営会議で来期の方針を説明した。資料の裏に猫の足跡。'
+ ][w.gradeIndex];
  if(w.place==='出社'){
   if(w.phase==='shift')return v.day%3?name+'がバッグから顔を出した。おもちゃで誘い出して出社。上着にはまだ毛が１本。':
    '朝の玄関で'+name+'が大あくび。会社の机に着いたら、今度は自分があくび。';
@@ -92,6 +96,7 @@ function workShortDate(v,day){
  return date.slice(5).replace('-','/')+'（'+weekday+'）';
 }
 function workRankLabel(w){
+ if(w.holdRank)return '昇進を辞退中';
  return w.promotion&&w.phase==='done'?'明朝、'+w.promotion+'へ':w.nextRank+'まで あと'+w.untilRank+'勤務日';
 }
 // Passing the 9:00 change deadline does not finish a shift. The room can
@@ -121,7 +126,7 @@ function workMenu(message=''){
  if(typeof message==='string'&&message)body+='<p class="workHint">'+esc(message)+'</p>';
  const hungry=before&&s.meal==='empty'&&!w.desk?.office;
  if(hungry)body+='<small>'+esc(s.name)+'が空の器をちらり。</small>';
- if(w.promotion||w.grant)body+='<p class="workHint">明朝　'+[w.promotion&&w.promotion+'に昇進',w.grant&&'有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
+ if(w.promotion||w.grant)body+='<p class="workHint">節目　'+[w.promotion&&w.promotion+'への打診',w.grant&&'明朝 有休＋１日'].filter(Boolean).join(' ・ ')+'</p>';
  if(before){
   // The phone pauses the room. Let the player return directly to the meal.
   const change=workButton('change',w.place==='在宅'?'出社に変更':w.desk?.office?'帰宅して在宅に変更':'在宅に変更');
@@ -150,7 +155,7 @@ function workMenu(message=''){
  if(!shift){
   if(w.duty&&w.phase==='done'&&!w.job)body+=workButton('after','今夜、追加で働く？');
   if(w.job&&!w.stopped&&w.minutes<workJobs[w.job])body+=workButton('do-'+w.job,'追加勤務の続き');
-  const study=w.remaining>=60-w.study%60?workButton('do-study',w.study%60?'勉強の続き':'勉強する'):'';
+  const study=workButton('do-study',w.learn?.exam?'勉強・試験':w.remaining<10?'勉強・資格':w.study%60?'勉強の続き':'勉強する');
   const gear=workDesk(s)?'':btn('watch-menu',typeof watchCameras==='function'&&watchCameras(s).length?'見守りカメラ':'機材と見守り');
   if(study||gear)body+='<small class="workBreak">自由時間に</small>'+row(study,gear);
  }
@@ -176,20 +181,21 @@ function workHistory(){
  const w=workInfo(s);
  const milestones=new Map();
  function add(days,label){milestones.set(days,[...(milestones.get(days)||[]),label])}
- if(w.nextRank)add(w.promotion&&w.phase==='done'?0:w.untilRank,w.nextRank+'昇進');
- add(w.phase==='done'&&w.bonus?0:w.untilBonus,'賞与'+(w.bonus?' '+w.bonus+'コイン':''));
+ if(w.nextRank&&!w.holdRank)add(w.promotion&&w.phase==='done'?0:w.untilRank,w.nextRank+'昇進');
+ add(w.phase==='done'&&w.bonusDay?0:w.untilBonus,'賞与'+(w.bonus?' '+w.bonus+'コイン':''));
  if(w.grant&&w.phase==='done'||w.leave+w.booked<3)add(w.grant&&w.phase==='done'?0:w.untilLeave,'有休＋１日');
  const schedule=[...milestones].sort(([a],[b])=>a-b).map(([days,items])=>(days?'あと'+days+'勤務日':'明朝')+'　'+items.join('・')).join('<br>');
 
  workPage('勤務記録',(typeof salesReviews==='function'?workButton('reviews','業績・査定へ ›'):'')+'<div class="workTop">'+workBadge()+'<div><b>'+w.rank+'　勤務実績 '+w.service+'日</b>'+
-  '<span>'+(w.retired?'復職時の':'')+'基本給 '+w.base+'コイン／日</span></div></div>'+
+  '<span>'+(w.retired?'復職時の':'')+'日給 '+(w.retired?gradePay(w,w.gradeIndex):w.base)+'コイン／日</span></div></div>'+'<small>役職給 '+w.rate+'　資格手当 ＋'+certificationPay(w)+'</small>'+
   '<small>'+(w.deduction?'控除後 '+w.salary+'コイン　':'')+'手当 '+w.extra+'コイン　賞与 '+w.bonus+'コイン<br>給与と勤務実績は翌朝に更新</small>'+
   (w.seen?'<p>社内の愛称　'+esc(workCatTitle(w,s.name))+'</p>':'')+
   '<p>有休 '+w.leave+'日<br>'+schedule+'</p>'+
-  (typeof careerInfo==='function'&&!w.bonus?'<small>賞与の目安 '+careerInfo(s).bonusEstimate+'コイン（確定した査定分）</small>':'')+
+  (typeof careerInfo==='function'&&!w.bonusDay?'<small>賞与の目安 '+careerInfo(s).bonusEstimate+'コイン（未確定分はＢで試算）</small>':'')+
   (w.deduction?'<p>遅刻 '+w.desk.late/60+'分・私用 '+w.desk.caught/60+'分<br>給与 −'+w.deduction+'コイン'+
     (w.nextRank?'　昇進１勤務日延期':'')+'</p>':'')+
-  '<small>賞与は20勤務日ごと。有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
+  '<small>賞与は20勤務日ごとに査定２回分。<br>役職給 × Ｓ２・Ａ1.5・Ｂ１・Ｃ0.5・Ｄ０<br>有休は10勤務日ごとに１日、予約分を含め３日まで。</small>'+
+  (w.nextRank&&!w.retired?workButton(w.holdRank?'rank-resume':'rank-hold',w.holdRank?'昇進を辞退中　希望に戻す':'今の役職を続ける（昇進辞退）'):'')+
   (w.letters.length?workButton('letter-'+(w.letters.length-1),'辞令を見る'):''));
 }
 function workSeal(){
@@ -267,31 +273,46 @@ function workAfter(){
 function workTask(kind,all=false){
  if(kind==='study'&&typeof mealInProgress==='function'&&mealInProgress(s))
   return workPage('勉強','<p>食事が済んだら勉強できます。</p>'+btn('back','部屋に戻る','sun'));
- const w=workInfo(s),study=kind==='study',limit=workJobs[kind];
- if(!study&&(!w.duty||w.stopped||w.job&&w.job!==kind))return workMenu();
- const done=study?w.study%60:w.minutes,left=limit-done;
+ if(kind==='study')return studyPage(all);
+ const w=workInfo(s),limit=workJobs[kind];
+ if(!w.duty||w.stopped||w.job&&w.job!==kind)return workMenu();
+ const done=w.minutes,left=limit-done;
  if(!left)return workMenu();
- const label={home:'家で追加１件',overtime:'残業２件',study:'勉強'}[kind];
+ const label={home:'家で追加１件',overtime:'残業２件'}[kind];
  const desk=kind!=='overtime'||w.place==='在宅'||w.phase==='done';
  const text=desk?(done?s.name+'が足元でひと声。少し休もうかな。':'机を空けたら、すかさず'+s.name+'が前足を置いた。'):
   (done?'鞄の中に猫じゃらし。朝、しまってくれたのかな。':'会社で資料を仕上げてから帰ろう。');
- let body='<p class="workScene">'+esc(text)+'</p><p>自由時間　残り '+w.remaining+'分'+
-  '<br>'+label+'　'+done+'／'+limit+'分</p>'+
-  '<small>'+(study?'勉強は手当・実績の対象外。':'手当は完了した60分ごとに＋１。')+
-  '途中で休めます。やり残しは就寝まで。</small>';
+ let body='<p class="workScene">'+esc(text)+'</p><p>自由時間　残り '+w.remaining+'分<br>'+label+'　'+done+'／'+limit+'分</p>'+
+  '<small>手当は完了した60分ごとに＋１。途中で休めます。やり残しは就寝まで。</small>';
  if(!w.remaining)body+='<p>自由時間は使い切りました。猫とはいつでも遊べます。</p>';
  else if(w.remaining<left&&!done)body+='<p>始めるにはあと'+(left-w.remaining)+'分必要です。</p>';
  else{
   const amounts=[10,20,30,40,50,60].filter(n=>n<=left&&n<=w.remaining);
   if(left>60&&left<=w.remaining)amounts.push(left);
-  body+='<h3>どれだけ進める？</h3><div class="workTimes">'+amounts.filter(n=>!study||all||w.remaining<left||n===10||n===30||n===left).map(n=>workButton('tick-'+kind+'-'+n,n+'分',n===left?'mint':'')).join('')+'</div>';
+  body+='<h3>どれだけ進める？</h3><div class="workTimes">'+amounts.map(n=>workButton('tick-'+kind+'-'+n,n+'分',n===left?'mint':'')).join('')+'</div>';
  }
- if(study&&!all&&left>20&&w.remaining>=20&&w.remaining>=left)body+=workButton('durations','ほかの時間を選ぶ','link');
- if(done&&!study)body+=workButton('stop','今日はここまでにする');
+ if(done)body+=workButton('stop','今日はここまでにする');
  workPage(label,body);
 }
 function workAction(id){
  const action=id.slice(5),[op,a,b,c]=action.split('-');
+ if(action==='books')return studyBooks();
+ if(action==='tests')return studyTests();
+ if(op==='license')return licensePage(Number(a));
+ if(op==='subject'&&subjects[Number(a)]){
+  if(financeCommit(v=>{learning(v.work??=freshWork()).subject=Number(a)}))workTask('study');
+  return;
+ }
+ if(op==='sit'){
+  if(financeCommit(v=>startTest(v,Number(a))))showTest();
+  return;
+ }
+ if(op==='answer')return testAnswer(Number(a),Number(b),Number(c));
+ if(op==='tick'&&a==='study')return studyFinish(Number(b));
+ if(op==='rank'){
+  if(!financeCommit(v=>setPromotionChoice(v,a==='hold')))return;
+  return workHistory();
+ }
  if(op==='gifts')return salesGifts(Number(a));
  if(op==='placeGift'){
   if(financeCommit(v=>careerPlace(v,a,b))){
@@ -341,13 +362,13 @@ function workAction(id){
    deferOffer(v);
    note(v,'有休　'+workReply(w.reason));
   }
-  if(step==='study'&&w.study%60===0)note(v,'今日やったこと　勉強を'+workTime(w.study)+'。');
-  if(step&&step!=='study'&&(w.minutes%60===0||w.minutes===workJobs[step]))note(v,'仕事　'+w.minutes+'分の追加勤務を終えた。');
+
+  if(step&&(w.minutes%60===0||w.minutes===workJobs[step]))note(v,'仕事　'+w.minutes+'分の追加勤務を終えた。');
   return true;
  }))return;
  if(action==='switch'&&workDesk(s)&&typeof close==='function')return close();
- if(step==='study'&&s.work.study%60||step&&step!=='study'&&s.work.minutes<workJobs[step])return workTask(step);
- workMenu(step==='study'?'勉強を60分終えました。今日の計'+s.work.study+'分を日記に記録。':'');
+ if(step&&s.work.minutes<workJobs[step])return workTask(step);
+ workMenu();
 }
 
 function deskPortrait(){
@@ -680,3 +701,140 @@ if(typeof stage!=='undefined'&&stage.addEventListener)stage.addEventListener('po
   if(deskCamera(s))workAction('work-watch');else deskPortrait();
  }else if(!s.work.desk.office&&pt.y>177)workAction('work-watch');
 },true);
+
+// One book stays open. The other subjects and exams live one level deeper.
+function studyTime(n){return n?workTime(n):'0分'}
+function studyEffect(i,level){
+ const next=Math.max(1,level);
+ return (level?'':'３時間で　')+[
+  '依頼の持ち時間に＋'+(5*next)+'％の余裕',
+  '新しいSNS編集を最大'+next*10+'分短縮',
+  '投稿前に広報メモを表示',
+  'NYASAで'+[0,4,8,12,26,52][next]+'週分の積立を試算',
+  'あるある図鑑に観察ノートを追加'
+ ][i];
+}
+function studyBooks(){
+ const l=studyState(s.work);
+ workPage('本を選ぶ',subjects.map((name,i)=>workButton('subject-'+i,name+'　'+studyTime(l.minutes[i])+(l.subject===i?'　✓':''),i===l.subject?'mint':'')).join('')+
+  '<small>本を替えても続きから読めます。</small>',false,'do-study',studyBooks);
+}
+function examinationId(l){return l.subject===0?(l.badges&1?1:0):l.subject+1}
+function studyPage(all=false,message='',visit=0){
+ const w=workInfo(s),l=studyState(s.work),i=l.subject,n=l.minutes[i],level=studyLevel(s,i);
+ const left=60-n%60;
+ const times=[10,20,30,40,50,60].filter(t=>t<=left&&t<=w.remaining&&(all||t===10||t===30||t===left||t===w.remaining));
+ const id=examinationId(l),ready=n>=licenses[id][2]*60&&!licensed(s,id);
+ const header='<div class="workTop">'+workBadge()+'<div><b>'+subjects[i]+'　'+studyLevels[level]+'</b><span>累計 '+studyTime(n)+'　自由時間 残り'+w.remaining+'分</span></div></div>';
+ let body=header+'<small>'+studyEffect(i,level)+'</small>';
+ if(message)body+='<p class="workHint">'+esc(message)+'</p>';
+ if(visit)body='<p class="workHint">'+esc(message)+'</p><canvas class="studyCat" id="studyCat" width="216" height="84" aria-label="勉強机に来た猫"></canvas>'+btn('back','本を閉じて猫のところへ','mint')+workButton('do-study','勉強に戻る')+workButton('menu','仕事のトップへ','link');
+ if(visit){
+  workPage('勉強机に来た',body,false,'menu');
+  drawStudyVisit(visit);return;
+ }
+ body+=times.length?'<div class="workTimes">'+times.map(t=>workButton('tick-study-'+t,t+'分',t===left?'mint':'')).join('')+'</div>':'<p>今日の自由時間は使い切りました。</p>';
+ if(!all&&left>=30&&w.remaining>=20)body+=workButton('durations','ほかの時間を選ぶ','link');
+ body+=row(workButton('books','本を替える'),workButton('tests',l.exam?'試験の続き':ready?'受験できます':'資格・試験',ready||l.exam?'mint':''));
+ body+='<small>読んだ分は翌日も残ります。時計は進みません。</small>';
+ workPage('勉強',body,false,'menu',()=>studyPage(all,message,visit));
+
+}
+const bookGuests=['','本のど真ん中で、香箱を組んだ。','ペンを机の端まで運んでいる。','こちらを見ながら消しゴムを落とした。','しおりのひもを狙っている。'];
+function drawStudyVisit(visit){
+ const canvas=$('studyCat');if(!canvas)return;
+ const start=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function frame(now){
+ if(!canvas.isConnected||!popup.open||canvas!==$('studyCat'))return;
+ const t=still?2:(now-start)/1000,u=smooth(t,.48,.92),reach=smooth(t,.12,.57)-smooth(t,.94,1.42);
+
+ const original=g;
+ try{
+  g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  r(0,0,216,84,'#f1ce9c');r(0,39,216,45,'#c9865d');r(0,40,216,3,'#eeae77');
+  r(24,48,104,33,'#53445d');r(26,46,100,32,'#fff4ce');r(75,46,2,32,'#dbba92');
+  for(let x of [33,84])for(let i=0;i<5;i++)r(x,51+5*i,35-i%3*4,1,'#c0aac0');
+  for(let n=0;n<5;n++)r(147,8+6*n,44,5,n%2?'#397470':'#a94454');
+  r(141,38,56,3,'#784350');
+  if(visit===4){r(110,46,3,33,'#b53557');r(111,77,20,3,'#b53557')}
+  const pen=visit===2?165+22*u:8;
+  r(pen,64,26,4,'#33426a');r(pen+21,64,5,4,'#ffc05c');
+  const y=visit===3?63+26*u*u:73;
+  r(172,y,12,7,'#fff');r(173,y,6,7,'#4c86a2');
+  withCatStyle(s.coatId,()=>{
+   g.save();
+   g.translate(visit===1?76:visit===4?160:137,visit===4?76:68);g.scale(1.55,1.55);
+   if(visit===1)seasonLoaf({cat:{x:0,y:0}},t);
+   else reachPose(0,0,t,visit!==4,22,visit===4?0:-2,reach);
+   g.restore();
+  });
+ }finally{g=original}
+ if(!still&&t<4)requestAnimationFrame(frame);
+ }
+ frame(start);
+}
+function studyFinish(t){
+ const visitor=typeof currentCheck!=='undefined'&&currentCheck?.id==='eco-study'?1+(s.work.study/10)%4:typeof document!=='undefined'&&Math.random()<Math.min(.42,t/150)?1+Math.floor(Math.random()*4):0;
+ if(!financeCommit(v=>{
+  if(!workChange(v,'tick-study-'+t))return false;
+  const l=v.work.learn,i=l.subject;
+  if(v.work.study%60===0)note(v,'今日やったこと　勉強を'+workTime(v.work.study)+'。最後に読んだのは「'+subjects[i]+'」。');
+  if(visitor)note(v,'勉強中　'+v.name+'が'+bookGuests[visitor]);
+  return true;
+ }))return;
+ const mins=s.work.study;
+ const message='今日の勉強を'+mins+'分終えました。';
+ if(visitor||s.work.learn.minutes[s.work.learn.subject]%60||s.work.learn.minutes[s.work.learn.subject]===licenses[examinationId(s.work.learn)][2]*60)
+  return studyPage(false,message+(visitor?' '+s.name+'が'+bookGuests[visitor]:' '),visitor);
+ workMenu(message);
+}
+// The first choice is correct here. Its on-screen position is drawn once per exam.
+const testBank=[
+ [['見積書を送る前に照合するのは？','宛先と金額','壁のカレンダー'],['納期が遅れそう。まずは？','早めに相談する','期日まで様子を見る'],['苦情の電話で最初にすることは？','事情を聞く','責任者を決めつける']],
+ [['原価80、売値100。売上総利益率は？','20％','25％'],['100部ずつ３箱。予備５％を含む部数は？','315部','305部'],['単価200の１割引を10個。合計は？','1,800','1,980']],
+ [['同僚と共有する資料の権限は？','必要な人だけ','リンクを知る全員'],['原本を残して加工するには？','複製を編集する','原本に上書きする'],['不審な添付ファイルが届いたら？','別の手段で確認','開いてから確認']],
+ [['非公開にした写真は？','複製が残る場合もある','すべて消える'],['他人の写った写真を投稿する前に？','許可を確かめる','あとで伝える'],['反響が大きいほど？','意図しない相手にも届く','全員に意図が伝わる']],
+ [['投資信託の元本は？','減ることもある','必ず保証される'],['同じ額で積み立てると、価格が安い時は？','多く買える','少なく買える'],['急に必要になる家賃は？','現金で確保する','全額投資する']],
+ [['猫がおなかを見せたら？','まず様子を見る','必ずなでる'],['香箱座りの前足は？','体の下に折りたたむ','前に伸ばす'],['しっぽを強く振るときは？','嫌がっていることもある','必ずうれしい']]
+];
+function studyTests(){
+ const l=studyState(s.work);
+ if(l.exam)return showTest();
+ const list=licenses.map(([name,i,h],id)=>{
+  const pass=licensed(s,id),left=h*60-l.minutes[i];
+  return workButton('license-'+id,name+'　'+(pass?'取得済み':id===1&&!licensed(s,0)?'実務検定から':left>0?'あと'+studyTime(left):'受験へ'),!pass&&left<=0&&(id!==1||licensed(s,0))?'mint':'');
+ }).join('');
+ workPage('資格・試験','<small>資格手当　日額＋'+certificationPay(s.work)+'コイン（最大３）</small>'+list,false,'do-study',studyTests);
+}
+function licensePage(id){
+ if(!licenses[id])return;
+ const [name,i,h,perk]=licenses[id],l=studyState(s.work),done=licensed(s,id);
+ const ready=l.minutes[i]>=h*60&&(id!==1||licensed(s,0));
+ const afford=BigInt(wallet(s).coins)>=1n;
+ const detail=done?'<article class="workLetter"><h3>合格証書</h3><p>'+esc(s.name)+'の下僕 殿</p><b>'+name+'</b><p>合格を証します。'+workSeal()+'</p></article>':
+  '<p>'+subjects[i]+'　'+studyTime(l.minutes[i])+'／'+h+'時間</p>';
+ workPage(name,detail+'<p>'+perk+'</p>'+(done?(id===5?'<p>人事より「業務との関連性が認められません」</p>':''):
+  '<small>全３問中２問で合格。１回１コイン。何度でも再挑戦できます。</small>'+
+  (id===1&&!licensed(s,0)?workButton('license-0','先に営業実務検定を取得'):!ready?workButton('subject-'+i,'この分野を勉強する'):afford?workButton('sit-'+id,'１コインで受験する','sun'):'<p>受験料が足りません。</p>')),
+  false,'tests',()=>licensePage(id));
+}
+function showTest(feedback=''){
+ const e=s.work?.learn?.exam;
+ if(!e)return studyTests();
+ const [question,good,bad]=testBank[e.id][e.step];
+ const answers=(e.order>>e.step)&1?[bad,good]:[good,bad];
+ workPage('資格試験　'+(e.step+1)+'／３',(feedback?'<small>'+feedback+'</small>':'')+'<p>'+question+'</p>'+
+  answers.map((text,i)=>workButton('answer-'+e.id+'-'+e.step+'-'+i,text)).join('')+
+  '<small>閉じても、同じ問題から再開できます。</small>',false,'do-study',()=>showTest(feedback));
+}
+function testAnswer(id,step,choice){
+ let result;
+ if(!financeCommit(v=>!!(result=markTest(v,id,step,choice))))return;
+ const feedback=result.right?'正解です。':'正解は「'+testBank[id][step][1]+'」。';
+ if(!result.done)return showTest(feedback);
+ const pass=licensed(s,id);
+ if(pass)careerChime('pass');
+ workPage(pass?'合格！':'また今度', '<p>'+licenses[id][0]+'　'+result.correct+'／３問正解</p><small>'+feedback+'</small>'+
+  (pass?'<p>'+licenses[id][3]+'</p>'+workButton('license-'+id,'合格証書を見る','sun'):workButton('license-'+id,'受験条件を見る'))+
+  workButton('tests','資格一覧へ'),false,'do-study');
+}

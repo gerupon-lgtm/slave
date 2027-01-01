@@ -132,7 +132,7 @@ function relocationCaption(v){
   if(a?.day===v.day&&a.grade>a.from){
    const promotion=a.grade-a.from===2?'二階級特進':'特進';
    return '今日から'+workRanks[a.grade]+'。'+promotion+'！\n'+
-    (a.start>v.work.service?'次の勤務から':'')+'日給 '+(8+a.from)+' → '+(8+a.grade)+'コイン';
+    (a.start>v.work.service?'次の勤務から':'')+'日給 '+(gradePay(v.work,a.from))+' → '+(gradePay(v.work,a.grade))+'コイン';
   }
  }
  if(j.reply)return reply[j.reply];

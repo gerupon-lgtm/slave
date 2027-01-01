@@ -206,6 +206,15 @@ function nyFundPage(i){
  let body='<p class="nyCard">リスク '+(i+1)+'／５　'+item.about+nyQuoteLine(i)+'</p>'+
   '<h3>100コインの７日間を試算</h3><div class="nyExamples">'+item.week.map((x,j)=>'<span>'+['好調','低調','暴落'][j]+'<b>'+x+'</b></span>').join('')+'</div>'+
   '<small>別々の週の例。分配前の時価で、将来の予測や損失の上限ではありません。</small>';
+ if(typeof studyLevel==='function'&&studyLevel(s,3)){
+  const weeks=[0,4,8,12,26,52][studyLevel(s,3)];
+  const plan=s.nyasa.plans.find(p=>p.i===i&&!p.paused),amount=BigInt(plan?.amount||1);
+  body+='<small>積立メモ　'+(plan?'設定額':'例')+'で毎週'+shortCoins(amount)+'コインを'+weeks+'回買うと元本は'+shortCoins(amount*BigInt(weeks))+'コイン。時価は変動します。</small>';
+  if(licensed(s,4)){
+   const rent=dwelling(s).rent*30,left=BigInt(wallet(s).coins)-BigInt(rent);
+   body+='<small>家賃30日分は'+rent+'コイン。今の財布では'+(left<0n?'あと'+(-left)+'コイン必要です。':'確保後に'+shortCoins(left)+'コイン残ります。')+'</small>';
+  }
+ }
  if(item.cap)body+='<p>７ゲーム日ごとに値上がり分から、期首価格の'+item.cap+'％まで分配。０の週もあります。</p>'+
   nyBtn('div-'+i,(f.reinvest?'再投資':'現金で受取')+'　変更する');
  else body+='<p>分配なし。売却時に受け取ります。</p>';

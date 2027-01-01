@@ -230,6 +230,9 @@ function album(){
   btn('back','閉じる')+'</div><div id="albumList" tabindex="0" aria-label="集めたしぐさ">'+
   albumProgress(count,'集めたあるある',count===albumSize?'全種類、集めました！':count?'あと '+(albumSize-count)+' 種類':'まだ、まっさら。')+
   (count?'<p>初めて見た日のしぐさを再生できます。</p>':'<p>初めて見たしぐさや結末が、ここに増えていきます。</p>')+
+ (typeof studyLevel==='function'&&studyLevel(s,4)?'<details><summary>猫の観察ノート</summary><p>'+[
+ 'ゆっくり目を細めるのは安心のしるしかも。','香箱の中では前足を胸の下に折りたたむ。','おなかを見せても、触ってほしいとは限らない。','しっぽの先だけの返事もある。','窓の鳥に小さく鳴くことがある。'
+ ].slice(0,studyLevel(s,4)).join('<br>')+(licensed(s,5)?'<br>食欲やトイレの回数は、ふだんとの違いを観察しよう。':'')+'</p></details>':'')+
  fieldHints(list)+list.map((item,i)=>btn('view-'+i,'<span>▶　'+endings[item.id]+'</span><small>'+item.day+'日目</small>','entry')).reverse().join('')+
  '</div><nav class="row albumNav" aria-label="手帳の移動">'+btn('book','日記','mint')+
  btn('card','スタンプカード')+btn('catGuide','取扱説明書','sun')+'</nav></section>');

@@ -73,7 +73,7 @@ function fireMorning(v,info){
  if(d===30)note(v,'家で過ごす朝が30日。机の横に、'+v.name+'の場所ができた。');
 }
 function fireSchedule(v){
- const w=workInfo(v),days=[];
+ const w=eveningInfo(v),days=[];
  const now=v.fire?.mode==='leave';
  let leave=w.leave+w.booked+(now?0:w.grant),i=now?0:1;
  while(leave>0){

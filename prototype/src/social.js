@@ -264,7 +264,7 @@ function socialCreate(v,channel,chosen,fromTopic=false){
   if(!selected.some(x=>x.video)&&choices.some(x=>x.video))selected[0]=choices.find(x=>x.video);
   selected.reverse();
  }
- const d={id:a.next++,channel,refs:selected.map(x=>x.ref),headline:0,focus:0,text:'',hidden:false,left:media.minutes};
+ const d={id:a.next++,channel,refs:selected.map(x=>x.ref),headline:0,focus:0,text:'',hidden:false,left:editTime(v,channel)};
  a.drafts.push(d);socialLocks(v);return d.id;
 }
 function socialChangeSource(v,id,ref,index){
@@ -279,6 +279,10 @@ function socialCut(v,id,index,remove=false){
  const [item]=d.refs.splice(index,1);
  if(!remove)d.refs.splice(index-1,0,item);
  socialLocks(v);return true;
+}
+function editTime(v,i){
+ const level=typeof studyLevel==='function'?studyLevel(v,1):0;
+ return Math.max(10,socialMedia[i].minutes-10*level);
 }
 function socialSpend(v,id,minutes,expected){
  const d=socialDraft(v,id);

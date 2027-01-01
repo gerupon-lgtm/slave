@@ -113,8 +113,8 @@ new Function('assert',code+'\n('+function check(){
  const D=[['call',-2],['demo',-2]];
  {
   const v=game('S'),h=v.work.career.history[0];
-  assert.equal(h.awardVersion,3);
-  h.awardVersion=4;
+  assert.equal(h.awardVersion,4);
+  h.awardVersion=5;
   assert(!valid(copy(v)));
   delete h.awardVersion;
   ensure(v);
@@ -122,7 +122,7 @@ new Function('assert',code+'\n('+function check(){
   assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield','mug']);
   period(v,S);
   assert.deepEqual(v.work.career.history[0],original);
-  assert.equal(v.work.career.history[1].awardVersion,3);
+  assert.equal(v.work.career.history[1].awardVersion,4);
   assert.deepEqual(careerHonors(v.work.career.history).gifts,['shield']);
  }
  // Restoring a 6/8 A from either legacy format must not grant retroactive
@@ -136,7 +136,7 @@ new Function('assert',code+'\n('+function check(){
   assert(!valid(copy(v)));
   h.grade='A';h.adjust=2;ensure(v);
   const before=copy(h),restored=copy(v),pay=period(restored,jobs);
-  assert.equal(pay.bonus,18+2+3);
+  assert.equal(pay.bonus,20+2+10);
   assert.deepEqual(restored.work.career.history[0],before);
   assert.equal(restored.work.career.history[1].grade,'S');
   assert.equal(careerRecommendation(restored),'support');
@@ -224,13 +224,13 @@ new Function('assert',code+'\n('+function check(){
  for(const a of Object.keys(choices))for(const b of Object.keys(choices)){
   const v=game();assert.equal(period(v,choices[a]).bonus,0);
   assert.equal(careerRecommendation(v),'');
-  assert.equal(careerInfo(v).bonusEstimate,18+careerAdjust[a]);
-  const result=period(v,choices[b]),total=18+careerAdjust[a]+careerAdjust[b];
+  assert.equal(careerInfo(v).bonusEstimate,10+10*bonusFactors[a]);
+  const result=period(v,choices[b]),total=10*({S:2,A:1.5,B:1,C:0.5,D:0}[a]+{S:2,A:1.5,B:1,C:0.5,D:0}[b]);
   assert.equal(result.bonus,total);
-  assert.equal(careerInfo(v).bonusEstimate,18);
+  assert.equal(careerInfo(v).bonusEstimate,20);
   assert.equal(careerRecommendation(v),a+b==='SS'?'lead':a+b==='DD'?'poor':
    'SA'.includes(a)&&'SA'.includes(b)?'support':'');
-  assert.deepEqual(v.finance.rows.filter(r=>r[3]==='bonus').map(r=>r[4]),[total]);
+  assert.deepEqual(v.finance.rows.filter(r=>r[3]==='bonus').map(r=>r[4]),total?[total]:[]);
   assert.equal(careerInfo(v).history.length,2);
   for(const key of ['score','grade','adjust','service','recovered']){
    const bad=copy(v);bad.work.career.history[1][key]=99;assert(!validWork(bad));
@@ -238,8 +238,8 @@ new Function('assert',code+'\n('+function check(){
  }
  {
   const v=game('BBBBB');assert.equal(v.work.service,50);
-  const pay=period(v,A);assert.equal(pay.base,10);assert.equal(pay.bonus,22);
-  assert.equal(workInfo(v).rank,'課長');assert.equal(workInfo(v).base,11);
+  const pay=period(v,A);assert.equal(pay.base,12);assert.equal(pay.bonus,30);
+  assert.equal(workInfo(v).rank,'課長');assert.equal(workInfo(v).base,15);
  }
  {
   const v=game('BSA');assert.equal(careerRecommendation(v),'support');
@@ -248,7 +248,7 @@ new Function('assert',code+'\n('+function check(){
  // T547. A v0.114 save has no retroactive scores, bonus or recovery.
  {
   const v=game('B');days(v,7);delete v.work.career;v.work.delayed=1;ensure(v);
-  day(v,A[0]);day(v,A[1]);const q=day(v);assert.equal(q.bonus,20);
+  day(v,A[0]);day(v,A[1]);const q=day(v);assert.equal(q.bonus,25);
   const c=careerInfo(v);assert.equal(c.unknown,1);assert.equal(c.history.length,1);
   assert.equal(c.history[0].recovered,0);assert.equal(careerRecommendation(v),'');
  }
@@ -263,7 +263,7 @@ new Function('assert',code+'\n('+function check(){
  for(const [n,grade] of [[0,2],[20,3],[30,4],[60,4],[100,4]]){
   const v=game();days(v,n);duty(v);const before=workInfo(v);
   assert(careerAppoint(v,grade));assert(!careerAppoint(v,grade));ensure(v);
-  assert.equal(workInfo(v).base,8+grade);assert.equal(v.work.accrued,before.accrued);
+  assert.equal(workInfo(v).base,workPay[grade]);assert.equal(v.work.accrued,before.accrued);
   assert.equal(v.work.service,n);assert.equal(careerInfo(v).dutyLeft,20);
   days(v,20);assert.equal(careerInfo(v).dutyLeft,0);
   assert.equal(workInfo(v).gradeIndex,grade);
@@ -274,8 +274,8 @@ new Function('assert',code+'\n('+function check(){
  }
  {
   const v=game('SS');assert(workChange(v,'start'));assert(workChange(v,'finish'));
-  assert(careerAppoint(v,3));assert.equal(workInfo(v).salary,9);ensure(v);
-  close(v);assert.equal(careerInfo(v).dutyLeft,20);assert.equal(workInfo(v).salary,11);
+  assert(careerAppoint(v,3));assert.equal(workInfo(v).salary,10);ensure(v);
+  close(v);assert.equal(careerInfo(v).dutyLeft,20);assert.equal(workInfo(v).salary,15);
  }
  // A second posting after returning from the countryside keeps the first
  // appointment's record, even when both transfers skip grades.
@@ -291,7 +291,7 @@ new Function('assert',code+'\n('+function check(){
   const v=game('SS');day(v);assert(workSpend(v,170));workEngaged(v);
   assert(careerAppoint(v,3));assert(careerInfo(v).report);
   assert.equal(workInfo(v).remaining,0);assert(!workSpend(v,10));ensure(v);
-  assert.equal(workInfo(v).salary,11);close(v);assert.equal(careerInfo(v).dutyLeft,19);
+  assert.equal(workInfo(v).salary,15);close(v);assert.equal(careerInfo(v).dutyLeft,19);
  }
  // T571–575. The duty-day budget survives save/load, leave and retirement.
  {
@@ -309,9 +309,9 @@ new Function('assert',code+'\n('+function check(){
   assert(fireChoice(v,'apply'));close(v);
   while(v.fire.mode!=='off')close(v);
   assert.equal(careerInfo(v).dutyLeft,left);assert.equal(workInfo(v).rank,'課長');
-  assert(fireChoice(v,'return'));close(v);assert.equal(workInfo(v).base,11);
+  assert(fireChoice(v,'return'));close(v);assert.equal(workInfo(v).base,15);
   days(v,left-1);assert.equal(careerInfo(v).dutyLeft,1);day(v);
-  assert.equal(careerInfo(v).manager,false);assert.equal(workInfo(v).base,11);
+  assert.equal(careerInfo(v).manager,false);assert.equal(workInfo(v).base,15);
   duty(v);assert.equal(workInfo(v).available,180);
  }
  console.log('営業部　15本・判定の境界・査定25組・賞与・昇進回復・推薦・二階級特進・立て直し・旧記録と復職 OK');

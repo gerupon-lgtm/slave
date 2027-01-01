@@ -205,7 +205,7 @@ function stampFor(d,index){
 function complete(s,kind,grade){
  const d=s.diary,id=s.day+kind;
  if(!Object.hasOwn(chores,kind)||d.jobs.includes(id))return false;
- if(!kind.startsWith('album')&&!['collection','mercy','improve'].includes(kind))workEngaged(s);
+ if(!kind.startsWith('album')&&!['collection','mercy','improve'].includes(kind))workEngaged(s,true);
  if(d.stamp)d.stamp.index=stampIndex(d);
  const fixed=kind.startsWith('album')||['collection','mercy','improve','ball','mole','karuta'].includes(kind);
  const rolled=grade??(fixed||standardTrials.has(s)?0:catGrade());

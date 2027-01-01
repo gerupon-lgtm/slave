@@ -27,14 +27,14 @@ function coinDisplay(n){
  return String(n).length<=8?exact:'<details class="fullCoins" name="coins"><summary>'+shortCoins(n)+' ・全桁</summary>'+exact+'</details>';
 }
 function overnightSummary(){
- const sns=pendingGameIncome(s),w=workInfo(s),rent=dwelling(s).rent-(w.relief||0),extra=livingBonus(s),expiry=livingExpiry(s);
+ const sns=pendingGameIncome(s),w=eveningInfo(s),rent=dwelling(s).rent-(w.relief||0),extra=livingBonus(s),expiry=livingExpiry(s);
  const snsLabel=sns&&socialAvailable(s)?'SNS（過去の投稿）':'SNS入金予定';
  const review=w.closing?.review;
- const payLabel=w.place==='休日'||w.place==='有休'?'基本給（'+w.place+'も満額）':'給与';
+ const payLabel=w.allowance?'給与（資格手当'+w.allowance+'込み）':w.place==='休日'||w.place==='有休'?'基本給（'+w.place+'も満額）':'給与';
  return (typeof fireSummary==='function'?fireSummary(s):'')+'<div class="payNote"><strong>翌朝の差引　'+(w.paid+sns>=rent?'＋':'')+(w.paid+sns-rent)+'コイン</strong>'+
   '<small>'+payLabel+' ＋'+w.salary+(sns?'　'+snsLabel+' ＋'+sns:'')+(w.extra?'　手当 ＋'+w.extra:'')+(w.bonus?'　賞与 ＋'+w.bonus:'')+'　家賃 −'+rent+'（コイン）</small>'+
-  (w.duty?'<small>'+(w.credit?'勤務実績 ＋１日':'今日は勤務実績の加算なし')+
-   (w.promotion?'　明日から'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
+  (w.duty?'<small>'+(w.credit?(s.work?.phase==='ready'?'自動勤務 ＋１日':'勤務実績 ＋１日'):'今日は勤務実績の加算なし')+
+   (w.promotion?'　昇進打診　'+w.promotion:'')+(w.grant?'　有休 ＋１日':'')+'</small>':'')+
   '<small>明日は'+w.tomorrow+(review?'　査定 '+review.grade+(review.recovered?'・延期１日解消':''):'')+
    (extra?'　家電で自由時間 ＋'+extra+'分':'')+'</small>'+
   (expiry?'<small>'+esc(expiry)+'</small>':'')+'</div>';

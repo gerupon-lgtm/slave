@@ -108,6 +108,9 @@ function addEconomyChecks(add){
  sample('leave','明日休むと３連休','「仕事」から明日の有休を事前申請できます。',v=>{
   day(v,18);office(v,10,3,1);
  });
+ sample('study','資格試験と勉強机','全分野の試験直前。資格手当と合格の音、勉強中の猫に会えます。',v=>{
+  day(v,72);office(v,40,5,1);cash(v,50);learning(v.work).minutes=[3000,1500,1500,1500,1500];
+ });
  sample('promotion','昇進と賞与が重なる朝へ','勤務予定で翌朝の収入を確認。部屋から翌日へ進めて、課長の辞令を見てみましょう。',v=>{
   day(v,82);office(v,59,4,2);
   requireStep(workChange(v,'start')&&workChange(v,'finish'));
@@ -226,6 +229,7 @@ function openEconomyCheck(id){
  switch(id){
   case 'eco-wallet':cashBook();break;
   case 'eco-earnings':cashReports();break;
+  case 'eco-study':studyPage();break;
   case 'eco-leave':case 'eco-promotion':workMenu();break;
   case 'eco-watch':watchLivePage(1);break;
   case 'eco-camera':watchMenu();break;

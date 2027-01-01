@@ -78,7 +78,7 @@ function fireWeeksPage(drop,mask,long){
   fireBtn('view-'+drop+'-'+mask+'-'+long,'退職後の家計に戻る','mint'));
 }
 function fireSchedulePage(){
- const w=workInfo(s),plan=fireSchedule(s),applying=fireEmployed(s);
+ const w=eveningInfo(s),plan=fireSchedule(s),applying=fireEmployed(s);
  if(w.retired)return fireMenu();
  if(s.relocation&&!fireMovePending(s))return firePage('引っ越し中です','<p>新居に着いて精算を終えてから、改めて手続きできます。</p>');
  let body='<div class="fireCard"><div><b>'+plan.first+'日目の朝から退職</b><small>最後の給与は '+plan.last+'日目の分。入金は '+plan.first+'日目の朝です。</small></div></div>';
@@ -101,7 +101,7 @@ function fireReturnPage(){
  const w=workInfo(s),short=fireShort(s);
  const first=firstWorkAfter(s,s.day+1);
  const when=first===s.day+1?'明日':'明日から復職。'+workShortDate(s,first);
- firePage('復職するには','<div class="fireCard">'+workBadge()+'<div><b>'+w.rank+'に復職</b><small>基本給 '+(8+w.gradeIndex)+' コイン／日</small></div></div>'+
+ firePage('復職するには','<div class="fireCard">'+workBadge()+'<div><b>'+w.rank+'に復職</b><small>日給 '+(gradePay(w,w.gradeIndex))+' コイン／日</small></div></div>'+
   '<p>勤務実績 '+w.service+'日'+(w.nextRank?'　'+w.nextRank+'まであと '+w.untilRank+'勤務日':'')+
   '<br>有休０日　次の付与まで10勤務日</p>'+
   '<p>'+when+'は在宅勤務の予定。始業前なら出社に変更できます。初めの給料は復職した日の翌朝です。</p>'+

@@ -3,6 +3,8 @@ const clockText=mins=>String(Math.floor(mins/60)).padStart(2,'0')+':'+String(min
 // that finish early still use the 60-second action-game scale.
 function shiftClock(start,expire,onHide){
  const speeds=[['ゆっくり',.5],['ふつう',1],['速い',2]];
+ const margin=1+.05*(opts.study||0);
+ for(const pace of speeds)pace[1]/=margin;
  const limit=opts.id==='sales'?45:actionGame?60:30;
  const preferred=saved?.speed??opts.speed;
  let pace=[0,1,2].includes(preferred)?preferred:1,active=false,held=false,reviewing=false,spent=0,played=saved?.played??0,period=limit,previous=0,redraw,shown,lastCount;
