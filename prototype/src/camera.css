@@ -52,3 +52,36 @@
  #popup #photoCaption{padding-block:4px}
  #popup .mediaControls{gap:3px}
 }
+
+/* Swap the header in place. Only the canvas goes into the movie. */
+#top:has(#recBar:not([hidden])){
+ grid-template-columns:minmax(0,1fr) clamp(76px,22%,104px) clamp(44px,15%,64px);
+ grid-template-rows:1fr;gap:5px;padding:1px 4px;z-index:6
+}
+#top:has(#recBar:not([hidden])) :is(#topControls,#letterBanner){display:none}
+#recBar:not([hidden]){
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:9px;
+ font:bold 14px/1.25 system-ui;font-variant-numeric:tabular-nums;color:white
+}
+#recBar strong{letter-spacing:.06em}
+.recDot{color:#ff5467}
+#recBar .recDot,#filmRecord.recording .recDot{animation:recPulse 1.6s ease-in-out infinite}
+@keyframes recPulse{50%{opacity:.42}}
+@media(prefers-reduced-motion:reduce){#recBar .recDot,#filmRecord.recording .recDot{animation:none}}
+#recWarn{flex-basis:100%;font-size:12px;text-align:center;color:#ffdc83}
+#top #camera.recording,#popup #filmRecord.recording{
+ height:44px;min-height:44px;background:#b5203e;color:white;border:1px solid #ff8291;
+ box-shadow:inset 0 -3px #821633;font-size:16px;padding:0;line-height:1.1;white-space:nowrap
+}
+#popup #filmRecord.recording{font-size:14px}
+#filmRecord.recording .recDot{color:white}
+#popup .recordTools [data-act=filmStart]{line-height:1.2;padding:4px}
+#popup .recordTools [data-act=filmStart] small{color:inherit}
+#popup .recordTools .recDot{color:#a2082e}
+#top:has(#recBar:not([hidden])) #masterAudio{height:44px}
+@media(min-height:calc(100vw + 422px)) and (min-height:740px){
+ #top:has(#recBar:not([hidden])){grid-template-rows:44px 45px;padding:4px 7px}
+ #top:has(#recBar:not([hidden])) #topControls{display:contents}
+ #top:has(#recBar:not([hidden])) #topControls>button{display:none}
+ #top:has(#recBar:not([hidden])) #recBar{grid-area:2/1}
+}

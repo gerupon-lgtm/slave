@@ -481,18 +481,19 @@ $('file').onchange=async e=>{
  try{preview(await f.text())}catch{errorPage('このファイルは読み込めません。')}
 };
 function pause(){
+ if(clipURL)$('take')?.pause();
+ if(recording)finishClip(true,'画面を離れたため、録画を終了しました。');
  if(typeof salesPlaying!=='undefined'&&salesPlaying){SalesGames.pause();save();return}
  if(receiveView&&!popup.open){receiveView.freeze();save();return}
  if(handSource!=null)handUp(handSource,true);
  stopGoodsCue();
  stopThriller();
- if(recording)finishClip(false);
  if(viewing)viewing.at=0;
  music.stop();
  keys.clear();releasePointer();last=0;
  // A film is a separate canvas. Returning to the app must restore the live home.
  if(!popup.open||menu==='view'&&!trial&&!fromTitle){
-  save();display('resume',heading('ひとやすみ')+resumePanel());
+  save();display('resume',heading('ひとやすみ')+(recording?'<div id="resumeClip" role="status">録画を終了しています…</div>':'')+resumePanel());
  }
 }
 document.addEventListener('visibilitychange',()=>{
@@ -636,6 +637,7 @@ function drawLive(now){
 function loop(now){
  if(typeof letterFrame==='function')letterFrame(now);
  if(recording)clipCountdown(now);
+ else if(pendingClip)showPendingClip();
  // Resolve a conflict before another shift, task or resumed negotiation can
  // run. Opening the dialog does not write or merge either copy.
  if(!document.hidden&&!popup.open&&interruptedSave()){

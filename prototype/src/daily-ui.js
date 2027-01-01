@@ -293,7 +293,7 @@ function playEntry(now){
  if(v.at)v.elapsed+=Math.min(150,now-v.at);
  v.at=now;
  const i=Math.min(v.e.frames.length-1,Math.floor(v.elapsed/100));
- if(recording?.replay&&v.elapsed>=v.e.frames.length*100)finishClip();
+ if(recording?.replay&&v.elapsed>=v.e.frames.length*100)finishClip(true,'再生が終わったため、録画を終了しました。');
  if(v.e.thrill){
   v.t=thrillStart(v.e.thrill.kind)+v.elapsed/1000;
   syncThriller(v);

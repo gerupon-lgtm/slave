@@ -4,6 +4,7 @@ const script=fs.readFileSync(process.argv[2]||__dirname+'/dist/index.html','utf8
 const nodes={},saved=[],requests=[],listeners={},lines=[],captures=[],audioRouted=[];
 const ctx=new Proxy({measureText:()=>({width:40}),fillText:(...xs)=>lines.push(xs)},{get:(o,k)=>o[k]??(()=>{})});
 const node=()=>({style:{},dataset:{},value:'',width:360,height:360,open:false,getContext:()=>ctx,showModal(){this.open=true},
+ pause(){this.paused=true},removeAttribute(k){delete this[k]},load(){this.reloaded=true},
  close(){this.open=false},setAttribute(){},toDataURL:()=>'data:image/png;base64,AQID',click(){saved.push(this.download)}});
 const document={createElement:node,addEventListener:(k,v)=>listeners[k]=v,getElementById:id=>nodes[id]??=node()};
 class MockAudio{
@@ -44,19 +45,26 @@ setImmediate(()=>vm.runInContext('('+async function(){
  globalThis.MediaRecorder=Recorder;stage.captureStream=capture;$('film').captureStream=capture;
  const before=JSON.stringify(s);activate('camera');activate('filmStart');
  assert(recording);assert(!popup.open);assert.equal(captures.at(-1).length,2);
- assert.match($('camera').textContent,/停止\n残り30秒/);
- clipCountdown(recording.deadline-1200);assert.match($('camera').textContent,/残り2秒/);
+ assert.equal($('camera').textContent,'■ 停止');assert.equal($('recBar').hidden,false);
+ assert.equal($('recTime').textContent,'00:00 / 00:30');assert.match(banner,/録画を開始/);
+ clipCountdown(recording.deadline-5100);assert($('recWarn').hidden);
+ clipCountdown(recording.deadline-5000);assert.equal($('recWarn').textContent,'あと5秒で自動停止');
+ clipCountdown(recording.deadline-1200);assert.equal($('recWarn').textContent,'あと2秒で自動停止');
  activate('camera');await Promise.resolve();assert.equal(menu,'video');assert(!recording);
- assert.equal($('camera').textContent,'撮影');
+ assert.equal($('camera').textContent,'撮影');assert($('recBar').hidden);assert.match($('movieStatus').textContent,/録画を停止/);
  assert.equal(audioRouted.join(),'tap,stop');activate('saveClip');assert.match(saved[1],/\.webm$/);
- activate('back');assert(!clipURL);assert.equal(JSON.stringify(s),before);
+ activate('back');assert(!clipURL);assert($('take').paused&&$('take').reloaded&&!$('take').src);assert.equal(JSON.stringify(s),before);
  activate('camera');activate('filmStart');activate('book');await Promise.resolve();assert.equal(menu,'book');
  assert(movie);activate('back');stage.captureStream=()=>{throw Error()};activate('camera');activate('filmStart');
  assert.equal(menu,'photo');assert.match($('photoStatus').textContent,/録画を開始できません/);activate('back');
+ stage.captureStream=capture;
+ activate('camera');activate('filmStart');recording.rec.onerror();await Promise.resolve();
+ assert.equal(menu,'photo');assert.match($('photoStatus').textContent,/録画できませんでした/);activate('back');
  s=fresh();roomPhase(s.life,'onLap');for(let i=0;i<16;i++)tick(s,.1);
  assert(s.diary.album.length);const old=JSON.stringify(s);
  activate('view-0');playEntry(100);activate('shootFilm');assert(still);activate('album');
  activate('view-0');activate('recordFilm');assert.equal(captures.at(-1).length,1);
+ assert.match($('filmRecord').innerHTML,/REC.*停止/);
  for(let t=100;t<=6000;t+=100)playEntry(t);
  await Promise.resolve();assert.equal(menu,'video');assert.equal(JSON.stringify(s),old);
  activate('forget');assert(!movie);assert.equal(requests.length,1);

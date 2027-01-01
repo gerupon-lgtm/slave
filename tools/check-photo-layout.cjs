@@ -26,7 +26,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   await page.fill('#photoCaption','朝のもなか');
   await page.locator('#labelCat').check();await page.locator('#labelDay').check();
   assert.match(await page.locator('#photoStatus').innerText(),/写真アルバム/);
-  assert.equal(await page.locator('#popup [data-act=saveShot]').innerText(),'端末に保存');
+  assert.equal(await page.locator('#popup [data-act=saveShot]').innerText(),'写真を保存する');
   assert.equal(await page.evaluate(()=>$('postcard').height),840);
   assert.deepEqual(await pos(),start);await photo('room');
   await tap('back');await page.locator('#badge').tap();

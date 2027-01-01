@@ -1,5 +1,6 @@
 // Only copy canvases. No screen, camera or microphone permissions.
 // Pictures, captions and the latest movie live outside game state and backups.
+let pendingClip=null;
 let still=null,recording=null,movie=null,clipURL='',clipNotice='';
 function pictureOf(src){
  const out=document.createElement('canvas');out.width=src.width;out.height=src.height;
@@ -7,9 +8,20 @@ function pictureOf(src){
  return out;
 }
 function clearMedia(k){
- if(recording&&!recording.stopping)finishClip(false);
+ if(recording&&!recording.stopping)finishClip(false,'画面を切り替えたため、録画を終了しました。');
  if(k!=='photo')still=null;
- if(clipURL){URL.revokeObjectURL(clipURL);clipURL=''}
+ if(clipURL){
+  // Closing the dialog leaves its video in the DOM. Revoking a URL alone
+  // doesn't stop playback of buffered audio.
+  const player=$('take');
+  if(player){
+   player.onerror=null;
+   player.pause();
+   player.removeAttribute('src');
+   player.load();
+  }
+  URL.revokeObjectURL(clipURL);clipURL='';
+ }
 }
 function canFilm(src){
  return typeof MediaRecorder==='function'&&typeof src.captureStream==='function';
@@ -45,8 +57,8 @@ function camera(origin='stage'){
  const resumeLabel=origin==='stage'?cameraReturnLabel():'遊びに戻る';
  const film=origin==='stage'&&canFilm(stage);
  const recorder=origin==='stage'?
-  '<div class="recordTools"><small>'+(film?'録画はゲームの画面と音のみ（最長'+clipSeconds+'秒）':'この端末では静止画を保存できます。')+'</small>'+
-  row((film?btn('filmStart','● 録画を始める','mint'):'')+(movie?btn('movie','前の動画を見る'):''))+'</div>':'';
+  '<div class="recordTools"><small>'+(film?'ゲームの画面と音だけを録画します。':'この端末では静止画を保存できます。')+'</small>'+
+  row((film?btn('filmStart','<span class="recDot">●</span> 動画を録画する<small>最長'+clipSeconds+'秒</small>','mint'):'')+(movie?btn('movie','前の動画を見る'):''))+'</div>':'';
  display('photo','<section class="mediaReview">'+
   '<div class="mediaHead"><h2 tabindex="-1" autofocus>この一枚</h2>'+btn('photoFile','端末の写真を選ぶ','link')+'</div>'+
   '<canvas id="postcard" aria-label="保存する画像の確認"></canvas>'+
@@ -56,7 +68,7 @@ function camera(origin='stage'){
   '<div class="row labels"><label><input id="labelCat" type="checkbox">名前を添える</label>'+
   '<label><input id="labelDay" type="checkbox">'+day+'日目を添える</label></div>'+
   '<small>画面内の文字も一緒に保存されます。</small>'+
-  row(btn('saveShot','端末に保存','sun'),btn('sendShot','共有先を選ぶ'))+
+  row(btn('saveShot','写真を保存する','sun'),btn('sendShot','共有先を選ぶ'))+
   recorder+row(back,btn('back',resumeLabel,back?'link':''))+'</div></section>');
  popup.querySelector?.('h2')?.focus({preventScroll:true});
  still={image,name,day,origin,page:cardPage,cardView:origin==='certificate'?careView:undefined};
@@ -104,7 +116,7 @@ function exportMedia(video,share){
   }
  }catch{status('書き出せませんでした。プレビューに戻ってもう一度お試しください。')}
 }
-function watchMovie(){
+function watchMovie(reason=''){
  if(!movie)return camera();
  display('video','<section class="mediaReview movieReview"><div class="mediaHead">'+heading('撮れた動画')+'</div>'+
   '<video id="take" controls playsinline></video><div id="movieStatus" role="status"></div>'+
@@ -112,6 +124,7 @@ function watchMovie(){
   row(btn('camera','撮影へ'),btn('back',cameraReturnLabel(),'mint'))+btn('forget','この動画を破棄','link')+'</div></section>');
  clipURL=URL.createObjectURL(movie);
  const status=$('movieStatus');
+ status.textContent=reason;
  $('take').onerror=()=>{status.textContent='この動画を再生できません。撮影から静止画も残せます。'};
  $('take').src=clipURL;
 }
@@ -122,24 +135,37 @@ function clipCountdown(now){
  const left=clamp(Math.ceil((r.deadline-now)/1000),0,clipSeconds);
  if(left===r.left)return;
  r.left=left;
- $('camera').textContent='■ 停止\n残り'+left+'秒';
+ const clock=n=>'00:'+String(n).padStart(2,'0');
+ $('recTime').textContent=clock(clipSeconds-left)+' / '+clock(clipSeconds);
+ $('recWarn').hidden=left>5;
+ $('recWarn').textContent=left>5?'':left?'あと'+left+'秒で自動停止':'録画を終了中…';
 }
 function releaseTracks(r){
  clearTimeout(r.timer);
  if(r.audio)try{gameOutput().disconnect(r.audio);for(const t of r.audio.stream.getAudioTracks())t.stop?.()}catch{}
  for(const t of r.stream?.getTracks()||[])t.stop();
+ $('recBar').hidden=true;
  $('camera').textContent='撮影';$('camera').className='';
 }
-function finishClip(preview=true){
+// Wait for the game to resume before opening a preview over an interruption.
+function showPendingClip(){
+ if(!pendingClip||document.hidden)return;
+ if(popup.open&&!(menu==='view'&&pendingClip.replay&&pendingClip.preview))return;
+ const result=pendingClip;pendingClip=null;
+ if(result.preview){
+  if(result.failed)camera();else watchMovie(result.message);
+ }else flash(result.message+(result.failed?'':' 「撮影」から動画を見られます。'),3);
+}
+function finishClip(preview=true,reason='録画を停止しました。'){
  const r=recording;if(!r||r.stopping)return;
- r.preview=preview;r.stopping=true;clearTimeout(r.timer);
+ r.reason=reason;r.preview=preview;r.stopping=true;clearTimeout(r.timer);
  if(r.rec.state!=='inactive')try{r.rec.stop()}catch{r.failed=true;r.rec.onstop()}
 }
 function startClip(replay){
  if(recording)return;
  const r={chunks:[],replay},type=typeof MediaRecorder==='function'&&MediaRecorder.isTypeSupported?
   ['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(v=>MediaRecorder.isTypeSupported(v)):'';
- clipNotice='';
+ clipNotice='';pendingClip=null;
  try{
   if(replay)viewEntry(viewing.i);
   const src=replay?$('film'):stage;
@@ -157,20 +183,28 @@ function startClip(replay){
    recording=null;
    if(!r.chunks.length||r.failed)clipNotice='録画できませんでした。静止画を保存できます。';
    else movie=new Blob(r.chunks,{type:r.rec.mimeType||r.chunks[0].type||type});
-   if(r.preview&&!document.hidden&&(!popup.open||menu==='view')){
-    if(clipNotice)camera();else watchMovie();
-   }else if(!document.hidden&&!popup.open)flash(clipNotice||'「撮影」から動画を見られます。');
+   const message=clipNotice||r.reason||'録画を終了しました。';
+   pendingClip={message,failed:!!clipNotice,preview:r.preview,replay:r.replay};
+   if(menu==='resume'&&$('resumeClip'))$('resumeClip').textContent=message;
+   showPendingClip();
   };
   if(!replay)close();
   r.rec.start(500);recording=r;
-  $('camera').className='recording';
-  if(replay)$('camera').textContent=$('filmRecord').textContent='■ 停止';
-  else{
+  if(replay){
+   $('filmRecord').innerHTML='<span class="recDot">●</span> REC　■ 停止';
+   $('filmRecord').className='recording';
+  }else{
+   $('camera').className='recording';
+   $('camera').textContent='■ 停止';
+   $('recBar').hidden=false;
+   flash('録画を開始しました。「■ 停止」で終了できます。',2);
    const now=performance.now();
    r.deadline=now+clipSeconds*1000;
    clipCountdown(now);
   }
-  r.timer=setTimeout(()=>finishClip(),replay?Math.max(6500,viewing.e.frames.length*100+1500):clipSeconds*1000);
+  const duration=replay?Math.max(6500,viewing.e.frames.length*100+1500):clipSeconds*1000;
+  const reason=replay?'再生が終わったため、録画を終了しました。':clipSeconds+'秒経過したため、録画を終了しました。';
+  r.timer=setTimeout(()=>finishClip(true,reason),duration);
  }catch{
   releaseTracks(r);recording=null;
   clipNotice='録画を開始できません。静止画を保存できます。';

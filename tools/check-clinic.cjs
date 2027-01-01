@@ -63,7 +63,9 @@ async function run(browser,width){
   if(await page.evaluate(()=>testEdition)){
    const saved=await page.evaluate(()=>localStorage.getItem(key));
    const ids=await page.evaluate(()=>checks.filter(x=>/^(eco|clinic)-/.test(x.id)).map(c=>c.id));
-   assert.equal(ids.length,23);
+   assert.equal(ids.filter(id=>id.startsWith('clinic-')).length,5);
+   assert.equal(ids.filter(id=>id.startsWith('eco-')).length,19);
+   assert(ids.includes('eco-study'));
    for(const id of ids){
     await page.evaluate(id=>runCheck(checks.find(x=>x.id===id)),id);
     assert(await page.evaluate(id=>currentCheck?.id===id&&popup.open&&valid(s)&&popup.scrollWidth<=popup.clientWidth+1,id),'scene '+id);

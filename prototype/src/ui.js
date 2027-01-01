@@ -663,6 +663,7 @@ function leaveScene(){
  s.scene='room';s.pet=0;s.finger=0;s.target=null;s.action='';s.toy=toy();press=null;until=0
 }
 function activate(id,style=''){
+ if(recording&&(id==='camera'||id==='recordFilm'))return finishClip();
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(menu==='social'&&typeof flushDraftLine==='function'&&!flushDraftLine())return;
  if(menu==='social'&&typeof welcomePost!=='undefined'&&welcomePost&&['welcome-return','back','phoneClose'].includes(id)){
