@@ -114,6 +114,7 @@ function syncCrunch(s){
  if(!effectsEnabled()||!audio||document.hidden||popup.open||s.flow||s.scene!=='room'||s.meal!=='eat'||['peek','afterPetWash'].includes(s.life.phase)){
   stopCrunch();return;
  }
+ if(promotionAudioWindow(s))return;
  const {index,age}=mouth(s);
  if(age<0||age>=.13||(lastBite?.meal===s&&lastBite.index===index))return;
  try{

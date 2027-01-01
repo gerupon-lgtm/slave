@@ -663,11 +663,6 @@ function witness(s,id){
  else if(count%5===0)complete(s,albumJob(count));
  d.discovery??={id,t:0};
 }
-// A water change or a discovery can also cross the threshold during a
-// meal. Resume the same title and jingle after eating, at any level.
-function mealPromotion(s){
- return s.diary.stamp?.up&&mealInProgress(s);
-}
 // The compact paw flight can share the screen with the cat inspecting
 // fresh litter. Keep the large certificate out of the way until it leaves.
 function canStamp(s){
@@ -675,8 +670,6 @@ function canStamp(s){
  // A short chime gets the caption first. The clock at the door keeps
  // running. Answering it pauses the award until we return to the room.
  if(s.guests?.bell&&doorNotice(s))return false;
- // During a meal only pause the title and jingle; paws land as usual.
- if(mealPromotion(s)&&s.diary.stamp.t>=rankBeat(s.diary))return false;
  return ownerRoom(s)&&!s.relocation&&!s.chore&&(!traySequence(s)||
   s.diary.stamp?.kind==='tray'&&!fullStamp(s.diary));
 }
@@ -725,8 +718,7 @@ function watchDiary(s,dt,obscured=false,captionBusy=false){
  if(s.flow)return;
  if(d.stamp&&canStamp(s)&&!obscured&&!captionBusy){
   d.stamp.t+=dt;
-  if(mealPromotion(s))d.stamp.t=Math.min(d.stamp.t,rankBeat(d));
-  else if(d.stamp.t>stampDuration(d))advanceStamp(d);
+  if(d.stamp.t>stampDuration(d))advanceStamp(d);
  }
  if(d.discovery&&!obscured&&canAnnounce(s)&&(d.discovery.t+=dt)>=discoverySeconds){
   const i=d.album.findIndex(e=>e.id===d.discovery.id);

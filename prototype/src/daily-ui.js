@@ -428,24 +428,30 @@ function promotionSound(){
 }
 function stampAudio(previousTime){
  const a=s.diary.stamp;
- if(!a||!canStamp(s)||mealPromotion(s)||press?.catTap){
+ if(!a||!canStamp(s)||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
   currentStamp=null;return;
  }
  if(currentStamp?.stamp===a)return;
  if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
- currentStamp={stamp:a};
+ currentStamp=null;
+ if(!a.up)return;
  const beat=rankBeat(s.diary);
- if(!a.up||!effectsEnabled()||!audio||a.t>=beat+2.85)return;
+ // Start on the medal frame. A future audio reservation could run ahead
+ // of the game clock during a slow frame or a suspended meal.
+ if(a.t<beat)return;
+ currentStamp={stamp:a};
+ if(!effectsEnabled()||!audio||a.t>=beat+2.85)return;
  try{
   promotionSound();
   const src=audio.createBufferSource();src.buffer=rankBuffer;currentStamp.voice=src;
   const vol=audio.createGain();vol.gain.value=.54;vol.connect(gameOutput());src.connect(vol);
   shortSounds.add(src);src.onended=()=>shortSounds.delete(src);
-  const time=audio.currentTime+Math.max(beat-a.t,0);
-  // Eating holds the clock at the cue. The first tick after the meal
-  // advances the animation, but no audio has played yet. Seek only on resume.
-  src.start(time,previousTime<=beat?0:Math.max(0,a.t-beat));
+  const time=audio.currentTime;
+  // The first tick can cross the cue before audio starts. Seek only on resume.
+  const offset=previousTime<=beat?0:a.t-beat;
+  src.start(time,offset);
+  currentStamp.endsAt=time+rankBuffer.duration-offset;
  }catch{}
 }
 const liquidLine=name=>name+'は えきたいになった！';

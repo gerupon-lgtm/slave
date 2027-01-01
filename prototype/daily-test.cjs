@@ -1065,17 +1065,24 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.equal(progress(s.diary).available,1);assert(!s.diary.stamp.up);
  const houseBefore=s;s=fresh();seedPrints(s,119);complete(s,'food');assert(s.diary.stamp.up);
  currentStamp=null;starts.length=0;stampAudio(0);stampAudio(0);
- assert.deepEqual(Array.from(starts,row=>[...row]),[[2.85,audio.currentTime+rankBeat(s.diary),0]]);
- // The first frame after eating must play the attack even at low frame rates.
+ assert.equal(starts.length,0);
+ s.diary.stamp.t=rankBeat(s.diary);stampAudio(0);stampAudio(s.diary.stamp.t);
+ assert.deepEqual(Array.from(starts,row=>[...row]),[[2.85,audio.currentTime,0]]);
+ // The first tick across the cue must not skip the attack during a meal.
  for(const dt of [1/60,1/30,.1]){
   const v=fresh();seedPrints(v,37);v.scene='food';assert(serve(v));
   watchDiary(v,3);v.house.water=true;assert(complete(v,'water',1));s=v;
-  watchDiary(s,10);const d=s.diary,beat=rankBeat(d);
-  assert.equal(d.stamp.t,beat);starts.length=0;stampAudio(beat);assert.equal(starts.length,0);
-  Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});
+  const d=s.diary,beat=rankBeat(d);
+  watchDiary(s,beat-.3);assert(!promotionAudioWindow(s));
+  watchDiary(s,.1);assert(promotionAudioWindow(s));
+  watchDiary(s,beat-d.stamp.t);starts.length=0;
   watchDiary(s,dt);assert.equal(d.stamp.t,beat+dt);
   stampAudio(beat);stampAudio(d.stamp.t);
   assert.deepEqual(Array.from(starts,row=>[...row]),[[2.85,audio.currentTime,0]]);
+  assert(mealInProgress(s)&&promotionAudioWindow(s));
+  const now=audio.currentTime;
+  d.stamp.t=beat+2.86;assert(promotionAudioWindow(s));
+  audio.currentTime=now+2.86;assert(!promotionAudioWindow(s));audio.currentTime=now;
   currentStamp=null;starts.length=0;d.stamp.t=beat+.5;
   stampAudio(beat+.4);assert(Math.abs(starts[0][2]-.5)<1e-6);
  }
@@ -2761,8 +2768,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   activate('card');assert.match(popup.innerHTML,/スタンプ　<strong>5<\/strong> \/ 20/);
   activate('back');step(.1);assert.equal(badge.dataset.rankLabel,'飼い主 5/20');done();
  }
- // The card may fill while the cat eats, but the title and its one-off
- // unlock wait until the cat is done. Keep overflow and queued awards.
+ // First promotion and carryover continue even if the cat pauses mid-meal.
  for(const bonus of [0,1]){
   const v=fresh();seedPrints(v,19);v.scene='food';assert(serve(v));
   const d=v.diary;
@@ -2775,11 +2781,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   watchDiary(v,.02);
   assert(stampFrame(d,progress(d)).promoted);
   assert(mealInProgress(v));
-  watchDiary(v,stampDuration(d)+3);
-  assert.equal(d.stamp.t,rankBeat(d));assert(!canStamp(v));assert(valid(copy(v)));
+  watchDiary(v,rankBeat(d)-d.stamp.t);
+  assert(canStamp(v)&&mealInProgress(v)&&valid(copy(v)));
   const w=copy(v);resume(w,10);w.meal='pause';
-  watchDiary(w,12);assert(!canStamp(w));assert.equal(w.diary.stamp.t,rankBeat(d));
-  Object.assign(w,{meal:'done',outcome:'stayed',remaining:0});
+  const before=w.diary.stamp.t;watchDiary(w,.1);
+  assert(canStamp(w));assert.equal(w.diary.stamp.t,before+.1);
   complete(w,'service',0);
   assert(canStamp(w));assert.equal(w.diary.stamp.kind,'food');
   const frame=stampFrame(w.diary,progress(w.diary));
@@ -2804,7 +2810,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal($('badge').dataset.rankLabel,'専属お世話係 0/20');
   labels.length=0;g.fillText=t=>labels.push(t);drawStamp(s);g.fillText=oldText;
   assert(labels.includes('Lv.3 に昇格！'));
-  watchDiary(s,10);assert(!canStamp(s));assert.equal(d.stamp.t,rankBeat(d));
+  watchDiary(s,rankBeat(d)-d.stamp.t);hud();
+  assert(canStamp(s)&&mealInProgress(s));assert.match($('say').textContent,/次は何なりと/);
   assert(valid(copy(s)));
   Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});
   ensureGuests(s).bell={day:s.day,i:0,left:waitAtDoor(0),absent:false};
@@ -3660,11 +3667,12 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  openSales=launchDesk;
  activate('jump-promotion');prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
  hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 0\/20/);
- assert(mealInProgress(s)&&!canStamp(s));assert(!/次は何なりと/.test($('say').textContent));
+ assert(mealInProgress(s)&&canStamp(s));assert.match($('say').textContent,/次は何なりと/);
+ prepareUntil(s,()=>!s.diary.stamp);assert(mealInProgress(s));
  prepareUntil(s,()=>!mealInProgress(s));hud();
  assert.equal(s.diary.grades[s.day+'service'].value,2);
  assert.match($('badge').dataset.rankLabel,/一人前の下僕 2\/20/);
- assert.match($('say').textContent,/次は何なりと。/);assert(!$('say').textContent.includes('一人前'));checkCaption();
+ assert(!s.diary.stamp?.up);assert(!/次は何なりと/.test($('say').textContent));checkCaption();
  activate('check-next');assert.equal(currentCheck.id,'rollover');
  prepareUntil(s,()=>stampFrame(s.diary,progress(s.diary)).finished);
  hud();assert.match($('badge').dataset.rankLabel,/一人前の下僕 1\/20/);
@@ -3679,15 +3687,7 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   if(s.diary.stamp){
    assert(!toast());
    for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(s,.04);
-   // This exercise freezes the meal while collecting the entire album.
-   // A promotion waits there. Give the stamp its after-meal slot, then
-   // return to the same bite to check the next discovery overlay.
-   if(s.diary.stamp){
-    assert(mealPromotion(s)&&!canStamp(s));assert(!toast());
-    const finished={...s,meal:'done',outcome:'stayed',remaining:0};
-    for(let n=0;n<400&&s.diary.stamp;n++)watchDiary(finished,.04);
-    assert(!s.diary.stamp);
-   }
+   assert(!s.diary.stamp);
    hud();checkCaption()
   }
   assert.equal($('say').textContent,mealHint);

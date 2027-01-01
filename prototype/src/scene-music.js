@@ -256,6 +256,13 @@ function careSong(v){
   (v.scene==='search'||(v.life&&isHidden(v))||(trial&&v.searchMusic&&v.scene==='room'))?'search':'room';
 }
 const matchSong=a=>a.receive?'my-tsurugi':a.mole?'mole':'dojo';
+// Leave room for a bite already playing (up to 0.21 s) to finish.
+function promotionAudioWindow(s){
+ if(!s.diary?.stamp?.up||!effectsEnabled()||!canStamp(s))return false;
+ if(currentStamp?.stamp===s.diary.stamp&&currentStamp.endsAt!=null)return audio.currentTime<currentStamp.endsAt;
+ const relative=s.diary.stamp.t-rankBeat(s.diary);
+ return relative>=-.24&&relative<2.85;
+}
 function syncMusic(){
  if(typeof salesPlaying!=='undefined'&&salesPlaying)return;
  if(goodsCues.length){nextGoodsCue();if(goodsCues.length)return}
@@ -298,10 +305,7 @@ function syncMusic(){
   id=lastCare;
  }else lastCare='';
  let level={office:.35,room:.42,search:.54,toy:.39,pet:.42}[id];
- if(s.diary?.stamp?.up&&effectsEnabled()&&canStamp(s)&&!mealPromotion(s)){
-  const relative=s.diary.stamp.t-rankBeat(s.diary);
-  if(relative>=-.24&&relative<2.85){music.stop(true,.16);return}
- }
+ if(promotionAudioWindow(s)){music.stop(true,.16);return}
  if(flow||s.meal==='eat'||isPurring(s))level*=.42;
  // A quick Continue can unlock both tracks on the same tap.
  if(id==='room'&&openingSource&&!openingDownbeat)return;
