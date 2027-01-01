@@ -1,5 +1,9 @@
 # 暮らしを再現する記録と状態　基本設計 0.7
 
+**v0.148.1 の実装**　[引き継ぎ](handoff-v0.148.1.md) ／ [勉強と給与](api-design.md)。公開中の保存先は localStorage。既定ビルドは本番・検証室とも `sikumilab.cat-days.run.1`、別ビルドの `--normal` は `sikumilab.cat-days.home.1`。設定は各キーに `.options`、退避は `.previous` を付ける。オリジンが異なる端末内記録を自動で移さない。
+
+`prototype/src/work.js` では、`work.learn` に選択分野 `subject`、５分野の累計分 `minutes`、資格ビット `badges`、中断中の試験 `exam`（未受験時は null、受験中は id・step・correct・order）を保存。通常昇進の辞退は `holdRank`、保留した日数は `pausedDays`。勤怠上の延期と区別する。査定履歴は `awardVersion` ごとに扱い、過去の賞与を再精算しない。
+
 [営業部の追加設計](#仕事を途中から続けるための記録)　／　[要件定義書・付録Ｐ](要件定義書_下僕の日常.pdf#page=288)
 
 ## 0.4　暮らしの時間と思い出の記録
@@ -158,7 +162,7 @@ schema 1 のまま、既存の budget.coins をふだんの財布にする。家
 
 ## 本編 v0.77.0　暮らしの時間と発見
 
-既存の schema 1 を継続。追加項目は省略可能。検証版は sikumilab.cat-days.run.1、通常版は sikumilab.cat-days.home.1 に分離し、それぞれの設定に heard（再生した曲のID）を記録する。
+既存の schema 1 を継続。追加項目は省略可能。既定ビルドは本番・検証室とも sikumilab.cat-days.run.1、別ビルド（--normal）は sikumilab.cat-days.home.1 に分離し、それぞれの設定に heard（再生した曲のID）を記録する。
 
 - lessonFlags は習得した操作、diary.games は経験済みの競技、newGame は初回後の案内待ち。旧記録では勝数と日記から判定する。
 - house.pace に食事予定と催促時刻、memory に印象的な食事を記録する。時計は秒。実時間の待ち時間、現地日付、保存日時とは分ける。
@@ -257,7 +261,7 @@ life に部屋での行動と経過、直前の行動、行き先、猫じゃら
 
 食事・遊びの途中では残り時間を保存。再開時の留守は deferred に加え、通常の家へ戻った時に一度だけ反映する。試作の倍率は６。翌日へ進む操作は別扱い。ゲーム日数は２まで。以下は正式版の設計案。
 
-## 保存の単位【想定】
+## 保存の単位【将来案・現行の保存先は localStorage】
 
 端末内のIndexedDBを使い、通常・検証通し・個別試験の領域を分ける。個別試験は一時コピーを破棄できるようにする。すべての参照に領域と家の識別子を含める。
 

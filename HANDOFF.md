@@ -1,6 +1,18 @@
-# 『下僕の日常』基本設計の引き継ぎ
+# 『下僕の日常』開発の引き継ぎ
 
-**v0.136.0　2026年12月30日**　[要件定義書 付録Ｒ](docs/要件定義書_下僕の日常.pdf#page=324)・[基本設計書 50～57頁](docs/基本設計書_下僕の日常.pdf#page=50)・[本番の画面と試遊記録](docs/release-v0.136.0.md)を参照。本番は検証用の入口を閉じ、従来の保存先を継続。検証室と通常版ビルドの違いは基本設計書53頁。次の判断は[未決の４件](docs/backlog.md)。
+## 本編 v0.148.1　2027年１月１日
+
+**別のチャットでは[引き継ぎメモ](docs/handoff-v0.148.1.md)から開始。** 冒頭に貼り付け用の文、作業場所、直近の決定、保存先、試験と公開の手順をまとめた。版が進んでいる場合は [作業表](docs/tasks.md) の先頭と `prototype/build.py` を照合する。
+
+[本番](https://cat-slave.sikumilab.com/) ／ [検証室](https://gerupon-lgtm.github.io/sikumilab-tests/cat-days/?v=0.148.1#lab) ／ [場面別リンク](https://gerupon-lgtm.github.io/sikumilab-tests/tests/cat-days-links.html) ／ [検証室の公開手順](#検証室の公開手順)
+
+- **直近の完了分**　給与・賞与改定、昇進の辞退と再希望、勉強５分野と資格６つ、猫の表示比率、特典５冊。ゲームの実装は本編 `f129ee1`、配布は検証室 `c5c7bb3`。本番・検証室とも公開済み。
+- **仕様を確認する**　[要件定義書 付録Ｓ](docs/要件定義書_下僕の日常.pdf#page=327) ／ [仕事・給与と資格](docs/要件定義書_下僕の日常.pdf#page=328) ／ [基本設計書 58～59頁](docs/基本設計書_下僕の日常.pdf#page=58) ／ [保存](docs/data-model.md) ／ [計算](docs/api-design.md)。現行の試作は JavaScript、Canvas、HTML と localStorage。TypeScript・IndexedDB は初期の想定。
+- **次の作業**　新しい依頼を起点にする。旧版の「未決」や試遊結果は当時の記録。残っている症状かどうかを現行版で確かめてから判断する。
+
+## ここからは v0.136.0 以前の経緯
+
+**v0.136.0　2026年12月30日**　[要件定義書 付録Ｒ](docs/要件定義書_下僕の日常.pdf#page=324)・[基本設計書 50～57頁](docs/基本設計書_下僕の日常.pdf#page=50)・[本番の画面と試遊記録](docs/release-v0.136.0.md)を参照。本番は検証用の入口を閉じ、従来の保存先を継続。検証室と通常版ビルドの違いは基本設計書53頁。当時の[改修候補４件](docs/backlog.md)も記録した。
 
 2026年12月28日　要件定義書 第0.9版の[付録Ｐ](docs/要件定義書_下僕の日常.pdf#page=288)と[基本設計 0.6](docs/基本設計書_下僕の日常.pdf#page=19)を更新。営業部の[15本の採点表](docs/基本設計書_下僕の日常.pdf#page=32)、[猫ヶ岳への転勤と二階級特進](docs/要件定義書_下僕の日常.pdf#page=303)、責任者の20勤務日を[作業表 D71～85](docs/tasks.md)に対応。本編 v0.115.0 に統合。
 
@@ -595,7 +607,7 @@ GitHub Pages は **`gerupon-lgtm/sikumilab-tests` の `gh-pages` ブランチ直
 ### 配布物を準備する
 
 1. 本編 `gerupon-lgtm/slave` の対象コミットで `prototype/` に移動し、`python3 build.py` と [AGENTS.md](AGENTS.md) のテストを実行する。配布版は `build.py` の版を使う。
-2. 検証室の最新の `main` を基に、`prototype/dist/` の中身を `cat-days/` に反映する。検証室直下の `index.html`、`README.md`、`tests/cat-days-layout.html` のリンクと版表示も更新する。
+2. 検証室の最新の `main` を基に、`prototype/dist/` の中身を `cat-days/` に反映する。検証室直下の `index.html`、`README.md`、`tests/cat-days-layout.html`、`tests/cat-days-links.html` のリンクと版表示も更新する。
 3. `cat-days/` とビルド結果を比較し、配布用HTMLで変更箇所を試す。差分に他のアプリの変更や個人データが混ざっていないことを確認し、検証室の `main` でコミットする。
 
 ### 公開ブランチを更新する

@@ -77,10 +77,10 @@ names += ['付録Ｏ　' + item for item in (
     '有休の変更', '同時の用事と復元', '勤務と暦の確認', '日記と復元の確認',
 )]
 
-# 付録Ｐ・Ｑはページ先頭にある短い見出しを、そのまましおりに使う。
+# 付録Ｐ以降はページ先頭にある短い見出しを、そのまましおりに使う。
 for section in pages[len(names):]:
     heading = section.strip().splitlines()[0]
-    assert heading.startswith(('## 付録Ｐ　', '## 付録Ｑ　', '## 付録Ｒ　')), heading
+    assert heading.startswith(('## 付録Ｐ　', '## 付録Ｑ　', '## 付録Ｒ　', '## 付録Ｓ　')), heading
     names.append(heading.removeprefix('## '))
 
 # 本文の頁番号を維持し、表紙は最新の改訂と目次に絞る。過去の改訂も巻末に全文を載せる。
@@ -277,6 +277,10 @@ if design:
     ]
     pages.extend(holiday_pages)
     release = sections(src.parent / 'release-v0.136.0.md')[1:]
+    # Append current UI and pay rules without changing the older page references.
+    for file in ('screens.md', 'api-design.md'):
+        current, = [s for s in sections(src.parent / file) if s.startswith('## v0.148.1　')]
+        release.append(current)
     pages.extend(release)
     pages = [re.sub(r'(?<!!)\[([^]]+)\]\([^)]+\)', r'\1', body) for body in pages]
     names = ['暮らしと思い出', '確定のタイミング', '手帳とスマホ', '写真の操作',
