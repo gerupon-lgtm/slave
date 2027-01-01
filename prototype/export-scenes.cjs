@@ -29,6 +29,12 @@ for (const scene of scenes) {
       !/^[a-zA-Z0-9_-]+$/.test(scene.id) || ids.has(scene.id)) {
     throw Error('検証イベントの項目不足、ID形式不正または重複 '+JSON.stringify(scene));
   }
+  // Classify by what a new game offers, even when older saves retain an item.
+  // Restoring a scene only requires removing its ID here. Keep its link stable.
+  if (scene.group==='旧・バウンドキャッチボール')
+    scene.archive='現行のボール遊びは「猫と下僕とラリーと」です。';
+  if (['pillow-open','pillow-floor','pillow-morning','pillow-move','pillow-nap','new-pillow'].includes(scene.id))
+    scene.archive='クッションの自動配布は終了しました。旧セーブの持ち物は残ります。';
   ids.add(scene.id);
 }
 process.stdout.write(JSON.stringify({version:process.argv[3], scenes}, null, 2)+'\n');

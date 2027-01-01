@@ -607,7 +607,7 @@ GitHub Pages は **`gerupon-lgtm/sikumilab-tests` の `gh-pages` ブランチ直
 ### 配布物を準備する
 
 1. 本編 `gerupon-lgtm/slave` の対象コミットで `prototype/` に移動し、`python3 build.py` と [AGENTS.md](AGENTS.md) のテストを実行する。配布版は `build.py` の版を使う。
-2. 検証室の最新の `main` を基に、`prototype/dist/` の中身を `cat-days/` に反映する。検証室直下の `index.html`、`README.md`、`tests/cat-days-layout.html` のリンクと版表示も更新する。場面別リンク集は既定ビルドで本編の検証イベントから生成する `cat-days/scenes.json` を読み込む。項目や版の手入力は不要。ビルドには Node.js 22 以上を使う。公開前後の `check-pages.cjs` で全件を本編と照合する。
+2. 検証室の最新の `main` を基に、`prototype/dist/` の中身を `cat-days/` に反映する。検証室直下の `index.html`、`README.md`、`tests/cat-days-layout.html` のリンクと版表示も更新する。場面別リンク集は既定ビルドで本編の検証イベントから生成する `cat-days/scenes.json` を読み込む。項目や版の手入力は不要。新規の暮らしで使わない場面も再利用のため残す。使用を終えるときや再公開するときは `prototype/export-scenes.cjs` の archive 判定を更新し、IDを維持する。ビルドには Node.js 22 以上を使う。公開前後の `check-pages.cjs` で全件を本編と照合する。
 3. `cat-days/` とビルド結果を比較し、配布用HTMLで変更箇所を試す。差分に他のアプリの変更や個人データが混ざっていないことを確認し、検証室の `main` でコミットする。
 
 ### 公開ブランチを更新する

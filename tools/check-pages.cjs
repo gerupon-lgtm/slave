@@ -292,7 +292,7 @@ async function check(url) {
         const actual = await links.locator('main article a').evaluateAll(items=>items.map(a=>({
           id:a.hash.slice(7), name:a.firstChild.textContent, hint:a.querySelector('small').textContent,
           group:a.closest('details').querySelector('summary').textContent.replace(/　[0-9]+件$/, ''),
-          href:a.href
+          href:a.href, archive:a.querySelector(".archive")?.textContent
         })));
         const byId = new Map(actual.map(scene=>[scene.id,scene]));
         if (!expected.length || actual.length!==expected.length || byId.size!==actual.length ||
@@ -306,6 +306,21 @@ async function check(url) {
         }
         if (!(await links.locator('[role=status]').innerText()).endsWith('v'+version))
           throw Error('場面別リンクがビルド版と異なります');
+        const catalog = JSON.parse(read('scenes.json')).scenes;
+        const archived = catalog.filter(c=>c.archive);
+        for (const c of catalog) {
+          if (byId.get(c.id)?.archive !== (c.archive?'本編で未使用　'+c.archive:undefined))
+            throw Error('使用状況の不一致 '+c.id);
+        }
+        for (const [kind,count] of [['all',expected.length],['current',expected.length-archived.length],['archive',archived.length]]) {
+          const button = links.locator('#usage [data-kind="'+kind+'"]');
+          if (await button.locator('span').textContent()!==count+'件') throw Error('使用状況の件数 '+kind);
+          await button.tap();
+          const shown = await links.locator('main article a:not([hidden])').evaluateAll(items=>items.map(a=>a.hash.slice(7)));
+          const wanted = catalog.filter(c=>kind==='all'||(kind==='archive')===!!c.archive).map(c=>c.id);
+          require('node:assert/strict').deepEqual(shown.sort(),wanted.sort());
+        }
+        console.log('本編で使用中 '+(expected.length-archived.length)+'件、未使用 '+archived.length+'件 OK');
         console.log('場面別リンク '+expected.length+'件のID・リンク先・名称・説明・分類・版 OK');
       } finally { await links.close(); }
     }
