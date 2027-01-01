@@ -695,9 +695,13 @@ function drawLivingCat(s){
   if(tilt){
    // Lift the muzzle while leaving all four paws on the floor.
    g.save();g.translate(Math.round(c.x),Math.round(c.y+up));g.scale(facing?-roomCatScale:roomCatScale,roomCatScale);
+   // The head cutout also removes the throat. Tuck the neck under both
+   // the rotating cheek and the atlas collar, using the same pixel origin.
+   shape([-42,-43,-10,-43,-9,-21,-30,-18,-37,-22,-40,-29],catStyle.fur,ink,2);
+   shape([-39,-37,-18,-36,-21,-22,-31,-21,-37,-26],catStyle.bib,null);
+   g.save();
    g.beginPath();g.rect(-14,-115,92,131);g.rect(-80,-25,68,42);g.clip();
    cat(0,0,frame,1);g.restore();
-   g.save();g.translate(c.x,c.y+up);g.scale(facing?-roomCatScale:roomCatScale,roomCatScale);
    face(-26,-49,frame===5,angle,frame===16?(phase==='protest'?3:1):0);g.restore();
   }else cat(c.x+offset,c.y+up,frame,roomCatScale,l.right);
   if(phase==='droop'&&u>.48){

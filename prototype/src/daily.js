@@ -157,10 +157,11 @@ function progress(d){
 const stampIndex=d=>d.stamp.index??d.jobs.length-1;
 function stampBeat(a,i=0){return 1.2+i*(a.fast?.64:1.35)+(i>0&&a.roll&&i>=(a.cross||1)?1.35:0)}
 function rankBeat(d){
- return stampBeat(d.stamp,Math.max(0,faceValue(d,stampIndex(d))-1))+3.4;
+ return stampBeat(d.stamp,Math.max(0,faceValue(d,stampIndex(d))-1))+(d.stamp.up?1.1:3.4);
 }
 const rankHold=4.5,rankFade=.65;
-function cardOpacity(t,at){
+function cardOpacity(t,at,promoting=false){
+ if(promoting)return smooth(t,0,.6)*(1-smooth(t,at-.3,at));
  return smooth(t,0,.6)*(1-smooth(t,at-noticeGap-.65,at-noticeGap));
 }
 // Older saves used small only for repeat chores. Decide from the actual award.
@@ -194,7 +195,10 @@ function stampFrame(d,p){
  // The printed paws arrive one by one. Display a multi-paw receipt's
  // entire credit immediately, on the current sheet and then the next.
  const total=n>1?Math.min(cardSize,slot+n-index):filled;
- return {at,n,u,slot,filled,total,left:(need-cards)*cardSize-total,title:rankName(d,level),next:rankName(d,level+1),
+ // A rollover may have several more paws to print. The new level is
+ // visible as soon as the threshold paw lands, even while eating.
+ const promoted=a.up&&a.t>=stampBeat(a,cardSize-(p.points-n)%cardSize-1);
+ return {at,n,u,slot,filled,total,promoted,left:(need-cards)*cardSize-total,title:rankName(d,level),next:rankName(d,level+1),
   finished:a.t>=at,rank:p};
 }
 function stampFor(d,index){

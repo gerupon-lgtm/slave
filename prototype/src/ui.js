@@ -1429,7 +1429,7 @@ function hud(){
  // Follow the 20/20 animation only while it is the latest sheet. A queued
  // award already appears on the card and in close-ups. Never roll it back
  // to the subtotal on the old certificate when the room reappears.
- const latestSheet=pending&&pending.landed===undefined&&!pending.finished&&stampIndex(s.diary)===s.diary.jobs.length-1;
+ const latestSheet=pending&&pending.landed===undefined&&!pending.promoted&&!pending.finished&&stampIndex(s.diary)===s.diary.jobs.length-1;
  const shown=latestSheet?{title:pending.title,filled:pending.total}:rank;
  const zero=frame?.n===0;
  const receipt=room&&!s.flow&&(!workDesk(s)||homeRoom(s))&&!popup.open?stampReceipt(frame,noticeTime):'';
@@ -1556,6 +1556,10 @@ function hud(){
  if(actionLine&&actionLine.length<=20&&msg.length<=40&&!msg.includes('\n'))msg+='\n'+actionLine;
  const reaction=s.house?.flehmen;
  const challenge=dojoOffer(s);
+ // Keep the cue outside the changing controls so a HUD refresh cannot replay it.
+ const duelCue=$('duelCue'),duel=challenge&&challenge!=='karuta';
+ if(duel&&duelCue.hidden)$('duelTitle').textContent=s.name+'からの挑戦！';
+ duelCue.hidden=!duel;
  const roaming=room&&!s.flow&&!s.chore&&!s.thrill&&!challenge&&!s.quiz&&!s.relocation&&!s.visit&&!inLap(s)&&!cleanTrayView(s)&&s.life.phase!=='wormTrap';
  const quiet=roaming&&!reaction&&!frame&&noticeTime>=until&&!readingResume(s);
  const detail=quiet&&!s.playHint&&typeof roomNotice==='function'&&roomNotice(s);

@@ -1158,7 +1158,8 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  assert.match(popup.innerHTML,/あと 1 個で 一人前の下僕/);
  activate('back');activate('food');step(3);activate('serve');step(4.60);
  assert.equal($('badge').dataset.rankLabel,'見習い下僕 19/20');
- step(.84);assert.equal($('badge').dataset.rankLabel,'見習い下僕 20/20');
+ step(.84);assert.equal(stampFrame(s.diary,progress(s.diary)).filled,20);
+ assert.equal($('badge').dataset.rankLabel,'一人前の下僕 0/20');
  let r=progress(s.diary);assert.equal(r.filled,0);assert.equal(r.level,6);assert.equal(r.points,120);
  assert(s.diary.stamp.up);assert.equal(s.diary.stamp.kind,'food');resumeCopy();step(1);
  assert(!complete(s,'food'));assert.equal(progress(s.diary).points,120);
@@ -2755,6 +2756,11 @@ setImmediate(()=>vm.runInContext('('+function verify(){
    d.grades[v.day+'food'].value+=bonus;
    d.stamp=stampFor(d,stampIndex(d));
   }
+  watchDiary(v,stampBeat(d.stamp)-.01);
+  assert(!stampFrame(d,progress(d)).promoted);
+  watchDiary(v,.02);
+  assert(stampFrame(d,progress(d)).promoted);
+  assert(mealInProgress(v));
   watchDiary(v,stampDuration(d)+3);
   assert.equal(d.stamp.t,rankBeat(d));assert(!canStamp(v));assert(valid(copy(v)));
   const w=copy(v);resume(w,10);w.meal='pause';
@@ -2780,6 +2786,10 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   assert.equal($('badge').dataset.rankLabel,'お世話係 20/20');
   const labels=[],oldText=g.fillText;g.fillText=t=>labels.push(t);drawStamp(s);g.fillText=oldText;
   assert(labels.includes('20 / 20')&&!labels.includes('あと1個で昇格！'));
+  watchDiary(s,1.3);hud();assert(mealInProgress(s));
+  assert.equal($('badge').dataset.rankLabel,'専属お世話係 0/20');
+  labels.length=0;g.fillText=t=>labels.push(t);drawStamp(s);g.fillText=oldText;
+  assert(labels.includes('Lv.3 に昇格！'));
   watchDiary(s,10);assert(!canStamp(s));assert.equal(d.stamp.t,rankBeat(d));
   assert(valid(copy(s)));
   Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});
@@ -2828,11 +2838,16 @@ setImmediate(()=>vm.runInContext('('+function verify(){
   watchDiary(pair,stampDuration(pair.diary)+.01);assert(!fullStamp(pair.diary));
   const v=fresh();seedPrints(v,119);complete(v,'food');complete(v,'toy');
   startTrial(v);homeSave=localStorage.getItem(key);
-  assert.equal(v.diary.stamp.kind,'food');step(2.65);
+  assert.equal(v.diary.stamp.kind,'food');
+  const beat=stampBeat(v.diary.stamp);
+  assert(Math.abs(rankBeat(v.diary)-beat-1.1)<1e-6);
+  step(beat+.08);
+  const marks=[],originalText=g.fillText;g.fillText=t=>marks.push(t);drawStamp(s);g.fillText=originalText;
+  assert(marks.includes('Lv.6 に昇格！')&&marks.includes('20 / 20'));
   assert.equal(stampFrame(s.diary,progress(s.diary)).filled,20);
   assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
   resumeCopy();step(2.2);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
-  step(4.2);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
+  step(stampDuration(s.diary)-s.diary.stamp.t-1);assert(s.diary.stamp.up);assert.equal($('badge').dataset.rankLabel,'一人前の下僕 1/20');
   step(1.45);assert(!fullStamp(s.diary));assert.equal(s.diary.stamp.kind,'toy');
   assert.equal($('say').textContent,'ひと遊びした。　肉球 ＋1');
   assert(!$('albumToast').innerHTML);

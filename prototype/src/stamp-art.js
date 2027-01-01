@@ -210,8 +210,8 @@ function drawStamp(s){
   }
   g.restore();return;
  }
- g.globalAlpha=cardOpacity(t,at);
- const caption=shown<total?'押印中…':shown===20?(next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):
+ g.globalAlpha=cardOpacity(t,at,a.up);
+ const caption=shown<total?'押印中…':shown===20?(a.up?'Lv.'+rank.level+' に昇格！':next&&left>0?'満タン！ あと'+left+'個':'スタンプ満タン！'):
   a.roll&&slot<rank.filled?'繰り越し '+rank.filled+'個':next?'あと'+left+'個で昇格！':'最高位に到達！';
  const ox=49,oy=167,pitch=39;
  const {x:px,y:py}=tile(slot,ox,oy,pitch);
