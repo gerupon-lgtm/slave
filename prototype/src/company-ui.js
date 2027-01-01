@@ -15,7 +15,7 @@ function companyPage(title,body,root=false,render){
  const links=root?row(btn('book','手帳へ','link'),btn('work-menu','仕事へ','link')):
   officeButton('menu','会社の手帳に戻る','link');
  const parent=root&&typeof journalView!=='undefined'&&(menu==='book'||journalView?.bookmark?.owner===s)?' data-phone-back="book"':'';
- display('work','<section class="work office"'+parent+'>'+heading(title)+body+links+btn('back','部屋に戻る','link')+'</section>',root?companyMenu:render);
+ display('work','<section class="work office"'+parent+'>'+heading(title)+body+(typeof phoneSheet!=='undefined'&&phoneSheet&&!root?'':links+btn('back','部屋に戻る','link'))+'</section>',root?companyMenu:render);
 }
 const companyNotes={
  ear:['画面の端から','同僚「片耳だけのご参加、ありがとうございました。次はお顔もぜひ」','次は画面の端にも席を用意する。'],
@@ -88,7 +88,7 @@ function companyRead(action){
  if(!item)return companyMenu();
  if(!item.read&&!financeCommit(v=>companyChange(v,action)))return;
  const notes=companyReportNote(s,item);
- const words=daily?'<small>'+reportDay(s,item)+' の日報</small><p class="workScene reportText">'+
+ const words=daily?'<small>'+reportDay(s,item)+'の日報</small><p class="workScene reportText">'+
   notes[1].split(/(?<=[。、！？])/u).filter(Boolean).map(line=>'<span>'+esc(line)+'</span>').join('')+'</p>':
   '<small>'+item.monday+' からの１週間</small><div class="workTop">'+workBadge()+
   '<div><b>会議出席 '+item.count+'回</b><span>居眠り '+item.naps+'回</span></div></div>'+
@@ -98,7 +98,7 @@ function companyRead(action){
  // Use the ordinary read action so a failed save leaves the next item unread.
  const next=daily&&(list.slice(0,index).findLast(x=>!x.read)||list.slice(index+1).findLast(x=>!x.read));
  const jump=next?officeButton('report-'+next.date,'次の未読へ','mint'):'';
- companyPage(daily?notes[0]:esc(item.title)+'の議事録',words+jump+officeButton(key+'-'+page,'一覧に戻る'),
+ companyPage(daily?notes[0]:esc(item.title)+'の議事録',words+jump+(typeof phoneSheet!=='undefined'&&phoneSheet?'':officeButton(key+'-'+page,'一覧に戻る')),
   false,daily?{key:'office-report'}:undefined);
 }
 const peerTexts={

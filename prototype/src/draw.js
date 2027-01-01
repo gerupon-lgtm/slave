@@ -2168,11 +2168,7 @@ function drawScene(s){
    if(s.residence==='garden')gardenRoom(true);else studioRoom(0,true);
    g.restore();
   }else{
-   g.drawImage(home,0,0,360,360);
-   // The close-up uses the unscaled curtain. Undo studioRoom's vertical crop.
-   if(s.scene==='pet'&&Number.isFinite(s.clock)){
-    g.save();g.scale(1,(144/110)*(360/(home.naturalHeight||home.height||296)));windowSky('studio',windowPeriod(s.clock));g.restore();
-   }
+   drawCloseRoom(s);
   }
   if(s.scent)drawScent(s);
   else if(s.napTouch)drawNapClose(s);
@@ -2356,4 +2352,12 @@ function sideFace(){
  r(4,8,2,1,ink);r(8,10,2,1,ink)
  shape([4,10,-15,9],null,ink,2);shape([4,13,-10,16],null,ink,2)
  g.restore()
+}
+
+function drawCloseRoom(s){
+   g.drawImage(home,0,0,360,360);
+   // The close-up uses the unscaled curtain. Undo studioRoom's vertical crop.
+   if(Number.isFinite(s.clock)){
+    g.save();g.scale(1,(144/110)*(360/(home.naturalHeight||home.height||296)));windowSky('studio',windowPeriod(s.clock));g.restore();
+   }
 }

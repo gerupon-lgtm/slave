@@ -172,7 +172,7 @@ function salesCriteria(){
   '<small>Ｂ　０～４点　 Ｃ　−１～−３点<br>Ｄ　−４点以下</small></div>'+
   '<p>点数と達成率の高いほうで判定。<br>達成率 ＝ 今期の点数 ÷ 全依頼の満点</p>'+
   '<small>自動対応も満点に含み、１件につき−１点。依頼が増えると必要な点数も変わります。</small>'+
-  '<p>Ａ以上で、私用による昇進の遅れを１日取り戻せます。遅刻は対象外です。</p>',false,'reviews',salesCriteria);
+  '<p>Ａ以上で私用による昇進延期を１日短縮。遅刻は対象外です。</p>',false,'reviews',salesCriteria);
 }
 function salesRate(a){
  if(!a.max)return '';
@@ -197,10 +197,10 @@ function salesReviews(){
  const held=c.personal+c.late+c.unknown;
  const finalDay=c.untilReview===1&&w.duty;
  const a=salesProgress(c,w),target=salesGoal(c,w,a);
- const basis=!a.last&&c.handled>=2?'今の依頼数なら':'今期 '+salesPoints(c.score)+'点';
+ const basis=!a.last&&c.handled>=2?'今の依頼数なら':'今期の業績 '+salesPoints(c.score)+'点';
  const goal=!w.nextRank||!c.personal?'':careerAdjust[a.grade]>0?'査定で延期を１日解消予定':finalDay?'':
   !c.handled&&c.count>=4?'全件自動対応でＤ　次は挑戦しよう':'Ａ以上で延期を１日解消';
- const progress=w.nextRank?'<p>'+workRankLabel(w)+
+ const progress=w.nextRank&&held?'<p>昇進の延期'+
   (held?'<small>延期　私用 '+c.personal+'日・遅刻 '+c.late+'日'+(c.unknown?'・以前の記録 '+c.unknown+'日':'')+'</small>':'')+'</p>':'';
  const showGifts=Object.values(careerCollection(s)).some(Boolean);
  const history=c.history.slice(-3).reverse().map((h,i)=>workButton('period-'+(c.history.length-1-i),
@@ -208,11 +208,10 @@ function salesReviews(){
   (h.recovered?'　延期解消':'')+(careerHonors(c.history,c.history.length-1-i)?'　表彰':'')+' ›')).join('');
  workPage('営業部の業績',workButton('history','給与・勤務記録へ ›')+'<div class="workTop salesSummary">'+workBadge()+'<div>'+
   (goal?'<b class="recoveryGoal">'+goal+'</b>':'')+
-  '<span>'+salesDeadline(c,w)+'</span><span>'+basis+'　仮評価 '+a.grade+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
-  '<div class="reviewActions">'+workButton('period-'+c.history.length,'内訳　担当 '+c.handled+'／'+(c.count+Number(!!a.pending))+'件','mint')+
+  '<span>'+salesDeadline(c,w)+'</span><span>'+basis+(c.count?'　仮評価 '+a.grade:'　査定前')+'</span><small>'+target+'</small></div></div>'+salesRate(a)+duty+
+  '<div class="reviewActions">'+workButton('period-'+c.history.length,'担当した依頼 '+c.handled+'／'+(c.count+Number(!!a.pending))+'件','mint')+
   workButton('criteria','査定のしくみ')+'</div>'+
-  progress+(w.phase==='done'&&w.bonus?'<p>明朝の賞与 '+w.bonus+'コイン</p>':
-   '<p>賞与まで あと'+w.untilBonus+'勤務日<small>目安 '+(w.bonus||c.bonusEstimate)+'コイン　確定済みの査定を反映</small></p>')+
+  progress+
   (history?'<h3>前回までの査定</h3><div class="salesHistory">'+history+'</div>':'')+
   (showGifts?workButton('gifts','記念品を飾る　›','mint'):''),false,'menu',salesReviews);
 }

@@ -566,7 +566,7 @@ function validSocial(v){
   if(!p||!fields(p,['day','clock','coat','stage','kind','frame',...['trust','cat','house','take'].filter(k=>Object.hasOwn(p,k))])||
    p.take!==undefined&&(p.kind!=='snapshot'||!nat(p.take,1,99999999))||
    !nat(p.day,1,v.day)||!nat(p.clock)||!knownCoat(p.coat)||typeof p.kind!=='string'||!Object.hasOwn(photoLabels,p.kind)||
-   typeof p.stage!=='string'||!Object.hasOwn(growth,p.stage)||!['room','hug'].includes(p.frame?.[0])||
+   typeof p.stage!=='string'||!Object.hasOwn(growth,p.stage)||p.kind!=='discovery'&&!['room','hug'].includes(p.frame?.[0])||
    !validRoomFrames([p.frame])||p.trust!==undefined&&!(Number.isFinite(p.trust)&&p.trust>=0&&p.trust<=1)||
    p.cat!==undefined&&!nat(p.cat,1)||p.house!==undefined&&!nat(p.house)||photoKeys.has(socialPhotoKey(p)))return false;
   photoKeys.add(socialPhotoKey(p));

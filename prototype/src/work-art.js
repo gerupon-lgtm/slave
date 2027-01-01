@@ -623,7 +623,7 @@ function workDraw(v){
        const frame=frameState(photo.frame,photo.day);
        Object.assign(frame,{previewAge:photo.stage,previewGender:ownerGender(v),clock:photo.clock,coatId:photo.coat});
        g.scale(.33,.33);g.translate(0,-100);
-       withCatStyle(photo.coat,()=>photo.frame[0]==='hug'?drawHug(frame):drawRoom(frame));
+       withCatStyle(photo.coat,()=>drawMemoryPose(photo.frame,frame));
       }
       else{r(0,0,116,60,'#ffe5b6');r(0,43,116,17,'#de955b');cat(56,55,0,.72,false,ageOf(v))}
      });

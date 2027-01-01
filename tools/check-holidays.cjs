@@ -29,8 +29,8 @@ async function trial(browser,width,height){
   assert.equal(await p.locator('[data-act="work-start"],[data-act="work-change"],[data-act="work-leave"]').count(),0);
   await tap('work-plans');await snap('leave');
   assert.equal(await p.locator(".workWeek li.holiday").count(),3);
-  assert.match(await p.locator('#popup').innerText(),/こどもの日[\s\S]*振替休日/);
-  assert.equal(await p.locator('#popup .workRest').count(),2);
+  await tap("work-week-2-0");assert.match(await p.locator("#popup").innerText(),/こどもの日/);
+  await tap("work-week-3-0");assert.match(await p.locator("#popup").innerText(),/振替休日/);
   await start('2026-09-22');await tap('work-menu');await snap('bridge');
   assert.match(await p.locator('#popup').innerText(),/国民の休日/);
   for(const [date,time,label] of [['2026-04-07',485,'8:30に自動出発'],['2026-04-07',515,'食べ終わったら自動で出発'],['2026-04-08',495,'9:00に自動始業']]){

@@ -21,7 +21,7 @@ function letterIcon(source){
 }
 function updateLetterBadge(device){
  if(!device.dataset)return;
- const n=unreadLetters(s).length,mark=n>99?'99+':n?String(n):'';
+ const n=unreadLetters(s).filter(m=>m.day===s.day||m.source==='peer'||m.source==='cat'||m.data?.peer).length,mark=n>99?'99+':n?String(n):'';
  if((device.dataset.unread||'')===mark)return;
  device.dataset.unread=mark;
  device.setAttribute('aria-label',n?'スマホ　受信箱に未読'+n+'件':'スマホ');
@@ -99,7 +99,8 @@ function mailArchive(official=false){
  const list=inboxThreads(s,m=>!official||m.source==='official'&&!m.data?.peer);
  const label=official?'NYAIN　公式便り':'受信箱';
  const body=list.sort((a,b)=>Number(a.read)-Number(b.read)).map(letterRow).join('');
- display('inbox',heading(label)+(body||'<p>まだ届いていません。</p>')+
+ const bulk=!official&&unreadLetters(s).length>1?btn('inbox-readall','受信箱をまとめて既読にする','link'):'';
+ display('inbox',heading(label)+bulk+(body||'<p>まだ届いていません。</p>')+
   btn(official?'phoneChat':'notice-list',official?'NYAINに戻る':'ベルのお知らせに戻る','link'),()=>mailArchive(official));
  drawLetterFaces();
 }
@@ -163,6 +164,13 @@ function oldChat(){
 function inboxAction(id){
  if((!started||fromTitle)&&!trial)return;
  if(id==='inbox')return mailArchive();
+ if(id==='inbox-readall'&&menu==='inbox'){
+  if(financeCommit(v=>{
+   for(const m of unreadLetters(v))readThread(v,m.thread,m.seq);
+   return true;
+  }))mailArchive();
+  return;
+ }
  if(id==='inbox-official')return mailArchive(true);
  if(id==='nycat')return talkCat();
  if(id==='nycat-past')return oldChat();
@@ -288,7 +296,7 @@ function phoneLetter(messages){
  const channel=letterApp(m)==='phoneChat'?'NYAIN　':'';
  const many=messages.length>1;
  row.innerHTML=letterIcon(m.source)+'<span class="titleBody"><span class="titleSender">'+
-   (many?'受信箱　未読 '+messages.length+'件':channel+esc(m.title))+'</span><span class="titleText">'+
+   (many?'受信箱に新着':channel+esc(m.title))+'</span><span class="titleText">'+
    esc(many?m.title+' ほか':phoneLetterText(m))+'</span></span><i class="phoneChevron"></i>';
  const hide=()=>{
   title.hidden=false;row.remove();clearTimeout(timer);

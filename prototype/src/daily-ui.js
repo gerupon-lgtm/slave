@@ -304,6 +304,7 @@ function playEntry(now){
   copy.touch={phase:'reverse',showStrokes:true,bristle:1,timer:copy.catTime};
  }
  if(v.e.id==='slipOut'&&copy.diary?.hug)copy.diary.hug.t=Math.min(5,copy.diary.hug.t+v.elapsed%100/1000);
+ if(v.e.clock!==undefined)copy.clock=v.e.clock;
  copy.coatId=v.e.coatId??defaultCoat;
  copy.previewGender=ownerGender(s);
  // Before stages were recorded, adopted cats stayed kittens indefinitely.
@@ -315,21 +316,7 @@ function paintAlbumFrame(v,f,copy,i){
  try{
   g=$('film').getContext('2d');g.imageSmoothingEnabled=false;
   if(v.e.thrill)drawThriller({...v.e.thrill,t:v.t},copy);
-  else if(f[0]==='delivery')drawGuest(copy);
-  else if(f[0]==='flehmen')draw(copy);
-  else if(f[0]==='room'){
-   drawRoom(copy);
-   if(v.e.id==='clue'&&i===v.e.frames.length-1&&copy.house.scuffs)scuffDetail();
-   if(v.e.id==='around'){
-    const line=detourLine(v.e.name,copy.life);
-    if(line)printLabel(line,180,327,16,midnight,330,2);
-   }
-  }
-  else if(f[0]==='kitchen')drawKitchen(copy);
-  else{
-   g.drawImage(home,0,0,360,360);
-   if(f[0]==='reverse')drawContact(copy);else if(f[0]==='scent')drawScent(copy);else if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
-  }
+  else drawMemoryPose(f,copy,v.e,i);
   $('elapsed').value=i+1;
  }finally{g=main}
 }
@@ -521,4 +508,22 @@ function scentAction(id){
   else tryScent(s,id==='scent-paw'?'left':'nose');
   until=0;save();
  }
+}
+
+function drawMemoryPose(f,copy,entry={},i=0){
+  if(f[0]==='delivery')drawGuest(copy);
+  else if(f[0]==='flehmen')draw(copy);
+  else if(f[0]==='room'){
+   drawRoom(copy);
+   if(entry.id==='clue'&&i===entry.frames.length-1&&copy.house.scuffs)scuffDetail();
+   if(entry.id==='around'){
+    const line=detourLine(entry.name,copy.life);
+    if(line)printLabel(line,180,327,16,midnight,330,2);
+   }
+  }
+  else if(f[0]==='kitchen')drawKitchen(copy);
+  else{
+   drawCloseRoom(copy);
+   if(f[0]==='reverse')drawContact(copy);else if(f[0]==='scent')drawScent(copy);else if(copy.diary?.sniff?.nap)drawNapClose(copy);else if(f[0]==='nose')drawGreeting(copy);else if(f[0]==='hug')drawHug(copy);else drawSniff(copy);
+  }
 }

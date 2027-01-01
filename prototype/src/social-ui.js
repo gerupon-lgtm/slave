@@ -131,7 +131,7 @@ function socialPaint(d,parts){
    if(x.ref.startsWith('p'))v.clock=x.m.clock;
    try{
     g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
-    withCatStyle(coat,()=>f[0]==='hug'?drawHug(v):drawRoom(v));
+    withCatStyle(coat,()=>drawMemoryPose(f,v));
    }finally{g=old}
    if(video){k=(k+1)%frames.length;setTimeout(paint,100)}
   };

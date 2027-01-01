@@ -98,7 +98,7 @@ function diaryPicture(fact,shot){
   else{
    const v=frameState(shot.frame,shot.day);
    Object.assign(v,{previewGender:shot.gender,previewAge:shot.stage,clock:shot.at,coatId:shot.coat});
-   withCatStyle(shot.coat,()=>shot.frame[0]==='hug'?drawHug(v):drawRoom(v));
+   withCatStyle(shot.coat,()=>drawMemoryPose(shot.frame,v));
   }
   return canvas.toDataURL('image/png');
  }catch{return ''}

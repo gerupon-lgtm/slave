@@ -132,7 +132,7 @@ function roomNotice(v){
  if(v.day>1&&!h.remembered&&!v.quiz&&!v.flow&&v.scene==='room'){
   const pose=morningPose(v);
   const line=pose==='greet'?'ごはんの前に、'+v.name+'が足もとまで迎えに来た。':
-   pose==='gaze'&&v.age>1?'昨日そばにいたら、今日は'+v.name+'が器の前で待っている。':
+   pose==='gaze'&&v.age>1?(v.day<=3?'昨日そばにいたら、今日は'+v.name+'が器の前で待っている。':['今朝も、器の横がひとり分あいている。','',v.name+'が器のそばで、こちらをちらり。'][v.day%3]):
    pose==='glance'?'昨日ひとりで戻った'+v.name+'が、ちらっとこちらを見た。':
    v.prior==='early'&&v.meal==='watch'&&v.wait>3?v.name+'が昨日より少し長く待ってくれている。':'';
   if(line&&st){h.remembered=true;announceRoom(line)}
@@ -172,7 +172,7 @@ function photoImage(m){
  Object.assign(copy,{previewAge:m.stage,previewGender:ownerGender(s),clock:m.clock,coatId:m.coat});
  try{
   g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
-  withCatStyle(m.coat,()=>m.frame[0]==='hug'?drawHug(copy):drawRoom(copy));
+  withCatStyle(m.coat,()=>drawMemoryPose(m.frame,copy));
   return '<img src="'+canvas.toDataURL()+'" alt="'+photoLabels[m.kind]+'">';
  }finally{g=old}
 }
@@ -183,13 +183,23 @@ function photoCard(m){
 let previewMoment=null;
 // Refer to the album's original instead of duplicating its raster in the
 // room, the pasted pose collection or a social draft. Same game day only.
+// Last new discovery of the day. Reuse the recorded pose, never evict a room photo.
+const discoveryShots=new WeakMap();
 function reviewMoments(){
- const poses=s.house.moments||[];
- if(!s.observations||typeof albumPages!=='function')return poses;
- const pages=albumPages(s);
- for(let i=pages.length-1;i>=0;i--){
-  const shot=pages[i].shots.findLast(x=>x.day===s.day&&x.holiday===true&&x.image);
-  if(shot)return [shot,...poses];
+ const poses=[...(s.house.moments||[])];
+ const e=s.diary.album.findLast(x=>x.day===s.day&&x.clock!==undefined&&!x.thrill);
+ if(e){
+  if(!discoveryShots.has(e)){
+   const frames=e.frames;
+   const frame=frames.findLast(f=>f[0]==='sniff'&&f[2]&&f[1]<=155)||frames.at(-1);
+   discoveryShots.set(e,{kind:'discovery',day:e.day,clock:e.clock,coat:e.coatId??defaultCoat,
+    stage:e.stage||'adult',cat:e.cat,house:e.house,trust:e.trust,frame});
+  }
+  poses.push(discoveryShots.get(e));
+ }
+ if(s.observations&&typeof albumPages==='function'){
+  const shot=albumPages(s).flatMap(p=>p.shots).findLast(x=>x.day===s.day&&x.holiday===true&&x.image);
+  if(shot)poses.unshift(shot);
  }
  return poses;
 }
@@ -235,13 +245,13 @@ function changeMoment(id){
   welcomePost=share;
   return socialEditor(share.id);
  }
- if(id==='pasteShot'&&s.house.moments?.includes(previewMoment)){
+ if(id==='pasteShot'&&reviewMoments().includes(previewMoment)&&!previewMoment.holiday){
   socialKeepPhotos(s);
   const before=s.diary.photos,old=pasted(s.day),length=s.log.length;
   const list=(before||[]).filter(m=>m.day!==s.day);
   if(old?.kind!==previewMoment.kind)list.push({...previewMoment});
   s.diary.photos=list;
-  if(list.includes(previewMoment)&&!s.log.some(l=>l.startsWith(s.day+'日目　')))note(s,'今日の一枚を手帳に貼った。');
+  if(old?.kind!==previewMoment.kind&&!s.log.some(l=>l.startsWith(s.day+'日目　')))note(s,'今日の一枚を手帳に貼った。');
   if(!trial&&!save(true)){
    s.log.length=length;s.diary.photos=before;errorPage(problem||'写真を保存できませんでした。');return;
   }

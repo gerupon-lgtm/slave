@@ -538,7 +538,7 @@ function settingsPage(section=''){
    btn('credits','クレジット・サウンドテスト','prefLink');
  }
  display('menu','<section class="prefs">'+heading(title)+'<div class="prefItems">'+items+'</div>'+
-  btn('back',section?'設定に戻る':fromTitle&&!trial?'タイトルに戻る':'遊びに戻る','link')+'</section>');
+  btn('back',section?'設定に戻る':fromTitle&&!trial?'閉じる':'遊びに戻る','link')+'</section>');
  if(focus)popup.querySelector?.('[data-act="'+focus+'"]')?.focus({preventScroll:true});
 }
 function rateSettings(key,reset=false){
@@ -993,7 +993,7 @@ function activate(id,style=''){
  case 'desk':move(s,desk.x,desk.y);break;
  case 'turn':s.look=!s.look;flash(s.look?'目を向けた。':'そっと 目をそらした。',.8);break;
  case 'toy':takeWand(s);s.afterToy=0;s.target=null;s.action='';s.scene='toy';s.toy=toy();break;
- case 'serve':if(s.scene==='food'){beginFlow(s,'pour');flash('器に、かりかり。',1.1)}break;
+ case 'serve':if(s.scene==='food')beginFlow(s,'pour');break;
  case 'leave':if(s.scene==='room')return;if(s.scene==='food')beginFlow(s,'back');else leaveScene();break;
  case 'pet':if(s.scene==='room'&&isHidden(s)){flash('ソファの下で、もぞもぞ。',2);break}if(mealInProgress(s))flash('ちょっと、なでてもいい？',1.1);if(enterNap(s)){until=0;press=null;break}move(s,s.cat.x+(s.cat.x<180?43:-43),s.cat.y+6,'pet');break;
  case 'finger':
@@ -1144,7 +1144,7 @@ function roomActions(){
  const action=(id,label,style='mint',disabled=false)=>disabled||locked?'<button data-act="'+id+'" disabled>'+label+'</button>':btn(id,label,style);
  const eating=s.meal==='eat'&&canTopUp();
  const meal=s.meal==='empty'?'ごはん':s.meal==='done'?'おかわり':eating?'食事中':canTopUp()?'器を見る':'器のそばへ';
- const desk='mint';
+ const desk=wallet(s).offer&&wallet(s).heldOffer!==wallet(s).offer?'mint transferPending':'mint';
  return '<div class="row choices">'+
   action('food',roomIcon('food')+meal,s.meal==='empty'&&!canWarn(s)?'sun':'mint',s.action==='food'||eating)+
   action('pet',roomIcon('pet')+(isHidden(s)?'探す':'なでる'))+
@@ -1169,7 +1169,7 @@ function flowCaption({kind,t,extra}){
  if(kind==='dawn'&&birthday(s)&&t>=1.3)return s.name+'が'+buildOf(s).label+'になりました。';
  if(kind==='dawn')return t<.38?'':t<2.7?'チュン、チュン……':'おはよう、'+s.name+'。';
  if(kind==='focus')return t<1.38?'ごはんにしようか。':'……。';
- if(kind==='pour')return t<.72?'……。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';
+ if(kind==='pour')return t<.72?'器に、かりかり。':t<2?'カラカラ、コロコロ。':'はい、どうぞ。';
  return '……。';
 }
 function flehmenCaption({kind,t}){

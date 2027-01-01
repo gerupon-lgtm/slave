@@ -237,7 +237,7 @@ const watchSiteLabel=site=>watchSites[site]||{box:'未開封',store:'保管中',
 const watchSiteOrder=['bed','table','hall','door'];
 function watchCoverage(v,verb='enter',selected=0){
  return '<div class="watchGrid">'+watchCameras(v).map(cam=>watchBtn(verb+'-'+cam.id,
-  (selected===cam.id?'✓ ':'')+watchSites[cam.site],selected===cam.id?'mint':'')).join('')+'</div>';
+  (selected===cam.id?'✓ ':'')+watchSites[cam.site]+(verb==='enter'?'をのぞく':''),selected===cam.id?'mint':'')).join('')+'</div>';
 }
 function watchLinks(v){
  const q=v.watch?.shift;
@@ -246,7 +246,7 @@ function watchLinks(v){
   (v.watch.media.some(m=>m.day===v.day&&m.mode==='live')?watchBtn('album','留守番の記録を見る'):'')+
   (watchCameras(v).some(c=>c.fault)?watchBtn('units','カメラを無料で直す'):'');
  if(!watchCameras(v).length)return '<small>見守りは帰宅後「機材と見守り」で準備できます。</small>';
- return '<h3>見守りカメラ</h3>'+watchCoverage(v);
+ return '<h3>見守りカメラ</h3>'+(workLunch(v)?'':'<small>見守るとサボり時間に加算されます。</small>')+watchCoverage(v);
 }
 function watchPage(title,body,back=true,route){
  const links=watchOffice(s)?row(btn('work-menu','仕事に戻る'),btn('work-finish','勤務終了まで進める','sun')):
@@ -265,7 +265,7 @@ function watchMenu(){
   const cameras=watchCameras(s);
   return workPage('見守りカメラ',cameras.length?
    '<small>'+(workLunch(s)?'昼休み中は自由に見られます。':'開いている間はサボり時間に数えます。')+'</small>'+
-    (cameras.length===1?workButton('watch','見守りを開く','mint'):watchCoverage(s)):
+    (cameras.length===1?workButton('watch',workLunch(s)?'見守りを開く':'見守る（サボりに加算）','mint'):watchCoverage(s)):
    '<p>帰宅後に「機材と見守り」でカメラを設置できます。</p>');
  }
  const cameras=watchCameras(s);

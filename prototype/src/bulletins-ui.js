@@ -7,7 +7,7 @@ function bulletinLatest(nyasa=false){
  const letter=unreadLetters(s).find(m=>nyasa?m.source==='nyasa':socialBulletin(m));
  if(!letter)return '';
  const source=nyasa?'':'<small>'+esc(letter.title)+'</small>';
- return btn('inbox-open-'+letter.seq,'<span>未読</span><span>'+source+esc(letterSummary(letter))+'</span> ›','briefLatest');
+ return btn('inbox-open-'+letter.seq,'<span>'+(nyasa?'未読':'受信箱')+'</span><span>'+source+esc(letterSummary(letter))+'</span> ›','briefLatest');
 }
 // Route back to the exact source. Letters contain identifiers, not copies of
 // the media; always check visibility and ownership again when a page opens.

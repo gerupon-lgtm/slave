@@ -27,7 +27,7 @@ async function trial(browser,width,height){
   await tap('work-menu');await snap('morning');
   assert.equal(await p.evaluate(()=>phoneSheet.pages.length),1);
   await tap('work-plans');await snap('week');
-  await tap('work-week-2');await snap('future');
+  await tap('work-week-2-0');await snap('future');
   assert.match(await p.locator('#popup').innerText(),/使える有休がありません/);
   await tap('phoneClose');await open('phone');await tap('work-menu');await tap('work-do-study');
   await tap('work-durations');await tap('work-tick-study-20');await tap('work-tick-study-40');
@@ -37,7 +37,7 @@ async function trial(browser,width,height){
   await tap('work-start');await open('phone');await tap('work-menu');await snap('onshift');
   if(await p.locator('#popup [data-act=work-fast]').isVisible()){
    await tap('work-fast');await snap('assignment');
-   await tap('phoneClose');
+   await p.frameLocator('#salesGames').locator('[data-action=cancel]').tap();
   }else await tap('phoneClose');
   await open('work-finish');
   if(await p.locator('#popup [data-act=work-delegate]').isVisible())await tap('work-delegate');

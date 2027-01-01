@@ -650,7 +650,7 @@ function witness(s,id){
  }
  if(id==='thriller')frames.length=0;
  frames.push(end);
- d.album.push({id,day:s.day,house:wallet(s).count,trust:s.contact?.trust??0,cat:residentId(s),...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
+ d.album.push({id,day:s.day,clock:Math.floor(s.clock||0),house:wallet(s).count,trust:s.contact?.trust??0,cat:residentId(s),...(ageOf(s)?{stage:ageOf(s)}:{}),name:s.name,coatId:s.coatId??defaultCoat,frames});
  if(id==='thriller'&&s.thrill)d.album.at(-1).thrill={...s.thrill,t:0};
  // Album entries are unique and ordered. Keep the first unannounced
  // entry as the cursor, so a second discovery cannot overwrite it.
@@ -752,7 +752,7 @@ const photoLabels={eat:'ごはんの時間',chatter:'窓辺の小鳥',inBox:'箱
  onLap:'ひざの上でひと休み',bellyUp:'おなかを見せてごろん',wash:'せっせと毛づくろい',slowBlink:'ゆっくり、まばたき',
  'dish-ask':'器の前でおねだり','sun-patch':'ひなたぼっこ',scratch:'爪とぎに夢中',fetch:'遊びに行こう',
  'rain-drop':'雨粒を追いかけて',doorWait:'扉の向こうが気になる',headRub:'すりすり',carry:'得意げにおもちゃを運ぶ',
- belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から',snapshot:'アルバムの一枚'};
+ belly:'腕の中でごろん',resist:'もう下りたいみたい',cuddle:'腕の中のぬくもり',slipOut:'するりと腕の中から',snapshot:'アルバムの一枚',discovery:'初めてのしぐさ'};
 function validRoomFrames(arr){
  const doors=['shut','open','through','pass'],boxes=['none','sealed','unpacked','placed','nest','ignore'];
  const num=(v,max=1e12)=>Number.isFinite(v)&&v>=0&&v<=max;
@@ -825,7 +825,7 @@ function validDiary(s){
  const capture=m=>m&&(m.house===undefined||Number.isSafeInteger(m.house)&&m.house>=0)&&(m.trust===undefined||num(m.trust,1))&&(m.cat===undefined||Number.isSafeInteger(m.cat)&&m.cat>0);
  const shot=m=>capture(m)&&Number.isInteger(m.day)&&m.day>0&&m.day<=s.day&&Number.isSafeInteger(m.clock)&&m.clock>=0&&
   knownCoat(m.coat)&&typeof m.stage==='string'&&Object.hasOwn(growth,m.stage)&&typeof m.kind==='string'&&
-  Object.hasOwn(photoLabels,m.kind)&&['room','hug'].includes(m.frame?.[0])&&frames([m.frame]);
+  Object.hasOwn(photoLabels,m.kind)&&(m.kind==='discovery'||['room','hug'].includes(m.frame?.[0]))&&frames([m.frame]);
  if(h.moments!==undefined&&(!Array.isArray(h.moments)||h.moments.length>3||!h.moments.every(m=>shot(m)&&m.day===s.day)))return false;
  if(d.photos!==undefined&&(!Array.isArray(d.photos)||!d.photos.every(m=>shot(m)&&(m.favorite===undefined||typeof m.favorite==='boolean'))||d.photos.filter(m=>m.favorite).length>1||new Set(d.photos.map(m=>m.day)).size!==d.photos.length))return false;
  const legacy=d.mornings===undefined;
@@ -876,7 +876,7 @@ function validDiary(s){
  if(d.reconsider!==undefined&&!num(d.reconsider))return false;
  if(d.sample!==undefined&&!num(d.sample,.11))return false;
  if(!frames(d.reel)||!Array.isArray(d.album)||d.album.length>albumSize||
-  !d.album.every(e=>capture(e)&&(e.thrill===undefined||e.id==='thriller'&&validThrill(e.thrill)&&e.frames?.[0]?.[0]===(e.thrill.kind==='race'?'kitchen':'room'))&&(e.stage===undefined||typeof e.stage==='string'&&Object.hasOwn(growth,e.stage))&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
+  !d.album.every(e=>capture(e)&&(e.clock===undefined||Number.isSafeInteger(e.clock)&&e.clock>=0)&&(e.thrill===undefined||e.id==='thriller'&&validThrill(e.thrill)&&e.frames?.[0]?.[0]===(e.thrill.kind==='race'?'kitchen':'room'))&&(e.stage===undefined||typeof e.stage==='string'&&Object.hasOwn(growth,e.stage))&&validCoat(e.coatId)&&typeof e.id==='string'&&Object.hasOwn(endings,e.id)&&Number.isInteger(e.day)&&e.day>=1&&e.day<=s.day&&
    typeof e.name==='string'&&e.name.trim()&&e.name.length<=16&&frames(e.frames)&&e.frames.length)||
   new Set(d.album.map(e=>e.id)).size!==d.album.length)return false;
  return d.discovery===null||!!(d.discovery&&num(d.discovery.t,discoverySeconds)&&d.album.some(e=>e.id===d.discovery.id));

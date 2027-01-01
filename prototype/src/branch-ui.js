@@ -39,7 +39,7 @@ function branchAction(action,arg){
    poor:'最近、数字が伸びないね。猫ヶ岳営業所で、心機一転どうだろう？',
    support:'いい成績だね。猫ヶ岳営業所の立て直しを手伝ってほしいんだ。',
    lead:'猫ヶ岳営業所を立て直したい。君なら責任者も任せられると思ってね。',
-   regular:'街の営業所に異動しないか？　まずは条件を聞いてほしい。'
+   regular:'街の営業所に異動しないか？<br>まずは条件を聞いてほしい。'
   }[t.kind];
   page('転勤の相談','<canvas id="branchBoss" width="80" height="60"></canvas>'+
    '<div class="branchSay"><b>上司</b><br>'+line+'</div>',
@@ -62,7 +62,7 @@ function branchAction(action,arg){
    const h=branchResidence(b,id);
    return button('view-'+id,'<b>'+h.name+'を内見　›</b><span>家賃 '+h.rent+'コイン／日　引っ越し '+movingPrice(id,'transfer')+'コイン</span>','branchHome');
   }).join('');
-  page('物件の紹介',tile(place,role(target)+(t.manager?'　責任者':''))+cards,
+  page('物件の紹介',tile(place+'　'+workRanks[target],'日給 '+workInfo(s).base+' → '+(8+target)+'コイン'+(t.manager?'　責任者':''))+cards,
    '<small>引っ越し代は会社負担を引いた額です。</small>'+row(button('conditions','条件に戻る'),hold));
   return;
  }
@@ -84,8 +84,8 @@ function branchAction(action,arg){
  if(t.step==='confirm'){
   const left=coinDifference(b.coins,cost);
   const why=branchBlock(s)||(left<0?'あと '+(-left)+'コイン必要です。':'');
-  page('転勤の最終確認',tile(place,role(target)+(t.manager?'　責任者<br>'+duty:''))+
-   tile(h.name+'　家賃 '+h.rent+'コイン／日',fee+'<br>手持ち '+shortCoins(b.coins)+(left>=0?' → 到着後 '+shortCoins(left):'')),
+  page('転勤の最終確認',tile(place+'　'+workRanks[target],'日給 '+workInfo(s).base+' → '+(8+target)+'コイン'+(t.manager?'　責任者<br>'+duty:''))+
+   tile(h.name+'　家賃 '+dwelling(s).rent+' → '+h.rent+'コイン／日','日給 − 家賃　'+(workInfo(s).base-dwelling(s).rent)+' → '+(8+target-h.rent)+'コイン<br>'+fee+'<br>手持ち '+shortCoins(b.coins)+(left>=0?' → 到着後 '+shortCoins(left):'')),
    (why?'<b>'+why+'</b>':button('accept','この条件で転勤する','mint'))+row(button('visit','内見に戻る'),hold)+
    button('decline','今回は断る','link'));
   return;

@@ -45,3 +45,7 @@
  #branchBoss{width:min(28dvh,112px)}
  #branchRoom{width:min(41dvh,210px)}
 }
+@media(max-height:610px){
+ #popup.inPhone .branch[data-step=confirm] #branchTown{width:min(20dvh,118px)}
+ #popup.inPhone .branch[data-step=confirm] .branchCard{font-size:13px;line-height:1.28;padding:4px 5px}
+}

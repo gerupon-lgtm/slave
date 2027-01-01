@@ -129,6 +129,10 @@ function phoneHome(all){
  const messages=typeof unreadLetters==='function'?unreadLetters(s):[];
  const count=messages.length||phoneNotices(s).filter(x=>x.fresh).length;
  function tile([key,label],note=''){
+  if(key==='work-menu'&&s.company){
+   const n=workReports(s.company).filter(r=>!r.read).length;
+   if(n)note+=(note?' ・ ':'')+'日報 未読'+n+'件';
+  }
   const dot=messages.some(m=>letterApp(m)===key||key==='social-menu'&&socialBulletin(m))||key==='notice-list'&&count||key==='estate-menu'&&pendingBonuses(s).length||
    key==='phoneChat'&&s.company?.peer?.pending&&!s.company.peer.read;
   return btn(key,phoneIcon(key)+'<span>'+label+'</span>'+(note?'<small>'+note+'</small>':''),'appTile'+(dot?' dot':''));

@@ -152,7 +152,7 @@ function drawHolidayRoom(v){
  const sit=joining&&a.hobby==='photo'?smooth(elapsed,.2,.95):0;
  const walk=t<1.36&&elapsed<0||sit>0&&sit<1;
  const running=a.hobby==='read'&&a.mess&&a.phase==='evening';
- const x=holidayCatX(a,elapsed>=0?2:t)-52*sit,y=running?259-9*Math.abs(Math.sin(t*9)):240+29*sit;
+ const x=a.hobby==='read'&&a.book===4&&noon&&a.page==='end'?307:holidayCatX(a,elapsed>=0?2:t)-52*sit,y=running?259-9*Math.abs(Math.sin(t*9)):240+29*sit;
  g.save();
  drawRoomInterior(v,tv&&u.pet?.mode==='offer'&&u.pet.item==='wand');
  if(a.phase==='tidy'){

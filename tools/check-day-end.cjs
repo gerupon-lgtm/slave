@@ -99,7 +99,7 @@ const dir=process.argv[2]||path.join(__dirname,'../prototype/dist');
   assert.deepEqual(await inbox(),[1,1,true,true]);await tap('notice-list');
   assert.match(await p.locator('[data-act="notice-read-courier"]').textContent(),/確認済み/);
   await tap('office-menu');await tap('office-reports');await tap('office-report-2026-12-30');
-  assert.match(await p.locator('#popup').innerText(),/2026-12-29\s+1日目 の日報/);
+  assert.match(await p.locator('#popup').innerText(),/2026-12-29\s+1日目の日報/);
   assert.doesNotMatch(await p.locator('#popup').innerText(),/日目の続き/);
   assert.deepEqual(await inbox(),[1,0,true,true]);await tap('phoneClose');await tick(400);
   assert.equal(await p.locator('#phoneTool').getAttribute('data-unread'),'1');
