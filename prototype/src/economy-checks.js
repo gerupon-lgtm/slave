@@ -229,7 +229,9 @@ function openEconomyCheck(id){
  switch(id){
   case 'eco-wallet':cashBook();break;
   case 'eco-earnings':cashReports();break;
-  case 'eco-study':studyPage();break;
+  case 'eco-study':
+   if(typeof phoneHome==='function'){phoneHome(false);workMenu()}
+   studyPage();break;
   case 'eco-leave':case 'eco-promotion':workMenu();break;
   case 'eco-watch':watchLivePage(1);break;
   case 'eco-camera':watchMenu();break;
