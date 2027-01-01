@@ -3,6 +3,7 @@ from runpy import run_path
 import base64
 import argparse
 import shutil
+import subprocess
 import json
 import re
 
@@ -139,6 +140,14 @@ if not args.normal:
     lab_style = '\n'.join(read(name) for name in ('lab.css','lab-options.css','check-list.css'))
     html = html.replace('</style>',lab_style+'\n</style>',1)
 write('index.html',html.replace('@EMBED@','null').replace('@LINKS@',links).replace('@SW@',register))
+# The test site's scene finder reads this catalog directly from cat-days/.
+catalog = dest / 'scenes.json'
+if args.normal:
+    catalog.unlink(missing_ok=True)
+else:
+    result = subprocess.check_output(
+        ['node', root / 'export-scenes.cjs', dest / 'index.html', version])
+    catalog.write_bytes(result)
 for path in ('manifest.webmanifest','sw.js','icon.svg'):
     content = read(path).replace('@MUSIC_FILES@', json.dumps(['music/'+p.name for p in tracks]))
     write(path,content.replace('sikumilab-cat-days-','sikumilab-public-days-') if args.normal else content)

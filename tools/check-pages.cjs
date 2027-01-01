@@ -283,6 +283,32 @@ async function check(url) {
     if (!response.ok()) throw Error('ゲーム HTTP ' + response.status());
     if (!(await response.body()).equals(read('index.html'))) throw Error('公開HTMLがビルド版と異なります');
     if (await page.locator('footer bdi').textContent() !== 'v' + version) throw Error('画面の版が異なります');
+    if (!custom) {
+      const expected = await page.evaluate(() => checks.map(({id,name,hint,group})=>({id,name,hint,group})));
+      const links = await context.newPage();
+      try {
+        await links.goto(new URL('tests/cat-days-links.html', root).href);
+        await links.waitForSelector('input:enabled', {timeout:10000});
+        const actual = await links.locator('main article a').evaluateAll(items=>items.map(a=>({
+          id:a.hash.slice(7), name:a.firstChild.textContent, hint:a.querySelector('small').textContent,
+          group:a.closest('details').querySelector('summary').textContent.replace(/　[0-9]+件$/, ''),
+          href:a.href
+        })));
+        const byId = new Map(actual.map(scene=>[scene.id,scene]));
+        if (!expected.length || actual.length!==expected.length || byId.size!==actual.length ||
+            new Set(expected.map(c=>c.id)).size!==expected.length)
+          throw Error('場面別リンクの件数または重複を確認してください '+actual.length+'/'+expected.length);
+        for (const {id,name,hint,group} of expected) {
+          const a = byId.get(id);
+          if (!a || a.href!==new URL('cat-days/#event='+id, root).href ||
+              a.name!==name || a.hint!==hint || a.group!==group)
+            throw Error('場面別リンクが本編と異なります '+id);
+        }
+        if (!(await links.locator('[role=status]').innerText()).endsWith('v'+version))
+          throw Error('場面別リンクがビルド版と異なります');
+        console.log('場面別リンク '+expected.length+'件のID・リンク先・名称・説明・分類・版 OK');
+      } finally { await links.close(); }
+    }
     const firstGuide = page.locator('#popup .titleActions a[href="guide.html"]');
     await firstGuide.waitFor({state:'visible',timeout:8000});
     const titleVersion=page.locator("#popup .titleFoot bdi");
