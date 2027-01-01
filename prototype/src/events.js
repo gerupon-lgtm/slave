@@ -814,13 +814,13 @@ function loop(now){
    if(beat&&beat!==petKickCue){sound(147);if(settings.vibe)navigator.vibrate?.(16)}
    petKickCue=beat;
   }else petKickCue=0;
-  stampAudio();
+  const stampBeforeTick=s.diary.stamp===priorStamp?priorTime:0;
+  stampAudio(stampBeforeTick);
   if(s.diary.stamp&&canStamp(s)){
    const a=s.diary.stamp;
-   const prev=a===priorStamp?priorTime:0;
    for(let i=0;i<faceValue(s.diary,stampIndex(s.diary));i++){
     const beat=fullStamp(s.diary)?stampBeat(a,i):pawBeat(i);
-    if(prev<beat&&a.t>=beat){
+    if(stampBeforeTick<beat&&a.t>=beat){
      touchSound('stamp',0);
      if(settings.vibe)navigator.vibrate?.(19);
      save();

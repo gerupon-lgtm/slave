@@ -426,7 +426,7 @@ function promotionSound(){
   }
  return rankBuffer;
 }
-function stampAudio(){
+function stampAudio(previousTime){
  const a=s.diary.stamp;
  if(!a||!canStamp(s)||mealPromotion(s)||press?.catTap){
   if(currentStamp?.voice){try{currentStamp.voice.stop()}catch{}}
@@ -443,7 +443,9 @@ function stampAudio(){
   const vol=audio.createGain();vol.gain.value=.54;vol.connect(gameOutput());src.connect(vol);
   shortSounds.add(src);src.onended=()=>shortSounds.delete(src);
   const time=audio.currentTime+Math.max(beat-a.t,0);
-  src.start(time,Math.max(0,a.t-beat));
+  // Eating holds the clock at the cue. The first tick after the meal
+  // advances the animation, but no audio has played yet. Seek only on resume.
+  src.start(time,previousTime<=beat?0:Math.max(0,a.t-beat));
  }catch{}
 }
 const liquidLine=name=>name+'は えきたいになった！';

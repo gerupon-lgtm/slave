@@ -1064,8 +1064,22 @@ setImmediate(()=>vm.runInContext('('+function verify(){
  restart();point(35,228);step(.26);assert.equal(s.house.box,'placed');
  assert.equal(progress(s.diary).available,1);assert(!s.diary.stamp.up);
  const houseBefore=s;s=fresh();seedPrints(s,119);complete(s,'food');assert(s.diary.stamp.up);
- currentStamp=null;starts.length=0;stampAudio();stampAudio();
- assert.equal(starts.filter(([len])=>Math.abs(len-2.85)<.01).length,1);s=houseBefore;
+ currentStamp=null;starts.length=0;stampAudio(0);stampAudio(0);
+ assert.deepEqual(Array.from(starts,row=>[...row]),[[2.85,audio.currentTime+rankBeat(s.diary),0]]);
+ // The first frame after eating must play the attack even at low frame rates.
+ for(const dt of [1/60,1/30,.1]){
+  const v=fresh();seedPrints(v,37);v.scene='food';assert(serve(v));
+  watchDiary(v,3);v.house.water=true;assert(complete(v,'water',1));s=v;
+  watchDiary(s,10);const d=s.diary,beat=rankBeat(d);
+  assert.equal(d.stamp.t,beat);starts.length=0;stampAudio(beat);assert.equal(starts.length,0);
+  Object.assign(s,{meal:'done',outcome:'stayed',remaining:0});
+  watchDiary(s,dt);assert.equal(d.stamp.t,beat+dt);
+  stampAudio(beat);stampAudio(d.stamp.t);
+  assert.deepEqual(Array.from(starts,row=>[...row]),[[2.85,audio.currentTime,0]]);
+  currentStamp=null;starts.length=0;d.stamp.t=beat+.5;
+  stampAudio(beat+.4);assert(Math.abs(starts[0][2]-.5)<1e-6);
+ }
+ s=houseBefore;
  restart();step(2);assert(!seen('nest'));assert.equal(s.house.box,'placed');
  activate('desk');step(2.5);assert(seen('nest'));assert.equal(s.diary.jobs.length,2);
  const first=JSON.stringify(seen('nest'));
