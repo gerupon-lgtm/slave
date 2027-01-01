@@ -618,14 +618,18 @@ function workDraw(v){
     }else{
      const photo=v.diary.photos?.find(x=>x.favorite)||v.diary.photos?.at(-1);
      workCard(226,280,116,view?'● '+watchSites[cam.site]:photo?.favorite?'写真　お気に入り':photo?'写真　'+photo.day+'日目':'うちの子　写真',()=>{
-      if(view){g.scale(116/360,60/210);watchDrawLive(view,t/6.6%1)}
+      if(view){
+       // The live frame is 360 × 210, including the edges visible in the enlarged view.
+       const zoom=60/210;
+       g.translate((116-360*zoom)/2,0);g.scale(zoom,zoom);watchDrawLive(view,t/6.6%1);
+      }
       else if(photo?.frame){
        const frame=frameState(photo.frame,photo.day);
        Object.assign(frame,{previewAge:photo.stage,previewGender:ownerGender(v),clock:photo.clock,coatId:photo.coat});
        g.scale(.33,.33);g.translate(0,-100);
        withCatStyle(photo.coat,()=>drawMemoryPose(photo.frame,frame));
       }
-      else{r(0,0,116,60,'#ffe5b6');r(0,43,116,17,'#de955b');cat(56,55,0,.72,false,ageOf(v))}
+      else{r(0,0,116,60,'#ffe5b6');r(0,43,116,17,'#de955b');cat(58,54,0,.58,false,ageOf(v))}
      });
     }
    }else{

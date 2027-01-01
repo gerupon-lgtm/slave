@@ -136,7 +136,7 @@
 #popup .realWhen span{display:flex;align-items:center;gap:5px;color:#106859;font-size:12px;white-space:nowrap}
 #popup .realWhen span::before{content:"";height:11px;width:2px;border-inline:3px solid currentColor}
 #popup .phoneMoment{overflow:hidden;background:#fffaf0;border:2px solid #302843;border-radius:13px;box-shadow:0 2px #332c4c;width:min(100%,46dvh);justify-self:center}
-#popup #phonePhoto{aspect-ratio:322/178;cursor:default;border-bottom:2px solid #302843}
+#popup #phonePhoto{box-sizing:content-box;height:auto;cursor:default;border-bottom:2px solid #302843}
 #popup .phoneKeepsake,#popup.inPhone button.phoneOffer{height:clamp(44px,6.8dvh,56px);display:flex;align-items:center;justify-content:center;gap:10px;font-size:clamp(14px,4vw,16px)}
 #popup .phoneKeepsake svg{width:16px;height:16px;color:#b36e37;flex:none}
 #popup .phoneKeepsake{background:#ffe8af;color:#654231;text-align:center;padding-inline:6px;line-height:1.2}

@@ -46,7 +46,9 @@ button.mint{background:#12695f;border-color:#6cc3ab;box-shadow:inset 0 -3px #073
 button.sun{background:#ffda83;color:#352131;border-color:#fff0bb;box-shadow:inset 0 -3px #cb7d44}
 header button{font-size:14px;padding:4px 1px;min-height:0;height:100%;white-space:nowrap}
 #masterAudio{font-size:13px}
-canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:pointer}
+/* Only the room is square. Portraits and previews keep their own drawing dimensions. */
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
+#stage{aspect-ratio:1}
 #say{
  height:var(--caption);min-width:0;padding:4px 6px;display:grid;grid-template-columns:minmax(0,1fr);
  align-items:center;align-items:safe center;overflow:auto;text-align:center;color:#ffdd96;

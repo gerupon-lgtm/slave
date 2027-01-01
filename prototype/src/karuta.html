@@ -49,7 +49,7 @@ canvas{display:block;width:100%;image-rendering:pixelated}
 #paws{position:absolute;width:min(100%,calc(var(--grid)*1.12));margin-inline:auto;inset:0;height:100%;z-index:3;pointer-events:none;filter:drop-shadow(1px 4px #26183052)}
 #cards{margin:auto;display:grid;grid-template-columns:repeat(3,1fr);max-width:var(--grid);gap:clamp(6px,2cqw,10px);padding-top:min(8cqw,calc(var(--grid)*.095))}
 .card{position:relative;padding:3px;border:2px solid #39243a;border-radius:5px;box-shadow:0 3px #463141,0 5px #224b445c,inset 0 0 0 2px #fff6d9;background:#ffe9b7;color:#332335;aspect-ratio:4/5;min-width:0;overflow:hidden;container-type:inline-size}
-.card canvas{height:100%;border:1px solid #936944}
+.card canvas{height:100%;object-fit:contain;border:1px solid #936944}
 .kana{position:absolute;left:6%;top:5%;border:2px solid #fff3c4;background:#bc343e;box-shadow:0 1px 0 #6d3742;color:white;border-radius:50%;width:32%;aspect-ratio:1;display:grid;place-items:center;line-height:1;font-size:21cqw;font-family:serif}
 .card em{display:none;position:absolute;bottom:8%;left:0;width:100%;font-style:normal;font-size:15cqw;padding:2px 0;background:#13564e;color:white}
 .card[data-side] canvas,.card[data-side] .kana{filter:brightness(.56) saturate(.7)}

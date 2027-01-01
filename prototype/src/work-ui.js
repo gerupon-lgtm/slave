@@ -383,7 +383,7 @@ function deskPortrait(){
   try{
    g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
    r(0,0,180,150,'#ffe5b6');r(0,111,180,39,'#de955b');
-   withCatStyle(s.coatId,()=>cat(90,126,0,1.65,false,ageOf(s)));
+   withCatStyle(s.coatId,()=>cat(90,130,0,1.30,false,ageOf(s)));
   }finally{g=original}
  }
 }

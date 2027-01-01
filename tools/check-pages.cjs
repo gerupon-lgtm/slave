@@ -287,15 +287,16 @@ async function check(url) {
     await firstGuide.waitFor({state:'visible',timeout:8000});
     const titleVersion=page.locator("#popup .titleFoot bdi");
     if(!await titleVersion.isVisible() || await titleVersion.textContent()!=="v"+version)throw Error("タイトルの版表示が異なります");
-    for(const file of ['guide.html','guide.pdf']){
+    const books=fs.readdirSync(path.join(dist,'bonus')).filter(f=>f.endsWith('.html')).map(f=>'bonus/'+f);
+    for(const file of ['guide.html','guide.pdf',...books]){
       const hash = await page.evaluate(async path=>{
         const response=await fetch(path,{cache:'no-store'});
         if(!response.ok)throw Error(path+' HTTP '+response.status);
         return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())));
       },file);
-      if(!require('node:crypto').createHash('sha256').update(read(file)).digest().equals(Buffer.from(hash))) throw Error('はじめてガイドの配布内容が異なります '+file);
+      if(!require('node:crypto').createHash('sha256').update(read(file)).digest().equals(Buffer.from(hash))) throw Error('ガイドの配布内容が異なります '+file);
     }
-    console.log('タイトルのはじめてガイド・HTMLとPDFの一致 OK');
+    console.log('はじめてガイドのHTML・PDF、本棚と特典ガイド '+books.length+'ファイルの一致 OK');
     await page.locator('.demoHint:visible').waitFor({timeout:15000});
     await page.locator('#welcomeArt').tap();
     await page.locator('.homeLogo:visible').waitFor({timeout:3000});
